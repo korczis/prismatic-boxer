@@ -1,0 +1,83 @@
+name: CI
+
+# The gate every change passes, and the one a deploy needs (pages.yml calls it): types, unit
+# tests with coverage, the end-to-end suite in a real Chromium (fake camera) with coverage, the
+# new-code coverage gate (and its proof that it refuses), then the Pages artefact.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: yarn
+      - name: Install
+        run: yarn install --frozen-lockfile
+      - name: Model pin
+        id: pin
+        run: |
+          sha="$(grep -oE "MODEL_SHA256 = '[0-9a-f]{64}'" scripts/assets.mjs \
+            | grep -oE '[0-9a-f]{64}')"
+          test -n "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Cache the pose model
+        uses: actions/cache@v6
+        with:
+          path: public/models
+          key: pose-model-${{ steps.pin.outputs.sha }}
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Model and runtime assets
+        run: node scripts/assets.mjs
+      - name: Types
+        run: yarn typecheck
+      - name: Unit tests with coverage
+        run: yarn test --coverage
+      - name: Build for the end-to-end suite
+        run: BASE=/ yarn build
+      - name: End-to-end tests with coverage
+        env:
+          COVERAGE: '1'
+        run: yarn test:e2e
+      - name: New code is tested
+        env:
+          COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/coverage.mjs
+      - name: The coverage gate refuses an untested line
+        run: node scripts/coverage.mjs --self-test
+      - name: Build the Pages artefact
+        run: yarn build
+      - name: The artefact names its commit
+        run: test "$(cat dist/revision.txt)" = "$GITHUB_SHA"
+      - name: Upload the site
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+      - name: Upload test evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence
+          path: |
+            coverage/
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
