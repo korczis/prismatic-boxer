@@ -15,6 +15,9 @@ export type Motion =
   | 'circlesForward'
   | 'circlesBackward'
   | 'circlesBent'
+  | 'circlesSide'
+  | 'circlesAlternate'
+  | 'circlesFlat'
   | 'shadowbox'
   | 'shadowboxGuardDown';
 
@@ -97,11 +100,22 @@ function standing(motion: Motion, t: number): Joints {
 /** Where a hand is (and which way its elbow bends) for a standing motion. side: +1 left. */
 function hand(motion: Motion, t: number, side: 1 | -1, s: Vec): [Vec, Vec] {
   const out = v(side * 0.4, 0.3, 0.3);
+  if (motion === 'circlesSide') {
+    // Windmills in the frontal plane: each wrist rises on the outside, over the top, down the
+    // middle. The camera sees them face on, with no depth at all.
+    const th = 2 * Math.PI * (t / 1000);
+    return [add(s, v(side * Math.sin(th) * REACH, Math.cos(th) * REACH, 0)), v(0, 0, -1)];
+  }
   if (motion.startsWith('circles')) {
     const dir = motion === 'circlesBackward' ? -1 : 1;
-    const th = dir * 2 * Math.PI * (t / 1000);
+    // Alternating arms: the right arm half a circle behind the left.
+    const lag = motion === 'circlesAlternate' && side < 0 ? Math.PI : 0;
+    const th = dir * 2 * Math.PI * (t / 1000) + lag;
     const r = motion === 'circlesBent' ? 0.36 : REACH;
-    return [add(s, v(0, Math.cos(th) * r, -Math.sin(th) * r)), v(side, 0, 0.3)];
+    // A phone camera sees depth poorly: the pose model's z of a forward circle comes back
+    // squeezed to a fraction of the truth.
+    const depth = motion === 'circlesFlat' ? 0.3 : 1;
+    return [add(s, v(0, Math.cos(th) * r, -Math.sin(th) * r * depth)), v(side, 0, 0.3)];
   }
   if (motion === 'idle') return [add(s, v(side * 0.03, REACH, 0)), v(0, 0, -1)];
   const guard = motion === 'shadowboxGuardDown'

@@ -1,5 +1,5 @@
 import { LM, type PoseFrame } from '../vision/types';
-import { arm, present, torsoTilt, type Arm } from './body';
+import { arm, present, torsoTilt, type Arm, type Side } from './body';
 import { dot, Ema, mid, sub, unit, wrapPi, type Vec } from './geometry';
 
 export type Direction = 'forward' | 'backward';
@@ -29,16 +29,74 @@ export const CIRCLE_RADIUS = 0.6;
 export const UPRIGHT_TILT = 35;
 /** Angular speed (rad/s) above which the arms count as circling. */
 export const CIRCLING_SPEED = 2;
+/**
+ * In-plane reach, as a share of arm length, under which an arm's angle in that plane is noise:
+ * the wrist then sits near the plane's centre and a millimetre swings the angle by half a turn.
+ */
+export const PLANE_REACH = 0.25;
+
+export type Plane = 'sagittal' | 'frontal';
+const PLANES: Plane[] = ['sagittal', 'frontal'];
+
+/** One arm's wrist around its shoulder, in one plane: the angle and the in-plane reach. */
+export interface PlaneSample {
+  theta: number;
+  radius: number;
+}
+
+/** One visible arm, read in both planes. */
+export interface ArmSample {
+  side: Side;
+  sagittal: PlaneSample;
+  frontal: PlaneSample;
+  elbowAngle: number;
+}
+
+/** The winding of the arms in one plane. */
+class Winding {
+  acc = 0;
+  speed = new Ema(0.25);
+  prev = new Map<Side, PlaneSample>();
+
+  /** The mean angle turned by the arms read well in this plane, or null if none was. */
+  step(arms: ArmSample[], plane: Plane, dt: number): number | null {
+    let sum = 0;
+    let n = 0;
+    for (const a of arms) {
+      const now = a[plane];
+      const before = this.prev.get(a.side);
+      this.prev.set(a.side, now);
+      if (!before || before.radius < PLANE_REACH || now.radius < PLANE_REACH) continue;
+      sum += wrapPi(now.theta - before.theta);
+      n++;
+    }
+    if (n === 0 || dt <= 0) return null;
+    const d = sum / n;
+    const speed = this.speed.next((d / dt) * 1000);
+    // A change of direction starts a new circle: what was turned the other way is dropped.
+    if (Math.abs(speed) >= CIRCLING_SPEED && Math.sign(speed) !== Math.sign(this.acc)) this.acc = 0;
+    this.acc += d;
+    return d;
+  }
+
+  reset(): void {
+    this.prev.clear();
+  }
+}
 
 /**
- * Counts arm circles and their direction. The wrist's position around the shoulder is read in
- * the body's sagittal plane: 0 points down, PI/2 forward, PI up. Forward circles turn the angle
- * up, backward circles down, whichever way the person faces the camera.
+ * Counts arm circles and their direction. Each wrist's position around its shoulder is read in
+ * two planes of the body. In the sagittal plane 0 points down, PI/2 forward and PI up, so forward
+ * circles turn the angle up and backward circles down, whichever way the person faces the
+ * camera. In the frontal plane 0 points down and PI/2 out to the arm's own side, so windmills
+ * that rise on the outside count as forward. An arm is read in a plane only while its wrist
+ * reaches out in that plane, and the arms' turns are averaged, never their positions, so arms
+ * circling out of step add up instead of cancelling. A circle is counted in whichever plane
+ * completes a turn first.
  */
 export class ArmCircleAnalyzer {
-  private acc = 0;
-  private prev: { theta: number; t: number } | null = null;
-  private speed = new Ema(0.25);
+  private windings: Record<Plane, Winding> = { sagittal: new Winding(), frontal: new Winding() };
+  private prevT: number | null = null;
   private forward = 0;
   private backward = 0;
   private times: number[] = [];
@@ -49,31 +107,35 @@ export class ArmCircleAnalyzer {
 
   update(f: PoseFrame | null): ArmCircleEvent[] {
     if (!present(f) || torsoTilt(f) > UPRIGHT_TILT) {
-      this.prev = null;
+      this.prevT = null;
+      for (const p of PLANES) this.windings[p].reset();
       return [];
     }
-    const sample = sagittal(f);
-    if (!sample) return [];
-    const events: ArmCircleEvent[] = [];
-    if (this.prev && f.t > this.prev.t) {
-      const d = wrapPi(sample.theta - this.prev.theta);
-      const speed = this.speed.next((d / (f.t - this.prev.t)) * 1000);
-      // A change of direction starts a new circle: what was turned the other way is dropped.
-      const reversed = Math.sign(speed) !== Math.sign(this.acc);
-      if (Math.abs(speed) >= CIRCLING_SPEED && reversed) this.acc = 0;
-      this.acc += d;
-    }
-    this.prev = { theta: sample.theta, t: f.t };
+    const arms = armSamples(f);
+    if (arms.length === 0) return [];
+    const dt = this.prevT === null ? 0 : f.t - this.prevT;
+    this.prevT = f.t;
+    for (const p of PLANES) this.windings[p].step(arms, p, dt);
 
-    if (Math.abs(this.speed.value ?? 0) >= CIRCLING_SPEED) {
+    const plane = this.plane();
+    if (Math.abs(this.windings[plane].speed.value ?? 0) >= CIRCLING_SPEED) {
       this.frames++;
-      if (sample.elbowAngle < ARMS_STRAIGHT) this.bentFrames++;
-      if (sample.radius < CIRCLE_RADIUS) this.smallFrames++;
+      const radius = arms.reduce((s, a) => s + a[plane].radius, 0) / arms.length;
+      const elbowAngle = arms.reduce((s, a) => s + a.elbowAngle, 0) / arms.length;
+      if (elbowAngle < ARMS_STRAIGHT) this.bentFrames++;
+      if (radius < CIRCLE_RADIUS) this.smallFrames++;
     }
 
-    while (Math.abs(this.acc) >= 2 * Math.PI) {
-      const direction: Direction = this.acc > 0 ? 'forward' : 'backward';
-      this.acc -= Math.sign(this.acc) * 2 * Math.PI;
+    const events: ArmCircleEvent[] = [];
+    for (;;) {
+      const done = PLANES.find((p) => Math.abs(this.windings[p].acc) >= 2 * Math.PI);
+      if (!done) break;
+      const w = this.windings[done];
+      const direction: Direction = w.acc > 0 ? 'forward' : 'backward';
+      w.acc -= Math.sign(w.acc) * 2 * Math.PI;
+      // The other plane saw the same circle from the side: it starts over, so no circle counts
+      // twice.
+      for (const p of PLANES) if (p !== done) this.windings[p].acc = 0;
       if (direction === 'forward') this.forward++;
       else this.backward++;
       this.times.push(f.t);
@@ -94,8 +156,14 @@ export class ArmCircleAnalyzer {
     return events;
   }
 
+  /** The plane the arms turn fastest in. */
+  private plane(): Plane {
+    const speed = (p: Plane) => Math.abs(this.windings[p].speed.value ?? 0);
+    return speed('frontal') > speed('sagittal') ? 'frontal' : 'sagittal';
+  }
+
   snapshot(): ArmCircleSnapshot {
-    const s = this.speed.value ?? 0;
+    const s = this.windings[this.plane()].speed.value ?? 0;
     const n = this.times.length;
     return {
       forward: this.forward,
@@ -108,35 +176,52 @@ export class ArmCircleAnalyzer {
   }
 }
 
+/** Every arm seen well enough, read in the sagittal and the frontal plane of the body. */
+export function armSamples(f: PoseFrame): ArmSample[] {
+  const w = f.world;
+  const across = sub(w[LM.rShoulder], w[LM.lShoulder]);
+  // Forward is perpendicular to the shoulder line in the horizontal plane, towards the nose.
+  let fwd: Vec = unit({ x: -across.z, y: 0, z: across.x });
+  const nose = sub(w[LM.nose], mid(w[LM.lShoulder], w[LM.rShoulder]));
+  if (dot(nose, fwd) < 0) fwd = { x: -fwd.x, y: 0, z: -fwd.z };
+  // Out is along the shoulder line, away from the body: to the left for the left arm.
+  const right = unit({ x: across.x, y: 0, z: across.z });
+
+  const out: ArmSample[] = [];
+  for (const side of ['left', 'right'] as const) {
+    const a = arm(f, side);
+    if (a.visibility < 0.5) continue;
+    const r = reach(a);
+    const len = a.length || 1;
+    const front = dot(r, fwd) / len;
+    const outward = (side === 'left' ? -1 : 1) * dot(r, right) / len;
+    const down = r.y / len;
+    out.push({
+      side,
+      sagittal: { theta: Math.atan2(front, down), radius: Math.hypot(front, down) },
+      frontal: { theta: Math.atan2(outward, down), radius: Math.hypot(outward, down) },
+      elbowAngle: a.elbowAngle,
+    });
+  }
+  return out;
+}
+
 /** The arms' angle in the sagittal plane, their reach as a share of arm length, the elbow angle. */
 export function sagittal(
   f: PoseFrame,
 ): { theta: number; radius: number; elbowAngle: number } | null {
-  const w = f.world;
-  const shoulders = sub(w[LM.rShoulder], w[LM.lShoulder]);
-  // Forward is perpendicular to the shoulder line in the horizontal plane, towards the nose.
-  let fwd: Vec = unit({ x: -shoulders.z, y: 0, z: shoulders.x });
-  const nose = sub(w[LM.nose], mid(w[LM.lShoulder], w[LM.rShoulder]));
-  if (dot(nose, fwd) < 0) fwd = { x: -fwd.x, y: 0, z: -fwd.z };
-
-  const arms = [arm(f, 'left'), arm(f, 'right')].filter((a) => a.visibility >= 0.5);
+  const arms = armSamples(f);
   if (arms.length === 0) return null;
   let front = 0;
   let down = 0;
-  let radius = 0;
-  let elbowAngle = 0;
   for (const a of arms) {
-    const r = reach(a);
-    const len = Math.hypot(dot(r, fwd), r.y) || 1;
-    front += dot(r, fwd) / len;
-    down += r.y / len;
-    radius += len / (a.length || 1);
-    elbowAngle += a.elbowAngle;
+    front += Math.sin(a.sagittal.theta) * a.sagittal.radius;
+    down += Math.cos(a.sagittal.theta) * a.sagittal.radius;
   }
   return {
     theta: Math.atan2(front, down),
-    radius: radius / arms.length,
-    elbowAngle: elbowAngle / arms.length,
+    radius: arms.reduce((s, a) => s + a.sagittal.radius, 0) / arms.length,
+    elbowAngle: arms.reduce((s, a) => s + a.elbowAngle, 0) / arms.length,
   };
 }
 

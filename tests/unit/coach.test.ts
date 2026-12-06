@@ -23,6 +23,14 @@ describe('coach', () => {
     expect(s[1].faults.guardDown).toBeGreaterThan(0);
   });
 
+  it('recognises windmills and arms circling out of step as arm circles', () => {
+    for (const motion of ['circlesSide', 'circlesAlternate'] as const) {
+      const { events } = coach([{ motion: 'idle', ms: 1000 }, { motion, ms: 8000 }]);
+      const starts = events.flatMap((e) => (e.type === 'start' ? [e.exercise] : []));
+      expect(starts).toEqual(['armCircles']);
+    }
+  });
+
   it('closes one session and opens the next when the exercise changes without a pause', () => {
     const { events } = coach([
       { motion: 'circlesForward', ms: 6500 },

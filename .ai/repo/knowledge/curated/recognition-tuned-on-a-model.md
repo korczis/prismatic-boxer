@@ -35,6 +35,16 @@ provenance:
 - An independent Codex review found that `bodyLine()` averaged the hidden far side of a side-on
   push-up; it now reads the better-seen side and is not judged below `LINE_VISIBILITY`.
 
+- 2026-12-06, the first real report: the owner circled their arms hard in front of the camera
+  and nothing was recognised ("točím rukama jako blázen a nerozpozná se nic"). The arm circle
+  reader looked only in the sagittal plane and averaged both wrists' positions, so windmills in
+  the frontal plane (no depth for a camera to see) wound to nothing, and arms circling half a
+  turn apart cancelled out. The synthetic athlete only ever circled both arms in step, forwards.
+  The reader now winds per arm in both planes (`armSamples`, `PLANE_REACH`). The motions
+  `circlesSide`, `circlesAlternate` and `circlesFlat` reproduce the report: the first two failed
+  before the fix (4 of 10 circles; 63 phantom backward circles). Real-world accuracy is still
+  unmeasured.
+
 ## How to apply
 
 - A threshold change ships with a synthetic case that fails before it and passes after.

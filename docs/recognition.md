@@ -49,15 +49,25 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
 
 - Analysed only while standing (torso tilt at most `UPRIGHT_TILT`).
 - *Forward* is perpendicular to the shoulder line in the horizontal plane, towards the nose, so
-  the reading does not depend on which way the person faces the camera. The wrist's direction
-  from the shoulder, averaged over the visible arms, gives an angle in the sagittal plane: 0 is
-  down, π/2 is forward, π is up.
-- The angle is unwrapped and accumulated. Every full turn (2π) is one circle: a positive sign is
-  **forward**, a negative sign **backward**. When the turning direction reverses at speed, the
-  accumulator restarts, so half a turn the other way is never credited.
-- Faults are judged per circle, from the frames turning at `CIRCLING_SPEED` or faster. When most
-  of them have an elbow angle below `ARMS_STRAIGHT`, the fault is **bent arms**. When most have
-  a sagittal reach below `CIRCLE_RADIUS` of the arm's length, it is **small circles**.
+  the reading does not depend on which way the person faces the camera. *Out* runs along the
+  shoulder line, away from the body on each arm's own side.
+- Each visible arm is read in two planes of the body. In the **sagittal** plane the wrist's
+  direction from the shoulder gives an angle where 0 is down, π/2 is forward and π is up. In the
+  **frontal** plane 0 is down and π/2 is out to the arm's side, so windmills (arms swinging up
+  on the outside and down the middle, which a camera sees face on with no depth) are read there.
+- An arm counts in a plane only while its wrist reaches at least `PLANE_REACH` of the arm's
+  length out in that plane: near the plane's centre a millimetre of noise would swing the angle
+  by half a turn. The arms' *turns* are averaged, never their positions, so arms circling out of
+  step add up instead of cancelling.
+- Each plane's angle is unwrapped and accumulated. Every full turn (2π) is one circle, counted
+  in whichever plane completes it first; the other plane starts over, so no circle counts twice.
+  A positive sign is **forward** (in the frontal plane: rising on the outside), a negative sign
+  **backward**. When the turning direction reverses at speed, the accumulator restarts, so half
+  a turn the other way is never credited.
+- Faults are judged per circle, from the frames turning at `CIRCLING_SPEED` or faster in the
+  plane turning fastest. When most of them have an elbow angle below `ARMS_STRAIGHT`, the fault
+  is **bent arms**. When most have an in-plane reach below `CIRCLE_RADIUS` of the arm's length,
+  it is **small circles**.
 - The pace is circles per minute over the last few circles.
 
 ![Arm circles: unwrapped turns forward then backward](img/arm-circles.svg)
@@ -117,6 +127,7 @@ facing away). The expected counts are written into the tests.
 | `CIRCLE_RADIUS` | `0.6` | [`analysis/armCircles.ts:27`](../src/analysis/armCircles.ts#L27) |
 | `UPRIGHT_TILT` | `35` | [`analysis/armCircles.ts:29`](../src/analysis/armCircles.ts#L29) |
 | `CIRCLING_SPEED` | `2` | [`analysis/armCircles.ts:31`](../src/analysis/armCircles.ts#L31) |
+| `PLANE_REACH` | `0.25` | [`analysis/armCircles.ts:36`](../src/analysis/armCircles.ts#L36) |
 | `DETECT_HOLD` | `800` | [`analysis/coach.ts:8`](../src/analysis/coach.ts#L8) |
 | `END_IDLE` | `6000` | [`analysis/coach.ts:10`](../src/analysis/coach.ts#L10) |
 | `PUSHUP_UP` | `150` | [`analysis/pushups.ts:22`](../src/analysis/pushups.ts#L22) |

@@ -159,6 +159,27 @@ describe('arm circles', () => {
     expect(a.update(hidden)).toEqual([]);
   });
 
+  it('counts windmills in the frontal plane, which have no depth to read', () => {
+    const a = new ArmCircleAnalyzer();
+    feed(a, frames('circlesSide', 10200));
+    const s = a.snapshot();
+    expect(s.forward + s.backward).toBe(10);
+    expect(s.rpm).toBeGreaterThanOrEqual(58);
+    expect(s.rpm).toBeLessThanOrEqual(62);
+  });
+
+  it('counts arms circling half a turn apart', () => {
+    const a = new ArmCircleAnalyzer();
+    feed(a, frames('circlesAlternate', 10200));
+    expect(a.snapshot()).toMatchObject({ forward: 10, backward: 0, direction: 'forward' });
+  });
+
+  it('counts forward circles whose depth the camera squeezed to a third', () => {
+    const a = new ArmCircleAnalyzer();
+    feed(a, frames('circlesFlat', 10200));
+    expect(a.snapshot()).toMatchObject({ forward: 10, backward: 0 });
+  });
+
   it('reads the direction the same way when the person faces away', () => {
     const turned = frames('circlesForward', 3200).map((f) => {
       const g = structuredClone(f!);
