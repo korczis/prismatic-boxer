@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Try it
+    url: https://korczis.github.io/prismatic-boxer/
+    about: The live app and the demo athlete, no camera needed.
+  - name: How recognition works
+    url: https://github.com/korczis/prismatic-boxer/blob/main/docs/recognition.md
+    about: The rules and thresholds, before reporting a miscount.

@@ -1,0 +1,291 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { PUSHUP_DOWN, PUSHUP_SHALLOW, PUSHUP_UP } from '../../src/analysis/pushups';
+import { BODY_MARK, fillLanding, HEAD_MARK, landingHtml, renderHead } from '../../src/landing/html';
+import { EXERCISE_LABEL, FAULT_LABEL, framing, LiveDiagnosis } from '../../src/landing/live';
+import {
+  DEFAULT_MOTION, isMotion, MOTIONS, programmeOf, readMaximised, readMotion, writeMaximised,
+  writeMotion,
+} from '../../src/landing/motions';
+import { P5_VERSION, preventTranslationFetch, translationKey } from '../../src/landing/p5-offline';
+import { pipelines, pipelineSvg } from '../../src/landing/pipeline';
+import { appHref, esc, prose, renderPage, sourceChip } from '../../src/landing/render';
+import {
+  APP_ROUTES, num, REPO_URL, SITE_URL, sourceUrl, STORY, STORY_STATUS, type SourceLink,
+} from '../../src/landing/story';
+import { DETECT_HOLD } from '../../src/analysis/coach';
+import { GUARD_GRACE } from '../../src/analysis/shadowbox';
+import {
+  circlesOption, circleVitals, elbowOption, elbowVitals, tokens,
+} from '../../src/landing/vitals';
+import { PROGRAMMES } from '../../src/demo/synth';
+
+describe('story', () => {
+  it('tells the six stations of an emergency visit, in order, with unique anchors', () => {
+    expect(STORY_STATUS).toBe('draft');
+    expect(STORY.chart.map((c) => c.station)).toEqual([
+      'Příjem', 'Triáž', 'Diagnóza', 'Ošetření', 'Propouštěcí zpráva', 'Lékařské tajemství',
+    ]);
+    const ids = STORY.chart.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const c of STORY.chart) expect(c.points.length).toBeGreaterThan(0);
+    expect(STORY.chart[4].body).toContain('900 s');
+    expect(STORY.chart[4].body).toContain('285 s');
+  });
+
+  it('says the tagline and names the mechanism of every station', () => {
+    expect(STORY.hero.kicker).toBe('Pohotovost pro tvou techniku');
+    expect(STORY.meta.title).toContain('techniku');
+    for (const c of STORY.chart) {
+      expect(c.mechanism.length).toBeGreaterThan(20);
+      expect(c.links.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('reads every threshold it quotes from the analysers', () => {
+    const triage = STORY.chart.find((c) => c.id === 'triaz')!;
+    expect(triage.mechanism).toContain(`${num(DETECT_HOLD / 1000)} s`);
+    const diagnosis = STORY.chart.find((c) => c.id === 'diagnoza')!;
+    expect(diagnosis.points.join(' ')).toContain(`${num(GUARD_GRACE / 1000)} s`);
+    expect(num(0.8)).toBe('0,8');
+  });
+
+  it('links only to files that exist and headings the documents have', () => {
+    // GitHub's heading anchors: lower case, punctuation dropped, spaces to hyphens.
+    const slug = (h: string) => h.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '')
+      .replace(/ /g, '-');
+    const links: SourceLink[] = [
+      ...STORY.chart.flatMap((c) => c.links),
+      STORY.simulator.source, STORY.vitals.elbow.source, STORY.vitals.circles.source,
+      ...STORY.pipeline.steps.map((s) => ({ label: s.name, path: s.path })),
+      ...STORY.pipeline.prose.flat().flatMap((r) => (typeof r === 'string' ? [] : [
+        { label: r.text, path: r.path }])),
+      ...STORY.tech.items.map((t) => ({ label: t.name, path: t.path })),
+      ...STORY.faq.flatMap((f) => ('link' in f && f.link ? [f.link] : [])),
+    ];
+    expect(links.length).toBeGreaterThan(25);
+    for (const l of links) {
+      const [file, anchor] = l.path.split('#');
+      expect(existsSync(file), l.path).toBe(true);
+      if (!anchor) continue;
+      const headings = readFileSync(file, 'utf8').split('\n')
+        .filter((line) => /^#{1,6} /.test(line)).map((line) => slug(line.replace(/^#+ /, '')));
+      expect(headings, l.path).toContain(anchor);
+    }
+    expect(sourceUrl('a.ts')).toBe(`${REPO_URL}/blob/main/a.ts`);
+  });
+
+  it('names every fault the coach can report and every exercise', () => {
+    for (const f of ['shallow', 'hipsSag', 'hipsPike', 'bentArms', 'smallCircles', 'guardDown',
+      'bentPunch'] as const) expect(FAULT_LABEL[f]).toMatch(/: /);
+    expect(Object.keys(EXERCISE_LABEL).sort()).toEqual(['armCircles', 'pushups', 'shadowbox']);
+  });
+});
+
+describe('motion state in the URL', () => {
+  it('reads and writes ?motion= and ?max= without dropping other parameters', () => {
+    expect(readMotion('')).toBe(DEFAULT_MOTION);
+    expect(readMotion('?motion=nope')).toBe(DEFAULT_MOTION);
+    expect(readMotion('?motion=faults')).toBe('faults');
+    expect(writeMotion('?utm=x', 'circles')).toBe('?utm=x&motion=circles');
+    expect(readMaximised('?max=hero')).toBe(true);
+    expect(readMaximised('?max=other')).toBe(false);
+    expect(writeMaximised('?motion=faults', true)).toBe('?motion=faults&max=hero');
+    expect(writeMaximised('?max=hero', false)).toBe('');
+    expect(writeMaximised('?motion=x&max=hero', false)).toBe('?motion=x');
+    expect(isMotion('pushups')).toBe(true);
+    expect(isMotion(3)).toBe(false);
+  });
+
+  it('maps every motion to a demo programme', () => {
+    for (const m of MOTIONS) expect(programmeOf(m.id)).toBe(PROGRAMMES[m.programme]);
+  });
+});
+
+describe('live diagnosis', () => {
+  it('recognises push-ups and counts them as the clock advances', () => {
+    const live = new LiveDiagnosis(PROGRAMMES.pushups);
+    expect(live.diagnosis()).toEqual({ detected: null, count: 0, faults: [] });
+    let d = live.step(0).diagnosis;
+    for (let t = 0; t <= 11500; t += 16) d = live.step(t).diagnosis;
+    expect(d.detected).toBe('pushups');
+    expect(d.count).toBe(5);
+    expect(live.step(11500).frame).not.toBeNull();
+  });
+
+  it('keeps the latest faults, newest first, and starts afresh on each loop', () => {
+    const live = new LiveDiagnosis(PROGRAMMES.faults);
+    let d = live.step(0).diagnosis;
+    for (let t = 0; t <= 8500; t += 33) d = live.step(t).diagnosis;
+    expect(d.faults[0]).toBe('hipsSag');
+    expect(d.faults.length).toBeLessThanOrEqual(3);
+    // The next loop begins: the coach starts again with nothing found.
+    d = live.step(live.length + 10).diagnosis;
+    expect(d).toEqual({ detected: null, count: 0, faults: [] });
+  });
+
+  it('replays at most two seconds after a long pause', () => {
+    const live = new LiveDiagnosis(PROGRAMMES.pushups);
+    live.step(0);
+    const { diagnosis } = live.step(15000);
+    // Without the cap the coach would have replayed fifteen seconds and seen seven reps.
+    expect(diagnosis.count).toBeLessThanOrEqual(1);
+  });
+
+  it('frames each programme once, around every visible joint', () => {
+    const plank = framing(PROGRAMMES.pushups);
+    const standing = framing(PROGRAMMES.shadowbox);
+    expect(plank.w).toBeGreaterThan(plank.h);
+    expect(standing.h).toBeGreaterThan(standing.w);
+  });
+});
+
+describe('vital signs', () => {
+  it('derives the elbow curve and ten reps from the push-up analyser', () => {
+    const v = elbowVitals();
+    expect(v.reps).toHaveLength(10);
+    expect(Math.max(...v.series.map((p) => p[1]))).toBeGreaterThan(PUSHUP_UP);
+    expect(Math.min(...v.series.map((p) => p[1]))).toBeLessThan(PUSHUP_DOWN);
+  });
+
+  it('draws the thresholds from the analyser constants, in both themes', () => {
+    for (const dark of [true, false]) {
+      const o = elbowOption(elbowVitals(4000), { dark });
+      const lines = o.series[0].markLine.data.map((d) => d.yAxis);
+      expect(lines).toEqual([PUSHUP_UP, PUSHUP_SHALLOW, PUSHUP_DOWN]);
+      expect(o.series[0].markPoint.data).toHaveLength(2);
+      expect(o.series[0].lineStyle.color).toBe(tokens({ dark }).line);
+    }
+  });
+
+  it('unwraps arm circles forward then backward, with each circle marked', () => {
+    const v = circleVitals();
+    const peak = Math.max(...v.series.map((p) => p[1]));
+    expect(peak).toBeGreaterThan(4.9);
+    expect(v.series.at(-1)![1]).toBeLessThan(0.5);
+    expect(v.circles.filter((c) => c.direction === 'forward')).toHaveLength(5);
+    expect(v.circles.filter((c) => c.direction === 'backward')).toHaveLength(5);
+    const o = circlesOption(v, { dark: false });
+    const marks = o.series[0].markPoint.data;
+    expect(marks[0].value).toBe('↻');
+    expect(marks.at(-1)!.value).toBe('↺');
+  });
+});
+
+describe('pipeline diagram', () => {
+  it('draws one box per station and one arrow per link, in both orientations', () => {
+    const { horizontal, vertical } = pipelines();
+    for (const svg of [horizontal, vertical]) {
+      expect(svg.match(/class="pl-node"/g)).toHaveLength(STORY.pipeline.steps.length);
+      expect(svg.match(/class="pl-link"/g)).toHaveLength(STORY.pipeline.steps.length - 1);
+    }
+    expect(horizontal).toContain('pl-arrow-h');
+    expect(vertical).toContain('pl-arrow-v');
+    const svg = pipelineSvg([{ id: 'a', name: '<x>', detail: '"y"' }], false, 'L');
+    expect(svg).toContain('&lt;x&gt;');
+  });
+});
+
+describe('page markup', () => {
+  const page = renderPage('/prismatic-boxer/');
+
+  it('escapes text', () => {
+    expect(esc('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
+  });
+
+  it('links every call to action into the app under the base path', () => {
+    for (const route of Object.keys(APP_ROUTES) as Array<keyof typeof APP_ROUTES>) {
+      expect(page).toContain(`href="${esc(appHref('/prismatic-boxer/', route))}"`);
+    }
+    expect(appHref('/', 'camera')).toBe('/app/#/trenink?mode=auto&src=camera');
+    expect(page).toContain(REPO_URL);
+  });
+
+  it('renders every station, the simulator, both charts and the FAQ', () => {
+    for (const c of STORY.chart) expect(page).toContain(`id="${c.id}"`);
+    for (const m of MOTIONS) expect(page).toContain(`data-testid="motion-${m.id}"`);
+    for (const id of ['hero-canvas', 'hero-count', 'landing-start-camera', 'landing-start-demo',
+      'landing-start-routine', 'chart-elbow', 'chart-circles', 'theme-toggle']) {
+      expect(page).toContain(`data-testid="${id}"`);
+    }
+    for (const f of STORY.faq) expect(page).toContain(esc(f.q));
+    for (const l of STORY.nav.links) expect(page).toContain(`href="${l.href}"`);
+  });
+
+  it('renders source links as chips and prose with inline links', () => {
+    const chip = sourceChip({ label: 'x', path: 'src/x.ts' });
+    expect(chip).toContain(`href="${sourceUrl('src/x.ts')}"`);
+    expect(chip).toContain('min-h-12');
+    expect(prose(['a ', { text: '<b>', path: 'docs/y.md' }, '.'])).toBe(
+      `<p>a <a href="${sourceUrl('docs/y.md')}" data-source="docs/y.md">&lt;b&gt;</a>.</p>`,
+    );
+    expect(page).toContain('data-testid="explainer"');
+    expect(page.match(/data-source="/g)!.length).toBeGreaterThan(25);
+  });
+
+  it('keeps every in-page link pointing at an anchor that exists', () => {
+    const anchors = new Set([...page.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+    for (const l of STORY.nav.links) expect(anchors).toContain(l.href.slice(1));
+  });
+});
+
+describe('index.html rendering', () => {
+  it('fills the head and body marks of the landing document only', () => {
+    const doc = `<head>${HEAD_MARK}</head><body>${BODY_MARK}</body>`;
+    const out = fillLanding(doc, '/');
+    expect(out).toContain(`<title>${esc(STORY.meta.title)}</title>`);
+    expect(out).toContain('data-testid="hero-canvas"');
+    expect(out).not.toContain(BODY_MARK);
+    expect(fillLanding('<body>app</body>', '/')).toBe('<body>app</body>');
+  });
+
+  it('publishes absolute social-card URLs', () => {
+    const head = renderHead();
+    expect(head).toContain(`content="${SITE_URL}og/og.png"`);
+    expect(head).toContain(`<link rel="canonical" href="${SITE_URL}">`);
+  });
+
+  it('is a Vite plugin that renders with the resolved base', () => {
+    const plugin = landingHtml();
+    plugin.configResolved({ base: '/prismatic-boxer/' });
+    const out = plugin.transformIndexHtml.handler(`${HEAD_MARK}${BODY_MARK}`);
+    expect(out).toContain('href="/prismatic-boxer/app/#/"');
+    expect(plugin.transformIndexHtml.order).toBe('pre');
+  });
+
+  it('the committed index.html carries both marks', () => {
+    const html = readFileSync('index.html', 'utf8');
+    expect(html).toContain(HEAD_MARK);
+    expect(html).toContain(BODY_MARK);
+  });
+});
+
+describe('p5 offline translations', () => {
+  it('pins the installed p5 version', () => {
+    const pkg = JSON.parse(readFileSync('node_modules/p5/package.json', 'utf8'));
+    expect(P5_VERSION).toBe(pkg.version);
+  });
+
+  it('stores an empty translation once, so p5 fetches nothing', () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    };
+    preventTranslationFetch(storage, 'cs-CZ');
+    expect(store.get(translationKey('cs-CZ'))).toBe('{}');
+    store.set(translationKey('cs-CZ'), '{"a":1}');
+    preventTranslationFetch(storage, 'cs-CZ');
+    expect(store.get(translationKey('cs-CZ'))).toBe('{"a":1}');
+  });
+
+  it('survives storage that refuses access', () => {
+    const storage = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => undefined,
+    };
+    expect(() => preventTranslationFetch(storage, 'en')).not.toThrow();
+  });
+});

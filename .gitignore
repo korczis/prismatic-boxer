@@ -10,3 +10,5 @@ public/mediapipe/
 .claude/
 .ai/local/
 .ai/repo/**/.tmp.*
+crates/kernel/target/
+public/wasm/

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="cs" class="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0b0c">
+    <!--landing:head-->
+    <link rel="icon" href="data:,">
+    <script>
+      // Pro anti-flash: the stored theme before the first paint; BoxER is dark unless asked.
+      (function () {
+        var t = localStorage.getItem('color-theme');
+        var dark = t !== 'light';
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
+    <script type="module" src="/src/landing/main.ts"></script>
+  </head>
+  <body class="bg-white text-gray-900 antialiased dark:bg-gray-950 dark:text-white"
+    x-data="landing">
+    <!--landing:body-->
+  </body>
+</html>
