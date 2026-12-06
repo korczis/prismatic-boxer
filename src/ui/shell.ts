@@ -2,9 +2,10 @@
  * Flowbite's drawer marks the sidebar aria-hidden whenever the drawer is closed. From md up the
  * same sidebar is on screen, so screen readers lost the navigation there; on a phone its links
  * stayed in the tab order while off screen. The sidebar is hidden exactly when it cannot be seen.
+ * `pinned` is the width from which the page keeps it open (the app: Tailwind's md).
  */
-export function keepSidebarHonest(sidebar: HTMLElement): void {
-  const wide = window.matchMedia('(min-width: 768px)');
+export function keepSidebarHonest(sidebar: HTMLElement, pinned = 768): void {
+  const wide = window.matchMedia(`(min-width: ${pinned}px)`);
   const sync = () => {
     const hidden = !wide.matches && sidebar.getAttribute('aria-modal') !== 'true';
     sidebar.inert = hidden;

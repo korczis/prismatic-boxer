@@ -54,7 +54,10 @@ describe('the laboratory', () => {
     const circles = runLab({ motion: 'circles', speed: 1, noise: 0 });
     const last = (xs: Array<[number, number]>) => Math.abs(xs.at(-1)![1]);
     expect(last(circles.winding.sagittal)).toBeGreaterThan(5);
-    expect(last(circles.winding.frontal)).toBeLessThan(last(circles.winding.sagittal) / 4);
+    expect(last(circles.winding.frontal)).toBeLessThan(1);
+    // Camera noise must not wind the plane the wrist never reaches out in.
+    const noisy = runLab({ motion: 'circles', speed: 1, noise: NOISE_MAX });
+    expect(last(noisy.winding.frontal)).toBeLessThan(1.5);
   });
 
   it('counts more at double speed, and the faults programme reports faults', () => {

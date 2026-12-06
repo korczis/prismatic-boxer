@@ -3,7 +3,7 @@
 import './landing.css';
 import Alpine from 'alpinejs';
 import 'flowbite';
-import { honestDrawer } from '../ui/drawer';
+import { keepSidebarHonest } from '../ui/shell';
 
 Alpine.data('page', () => ({
   dark: document.documentElement.classList.contains('dark'),
@@ -17,5 +17,10 @@ Alpine.data('page', () => ({
 
 window.Alpine = Alpine;
 Alpine.start();
-// The sidebar is pinned from lg up, a drawer below.
-honestDrawer(document.getElementById('sidebar')!, matchMedia('(min-width: 1024px)'));
+// The sidebar is pinned from lg up, a drawer below; there a chosen section closes it.
+const sidebar = document.getElementById('sidebar')!;
+keepSidebarHonest(sidebar, 1024);
+sidebar.addEventListener('click', (e) => {
+  if (!(e.target as Element).closest('a') || sidebar.getAttribute('aria-modal') !== 'true') return;
+  document.querySelector<HTMLElement>('[data-drawer-toggle="sidebar"]')!.click();
+});

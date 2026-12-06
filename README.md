@@ -368,6 +368,16 @@ diagnosed by the real analysers, with the motion and full-screen state in the ad
 laboratory runs the analysers on the demo athlete with the speed and camera noise you choose.
 Every figure on it is one of those in this README, in Czech ([table below](#figures)).
 
+<table>
+  <tr>
+    <td width="50%"><a href="https://korczis.github.io/prismatic-boxer/?motion=shadowbox"><img src="docs/img/shot-landing.png" alt="The landing page with its live simulator" width="100%"></a></td>
+    <td width="38%"><a href="https://korczis.github.io/prismatic-boxer/?lab=circles&speed=1&noise=1&max=lab"><img src="docs/img/shot-laboratory.png" alt="The laboratory: arm circles with one centimetre of camera noise" width="100%"></a></td>
+    <td><a href="https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=demo&demo=pushups&go=1"><img src="docs/img/shot-training.png" alt="A training of the demo athlete on a phone" width="100%"></a></td>
+  </tr>
+</table>
+
+<sub>Screenshots taken by [`scripts/shots.mjs`](scripts/shots.mjs); each opens the view it shows.</sub>
+
 The head follows [HTML5 Boilerplate](https://html5boilerplate.com/): charset, viewport, colour
 scheme, theme colour, canonical address, an SVG favicon with a rendered
 [`apple-touch-icon.png`](public/icons/apple-touch-icon.png), the web app manifest
@@ -438,7 +448,7 @@ BASE=/ yarn build && yarn test:e2e   # Playwright, Chromium with a fake camera, 
 yarn coverage               # the new-code coverage gate
 yarn readme                 # regenerate this README, docs/, public/fig/, the card and the icons
 yarn readme:check           # refuse a stale copy or a broken relative link (CI)
-yarn gates                  # Flowbite, local-only, head and NDA gates
+yarn gates                  # Flowbite Pro, local-only, head, mobile-first styles and NDA gates
 yarn gates:head             # the head, the social card and the site files alone
 yarn shots                  # screenshot the landing (needs `vite preview` running)
 ```
@@ -463,7 +473,9 @@ builds the kernel and refuses to start below the owner's disk floor
   a stale copy and any relative link that leads nowhere. No test count is written down: it moves
   with every change.
 - **Offline gates.** [`scripts/gates/run.mjs`](scripts/gates/run.mjs) runs the Flowbite signals,
-  the local-only rule, the head and social card check and the NDA scan.
+  the local-only rule, the head and social card check, mobile-first styles and the NDA scan. The
+  browser half of the last but one measures every page at six widths in both themes
+  ([`project.mobile-first`](.ai/repo/rules/project/mobile-first.v1.md)).
 
 Suites, gates and the production check: [docs/testing.md](docs/testing.md).
 
@@ -480,7 +492,7 @@ answers that question (`yarn published`).
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 75 rules in force (project: 11, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 76 rules in force (project: 12, vendor/fleet: 3, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->

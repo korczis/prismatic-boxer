@@ -81,6 +81,7 @@ test('the laboratory maximises, deep-links, follows the theme and Escape restore
   await expect(page.getByTestId('lab-angles')).toHaveAttribute('data-rendered', 'light');
   await page.goto('./?max=lab');
   await expect(lab).toHaveClass(/sim-max/);
+  await expect(page.getByTestId('lab-state')).toHaveAttribute('data-rendered', /dark|light/);
   await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
 });
 
@@ -178,6 +179,8 @@ test('under the hood lists features, decisions, rules and lessons', async ({
   }
   await page.getByTestId('sidebar-rozhodnuti').click();
   await expect(page).toHaveURL(/#rozhodnuti$/);
+  // On a phone the chosen section closes the drawer that covered it.
+  if (isMobile) await expect(page.locator('#sidebar')).not.toBeInViewport();
   await page.getByTestId('theme-toggle').click();
   await expect(page.locator('html')).not.toHaveClass(/dark/);
   await page.getByTestId('theme-toggle').click();

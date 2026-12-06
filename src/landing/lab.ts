@@ -3,7 +3,7 @@
 // counted when, the arms' winding in each body plane, the coach's state). Everything here is a
 // pure function of the parameters; src/landing/charts.ts draws it, src/landing/main.ts keeps the
 // parameters in the address.
-import { armSamples } from '../analysis/armCircles';
+import { armSamples, PLANE_REACH, type ArmSample, type Plane } from '../analysis/armCircles';
 import { Coach } from '../analysis/coach';
 import { wrapPi } from '../analysis/geometry';
 import { programmeAt } from '../demo/synth';
@@ -101,7 +101,11 @@ export function runLab(p: LabParams, seconds = LAB_SECONDS, fps = 30): LabResult
   const faults: LabEvent[] = [];
   const winding = { sagittal: [] as Point[], frontal: [] as Point[] };
   const turns = { sagittal: 0, frontal: 0 };
-  let prev: { sagittal: number; frontal: number } | null = null;
+  let prev: ArmSample | null = null;
+  // Read as the analyser reads it: a plane counts only while the wrist reaches out in it.
+  const turned = (a: ArmSample, b: ArmSample, p: Plane) => (
+    Math.min(a[p].radius, b[p].radius) < PLANE_REACH ? 0
+      : wrapPi(b[p].theta - a[p].theta) / (2 * Math.PI));
   const state: Point[] = [];
   let detected: Exercise | null = null;
   for (let i = 0; i <= seconds * fps; i++) {
@@ -115,10 +119,10 @@ export function runLab(p: LabParams, seconds = LAB_SECONDS, fps = 30): LabResult
     const arm = armSamples(f).find((x) => x.side === 'left');
     if (arm) {
       if (prev) {
-        turns.sagittal += wrapPi(arm.sagittal.theta - prev.sagittal) / (2 * Math.PI);
-        turns.frontal += wrapPi(arm.frontal.theta - prev.frontal) / (2 * Math.PI);
+        turns.sagittal += turned(prev, arm, 'sagittal');
+        turns.frontal += turned(prev, arm, 'frontal');
       }
-      prev = { sagittal: arm.sagittal.theta, frontal: arm.frontal.theta };
+      prev = arm;
     }
     winding.sagittal.push([s, round(turns.sagittal)]);
     winding.frontal.push([s, round(turns.frontal)]);
@@ -222,7 +226,6 @@ export function labOptions(r: LabResult, w: LabWords, theme: ChartTheme): Record
       yAxis: { type: 'category', data: [w.nothing, ...lanes.slice(1)], ...axis },
       series: [{
         type: 'line', step: 'end', showSymbol: false, data: r.state,
-        areaStyle: { color: k.line, opacity: 0.15 },
         lineStyle: { color: k.line, width: 2 }, itemStyle: { color: k.line },
       }],
     },

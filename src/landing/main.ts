@@ -52,7 +52,11 @@ Alpine.data('landing', () => ({
       this.drawLab();
     }, { rootMargin: '200px' });
     labIo.observe(labRoot);
-    if (this.labMax) document.body.style.overflow = 'hidden';
+    if (this.labMax) {
+      document.body.style.overflow = 'hidden';
+      // Maximised from the address, the section itself never scrolls into view.
+      this.drawLab();
+    }
     // ECharts loads with the charts, not with the first paint.
     void import('./charts').then(({ mountCharts }) => {
       refreshCharts = mountCharts(vitals, () => ({ dark: this.dark }));

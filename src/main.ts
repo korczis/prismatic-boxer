@@ -2,7 +2,6 @@ import 'flowbite';
 import './styles.css';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
-import { honestDrawer } from './ui/drawer';
 import { renderOverview } from './ui/overview';
 import { parse, type Route } from './ui/router';
 import { renderSettings } from './ui/settings';
@@ -98,6 +97,4 @@ window.addEventListener('pointerdown', () => void cues().unlock().catch(() => un
   once: true,
 });
 route();
-// The sidebar is pinned from md up, a drawer below.
-honestDrawer(document.getElementById('sidebar')!, matchMedia('(min-width: 768px)'));
 document.documentElement.dataset.ready = 'true';

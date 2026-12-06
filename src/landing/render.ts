@@ -134,7 +134,7 @@ function simulator(base: string): string {
     + `rounded-lg px-3 text-sm font-semibold focus:ring-4 focus:ring-primary-800">`
     + `${esc(m.label)}</button>`);
   return `<div id="simulator" data-testid="simulator" :class="maximised && 'sim-max'" `
-    + 'class="flex flex-col gap-3 rounded-2xl border border-gray-800 bg-gray-950 p-3 shadow-xl '
+    + 'class="dark flex flex-col gap-3 rounded-2xl border border-gray-800 bg-gray-950 p-3 shadow-xl '
     + 'sm:p-4">'
     + '<div class="sim-stage relative overflow-hidden rounded-xl bg-black">'
     + `<img src="${esc(base)}img/portrait.jpg" alt="" width="352" height="292" `
@@ -186,7 +186,7 @@ export function hero(base: string): string {
     + `bg-current"></span>${esc(h.kicker)}</p>`
     + '<h1 class="mb-6 text-4xl font-black uppercase leading-[0.9] tracking-tight text-gray-900 '
     + `dark:text-white min-[360px]:text-5xl sm:text-6xl xl:text-7xl">${esc(h.titleTop)}<br><span class="italic">`
-    + `${esc(h.titleBottom.slice(0, -1))}<span class="text-primary-600 dark:text-primary-400">`
+    + `${esc(h.titleBottom.slice(0, -1))}<span class="text-primary-700 dark:text-primary-400">`
     + `${esc(h.titleBottom.slice(-1))}</span></span></h1>`
     + '<p class="mb-8 max-w-xl text-lg text-gray-600 dark:text-gray-300 lg:text-xl">'
     + `${esc(h.lead)}</p>`
@@ -214,7 +214,7 @@ export function why(): string {
     + 'md:grid-cols-12 lg:py-20">'
     + '<p class="text-7xl font-black uppercase italic leading-none tracking-tight text-gray-900 '
     + 'dark:text-white md:col-span-5 lg:text-9xl" aria-hidden="true">'
-    + `${esc(b.box)}<span class="text-gray-400">+</span><span class="text-primary-600 `
+    + `${esc(b.box)}<span class="text-gray-400">+</span><span class="text-primary-700 `
     + `dark:text-primary-400">${esc(b.er)}</span></p>`
     + '<div class="md:col-span-7"><h2 class="mb-4 text-3xl font-extrabold tracking-tight '
     + `text-gray-900 dark:text-white md:text-4xl">${esc(w.title)}</h2>`
@@ -276,8 +276,8 @@ export function pipeline(base: string): string {
     + 'text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white md:text-4xl">'
     + `${esc(p.title)}</h2><p class="text-lg text-gray-600 dark:text-gray-300">${esc(p.lead)}`
     + '</p></div>'
-    + `<div class="hidden md:block" data-testid="pipeline-h">${svg.horizontal}</div>`
-    + `<div class="mx-auto max-w-sm md:hidden" data-testid="pipeline-v">${svg.vertical}</div>`
+    + `<div class="hidden xl:block" data-testid="pipeline-h">${svg.horizontal}</div>`
+    + `<div class="mx-auto max-w-sm xl:hidden" data-testid="pipeline-v">${svg.vertical}</div>`
     + `<h3 class="mb-2 mt-12 text-2xl font-bold text-gray-900 dark:text-white">`
     + `${esc(STORY.journey.title)}</h3><p class="mb-6 ${LEAD}">${esc(STORY.journey.lead)}</p>`
     + figureImg(base, STORY.journey.figure, STORY.journey.alt)
@@ -379,7 +379,7 @@ export function laboratory(): string {
     + `<div class="mb-8 max-w-3xl"><h2 class="${H2}">${esc(l.title)}</h2>`
     + `<p class="${LEAD}">${esc(l.lead)}</p></div>`
     + '<div data-testid="lab" :class="labMax && \'sim-max\'" class="flex flex-col gap-4 '
-    + 'rounded-2xl bg-gray-50 p-3 dark:bg-gray-900/60 sm:p-4">'
+    + 'rounded-2xl bg-gray-50 p-3 dark:bg-gray-950 sm:p-4">'
     + '<div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">'
     + `<div class="lg:col-span-5"><p class="mb-1 text-sm font-medium text-gray-900 `
     + `dark:text-white">${esc(l.motion)}</p><div role="group" aria-label="${esc(l.motion)}" `
@@ -418,15 +418,15 @@ export const slides = (): Array<{ name: string; caption: string }> => [
 export function carousel(base: string): string {
   const c = STORY.carousel;
   const all = slides();
-  const items = all.map((x, i) => `<figure x-show="slide === ${i}" `
+  const items = all.map((x, i) => `<div x-show="slide === ${i}" `
     + 'x-transition:enter="transition-opacity duration-500 motion-reduce:transition-none" '
     + 'x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" '
     + `${i === 0 ? '' : 'x-cloak style="display: none" '}`
     + `data-testid="slide-${i}" role="group" aria-roledescription="slide" `
     + `aria-label="${esc(`${c.slide} ${i + 1} / ${all.length}`)}" class="flex flex-col gap-3">`
     + figureImg(base, x.name, x.caption)
-    + `<figcaption class="text-center text-sm text-gray-600 dark:text-gray-400">`
-    + `${esc(x.caption)}</figcaption></figure>`);
+    + '<p class="text-center text-sm text-gray-600 dark:text-gray-400">'
+    + `${esc(x.caption)}</p></div>`);
   const dots = all.map((_, i) => `<button type="button" @click="go(${i})" `
     + `data-testid="slide-dot-${i}" :aria-current="(slide === ${i}).toString()" `
     + `aria-label="${esc(`${c.slide} ${i + 1}`)}" class="flex h-12 w-12 items-center `
@@ -574,7 +574,8 @@ export function footer(base: string): string {
     + `${testid ? ` data-testid="${esc(testid)}"` : ''}>${esc(label)}</a></li>`;
   const col = (title: string, items: string[]) => '<div><h2 class="mb-2 text-sm font-semibold '
     + `uppercase tracking-wider text-white">${esc(title)}</h2><ul>${items.join('')}</ul></div>`;
-  return FOOTER_OPEN + '<div class="mx-auto max-w-screen-xl px-4 py-10">'
+  // Always on a dark ground, so its contents take the dark variants in either theme.
+  return FOOTER_OPEN + '<div class="dark mx-auto max-w-screen-xl px-4 py-10">'
     + '<div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">'
     + `<div><p class="mb-3 flex items-center gap-2 text-white">${logo()}${brand()}</p>`
     + `<p class="text-gray-400">${esc(f.note)}</p>`
