@@ -23,6 +23,20 @@ describe('coach', () => {
     expect(s[1].faults.guardDown).toBeGreaterThan(0);
   });
 
+  it('closes one session and opens the next when the exercise changes without a pause', () => {
+    const { events } = coach([
+      { motion: 'circlesForward', ms: 6500 },
+      { motion: 'shadowbox', ms: 6000 },
+    ]);
+    const kinds = events.flatMap((e) => (e.type === 'start' || e.type === 'end'
+      ? [`${e.type}:${e.type === 'start' ? e.exercise : e.summary.exercise}`]
+      : []));
+    expect(kinds).toEqual(['start:armCircles', 'end:armCircles', 'start:shadowbox']);
+    const end = ends(events)[0];
+    expect(end.count).toBe(6);
+    expect(end.durationMs).toBeLessThan(6500);
+  });
+
   it('keeps a fixed session open until stopped', () => {
     const { c, events } = coach(PROGRAMMES.pushups, 'pushups');
     expect(events[0]).toEqual({ type: 'start', t: 0, exercise: 'pushups' });
