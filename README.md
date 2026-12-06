@@ -150,3 +150,7 @@ passed on it.
 
 MIT, see [LICENSE](LICENSE). The UI is built on Flowbite Pro under the owner's licence; Pro
 source files are not part of this repository.
+
+## AI agents
+
+This repository is supervised by Majordomus. An agent starts at [AGENTS.md](AGENTS.md).

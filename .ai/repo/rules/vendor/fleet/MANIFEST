@@ -1,0 +1,7 @@
+# ai-fleet-stamp/v1
+# version: 3
+# written by majordomus from the fleet pack; never edit: majordomus rules vendor update
+83521c145bc08dddabaad7915c262315f9de9fd204097ce5dbddcf261522b87a	.ai/repo/rules/vendor/fleet/rules/ui-uses-flowbite-pro.v1.md	rule	rules/ui-uses-flowbite-pro.v1.md
+1151ba4a31a093be74c4511c0acabaaafe465e9f34efd480359ea8d4d3e2a929	.ai/repo/skills/fleet-flowbite-pro/SKILL.md	skill	skills/flowbite-pro/SKILL.md
+3b667507eac3a73a476d2e237966826e24ab6ef0e0907253ad5d75681ae55767	.ai/repo/rules/vendor/fleet/rules/done-means-deployed-and-verified.v1.md	rule	rules/done-means-deployed-and-verified.v1.md
+b2e2306ac12dcceae1d12ace284a2c5588390646170ea2f5b17a167d1168e83c	.ai/repo/rules/vendor/fleet/rules/a-missing-or-cancelled-check-is-not-a-verdict.v1.md	rule	rules/a-missing-or-cancelled-check-is-not-a-verdict.v1.md

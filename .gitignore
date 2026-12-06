@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 dist/
 coverage/
 test-results/
@@ -8,3 +8,5 @@ public/mediapipe/
 .DS_Store
 *.log
 .claude/
+.ai/local/
+.ai/repo/**/.tmp.*
