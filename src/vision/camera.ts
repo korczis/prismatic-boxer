@@ -17,6 +17,8 @@ export interface CameraOptions {
   media?: Pick<MediaDevices, 'getUserMedia'>;
   /** Defaults to the MediaPipe detector. */
   loadDetector?: (assetBase: string) => Promise<PoseDetector>;
+  /** Applied to every detected pose before it is handed on (the WASM One Euro filter). */
+  smooth?: (frame: PoseFrame) => PoseFrame;
   now?: () => number;
   raf?: (cb: () => void) => number;
   cancelRaf?: (id: number) => void;
@@ -135,7 +137,8 @@ export class CameraSource implements FrameSource {
         // MediaPipe's VIDEO mode needs strictly increasing timestamps.
         const t = Math.max((this.opts.now ?? (() => performance.now()))(), this.lastT + 1);
         this.lastT = t;
-        const frame = this.detector.detect(this.video, t);
+        const raw = this.detector.detect(this.video, t);
+        const frame = raw && this.opts.smooth ? this.opts.smooth(raw) : raw;
         this.measure(t);
         this.onFrame(frame, this.video);
       } finally {
