@@ -1,0 +1,112 @@
+import { expect, test } from './fixtures';
+
+const APP = 'app/';
+
+/** A valid journal record for today, with totals derived the way the journal derives them. */
+function seedSession(id: string, day: string) {
+  return {
+    id,
+    startedAt: `${day}T08:30:00.000Z`,
+    day,
+    source: 'routine',
+    blocks: [
+      { exercise: 'pushups', sets: 2, workMs: null, restMs: 45000, reps: 20 },
+      { exercise: 'shadowbox', sets: 3, workMs: 360000, restMs: 120000, reps: null,
+        detail: { straight: 30, hook: 10, uppercut: 5, left: 22, right: 23 } },
+    ],
+    totals: { workMs: 360000, restMs: 165000, reps: 20, sets: 5, workIncomplete: true },
+    hash: 'seed',
+  };
+}
+
+const today = () => {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
+test('an empty diary offers the camera, the routine and the demo', async ({ page }) => {
+  await page.goto(APP);
+  await expect(page.getByTestId('hero')).toBeVisible();
+  for (const id of ['start-camera', 'start-routine', 'start-demo']) {
+    await expect(page.getByTestId(id)).toBeVisible();
+  }
+  await expect(page.getByTestId('no-entries')).toBeVisible();
+  await expect(page.getByTestId('goal-done')).toHaveText('0');
+  await expect(page.getByTestId('draft-card')).toHaveCount(0);
+  await expect(page.getByTestId('brand')).toHaveAttribute('href', '../');
+  await expect(page.locator('img[alt*="portrét"]')).toHaveJSProperty('complete', true);
+  const quick = page.getByTestId('quick-pushups');
+  await expect(quick).toContainText('Kliky');
+  await expect(quick).toContainText('12 + 8 kliků');
+});
+
+test('the week, the goal and the latest entries come from the journal', async ({ page }) => {
+  const day = today();
+  await page.addInitScript((s) => {
+    if (!localStorage.getItem('boxer.journal.v1')) {
+      localStorage.setItem('boxer.journal.v1', JSON.stringify({
+        version: 1, sessions: [s], goal: { daysPerWeek: 2 },
+        settings: undefined, routines: [],
+      }));
+    }
+  }, seedSession('seed-1', day));
+  await page.goto(APP);
+  await expect(page.getByTestId('goal-done')).toHaveText('1');
+  await expect(page.getByTestId(`day-${day}`)).toHaveAttribute('data-trained', 'true');
+  await expect(page.getByTestId('stat-trainings')).toHaveText('1');
+  await expect(page.getByTestId('stat-reps')).toHaveText('20');
+  await expect(page.getByTestId('stat-punches')).toHaveText('45');
+  await expect(page.getByTestId('stat-work')).toHaveText('6 min');
+  await expect(page.getByTestId('recent-entry')).toHaveCount(1);
+  await page.getByTestId('recent-entry').click();
+  await expect(page.getByTestId('session-card')).toHaveAttribute('data-id', 'seed-1');
+});
+
+test('the theme cycles dark, light, system and survives a reload', async ({ page }) => {
+  await page.goto(APP);
+  const html = page.locator('html');
+  await expect(html).toHaveClass(/dark/);
+  await page.getByTestId('theme-toggle').click();
+  await expect(html).not.toHaveClass(/dark/);
+  await page.reload();
+  await expect(html).not.toHaveClass(/dark/);
+  await page.getByTestId('theme-toggle').click();
+  expect(await page.evaluate(() => localStorage.getItem('color-theme'))).toBe('system');
+  await page.getByTestId('theme-toggle').click();
+  await expect(html).toHaveClass(/dark/);
+});
+
+test('every place is one tap away', async ({ page, isMobile }) => {
+  await page.goto(APP);
+  const nav = (id: string) => page.getByTestId(`${isMobile ? 'tab' : 'side'}-${id}`);
+  await nav('historie').click();
+  await expect(page.locator('h1')).toHaveText('Historie');
+  await nav('nastaveni').click();
+  await expect(page.getByTestId('settings-form')).toBeVisible();
+  await nav('trenink').click();
+  await expect(page.getByTestId('stage')).toHaveAttribute('data-mode', 'auto');
+  await nav('home').click();
+  await expect(page.getByTestId('hero')).toBeVisible();
+  await expect(nav('home')).toHaveAttribute('aria-current', 'page');
+});
+
+test('controls used in training are at least 48 by 48 at 360 px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.clock.install();
+  await page.goto(`${APP}#/trenink?mode=single&ex=pushups`);
+  await page.clock.runFor(5200);
+  await expect(page.getByTestId('add-rep')).toBeVisible();
+  for (const id of ['add-rep', 'remove-rep', 'confirm', 'pause', 'end', 'mute', 'fullscreen']) {
+    const box = await page.getByTestId(id).boundingBox();
+    expect(box, id).not.toBeNull();
+    expect(box!.width, `${id} width`).toBeGreaterThanOrEqual(48);
+    expect(box!.height, `${id} height`).toBeGreaterThanOrEqual(48);
+  }
+  // Ending is away from +1: not in the same row, and it needs a second tap.
+  const end = (await page.getByTestId('end').boundingBox())!;
+  const rep = (await page.getByTestId('add-rep').boundingBox())!;
+  expect(Math.abs(end.y - rep.y)).toBeGreaterThan(100);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(overflow).toBeLessThanOrEqual(360);
+});
