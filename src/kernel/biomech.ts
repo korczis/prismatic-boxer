@@ -345,7 +345,10 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
   }
 
   function anglesNow(): void {
-    for (let k = 0; k < ANGLE_COUNT; k++) angNow[k] = angleAt(...ANGLE_ROWS[k]);
+    for (let k = 0; k < ANGLE_COUNT; k++) {
+      const r = ANGLE_ROWS[k];
+      angNow[k] = angleAt(r[0], r[1], r[2]);
+    }
   }
 
   function comNow(): void {

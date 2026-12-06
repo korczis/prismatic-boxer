@@ -50,6 +50,8 @@ export class CameraSource implements FrameSource {
   delegate: Delegate | null = null;
   /** Detections per second over the last frames. */
   fps = 0;
+  /** How long the last detection took (ms): the pose model's latency. */
+  detectMs = 0;
   private readonly video: VideoWithFrames;
   private stream: MediaStream | null = null;
   private detector: PoseDetector | null = null;
@@ -175,7 +177,9 @@ export class CameraSource implements FrameSource {
         // MediaPipe's VIDEO mode needs strictly increasing timestamps.
         const t = Math.max((this.opts.now ?? (() => performance.now()))(), this.lastT + 1);
         this.lastT = t;
+        const d0 = performance.now();
         const raw = this.detector.detect(this.video, t);
+        this.detectMs = performance.now() - d0;
         const frame = raw && this.opts.smooth ? this.opts.smooth(raw) : raw;
         this.measure(t);
         this.onFrame(frame, this.video, t);
