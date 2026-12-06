@@ -2,7 +2,7 @@
 // by the app's own coach. p5 draws; LiveDiagnosis decides what the page says.
 import type P5 from 'p5';
 import { BONES, type Landmark } from '../vision/types';
-import { framing, LiveDiagnosis, type Diagnosis, type Framing } from './live';
+import { framing, LiveDiagnosis, place, STAGE, type Diagnosis, type Framing } from './live';
 import { programmeOf, type MotionId } from './motions';
 import p5 from './p5';
 
@@ -96,17 +96,17 @@ export class Hero {
   }
 }
 
-/**
- * Where a normalised landmark lands on a canvas: the programme's framing fitted into the left
- * two thirds (the portrait's face is on the right), feet towards the bottom.
- */
-export function place(l: Landmark, f: Framing, width: number, height: number) {
-  const scale = Math.min((height * 0.7) / f.h, (width * 0.62) / f.w);
-  return { x: width * 0.36 + (l.x - f.cx) * scale, y: height * 0.6 + (l.y - f.cy) * scale };
-}
-
 function drawSkeleton(p: P5, image: Landmark[], f: Framing, colour: string): void {
   const ctx = p.drawingContext as CanvasRenderingContext2D;
+  // A dark pool under the athlete, so the glow reads against the portrait's gloves.
+  const cx = p.width * STAGE.cx;
+  const cy = p.height * STAGE.cy;
+  const r = Math.max(p.width * STAGE.w, p.height * STAGE.h) * 0.75;
+  const pool = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  pool.addColorStop(0, 'rgba(0, 0, 0, 0.6)');
+  pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = pool;
+  ctx.fillRect(0, 0, p.width, p.height);
   ctx.shadowColor = colour;
   ctx.shadowBlur = 18;
   p.strokeCap(p.ROUND);

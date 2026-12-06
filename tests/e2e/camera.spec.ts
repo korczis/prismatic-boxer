@@ -69,6 +69,20 @@ test('the camera counts push-ups into the set and ends it at the target', async 
   await expect(page.getByTestId('next')).toContainText('Kliky: 8 kliků');
 });
 
+test('a sagging plank is diagnosed during the set, and a miscount can be taken back', async ({
+  page,
+}) => {
+  await freeze(page);
+  await page.goto(`${APP}#/trenink?mode=single&ex=pushups&src=demo&demo=faults`);
+  await page.clock.runFor(5000 + 4500);
+  await expect(page.getByTestId('form-alert').first()).toContainText('Propadlá záda');
+  const reps = async () => Number(await page.getByTestId('rep-count').getAttribute('data-count'));
+  await page.getByTestId('add-rep').click();
+  const before = await reps();
+  await page.getByTestId('remove-rep').click();
+  expect(await reps()).toBe(before - 1);
+});
+
 test('arm circles the wrong way round are corrected', async ({ page }) => {
   await freeze(page);
   await page.goto(`${APP}#/trenink?mode=single&ex=armCircles&src=demo&demo=circles`);

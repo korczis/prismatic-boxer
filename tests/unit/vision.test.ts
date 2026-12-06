@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PROGRAMMES } from '../../src/demo/synth';
-import { CameraSource, mapMediaError } from '../../src/vision/camera';
+import { CameraSource, mapMediaError, MAX_FRAME_FAILURES } from '../../src/vision/camera';
 import { DemoSource } from '../../src/vision/demo';
 import { drawPose } from '../../src/vision/draw';
 import { detectorFrom, toPoseFrame, type PoseDetector } from '../../src/vision/pose';
@@ -195,6 +195,125 @@ describe('camera source', () => {
     await expect(cam.start(() => {})).rejects.toMatchObject({ code: 'model-failed' });
     expect(r.stopped).toEqual(['track']);
   });
+
+  it('stopped while the model still loads, it closes what opened meanwhile', async () => {
+    const r = rig({ vfc: true });
+    let loaded!: (d: PoseDetector) => void;
+    const detector: PoseDetector = {
+      delegate: 'GPU', detect: () => null, close: () => r.stopped.push('late-detector'),
+    };
+    const cam = r.make({ loadDetector: () => new Promise((ok) => { loaded = ok; }) });
+    const starting = cam.start(() => {});
+    await new Promise((ok) => setTimeout(ok, 0));
+    cam.stop();
+    loaded(detector);
+    await starting;
+    expect(r.stopped).toContain('track');
+    expect(r.stopped).toContain('late-detector');
+    expect(r.video.srcObject).toBeNull();
+    expect(r.callbacks).toHaveLength(0);
+  });
+
+  it('stopped while asking for the camera, it closes the stream that arrives', async () => {
+    const r = rig({ vfc: true });
+    let granted!: (s: MediaStream) => void;
+    const stream = { getTracks: () => [{ stop: () => r.stopped.push('late-track') }] };
+    const cam = r.make({
+      media: { getUserMedia: () => new Promise<MediaStream>((ok) => { granted = ok; }) },
+    });
+    const starting = cam.start(() => {});
+    cam.stop();
+    granted(stream as unknown as MediaStream);
+    await starting;
+    await new Promise((ok) => setTimeout(ok, 0));
+    expect(r.stopped).toEqual(expect.arrayContaining(['late-track', 'detector']));
+    expect(r.video.srcObject).toBeNull();
+  });
+
+  it('a video that refuses to play releases the camera and the model', async () => {
+    const r = rig({ vfc: true });
+    r.video.play.mockRejectedValueOnce({ name: 'NotAllowedError', message: 'autoplay' });
+    const cam = r.make();
+    await expect(cam.start(() => {})).rejects.toMatchObject({ code: 'denied' });
+    expect(r.stopped).toEqual(['track', 'detector']);
+    expect(r.video.srcObject).toBeNull();
+    // Stopped while play() was pending: no error, everything released.
+    const s = rig({ vfc: true });
+    let played!: () => void;
+    s.video.play.mockImplementationOnce(() => new Promise<void>((ok) => { played = ok; }));
+    const late = s.make();
+    const starting = late.start(() => {});
+    await new Promise((ok) => setTimeout(ok, 0));
+    late.stop();
+    played();
+    await starting;
+    expect(s.stopped).toEqual(expect.arrayContaining(['track', 'detector']));
+    expect(s.callbacks).toHaveLength(0);
+    // Stopped, then play() fails: still no error, nothing left open.
+    const u = rig({ vfc: true });
+    let refuse!: (e: unknown) => void;
+    u.video.play.mockImplementationOnce(() => new Promise<void>((_, no) => { refuse = no; }));
+    const third = u.make();
+    const opening = third.start(() => {});
+    await new Promise((ok) => setTimeout(ok, 0));
+    third.stop();
+    refuse({ name: 'AbortError' });
+    await expect(opening).resolves.toBeUndefined();
+    expect(u.stopped).toEqual(expect.arrayContaining(['track', 'detector']));
+  });
+
+  it('frames that keep throwing stop the camera cleanly and report it', async () => {
+    const r = rig({ vfc: true });
+    const errors: string[] = [];
+    const cam = r.make({ onError: (e) => errors.push(e.code) });
+    await cam.start(() => {
+      throw new Error('boom');
+    });
+    for (let i = 1; i < MAX_FRAME_FAILURES; i++) r.step();
+    // Still running: a few dropped frames are not a failure.
+    expect(errors).toEqual([]);
+    expect(r.callbacks).toHaveLength(1);
+    r.step();
+    expect(errors).toEqual(['model-failed']);
+    expect(r.stopped).toEqual(expect.arrayContaining(['track', 'detector']));
+    expect(r.callbacks).toHaveLength(0);
+    // Without a listener the failure still stops the camera instead of escaping.
+    const s = rig({ vfc: true });
+    const quiet = s.make();
+    await quiet.start(() => {
+      throw new Error('boom');
+    });
+    expect(() => {
+      for (let i = 0; i < MAX_FRAME_FAILURES; i++) s.step();
+    }).not.toThrow();
+    expect(s.stopped).toContain('track');
+  });
+
+  it('a frame that throws now and then is skipped, the count starts over', async () => {
+    const r = rig({ vfc: true });
+    const errors: string[] = [];
+    let n = 0;
+    const cam = r.make({ onError: (e) => errors.push(e.code) });
+    await cam.start(() => {
+      // Every other frame fails: never ten in a row.
+      if (n++ % 2 === 0) throw new Error('dropped');
+    });
+    for (let i = 0; i < 3 * MAX_FRAME_FAILURES; i++) r.step();
+    expect(errors).toEqual([]);
+    expect(r.callbacks).toHaveLength(1);
+    cam.stop();
+  });
+
+  it('hands on a time with every frame, also when nobody is in view', async () => {
+    const r = rig({ vfc: true });
+    const cam = r.make();
+    const got: Array<[PoseFrame | null, number]> = [];
+    await cam.start((f, _v, t) => got.push([f, t]));
+    r.step(40);
+    r.step(40);
+    expect(got).toEqual([[null, 1040], [null, 1080]]);
+    cam.stop();
+  });
 });
 
 describe('demo source', () => {
@@ -224,10 +343,17 @@ describe('demo source', () => {
     vi.useFakeTimers();
     const demo = new DemoSource([{ motion: 'absent', ms: 1000 }]);
     const frames: Array<PoseFrame | null> = [];
-    await demo.start((f) => frames.push(f));
+    const times: number[] = [];
+    await demo.start((f, _v, t) => {
+      frames.push(f);
+      times.push(t);
+    });
     vi.advanceTimersByTime(1000);
     expect(frames.length).toBeGreaterThanOrEqual(30);
     expect(frames.every((f) => f === null)).toBe(true);
+    // An empty frame still carries its time.
+    expect(times[0]).toBe(0);
+    expect(times.at(-1)).toBeGreaterThan(900);
     demo.stop();
   });
 });

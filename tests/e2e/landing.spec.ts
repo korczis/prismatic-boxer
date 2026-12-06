@@ -129,6 +129,22 @@ test('the vital signs hold the analyser thresholds and follow the theme', async 
   await expect(page.locator('html')).not.toHaveClass(/dark/);
 });
 
+test('the vital-sign charts take their settled size once the layout has moved', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.locator('#vitalni-funkce').scrollIntoViewIfNeeded();
+  const elbow = page.getByTestId('chart-elbow');
+  await expect(elbow).toHaveAttribute('data-rendered', 'dark', { timeout: 10_000 });
+  // Fonts and images can still move the layout after the first paint; each chart follows the
+  // box it ends up in.
+  await elbow.evaluate((el) => {
+    el.style.width = '320px';
+  });
+  const width = () => elbow.locator('canvas').evaluate((c) => c.getBoundingClientRect().width);
+  await expect.poll(width, { timeout: 5_000 }).toBe(320);
+});
+
 test('every call to action leads into the app', async ({ page, request }) => {
   await page.goto('./');
   const routes = {

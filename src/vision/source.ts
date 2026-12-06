@@ -1,11 +1,21 @@
 import type { PoseFrame } from './types';
 
+/**
+ * What a source hands on per frame: the pose (null when nobody is in view), the video it came
+ * from, and the frame's time in the source's own clock — a frame without a pose has a time too,
+ * so whoever keeps time never has to guess it.
+ */
+export type FrameCallback = (
+  frame: PoseFrame | null,
+  video: HTMLVideoElement | null,
+  t: number,
+) => void;
+
 /** Anything that yields poses: the camera with the pose model, or the demo athlete. */
 export interface FrameSource {
   readonly kind: 'camera' | 'demo';
-  /** Starts producing; onFrame gets null when nobody is in view.
-   *  Rejects with a FrameSourceError. */
-  start(onFrame: (frame: PoseFrame | null, video: HTMLVideoElement | null) => void): Promise<void>;
+  /** Starts producing. Rejects with a FrameSourceError. */
+  start(onFrame: FrameCallback): Promise<void>;
   stop(): void;
 }
 

@@ -9,7 +9,7 @@ import { PROGRAMMES } from '../demo/synth';
 import { dayKey, Journal, type NewSession } from '../store/journal';
 import { CameraSource } from '../vision/camera';
 import { DemoSource } from '../vision/demo';
-import type { FrameSource } from '../vision/source';
+import type { FrameSource, FrameSourceError } from '../vision/source';
 import type { Exercise, PoseFrame } from '../vision/types';
 import { bestKernel, type Kernel } from '../kernel';
 import { buildProgram, COUNTDOWN_S } from '../workout/program';
@@ -93,9 +93,10 @@ export function sessionFromSummary(
 export function cameraSource(
   video: HTMLVideoElement,
   smooth?: (frame: PoseFrame) => PoseFrame,
+  onError?: (error: FrameSourceError) => void,
 ): CameraSource {
   const assetBase = import.meta.env.BASE_URL;
-  return new CameraSource({ video, assetBase, facingMode: 'user', smooth });
+  return new CameraSource({ video, assetBase, facingMode: 'user', smooth, onError });
 }
 
 /** The pose kernel: Rust compiled to WebAssembly, or its TypeScript twin when that fails. */

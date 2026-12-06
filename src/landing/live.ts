@@ -1,6 +1,6 @@
 import { Coach, type Fault } from '../analysis/coach';
 import { programmeAt, programmeLength, type Segment } from '../demo/synth';
-import { BONES, type Exercise, type PoseFrame } from '../vision/types';
+import { BONES, type Exercise, type Landmark, type PoseFrame } from '../vision/types';
 
 /** Czech names of the exercises, as the page shows them. */
 export const EXERCISE_LABEL: Record<Exercise, string> = {
@@ -111,4 +111,22 @@ export function framing(programme: Segment[]): Framing {
     }
   }
   return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+}
+
+/**
+ * The portrait's face on the hero canvas, as shares of the canvas (the portrait is drawn
+ * object-cover, anchored right): the skeleton never enters this box.
+ */
+export const FACE = { x0: 0.47, x1: 0.85, y0: 0.13, y1: 0.75 } as const;
+
+/** Where the skeleton is framed: the lower left of the canvas, clear of the face. */
+export const STAGE = { cx: 0.24, cy: 0.76, w: 0.4, h: 0.42 } as const;
+
+/** Where a normalised landmark lands on a width × height canvas, inside STAGE. */
+export function place(l: Landmark, f: Framing, width: number, height: number) {
+  const scale = Math.min((height * STAGE.h) / f.h, (width * STAGE.w) / f.w);
+  return {
+    x: width * STAGE.cx + (l.x - f.cx) * scale,
+    y: height * STAGE.cy + (l.y - f.cy) * scale,
+  };
 }

@@ -1,6 +1,7 @@
 import type { Session } from '../store/types';
 import { EXERCISES, type Exercise } from '../vision/types';
 import { loadDraft } from '../workout/draft';
+import { restoreState } from '../workout/runner';
 import type { ExerciseSettings } from '../workout/types';
 import { currentRoutine, journal, loadMeta } from './adapters';
 import { BTN, CARD, esc, icon } from './dom';
@@ -41,7 +42,9 @@ export function renderOverview(root: HTMLElement): () => void {
   const goal = journal.goal.daysPerWeek;
   const week = weekStats(sessions, today);
   const days = weekDays(sessions, today);
-  const draft = loadDraft();
+  const left = loadDraft();
+  // As the training page will restore it: a draft left for long waits paused, not running.
+  const draft = left && restoreState(left, Date.now());
   const meta = loadMeta();
   const base = import.meta.env.BASE_URL;
 

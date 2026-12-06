@@ -3,7 +3,7 @@ import { EXERCISES } from '../vision/types';
 import { journal } from './adapters';
 import { ecInit, themeTokens, type Chart } from './charts';
 import { $, BTN, CARD, esc, icon, onAction, pageHeader } from './dom';
-import { clock, duration, longDate, parseDay, shortDate, timeOf } from './format';
+import { clock, duration, isDay, longDate, parseDay, shortDate, timeOf } from './format';
 import { EXERCISE_NAME, FAULT_TEXT, PUNCH_TEXT, SOURCE_TEXT } from './labels';
 import { go, href, type Route } from './router';
 import { dailyMinutes, weeklyByExercise } from './stats';
@@ -13,7 +13,9 @@ import type { Fault } from '../analysis/coach';
 const WEEKS = 6;
 
 export function renderHistory(root: HTMLElement, route: Route): () => void {
-  const day = route.params.get('day');
+  // A malformed ?day= (a hand-edited or truncated link) is ignored, not rendered as a blank page.
+  const asked = route.params.get('day');
+  const day = isDay(asked) ? asked : null;
   const sessionId = route.params.get('session');
   const today = new Date();
   const sessions = journal.list();

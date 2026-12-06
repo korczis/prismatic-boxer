@@ -86,7 +86,7 @@ wait a minute long):
 ## Stopping early
 
 <!-- boxer:derived:begin early-stop -->
-Shadowboxing alone, after its countdown, stopped after one 120 s round, the 60 s rest and 17 s of round two: **137 s of work, 60 s of rest**, 2 rounds started. The rounds never started count nothing.
+Shadowboxing alone, after its countdown, stopped after one 120 s round, the 60 s rest and 17 s of round two: **137 s of work, 60 s of rest**, 1 rounds started. The rounds never started count nothing.
 <!-- boxer:derived:end early-stop -->
 
 ## One record

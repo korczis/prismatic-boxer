@@ -124,7 +124,8 @@ test('ending shadowboxing early keeps exactly the work done', async ({ page }) =
   await page.getByTestId('end').click();
   await expect(page.getByTestId('total-work')).toHaveAttribute('data-ms', '137000');
   await expect(page.getByTestId('total-rest')).toHaveAttribute('data-ms', '60000');
-  await expect(page.getByTestId('total-sets')).toHaveText('2');
+  // Round two only began: one round completed.
+  await expect(page.getByTestId('total-sets')).toHaveText('1');
   await page.getByTestId('save').click();
   await expect(page.getByTestId('saved-ok')).toBeVisible();
 });
