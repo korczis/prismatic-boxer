@@ -3,13 +3,14 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { check as flowbite, main as flowbiteMain } from '../../scripts/gates/flowbite.mjs';
+import { check as flowbite, full, main as flowbiteMain } from '../../scripts/gates/flowbite.mjs';
 import {
   check as headCheck, checkFiles, checkHead, main as headMain, pngSize, RENDERED, STATIC,
 } from '../../scripts/gates/head.mjs';
 import { fillLanding } from '../../src/landing/html';
 import { report, shell, walk } from '../../scripts/gates/lib.mjs';
 import { check as localOnly, main as localMain } from '../../scripts/gates/local-only.mjs';
+import { check as mobileFirst, main as mobileMain } from '../../scripts/gates/mobile-first.mjs';
 import { check as nda, main as ndaMain, names } from '../../scripts/gates/nda.mjs';
 import { judge, main as publishedMain } from '../../scripts/gates/published.mjs';
 import { main as runAll } from '../../scripts/gates/run.mjs';
@@ -216,6 +217,36 @@ function png(width: number, height: number): Buffer {
   return b;
 }
 
+describe('mobile-first gate (styles)', () => {
+  it('refuses styling downwards from a desktop, and holds on this repository', () => {
+    const bad = tree({
+      'src/a.css': '@media (max-width: 600px) {}\n@media (width < 40rem) {}\n',
+      'src/b.ts': "const c = 'flex max-md:hidden';\n",
+      'app/index.html': '<p class="max-[500px]:hidden"></p>',
+      'src/ok.css': '@media (min-width: 600px) { p { max-width: 3ch } }\n',
+      'src/ok.ts': "const c = 'max-w-full max-h-screen min-[360px]:flex';\n",
+    });
+    expect(mobileFirst(bad).map((f) => `${f.path}:${f.line}`)).toEqual([
+      'app/index.html:1', 'src/a.css:1', 'src/a.css:2', 'src/b.ts:1',
+    ]);
+    quiet();
+    expect(mobileMain(['--root', bad])).toBe(1);
+    expect(mobileMain([])).toBe(0);
+  });
+});
+
+describe('the full Flowbite Pro verifier', () => {
+  const run = (status: number, stdout = '') => () => ({ status, stdout });
+
+  it('is not judged where it is absent, and passes its findings on where it is', () => {
+    expect(full('.', 'no/such/verify.mjs')).toBeNull();
+    expect(full('.', 'package.json', run(0))).toEqual([]);
+    expect(full('.', 'package.json', run(10, '  S0  a UI\n  S5  x.html: no aside\n')))
+      .toEqual([{ path: 'package.json', message: 'S5  x.html: no aside' }]);
+    expect(full('.', 'package.json', run(2))![0].message).toBe('verify.mjs exited 2');
+  });
+});
+
 describe('head gate', () => {
   const site = (over: Record<string, string | Buffer> = {}) => {
     const root = tree({});
@@ -331,15 +362,16 @@ describe('gate plumbing', () => {
 
   it('runs every offline gate and returns the first failure', () => {
     const ok = () => 0;
+    const rest = { flowbite: ok, head: ok, mobileFirst: ok };
     const seen: string[][] = [];
     const nd = (argv: string[]) => {
       seen.push(argv);
       return 12;
     };
     const record = (a: string[]) => (seen.push(a), 0);
-    expect(runAll(['--ci'], { flowbite: ok, localOnly: ok, head: ok, nda: record })).toBe(0);
+    expect(runAll(['--ci'], { ...rest, localOnly: ok, nda: record })).toBe(0);
     expect(seen[0]).toEqual(['--optional']);
-    expect(runAll([], { flowbite: ok, localOnly: () => 1, head: ok, nda: nd })).toBe(1);
+    expect(runAll([], { ...rest, localOnly: () => 1, nda: nd })).toBe(1);
     expect(seen[1]).toEqual([]);
   });
 });

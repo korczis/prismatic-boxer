@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The CI-side half of fleet.ui-uses-flowbite-pro (rule project.flowbite-gate): the signals a
 // runner without the owner's ~/.claude can judge from the tree alone. The full check, with the
-// Pro shell signal and the licence fingerprints, runs on the owner's machine:
+// Pro shell signal (S0-S5), is the owner's verifier; main() runs it too wherever it is installed:
 //   node ~/.claude/skills/flowbite-pro/verify.mjs .
 //   S1  package.json depends on flowbite, in the major that matches Tailwind (4 -> flowbite 4+)
 //   S2  every stylesheet that imports Tailwind loads the Flowbite plugin and its @source; no Play
@@ -11,9 +11,12 @@
 //
 // usage: node scripts/gates/flowbite.mjs [--root <dir>]   exit 0 holds, 1 refused
 import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { read, report, ROOT, walk } from './lib.mjs';
+import { read, report, ROOT, shell, walk } from './lib.mjs';
+
+export const VERIFIER = join(homedir(), '.claude/skills/flowbite-pro/verify.mjs');
 
 const major = (range) => Number(/(\d+)/.exec(range ?? '')?.[1] ?? NaN);
 const INTERACTIVE = /data-(drawer|dropdown|modal|tabs|collapse|tooltip)-[a-z]+/;
@@ -59,10 +62,23 @@ export function check(root) {
   return findings;
 }
 
+/** The owner's full verifier on this repository: findings, or null where it is not installed. */
+export function full(root, verifier = VERIFIER, run = shell(root)) {
+  if (!existsSync(verifier)) return null;
+  const r = run(['node', verifier, '.']);
+  if (r.status === 0) return [];
+  const lines = r.stdout.split('\n').filter((l) => /^\s+S\d\s/.test(l) && !/^\s+S0/.test(l));
+  return (lines.length ? lines : [`verify.mjs exited ${r.status}`])
+    .map((l) => ({ path: verifier, message: l.trim() }));
+}
+
 export function main(argv) {
   const at = argv.indexOf('--root');
   const root = at >= 0 ? argv[at + 1] : ROOT;
-  return report('flowbite', check(root), 'S1-S3 hold (full check: flowbite-pro verify.mjs)');
+  // Another root is a test's tree, which the owner's verifier knows nothing about.
+  const pro = at >= 0 ? null : full(root);
+  return report('flowbite', [...check(root), ...(pro ?? [])],
+    pro ? 'S0-S5 hold (verify.mjs)' : 'S1-S3 hold (the full verifier is not installed here)');
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -9,7 +9,7 @@ summary: The landing (index.html, src/landing/) draws the kinematic athlete with
 status: stable
 weight: 10
 domain: project
-rules: [project.viz-ergonomics, project.everything-interlinked, project.flowbite-gate, project.e2e-covers-ui]
+rules: [project.viz-ergonomics, project.everything-interlinked, project.flowbite-gate, project.mobile-first, project.e2e-covers-ui]
 docs: [README.md]
 adrs: [adr-0001]
 related: [camera-recognition, readme-figures]

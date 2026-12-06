@@ -1,100 +1,89 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { readdirSync, existsSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { findings, THEMES, WIDTHS } from './mobile-first';
 
-// The mobile-first gate in a real browser (rule project.mobile-first): every route at six
-// widths from a small phone to a desktop. Nothing scrolls sideways, nothing is wider than the
-// viewport, every control takes a fingertip below the lg breakpoint, no text is smaller than
-// 14 px, and axe finds no serious or critical violation. The widths are the breakpoints the
-// Tailwind theme builds from, plus the two narrowest phones still sold.
+// The repository's one mobile-first and accessibility gate (rule project.mobile-first): every
+// page of the build and every view of the app, at six widths, dark and light. The pages are the
+// build's own HTML entries and the app's own navigation, so a new one is judged the day it is
+// added; the states below are what the navigation cannot list.
+const STATES = [
+  'app/#/trenink?mode=auto&src=demo&demo=faults&go=1',
+  'app/#/trenink?mode=routine&src=demo&go=1',
+];
 
-export const WIDTHS = [320, 360, 390, 768, 1024, 1440] as const;
-export const ROUTES = [
-  { name: 'landing', path: './' },
-  { name: 'under the hood', path: './projekt/' },
-  { name: 'app', path: './app/#/' },
-] as const;
-/** Below Tailwind's lg breakpoint a pointer is a finger. */
-const LG = 1024;
-const MIN_TARGET = 44;
-const MIN_TEXT = 14;
+/** The HTML pages of the build, as paths under the site ('' is the landing). */
+const entries = () => ['', ...readdirSync('dist', { withFileTypes: true })
+  .filter((d) => d.isDirectory() && existsSync(`dist/${d.name}/index.html`))
+  .map((d) => `${d.name}/`)];
 
-const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),
-  'utf8');
-
-/** What the page does wrong at its current width, as short readable lines. */
-async function audit(page: Page, width: number): Promise<string[]> {
-  return page.evaluate(({ width, lg, minTarget, minText }) => {
-    const out: string[] = [];
-    const vw = window.innerWidth;
-    const name = (el: Element) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}`
-      + `${(el as HTMLElement).dataset?.testid ? `[${(el as HTMLElement).dataset.testid}]` : ''}`
-      + ` "${(el.textContent ?? '').trim().slice(0, 24)}"`;
-    if (document.scrollingElement!.scrollWidth > vw) {
-      out.push(`scrolls sideways: ${document.scrollingElement!.scrollWidth} > ${vw}`);
-    }
-    for (const el of document.body.querySelectorAll('*')) {
-      if (!(el as HTMLElement).checkVisibility?.()) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width > vw + 1) out.push(`wider than the viewport: ${name(el)} ${Math.round(r.width)}`);
-    }
-    if (width < lg) {
-      for (const el of document.querySelectorAll('a, button, input, select, summary')) {
-        if (!(el as HTMLElement).checkVisibility?.() || el.closest('.format')) continue;
-        const r = el.getBoundingClientRect();
-        // A closed drawer sits beside the viewport; its links are judged when it is open.
-        if (r.right <= 0 || r.left >= vw) continue;
-        if (r.width < minTarget || r.height < minTarget) {
-          out.push(`small target: ${name(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
-        }
-      }
-    }
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    const seen = new Set<Element>();
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      const el = n.parentElement;
-      if (!el || seen.has(el) || !(n.textContent ?? '').trim()) continue;
-      seen.add(el);
-      if (!el.checkVisibility() || el.closest('svg, [aria-hidden="true"]')) continue;
-      const size = parseFloat(getComputedStyle(el).fontSize);
-      if (size < minText) out.push(`small text: ${name(el)} ${size}px`);
-    }
-    return out;
-  }, { width, lg: LG, minTarget: MIN_TARGET, minText: MIN_TEXT });
+/** The app's views, read from its navigation. */
+async function views(page: Page): Promise<string[]> {
+  await page.goto('./app/');
+  await page.locator('[data-nav="sidebar"] a').first().waitFor({ state: 'attached' });
+  const hrefs = await page.locator('[data-nav="sidebar"] a')
+    .evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
+  return hrefs.map((h) => `app/${h}`);
 }
 
-/** axe-core's serious and critical violations, as "rule: target" lines. */
-async function axe(page: Page): Promise<string[]> {
-  await page.addScriptTag({ content: axeSource });
-  return page.evaluate(async () => {
-    const w = window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<{
-      violations: Array<{ id: string; impact: string; nodes: Array<{ target: string[] }> }>;
-    }> } };
-    const r = await w.axe.run(document, { resultTypes: ['violations'] });
-    return r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-      .flatMap((v) => v.nodes.slice(0, 3).map((n) => `${v.id}: ${n.target.join(' ')}`));
+/** Opens `url` as a new document and brings lazy images and charts to their final size. */
+async function open(page: Page, url: string): Promise<void> {
+  await page.goto('about:blank');
+  await page.goto(`./${url}`);
+  await page.locator('main h1, main h2').first().waitFor();
+  await page.waitForTimeout(url.includes('go=1') ? 2500 : 500);
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 700) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    window.scrollTo(0, 0);
   });
 }
 
-for (const route of ROUTES) {
-  for (const width of WIDTHS) {
-    test(`${route.name} holds at ${width} px`, async ({ page, isMobile }) => {
-      test.skip(isMobile, 'this spec sets its own viewports');
-      await page.setViewportSize({ width, height: 900 });
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(route.path);
-      await page.waitForLoadState('networkidle');
-      // Scroll through the page so lazy images and charts take their final size.
-      await page.evaluate(async () => {
-        for (let y = 0; y < document.body.scrollHeight; y += 600) {
-          window.scrollTo(0, y);
-          await new Promise((r) => setTimeout(r, 30));
+test.describe('mobile first', () => {
+  test.beforeEach(async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'this gate sets its own widths');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  for (const theme of THEMES) {
+    for (const width of WIDTHS) {
+      test(`every page holds at ${width} px, ${theme}`, async ({ page }) => {
+        test.setTimeout(180_000);
+        await page.setViewportSize({ width, height: 900 });
+        await page.addInitScript((t) => localStorage.setItem('color-theme', t), theme);
+        const app = await views(page);
+        expect(app.length).toBeGreaterThan(3);
+        const report: Record<string, string[]> = {};
+        for (const url of [...entries().filter((e) => e !== 'app/'), ...app, ...STATES]) {
+          await open(page, url);
+          const bad = await findings(page);
+          if (bad.length) report[`/${url}`] = bad;
         }
-        window.scrollTo(0, 0);
+        expect(report).toEqual({});
       });
-      expect(await audit(page, width)).toEqual([]);
-      expect(await axe(page)).toEqual([]);
-    });
+    }
   }
-}
+
+  // The proof that the gate refuses: the real landing, served with one fault of each kind.
+  test('a bad build is refused, each fault by name', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 900 });
+    await page.route(/127\.0\.0\.1:\d+\/$/, async (route) => {
+      const res = await route.fetch();
+      const body = (await res.text()).replace('</main>', '<div data-testid="bad-wide" '
+        + 'style="width:900px;height:9px"></div><button data-testid="bad-target" '
+        + 'style="width:20px;height:20px">x</button><p data-testid="bad-text" '
+        + 'style="font-size:10px">x</p><p id="bad-contrast" style="color:#777;background:#666">'
+        + 'unreadable</p></main>');
+      await route.fulfill({ response: res, body });
+    });
+    await open(page, '');
+    const bad = (await findings(page)).join('\n');
+    expect(bad).toMatch(/sideways scroll: \d+ px of content in/);
+    expect(bad).toContain('wider than the viewport: div "bad-wide" 900');
+    expect(bad).toContain('small target: button "bad-target" 20x20');
+    expect(bad).toContain('small text: p "bad-text" 10 px');
+    expect(bad).toContain('axe color-contrast [serious]: #bad-contrast');
+  });
+});
