@@ -45,6 +45,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Model and runtime assets
         run: node scripts/assets.mjs
+      - name: Rust with the WebAssembly target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Kernel tests
+        run: cargo test --manifest-path crates/kernel/Cargo.toml
+      - name: Build the WebAssembly kernel
+        run: node scripts/wasm.mjs
       - name: Types
         run: yarn typecheck
       - name: Unit tests with coverage
