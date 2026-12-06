@@ -114,7 +114,7 @@ export function setCrumbs(crumbs: Array<[string, string]>): void {
   const items = crumbs.map(([label, href], i) => {
     const last = i === crumbs.length - 1;
     const inner = last
-      ? `<span class="ml-1 text-sm font-medium text-gray-400 md:ml-2 dark:text-gray-500"
+      ? `<span class="ml-1 text-sm font-medium text-gray-500 md:ml-2 dark:text-gray-400"
           aria-current="page">${esc(label)}</span>`
       : `<a href="${esc(href)}" class="ml-1 text-sm font-medium text-gray-700 hover:text-gray-900
           md:ml-2 dark:text-gray-300 dark:hover:text-white">${esc(label)}</a>`;

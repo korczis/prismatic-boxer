@@ -11,7 +11,7 @@ import * as shadowbox from '../analysis/shadowbox';
 import * as stance from '../analysis/stance';
 import { sourceUrl } from '../landing/story';
 import { BTN, CARD, esc, icon, INPUT, onAction, pageHeader } from './dom';
-import { figureSvg } from './figure';
+import { FIGURE_AT, figureSvg } from './figure';
 import { setParams, type Route } from './router';
 
 /** Every exported number of the analysers by name: the glossary shows the value it runs with. */
@@ -148,7 +148,7 @@ export function renderGlossary(root: HTMLElement, route: Route): () => void {
   const group = groupParam && GROUPS.includes(groupParam) ? groupParam : null;
   let q = p.get('q') ?? '';
   const term = entryById(p.get('term') ?? '') ?? null;
-  let at = Math.min(1, Math.max(0, Number(p.get('t') ?? '1') || 0));
+  let at = Math.min(1, Math.max(0, Number(p.get('t') ?? FIGURE_AT) || 0));
   let max = p.get('max') === '1' && Boolean(term?.figure);
   let playing = false;
   let frame = 0;
@@ -260,6 +260,9 @@ export function renderGlossary(root: HTMLElement, route: Route): () => void {
     wrap.outerHTML = new DOMParser().parseFromString(detail(term, at, max), 'text/html')
       .querySelector('[data-bind="figure-wrap"]')!.outerHTML;
     bindSlider();
+    // The old drawing left the page: watch the new one, or its absence would stop the movement.
+    observer?.disconnect();
+    observer?.observe(figure()!);
     root.querySelector<HTMLElement>('[data-testid="figure-max"]')?.focus();
     if (was) play();
   };

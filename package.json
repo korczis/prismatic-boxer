@@ -27,6 +27,7 @@
     "verify": "yarn typecheck && yarn test --coverage && COVERAGE=1 BASE=/ yarn build && COVERAGE=1 yarn test:e2e && node scripts/coverage.mjs && node scripts/gates/run.mjs && node scripts/readme.mjs --check"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@mediapipe/tasks-vision": "1.3.0",
     "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",

@@ -17,13 +17,16 @@ export interface FigureSpec {
 /** View of the figures: turned about the vertical, then tilted down (degrees). */
 export const FIGURE_YAW = 35;
 export const FIGURE_PITCH = 10;
+/** The moment a still figure shows, 0..1 of its window: most punches are out there. */
+export const FIGURE_AT = 0.55;
 /** Poses per figure strip. */
 export const FIGURE_STEPS = 6;
 
 type P2 = [number, number];
 
-/** The joints drawn: the upper body and the legs, as the skeleton bones use them. */
-const DRAWN = [...new Set(BONES.flat())];
+/** A punch is drawn from the hips up, so the hand is large; a head movement with its legs. */
+const bonesOf = (spec: FigureSpec) =>
+  (spec.hand ? BONES.filter(([a, b]) => Math.max(a, b) < LM.lKnee) : BONES);
 
 function project(f: PoseFrame): P2[] {
   const y = (FIGURE_YAW * Math.PI) / 180;
@@ -48,8 +51,9 @@ export function figureFrames(spec: FigureSpec, steps = FIGURE_STEPS): PoseFrame[
 const r1 = (v: number): number => Math.round(v * 10) / 10;
 
 /** A fitter from model space to a w x h box with a margin, shared by every frame. */
-function fit(all: P2[][], w: number, h: number, pad = 12) {
-  const pts = all.flatMap((ps) => DRAWN.map((k) => ps[k]));
+function fit(all: P2[][], bones: typeof BONES, w: number, h: number, pad = 12) {
+  const joints = [...new Set(bones.flat())];
+  const pts = all.flatMap((ps) => joints.map((k) => ps[k]));
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -59,15 +63,15 @@ function fit(all: P2[][], w: number, h: number, pad = 12) {
   return (p: P2): P2 => [r1(ox + k * (p[0] - x0)), r1(oy + k * (p[1] - y0))];
 }
 
-const skeleton = (ps: P2[], cls: string): string => BONES.map(([a, b]) =>
+const skeleton = (ps: P2[], bones: typeof BONES, cls: string): string => bones.map(([a, b]) =>
   `<line class="${cls}" x1="${ps[a][0]}" y1="${ps[a][1]}" x2="${ps[b][0]}" y2="${ps[b][1]}"/>`)
   .join('') + `<circle class="${cls}" cx="${ps[LM.nose][0]}" cy="${ps[LM.nose][1]}" r="7"/>`;
 
 export interface FigureOptions {
   width?: number;
   height?: number;
-  /** The pose drawn solid, 0..1 of the window; null draws the last. */
-  at?: number | null;
+  /** The pose drawn solid, 0..1 of the window. */
+  at?: number;
   title?: string;
 }
 
@@ -79,23 +83,24 @@ export interface FigureOptions {
 export function figureSvg(spec: FigureSpec, o: FigureOptions = {}): string {
   const w = o.width ?? 320;
   const h = o.height ?? 300;
+  const bones = bonesOf(spec);
   const frames = figureFrames(spec);
-  const at = o.at ?? 1;
+  const at = o.at ?? FIGURE_AT;
   const t = spec.from + (spec.to - spec.from) * at;
   const now = pose(spec.motion, t, t)!;
   const trailFrames = figureFrames(spec, 24);
   const projected = [...frames, ...trailFrames, now].map(project);
-  const f = fit(projected, w, h);
-  const ghosts = frames.map(project).map((ps) => skeleton(ps.map(f), 'fig-ghost')).join('');
+  const f = fit(projected, bones, w, h);
+  const ghosts = frames.map(project).map((ps) => skeleton(ps.map(f), bones, 'fig-ghost')).join('');
   const tip = spec.hand === 'left' ? LM.lWrist : spec.hand === 'right' ? LM.rWrist : LM.nose;
   const path = trailFrames.map(project).map((ps) => f(ps[tip]));
   const trail = `<polyline class="fig-trail" points="${path.map((p) => p.join(',')).join(' ')}"/>`;
-  const solid = skeleton(project(now).map(f), 'fig-pose');
+  const solid = skeleton(project(now).map(f), bones, 'fig-pose');
   const title = o.title ? `<title>${o.title.replace(/[<&]/g, '')}</title>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" `
     + `height="${h}" role="img" data-at="${r1(at)}">${title}<style>`
     + '.fig-ghost{stroke:#9ca3af;stroke-opacity:.35;stroke-width:3;fill:none}'
-    + '.fig-trail{stroke:#d9f63f;stroke-width:4;fill:none;stroke-linecap:round;'
+    + '.fig-trail{stroke:#65a30d;stroke-width:4;fill:none;stroke-linecap:round;'
     + 'stroke-linejoin:round}'
     + '.fig-pose{stroke:currentColor;stroke-width:5;fill:none;stroke-linecap:round}'
     + `</style>${ghosts}${trail}${solid}</svg>`;

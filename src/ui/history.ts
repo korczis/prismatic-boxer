@@ -239,7 +239,7 @@ function dayCard(day: string, list: Session[]): string {
     ${list.length === 0
       ? `<p class="text-sm text-gray-500 dark:text-gray-400" data-testid="day-empty">V tento
           den žádný trénink.</p>`
-      : `<div class="overflow-x-auto"><table class="w-full text-left text-sm text-gray-500
+      : `<div class="relative overflow-x-auto"><table class="w-full text-left text-sm text-gray-500
           dark:text-gray-400">
           <thead class="bg-gray-50 text-xs text-gray-700 uppercase dark:bg-gray-700
             dark:text-gray-400"><tr>

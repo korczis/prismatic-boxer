@@ -51,6 +51,13 @@ provenance:
   (`hipsSeen`). Every synthetic frame had shown the whole body, so no test could see this; the
   `upperBody()` test helper now hides the hips the way a desk does.
 
+- 2026-12-06, boxing techniques: every technique came with a drill in `synth.ts` first, and the
+  negatives found what the positives could not. Arm circles with squeezed depth read as body
+  uppercuts until a body shot had to start from the guard (`FROM_GUARD`); the loops of separate
+  punches added up to a phantom arm circle over a long round until resting arms forgot the turn
+  (`CIRCLE_REST`). Write the negative motion, and run it for a minute, before trusting a
+  threshold.
+
 ## How to apply
 
 - A threshold change ships with a synthetic case that fails before it and passes after.

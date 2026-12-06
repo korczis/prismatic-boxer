@@ -26,6 +26,7 @@ import {
   abi, accounting, circleSeries, coachSummary, corpus, earlyStop, featureLayout, kernelMeasure,
   loadModules, NAMES, networkLayers, programPhases, pushupSeries, shadowSeries, trail,
 } from './readme/data.mjs';
+import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
 import { openLoader } from './readme/load.mjs';
 import { renderChartJs, renderMotions } from './readme/raster.mjs';
@@ -230,6 +231,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         ].join('\n');
       })(),
     },
+    'docs/glossary.md': { entries: glossaryRegion(m, constantRows(files, analysisModules)) },
     'docs/routine.md': {
       program: table(['#', 'Exercise', 'Phase', 'Length', 'Counts as'], phases.map((p) => [
         String(p.index),
@@ -312,6 +314,10 @@ export async function build(root = ROOT) {
         'no frame leaves the device · one record per training',
       ],
     });
+
+    // The glossary's figures: the app's own drawing of each technique (src/ui/figure.ts).
+    m.glossary = analysisModules['src/analysis/glossary.ts'];
+    Object.assign(out, techniqueFigures(m.glossary, await loader.load('/src/ui/figure.ts'), IMG));
 
     const acc = accounting(m);
     out[`${IMG}/pushups.svg`] = renderSvg(pushupsOption(pushupSeries(m)), 1200, 430);
