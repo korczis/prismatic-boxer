@@ -34,8 +34,18 @@ export function bestSide(f: PoseFrame): Side {
   return arm(f, 'left').visibility >= arm(f, 'right').visibility ? 'left' : 'right';
 }
 
-/** Torso tilt from vertical in the image, degrees: 0 standing, 90 lying. */
+/** Whether at least one hip is seen: a camera at a desk sees only the upper body. */
+export function hipsSeen(f: PoseFrame, min = 0.5): boolean {
+  return Math.max(visibility(f.world[LM.lHip]), visibility(f.world[LM.rHip])) >= min;
+}
+
+/**
+ * Torso tilt from vertical in the image, degrees: 0 standing, 90 lying. With the hips out of
+ * view the pose model only guesses them, so the tilt is not read and the person counts as
+ * upright: nobody lies in a plank with their hips outside a webcam's picture.
+ */
 export function torsoTilt(f: PoseFrame): number {
+  if (!hipsSeen(f)) return 0;
   const i = f.image;
   const s = mid(i[LM.lShoulder], i[LM.rShoulder]);
   const h = mid(i[LM.lHip], i[LM.rHip]);
@@ -44,10 +54,13 @@ export function torsoTilt(f: PoseFrame): number {
   return (Math.atan2(dx, dy) * 180) / Math.PI;
 }
 
-/** Whether enough of the body is in view to analyse. */
+/**
+ * Whether enough of the body is in view to analyse: one shoulder suffices. Side-on (push-ups)
+ * the far side is hidden, and at a desk the camera sees only the upper body, the hips under the
+ * table (the owner's report, 2026-12-06: "Nikdo v záběru" while circling arms in front of a
+ * laptop). Each analyser asks for the joints it needs; push-ups need the hips through the tilt.
+ */
 export function present(f: PoseFrame | null, min = 0.5): f is PoseFrame {
   if (!f || f.world.length < 29) return false;
-  // Side-on (push-ups) the far side is hidden, so one shoulder and one hip suffice.
-  const seen = (a: number, b: number) => Math.max(visibility(f.world[a]), visibility(f.world[b]));
-  return seen(LM.lShoulder, LM.rShoulder) >= min && seen(LM.lHip, LM.rHip) >= min;
+  return Math.max(visibility(f.world[LM.lShoulder]), visibility(f.world[LM.rShoulder])) >= min;
 }

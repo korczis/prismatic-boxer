@@ -25,7 +25,11 @@ Angles are measured in world coordinates; up and down are judged in the image.
 
 ## Presence (`body.ts`)
 
-A frame is analysed when at least one shoulder and one hip are visible (visibility ≥ 0.5).
+A frame is analysed when at least one shoulder is visible (visibility ≥ 0.5). The hips are not
+required: a camera at a desk sees only the upper body, the hips under the table, and arm circles
+and shadowboxing need only the arms. With both hips out of view the torso tilt is not read and
+the person counts as upright, so push-ups (which need the tilt) are never recognised from an
+upper-body picture.
 Seen side-on, the far side is hidden, so one of each pair is enough. The better-seen arm is the
 one whose shoulder, elbow and wrist have the higher minimum visibility. *Torso tilt* is the
 angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 90 when lying.

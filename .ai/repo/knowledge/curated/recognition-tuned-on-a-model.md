@@ -44,6 +44,12 @@ provenance:
   `circlesSide`, `circlesAlternate` and `circlesFlat` reproduce the report: the first two failed
   before the fix (4 of 10 circles; 63 phantom backward circles). Real-world accuracy is still
   unmeasured.
+- The same day the owner's screen recordings showed the real blocker: the status read "Nikdo v
+  záběru" (nobody in view) while the pose skeleton was drawn on them. A laptop camera sees only
+  the upper body, and `present()` demanded a visible hip, so every analyser returned nothing.
+  Presence now needs one shoulder; `torsoTilt()` reads upright when the hips are hidden
+  (`hipsSeen`). Every synthetic frame had shown the whole body, so no test could see this; the
+  `upperBody()` test helper now hides the hips the way a desk does.
 
 ## How to apply
 

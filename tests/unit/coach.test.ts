@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CoachEvent } from '../../src/analysis/coach';
 import { DEMO, PROGRAMMES } from '../../src/demo/synth';
-import { coach } from './helpers';
+import { Coach } from '../../src/analysis/coach';
+import { coach, frames, upperBody } from './helpers';
 
 const ends = (ev: CoachEvent[]) => ev.flatMap((e) => (e.type === 'end' ? [e.summary] : []));
 
@@ -28,6 +29,16 @@ describe('coach', () => {
       const { events } = coach([{ motion: 'idle', ms: 1000 }, { motion, ms: 8000 }]);
       const starts = events.flatMap((e) => (e.type === 'start' ? [e.exercise] : []));
       expect(starts).toEqual(['armCircles']);
+    }
+  });
+
+  it('sees a person at a desk and recognises their arm circles and punches', () => {
+    for (const [motion, exercise] of [['circlesForward', 'armCircles'], ['shadowbox', 'shadowbox']] as const) {
+      const c = new Coach();
+      const fs = upperBody(frames(motion, 8000));
+      const events = fs.flatMap((f, k) => c.update(f, (k * 1000) / 30));
+      expect(events.find((e) => e.type === 'presence')).toMatchObject({ present: true });
+      expect(events.flatMap((e) => (e.type === 'start' ? [e.exercise] : []))).toEqual([exercise]);
     }
   });
 

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ArmCircleAnalyzer, sagittal } from '../../src/analysis/armCircles';
-import { present, torsoTilt } from '../../src/analysis/body';
+import { hipsSeen, present, torsoTilt } from '../../src/analysis/body';
 import { angleDeg, Ema, unit, wrapPi } from '../../src/analysis/geometry';
 import { bodyLine, PushupAnalyzer } from '../../src/analysis/pushups';
 import { ShadowboxAnalyzer, type ShadowboxEvent } from '../../src/analysis/shadowbox';
 import { pose } from '../../src/demo/synth';
-import { feed, frames } from './helpers';
+import { feed, frames, upperBody } from './helpers';
 
 describe('geometry', () => {
   it('measures angles, wraps them and smooths', () => {
@@ -178,6 +178,19 @@ describe('arm circles', () => {
     const a = new ArmCircleAnalyzer();
     feed(a, frames('circlesFlat', 10200));
     expect(a.snapshot()).toMatchObject({ forward: 10, backward: 0 });
+  });
+
+  it('counts circles when the camera sees only the upper body', () => {
+    const fs = upperBody(frames('circlesForward', 5200));
+    expect(present(fs[0])).toBe(true);
+    expect(hipsSeen(fs[0]!)).toBe(false);
+    expect(torsoTilt(fs[0]!)).toBe(0);
+    const a = new ArmCircleAnalyzer();
+    feed(a, fs);
+    expect(a.snapshot().forward).toBe(5);
+    const side = new ArmCircleAnalyzer();
+    feed(side, upperBody(frames('circlesSide', 5200)));
+    expect(side.snapshot().forward + side.snapshot().backward).toBe(5);
   });
 
   it('reads the direction the same way when the person faces away', () => {
