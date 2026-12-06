@@ -52,7 +52,27 @@ describe('push-ups', () => {
     feed(a, frames('pushupsSag', 10000));
     expect(a.snapshot().reps).toBe(5);
     expect(a.snapshot().faults.hipsSag).toBe(5);
-    expect(bodyLine(pose('pushupsSag', 1000)!).sign).toBe(1);
+    expect(bodyLine(pose('pushupsSag', 1000)!)!.sign).toBe(1);
+  });
+
+  it('judges the body line from the side the camera sees, and not at all when unsure', () => {
+    // The far (right) side guessed with its ankle high: averaged in, it would fake a bent body.
+    const guessed = frames('pushups', 6000).map((f) => {
+      const g = structuredClone(f!);
+      g.world[28].y -= 0.3;
+      g.image[28].y -= 0.14;
+      return g;
+    });
+    const a = new PushupAnalyzer();
+    feed(a, guessed);
+    expect(a.snapshot().reps).toBe(3);
+    expect(a.snapshot().faults).toEqual({ shallow: 0, hipsSag: 0, hipsPike: 0 });
+    const blind = structuredClone(pose('pushups', 0)!);
+    for (const k of [11, 12, 23, 24, 27, 28]) blind.world[k].visibility = 0.3;
+    expect(bodyLine(blind)).toBeNull();
+    const pick = structuredClone(pose('pushups', 0)!);
+    for (const k of [11, 23, 27]) pick.world[k].visibility = 0.4;
+    expect(bodyLine(pick)!.angle).toBeGreaterThan(170);
   });
 
   it('flags piked hips', () => {
