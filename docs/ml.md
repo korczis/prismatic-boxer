@@ -7,7 +7,7 @@ The rules count what a synthetic athlete does; a small learned model should coun
 do. This page is the plan for training one with Axon on Nx, from the synthetic athlete and from
 landmark sessions recorded on the person's own device, and for running it inside the existing
 WebAssembly kernel so that no frame, landmark or count leaves the browser. The decision and the
-alternatives are [ADR 0004](../.ai/repo/adrs/0004-learned-recognition-trained-with-axon-on-nx-run-in-the-depe.md).
+alternatives are [ADR 0004](../.ai/repo/adrs/0004-learned-recognition-trained-with-axon-on-nx-run-in-the-depen.md).
 
 ## Why
 
