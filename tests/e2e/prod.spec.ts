@@ -1,0 +1,38 @@
+import { expect, test } from './fixtures';
+
+// Production verification (project 'production', BASE_URL = the Pages URL): the live host
+// serves this commit, the demo athlete is recognised and counted, and the real camera path
+// (Chromium's fake device) loads the pose model without an error.
+
+test('production serves the expected commit', async ({ request }) => {
+  const sha = process.env.EXPECTED_SHA;
+  test.skip(!sha, 'EXPECTED_SHA is not set');
+  const res = await request.get(`revision.txt?nocache=${sha}`);
+  expect(res.ok()).toBe(true);
+  expect((await res.text()).trim()).toBe(sha);
+});
+
+test('the demo athlete is recognised and counted', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByTestId('start-demo')).toBeVisible();
+  await page.getByTestId('start-demo').click();
+  await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true', {
+    timeout: 15_000,
+  });
+  await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise', /\w+/, {
+    timeout: 20_000,
+  });
+  const count = page.getByTestId('rep-count');
+  await expect.poll(async () => Number(await count.getAttribute('data-count')), {
+    timeout: 20_000,
+  }).toBeGreaterThan(0);
+});
+
+test('the camera starts and the pose model loads', async ({ page }) => {
+  await page.goto('./');
+  await page.getByTestId('start-camera').click();
+  await expect(page.getByTestId('model-status')).toHaveAttribute('data-state', 'ready', {
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId('camera-error')).toHaveCount(0);
+});
