@@ -1,0 +1,197 @@
+import Alpine from 'alpinejs';
+import { CUE_PATTERNS } from '../device/audio';
+import { EXERCISES, type Exercise } from '../vision/types';
+import type { Cue, ExerciseSettings } from '../workout/types';
+import { cues, currentRoutine, journal, setSoundPrefs, soundPrefs } from './adapters';
+import { BTN, CARD, esc, icon, INPUT, LABEL, onAction, pageHeader } from './dom';
+import { CUE_TEXT, EXERCISE_NAME } from './labels';
+import { toast, type theme as themeStore } from './stores';
+
+const CUES = Object.keys(CUE_PATTERNS) as Cue[];
+
+/** Reads the form back into settings; returns the first problem in Czech, if any. */
+export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettings;
+  order?: Exercise[]; confirmBetween?: boolean; goal?: number; error?: string } {
+  const f = new FormData(form);
+  const n = (k: string, min: number, max: number, label: string): number | string => {
+    const v = Number(f.get(k));
+    return Number.isInteger(v) && v >= min && v <= max ? v
+      : `${label}: zadej celé číslo od ${min} do ${max}.`;
+  };
+  const fields = {
+    acSets: n('acSets', 1, 10, 'Točení rukama, série'),
+    acFwd: n('acFwd', 5, 600, 'Točení rukama, dopředu'),
+    acBwd: n('acBwd', 5, 600, 'Točení rukama, dozadu'),
+    acRest: n('acRest', 0, 600, 'Točení rukama, pauza'),
+    puRest: n('puRest', 0, 600, 'Kliky, pauza'),
+    sbRounds: n('sbRounds', 1, 12, 'Shadowboxing, kola'),
+    sbRound: n('sbRound', 5, 600, 'Shadowboxing, délka kola'),
+    sbRest: n('sbRest', 0, 600, 'Shadowboxing, pauza'),
+    goal: n('goal', 1, 7, 'Týdenní cíl'),
+  };
+  for (const v of Object.values(fields)) if (typeof v === 'string') return { error: v };
+  const sets = String(f.get('puSets') ?? '').split(/[,;\s+]+/).filter(Boolean).map(Number);
+  if (!sets.length || sets.length > 10 || sets.some((x) => !Number.isInteger(x) || x < 1
+    || x > 200)) {
+    return { error: 'Kliky, série: napiš počty kliků oddělené čárkou, třeba 12, 8.' };
+  }
+  const order = [f.get('order0'), f.get('order1'), f.get('order2')]
+    .filter((x): x is Exercise => EXERCISES.includes(x as Exercise));
+  if (new Set(order).size !== order.length || order.length === 0) {
+    return { error: 'Pořadí sestavy: každý cvik nejvýš jednou.' };
+  }
+  const v = fields as Record<keyof typeof fields, number>;
+  return {
+    settings: {
+      armCircles: { sets: v.acSets, forwardS: v.acFwd, backwardS: v.acBwd, restS: v.acRest },
+      pushups: { sets, restS: v.puRest },
+      shadowbox: { rounds: v.sbRounds, roundS: v.sbRound, restS: v.sbRest },
+    },
+    order,
+    confirmBetween: f.get('confirmBetween') === 'on',
+    goal: v.goal,
+  };
+}
+
+export function renderSettings(root: HTMLElement): () => void {
+  const s = journal.settings;
+  const routine = currentRoutine();
+  const sound = soundPrefs();
+  const goal = journal.goal.daysPerWeek;
+  const theme = Alpine.store('theme') as typeof themeStore;
+
+  const num = (name: string, label: string, value: number, unit = '') => `
+    <div><label for="f-${name}" class="${LABEL}">${esc(label)}</label>
+      <div class="flex items-center gap-2"><input id="f-${name}" name="${name}" type="number"
+        inputmode="numeric" value="${value}" class="${INPUT} glove" data-testid="f-${name}" />
+        ${unit ? `<span class="text-sm text-gray-500 dark:text-gray-400">${unit}</span>` : ''}
+      </div></div>`;
+  const select = (i: number) => `
+    <div><label for="f-order${i}" class="${LABEL}">${i + 1}. cvik</label>
+      <select id="f-order${i}" name="order${i}" class="${INPUT} glove"
+        data-testid="f-order${i}">
+        ${i > 0 ? '<option value="">— nic —</option>' : ''}
+        ${EXERCISES.map((ex) => `<option value="${ex}" ${routine.order[i] === ex
+          ? 'selected' : ''}>${esc(EXERCISE_NAME[ex])}</option>`).join('')}
+      </select></div>`;
+
+  root.innerHTML = `
+    ${pageHeader('Nastavení', [['Nastavení', '']])}
+    <form class="grid grid-cols-1 gap-4 xl:grid-cols-2" data-testid="settings-form" novalidate>
+      <section class="${CARD}">
+        <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">Cviky</h2>
+        <h3 class="mb-2 font-semibold text-gray-900 dark:text-white">Točení rukama</h3>
+        <div class="grid grid-cols-2 gap-4">
+          ${num('acSets', 'Série', s.armCircles.sets)}
+          ${num('acRest', 'Pauza mezi sériemi', s.armCircles.restS, 's')}
+          ${num('acFwd', 'Dopředu', s.armCircles.forwardS, 's')}
+          ${num('acBwd', 'Dozadu', s.armCircles.backwardS, 's')}
+        </div>
+        <h3 class="mt-6 mb-2 font-semibold text-gray-900 dark:text-white">Kliky</h3>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label for="f-puSets" class="${LABEL}">Série (počty kliků)</label>
+            <input id="f-puSets" name="puSets" type="text" inputmode="numeric"
+              value="${esc(s.pushups.sets.join(', '))}" class="${INPUT} glove"
+              data-testid="f-puSets" /></div>
+          ${num('puRest', 'Pauza mezi sériemi', s.pushups.restS, 's')}
+        </div>
+        <h3 class="mt-6 mb-2 font-semibold text-gray-900 dark:text-white">Shadowboxing</h3>
+        <div class="grid grid-cols-2 gap-4">
+          ${num('sbRounds', 'Kola', s.shadowbox.rounds)}
+          ${num('sbRound', 'Délka kola', s.shadowbox.roundS, 's')}
+          ${num('sbRest', 'Pauza mezi koly', s.shadowbox.restS, 's')}
+        </div>
+      </section>
+      <div class="flex flex-col gap-4">
+        <section class="${CARD}">
+          <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">Sestava</h2>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">${[0, 1, 2].map(select).join('')}
+          </div>
+          <label class="mt-4 flex items-center gap-3">
+            <input type="checkbox" name="confirmBetween" ${routine.confirmBetween
+              ? 'checked' : ''} class="h-6 w-6 rounded border-gray-300 bg-gray-100
+              text-primary-600 focus:ring-2 focus:ring-primary-500 dark:border-gray-600
+              dark:bg-gray-700" data-testid="f-confirmBetween" />
+            <span class="text-sm text-gray-900 dark:text-white">Mezi cviky počkat na potvrzení
+              (nasazení rukavic). Čekání se nepočítá do práce.</span></label>
+        </section>
+        <section class="${CARD}">
+          <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">Týdenní cíl</h2>
+          ${num('goal', 'Tréninkových dnů v týdnu', goal)}
+        </section>
+        <section class="${CARD}">
+          <h2 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Zvuk</h2>
+          <p class="mb-3 text-sm text-gray-500 dark:text-gray-400">Stejné signály jako při
+            tréninku. Poslechni si je předem.</p>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            ${CUES.map((c) => `<button type="button" class="${BTN.secondary}"
+              data-action="preview" data-cue="${c}" data-testid="preview-${c}">
+              ${icon('sound', 'mr-2 h-5 w-5')}${esc(CUE_TEXT[c])}</button>`).join('')}
+          </div>
+          <label class="mt-4 flex items-center gap-3"><input type="checkbox" name="muted"
+            ${sound.muted ? 'checked' : ''} class="h-6 w-6 rounded" data-testid="f-muted" />
+            <span class="text-sm text-gray-900 dark:text-white">Ztlumit zvuk</span></label>
+          <label class="mt-2 flex items-center gap-3"><input type="checkbox" name="speech"
+            ${sound.speech ? 'checked' : ''} class="h-6 w-6 rounded" data-testid="f-speech" />
+            <span class="text-sm text-gray-900 dark:text-white">Opravy techniky říkat
+              nahlas</span></label>
+        </section>
+        <section class="${CARD}">
+          <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">Vzhled</h2>
+          <label for="f-theme" class="${LABEL}">Motiv</label>
+          <select id="f-theme" class="${INPUT} glove" data-testid="f-theme">
+            ${([['dark', 'Tmavý'], ['light', 'Světlý'], ['system', 'Podle systému']] as const)
+              .map(([v, l]) => `<option value="${v}" ${theme.choice === v ? 'selected' : ''}
+              >${l}</option>`).join('')}
+          </select>
+        </section>
+      </div>
+      <div class="xl:col-span-2">
+        <div data-bind="error"></div>
+        <button type="submit" class="${BTN.primary} w-full sm:w-auto"
+          data-testid="save-settings">${icon('check', 'mr-2 h-5 w-5')}Uložit nastavení</button>
+      </div>
+    </form>`;
+
+  const form = root.querySelector<HTMLFormElement>('form')!;
+  const onSubmit = (ev: Event) => {
+    ev.preventDefault();
+    const r = readSettings(form);
+    const err = form.querySelector<HTMLElement>('[data-bind="error"]')!;
+    if (r.error) {
+      err.innerHTML = `<p role="alert" class="mb-3 rounded-lg bg-red-50 p-3 text-sm
+        text-red-800 dark:bg-gray-900 dark:text-red-400" data-testid="settings-error">${esc(
+        r.error)}</p>`;
+      return;
+    }
+    err.innerHTML = '';
+    journal.setSettings(r.settings!);
+    journal.saveRoutine({ ...routine, order: r.order!, settings: r.settings!,
+      confirmBetween: r.confirmBetween! });
+    journal.setGoal({ daysPerWeek: r.goal! });
+    const f = new FormData(form);
+    setSoundPrefs({ muted: f.get('muted') === 'on', speech: f.get('speech') === 'on' });
+    toast('Nastavení uloženo.');
+  };
+  form.addEventListener('submit', onSubmit);
+  const themeSel = form.querySelector<HTMLSelectElement>('#f-theme')!;
+  const onTheme = () => theme.set(themeSel.value as 'dark' | 'light' | 'system');
+  themeSel.addEventListener('change', onTheme);
+
+  const unbind = onAction(root, {
+    preview: async (el) => {
+      const c = cues();
+      await c.unlock().catch(() => undefined);
+      const muted = c.muted;
+      c.muted = false;
+      c.play(el.dataset.cue as Cue);
+      c.muted = muted;
+      el.dataset.played = String(Number(el.dataset.played ?? '0') + 1);
+    },
+  });
+  return () => {
+    unbind();
+    form.removeEventListener('submit', onSubmit);
+    themeSel.removeEventListener('change', onTheme);
+  };
+}

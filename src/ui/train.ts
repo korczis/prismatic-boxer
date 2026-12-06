@@ -1,0 +1,938 @@
+import { Coach, type CoachEvent, type Fault } from '../analysis/coach';
+import { isFullscreen, toggleFullscreen } from '../device/fullscreen';
+import { keepAwake } from '../device/wakelock';
+import { sessionFromRun, type NewSession } from '../store/journal';
+import type { Session } from '../store/types';
+import { drawPose } from '../vision/draw';
+import { FrameSourceError, type FrameSource } from '../vision/source';
+import { EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
+import { clearDraft, loadDraft, saveDraft } from '../workout/draft';
+import type { Runner } from '../workout/runner';
+import { Runner as RunnerClass } from '../workout/runner';
+import type { Cue, Phase } from '../workout/types';
+import {
+  cameraSource, clearMeta, cues, currentRoutine, demoSource, journal, loadMeta, newRunner,
+  poseKernel, saveMeta, sessionFromSummary, soundPrefs, type UiMeta,
+} from './adapters';
+import { $, BTN, esc, icon, onAction } from './dom';
+import { clock, countdown, duration } from './format';
+import { DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT, PUNCH_TEXT } from './labels';
+import { go, href, setParams, type Route } from './router';
+import { toast } from './stores';
+
+type Mode = 'auto' | 'routine' | 'single';
+
+/** Czech guidance for each way the camera can fail. */
+export const CAMERA_HELP: Record<string, { title: string; text: string }> = {
+  denied: {
+    title: 'Kamera není povolená',
+    text: 'Povol přístup ke kameře v adresním řádku (ikona kamery nebo zámku) '
+      + 'a zkus to znovu.',
+  },
+  'no-camera': {
+    title: 'Žádná kamera',
+    text: 'Zařízení nemá kameru, nebo je odpojená. Připoj ji, nebo si pusť ukázku.',
+  },
+  'in-use': {
+    title: 'Kameru používá jiná aplikace',
+    text: 'Zavři videohovor nebo jinou aplikaci, která kameru drží, a zkus to znovu.',
+  },
+  unsupported: {
+    title: 'Prohlížeč kameru nepodporuje',
+    text: 'Otevři BoxER v aktuálním Chromu, Edgi, Firefoxu nebo Safari přes HTTPS.',
+  },
+  'model-failed': {
+    title: 'Model pro rozpoznání se nenačetl',
+    text: 'Zkontroluj připojení a obnov stránku. Trénink s časomírou funguje i bez kamery.',
+  },
+};
+
+const ACCENT = '#d9f63f';
+const ALERT_MS = 5000;
+
+/** A phase in a few words: what is coming. */
+export function describePhase(p: Phase | undefined): string {
+  if (!p) return 'Konec — zápis do deníku';
+  const name = EXERCISE_NAME[p.exercise];
+  if (p.kind === 'ready') {
+    return p.exercise === 'shadowbox' ? 'Nasaď rukavice' : `Připrav se: ${name}`;
+  }
+  if (p.kind === 'rest') return `Pauza ${clock((p.durationS ?? 0) * 1000)}`;
+  if (p.kind === 'countdown') return `Odpočet ${p.durationS} s`;
+  if (p.exercise === 'pushups') return `${name}: ${p.targetReps ?? ''} kliků`;
+  if (p.exercise === 'armCircles') {
+    return `${name} ${DIRECTION_TEXT[p.direction ?? 'forward']} · ${p.durationS} s`;
+  }
+  return `${name}: kolo ${p.set} · ${clock((p.durationS ?? 0) * 1000)}`;
+}
+
+/** How many sets (or rounds) an exercise has in a programme. */
+const setsOf = (phases: Phase[], ex: Exercise) =>
+  Math.max(0, ...phases.filter((p) => p.exercise === ex && p.kind === 'work').map((p) => p.set));
+
+export function renderTraining(root: HTMLElement, route: Route): () => void {
+  const params = route.params;
+  const mode = (['auto', 'routine', 'single'].includes(params.get('mode') ?? '')
+    ? params.get('mode') : 'auto') as Mode;
+  const exParam = params.get('ex') as Exercise | null;
+  const speed = Number(params.get('speed') ?? '1') || 1;
+
+  let source: FrameSource | null = null;
+  let srcKind: UiMeta['src'] = 'none';
+  let demoName = params.get('demo') ?? 'demo';
+  let coach: Coach | null = null;
+  let coachFor: Exercise | null = null;
+  let runner: Runner | null = null;
+  let shownStatus = '';
+  let lastSecond = -1;
+  let release: (() => void) | null = null;
+  /** Loaded once per training view, the first time the camera starts. */
+  let kernel: ReturnType<typeof poseKernel> | null = null;
+  let disposed = false;
+  let frameT = 0;
+  let lastPerf = 0;
+  let timeOffset: number | null = null;
+  let sessionCount = 0;
+  let endArmed: ReturnType<typeof setTimeout> | null = null;
+  const detail: Partial<Record<Exercise, Record<string, number>>> = {};
+  const faults: Partial<Record<Exercise, Record<string, number>>> = {};
+  const alerts = new Map<string, { text: string; at: number; tone: 'warn' | 'info' }>();
+  const savedAuto: Session[] = [];
+
+  root.innerHTML = skeleton(mode);
+  const stage = $('#stage', root);
+  const video = $<HTMLVideoElement>('video', stage);
+  const canvas = $<HTMLCanvasElement>('canvas', stage);
+  const ctx = canvas.getContext('2d');
+  const bind = (k: string) => $(`[data-bind="${k}"]`, stage);
+
+  let cueCount = 0;
+  let controlsAt = 0;
+  /** Plays a cue and leaves a trace on the page (tests read it; it costs nothing). */
+  function play(c: Cue) {
+    cues().play(c);
+    cueCount++;
+    document.documentElement.dataset.cues = String(cueCount);
+    document.documentElement.dataset.lastCue = c;
+  }
+  /** A tap that lands right after the buttons changed was meant for the old ones. */
+  const stale = () => performance.now() - controlsAt < 400;
+
+  void cues().unlock().catch(() => undefined);
+  cues().muted = soundPrefs().muted;
+
+  // ---- frames -------------------------------------------------------------------------------
+
+  function setModel(state: 'idle' | 'loading' | 'ready' | 'error', text: string) {
+    const el = bind('model');
+    el.dataset.state = state;
+    el.hidden = state === 'idle';
+    el.textContent = text;
+  }
+
+  function setPresence(present: boolean | null) {
+    const el = bind('presence');
+    el.dataset.present = present === null ? '' : String(present);
+    el.hidden = present === null;
+    el.textContent = present ? 'V záběru' : 'Nikdo v záběru';
+    el.className = badge(present ? 'green' : 'gray');
+  }
+
+  function setDetected(ex: Exercise | null) {
+    const el = bind('detected');
+    el.dataset.exercise = ex ?? '';
+    el.textContent = ex ? `Poznáno: ${EXERCISE_NAME[ex]}` : 'Čekám na cvik';
+    el.className = badge(ex ? 'lime' : 'gray');
+  }
+
+  function showError(code: string) {
+    const help = CAMERA_HELP[code] ?? CAMERA_HELP.unsupported;
+    bind('error').innerHTML = `<div class="flex items-start gap-3 rounded-lg border
+      border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-800 dark:bg-gray-800
+      dark:text-red-400" role="alert" data-testid="camera-error" data-code="${esc(code)}">
+      ${icon('alert', 'h-5 w-5 shrink-0')}
+      <div class="flex-1"><p class="font-semibold">${esc(help.title)}</p>
+        <p class="mt-1">${esc(help.text)}</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" class="${BTN.secondary}" data-action="camera"
+            >Zkusit znovu</button>
+          <button type="button" class="${BTN.secondary}" data-action="demo"
+            data-testid="fallback-demo">Pustit ukázku</button>
+        </div></div></div>`;
+  }
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(r.width * dpr));
+    canvas.height = Math.max(1, Math.round(r.height * dpr));
+  }
+
+  function onFrame(frame: PoseFrame | null) {
+    if (disposed) return;
+    const perf = performance.now();
+    frameT = frame ? frame.t : frameT + (lastPerf ? perf - lastPerf : 0);
+    lastPerf = perf;
+    if (timeOffset === null) timeOffset = Date.now() - frameT;
+    if (ctx) {
+      if (canvas.width < 2) resize();
+      drawPose(ctx, frame, {
+        width: canvas.width,
+        height: canvas.height,
+        mirror: srcKind === 'camera',
+        accent: ACCENT,
+      });
+    }
+    if (mode === 'auto') feedAuto(frame);
+    else feedRun(frame);
+  }
+
+  async function startSource(kind: 'camera' | 'demo') {
+    stopSource();
+    srcKind = kind;
+    bind('error').innerHTML = '';
+    bind('placeholder').hidden = true;
+    video.hidden = kind !== 'camera';
+    if (mode === 'auto') {
+      coach = new Coach();
+      sessionCount = 0;
+    }
+    setDetected(null);
+    setPresence(null);
+    timeOffset = null;
+    lastPerf = 0;
+    if (kind === 'camera') {
+      setModel('loading', 'Načítám model…');
+      kernel ??= poseKernel();
+      const k = await kernel;
+      if (disposed) return;
+      k.kernel.reset();
+      bind('model').dataset.kernel = k.kernel.kind;
+      source = cameraSource(video, (f) => k.kernel.smooth(f));
+    } else {
+      setModel('ready', 'Ukázka bez kamery');
+      source = demoSource(demoName, speed);
+    }
+    setParams({ src: kind, demo: kind === 'demo' ? demoName : null, go: null });
+    if (runner) saveMeta(meta());
+    const s = source;
+    try {
+      await s.start((f) => onFrame(f));
+      if (disposed || s !== source) return;
+      if (kind === 'camera') {
+        const cam = s as FrameSource & { delegate?: string | null };
+        setModel('ready', `Model připraven${cam.delegate ? ` · ${cam.delegate}` : ''}`);
+        // Until the model sees someone, nobody is in view.
+        if (bind('presence').dataset.present === '') setPresence(false);
+      }
+      release ??= await keepAwake();
+      resize();
+    } catch (e) {
+      if (disposed) return;
+      const code = e instanceof FrameSourceError ? e.code : 'unsupported';
+      source = null;
+      srcKind = 'none';
+      setModel('error', 'Kamera neběží');
+      bind('placeholder').hidden = false;
+      showError(code);
+    }
+    paint();
+  }
+
+  function stopSource() {
+    source?.stop();
+    source = null;
+    const stream = video.srcObject as MediaStream | null;
+    stream?.getTracks?.().forEach((t) => t.stop());
+    video.srcObject = null;
+  }
+
+  // ---- automatic mode -----------------------------------------------------------------------
+
+  function feedAuto(frame: PoseFrame | null) {
+    if (!coach) return;
+    for (const e of coach.update(frame, frameT)) handleAuto(e);
+    paint();
+  }
+
+  function handleAuto(e: CoachEvent) {
+    if (e.type === 'presence') setPresence(e.present);
+    else if (e.type === 'detected') setDetected(e.exercise);
+    else if (e.type === 'start') {
+      sessionCount = 0;
+      play('start');
+    } else if (e.type === 'action') sessionCount++;
+    else if (e.type === 'fault') warn(e.fault);
+    else if (e.type === 'end') saveAuto(e);
+  }
+
+  function saveAuto(e: Extract<CoachEvent, { type: 'end' }>) {
+    if (e.summary.count === 0 && e.summary.durationMs < 3000) return;
+    const startedAt = new Date((timeOffset ?? Date.now()) + e.summary.startT);
+    const s = sessionFromSummary(e.summary, {
+      source: srcKind === 'camera' ? 'camera' : 'demo',
+      startedAt,
+    });
+    const r = journal.save(s);
+    if (r.status === 'conflict') return;
+    savedAuto.unshift(r.session);
+    play('done');
+    const what = `${EXERCISE_NAME[e.summary.exercise]} · ${countText(e.summary.exercise,
+      e.summary.count)}`;
+    toast(`Uloženo do deníku: ${what}`, {
+      action: 'Vrátit',
+      run: () => {
+        journal.remove(r.session.id);
+        const i = savedAuto.findIndex((x) => x.id === r.session.id);
+        if (i >= 0) savedAuto.splice(i, 1);
+        paint();
+      },
+    });
+    paint();
+  }
+
+  // ---- routine and single exercise ----------------------------------------------------------
+
+  function meta(): UiMeta {
+    return {
+      mode: mode === 'routine' ? 'routine' : 'single',
+      ...(exParam ? { ex: exParam } : {}),
+      src: srcKind,
+      ...(srcKind === 'demo' ? { demo: demoName } : {}),
+    };
+  }
+
+  function persist() {
+    if (!runner) return;
+    saveDraft(runner.state);
+    saveMeta(meta());
+  }
+
+  function feedRun(frame: PoseFrame | null) {
+    if (!runner || runner.done) return;
+    const { phase } = runner.current();
+    if (coachFor !== phase.exercise) {
+      coach = new Coach(phase.exercise);
+      coach.begin(frameT);
+      coachFor = phase.exercise;
+    }
+    const working = phase.kind === 'work' && runner.state.status === 'running';
+    for (const e of coach!.update(frame, frameT)) {
+      if (e.type === 'presence') setPresence(e.present);
+      else if (e.type === 'detected') setDetected(e.exercise);
+      if (!working) continue;
+      if (e.type === 'action') onRunAction(phase, e.label);
+      else if (e.type === 'fault') {
+        bump(faults, phase.exercise, e.fault);
+        runner.annotate(phase.exercise, note(phase.exercise));
+        warn(e.fault);
+      }
+    }
+  }
+
+  function onRunAction(phase: Phase, label: string) {
+    if (!runner) return;
+    const ex = phase.exercise;
+    if (ex === 'pushups') {
+      runner.addRep(1);
+      const reps = runner.state.reps[phase.index] ?? 0;
+      if (phase.targetReps && reps >= phase.targetReps) confirmPhase(phase.index);
+      else persist();
+      paint();
+      return;
+    }
+    bump(detail, ex, label);
+    runner.annotate(ex, note(ex));
+    if (ex === 'armCircles' && phase.direction && label !== phase.direction) {
+      say('direction', `Teď ${DIRECTION_TEXT[phase.direction]}`, 'info');
+    }
+  }
+
+  const note = (ex: Exercise) => ({
+    ...(detail[ex] ? { detail: { ...detail[ex] } } : {}),
+    ...(faults[ex] ? { faults: { ...faults[ex] } } : {}),
+  });
+
+  function confirmPhase(index: number) {
+    if (!runner) return;
+    const cue = runner.confirm(Date.now(), index);
+    if (cue) play(cue);
+    persist();
+    paint();
+  }
+
+  function tick() {
+    if (disposed) return;
+    if (runner && !runner.done) {
+      const cue = runner.tick(Date.now());
+      if (cue) play(cue);
+      const { phase, remainingMs } = runner.current();
+      // Three short beeps before a timed phase ends: work, rest and the countdown alike.
+      if (remainingMs !== null && runner.state.status === 'running') {
+        const sec = Math.ceil(remainingMs / 1000);
+        if (sec !== lastSecond && sec >= 1 && sec <= 3 && phase.kind !== 'work') {
+          play('countdown');
+        }
+        lastSecond = sec;
+      }
+    }
+    paint();
+  }
+
+  function startRun(r: Runner) {
+    runner = r;
+    // A reload of this address continues the run instead of asking.
+    setParams({ resume: '1' });
+    for (const ex of EXERCISES) {
+      const n = r.state.notes?.[ex];
+      if (n?.detail) detail[ex] = { ...n.detail };
+      if (n?.faults) faults[ex] = { ...n.faults };
+    }
+    persist();
+    void keepAwake().then((rel) => {
+      if (disposed) rel();
+      else release ??= rel;
+    });
+    paint();
+  }
+
+  // ---- alerts and speech --------------------------------------------------------------------
+
+  function warn(f: Fault) {
+    say(f, FAULT_TEXT[f], 'warn');
+  }
+
+  function say(key: string, text: string, tone: 'warn' | 'info') {
+    const now = Date.now();
+    const prev = alerts.get(key);
+    alerts.set(key, { text, at: now, tone });
+    if (!prev || now - prev.at > ALERT_MS) {
+      if (soundPrefs().speech) cues().say(text);
+    }
+    paintAlerts();
+  }
+
+  function paintAlerts() {
+    const now = Date.now();
+    for (const [k, a] of alerts) if (now - a.at > ALERT_MS) alerts.delete(k);
+    const box = stage.querySelector<HTMLElement>('[data-bind="alerts"]');
+    if (!box) return;
+    box.innerHTML = [...alerts.entries()].map(([k, a]) => `
+      <div class="flex items-center gap-2 rounded-lg p-3 text-base font-semibold
+        ${a.tone === 'warn'
+          ? 'bg-yellow-50 text-yellow-800 dark:bg-gray-900 dark:text-yellow-300'
+          : 'bg-blue-50 text-blue-800 dark:bg-gray-900 dark:text-blue-300'}"
+        role="alert" data-testid="form-alert" data-fault="${esc(k)}">
+        ${icon('alert', 'h-5 w-5 shrink-0')}<span>${esc(a.text)}</span></div>`).join('');
+  }
+
+  // ---- painting -----------------------------------------------------------------------------
+
+  function paint() {
+    if (disposed) return;
+    paintAlerts();
+    if (mode === 'auto') paintAuto();
+    else paintRun();
+  }
+
+  function paintAuto() {
+    const ex = coach?.exercise ?? coach?.detectedExercise ?? null;
+    bind('eyebrow').textContent = srcKind === 'none' ? 'Automatický režim'
+      : ex ? 'Cvičíš' : 'Čekám, až začneš';
+    bind('exercise').textContent = ex ? EXERCISE_NAME[ex] : 'Kliky, kruhy nebo box';
+    setBig(String(sessionCount), ex ? countUnit(ex) : 'opakování', sessionCount);
+    bind('set').textContent = '';
+    bind('next').textContent = srcKind === 'none'
+      ? 'Zapni kameru nebo pusť ukázku.'
+      : 'Stačí začít cvičit. Po chvíli klidu se série uloží sama.';
+    const list = savedAuto.slice(0, 5).map((s) => `<li class="flex justify-between gap-2 py-1
+      text-sm text-gray-700 dark:text-gray-300" data-testid="auto-saved-item">
+      <span>${esc(s.blocks.map((b) => EXERCISE_NAME[b.exercise]).join(', '))}</span>
+      <span class="digits">${esc(s.blocks.map((b) => countText(b.exercise,
+        b.reps ?? sumDetail(b.detail))).join(', '))}</span></li>`).join('');
+    bind('extra').innerHTML = list
+      ? `<p class="mb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase
+          dark:text-gray-400">Uloženo v tomto tréninku</p><ul class="divide-y divide-gray-200
+          dark:divide-gray-700">${list}</ul>`
+      : '';
+    const controls = srcKind === 'none' ? 'idle' : 'running';
+    if (shownStatus !== controls) {
+      shownStatus = controls;
+      bind('controls').innerHTML = srcKind === 'none'
+        ? `<button type="button" class="${BTN.primary} w-full" data-action="camera"
+            data-testid="stage-camera">${icon('camera', 'mr-2 h-5 w-5')}Zapnout kameru</button>
+           <button type="button" class="${BTN.secondary} w-full" data-action="demo"
+            data-testid="stage-demo">${icon('user', 'mr-2 h-5 w-5')}Ukázka bez kamery</button>`
+        : `<button type="button" class="${BTN.secondary} w-full" data-action="stop"
+            data-testid="stop">${icon('stop', 'mr-2 h-5 w-5')}Ukončit a uložit</button>`;
+    }
+  }
+
+  function setBig(text: string, label: string, count: number | null) {
+    const big = bind('big');
+    big.textContent = text;
+    bind('big-label').textContent = label;
+    const rc = bind('rep-count');
+    rc.dataset.count = count === null ? '' : String(count);
+  }
+
+  function paintRun() {
+    if (!runner) return;
+    const st = runner.state;
+    if (runner.done) {
+      if (shownStatus !== 'final') {
+        shownStatus = 'final';
+        persist();
+        paintFinal();
+      }
+      return;
+    }
+    const { phase, remainingMs, elapsedMs } = runner.current();
+    const next = st.phases[phase.index + 1];
+    const total = setsOf(st.phases, phase.exercise);
+    bind('eyebrow').textContent = st.status === 'paused'
+      ? 'Pozastaveno'
+      : phase.kind === 'work' && total
+        ? `${PHASE_TEXT.work} · ${phase.exercise === 'shadowbox' ? 'kolo' : 'série'} `
+          + `${phase.set}/${total}`
+        : PHASE_TEXT[phase.kind];
+    bind('exercise').textContent = phase.kind === 'ready'
+      ? describePhase(phase)
+      : phase.exercise === 'armCircles' && phase.kind === 'work'
+        ? `${EXERCISE_NAME.armCircles} ${DIRECTION_TEXT[phase.direction ?? 'forward']}`
+        : EXERCISE_NAME[phase.exercise];
+    bind('set').textContent = phase.kind === 'work' && phase.exercise === 'pushups'
+      ? `Cíl ${phase.targetReps ?? '–'} kliků` : '';
+    if (phase.kind === 'work' && phase.exercise === 'pushups') {
+      const reps = st.reps[phase.index] ?? 0;
+      setBig(String(reps), `z ${phase.targetReps ?? '–'} · ${clock(elapsedMs)}`, reps);
+    } else if (phase.kind === 'ready') {
+      setBig('—', 'až budeš připraven, potvrď', null);
+    } else {
+      setBig(countdown(remainingMs ?? 0), phase.kind === 'work' ? 'zbývá' : 'do konce', null);
+    }
+    bind('next').textContent = `Další: ${describePhase(next)}`;
+    const done = st.log.length;
+    const pct = Math.round((done / st.phases.length) * 100);
+    bind('extra').innerHTML = `<div class="h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700"
+      role="progressbar" aria-label="Průběh tréninku" aria-valuemin="0" aria-valuemax="100"
+      aria-valuenow="${pct}"><div class="h-2 rounded-full bg-primary-400"
+      style="width:${pct}%"></div></div>
+      <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Odměřená práce
+      ${esc(duration(runner.totals().workMs))}</p>`;
+
+    const key = `${phase.index}:${st.status}`;
+    if (key !== shownStatus) {
+      shownStatus = key;
+      bind('controls').innerHTML = runControls(phase, st.status === 'paused');
+      controlsAt = performance.now();
+      bind('controls').dataset.phase = String(phase.index);
+      bind('controls').dataset.kind = phase.kind;
+      persist();
+    }
+  }
+
+  function runControls(phase: Phase, paused: boolean): string {
+    const pause = paused
+      ? `<button type="button" class="${BTN.primary} w-full" data-action="resume"
+          data-testid="resume-run">${icon('play', 'mr-2 h-5 w-5')}Pokračovat</button>`
+      : `<button type="button" class="${BTN.secondary} w-full" data-action="pause"
+          data-testid="pause">${icon('pause', 'mr-2 h-5 w-5')}Pauza</button>`;
+    if (phase.kind === 'ready') {
+      return `<button type="button" class="${BTN.primary} min-h-24 w-full text-xl"
+        data-action="confirm" data-index="${phase.index}" data-testid="confirm">
+        ${icon('check', 'mr-2 h-7 w-7')}Jsem připraven</button>`;
+    }
+    if (phase.kind === 'work' && phase.exercise === 'pushups') {
+      return `<button type="button" class="${BTN.primary} min-h-28 w-full text-3xl"
+          data-action="rep" data-testid="add-rep" aria-label="Přičíst klik">
+          ${icon('plus', 'mr-2 h-8 w-8')}1</button>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" class="${BTN.secondary}" data-action="unrep"
+            data-testid="remove-rep" aria-label="Odečíst klik">−1</button>
+          <button type="button" class="${BTN.secondary}" data-action="confirm"
+            data-index="${phase.index}" data-testid="confirm">
+            ${icon('check', 'mr-2 h-5 w-5')}Hotovo</button>
+        </div>${pause}`;
+    }
+    return pause;
+  }
+
+  function paintFinal() {
+    if (!runner) return;
+    const t = runner.totals();
+    const blocks = runner.blocks();
+    const empty = t.sets === 0 && t.reps === 0 && t.workMs === 0;
+    bind('end-wrap').hidden = true;
+    bind('panel').innerHTML = `<div data-testid="final">
+      <p class="text-xs font-semibold tracking-widest text-primary-700 uppercase
+        dark:text-primary-400">Uzávěrka tréninku</p>
+      <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">${empty
+        ? 'Nic k zápisu' : 'Hotovo. Sedí čísla?'}</h2>
+      ${empty ? `<p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Trénink skončil dřív,
+        než začala práce. Do deníku se nic nezapíše.</p>` : finalTable(blocks, t)}
+      <div class="mt-4 flex flex-col gap-3" data-bind="save-area">
+        ${empty
+          ? `<a href="#/" class="${BTN.primary} w-full" data-action="leave-empty"
+              data-testid="leave-empty">Zpět na přehled</a>`
+          : `<button type="button" class="${BTN.primary} w-full" data-action="save"
+              data-testid="save">${icon('check', 'mr-2 h-5 w-5')}Uložit do deníku</button>
+             <button type="button" class="${BTN.secondary} w-full" data-action="discard"
+              data-testid="discard">Zahodit trénink</button>`}
+      </div></div>`;
+  }
+
+  function save() {
+    if (!runner) return;
+    const s = sessionFromRun(runner, { source: mode === 'routine' ? 'routine' : 'single' });
+    let r;
+    try {
+      r = journal.save(s);
+    } catch (e) {
+      $('[data-bind="save-area"]', stage).insertAdjacentHTML('afterbegin', `<p role="alert"
+        class="text-sm text-red-700 dark:text-red-400" data-testid="save-error">Zápis se
+        nepodařil (${esc((e as Error).message)}). Trénink zůstává rozdělaný v tomto
+        prohlížeči; zkus to znovu.</p>`);
+      return;
+    }
+    if (r.status === 'conflict') return showConflict(s);
+    saved(r.session);
+  }
+
+  function saved(s: Session) {
+    clearDraft();
+    clearMeta();
+    play('done');
+    $('[data-bind="save-area"]', stage).innerHTML = `<div class="rounded-lg bg-green-50 p-4
+      text-sm text-green-800 dark:bg-gray-900 dark:text-green-400" role="status"
+      data-testid="saved-ok">Uloženo do deníku jako jeden zápis.</div>
+      <a href="${href('/historie', { day: s.day, session: s.id })}" class="${BTN.primary}
+      w-full" data-testid="open-entry">Otevřít v historii</a>
+      <a href="#/" class="${BTN.secondary} w-full">Přehled</a>`;
+  }
+
+  function showConflict(incoming: NewSession) {
+    $('[data-bind="save-area"]', stage).innerHTML = `<div class="rounded-lg border
+      border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-800 dark:border-yellow-800
+      dark:bg-gray-900 dark:text-yellow-300" role="alert" data-testid="conflict">
+      V deníku už je zápis tohoto tréninku, ale s jinými čísly (nejspíš z jiného okna).
+      Dokončená práce je v bezpečí: vyber, který zápis platí.</div>
+      <button type="button" class="${BTN.primary} w-full" data-action="replace"
+        data-testid="replace-existing">Nahradit tímto tréninkem</button>
+      <button type="button" class="${BTN.secondary} w-full" data-action="keep"
+        data-testid="keep-existing">Ponechat původní zápis</button>`;
+    pendingConflict = incoming;
+  }
+  let pendingConflict: NewSession | null = null;
+
+  // ---- actions ------------------------------------------------------------------------------
+
+  const unbind = onAction(stage, {
+    camera: () => void startSource('camera'),
+    demo: () => void startSource('demo'),
+    stop: () => {
+      if (coach && mode === 'auto') for (const e of coach.stop(frameT)) handleAuto(e);
+      stopSource();
+      srcKind = 'none';
+      setModel('idle', '');
+      setPresence(null);
+      setDetected(null);
+      bind('placeholder').hidden = false;
+      setParams({ src: null, go: null });
+      shownStatus = '';
+      paint();
+    },
+    rep: () => {
+      if (stale()) return;
+      runner?.addRep(1);
+      persist();
+      paint();
+    },
+    unrep: () => {
+      if (stale()) return;
+      runner?.addRep(-1);
+      persist();
+      paint();
+    },
+    confirm: (el) => {
+      if (!stale()) confirmPhase(Number(el.dataset.index));
+    },
+    pause: () => {
+      runner?.pause(Date.now());
+      persist();
+      paint();
+    },
+    resume: () => {
+      runner?.resume(Date.now());
+      persist();
+      paint();
+    },
+    end: (el) => {
+      if (!runner || runner.done) return;
+      if (!endArmed) {
+        el.textContent = 'Klepni znovu: ukončit';
+        el.dataset.armed = 'true';
+        endArmed = setTimeout(() => {
+          endArmed = null;
+          el.textContent = 'Ukončit';
+          el.dataset.armed = 'false';
+        }, 3000);
+        return;
+      }
+      clearTimeout(endArmed);
+      endArmed = null;
+      el.hidden = true;
+      runner.finish(Date.now());
+      persist();
+      play('done');
+      paint();
+    },
+    save: () => save(),
+    discard: (el) => {
+      if (el.dataset.armed !== 'true') {
+        el.dataset.armed = 'true';
+        el.textContent = 'Opravdu zahodit? Klepni znovu';
+        return;
+      }
+      runner?.abandon();
+      clearDraft();
+      clearMeta();
+      toast('Trénink zahozen. Do deníku se nic nezapsalo.');
+      go('/');
+    },
+    'leave-empty': () => {
+      runner?.abandon();
+      clearDraft();
+      clearMeta();
+      go('/');
+    },
+    replace: () => {
+      if (!pendingConflict) return;
+      saved(journal.replace(pendingConflict));
+    },
+    keep: () => {
+      const s = pendingConflict && journal.get(pendingConflict.id);
+      if (s) saved(s);
+    },
+    fullscreen: async () => {
+      const on = await toggleFullscreen(stage).catch(() => false);
+      if (!on && !isFullscreen()) stage.classList.toggle('stage-max');
+      setTimeout(resize, 100);
+    },
+    mute: (el) => {
+      const p = soundPrefs();
+      const muted = !p.muted;
+      localStorage.setItem('boxer.sound.v1', JSON.stringify({ ...p, muted }));
+      cues().muted = muted;
+      el.setAttribute('aria-pressed', String(muted));
+      el.title = muted ? 'Zvuk vypnutý' : 'Zvuk zapnutý';
+    },
+    'draft-resume': () => go('/trenink', { mode, resume: '1', ex: exParam ?? undefined }),
+    'draft-discard': () => {
+      const d = loadDraft();
+      if (d) new RunnerClass(d.phases, { state: d }).abandon();
+      clearDraft();
+      clearMeta();
+      begin();
+    },
+  });
+
+  const onKey = (ev: KeyboardEvent) => {
+    if (ev.key === 'Escape' && stage.classList.contains('stage-max')) {
+      stage.classList.remove('stage-max');
+      setTimeout(resize, 50);
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  window.addEventListener('resize', resize);
+  const timer = setInterval(tick, 250);
+
+  // ---- start --------------------------------------------------------------------------------
+
+  function begin() {
+    shownStatus = '';
+    if (mode === 'auto') {
+      bind('end-wrap').hidden = true;
+      paint();
+      const src = params.get('src');
+      if (src === 'demo' || (src === 'camera' && params.get('go') === '1')) {
+        void startSource(src);
+      }
+      return;
+    }
+    const draft = loadDraft();
+    const live = draft && draft.status !== 'abandoned';
+    if (live && params.get('resume') === '1') {
+      const m = loadMeta();
+      startRun(new RunnerClass(draft.phases, { state: draft }));
+      if (m?.demo) demoName = m.demo;
+      if (m?.src === 'camera' || m?.src === 'demo') void startSource(m.src);
+      return;
+    }
+    if (live) {
+      bind('eyebrow').textContent = 'Rozdělaný trénink';
+      bind('exercise').textContent = 'Máš rozdělaný trénink';
+      bind('next').textContent = 'Nový trénink by ho nahradil. Rozdělaná práce se neztratí, '
+        + 'dokud ji nezahodíš.';
+      bind('controls').innerHTML = `<div class="flex flex-col gap-3" data-testid="draft-choice">
+          <button type="button" class="${BTN.primary}" data-action="draft-resume"
+            data-testid="draft-resume">Pokračovat v rozdělaném</button>
+          <button type="button" class="${BTN.secondary}" data-action="draft-discard"
+            data-testid="draft-discard">Zahodit a začít nový</button></div>`;
+      return;
+    }
+    const r = mode === 'routine'
+      ? newRunner({ routine: currentRoutine() })
+      : newRunner({ exercise: exParam && EXERCISES.includes(exParam) ? exParam : 'pushups' });
+    startRun(r);
+    play('countdown');
+    const src = params.get('src');
+    if (src === 'camera' || src === 'demo') void startSource(src);
+  }
+
+  begin();
+
+  return () => {
+    disposed = true;
+    clearInterval(timer);
+    if (endArmed) clearTimeout(endArmed);
+    unbind();
+    stopSource();
+    release?.();
+    document.removeEventListener('keydown', onKey);
+    window.removeEventListener('resize', resize);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  };
+}
+
+function bump(m: Partial<Record<Exercise, Record<string, number>>>, ex: Exercise, k: string) {
+  const d = (m[ex] ??= {});
+  d[k] = (d[k] ?? 0) + 1;
+}
+
+const sumDetail = (d?: Record<string, number>) =>
+  d ? (d.straight ?? 0) + (d.hook ?? 0) + (d.uppercut ?? 0) + (d.forward ?? 0)
+    + (d.backward ?? 0) : 0;
+
+function countUnit(ex: Exercise): string {
+  return ex === 'pushups' ? 'kliků' : ex === 'armCircles' ? 'kruhů' : 'úderů';
+}
+
+function countText(ex: Exercise, n: number): string {
+  return `${n} ${countUnit(ex)}`;
+}
+
+function badge(tone: 'green' | 'gray' | 'lime'): string {
+  const c = {
+    green: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
+    gray: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+    lime: 'bg-primary-100 text-primary-900 dark:bg-primary-400 dark:text-gray-900',
+  }[tone];
+  return `rounded-md px-2.5 py-1 text-xs font-semibold ${c}`;
+}
+
+function finalTable(blocks: ReturnType<Runner['blocks']>, t: ReturnType<Runner['totals']>) {
+  const rows = blocks.map((b) => {
+    const extra = b.detail
+      ? Object.entries(b.detail).filter(([, v]) => v > 0)
+        .map(([k, v]) => `${PUNCH_TEXT[k] ?? k} ${v}`).join(', ')
+      : '';
+    return `<tr class="border-b border-gray-200 dark:border-gray-700">
+      <th scope="row" class="py-2 pr-2 text-left font-medium text-gray-900 dark:text-white">
+        ${esc(EXERCISE_NAME[b.exercise])}<span class="block text-xs font-normal text-gray-500
+        dark:text-gray-400">${esc(extra)}</span></th>
+      <td class="digits px-2 py-2 text-right">${b.workMs === null ? 'neměřeno'
+        : esc(clock(b.workMs))}</td>
+      <td class="digits px-2 py-2 text-right">${esc(clock(b.restMs))}</td>
+      <td class="digits px-2 py-2 text-right">${b.reps ?? '—'}</td>
+      <td class="digits py-2 pl-2 text-right">${b.sets}</td></tr>`;
+  }).join('');
+  return `<div class="mt-3 overflow-x-auto"><table class="w-full text-sm text-gray-500
+    dark:text-gray-400" data-testid="final-table">
+    <thead class="text-xs text-gray-500 uppercase dark:text-gray-400"><tr>
+      <th scope="col" class="py-2 pr-2 text-left">Úsek</th>
+      <th scope="col" class="px-2 py-2 text-right">Práce</th>
+      <th scope="col" class="px-2 py-2 text-right">Pauza</th>
+      <th scope="col" class="px-2 py-2 text-right">Opak.</th>
+      <th scope="col" class="py-2 pl-2 text-right">Série</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr class="font-semibold text-gray-900 dark:text-white">
+      <th scope="row" class="py-2 pr-2 text-left">Celkem</th>
+      <td class="digits px-2 py-2 text-right" data-testid="total-work"
+        data-ms="${t.workMs}">${esc(clock(t.workMs))}${t.workIncomplete ? '*' : ''}</td>
+      <td class="digits px-2 py-2 text-right" data-testid="total-rest"
+        data-ms="${t.restMs}">${esc(clock(t.restMs))}</td>
+      <td class="digits px-2 py-2 text-right" data-testid="total-reps">${t.reps}</td>
+      <td class="digits py-2 pl-2 text-right" data-testid="total-sets">${t.sets}</td>
+    </tr></tfoot></table></div>
+    ${t.workIncomplete ? `<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">* Délka
+      práce u kliků se neměří; čas práce je součet odměřených úseků.</p>` : ''}`;
+}
+
+function skeleton(mode: Mode): string {
+  const title = mode === 'auto' ? 'Kamera' : mode === 'routine' ? 'Sestava' : 'Cvik';
+  return `
+  <h1 class="sr-only">Trénink: ${esc(title)}</h1>
+  <div id="stage" class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm
+    dark:border-gray-700 dark:bg-gray-800" data-testid="stage" data-mode="${mode}">
+    <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 p-3
+      dark:border-gray-700">
+      <span class="text-sm font-semibold text-gray-900 dark:text-white">${esc(title)}</span>
+      <span data-bind="detected" data-testid="detected-exercise" data-exercise=""
+        class="${badge('gray')}">Čekám na cvik</span>
+      <span data-bind="presence" data-testid="presence" data-present="" hidden></span>
+      <span data-bind="model" data-testid="model-status" data-state="idle" hidden
+        class="${badge('gray')}"></span>
+      <span class="ms-auto flex items-center gap-1">
+        <button type="button" class="glove inline-flex items-center justify-center rounded-lg
+          text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+          data-action="mute" data-testid="mute" aria-pressed="false" title="Zvuk zapnutý"
+          aria-label="Ztlumit zvuk">${icon('sound', 'h-6 w-6')}</button>
+        <button type="button" class="glove inline-flex items-center justify-center rounded-lg
+          text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+          data-action="fullscreen" data-testid="fullscreen" aria-label="Celá obrazovka"
+          title="Celá obrazovka (Esc zavře)">${icon('expand', 'h-6 w-6')}</button>
+        <span data-bind="end-wrap">
+          <button type="button" class="glove inline-flex items-center rounded-lg border
+            border-red-300 px-3 text-sm font-semibold text-red-700 hover:bg-red-50
+            dark:border-red-800 dark:text-red-400 dark:hover:bg-gray-700" data-action="end"
+            data-testid="end" data-armed="false">Ukončit</button></span>
+      </span>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-5">
+      <div class="relative aspect-[4/3] w-full overflow-hidden bg-gray-950 lg:col-span-3
+        landscape:max-h-[80vh]">
+        <video class="absolute inset-0 h-full w-full -scale-x-100 object-cover" playsinline muted
+          autoplay hidden data-testid="video"></video>
+        <canvas class="absolute inset-0 h-full w-full" data-testid="overlay"
+          aria-label="Kostra rozpoznané postavy" role="img"></canvas>
+        <div data-bind="placeholder" class="absolute inset-0 flex flex-col items-center
+          justify-center gap-3 p-6 text-center text-gray-300">
+          ${icon('camera', 'h-10 w-10 text-primary-400')}
+          <p class="max-w-xs text-sm">Postav telefon tak, aby tě kamera viděla celého.
+            Obraz zůstává v tomto zařízení.</p>
+        </div>
+        <div data-bind="error" class="absolute inset-x-3 bottom-3"></div>
+      </div>
+      <div class="flex flex-col gap-4 p-4 sm:p-6 lg:col-span-2" data-bind="panel">
+        <div>
+          <p data-bind="eyebrow" class="text-xs font-semibold tracking-widest text-primary-700
+            uppercase dark:text-primary-400"></p>
+          <h2 data-bind="exercise" data-testid="current-exercise" class="mt-1 text-2xl
+            font-bold text-gray-900 sm:text-3xl dark:text-white"></h2>
+          <p data-bind="set" class="text-sm text-gray-500 dark:text-gray-400"></p>
+        </div>
+        <div data-bind="rep-count" data-testid="rep-count" data-count="">
+          <span data-bind="big" data-testid="big" class="digits block text-7xl leading-none
+            font-extrabold text-gray-900 sm:text-8xl dark:text-white"></span>
+          <span data-bind="big-label" class="text-base text-gray-500 dark:text-gray-400"></span>
+        </div>
+        <p data-bind="next" data-testid="next" class="text-base font-medium text-gray-700
+          dark:text-gray-300"></p>
+        <div data-bind="alerts" class="flex flex-col gap-2" aria-live="assertive"></div>
+        <div data-bind="controls" class="mt-auto flex flex-col gap-3"></div>
+        <div data-bind="extra"></div>
+      </div>
+    </div>
+  </div>`;
+}

@@ -1,0 +1,92 @@
+import 'flowbite';
+import './styles.css';
+import { cues, soundPrefs } from './ui/adapters';
+import { esc, icon, setCrumbs } from './ui/dom';
+import { renderOverview } from './ui/overview';
+import { parse, type Route } from './ui/router';
+import { renderSettings } from './ui/settings';
+import { startAlpine } from './ui/stores';
+import { renderTraining } from './ui/train';
+
+/** The app's places, in the order the navigation shows them. */
+export const NAV = [
+  { path: '/', label: 'Přehled', icon: 'home' },
+  { path: '/trenink', label: 'Trénink', icon: 'camera' },
+  { path: '/historie', label: 'Historie', icon: 'history' },
+  { path: '/nastaveni', label: 'Nastavení', icon: 'settings' },
+] as const;
+
+const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
+  '/': (root) => renderOverview(root),
+  '/trenink': renderTraining,
+  // The history pulls in ECharts; it loads when first opened, not with the app.
+  '/historie': (root, r) => {
+    let off: (() => void) | null = null;
+    let gone = false;
+    void import('./ui/history').then(({ renderHistory }) => {
+      if (!gone) off = renderHistory(root, r);
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  },
+  '/nastaveni': (root) => renderSettings(root),
+};
+
+function paintNav(active: string): void {
+  const side = document.querySelector('[data-nav="sidebar"]');
+  const bottom = document.querySelector('[data-nav="bottom"]');
+  if (side) {
+    side.innerHTML = NAV.map((n) => `<li><a href="#${n.path}" data-testid="side-${n.path
+      .slice(1) || 'home'}" class="group flex items-center rounded-lg p-2 text-base font-medium
+      text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700 ${active === n.path
+      ? 'bg-gray-100 dark:bg-gray-700' : ''}" ${active === n.path ? 'aria-current="page"' : ''}>
+      ${icon(n.icon, 'h-6 w-6 text-gray-500 group-hover:text-gray-900 dark:text-gray-400 '
+        + 'dark:group-hover:text-white')}<span class="ml-3">${esc(n.label)}</span></a></li>`)
+      .join('');
+  }
+  if (bottom) {
+    bottom.innerHTML = NAV.map((n) => `<a href="#${n.path}" data-testid="tab-${n.path
+      .slice(1) || 'home'}" class="group inline-flex flex-col items-center justify-center px-2
+      hover:bg-gray-50 dark:hover:bg-gray-700 ${active === n.path
+      ? 'text-primary-700 dark:text-primary-400' : 'text-gray-500 dark:text-gray-400'}"
+      ${active === n.path ? 'aria-current="page"' : ''}>${icon(n.icon, 'mb-1 h-6 w-6')}
+      <span class="text-xs">${esc(n.label)}</span></a>`).join('');
+  }
+}
+
+let cleanup: (() => void) | null = null;
+let shownPath = '';
+
+function route(): void {
+  const r = parse();
+  const view = VIEWS[r.path] ?? VIEWS['/'];
+  const root = document.getElementById('app')!;
+  cleanup?.();
+  cleanup = null;
+  root.innerHTML = '';
+  if (shownPath !== r.path) window.scrollTo(0, 0);
+  shownPath = r.path;
+  paintNav(VIEWS[r.path] ? r.path : '/');
+  // On a phone the sidebar is a Flowbite drawer: a chosen place closes it.
+  const fb = (window as unknown as { FlowbiteInstances?: { getInstance(t: string, id: string):
+    { hide(): void; isVisible(): boolean } | undefined } }).FlowbiteInstances;
+  const drawer = fb?.getInstance('Drawer', 'sidebar');
+  if (drawer?.isVisible()) drawer.hide();
+  const here = NAV.find((n) => n.path === r.path);
+  setCrumbs(here && here.path !== '/' ? [[here.label, `#${here.path}`]] : []);
+  cleanup = view(root, r);
+  document.title = `${NAV.find((n) => n.path === r.path)?.label ?? 'Přehled'} · Prismatic BoxER`;
+  document.documentElement.dataset.route = r.path;
+}
+
+startAlpine();
+cues().muted = soundPrefs().muted;
+window.addEventListener('hashchange', route);
+// The first tap anywhere unlocks sound for the cues that follow without a tap.
+window.addEventListener('pointerdown', () => void cues().unlock().catch(() => undefined), {
+  once: true,
+});
+route();
+document.documentElement.dataset.ready = 'true';

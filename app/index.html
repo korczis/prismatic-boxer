@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="cs" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Prismatic BoxER: tréninkový deník s kamerou</title>
+    <meta
+      name="description"
+      content="Zapni kameru a cvič. Prismatic BoxER pozná kliky, točení rukama i shadowboxing,
+      počítá opakování a hlídá techniku. Rozpoznávání běží jen v prohlížeči."
+    />
+    <meta name="theme-color" content="#111312" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon.svg" />
+    <script>
+      // Three-state theme before the first paint: 'dark', 'light', or absent = dark by default.
+      (function () {
+        var t = localStorage.getItem('color-theme');
+        var sys = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        var dark = t === 'dark' || (t !== 'light' && (t === 'system' ? sys === 'dark' : true));
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
+  </head>
+  <body class="bg-gray-50 antialiased dark:bg-gray-900">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70]
+        focus:rounded-lg focus:bg-primary-400 focus:px-4 focus:py-2 focus:text-gray-900"
+      >Přeskočit na obsah</a
+    >
+    <nav
+      class="fixed top-0 right-0 left-0 z-50 border-b border-gray-200 bg-white px-4 py-2.5
+        dark:border-gray-700 dark:bg-gray-800"
+      aria-label="Hlavní"
+    >
+      <div class="flex flex-wrap items-center justify-between">
+        <div class="flex items-center justify-start">
+          <button
+            type="button"
+            data-drawer-target="sidebar"
+            data-drawer-toggle="sidebar"
+            aria-controls="sidebar"
+            data-testid="menu"
+            class="glove mr-2 inline-flex items-center justify-center rounded-lg text-gray-600
+              hover:bg-gray-100 hover:text-gray-900 focus:ring-2 focus:ring-gray-100 md:hidden
+              dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white
+              dark:focus:ring-gray-700"
+          >
+            <svg aria-hidden="true" class="h-6 w-6" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" clip-rule="evenodd"
+                d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h6a1 1 0
+                110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" />
+            </svg>
+            <span class="sr-only">Otevřít menu</span>
+          </button>
+          <a href="../" class="mr-4 flex items-center" data-testid="brand"
+            title="Prismatic BoxER: úvodní stránka">
+            <svg class="mr-2 h-7 w-7 text-primary-700 dark:text-primary-400" viewBox="0 0 32 32"
+              aria-hidden="true" fill="currentColor">
+              <path d="M3 26 13 6h5L8 26zm9 0 10-20h5L17 26z" />
+            </svg>
+            <span class="self-center text-xl font-bold whitespace-nowrap dark:text-white"
+              >Prismatic <span class="font-extrabold"
+                >Box<span class="brand-er">ER</span></span></span
+            >
+          </a>
+        </div>
+        <div class="flex items-center gap-1">
+          <a
+            href="#/trenink?mode=auto&src=camera"
+            data-testid="nav-camera"
+            class="hidden items-center rounded-lg bg-primary-400 px-4 py-2 text-sm font-semibold
+              text-gray-900 hover:bg-primary-300 focus:ring-4 focus:ring-primary-200 sm:inline-flex
+              dark:focus:ring-primary-800"
+          >
+            <svg class="mr-2 -ml-1 h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor"
+              stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M15 10l4.55-2.28A1 1 0 0121 8.62v6.76a1 1 0 01-1.45.9L15 14M5 18h8a2 2 0
+                002-2V8a2
+                2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Zapnout kameru
+          </a>
+          <button
+            id="theme-toggle"
+            type="button"
+            data-testid="theme-toggle"
+            x-data
+            @click="$store.theme.cycle()"
+            :title="$store.theme.label"
+            class="glove inline-flex items-center justify-center rounded-lg text-sm text-gray-500
+              hover:bg-gray-100 focus:ring-4 focus:ring-gray-200 focus:outline-none
+              dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-700"
+          >
+            <span class="sr-only" x-text="$store.theme.label">Přepnout motiv</span>
+            <svg x-show="$store.theme.dark" x-cloak class="h-5 w-5" fill="currentColor"
+              viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
+            </svg>
+            <svg x-show="!$store.theme.dark" x-cloak class="h-5 w-5" fill="currentColor"
+              viewBox="0 0 20 20" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd"
+                d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018
+                0zm-.464
+                4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0
+                010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0
+                100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05
+                6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414
+                8.486l-.707.707a1
+                1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000
+                2h1z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <aside
+      id="sidebar"
+      class="fixed top-0 left-0 z-40 h-screen w-64 -translate-x-full border-r border-gray-200
+        bg-white pt-16 transition-transform md:translate-x-0 dark:border-gray-700
+        dark:bg-gray-800"
+      aria-label="Sidebar"
+    >
+      <div class="h-full overflow-y-auto bg-white px-3 py-5 dark:bg-gray-800">
+        <ul class="space-y-2" data-nav="sidebar"></ul>
+        <div class="mt-5 border-t border-gray-200 pt-5 dark:border-gray-700">
+          <p class="px-2 text-xs text-gray-500 dark:text-gray-400">
+            Rozpoznávání běží jen ve tvém prohlížeči. Obraz z kamery nikam neodchází.
+          </p>
+        </div>
+      </div>
+    </aside>
+
+    <main id="main" class="min-h-screen px-4 pt-20 pb-28 md:ml-64 md:pb-8" tabindex="-1">
+      <nav class="mb-4 flex" aria-label="Breadcrumb" data-testid="breadcrumb">
+        <ol id="crumbs" class="inline-flex items-center space-x-1 md:space-x-2"></ol>
+      </nav>
+      <div id="app" aria-live="polite"></div>
+    </main>
+
+    <nav
+      class="fixed right-0 bottom-0 left-0 z-50 h-16 border-t border-gray-200 bg-white md:hidden
+        dark:border-gray-700 dark:bg-gray-800"
+      aria-label="Dolní navigace"
+    >
+      <div class="mx-auto grid h-full max-w-lg grid-cols-4 font-medium" data-nav="bottom"></div>
+    </nav>
+
+    <div id="toasts" x-data class="fixed right-4 bottom-20 z-[65] flex flex-col gap-2 md:bottom-4"
+      aria-live="assertive">
+      <template x-for="t in $store.toasts.items" :key="t.id">
+        <div
+          role="status"
+          data-testid="toast"
+          class="flex w-full max-w-sm items-center rounded-lg bg-white p-4 text-gray-600 shadow-lg
+            dark:bg-gray-800 dark:text-gray-300"
+        >
+          <div class="text-sm font-normal" x-text="t.text"></div>
+          <div class="ms-auto flex items-center gap-2 ps-3">
+            <template x-if="t.action">
+              <button type="button" data-testid="toast-action"
+                class="glove rounded-lg px-3 text-sm font-semibold text-primary-700
+                  hover:bg-gray-100 dark:text-primary-400 dark:hover:bg-gray-700"
+                @click="$store.toasts.act(t.id)" x-text="t.action"></button>
+            </template>
+            <button type="button" aria-label="Zavřít"
+              class="glove inline-flex items-center justify-center rounded-lg text-gray-400
+                hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+              @click="$store.toasts.dismiss(t.id)">
+              <svg class="h-3 w-3" fill="none" viewBox="0 0 14 14" aria-hidden="true">
+                <path stroke="currentColor" stroke-linecap="round" stroke-width="2"
+                  d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

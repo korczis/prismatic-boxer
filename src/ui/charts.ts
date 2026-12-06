@@ -1,0 +1,94 @@
+/**
+ * The app's one ECharts layer: ecInit is the only caller of echarts.init. It refuses hidden
+ * boxes, adds motion (off under reduced motion), ARIA from the box's aria-label, theme colours
+ * from the page, and resizes with the box. Every chart is declared in REGISTRY.
+ */
+import { BarChart, HeatmapChart } from 'echarts/charts';
+import {
+  AriaComponent, CalendarComponent, GridComponent, LegendComponent, TooltipComponent,
+  VisualMapComponent,
+} from 'echarts/components';
+import * as echarts from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
+
+echarts.use([
+  BarChart, HeatmapChart, AriaComponent, CalendarComponent, GridComponent, LegendComponent,
+  TooltipComponent, VisualMapComponent, CanvasRenderer,
+]);
+
+export type EChartsOption = echarts.EChartsCoreOption;
+
+/** Every chart of the app: where it lives, what it shows, where a click on a mark leads. */
+export const REGISTRY = [
+  {
+    id: 'calendar',
+    page: '/historie',
+    kind: 'heatmap',
+    hierarchy: 'week → day → session',
+    drill: 'a day opens its trainings (#/historie?day=)',
+    params: ['day'],
+  },
+  {
+    id: 'weekly',
+    page: '/historie',
+    kind: 'bar',
+    hierarchy: 'week → exercise',
+    drill: 'a week opens its Monday (#/historie?day=)',
+    params: ['day'],
+  },
+] as const;
+
+/** The validated 8-slot palette (dark, light). */
+export const PALETTE = {
+  dark: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'],
+  light: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
+};
+
+export function themeTokens() {
+  const dark = document.documentElement.classList.contains('dark');
+  return {
+    dark,
+    ink: dark ? '#e5e7e6' : '#1c1f1d',
+    muted: dark ? '#9ca29e' : '#6b716d',
+    grid: dark ? '#2f3431' : '#e5e7e6',
+    surface: dark ? '#1c1f1d' : '#ffffff',
+    accent: dark ? '#d9f63f' : '#728414',
+    palette: dark ? PALETTE.dark : PALETTE.light,
+  };
+}
+
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export interface Chart {
+  chart: echarts.ECharts;
+  set(option: EChartsOption): void;
+  dispose(): void;
+}
+
+/** The only door to echarts.init. Returns null for a hidden or zero-width box. */
+export function ecInit(el: HTMLElement): Chart | null {
+  if (!el.isConnected || el.getBoundingClientRect().width === 0) return null;
+  const chart = echarts.init(el, undefined, { renderer: 'canvas' });
+  const ro = new ResizeObserver(() => chart.resize());
+  ro.observe(el);
+  const label = el.getAttribute('aria-label') ?? '';
+  return {
+    chart,
+    set(option) {
+      const still = reduced();
+      chart.setOption({
+        animation: !still,
+        animationDuration: 850,
+        animationEasing: 'cubicOut',
+        animationDelay: (i: number) => Math.min(i * 14, 420),
+        animationDurationUpdate: 380,
+        aria: { enabled: true, label: { description: label } },
+        ...option,
+      }, true);
+    },
+    dispose() {
+      ro.disconnect();
+      chart.dispose();
+    },
+  };
+}
