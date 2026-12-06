@@ -35,6 +35,42 @@ export interface RunState {
   confirmed: number[];
   /** Recognition details per exercise, merged into its block (camera counts, faults). */
   notes?: Partial<Record<Exercise, Note>>;
+  /** The last moment the page that ran this was alive (each tick); see restoreState. */
+  lastSeenAt?: number;
+}
+
+/** A draft not seen for longer than this was left: it comes back paused where it was left. */
+export const RESTORE_GAP_MS = 120_000;
+
+/**
+ * A clock for one session: wall time where it starts, then measured by the monotonic clock, so
+ * a wall clock set backwards (or forwards) mid-run neither freezes nor skips the timer. Wall
+ * time anchors it, so the timestamps it gives are still comparable with a saved draft's.
+ */
+export function sessionClock(
+  wall: () => number = Date.now,
+  mono: () => number = () => performance.now(),
+): () => number {
+  const w0 = wall();
+  const m0 = mono();
+  return () => w0 + (mono() - m0);
+}
+
+/**
+ * The state to continue a draft with. A tab reloaded a moment ago continues where the timer
+ * is now; a draft left for longer than RESTORE_GAP_MS (the tab was closed, the phone slept)
+ * does not credit the hours it lay there as work: it comes back paused at the moment it was
+ * last seen, and the person resumes it explicitly.
+ */
+export function restoreState(state: RunState, now: number): RunState {
+  const seen = state.lastSeenAt;
+  if (state.status !== 'running' || seen === undefined || now - seen <= RESTORE_GAP_MS) {
+    return state;
+  }
+  const r = new Runner(state.phases, { state, now: () => seen });
+  r.tick(seen);
+  r.pause(seen);
+  return r.state;
 }
 
 export interface Note {
@@ -68,7 +104,7 @@ export class Runner {
   private readonly now: () => number;
 
   constructor(phases: Phase[], opts: RunnerOptions = {}) {
-    this.now = opts.now ?? Date.now;
+    this.now = opts.now ?? sessionClock();
     if (opts.state) {
       this.s = structuredClone(opts.state);
       return;
@@ -123,18 +159,24 @@ export class Runner {
 
   /** Advances past every timed phase that is over; returns one cue for where it lands. */
   tick(now: number = this.now()): Cue | null {
+    this.s.lastSeenAt = now;
     if (this.s.status !== 'running') return null;
+    if (!this.catchUp(now)) return null;
+    return this.done ? 'done' : cueOf(this.s.phases[this.s.index]);
+  }
+
+  /** Moves past every timed phase that ended by `until`; whether anything moved. */
+  private catchUp(until: number): boolean {
     let moved = false;
-    for (;;) {
+    while (!this.done) {
       const p = this.s.phases[this.s.index];
       if (p.durationS === null) break;
       const end = this.s.phaseStartedAt + this.s.pausedMs + p.durationS * 1000;
-      if (now < end) break;
+      if (until < end) break;
       this.advance(p.durationS * 1000, end);
       moved = true;
-      if (this.done) return 'done';
     }
-    return moved ? cueOf(this.s.phases[this.s.index]) : null;
+    return moved;
   }
 
   /**
@@ -185,6 +227,9 @@ export class Runner {
 
   pause(now: number = this.now()): void {
     if (this.s.status !== 'running') return;
+    // Phases that ended while nobody ticked (a hidden tab) are over before the pause begins.
+    this.catchUp(now);
+    if (this.done) return;
     this.s.pausedAt = now;
     this.s.status = 'paused';
   }
@@ -199,7 +244,8 @@ export class Runner {
   /** Ends the run now and keeps what was done, including a partly done timed phase. */
   finish(now: number = this.now()): Block[] {
     if (!this.done) {
-      this.tick(now);
+      // A paused run's clock stopped at the pause: phases that ended before it are over.
+      this.catchUp(this.s.pausedAt ?? now);
       if (!this.done) {
         const ms = this.elapsed(now);
         this.s.pausedAt = null;
@@ -224,8 +270,16 @@ export class Runner {
     for (const l of this.s.log) spans.set(l.index, l.elapsedMs);
     if (!this.done) spans.set(this.s.index, this.elapsed(now));
     const blocks = new Map<Exercise, Block>();
-    const sets = new Map<Exercise, Set<number>>();
     const pendingRest = new Map<Exercise, number>();
+    // A set counts once it is complete: every timed work phase of it ran its full length (both
+    // arm-circle directions make one set) and every open-ended one (a push-up set) was confirmed.
+    const complete = (p: Phase) => (p.durationS === null
+      ? this.s.confirmed.includes(p.index)
+      : (spans.get(p.index) ?? 0) >= p.durationS * 1000);
+    const setDone = (ex: Exercise, set: number) => this.s.phases
+      .filter((q) => q.exercise === ex && q.kind === 'work' && q.set === set)
+      .every(complete);
+    const sets = new Map<Exercise, Set<number>>();
     for (const [index, ms] of [...spans].sort((a, b) => a[0] - b[0])) {
       const p = this.s.phases[index];
       if (p.kind === 'rest') {
@@ -247,7 +301,7 @@ export class Runner {
       b.restMs += pendingRest.get(p.exercise) ?? 0;
       pendingRest.delete(p.exercise);
       const done = sets.get(p.exercise) ?? new Set<number>();
-      done.add(p.set);
+      if (setDone(p.exercise, p.set)) done.add(p.set);
       sets.set(p.exercise, done);
       b.sets = done.size;
     }

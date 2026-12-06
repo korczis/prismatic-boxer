@@ -66,3 +66,17 @@ test('the theme can be chosen in settings', async ({ page }) => {
   await page.getByTestId('f-theme').selectOption('dark');
   await expect(page.locator('html')).toHaveClass(/dark/);
 });
+
+test('damaged saved preferences fall back to the defaults instead of breaking the app', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('boxer.sound.v1', '{not json');
+    localStorage.setItem('boxer.draft.ui.v1', '{not json');
+  });
+  await page.goto(`${APP}#/`);
+  await expect(page.getByTestId('hero')).toBeVisible();
+  await page.goto(`${APP}#/nastaveni`);
+  await expect(page.getByTestId('f-muted')).not.toBeChecked();
+  await expect(page.getByTestId('f-speech')).toBeChecked();
+});

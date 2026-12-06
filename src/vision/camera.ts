@@ -1,8 +1,7 @@
 import { createPoseDetector, type Delegate, type PoseDetector } from './pose';
-import { FrameSourceError, type FrameSource } from './source';
+import { FrameSourceError, type FrameCallback, type FrameSource } from './source';
 import type { PoseFrame } from './types';
 
-type FrameCallback = (frame: PoseFrame | null, video: HTMLVideoElement | null) => void;
 type VideoWithFrames = HTMLVideoElement & {
   requestVideoFrameCallback?: (cb: () => void) => number;
   cancelVideoFrameCallback?: (id: number) => void;
@@ -19,10 +18,15 @@ export interface CameraOptions {
   loadDetector?: (assetBase: string) => Promise<PoseDetector>;
   /** Applied to every detected pose before it is handed on (the WASM One Euro filter). */
   smooth?: (frame: PoseFrame) => PoseFrame;
+  /** Told when the running camera fails (a frame threw); the camera has stopped by then. */
+  onError?: (error: FrameSourceError) => void;
   now?: () => number;
   raf?: (cb: () => void) => number;
   cancelRaf?: (id: number) => void;
 }
+
+/** Frames in a row that may fail before the camera gives up (a third of a second at 30 fps). */
+export const MAX_FRAME_FAILURES = 10;
 
 /** Maps a getUserMedia failure to the code the UI explains. */
 export function mapMediaError(err: unknown): FrameSourceError {
@@ -50,7 +54,11 @@ export class CameraSource implements FrameSource {
   private stream: MediaStream | null = null;
   private detector: PoseDetector | null = null;
   private running = false;
+  /** Bumped by every start and stop: a start that finds it changed after an await gives up. */
+  private gen = 0;
   private busy = false;
+  /** Frames in a row that threw. */
+  private failures = 0;
   private lastT = 0;
   private handle: { vfc: boolean; id: number } | null = null;
   private stamps: number[] = [];
@@ -62,6 +70,8 @@ export class CameraSource implements FrameSource {
 
   async start(onFrame: FrameCallback): Promise<void> {
     if (this.running) return;
+    // stop() during any await below bumps the generation: what was opened meanwhile is closed.
+    const gen = ++this.gen;
     const media = this.opts.media ?? globalThis.navigator?.mediaDevices;
     if (!media || typeof media.getUserMedia !== 'function') {
       throw new FrameSourceError('unsupported', 'this browser cannot open a camera');
@@ -72,6 +82,7 @@ export class CameraSource implements FrameSource {
       (d) => ({ ok: true as const, d }),
       (e: unknown) => ({ ok: false as const, e }),
     );
+    const closeModel = () => void loading.then((r) => r.ok && r.d.close());
     let stream: MediaStream;
     try {
       stream = await media.getUserMedia({
@@ -83,27 +94,54 @@ export class CameraSource implements FrameSource {
         },
       });
     } catch (e) {
-      void loading.then((r) => r.ok && r.d.close());
+      closeModel();
       throw mapMediaError(e);
+    }
+    const release = () => {
+      stream.getTracks().forEach((track) => track.stop());
+      if (this.video.srcObject === stream) this.video.srcObject = null;
+    };
+    if (gen !== this.gen) {
+      release();
+      closeModel();
+      return;
     }
     const loaded = await loading;
     if (!loaded.ok) {
-      stream.getTracks().forEach((track) => track.stop());
+      release();
       throw new FrameSourceError('model-failed', `pose model failed to load: ${String(loaded.e)}`);
+    }
+    if (gen !== this.gen) {
+      release();
+      loaded.d.close();
+      return;
+    }
+    this.video.srcObject = stream;
+    this.video.muted = true;
+    this.video.playsInline = true;
+    try {
+      await this.video.play();
+    } catch (e) {
+      release();
+      loaded.d.close();
+      if (gen !== this.gen) return;
+      throw mapMediaError(e);
+    }
+    if (gen !== this.gen) {
+      release();
+      loaded.d.close();
+      return;
     }
     this.stream = stream;
     this.detector = loaded.d;
     this.delegate = loaded.d.delegate;
-    this.video.srcObject = stream;
-    this.video.muted = true;
-    this.video.playsInline = true;
-    await this.video.play();
     this.onFrame = onFrame;
     this.running = true;
     this.schedule();
   }
 
   stop(): void {
+    this.gen++;
     this.running = false;
     if (this.handle) {
       if (this.handle.vfc) this.video.cancelVideoFrameCallback?.(this.handle.id);
@@ -140,7 +178,16 @@ export class CameraSource implements FrameSource {
         const raw = this.detector.detect(this.video, t);
         const frame = raw && this.opts.smooth ? this.opts.smooth(raw) : raw;
         this.measure(t);
-        this.onFrame(frame, this.video);
+        this.onFrame(frame, this.video, t);
+        this.failures = 0;
+      } catch (e) {
+        // One frame that throws is skipped (a busy GPU can drop one); a run of them stops the
+        // camera cleanly and says so, instead of a loop that silently dies with the camera on.
+        if (++this.failures >= MAX_FRAME_FAILURES) {
+          this.stop();
+          this.opts.onError?.(new FrameSourceError('model-failed', `frames failed: ${String(e)}`));
+          return;
+        }
       } finally {
         this.busy = false;
       }

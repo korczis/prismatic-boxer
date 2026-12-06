@@ -86,6 +86,23 @@ describe('Journal: idempotent saving', () => {
 
 describe('validateSession', () => {
   const ok = session('ok', '2026-12-07');
+  it('refuses recognition details and faults that are not counts', () => {
+    const withNotes = (detail: unknown, faults: unknown) => ({
+      ...ok, blocks: ok.blocks.map((b) => ({ ...b, detail, faults })),
+    });
+    expect(validateSession(withNotes({ hook: 2 }, { guardDown: 1 }))).toEqual([]);
+    expect(validateSession(withNotes({ hook: 'two' }, { guardDown: -1 }))).toEqual([
+      'block 0: bad detail', 'block 0: bad faults',
+    ]);
+    expect(validateSession(withNotes([3], { guardDown: Number.NaN }))).toEqual([
+      'block 0: bad detail', 'block 0: bad faults',
+    ]);
+    expect(validateSession(withNotes(null, undefined))).toEqual(['block 0: bad detail']);
+    const j = new Journal(memory());
+    const poisoned = JSON.stringify({ version: 1, sessions: [withNotes({ hook: 'x' }, {})] });
+    expect(() => j.importJson(poisoned)).toThrow();
+  });
+
   it('accepts a good record and names every fault of a bad one', () => {
     expect(validateSession(ok)).toEqual([]);
     expect(validateSession(null)).toEqual(['not an object']);

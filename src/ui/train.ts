@@ -8,12 +8,13 @@ import { FrameSourceError, type FrameSource } from '../vision/source';
 import { EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
 import { clearDraft, loadDraft, saveDraft } from '../workout/draft';
 import type { Runner } from '../workout/runner';
-import { Runner as RunnerClass } from '../workout/runner';
+import { Runner as RunnerClass, restoreState } from '../workout/runner';
 import type { Cue, Phase } from '../workout/types';
 import {
   cameraSource, clearMeta, cues, currentRoutine, demoSource, journal, loadMeta, newRunner,
   poseKernel, saveMeta, sessionFromSummary, soundPrefs, type UiMeta,
 } from './adapters';
+import { createFrameClock } from './clock';
 import { $, BTN, esc, icon, onAction } from './dom';
 import { clock, countdown, duration } from './format';
 import { DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT, PUNCH_TEXT } from './labels';
@@ -85,13 +86,16 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   let runner: Runner | null = null;
   let shownStatus = '';
   let lastSecond = -1;
-  let release: (() => void) | null = null;
+  /** The one screen wake lock of this view, taken once whoever asks first. */
+  let awake: Promise<() => void> | null = null;
+  /** Bumped by every start and stop of a source: a start that finds it changed gives up. */
+  let startGen = 0;
+  let persistedAt = 0;
   /** Loaded once per training view, the first time the camera starts. */
   let kernel: ReturnType<typeof poseKernel> | null = null;
   let disposed = false;
   let frameT = 0;
-  let lastPerf = 0;
-  let timeOffset: number | null = null;
+  const frames = createFrameClock();
   let sessionCount = 0;
   let endArmed: ReturnType<typeof setTimeout> | null = null;
   const detail: Partial<Record<Exercise, Record<string, number>>> = {};
@@ -168,12 +172,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     canvas.height = Math.max(1, Math.round(r.height * dpr));
   }
 
-  function onFrame(frame: PoseFrame | null) {
+  function onFrame(frame: PoseFrame | null, t: number) {
     if (disposed) return;
-    const perf = performance.now();
-    frameT = frame ? frame.t : frameT + (lastPerf ? perf - lastPerf : 0);
-    lastPerf = perf;
-    if (timeOffset === null) timeOffset = Date.now() - frameT;
+    frameT = frames.seen(frame?.t ?? t);
     if (ctx) {
       if (canvas.width < 2) resize();
       drawPose(ctx, frame, {
@@ -189,6 +190,10 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   async function startSource(kind: 'camera' | 'demo') {
     stopSource();
+    // A newer start (a double tap with gloves on) or a stop makes this one give up after its
+    // next await, closing whatever it opened.
+    const gen = ++startGen;
+    const current = () => !disposed && gen === startGen;
     srcKind = kind;
     bind('error').innerHTML = '';
     bind('placeholder').hidden = true;
@@ -199,16 +204,18 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     }
     setDetected(null);
     setPresence(null);
-    timeOffset = null;
-    lastPerf = 0;
+    frames.reset();
+    frameT = 0;
     if (kind === 'camera') {
       setModel('loading', 'Načítám model…');
       kernel ??= poseKernel();
       const k = await kernel;
-      if (disposed) return;
+      if (!current()) return;
       k.kernel.reset();
       bind('model').dataset.kernel = k.kernel.kind;
-      source = cameraSource(video, (f) => k.kernel.smooth(f));
+      source = cameraSource(video, (f) => k.kernel.smooth(f), (e) => {
+        if (current()) failSource(e.code);
+      });
     } else {
       setModel('ready', 'Ukázka bez kamery');
       source = demoSource(demoName, speed);
@@ -217,29 +224,47 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (runner) saveMeta(meta());
     const s = source;
     try {
-      await s.start((f) => onFrame(f));
-      if (disposed || s !== source) return;
+      await s.start((f, _v, t) => onFrame(f, t));
+      if (!current()) {
+        s.stop();
+        return;
+      }
       if (kind === 'camera') {
         const cam = s as FrameSource & { delegate?: string | null };
         setModel('ready', `Model připraven${cam.delegate ? ` · ${cam.delegate}` : ''}`);
         // Until the model sees someone, nobody is in view.
         if (bind('presence').dataset.present === '') setPresence(false);
       }
-      release ??= await keepAwake();
+      ensureAwake();
       resize();
     } catch (e) {
-      if (disposed) return;
-      const code = e instanceof FrameSourceError ? e.code : 'unsupported';
-      source = null;
-      srcKind = 'none';
-      setModel('error', 'Kamera neběží');
-      bind('placeholder').hidden = false;
-      showError(code);
+      if (!current()) return;
+      failSource(e instanceof FrameSourceError ? e.code : 'unsupported');
+      return;
     }
     paint();
   }
 
+  /** The source failed (or never started): say why and offer the way out. */
+  function failSource(code: string) {
+    stopSource();
+    srcKind = 'none';
+    setModel('error', 'Kamera neběží');
+    bind('placeholder').hidden = false;
+    showError(code);
+    paint();
+  }
+
+  function ensureAwake() {
+    awake ??= keepAwake().then((rel) => {
+      // The view closed while the lock was being taken: give it back at once.
+      if (disposed) rel();
+      return rel;
+    });
+  }
+
   function stopSource() {
+    startGen++;
     source?.stop();
     source = null;
     const stream = video.srcObject as MediaStream | null;
@@ -268,7 +293,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   function saveAuto(e: Extract<CoachEvent, { type: 'end' }>) {
     if (e.summary.count === 0 && e.summary.durationMs < 3000) return;
-    const startedAt = new Date((timeOffset ?? Date.now()) + e.summary.startT);
+    const startedAt = frames.wallOf(e.summary.startT);
     const s = sessionFromSummary(e.summary, {
       source: srcKind === 'camera' ? 'camera' : 'demo',
       startedAt,
@@ -355,7 +380,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   function confirmPhase(index: number) {
     if (!runner) return;
-    const cue = runner.confirm(Date.now(), index);
+    const cue = runner.confirm(undefined, index);
     if (cue) play(cue);
     persist();
     paint();
@@ -364,8 +389,16 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   function tick() {
     if (disposed) return;
     if (runner && !runner.done) {
-      const cue = runner.tick(Date.now());
+      // The runner keeps its own monotonic session clock: a wall clock set back mid-run
+      // neither freezes the timer nor credits time twice.
+      const cue = runner.tick();
       if (cue) play(cue);
+      // Every few seconds the draft records that this page is alive (restoreState reads it).
+      const t = performance.now();
+      if (cue || t - persistedAt > 5000) {
+        persistedAt = t;
+        persist();
+      }
       const { phase, remainingMs } = runner.current();
       // Three short beeps before a timed phase ends: work, rest and the countdown alike.
       if (remainingMs !== null && runner.state.status === 'running') {
@@ -389,10 +422,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       if (n?.faults) faults[ex] = { ...n.faults };
     }
     persist();
-    void keepAwake().then((rel) => {
-      if (disposed) rel();
-      else release ??= rel;
-    });
+    ensureAwake();
     paint();
   }
 
@@ -584,7 +614,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   function save() {
     if (!runner) return;
-    const s = sessionFromRun(runner, { source: mode === 'routine' ? 'routine' : 'single' });
+    // The run says what it was, not the address it was resumed from.
+    const s = sessionFromRun(runner, { source: runner.state.routineId ? 'routine' : 'single' });
     let r;
     try {
       r = journal.save(s);
@@ -603,6 +634,12 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     clearDraft();
     clearMeta();
     play('done');
+    // A reload of this screen shows the record again, it does not start a new training.
+    setParams({ resume: null, src: null, go: null, saved: s.id });
+    showSaved(s);
+  }
+
+  function showSaved(s: Session) {
     $('[data-bind="save-area"]', stage).innerHTML = `<div class="rounded-lg bg-green-50 p-4
       text-sm text-green-800 dark:bg-gray-900 dark:text-green-400" role="status"
       data-testid="saved-ok">Uloženo do deníku jako jeden zápis.</div>
@@ -658,12 +695,12 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       if (!stale()) confirmPhase(Number(el.dataset.index));
     },
     pause: () => {
-      runner?.pause(Date.now());
+      runner?.pause();
       persist();
       paint();
     },
     resume: () => {
-      runner?.resume(Date.now());
+      runner?.resume();
       persist();
       paint();
     },
@@ -682,7 +719,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       clearTimeout(endArmed);
       endArmed = null;
       el.hidden = true;
-      runner.finish(Date.now());
+      runner.finish();
       persist();
       play('done');
       paint();
@@ -697,6 +734,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       runner?.abandon();
       clearDraft();
       clearMeta();
+      setParams({ resume: null });
       toast('Trénink zahozen. Do deníku se nic nezapsalo.');
       go('/');
     },
@@ -704,6 +742,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       runner?.abandon();
       clearDraft();
       clearMeta();
+      setParams({ resume: null });
       go('/');
     },
     replace: () => {
@@ -727,7 +766,11 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       el.setAttribute('aria-pressed', String(muted));
       el.title = muted ? 'Zvuk vypnutý' : 'Zvuk zapnutý';
     },
-    'draft-resume': () => go('/trenink', { mode, resume: '1', ex: exParam ?? undefined }),
+    'draft-resume': () => {
+      // The draft's own mode and exercise, not the page's that offered it.
+      const m = loadMeta();
+      go('/trenink', { mode: m?.mode ?? mode, resume: '1', ex: m?.ex ?? exParam ?? undefined });
+    },
     'draft-discard': () => {
       const d = loadDraft();
       if (d) new RunnerClass(d.phases, { state: d }).abandon();
@@ -745,6 +788,13 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   };
   document.addEventListener('keydown', onKey);
   window.addEventListener('resize', resize);
+  /** Saves the moment the page was last alive into the draft (closing the tab, leaving). */
+  function seen() {
+    if (!runner || runner.done) return;
+    runner.tick();
+    persist();
+  }
+  window.addEventListener('pagehide', seen);
   const timer = setInterval(tick, 250);
 
   // ---- start --------------------------------------------------------------------------------
@@ -762,9 +812,23 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     }
     const draft = loadDraft();
     const live = draft && draft.status !== 'abandoned';
-    if (live && params.get('resume') === '1') {
+    const savedId = params.get('saved');
+    // A live draft wins: its save may have been the one whose answer was lost.
+    const done = savedId && !live ? journal.get(savedId) : null;
+    if (done) {
+      // The saved screen, reloaded: the record again, never a new training.
+      bind('end-wrap').hidden = true;
+      bind('eyebrow').textContent = 'Uzávěrka tréninku';
+      bind('exercise').textContent = 'Uloženo';
+      bind('panel').innerHTML = `<div data-testid="final">
+        <div class="mt-4 flex flex-col gap-3" data-bind="save-area"></div></div>`;
+      showSaved(done);
+      return;
+    }
+    if (live && (params.get('resume') === '1' || savedId)) {
       const m = loadMeta();
-      startRun(new RunnerClass(draft.phases, { state: draft }));
+      // A draft left for long comes back paused where it was left (restoreState).
+      startRun(new RunnerClass(draft.phases, { state: restoreState(draft, Date.now()) }));
       if (m?.demo) demoName = m.demo;
       if (m?.src === 'camera' || m?.src === 'demo') void startSource(m.src);
       return;
@@ -793,12 +857,19 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   begin();
 
   return () => {
+    // Leaving in automatic mode closes the set in progress, as stopping would: it is saved.
+    if (mode === 'auto' && coach && srcKind !== 'none') {
+      for (const e of coach.stop(frameT)) handleAuto(e);
+    }
+    // The draft records the moment it was left, so a long absence is not counted as work.
+    seen();
     disposed = true;
+    window.removeEventListener('pagehide', seen);
     clearInterval(timer);
     if (endArmed) clearTimeout(endArmed);
     unbind();
     stopSource();
-    release?.();
+    void awake?.then((rel) => rel());
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', resize);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);

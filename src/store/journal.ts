@@ -51,6 +51,8 @@ export function hashSession(s: NewSession): string {
 }
 
 const nonNegative = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+const isCounts = (x: unknown): boolean => typeof x === 'object' && x !== null && !Array.isArray(x)
+  && Object.values(x).every(nonNegative);
 
 /** Every reason a record is not a valid training; empty when it is. Totals must be derived. */
 export function validateSession(x: unknown): string[] {
@@ -76,6 +78,11 @@ export function validateSession(x: unknown): string[] {
     if (!nonNegative(b?.restMs)) errors.push(`block ${i}: bad restMs`);
     if (b?.reps !== null && !(Number.isInteger(b?.reps) && nonNegative(b?.reps))) {
       errors.push(`block ${i}: bad reps`);
+    }
+    // Recognition details and faults are counts: an imported string or NaN would poison every
+    // total the history derives from them.
+    for (const key of ['detail', 'faults'] as const) {
+      if (b?.[key] !== undefined && !isCounts(b[key])) errors.push(`block ${i}: bad ${key}`);
     }
   });
   if (errors.length) return errors;

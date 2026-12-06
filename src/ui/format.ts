@@ -31,6 +31,11 @@ export function parseDay(day: string): Date {
   return new Date(y, m - 1, d);
 }
 
+/** Whether `x` is a real calendar day as YYYY-MM-DD (an address can carry anything). */
+export function isDay(x: string | null): x is string {
+  return !!x && /^\d{4}-\d{2}-\d{2}$/.test(x) && dayOf(parseDay(x)) === x;
+}
+
 const LONG = new Intl.DateTimeFormat('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' });
 const SHORT = new Intl.DateTimeFormat('cs-CZ', { day: 'numeric', month: 'numeric' });
 const TIME = new Intl.DateTimeFormat('cs-CZ', { hour: '2-digit', minute: '2-digit' });

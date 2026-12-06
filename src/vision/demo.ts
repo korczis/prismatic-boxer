@@ -1,6 +1,5 @@
 import { programmeAt, type Segment } from '../demo/synth';
-import type { FrameSource } from './source';
-import type { PoseFrame } from './types';
+import type { FrameCallback, FrameSource } from './source';
 
 export interface DemoOptions {
   /** Playback speed: 2 plays the programme twice as fast (frame times advance twice as fast). */
@@ -23,12 +22,13 @@ export class DemoSource implements FrameSource {
     this.fps = opts.fps ?? 30;
   }
 
-  async start(onFrame: (frame: PoseFrame | null, video: HTMLVideoElement | null) => void) {
+  async start(onFrame: FrameCallback) {
     if (this.timer) return;
     const origin = this.now();
     const emit = () => {
       // Frames carry the athlete's own time, so a faster playback is the same movement, sooner.
-      onFrame(programmeAt(this.programme, (this.now() - origin) * this.speed), null);
+      const t = (this.now() - origin) * this.speed;
+      onFrame(programmeAt(this.programme, t), null, t);
     };
     emit();
     this.timer = setInterval(emit, 1000 / this.fps);

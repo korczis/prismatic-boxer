@@ -4,7 +4,7 @@ import {
   clearDraft, isRunState, loadDraft, saveDraft, type KeyValue,
 } from '../../src/workout/draft';
 import { buildProgram } from '../../src/workout/program';
-import { Runner, cueOf } from '../../src/workout/runner';
+import { Runner, cueOf, restoreState, sessionClock } from '../../src/workout/runner';
 import { totalsOf } from '../../src/workout/totals';
 import { DEFAULT_SETTINGS, type Phase } from '../../src/workout/types';
 
@@ -116,12 +116,89 @@ describe('Runner: the whole routine, accounted', () => {
     const r = new Runner(p, { now: c.now });
     c.at(120 + 60 + 17);
     const blocks = r.finish();
+    // Round 2 only started: one round completed.
     expect(blocks).toEqual([
-      { exercise: 'shadowbox', sets: 2, workMs: 137000, restMs: 60000, reps: null },
+      { exercise: 'shadowbox', sets: 1, workMs: 137000, restMs: 60000, reps: null },
     ]);
     expect(r.totals()).toMatchObject({ workMs: 137000, restMs: 60000 });
     expect(r.state.status).toBe('finished');
     expect(r.finish(c.at(999))).toEqual(blocks);
+  });
+
+  it('counts only completed sets: a round that just began, half an arm-circle set, no', () => {
+    const c = clock();
+    // Round 2 started a second ago: one round done.
+    const box = new Runner(rounds(), { now: c.now });
+    c.at(120 + 60 + 1);
+    expect(box.finish()[0].sets).toBe(1);
+    // Arm circles: forward done, backward half done: the set is not complete.
+    const circles = buildProgram({ exercise: 'armCircles', settings: DEFAULT_SETTINGS },
+      { countdownS: 0 });
+    const arms = new Runner(circles, { now: c.now });
+    c.at(120 + 60 + 1 + 90 + 45);
+    expect(arms.finish()[0]).toMatchObject({ sets: 0, workMs: 135000 });
+    // Push-ups: a confirmed set counts, an unconfirmed one with reps does not.
+    const ups = new Runner(buildProgram({ exercise: 'pushups', settings: DEFAULT_SETTINGS },
+      { countdownS: 0 }), { now: c.now });
+    ups.addRep(12);
+    ups.confirm();
+    c.at(120 + 60 + 1 + 90 + 45 + 45);
+    ups.tick();
+    ups.addRep(3);
+    expect(ups.finish()[0]).toMatchObject({ sets: 1, reps: 15 });
+  });
+
+  it('a pause after a boundary nobody ticked keeps the work of both phases', () => {
+    const c = clock();
+    const one = { ...DEFAULT_SETTINGS, armCircles: { sets: 1, forwardS: 60, backwardS: 60,
+      restS: 0 } };
+    const r = new Runner(buildProgram({ exercise: 'armCircles', settings: one },
+      { countdownS: 0 }), { now: c.now });
+    // The tab was hidden: no tick since the start; forward ended at 60 s, backward ran 40 s.
+    r.pause(c.at(100));
+    expect(r.current().phase.direction).toBe('backward');
+    expect(r.finish(c.at(500))).toEqual([
+      { exercise: 'armCircles', sets: 0, workMs: 100000, restMs: 0, reps: null },
+    ]);
+    // A pause that lands after the very last phase simply finds the run finished.
+    const s = new Runner(rounds().slice(0, 1), { now: c.now });
+    s.pause(c.at(500 + 121));
+    expect(s.done).toBe(true);
+  });
+
+  it('a wall clock set backwards mid-run neither freezes nor rewinds the timer', () => {
+    let wall = Date.UTC(2026, 11, 7, 8);
+    let mono = 1000;
+    const now = sessionClock(() => wall, () => mono);
+    const r = new Runner(rounds(), { now });
+    mono += 60_000;
+    wall -= 3_600_000; // the phone's clock corrected by an hour
+    mono += 61_000;
+    expect(r.tick()).toBe('rest');
+    expect(r.current().elapsedMs).toBe(1000);
+    expect(now()).toBe(Date.UTC(2026, 11, 7, 8) + 121_000);
+  });
+
+  it('a draft left for hours comes back paused where it was left; a reload continues', () => {
+    const c = clock();
+    const r = new Runner(rounds(), { now: c.now });
+    r.tick(c.at(30));
+    const left = r.state;
+    expect(left.lastSeenAt).toBe(c.now());
+    // Reopened ten hours later: thirty seconds of work, not ten hours.
+    const back = restoreState(left, c.at(10 * 3600));
+    expect(back.status).toBe('paused');
+    const again = new Runner(back.phases, { state: back, now: c.now });
+    expect(again.totals()).toMatchObject({ workMs: 30000 });
+    again.resume();
+    c.at(10 * 3600 + 10);
+    expect(again.totals()).toMatchObject({ workMs: 40000 });
+    // A reload a moment later keeps running; finished and unseen drafts are left as they are.
+    expect(restoreState(left, c.at(60)).status).toBe('running');
+    const unseen = { ...left, lastSeenAt: undefined };
+    expect(restoreState(unseen, c.at(10 * 3600))).toBe(unseen);
+    const paused = { ...left, status: 'paused' as const, pausedAt: c.now() };
+    expect(restoreState(paused, c.at(20 * 3600))).toBe(paused);
   });
 
   it('stopping during a rest drops that rest: it came after the last round', () => {
@@ -235,8 +312,9 @@ describe('Runner: restore and double confirmation', () => {
     const r = new Runner(p, { now: c.now });
     r.annotate('pushups', { detail: { partials: 1 }, faults: { hipsSag: 2 } });
     r.addRep(3);
+    // Three reps counted, but the set is not confirmed yet: no completed set.
     expect(r.blocks()).toEqual([{
-      exercise: 'pushups', sets: 1, workMs: null, restMs: 0, reps: 3,
+      exercise: 'pushups', sets: 0, workMs: null, restMs: 0, reps: 3,
       detail: { partials: 1 }, faults: { hipsSag: 2 },
     }]);
     saveDraft(r.state);
