@@ -106,40 +106,72 @@ function normalise(key) {
  * (a function spanning 60 lines is one statement), so the e2e and unit reports both write lcov.
  */
 function loadCoverage(paths) {
+  const perReport = paths.map((p) => readReport(p));
+  // A suite that never loaded a file (every line 0) only says that it did not run it; which
+  // lines are executable is then the word of the suites that did. A file no suite loaded keeps
+  // every suite's lines, so all of them are refused.
+  const lines = new Map();
+  const files = new Set(perReport.flatMap((r) => [...r.keys()]));
+  for (const file of files) {
+    const seen = perReport.map((r) => r.get(file)).filter(Boolean);
+    const ran = seen.filter((e) => e.hit.size > 0);
+    const merged = { exec: new Set(), hit: new Set() };
+    for (const e of ran.length ? ran : seen) {
+      for (const n of e.exec) merged.exec.add(n);
+      for (const n of e.hit) merged.hit.add(n);
+    }
+    lines.set(file, merged);
+  }
+  return lines;
+}
+
+/** One report: file -> { exec, hit } line sets, from its lcov.info when present. */
+function readReport(p) {
   const lines = new Map();
   const entryOf = (file) => {
     const entry = lines.get(file) ?? { exec: new Set(), hit: new Set() };
     lines.set(file, entry);
     return entry;
   };
-  for (const p of paths) {
-    const lcov = join(dirname(p), 'lcov.info');
-    if (existsSync(lcov)) {
-      let entry = null;
-      for (const raw of readFileSync(lcov, 'utf8').split('\n')) {
-        const line = raw.trim();
-        if (line.startsWith('SF:')) entry = entryOf(normalise(line.slice(3)));
-        else if (line.startsWith('DA:') && entry) {
-          const [n, count] = line.slice(3).split(',').map(Number);
-          entry.exec.add(n);
-          if (count > 0) entry.hit.add(n);
-        }
+  const lcov = join(dirname(p), 'lcov.info');
+  if (existsSync(lcov)) {
+    // A function's declaration line runs when the function is called: FN names its line,
+    // FNDA its calls. (Istanbul lists no DA for a declaration line; V8 does, so a function
+    // that one suite ran and the other did not would otherwise look unrun.)
+    let entry = null;
+    let fnLine = new Map();
+    for (const raw of readFileSync(lcov, 'utf8').split('\n')) {
+      const line = raw.trim();
+      if (line.startsWith('SF:')) {
+        entry = entryOf(normalise(line.slice(3)));
+        fnLine = new Map();
+      } else if (!entry) continue;
+      else if (line.startsWith('DA:')) {
+        const [n, count] = line.slice(3).split(',').map(Number);
+        entry.exec.add(n);
+        if (count > 0) entry.hit.add(n);
+      } else if (line.startsWith('FN:')) {
+        const [n, name] = line.slice(3).split(/,(.*)/s);
+        fnLine.set(name, Number(n));
+      } else if (line.startsWith('FNDA:')) {
+        const [count, name] = line.slice(5).split(/,(.*)/s);
+        if (Number(count) > 0 && fnLine.has(name)) entry.hit.add(fnLine.get(name));
       }
-      continue;
     }
-    let data;
-    try {
-      data = JSON.parse(readFileSync(p, 'utf8'));
-    } catch (e) {
-      fail(2, `cannot read coverage report ${p}: ${e.message}`);
-    }
-    for (const [key, cov] of Object.entries(data)) {
-      const entry = entryOf(normalise(cov.path || key));
-      for (const [id, loc] of Object.entries(cov.statementMap || {})) {
-        const line = loc.start.line;
-        entry.exec.add(line);
-        if ((cov.s?.[id] ?? 0) > 0) entry.hit.add(line);
-      }
+    return lines;
+  }
+  let data;
+  try {
+    data = JSON.parse(readFileSync(p, 'utf8'));
+  } catch (e) {
+    fail(2, `cannot read coverage report ${p}: ${e.message}`);
+  }
+  for (const [key, cov] of Object.entries(data)) {
+    const entry = entryOf(normalise(cov.path || key));
+    for (const [id, loc] of Object.entries(cov.statementMap || {})) {
+      const line = loc.start.line;
+      entry.exec.add(line);
+      if ((cov.s?.[id] ?? 0) > 0) entry.hit.add(line);
     }
   }
   return lines;
@@ -280,6 +312,26 @@ function selfTest() {
     write('export const a = 1;\n// untested:\nexport const b = 2;\nexport const c = 3;\n');
     expect('rejects a marker without a reason', gate(), 1);
     expect('fails on a missing report', gate(['--unit', join(dir, 'none.json')]), 2);
+
+    // Line data (lcov): each suite's report in its own directory, as Vitest and the e2e write.
+    write('export const a = 1;\nexport const b = 2;\nexport const c = 3;\n');
+    const lcov = (name, body) => {
+      mkdirSync(join(dir, name), { recursive: true });
+      writeFileSync(join(dir, name, 'coverage-final.json'), '{}');
+      writeFileSync(join(dir, name, 'lcov.info'), `SF:src/a.ts\n${body}end_of_record\n`);
+      return join(dir, name, 'coverage-final.json');
+    };
+    const both = (u, e) => spawnSync(process.execPath, [SELF, '--unit', u, '--e2e', e], {
+      env: { ...process.env, COVERAGE_ROOT: dir, COVERAGE_BASE: '' }, encoding: 'utf8',
+    }).status;
+    const unused = lcov('u0', 'DA:1,0\nDA:2,0\nDA:3,0\n');
+    expect('refuses a line the suite that ran the file did not run',
+      both(unused, lcov('e1', 'DA:1,4\nDA:2,0\nDA:3,4\n')), 1);
+    expect('judges a file by the suites that loaded it',
+      both(unused, lcov('e2', 'DA:1,4\nDA:3,4\n')), 0);
+    expect('refuses a file no suite loaded', both(unused, lcov('e3', 'DA:1,0\nDA:3,0\n')), 1);
+    expect('counts a called function\'s declaration line as run',
+      both(lcov('u4', 'FN:1,f\nFNDA:2,f\nDA:2,2\nDA:3,2\n'), lcov('e4', 'DA:1,0\n')), 0);
     for (const c of checks) {
       console.log(`self-test: ${c.ok ? 'ok  ' : 'FAIL'} ${c.name} (exit ${c.got}, want ${c.want})`);
     }
