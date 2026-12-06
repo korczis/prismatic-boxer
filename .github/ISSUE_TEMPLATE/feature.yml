@@ -1,0 +1,17 @@
+name: Feature
+description: Something that would help you train, measured or explained.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: situation
+    attributes:
+      label: The situation in training
+      description: Gloves on, phone on a bottle. What gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help
+    validations:
+      required: true

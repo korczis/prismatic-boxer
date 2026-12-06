@@ -1,0 +1,43 @@
+name: Recognition got it wrong
+description: A rep, circle or punch was missed or invented, or a form fault was wrong.
+labels: [recognition]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thresholds are tuned on a kinematic model (`src/demo/synth.ts`). A real report is how they
+        get tuned on real people. No video leaves your device, so describe what happened.
+  - type: dropdown
+    id: exercise
+    attributes:
+      label: Exercise
+      options: [Kliky (push-ups), Točení rukama (arm circles), Shadowboxing]
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong
+      options:
+        - A rep, circle or punch was not counted
+        - Something was counted that did not happen
+        - A form fault was shown that was not there
+        - A real form fault was not shown
+        - The exercise was recognised as another one
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Camera setup
+      description: Device and browser, where the phone stood, distance, side-on or facing.
+      placeholder: iPhone 15, Safari 19; phone on a bottle at floor level, 2.5 m away, side-on.
+    validations:
+      required: true
+  - type: textarea
+    id: numbers
+    attributes:
+      label: What you did and what BoxER said
+      placeholder: Did 12 push-ups, BoxER counted 9 and said "Propadlá záda" twice.
+    validations:
+      required: true
