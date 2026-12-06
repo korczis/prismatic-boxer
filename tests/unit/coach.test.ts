@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import type { CoachEvent } from '../../src/analysis/coach';
+import { DEMO, PROGRAMMES } from '../../src/demo/synth';
+import { coach } from './helpers';
+
+const ends = (ev: CoachEvent[]) => ev.flatMap((e) => (e.type === 'end' ? [e.summary] : []));
+
+describe('coach', () => {
+  it('recognises each exercise of the demo and closes one session per exercise', () => {
+    const { events } = coach(DEMO);
+    const s = ends(events);
+    expect(s.map((x) => x.exercise)).toEqual(['pushups', 'armCircles', 'shadowbox']);
+    expect(s[0].count).toBe(6);
+    expect(s[1].detail).toEqual({ forward: 8, backward: 8 });
+    expect(s[2].count).toBe(19);
+    expect(events.filter((e) => e.type === 'presence')).toHaveLength(1);
+  });
+
+  it('reports form faults inside the session that caused them', () => {
+    const { events } = coach(PROGRAMMES.faults);
+    const s = ends(events);
+    expect(s[0].faults).toEqual({ hipsSag: 4 });
+    expect(s[1].faults.guardDown).toBeGreaterThan(0);
+  });
+
+  it('keeps a fixed session open until stopped', () => {
+    const { c, events } = coach(PROGRAMMES.pushups, 'pushups');
+    expect(events[0]).toEqual({ type: 'start', t: 0, exercise: 'pushups' });
+    expect(c.begin(5)).toEqual([]);
+    expect(c.exercise).toBe('pushups');
+    expect(c.detectedExercise).toBe('pushups');
+    const [end] = c.stop(21000);
+    expect(end).toMatchObject({
+      type: 'end',
+      summary: { exercise: 'pushups', count: 10, durationMs: 21000 },
+    });
+    expect(c.stop(22000)).toEqual([]);
+  });
+
+  it('notices someone leaving the frame', () => {
+    const { events } = coach([{ motion: 'idle', ms: 1000 }, { motion: 'absent', ms: 1000 }]);
+    const seen = events.flatMap((e) => (e.type === 'presence' ? [e.present] : []));
+    expect(seen).toEqual([true, false]);
+  });
+});

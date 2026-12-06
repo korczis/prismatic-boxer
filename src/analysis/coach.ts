@@ -1,0 +1,214 @@
+import type { Exercise, PoseFrame } from '../vision/types';
+import { ArmCircleAnalyzer, CIRCLING_SPEED } from './armCircles';
+import { present, torsoTilt } from './body';
+import { PLANK_TILT, PushupAnalyzer } from './pushups';
+import { ShadowboxAnalyzer } from './shadowbox';
+
+/** How long evidence for an exercise must hold before it counts as detected (ms). */
+export const DETECT_HOLD = 800;
+/** How long without the exercise ends an automatic session (ms). */
+export const END_IDLE = 6000;
+
+export type Fault =
+  | 'shallow' | 'hipsSag' | 'hipsPike'
+  | 'bentArms' | 'smallCircles'
+  | 'guardDown' | 'bentPunch';
+
+export interface SessionSummary {
+  exercise: Exercise;
+  startT: number;
+  durationMs: number;
+  /** Reps, circles or punches. */
+  count: number;
+  detail: Record<string, number>;
+  faults: Partial<Record<Fault, number>>;
+}
+
+export type CoachEvent =
+  | { type: 'presence'; t: number; present: boolean }
+  | { type: 'detected'; t: number; exercise: Exercise | null }
+  | { type: 'start'; t: number; exercise: Exercise }
+  | { type: 'action'; t: number; exercise: Exercise; label: string }
+  | { type: 'fault'; t: number; exercise: Exercise; fault: Fault }
+  | { type: 'end'; t: number; summary: SessionSummary };
+
+interface Counts {
+  count: number;
+  detail: Record<string, number>;
+  faults: Partial<Record<Fault, number>>;
+}
+
+/**
+ * Runs every analyser on every frame, recognises which exercise is being done, and in automatic
+ * mode opens and closes a session around it. In fixed mode the caller names the exercise and
+ * ends the session with stop().
+ */
+export class Coach {
+  readonly pushups = new PushupAnalyzer();
+  readonly armCircles = new ArmCircleAnalyzer();
+  readonly shadowbox = new ShadowboxAnalyzer();
+  private seen = false;
+  private candidate: {
+    exercise: Exercise | null;
+    since: number;
+    base: Record<Exercise, Counts>;
+  } | null = null;
+  private detected: Exercise | null = null;
+  private lastPunch = -Infinity;
+  private lastCircle = -Infinity;
+  private session: {
+    exercise: Exercise;
+    startT: number;
+    lastT: number;
+    /** The last rep, circle or punch: an automatic session ends there, not when noticed. */
+    lastAction: number | null;
+    base: Counts;
+  } | null = null;
+
+  constructor(private readonly fixed: Exercise | null = null) {}
+
+  get exercise(): Exercise | null {
+    return this.session?.exercise ?? null;
+  }
+
+  get detectedExercise(): Exercise | null {
+    return this.detected;
+  }
+
+  /** Opens a fixed-mode session now. */
+  begin(t: number): CoachEvent[] {
+    if (!this.fixed || this.session) return [];
+    const base = this.counts(this.fixed);
+    this.session = { exercise: this.fixed, startT: t, lastT: t, lastAction: null, base };
+    return [{ type: 'start', t, exercise: this.fixed }];
+  }
+
+  update(f: PoseFrame | null, t: number = f?.t ?? 0): CoachEvent[] {
+    const events: CoachEvent[] = [];
+    const isHere = present(f);
+    if (isHere !== this.seen) {
+      this.seen = isHere;
+      events.push({ type: 'presence', t, present: isHere });
+    }
+    const raw = [
+      ...this.pushups.update(f).map((e) => ({ exercise: 'pushups' as const, e })),
+      ...this.armCircles.update(f).map((e) => ({ exercise: 'armCircles' as const, e })),
+      ...this.shadowbox.update(f).map((e) => ({ exercise: 'shadowbox' as const, e })),
+    ];
+    for (const { e } of raw) {
+      if (e.type === 'punch') this.lastPunch = e.t;
+      if (e.type === 'circle') this.lastCircle = e.t;
+    }
+
+    const evidence = isHere ? this.evidence(f, t) : null;
+    if (!this.candidate || this.candidate.exercise !== evidence) {
+      // Counts are measured from where the previous stretch began, so the reps or circles that
+      // proved the exercise (before it was recognised) still count.
+      const base = this.candidate?.base ?? this.allCounts();
+      this.candidate = { exercise: evidence, since: t, base };
+    } else if (this.candidate.exercise === null) {
+      this.candidate.base = this.allCounts();
+    }
+    if (this.candidate.exercise !== this.detected && t - this.candidate.since >= DETECT_HOLD) {
+      this.detected = this.candidate.exercise;
+      events.push({ type: 'detected', t, exercise: this.detected });
+      if (!this.fixed && this.detected) {
+        if (this.session) {
+          this.session.lastT = this.session.lastAction ?? this.session.lastT;
+          events.push(this.close());
+        }
+        const exercise = this.detected;
+        const { since, base } = this.candidate;
+        const b = base[exercise];
+        this.session = { exercise, startT: since, lastT: t, lastAction: null, base: b };
+        events.push({ type: 'start', t, exercise });
+      }
+    }
+
+    const active = this.session?.exercise;
+    for (const { exercise, e } of raw) {
+      if (exercise !== active) continue;
+      if (e.type === 'fault') {
+        events.push({ type: 'fault', t: e.t, exercise, fault: e.fault });
+        continue;
+      }
+      const label = e.type === 'punch' ? e.kind : e.type === 'circle' ? e.direction : 'rep';
+      events.push({ type: 'action', t: e.t, exercise, label });
+      this.session!.lastAction = e.t;
+    }
+    const ongoing = this.fixed || this.detected === this.session?.exercise;
+    if (this.session && ongoing) this.session.lastT = t;
+    if (!this.fixed && this.session && t - this.session.lastT >= END_IDLE) {
+      this.session.lastT = this.session.lastAction ?? this.session.lastT;
+      events.push(this.close());
+    }
+    return events;
+  }
+
+  /** Ends the open session, if any. */
+  stop(t: number): CoachEvent[] {
+    if (!this.session) return [];
+    this.session.lastT = Math.max(this.session.lastT, t);
+    return [this.close()];
+  }
+
+  private close(): CoachEvent {
+    const s = this.session!;
+    this.session = null;
+    const now = this.counts(s.exercise);
+    const faults: Partial<Record<Fault, number>> = {};
+    for (const [k, v] of Object.entries(now.faults) as Array<[Fault, number]>) {
+      const d = v - (s.base.faults[k] ?? 0);
+      if (d > 0) faults[k] = d;
+    }
+    const detail: Record<string, number> = {};
+    for (const [k, v] of Object.entries(now.detail)) detail[k] = v - (s.base.detail[k] ?? 0);
+    return {
+      type: 'end',
+      t: s.lastT,
+      summary: {
+        exercise: s.exercise,
+        startT: s.startT,
+        durationMs: s.lastT - s.startT,
+        count: now.count - s.base.count,
+        detail,
+        faults,
+      },
+    };
+  }
+
+  private evidence(f: PoseFrame, t: number): Exercise | null {
+    if (torsoTilt(f) >= PLANK_TILT) return 'pushups';
+    // Punches swing the arms fast too; only whole circles, still turning, are arm circles.
+    const turning = Math.abs(this.armCircles.snapshot().speed) >= CIRCLING_SPEED;
+    if (turning && t - this.lastCircle <= 2000) return 'armCircles';
+    if (t - this.lastPunch <= 2500 || this.shadowbox.snapshot().guardUp) return 'shadowbox';
+    return null;
+  }
+
+  private allCounts(): Record<Exercise, Counts> {
+    return {
+      pushups: this.counts('pushups'),
+      armCircles: this.counts('armCircles'),
+      shadowbox: this.counts('shadowbox'),
+    };
+  }
+
+  counts(exercise: Exercise): Counts {
+    if (exercise === 'pushups') {
+      const s = this.pushups.snapshot();
+      return { count: s.reps, detail: { reps: s.reps, partials: s.partials }, faults: s.faults };
+    }
+    if (exercise === 'armCircles') {
+      const s = this.armCircles.snapshot();
+      const detail = { forward: s.forward, backward: s.backward };
+      return { count: s.forward + s.backward, detail, faults: s.faults };
+    }
+    const s = this.shadowbox.snapshot();
+    return {
+      count: s.punches,
+      detail: { ...s.byKind, left: s.byHand.left, right: s.byHand.right },
+      faults: s.faults,
+    };
+  }
+}

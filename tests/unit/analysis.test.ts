@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest';
+import { ArmCircleAnalyzer, sagittal } from '../../src/analysis/armCircles';
+import { present, torsoTilt } from '../../src/analysis/body';
+import { angleDeg, Ema, unit, wrapPi } from '../../src/analysis/geometry';
+import { bodyLine, PushupAnalyzer } from '../../src/analysis/pushups';
+import { ShadowboxAnalyzer, type ShadowboxEvent } from '../../src/analysis/shadowbox';
+import { pose } from '../../src/demo/synth';
+import { feed, frames } from './helpers';
+
+describe('geometry', () => {
+  it('measures angles, wraps them and smooths', () => {
+    const o = { x: 0, y: 0, z: 0 };
+    expect(angleDeg({ x: 1, y: 0, z: 0 }, o, { x: 0, y: 1, z: 0 })).toBeCloseTo(90);
+    expect(angleDeg(o, o, { x: 1, y: 0, z: 0 })).toBe(0);
+    expect(wrapPi(3 * Math.PI)).toBeCloseTo(Math.PI);
+    expect(wrapPi(-3 * Math.PI)).toBeCloseTo(Math.PI);
+    expect(wrapPi(1.5 * Math.PI)).toBeCloseTo(-0.5 * Math.PI);
+    expect(unit(o)).toEqual(o);
+    const e = new Ema(0.5);
+    expect(e.value).toBeNull();
+    e.next(10);
+    expect(e.next(20)).toBe(15);
+    e.reset();
+    expect(e.value).toBeNull();
+  });
+});
+
+describe('body', () => {
+  it('knows standing from lying and absent from present', () => {
+    expect(torsoTilt(pose('idle', 0)!)).toBeLessThan(10);
+    expect(torsoTilt(pose('pushups', 0)!)).toBeGreaterThan(70);
+    expect(present(null)).toBe(false);
+    expect(present({ t: 0, image: [], world: [] })).toBe(false);
+    expect(present(pose('pushups', 0))).toBe(true);
+  });
+});
+
+describe('push-ups', () => {
+  it('counts ten reps in twenty seconds without faults', () => {
+    const a = new PushupAnalyzer();
+    const ev = feed(a, frames('pushups', 20000));
+    const s = a.snapshot();
+    expect(s.reps).toBe(10);
+    expect(ev.filter((e) => e.type === 'fault')).toEqual([]);
+    expect(s.lastRepMs).toBeGreaterThan(1790);
+    expect(s.elbowAngle).not.toBeNull();
+    expect(s.bodyLine).toBeGreaterThan(170);
+  });
+
+  it('flags sagging hips on every rep', () => {
+    const a = new PushupAnalyzer();
+    feed(a, frames('pushupsSag', 10000));
+    expect(a.snapshot().reps).toBe(5);
+    expect(a.snapshot().faults.hipsSag).toBe(5);
+    expect(bodyLine(pose('pushupsSag', 1000)!).sign).toBe(1);
+  });
+
+  it('flags piked hips', () => {
+    const a = new PushupAnalyzer();
+    const pike = frames('pushups', 6000).map((f) => {
+      const g = structuredClone(f!);
+      for (const k of [23, 24]) {
+        g.world[k].y -= 0.2;
+        g.image[k].y -= 0.09;
+      }
+      return g;
+    });
+    feed(a, pike);
+    expect(a.snapshot().faults.hipsPike).toBe(3);
+  });
+
+  it('does not count shallow reps, and says so', () => {
+    const a = new PushupAnalyzer();
+    feed(a, frames('pushupsShallow', 10000));
+    const s = a.snapshot();
+    expect(s.reps).toBe(0);
+    expect(s.partials).toBe(5);
+    expect(s.faults.shallow).toBe(5);
+  });
+
+  it('ignores standing people and missing frames', () => {
+    const a = new PushupAnalyzer();
+    feed(a, [...frames('shadowbox', 3000), null]);
+    expect(a.snapshot().phase).toBe('unknown');
+  });
+});
+
+describe('arm circles', () => {
+  it('counts forward circles at sixty a minute', () => {
+    const a = new ArmCircleAnalyzer();
+    const ev = feed(a, frames('circlesForward', 10200));
+    const s = a.snapshot();
+    expect(s.forward).toBe(10);
+    expect(s.backward).toBe(0);
+    expect(s.direction).toBe('forward');
+    expect(s.rpm).toBe(60);
+    expect(ev.filter((e) => e.type === 'fault')).toEqual([]);
+  });
+
+  it('counts backward circles', () => {
+    const a = new ArmCircleAnalyzer();
+    feed(a, frames('circlesBackward', 5200));
+    expect(a.snapshot()).toMatchObject({ forward: 0, backward: 5, direction: 'backward' });
+  });
+
+  it('flags bent arms', () => {
+    const a = new ArmCircleAnalyzer();
+    feed(a, frames('circlesBent', 3200));
+    expect(a.snapshot().faults.bentArms).toBe(3);
+  });
+
+  it('flags small circles made with straight arms', () => {
+    const a = new ArmCircleAnalyzer();
+    const small = frames('circlesForward', 3200).map((f) => {
+      const g = structuredClone(f!);
+      // Arms held out to the side, the wrists circling 0.2 m: straight, but small circles.
+      for (const [sh, el, wr, side] of [[11, 13, 15, 1], [12, 14, 16, -1]]) {
+        const S = g.world[sh];
+        const W = g.world[wr];
+        const dy = ((W.y - S.y) / 0.55) * 0.2;
+        const dz = ((W.z - S.z) / 0.55) * 0.2;
+        const out = side * Math.sqrt(0.55 ** 2 - 0.2 ** 2);
+        g.world[wr] = { ...W, x: S.x + out, y: S.y + dy, z: S.z + dz };
+        g.world[el] = { ...g.world[el], x: S.x + out / 2, y: S.y + dy / 2, z: S.z + dz / 2 };
+      }
+      return g;
+    });
+    feed(a, small);
+    expect(a.snapshot().faults.smallCircles).toBe(3);
+  });
+
+  it('reads nothing from still or hidden arms', () => {
+    const a = new ArmCircleAnalyzer();
+    feed(a, [...frames('idle', 2000), null]);
+    expect(a.snapshot()).toMatchObject({ forward: 0, backward: 0, direction: null, rpm: null });
+    const hidden = structuredClone(pose('idle', 0)!);
+    for (const k of [13, 14, 15, 16]) hidden.world[k].visibility = 0.1;
+    expect(sagittal(hidden)).toBeNull();
+    expect(a.update(hidden)).toEqual([]);
+  });
+
+  it('reads the direction the same way when the person faces away', () => {
+    const turned = frames('circlesForward', 3200).map((f) => {
+      const g = structuredClone(f!);
+      for (const l of g.world) {
+        l.x = -l.x;
+        l.z = -l.z;
+      }
+      return g;
+    });
+    const a = new ArmCircleAnalyzer();
+    feed(a, turned);
+    expect(a.snapshot().forward).toBe(3);
+  });
+});
+
+describe('shadowboxing', () => {
+  const kinds = (ev: ShadowboxEvent[]) =>
+    ev.flatMap((e) => (e.type === 'punch' ? [`${e.hand}:${e.kind}`] : []));
+
+  it('recognises jab, cross, hook and uppercut', () => {
+    const a = new ShadowboxAnalyzer();
+    const ev = feed(a, frames('shadowbox', 2400));
+    expect(kinds(ev)).toEqual(['left:straight', 'right:straight', 'left:hook', 'right:uppercut']);
+  });
+
+  it('keeps count, pace and guard over a round', () => {
+    const a = new ShadowboxAnalyzer();
+    feed(a, frames('shadowbox', 30000));
+    const s = a.snapshot();
+    expect(s.punches).toBe(40);
+    expect(s.byHand).toEqual({ left: 20, right: 20 });
+    expect(s.byKind).toEqual({ straight: 20, hook: 10, uppercut: 10 });
+    expect(s.ppm).toBeGreaterThan(70);
+    expect(s.guard).toBeGreaterThan(0.7);
+    expect(s.faults).toEqual({ guardDown: 0, bentPunch: 0 });
+  });
+
+  it('warns once per lapse when the guard drops', () => {
+    const a = new ShadowboxAnalyzer();
+    const ev = feed(a, frames('shadowboxGuardDown', 6000));
+    expect(ev.filter((e) => e.type === 'fault' && e.fault === 'guardDown')).toHaveLength(1);
+    expect(a.snapshot().guard).toBeLessThan(0.1);
+    expect(a.snapshot().guardUp).toBe(false);
+  });
+
+  it('flags a straight punch thrown with a bent arm', () => {
+    const a = new ShadowboxAnalyzer();
+    const bent = frames('shadowbox', 400).map((f) => {
+      const g = structuredClone(f!);
+      // Push the left elbow down: the reach stays, the arm no longer opens.
+      g.world[13].y += 0.12;
+      return g;
+    });
+    const ev = feed(a, bent);
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'fault', fault: 'bentPunch' }));
+  });
+
+  it('reads nothing without a person', () => {
+    const a = new ShadowboxAnalyzer();
+    expect(a.update(null)).toEqual([]);
+    const hidden = structuredClone(pose('shadowbox', 0)!);
+    for (const k of [13, 14, 15, 16]) hidden.world[k].visibility = 0.1;
+    a.update(hidden);
+    expect(a.snapshot()).toMatchObject({ punches: 0, ppm: null, guard: null });
+  });
+});
