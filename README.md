@@ -192,6 +192,7 @@ Cytoscape, so it shows the code as it is. Folder by folder, file by file:
 | --- | --- |
 | [AI supervision](docs/ai.md) | Agents write much of this code, so the repository tells them how. |
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
+| [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |
 | [Recognition rules](docs/recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
 | [The routine and its accounting](docs/routine.md) | A routine is arm circles, push-ups and shadowboxing run as one training and saved as one record. |
