@@ -49,6 +49,12 @@ What was checked on 2026-12-06, and how:
   - Upstream pull requests #61 ("Axon 0.8 compatibility", 2026-01-18) and #62 ("support modern
     Axon and Nx shapes", 2026-07-26) are open without review
     (`https://github.com/elixir-nx/axon_onnx/pulls`). Neither was run here.
+- **Axon 0.9.0 on Nx 1.1.0 without the exporter** (`Mix.install`, Nx's binary backend, no
+  EXLA): a 1-D convolution, global pooling and dense network trained with `Axon.Loop.trainer`;
+  the returned `Axon.Loop.State` holds the parameters in `step_state.model_state` as named
+  tensors (`conv_0.kernel` of shape {5, 48, 16}: width, inputs, outputs), each readable with
+  `Nx.to_binary`, and `Axon.build`'s predict function ran on them. The exporter this decision
+  needs is a walk over those tensors.
 - **onnxruntime-web 1.31.1** (npm, 2026-11-12; `npm pack`, sizes of `package/dist`):
   `ort-wasm-simd-threaded.wasm` 14 848 852 bytes, 3 792 507 with gzip -9, 2 390 236 with
   Brotli 11; the JSEP (WebGPU) build 29 520 971 bytes; the loader `ort.wasm.min.mjs` 53 725
