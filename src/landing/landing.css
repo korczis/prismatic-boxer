@@ -1,0 +1,218 @@
+@import 'tailwindcss' source(none);
+
+@source '../../index.html';
+@source './**/*.ts';
+@source '../../node_modules/flowbite/lib/esm/components';
+
+@plugin 'flowbite/plugin';
+@plugin 'flowbite-typography';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Inter, self-hosted like the hub (korczis.github.io): one variable file per subset, the system
+   stack until it arrives, nothing fetched from a font CDN. Licence: fonts/OFL.txt. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Flowbite Pro theme: one primary accent (BoxER lime) on neutral near-black surfaces */
+@theme {
+  --color-primary-50: #fbffe6;
+  --color-primary-100: #f4fdc4;
+  --color-primary-200: #ebfb90;
+  --color-primary-300: #e1f85c;
+  --color-primary-400: #d9f63f;
+  --color-primary-500: #c2e021;
+  --color-primary-600: #9cb515;
+  --color-primary-700: #768a13;
+  --color-primary-800: #5d6c16;
+  --color-primary-900: #4e5b17;
+  --color-primary-950: #2a3307;
+
+  /* neutral greys: the owner's design is black and white, not blue-grey */
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f4f4f5;
+  --color-gray-200: #e4e4e7;
+  --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #71717a;
+  --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46;
+  --color-gray-800: #1f1f22;
+  --color-gray-900: #141416;
+  --color-gray-950: #0b0b0c;
+
+  --color-brand: var(--color-primary-400);
+  --color-brand-strong: var(--color-primary-500);
+  --color-brand-medium: var(--color-primary-300);
+  --color-brand-light: var(--color-primary-200);
+  --color-brand-soft: var(--color-primary-100);
+  --color-brand-softer: var(--color-primary-50);
+  --color-brand-subtle: var(--color-primary-100);
+  --color-body: var(--color-gray-500);
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary-400);
+    outline-offset: 2px;
+  }
+
+  [x-cloak] {
+    display: none !important;
+  }
+}
+
+/* Long-form prose (Flowbite Publisher `format`): links at AA contrast in both themes. Unlayered
+   on purpose: the typography plugin sets these variables in a cascade layer. */
+.format {
+  --tw-format-links: var(--color-primary-800);
+  --tw-format-body: var(--color-gray-700);
+  max-width: 72ch;
+}
+
+.dark .format {
+  --tw-format-links: var(--color-primary-300);
+  --tw-format-body: var(--color-gray-300);
+}
+
+.format a {
+  text-underline-offset: 2px;
+}
+
+/* The simulator reserves its box before p5 mounts, so nothing below it moves. */
+.sim-stage {
+  aspect-ratio: 4 / 3;
+}
+
+.sim-stage img {
+  filter: grayscale(1) contrast(1.05);
+}
+
+/* Maximised simulator: the whole viewport, the page behind it inert. */
+.sim-max {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  border-radius: 0;
+  overflow: auto;
+}
+
+.sim-max .sim-stage {
+  aspect-ratio: auto;
+  height: min(78vh, 100vw);
+}
+
+.chart-box {
+  height: 18rem;
+}
+
+/* Pipeline diagram drawn by src/landing/pipeline.ts */
+.pipeline {
+  width: 100%;
+  height: auto;
+}
+
+.pipeline a:focus-visible .pl-node rect,
+.pipeline a:hover .pl-node rect,
+.dark .pipeline a:focus-visible .pl-node rect,
+.dark .pipeline a:hover .pl-node rect {
+  stroke: var(--color-primary-400);
+  stroke-width: 2;
+}
+
+.pipeline .pl-node rect {
+  fill: var(--color-white);
+  stroke: var(--color-gray-200);
+}
+
+.dark .pipeline .pl-node rect {
+  fill: var(--color-gray-900);
+  stroke: var(--color-gray-700);
+}
+
+.pipeline .pl-index {
+  font: 600 12px var(--font-mono);
+  fill: var(--color-primary-800);
+}
+
+.dark .pipeline .pl-index {
+  fill: var(--color-primary-400);
+}
+
+.pipeline .pl-name {
+  font: 700 17px var(--font-sans);
+  fill: var(--color-gray-900);
+}
+
+.dark .pipeline .pl-name {
+  fill: var(--color-white);
+}
+
+.pipeline .pl-detail {
+  font: 400 12px var(--font-sans);
+  fill: var(--color-gray-600);
+}
+
+.dark .pipeline .pl-detail {
+  fill: var(--color-gray-400);
+}
+
+.pipeline .pl-link {
+  stroke: var(--color-gray-400);
+  stroke-width: 2;
+  fill: none;
+}
+
+.pipeline marker path {
+  fill: var(--color-gray-400);
+}
+
+.pipeline .pl-pulse {
+  fill: var(--color-primary-400);
+  offset-distance: 0%;
+  animation: pl-travel 1.75s ease-in-out infinite;
+}
+
+@keyframes pl-travel {
+  to {
+    offset-distance: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .pipeline .pl-pulse {
+    animation: none;
+    offset-distance: 50%;
+  }
+}
