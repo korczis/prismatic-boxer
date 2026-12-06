@@ -23,8 +23,8 @@ import {
   accountingOption, circlesOption, kernelOption, pushupsOption, renderSvg, shadowboxOption,
 } from './readme/charts.mjs';
 import {
-  abi, accounting, circleSeries, coachSummary, earlyStop, kernelMeasure, loadModules, NAMES,
-  programPhases, pushupSeries, shadowSeries, trail,
+  abi, accounting, circleSeries, coachSummary, corpus, earlyStop, featureLayout, kernelMeasure,
+  loadModules, NAMES, networkLayers, programPhases, pushupSeries, shadowSeries, trail,
 } from './readme/data.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
 import { constantSources, guideFigures } from './readme/guides.mjs';
@@ -98,6 +98,9 @@ export function pageSummary(text) {
   return { title, first };
 }
 
+/** The LM name of a landmark index. */
+const jointName = (m, i) => Object.keys(m.types.LM).find((k) => m.types.LM[k] === i);
+
 const link = (path, line, base = '') =>
   `[\`${path.replace(/^src\//, '')}:${line}\`](${base}${path}#L${line})`;
 const secs = (ms) => `${r(ms / 1000)} s`;
@@ -105,7 +108,7 @@ const secs = (ms) => `${r(ms / 1000)} s`;
 /** The derived regions of every Markdown page, by path. */
 function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, analysers, groups,
-    m, pkg, tests, docsIndex, kern, ffi } = d;
+    m, pkg, tests, docsIndex, kern, ffi, synthetic, features } = d;
   const params = m.kernel.DEFAULT_PARAMS;
   const paramText = `\`minCutoff\` ${params.minCutoff} Hz, \`beta\` ${params.beta}, `
     + `\`dCutoff\` ${params.dCutoff} Hz`;
@@ -190,6 +193,44 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         `[${a.title}](../${a.file})`,
         a.readNames.map((n) => `${jointLabel(n)} (${m.types.LM[n]})`).join(', '),
       ])),
+    },
+    'docs/ml.md': {
+      corpus: table(['Programme', 'Segments', 'Length', 'Frames', 'Rules count today'],
+        synthetic.map((p) => [
+          `\`${p.name}\``,
+          p.segments.map((s) => `${s.motion} ${s.seconds} s`).join(' · '),
+          `${p.seconds} s`,
+          String(p.frames),
+          p.sessions.length
+            ? p.sessions.map((x) => `${NAMES[x.exercise]} ${x.count}`).join(' · ')
+            : 'nothing',
+        ])),
+      features: table(['Part', 'Values per frame', 'From'], [
+        [
+          features.joints.map((i) => jointLabel(jointName(m, i))).join(', '),
+          `${features.joints.length} × 3`,
+          'the world landmarks the analysers read (`src/analysis/`)',
+        ],
+        [
+          features.angles.map((n) => `\`${n}\``).join(', '),
+          String(features.angles.length),
+          '`ANGLES` of [`src/kernel/index.ts`](../src/kernel/index.ts)',
+        ],
+        ['**Width**', `**${features.width}**`, 'per frame, before windowing'],
+      ]),
+      network: (() => {
+        const net = networkLayers(features.width);
+        return [
+          table(['Layer', 'Shape', 'Parameters'], [
+            ...net.layers.map((l) => [`\`${l.name}\``, l.shape, String(l.params)]),
+            ['**Total**', `receptive field ${net.field} frames (${r(net.field / 30)} s at 30 Hz)`,
+              `**${net.params}** (${r(net.bytes / 1024)} KiB as f32)`],
+          ]),
+          '',
+          'Sized by `networkLayers` in [`scripts/readme/data.mjs`](../scripts/readme/data.mjs) '
+            + 'from the feature width above.',
+        ].join('\n');
+      })(),
     },
     'docs/routine.md': {
       program: table(['#', 'Exercise', 'Phase', 'Length', 'Counts as'], phases.map((p) => [
@@ -346,6 +387,8 @@ export async function build(root = ROOT) {
       docsIndex,
       kern,
       ffi,
+      synthetic: corpus(m),
+      features: featureLayout(m, analysers),
     });
     for (const [path, regions] of Object.entries(pages)) {
       const abs = join(root, path);

@@ -170,3 +170,5 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 - [Architecture](architecture.md): where the analysers sit between the camera and the journal.
 - [Testing](testing.md): the suites that hold these rules, and the coverage gate.
 - [Privacy](privacy.md): why none of this leaves the browser.
+- [Learned recognition (plan)](ml.md): how a model trained with Axon would be measured against
+  these rules.
