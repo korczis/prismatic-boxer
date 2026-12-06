@@ -1,0 +1,73 @@
+import { assessFraming, GROUPS, JOINT_GROUPS, REACH_SLACK, type Framing } from '../vision/framing';
+import { EXERCISES, type PoseFrame } from '../vision/types';
+import { esc, icon } from './dom';
+import { ADVICE_TEXT, EXERCISE_NAME, JOINT_TEXT } from './labels';
+
+/** How often the overlay is redrawn at most (ms): the judgement is per frame, the text is not. */
+export const FRAMING_PAINT_MS = 150;
+
+const TONE = {
+  ok: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
+  warn: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
+  off: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+};
+
+/** The overlay's markup for one judgement: the advice, the arm reach, the joints seen. */
+export function framingHtml(f: Framing): string {
+  const good = f.advice === 'ok';
+  const ellipses = f.reach.map((r) => `<ellipse cx="${(r.cx * 100).toFixed(1)}"
+    cy="${(r.cy * 100).toFixed(1)}" rx="${(r.rx * 100).toFixed(1)}"
+    ry="${(r.ry * 100).toFixed(1)}" fill="none" stroke-width="2" stroke-dasharray="6 5"
+    vector-effect="non-scaling-stroke" data-testid="framing-reach" data-side="${r.side}"
+    data-fits="${r.overflow <= REACH_SLACK}" class="${r.overflow <= REACH_SLACK
+      ? 'stroke-green-400' : 'stroke-red-500'}"/>`).join('');
+  const chips = GROUPS.map((g) => {
+    const n = f.seen[g];
+    const all = JOINT_GROUPS[g].length;
+    const tone = n === all ? TONE.ok : n > 0 ? TONE.warn : TONE.off;
+    return `<span class="rounded-md px-2 py-0.5 text-xs font-medium ${tone}" data-joint="${g}"
+      data-seen="${n}">${esc(JOINT_TEXT[g])}${all > 1 ? ` ${n}/${all}` : ''}</span>`;
+  }).join('');
+  const fits = EXERCISES.filter((ex) => f.missing[ex].length === 0);
+  return `<svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 100"
+      preserveAspectRatio="none" aria-hidden="true">${ellipses}</svg>
+    <div class="absolute inset-x-2 top-2 flex flex-wrap items-start gap-2">
+      <span class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm
+        font-semibold shadow-sm ${good ? TONE.ok : TONE.warn}" data-testid="framing-advice"
+        data-advice="${f.advice}" role="status">${icon(good ? 'check' : 'alert',
+        'h-4 w-4 shrink-0')}${esc(ADVICE_TEXT[f.advice])}</span>
+    </div>
+    <div class="absolute inset-x-2 bottom-2 flex flex-col gap-1">
+      <p class="w-fit rounded-md bg-gray-900/70 px-2 py-0.5 text-xs text-white"
+        data-testid="framing-fits" data-fits="${fits.join(' ')}">${fits.length
+        ? `Stačí pro: ${esc(fits.map((ex) => EXERCISE_NAME[ex]).join(', '))}`
+        : 'Zatím nestačí pro žádný cvik'}</p>
+      <div class="flex flex-wrap gap-1" data-testid="framing-joints">${chips}</div>
+    </div>`;
+}
+
+/**
+ * The framing guide over the video: judges every frame, repaints at most every
+ * FRAMING_PAINT_MS, and hides itself while there is no picture or the person turned it off.
+ */
+export function framingOverlay(host: HTMLElement, now: () => number = () => performance.now()) {
+  let paintedAt = -Infinity;
+  let last: Framing | null = null;
+  return {
+    get last(): Framing | null {
+      return last;
+    },
+    update(frame: PoseFrame | null, aspect: number, mirror: boolean): void {
+      last = assessFraming(frame, aspect, mirror);
+      const t = now();
+      if (host.hidden || t - paintedAt < FRAMING_PAINT_MS) return;
+      paintedAt = t;
+      host.innerHTML = framingHtml(last);
+    },
+    clear(): void {
+      last = null;
+      paintedAt = -Infinity;
+      host.innerHTML = '';
+    },
+  };
+}

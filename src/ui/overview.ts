@@ -2,11 +2,12 @@ import type { Session } from '../store/types';
 import { EXERCISES, type Exercise } from '../vision/types';
 import { loadDraft } from '../workout/draft';
 import { restoreState } from '../workout/runner';
+import { activePlan, planProgress, PLANS } from '../workout/plans';
 import type { ExerciseSettings } from '../workout/types';
 import { currentRoutine, journal, loadMeta } from './adapters';
 import { BTN, CARD, esc, icon } from './dom';
 import { clock, duration, longDate, parseDay, plural, shortDate, timeOf } from './format';
-import { EXERCISE_NAME, EXERCISE_TAG, SOURCE_TEXT } from './labels';
+import { counted, countWord, EXERCISE_NAME, EXERCISE_TAG, SOURCE_TEXT } from './labels';
 import { href } from './router';
 import { weekDays, weekStats } from './stats';
 
@@ -16,11 +17,16 @@ const DAY_SHORT = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
 export function settingsLine(ex: Exercise, s: ExerciseSettings): string {
   if (ex === 'armCircles') {
     const c = s.armCircles;
-    return `${c.sets} série · ${c.forwardS} + ${c.backwardS} s`;
+    return `${counted('set', c.sets)} · ${c.forwardS} + ${c.backwardS} s`;
   }
-  if (ex === 'pushups') return `${s.pushups.sets.join(' + ')} kliků · pauza ${s.pushups.restS} s`;
+  if (ex === 'pushups') {
+    const sets = s.pushups.sets;
+    // The counted word agrees with the last number read: "12 + 8 kliků", "3 + 2 kliky".
+    return `${sets.join(' + ')} ${countWord('pushups', sets[sets.length - 1] ?? 0)} · pauza `
+      + `${s.pushups.restS} s`;
+  }
   const b = s.shadowbox;
-  return `${b.rounds} kola · ${clock(b.roundS * 1000)} min`;
+  return `${counted('round', b.rounds)} · ${clock(b.roundS * 1000)} min`;
 }
 
 /** A session in one line: what it was and how much. */
@@ -182,6 +188,18 @@ export function renderOverview(root: HTMLElement): () => void {
     </section>
 
     <section class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      ${planCard(sessions)}
+      <div class="${CARD} flex flex-col gap-3" data-testid="overview-guides">
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Návody</h2>
+        <p class="text-sm text-gray-600 dark:text-gray-300">Kam s kamerou, správná technika
+          a chyby, které aplikace hlídá, i s tím, jak je opravit.</p>
+        <div class="flex flex-wrap gap-2">${EXERCISES.map((ex) => `<a
+          href="${href('/navody', { ex })}" class="${BTN.secondary}"
+          data-testid="overview-guide-${ex}">${esc(EXERCISE_NAME[ex])}</a>`).join('')}</div>
+      </div>
+    </section>
+
+    <section class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div class="${CARD}" data-testid="week-stats">
         <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">Tento týden</h2>
         <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -203,6 +221,30 @@ export function renderOverview(root: HTMLElement): () => void {
       </div>
     </section>`;
   return () => undefined;
+}
+
+/** The plan the person follows (read from the journal), or the way to choose one. */
+function planCard(sessions: Session[]): string {
+  const plan = activePlan(sessions);
+  if (!plan) {
+    return `<div class="${CARD} flex flex-col gap-3" data-testid="overview-plan" data-plan="">
+      <h2 class="text-xl font-bold text-gray-900 dark:text-white">Tréninkový plán</h2>
+      <p class="text-sm text-gray-600 dark:text-gray-300">Na výběr: ${esc(PLANS
+        .map((p) => p.name).join(', '))}. Každý je řada tréninků s cíli pro každý cvik.</p>
+      <a href="#/plany" class="${BTN.primary}" data-testid="overview-plans">${icon('routine',
+        'mr-2 h-5 w-5')}Vybrat plán</a></div>`;
+  }
+  const p = planProgress(plan, sessions);
+  return `<div class="${CARD} flex flex-col gap-3" data-testid="overview-plan"
+      data-plan="${plan.id}">
+    <p class="text-xs font-semibold tracking-widest text-primary-700 uppercase
+      dark:text-primary-400">Můj plán</p>
+    <h2 class="text-xl font-bold text-gray-900 dark:text-white">${esc(plan.name)}</h2>
+    <p class="text-sm text-gray-600 dark:text-gray-300">Splněno ${p.met} z ${esc(counted('trainingOf',
+      plan.days.length))}</p>
+    <a href="${href('/plany', { plan: plan.id })}" class="${BTN.primary}"
+      data-testid="overview-plans">${p.next === null ? 'Plán je hotový: otevřít'
+        : `Pokračovat: trénink ${p.next + 1}`}</a></div>`;
 }
 
 function stat(label: string, value: string, id: string): string {

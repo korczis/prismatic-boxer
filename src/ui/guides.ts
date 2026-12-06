@@ -1,0 +1,194 @@
+import type { Fault } from '../analysis/coach';
+import {
+  FAULT_GUIDES, faultsOf, GUIDES, needsOf, pieces, shotFraming, SOURCES, type ExerciseGuide,
+  type Shot,
+} from '../guides/catalogue';
+import { sourceUrl } from '../landing/story';
+import { EXERCISES, type Exercise } from '../vision/types';
+import { BTN, CARD, esc, icon, pageHeader } from './dom';
+import {
+  ADVICE_TEXT, BODY_TEXT, counted, EXERCISE_NAME, EXERCISE_TAG, FACING_TEXT, FAULT_TEXT, JOINT_TEXT,
+} from './labels';
+import { href, type Route } from './router';
+
+/** The demo programme that shows each exercise without a camera (src/demo/synth.ts). */
+const DEMO: Record<Exercise, string> = { armCircles: 'circles', pushups: 'pushups',
+  shadowbox: 'shadowbox' };
+
+const figureUrl = (name: string) => `${import.meta.env.BASE_URL}guides/${name}.svg`;
+
+/** A guide's sentence as HTML: every quoted threshold links to the line that defines it. */
+export function richText(text: string): string {
+  return pieces(text).map((p) => {
+    if ('text' in p) return esc(p.text);
+    const src = SOURCES[p.name];
+    return `<a href="${esc(`${sourceUrl(src.path)}#L${src.line}`)}" class="digits font-semibold
+      text-primary-700 underline underline-offset-2 dark:text-primary-400"
+      data-testid="threshold" data-name="${esc(p.name)}" title="${esc(p.name)} v ${esc(
+        src.path)}" target="_blank" rel="noopener">${esc(p.value)}</a>`;
+  }).join('');
+}
+
+function figure(name: string, caption: string, testid: string, attrs = ''): string {
+  return `<figure class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700"
+      data-testid="${testid}" ${attrs}>
+    <img src="${figureUrl(name)}" alt="${esc(caption)}" width="480" height="360"
+      loading="lazy" class="block h-auto w-full bg-gray-950" />
+    <figcaption class="p-2 text-sm text-gray-600 dark:text-gray-300">${esc(caption)}</figcaption>
+  </figure>`;
+}
+
+/**
+ * A camera picture of the athlete, captioned with what the app's framing says about it: the
+ * same judgement the overlay makes over the live camera.
+ */
+function shotFigure(shot: Shot): string {
+  const ex = exerciseOf(shot);
+  const advice = shotFraming(shot).advice;
+  return figure(`${ex}-${shot.name}`, `${shot.title}. Rámeček: ${ADVICE_TEXT[advice]}`,
+    `guide-shot-${ex}-${shot.name}`, `data-advice="${advice}"`);
+}
+
+const exerciseOf = (shot: Shot): Exercise =>
+  EXERCISES.find((ex) => GUIDES[ex].shots.includes(shot))!;
+
+const list = (items: string[], ordered = false) => {
+  const tag = ordered ? 'ol' : 'ul';
+  return `<${tag} class="space-y-2 ps-5 text-base text-gray-700 ${ordered ? 'list-decimal'
+    : 'list-disc'} marker:text-primary-700 dark:text-gray-300 dark:marker:text-primary-400"
+    >${items.map((t) => `<li>${richText(t)}</li>`).join('')}</${tag}>`;
+};
+
+function section(title: string, body: string, id: string): string {
+  return `<section class="${CARD}" data-testid="guide-${id}" aria-labelledby="h-${id}">
+    <h2 id="h-${id}" class="mb-3 text-xl font-bold text-gray-900 dark:text-white">${esc(title)}
+    </h2>${body}</section>`;
+}
+
+function faultCard(f: Fault): string {
+  const g = FAULT_GUIDES[f];
+  return `<article class="flex flex-col gap-2 rounded-lg border border-gray-200 p-4
+      dark:border-gray-700" data-testid="fault-${f}">
+    <p class="inline-flex items-center gap-2 text-base font-semibold text-yellow-800
+      dark:text-yellow-300">${icon('alert', 'h-5 w-5 shrink-0')}„${esc(FAULT_TEXT[f])}“</p>
+    <p class="text-sm text-gray-700 dark:text-gray-300"><span class="font-semibold">Proč:</span>
+      ${richText(g.why)}</p>
+    <p class="text-sm text-gray-700 dark:text-gray-300"><span class="font-semibold">Jak to
+      opravit:</span> ${richText(g.fix)}</p>
+    ${g.motion ? `<div class="sm:max-w-xs">${figure(`fault-${f}`, `Chyba: ${FAULT_TEXT[f]}`,
+      `fault-figure-${f}`)}</div>` : ''}
+  </article>`;
+}
+
+/** Pills for the exercises: the guide shown is part of the address. */
+function tabs(active: Exercise | null): string {
+  const item = (label: string, to: string, on: boolean, id: string) => `<li><a href="${to}"
+    class="glove inline-flex items-center justify-center rounded-lg px-4 text-sm font-medium
+    ${on ? 'bg-primary-400 text-gray-900' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+      + ' dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white'}"
+    ${on ? 'aria-current="page"' : ''} data-testid="guide-tab-${id}">${esc(label)}</a></li>`;
+  return `<ul class="mb-4 flex flex-wrap gap-2" data-testid="guide-tabs">
+    ${item('Přehled', '#/navody', active === null, 'all')}
+    ${EXERCISES.map((ex) => item(EXERCISE_NAME[ex], href('/navody', { ex }), ex === active, ex))
+      .join('')}</ul>`;
+}
+
+function renderGuide(root: HTMLElement, g: ExerciseGuide): void {
+  const ex = g.exercise;
+  const name = EXERCISE_NAME[ex];
+  const needs = needsOf(ex).map((j) => `<span class="rounded-md bg-gray-100 px-2.5 py-0.5
+    text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-300"
+    data-testid="guide-need" data-joint="${j}">${esc(JOINT_TEXT[j])}</span>`).join('');
+  root.innerHTML = `${pageHeader(`Návod: ${name}`, [['Návody', '#/navody'], [name,
+    href('/navody', { ex })]])}
+    ${tabs(ex)}
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="guide" data-exercise="${ex}">
+      ${section('Kam s kamerou', `
+        <p class="mb-2 text-sm font-semibold text-gray-900 dark:text-white"
+          data-testid="guide-body">${esc(BODY_TEXT[g.camera.body])},
+          ${esc(FACING_TEXT[g.camera.facing])}</p>
+        <p class="mb-3 text-base text-gray-700 dark:text-gray-300">${richText(g.camera.place)}</p>
+        <p class="mb-1 text-sm text-gray-600 dark:text-gray-300">V záběru musí být:</p>
+        <div class="mb-4 flex flex-wrap gap-2">${needs}</div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">${g.shots.map(shotFigure)
+          .join('')}</div>`,
+        'camera')}
+      ${section('Správná technika', `
+        <div class="mb-3 sm:max-w-sm">${figure(ex, `${name}: správně`, 'guide-form-figure')}
+        </div>${list(g.form, true)}`, 'form')}
+      ${section('Co aplikace hlídá', list(g.recognition), 'recognition')}
+      ${section('Chyby a jak je opravit', `<div class="grid grid-cols-1 gap-3">
+        ${faultsOf(ex).map(faultCard).join('')}</div>`, 'faults')}
+      ${section('Tipy pro překryv v obraze', list(g.ar), 'ar')}
+      <section class="${CARD} flex flex-col gap-3" data-testid="guide-try">
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Vyzkoušej si to</h2>
+        <a href="${href('/trenink', { mode: 'auto', src: 'camera', go: '1' })}" role="button"
+          class="${BTN.primary}" data-testid="guide-start-camera">${icon('camera',
+          'mr-2 h-5 w-5')}Zapnout kameru s rámečkem</a>
+        <a href="${href('/trenink', { mode: 'auto', src: 'demo', demo: DEMO[ex] })}"
+          role="button" class="${BTN.secondary}" data-testid="guide-demo">${icon('user',
+          'mr-2 h-5 w-5')}Ukázka bez kamery</a>
+      </section>
+    </div>`;
+}
+
+function renderIndex(root: HTMLElement): void {
+  const cards = EXERCISES.map((ex) => {
+    const g = GUIDES[ex];
+    return `<a href="${href('/navody', { ex })}" class="${CARD} group flex flex-col gap-3
+        hover:border-primary-400 dark:hover:border-primary-400" data-testid="guide-card-${ex}">
+      <img src="${figureUrl(ex)}" alt="${esc(EXERCISE_NAME[ex])}: správně" width="480"
+        height="360" loading="lazy" class="block h-auto w-full rounded-lg bg-gray-950" />
+      <span class="text-xs font-semibold tracking-widest text-primary-700 uppercase
+        dark:text-primary-400">— ${esc(EXERCISE_TAG[ex])}</span>
+      <span class="text-xl font-bold text-gray-900 dark:text-white">${esc(EXERCISE_NAME[ex])}
+      </span>
+      <span class="text-sm text-gray-600 dark:text-gray-300">${esc(BODY_TEXT[g.camera.body])},
+        ${esc(FACING_TEXT[g.camera.facing])} · hlídá ${esc(counted('fault',
+          faultsOf(ex).length))}</span>
+    </a>`;
+  }).join('');
+  const advice = (Object.keys(ADVICE_TEXT) as Array<keyof typeof ADVICE_TEXT>).map((a) =>
+    `<li data-testid="advice-${a}"><span class="font-semibold">${esc(ADVICE_TEXT[a])}</span>
+      ${esc(ADVICE_HELP[a])}</li>`).join('');
+  root.innerHTML = `${pageHeader('Návody', [['Návody', '#/navody']])}
+    ${tabs(null)}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="guide-list"
+      >${cards}</div>
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      ${section('Rámeček záběru v obraze', `
+        <p class="mb-3 text-base text-gray-700 dark:text-gray-300">Při tréninku s kamerou
+          ukazuje překryv nad obrazem, které klouby kamera vidí, kam dosáhnou paže
+          (přerušované kruhy kolem ramen) a co udělat, aby záběr seděl. Vypneš ho tlačítkem
+          s terčem nad obrazem.</p>
+        <ul class="space-y-2 ps-5 text-base text-gray-700 list-disc marker:text-primary-700
+          dark:text-gray-300 dark:marker:text-primary-400">${advice}</ul>
+        ${list(['Překryv vyzve k odstupu, když paže přesáhne obraz o víc než {REACH_SLACK} '
+          + 'svého dosahu; dosah je nejméně {ARM_TO_SHOULDERS} šířky ramen.',
+        'Ke kameře blíž vyzve, když ramena zabírají méně než {MIN_SHOULDERS} šířky obrazu.'])}`,
+        'overlay')}
+      ${section('Kamera u stolu, nebo v místnosti', `
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          ${shotFigure(GUIDES.armCircles.shots[0])}
+          ${shotFigure(GUIDES.pushups.shots[0])}</div>`,
+        'placement')}
+    </div>`;
+}
+
+/** What each piece of advice means for the person in front of the camera. */
+const ADVICE_HELP: Record<keyof typeof ADVICE_TEXT, string> = {
+  nobody: '— kamera nenašla ani jedno rameno.',
+  back: '— kruh dosahu paže vyjíždí z obrazu, nebo u kliků chybí hlava či kotníky.',
+  closer: '— v obraze jsi tak malý, že klouby nejdou spolehlivě přečíst.',
+  left: '— stojíš mimo střed obrazu; směr je tvůj, jako v zrcadle.',
+  right: '— stojíš mimo střed obrazu; směr je tvůj, jako v zrcadle.',
+  ok: '— všechno, co cvik potřebuje, je v záběru.',
+};
+
+/** #/navody lists the guides; #/navody?ex=<exercise> shows one. */
+export function renderGuides(root: HTMLElement, route: Route): () => void {
+  const ex = route.params.get('ex') as Exercise | null;
+  if (ex && EXERCISES.includes(ex)) renderGuide(root, GUIDES[ex]);
+  else renderIndex(root);
+  return () => undefined;
+}

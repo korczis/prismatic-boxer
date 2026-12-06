@@ -65,6 +65,9 @@ const PATHS: Record<string, string> = {
   upload: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
   routine: 'M4 6h16M4 12h10M4 18h6m10-3l-3 3-3-3',
   close: 'M6 18L18 6M6 6l12 12',
+  book: 'M12 6.25v13M12 6.25C10.83 5.48 9.25 5 7.5 5S4.17 5.48 3 6.25v13C4.17 18.48 5.75 18 '
+    + '7.5 18s3.33.48 4.5 1.25m0-13C13.17 5.48 14.75 5 16.5 5c1.75 0 3.33.48 4.5 1.25v13C19.83 '
+    + '18.48 18.25 18 16.5 18c-1.75 0-3.33.48-4.5 1.25',
   alert: 'M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 '
     + '2 0 00-3.42 0z',
 };
@@ -111,7 +114,7 @@ export function setCrumbs(crumbs: Array<[string, string]>): void {
   const items = crumbs.map(([label, href], i) => {
     const last = i === crumbs.length - 1;
     const inner = last
-      ? `<span class="ml-1 text-sm font-medium text-gray-400 md:ml-2 dark:text-gray-500"
+      ? `<span class="ml-1 text-sm font-medium text-gray-500 md:ml-2 dark:text-gray-400"
           aria-current="page">${esc(label)}</span>`
       : `<a href="${esc(href)}" class="ml-1 text-sm font-medium text-gray-700 hover:text-gray-900
           md:ml-2 dark:text-gray-300 dark:hover:text-white">${esc(label)}</a>`;
