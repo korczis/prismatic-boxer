@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The offline gates of this repository in one run (gate `gates`, .ai/repo/ci/gates.yaml): the
-// Flowbite signals, the local-only rule and the NDA scan. Each still runs on its own. The
+// Flowbite signals, the local-only rule, the head and social card, and the NDA scan. Each still runs on its own. The
 // coverage gate, the README drift check and the at-finish publication gate run separately: they
 // need reports, a build or the network.
 //
@@ -9,13 +9,15 @@
 //        repository, so a missing list is reported in the run, not refused
 import { pathToFileURL } from 'node:url';
 import { main as flowbite } from './flowbite.mjs';
+import { main as head } from './head.mjs';
 import { main as localOnly } from './local-only.mjs';
 import { main as nda } from './nda.mjs';
 
-export function main(argv, gates = { flowbite, localOnly, nda }) {
+export function main(argv, gates = { flowbite, localOnly, head, nda }) {
   const codes = [
     gates.flowbite([]),
     gates.localOnly([]),
+    gates.head([]),
     gates.nda(argv.includes('--ci') ? ['--optional'] : []),
   ];
   return codes.find((c) => c !== 0) ?? 0;
