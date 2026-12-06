@@ -98,10 +98,35 @@ function normalise(key) {
   return i >= 0 ? k.slice(i) : k.replace(/^\.\//, '');
 }
 
-/** Merges Istanbul reports: file -> { exec: Set, hit: Set } of statement start lines. */
+/**
+ * Merges the reports: file -> { exec: Set, hit: Set } of executable and executed lines. A report
+ * with an lcov.info beside it is read line by line from its DA records (exact: V8 marks every
+ * line a range it never ran covers); otherwise the Istanbul JSON's statement start lines count.
+ * Statement starts alone misjudge V8 data mapped through source maps, whose statements are coarse
+ * (a function spanning 60 lines is one statement), so the e2e and unit reports both write lcov.
+ */
 function loadCoverage(paths) {
   const lines = new Map();
+  const entryOf = (file) => {
+    const entry = lines.get(file) ?? { exec: new Set(), hit: new Set() };
+    lines.set(file, entry);
+    return entry;
+  };
   for (const p of paths) {
+    const lcov = join(dirname(p), 'lcov.info');
+    if (existsSync(lcov)) {
+      let entry = null;
+      for (const raw of readFileSync(lcov, 'utf8').split('\n')) {
+        const line = raw.trim();
+        if (line.startsWith('SF:')) entry = entryOf(normalise(line.slice(3)));
+        else if (line.startsWith('DA:') && entry) {
+          const [n, count] = line.slice(3).split(',').map(Number);
+          entry.exec.add(n);
+          if (count > 0) entry.hit.add(n);
+        }
+      }
+      continue;
+    }
     let data;
     try {
       data = JSON.parse(readFileSync(p, 'utf8'));
@@ -109,14 +134,12 @@ function loadCoverage(paths) {
       fail(2, `cannot read coverage report ${p}: ${e.message}`);
     }
     for (const [key, cov] of Object.entries(data)) {
-      const file = normalise(cov.path || key);
-      const entry = lines.get(file) ?? { exec: new Set(), hit: new Set() };
+      const entry = entryOf(normalise(cov.path || key));
       for (const [id, loc] of Object.entries(cov.statementMap || {})) {
         const line = loc.start.line;
         entry.exec.add(line);
         if ((cov.s?.[id] ?? 0) > 0) entry.hit.add(line);
       }
-      lines.set(file, entry);
     }
   }
   return lines;

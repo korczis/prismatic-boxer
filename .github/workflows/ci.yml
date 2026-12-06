@@ -45,6 +45,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Model and runtime assets
         run: node scripts/assets.mjs
+      - name: README and docs are derived
+        run: yarn readme:check
       - name: Rust with the WebAssembly target
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -58,7 +60,7 @@ jobs:
       - name: Unit tests with coverage
         run: yarn test --coverage
       - name: Build for the end-to-end suite
-        run: BASE=/ yarn build
+        run: COVERAGE=1 BASE=/ yarn build
       - name: End-to-end tests with coverage
         env:
           COVERAGE: '1'

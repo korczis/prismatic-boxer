@@ -16,6 +16,8 @@ export default defineConfig({
   build: {
     target: 'es2022',
     rollupOptions: { input },
+    // The coverage build stays unminified: V8 ranges then map back to source lines one to one.
+    minify: process.env.COVERAGE !== '1',
     sourcemap: true,
     chunkSizeWarningLimit: 1200,
   },
@@ -25,7 +27,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      reporter: ['json', 'text-summary'],
+      reporter: ['json', 'lcovonly', 'text-summary'],
       reportsDirectory: 'coverage/unit',
     },
   },

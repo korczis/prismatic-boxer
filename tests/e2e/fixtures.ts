@@ -10,7 +10,7 @@ import { CoverageReport, type CoverageReportOptions } from 'monocart-coverage-re
 export const coverageOptions: CoverageReportOptions = {
   name: 'e2e',
   outputDir: 'coverage/e2e',
-  reports: ['raw', 'json', 'console-summary'],
+  reports: ['raw', 'json', 'lcovonly', 'console-summary'],
   // The app's own chunks only: not the MediaPipe runtime, not vendored workers.
   entryFilter: (entry) => /\/assets\/[^/]+\.js(\?|$)/.test(entry.url),
   sourceFilter: (sourcePath) => /(^|\/)src\/.+\.ts$/.test(sourcePath),

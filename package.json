@@ -20,6 +20,8 @@
     "coverage": "node scripts/coverage.mjs",
     "shots": "node scripts/shots.mjs",
     "wasm": "node scripts/wasm.mjs",
+    "readme": "node scripts/readme.mjs --with-raster",
+    "readme:check": "node scripts/readme.mjs --check",
     "verify": "yarn build && yarn test && yarn test:e2e && node scripts/coverage.mjs"
   },
   "devDependencies": {
