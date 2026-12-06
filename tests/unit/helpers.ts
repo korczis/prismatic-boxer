@@ -25,3 +25,19 @@ export function coach(
   for (let t = 0; t < total; t += 1000 / 30) events.push(...c.update(programmeAt(p, t), t));
   return { c, events };
 }
+
+/**
+ * The same frames as a camera at a desk sees them: hips, knees and ankles out of view, guessed by
+ * the pose model with low visibility somewhere below the picture.
+ */
+export function upperBody(fs: Array<PoseFrame | null>): Array<PoseFrame | null> {
+  return fs.map((f) => {
+    if (!f) return f;
+    const g = structuredClone(f);
+    for (let k = 23; k <= 28; k++) {
+      g.world[k].visibility = 0.08;
+      g.image[k] = { ...g.image[k], x: 0.5 + (k % 2 ? 0.3 : -0.3), y: 1.4, visibility: 0.08 };
+    }
+    return g;
+  });
+}
