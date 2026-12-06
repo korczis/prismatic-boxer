@@ -68,6 +68,21 @@ test('the faults programme shows a diagnosis', async ({ page }) => {
   });
 });
 
+test('technique cards show their diagrams and start the matching live motion', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('#cviky').scrollIntoViewIfNeeded();
+  for (const id of ['pushups', 'circles', 'shadowbox']) {
+    const card = page.getByTestId(`technique-${id}`);
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('img')).toHaveAttribute('aria-labelledby', `${id}-title ${id}-desc`);
+    await expect(card.getByRole('heading', { level: 3 })).toBeVisible();
+  }
+  await page.getByTestId('technique-try-circles').click();
+  await expect(page).toHaveURL(/\?motion=circles$/);
+  await expect(page.getByTestId('motion-circles')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('sim-detected')).toHaveText('Točení rukama', { timeout: 10_000 });
+});
+
 test('pause freezes the count, play resumes it', async ({ page }) => {
   await page.goto('./');
   await expect.poll(() => count(page), { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
