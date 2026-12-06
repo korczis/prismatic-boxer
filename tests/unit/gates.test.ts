@@ -78,7 +78,8 @@ describe('local-only gate', () => {
     const root = tree({
       'src/a.ts': "// network: the pose model, same origin\nconst m = fetch('models/x');\n",
       'src/b.ts': "const w = new WebSocket('x'); // network: a local dev socket\n",
-      'dist/index.html': '<script type="module" src="/assets/index.js"></script>',
+      'dist/index.html': '<script type="module" src="/assets/index.js"></script>'
+        + '<link rel="canonical" href="https://korczis.github.io/prismatic-boxer/">',
     });
     expect(localOnly(root)).toEqual([]);
     quiet();

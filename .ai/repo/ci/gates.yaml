@@ -15,7 +15,7 @@ gates:
     summary: Vitest - analysers, engine, journal, device, gates - with V8 coverage
   - id: e2e
     job: verify
-    runs: BASE=/ yarn build && COVERAGE=1 yarn test:e2e
+    runs: COVERAGE=1 BASE=/ yarn build && COVERAGE=1 yarn test:e2e
     summary: Playwright in Chromium with the fake camera, desktop and phone, with V8 coverage
   - id: new-code-tested
     job: verify
@@ -29,6 +29,14 @@ gates:
     job: verify
     runs: node scripts/gates/run.mjs
     summary: offline gates - Flowbite signals, user data stays local, no NDA name
+  - id: kernel
+    job: verify
+    runs: cargo test --manifest-path crates/kernel/Cargo.toml && node scripts/wasm.mjs
+    summary: the Rust pose kernel's tests, and its WebAssembly build (rule project.wasm-kernel-tested)
+  - id: readme
+    job: verify
+    runs: yarn readme:check
+    summary: README and docs figures and derived regions are what the repository gives (rule project.readme-derived)
   - id: doctor
     job: verify
     runs: majordomus doctor

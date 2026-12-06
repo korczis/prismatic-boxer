@@ -16,8 +16,8 @@ From [`.ai/repo/policy.yaml`](../.ai/repo/policy.yaml):
 | Setting | Value |
 | --- | --- |
 | Default profile | `implementation` |
-| A task finishes only when | `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present` |
-| UI kit declared | (none) |
+| A task finishes only when | `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` |
+| UI kit declared | `flowbite-pro` |
 | Visibility | `public` |
 <!-- boxer:derived:end policy -->
 
@@ -39,6 +39,17 @@ A refused `finish` is reported as it is, never worked around. Agents start at
 <!-- boxer:derived:begin rules -->
 | Rule | Title | Class | Source |
 | --- | --- | --- | --- |
+| [`project.e2e-covers-ui`](../.ai/repo/rules/project/e2e-covers-ui.v1.md) | Every page and view is exercised in a real browser, and again in production | blocking | project |
+| [`project.everything-interlinked`](../.ai/repo/rules/project/everything-interlinked.v1.md) | Every rule, term, chart and claim links to where it is defined | blocking | project |
+| [`project.flowbite-gate`](../.ai/repo/rules/project/flowbite-gate.v1.md) | The Flowbite Pro rule is checked in CI from the tree alone | blocking | project |
+| [`project.nda-never-named`](../.ai/repo/rules/project/nda-never-named.v1.md) | No client or person under NDA is named in this public repository | blocking | project |
+| [`project.new-code-tested`](../.ai/repo/rules/project/new-code-tested.v1.md) | Every line a change adds runs under the tests, the UI in a real browser | blocking | project |
+| [`project.production-verified`](../.ai/repo/rules/project/production-verified.v1.md) | Done means on main, served by korczis.github.io/prismatic-boxer and verified there | blocking | project |
+| [`project.readme-derived`](../.ai/repo/rules/project/readme-derived.v1.md) | README and docs figures are rendered from the repository and never stale | blocking | project |
+| [`project.user-data-stays-local`](../.ai/repo/rules/project/user-data-stays-local.v1.md) | Camera frames, landmarks and the journal never leave the device | blocking | project |
+| [`project.verify-commands`](../.ai/repo/rules/project/verify-commands.v1.md) | A task finishes on the same chain CI runs | advisory | project |
+| [`project.viz-ergonomics`](../.ai/repo/rules/project/viz-ergonomics.v1.md) | Every visual is a model the person drives, through one chart layer | blocking | project |
+| [`project.wasm-kernel-tested`](../.ai/repo/rules/project/wasm-kernel-tested.v1.md) | The Rust WebAssembly kernel agrees with its TypeScript oracle | blocking | project |
 | [`fleet.a-missing-or-cancelled-check-is-not-a-verdict`](../.ai/repo/rules/vendor/fleet/rules/a-missing-or-cancelled-check-is-not-a-verdict.v1.md) | A missing or cancelled check is not a verdict | advisory | vendor/fleet |
 | [`fleet.done-means-deployed-and-verified`](../.ai/repo/rules/vendor/fleet/rules/done-means-deployed-and-verified.v1.md) | Work exists only once it is on the trunk, deployed and verified in production | blocking | vendor/fleet |
 | [`fleet.ui-uses-flowbite-pro`](../.ai/repo/rules/vendor/fleet/rules/ui-uses-flowbite-pro.v1.md) | Every user interface is built on Flowbite Pro | blocking | vendor/fleet |
@@ -114,7 +125,7 @@ What a change has to pass before it reaches production, read from the workflows:
 
 | Job | Needs | Steps |
 | --- | --- | --- |
-| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → Offline gates → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
 

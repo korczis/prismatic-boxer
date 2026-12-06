@@ -71,6 +71,10 @@ jobs:
         run: node scripts/coverage.mjs
       - name: The coverage gate refuses an untested line
         run: node scripts/coverage.mjs --self-test
+      - name: Offline gates
+        run: node scripts/gates/run.mjs --ci
+        env:
+          NDA_DENYLIST: ${{ secrets.NDA_DENYLIST }}
       - name: Build the Pages artefact
         run: yarn build
       - name: The artefact names its commit

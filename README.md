@@ -269,9 +269,9 @@ commit. A change is done when it is on `main`, production serves it, and that ch
 ## Supervised by Majordomus (.ai)
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared (none) · visibility `public` · 64 rules in force (vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 75 rules in force (project: 11, vendor/fleet: 3, vendor/majordomus: 61).
 
-A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
+A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->
 
 ## AI agents

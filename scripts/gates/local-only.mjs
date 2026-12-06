@@ -14,7 +14,12 @@ import { read, report, ROOT, walk } from './lib.mjs';
 const NETWORK =
   /\bfetch\s*\(|\bXMLHttpRequest\b|\bnew\s+WebSocket\b|\bEventSource\b|\bsendBeacon\b/;
 const REASON = /\/\/\s*network:\s*(\S.*)?$/;
-const FOREIGN = /<(script|link)\b[^>]*(src|href)=["']https?:\/\//i;
+const TAG = /<(script|link)\b[^>]*>/gi;
+const FOREIGN = /\b(src|href)=["']https?:\/\//i;
+// A link that names an address without loading it: the canonical URL, alternates.
+const NAMES_ONLY = /\brel=["'](canonical|alternate|me)["']/i;
+const loadsForeign = (l) => (l.match(TAG) ?? [])
+  .some((tag) => FOREIGN.test(tag) && !NAMES_ONLY.test(tag));
 
 export function check(root) {
   const findings = [];
@@ -36,7 +41,7 @@ export function check(root) {
   if (existsSync(dist)) {
     for (const f of walk(root, 'dist', (p) => p.endsWith('.html'))) {
       read(root, f).split('\n').forEach((l, i) => {
-        if (!FOREIGN.test(l)) return;
+        if (!loadsForeign(l)) return;
         findings.push({ path: f, line: i + 1, message: 'loads from another origin' });
       });
     }
