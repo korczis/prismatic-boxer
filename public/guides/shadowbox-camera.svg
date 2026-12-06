@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Čelem: ramena a obě pěsti v záběru (ok)">
+<title>Čelem: ramena a obě pěsti v záběru (ok)</title>
+<defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="480" height="360" rx="12" fill="#0b0d0a"/>
+<defs><clipPath id="pic"><rect x="40" y="30" width="400" height="300"/></clipPath></defs>
+<rect x="40" y="30" width="400" height="300" fill="#14170f" stroke="#2a2f22" stroke-width="2"/>
+<g clip-path="url(#pic)">
+<path d="M271.5 199.4L208.1 199.5M271.5 199.4L298.2 193.2M298.2 193.2L253.8 178.4M208.1 199.5L181.8 193.1M181.8 193.1L226 178M239.5 160.5L271.5 199.4M239.5 160.5L208.1 199.5" fill="none" stroke="#d9f63f" stroke-width="4" stroke-linecap="round" filter="url(#glow)"/>
+<circle cx="271.5" cy="199.4" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="208.1" cy="199.5" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="298.2" cy="193.2" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="253.8" cy="178.4" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="181.8" cy="193.1" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="226" cy="178" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="239.5" cy="160.5" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<ellipse cx="271.5" cy="199.4" rx="95.1" ry="95.1" fill="none" stroke="#31c48d" stroke-width="2" stroke-dasharray="6 6"/>
+<ellipse cx="208.1" cy="199.5" rx="95.1" ry="95.1" fill="none" stroke="#31c48d" stroke-width="2" stroke-dasharray="6 6"/>
+<rect x="40" y="288" width="400" height="42.00000000000001" fill="#2a2f22"/>
+</g>
+</svg>
