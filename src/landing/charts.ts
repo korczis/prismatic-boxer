@@ -77,21 +77,13 @@ export function renderCharts(root: ParentNode, theme: ChartTheme): number {
 
 /**
  * Renders the charts once they scroll near the viewport (a chart initialised while hidden has
- * zero width), with a settle pass that resizes after layout.
+ * zero width). Later layout changes reach each chart through its own ResizeObserver (ecInit).
  */
 export function mountCharts(root: HTMLElement, theme: () => ChartTheme): () => void {
   const io = new IntersectionObserver((entries) => {
     if (!entries.some((e) => e.isIntersecting)) return;
     io.disconnect();
-    setTimeout(() => {
-      renderCharts(root, theme());
-      setTimeout(() => {
-        for (const c of CHARTS) {
-          const el = root.querySelector<HTMLElement>(`[data-chart="${c.id}"]`);
-          if (el) echarts.getInstanceByDom(el)?.resize();
-        }
-      }, 300);
-    }, 30);
+    setTimeout(() => renderCharts(root, theme()), 30);
   }, { rootMargin: '200px' });
   io.observe(root);
   return () => renderCharts(root, theme());
