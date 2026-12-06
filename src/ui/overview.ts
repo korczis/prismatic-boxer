@@ -90,7 +90,7 @@ export function renderOverview(root: HTMLElement): () => void {
           : 'border-gray-200 text-gray-400 dark:border-gray-700'}
         ${d.today ? 'ring-2 ring-primary-400 ring-offset-2 ring-offset-white '
           + 'dark:ring-offset-gray-800' : ''}"
-        data-testid="day-${d.day}" data-trained="${d.trained}" role="img"
+        role="img" data-testid="day-${d.day}" data-trained="${d.trained}"
         aria-label="${esc(shortDate(parseDay(d.day)))}: ${d.trained
           ? 'odcvičeno' : 'bez tréninku'}"
         >${d.trained ? icon('check', 'h-4 w-4') : ''}</span>
@@ -175,7 +175,7 @@ export function renderOverview(root: HTMLElement): () => void {
       <div class="mb-3 flex items-center justify-between">
         <h2 class="text-xl font-bold text-gray-900 dark:text-white">Rychlý start</h2>
         <a href="${href('/trenink', { mode: 'auto', src: 'demo', demo: 'demo', go: '1' })}"
-          data-testid="start-demo" role="button" class="${BTN.ghost}">
+          data-testid="start-demo" class="${BTN.ghost}">
           ${icon('user', 'mr-2 h-5 w-5')}Ukázka bez kamery</a>
       </div>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">${quick}</div>

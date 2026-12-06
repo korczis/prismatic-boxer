@@ -111,16 +111,16 @@ export function setCrumbs(crumbs: Array<[string, string]>): void {
   const items = crumbs.map(([label, href], i) => {
     const last = i === crumbs.length - 1;
     const inner = last
-      ? `<span class="ml-1 text-sm font-medium text-gray-400 md:ml-2 dark:text-gray-500"
+      ? `<span class="ml-1 text-sm font-medium text-gray-500 md:ml-2 dark:text-gray-400"
           aria-current="page">${esc(label)}</span>`
-      : `<a href="${esc(href)}" class="ml-1 inline-flex min-h-11 items-center text-sm font-medium
-          text-gray-700 hover:text-gray-900
-          md:ml-2 dark:text-gray-300 dark:hover:text-white">${esc(label)}</a>`;
+      : `<a href="${esc(href)}" class="ml-1 inline-flex min-h-11 min-w-11 items-center text-sm
+          font-medium text-gray-700 hover:text-gray-900 md:ml-2 dark:text-gray-300
+          dark:hover:text-white">${esc(label)}</a>`;
     return `<li><div class="flex items-center">${icon('chevron', 'h-4 w-4 text-gray-400')}
       ${inner}</div></li>`;
   }).join('');
-  ol.innerHTML = `<li class="inline-flex items-center"><a href="#/" class="inline-flex
-    min-h-11 items-center text-sm text-gray-700 hover:text-gray-900 dark:text-gray-300
+  ol.innerHTML = `<li class="inline-flex items-center"><a href="#/" class="inline-flex min-h-11
+    items-center text-sm text-gray-700 hover:text-gray-900 dark:text-gray-300
     dark:hover:text-white">${icon('home', 'mr-2 h-4 w-4')}Aplikace</a></li>${items}`;
 }
 

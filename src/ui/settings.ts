@@ -107,7 +107,7 @@ export function renderSettings(root: HTMLElement): () => void {
           <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">Sestava</h2>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">${[0, 1, 2].map(select).join('')}
           </div>
-          <label class="mt-4 flex items-center gap-3">
+          <label class="mt-4 flex min-h-12 items-center gap-3">
             <input type="checkbox" name="confirmBetween" ${routine.confirmBetween
               ? 'checked' : ''} class="h-6 w-6 rounded border-gray-300 bg-gray-100
               text-primary-600 focus:ring-2 focus:ring-primary-500 dark:border-gray-600
@@ -128,10 +128,10 @@ export function renderSettings(root: HTMLElement): () => void {
               data-action="preview" data-cue="${c}" data-testid="preview-${c}">
               ${icon('sound', 'mr-2 h-5 w-5')}${esc(CUE_TEXT[c])}</button>`).join('')}
           </div>
-          <label class="mt-4 flex items-center gap-3"><input type="checkbox" name="muted"
+          <label class="mt-4 flex min-h-12 items-center gap-3"><input type="checkbox" name="muted"
             ${sound.muted ? 'checked' : ''} class="h-6 w-6 rounded" data-testid="f-muted" />
             <span class="text-sm text-gray-900 dark:text-white">Ztlumit zvuk</span></label>
-          <label class="mt-2 flex items-center gap-3"><input type="checkbox" name="speech"
+          <label class="mt-2 flex min-h-12 items-center gap-3"><input type="checkbox" name="speech"
             ${sound.speech ? 'checked' : ''} class="h-6 w-6 rounded" data-testid="f-speech" />
             <span class="text-sm text-gray-900 dark:text-white">Opravy techniky říkat
               nahlas</span></label>
