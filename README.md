@@ -45,6 +45,14 @@ and the journal holds only what was measured.
 | **Run the routine** | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=routine> |
 | **The story** | <https://korczis.github.io/prismatic-boxer/> |
 
+<p align="center">
+  <a href="https://korczis.github.io/prismatic-boxer/">
+    <img src="public/og/og.png" alt="The live landing page: Pohotovost pro tvou techniku" width="720">
+  </a>
+  <br><sub>The live landing page. Click through: the athlete on it is the same one the tests use,
+  diagnosed live by the real analysers.</sub>
+</p>
+
 ## Triage, diagnosis, discharge
 
 - **Admission.** One tap starts the camera. No form, no account, no setup.
@@ -94,6 +102,18 @@ constants. Every rule, with the line that defines it: [docs/recognition.md](docs
 ![Shadowboxing: reach of each hand with the punches recognised](docs/img/shadowbox.svg)
 
 ![Punches by kind and the sessions the coach opened over the demo programme](docs/img/coach-summary.png)
+
+## The kernel: Rust, compiled to WebAssembly
+
+Between the pose model and the analysers runs a Rust kernel with no dependencies, compiled to
+WebAssembly and driven over shared memory, with a TypeScript twin as fallback and test oracle.
+How it filters, the angle table, the ABI and the dated benchmark: [docs/wasm.md](docs/wasm.md).
+
+![The kernel: a jab's reach clean, with jitter, and smoothed](docs/img/kernel.svg)
+
+<!-- boxer:derived:begin kernel -->
+A One Euro filter over 198 coordinates per frame (33 landmarks × xyz × image and world; `minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and 10 joint angles, behind 9 C functions. On a still pose it cuts frame-to-frame jitter **4.5×**; a jab's peak reach stays 0.976 against 0.987 clean.
+<!-- boxer:derived:end kernel -->
 
 ## The routine, accounted
 
@@ -176,6 +196,7 @@ Cytoscape, so it shows the code as it is. Folder by folder, file by file:
 | [Recognition rules](docs/recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
 | [The routine and its accounting](docs/routine.md) | A routine is arm circles, push-ups and shadowboxing run as one training and saved as one record. |
 | [Testing](docs/testing.md) | A number in the journal is only as good as the test that pins it. |
+| [The pose kernel (Rust → WebAssembly)](docs/wasm.md) | A camera trembles; the analysers should not. |
 <!-- boxer:derived:end docs -->
 
 ## Tech stack

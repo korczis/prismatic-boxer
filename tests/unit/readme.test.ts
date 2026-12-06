@@ -314,7 +314,25 @@ describe('the measurements behind the figures', () => {
       runner: await import('../../src/workout/runner'),
       journal: await import('../../src/store/journal'),
       workoutTypes: await import('../../src/workout/types'),
+      kernel: await import('../../src/kernel/index'),
     };
+    const { jitter } = await import('./kernel-helpers');
+    const kern = data.kernelMeasure(m, jitter, 600);
+    // The tests' own threshold for the filter: more than 3x steadier on a still pose.
+    expect(kern.factor).toBeGreaterThan(3);
+    expect(kern.peaks.smooth).toBeGreaterThan(m.shadow.EXTENDED);
+    const svg = charts.renderSvg(charts.kernelOption(kern), 600, 300);
+    expect(svg).toContain('EXTENDED 0.85');
+    expect(data.wobble([])).toBeNaN();
+    expect(data.abi([
+      '#[no_mangle]',
+      'pub extern "C" fn a(x: u32) -> u32 {',
+      'pub extern "C" fn b() {',
+      'fn private() {}',
+    ].join('\n'))).toEqual([
+      { name: 'a', args: 'x: u32', ret: 'u32', line: 2 },
+      { name: 'b', args: '', ret: '', line: 3 },
+    ]);
     // The owner's numbers, typed: never computed by the code under test.
     expect(data.accounting(m).totals).toEqual({
       workMs: 900000, restMs: 285000, reps: 20, sets: 8, workIncomplete: true,

@@ -20,11 +20,11 @@ import { policySummary, rules, workflows } from './readme/ai.mjs';
 import { bannerSvg } from './readme/banner.mjs';
 import { bodyMapSvg, helperJoints, jointLabel, jointsRead } from './readme/bodymap.mjs';
 import {
-  accountingOption, circlesOption, pushupsOption, renderSvg, shadowboxOption,
+  accountingOption, circlesOption, kernelOption, pushupsOption, renderSvg, shadowboxOption,
 } from './readme/charts.mjs';
 import {
-  accounting, circleSeries, coachSummary, earlyStop, loadModules, NAMES, programPhases,
-  pushupSeries, shadowSeries, trail,
+  abi, accounting, circleSeries, coachSummary, earlyStop, kernelMeasure, loadModules, NAMES,
+  programPhases, pushupSeries, shadowSeries, trail,
 } from './readme/data.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
 import { openLoader } from './readme/load.mjs';
@@ -42,6 +42,7 @@ export const FOLDERS = {
   analysis: 'Geometry, the three analysers, and the coach that recognises the exercise',
   demo: 'The kinematic athlete that drives the demo and the tests',
   device: 'Sound cues, wake lock, full screen',
+  kernel: 'The pose kernel: One Euro filter and joint angles, Rust→WASM with a TypeScript twin',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
   ui: 'The app\'s views on Flowbite Pro: overview, training, history, settings',
@@ -102,7 +103,10 @@ const secs = (ms) => `${r(ms / 1000)} s`;
 /** The derived regions of every Markdown page, by path. */
 function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, analysers, groups,
-    m, pkg, tests, docsIndex } = d;
+    m, pkg, tests, docsIndex, kern, ffi } = d;
+  const params = m.kernel.DEFAULT_PARAMS;
+  const paramText = `\`minCutoff\` ${params.minCutoff} Hz, \`beta\` ${params.beta}, `
+    + `\`dCutoff\` ${params.dCutoff} Hz`;
   const accountingRegion = (b) => [
     `**${secs(acc.totals.workMs)} of measured work, ${secs(acc.totals.restMs)} of rest, `
       + `${acc.totals.reps} reps, ${acc.totals.sets} sets, one journal record.**`
@@ -150,6 +154,31 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         '',
         `A task finishes only when ${finish} hold. Every rule, linked: [docs/ai.md](docs/ai.md).`,
       ].join('\n'),
+      kernel: `A One Euro filter over ${m.kernel.CHANNELS} coordinates per frame `
+        + `(${m.types.LANDMARK_COUNT} landmarks × xyz × image and world; ${paramText}) and `
+        + `${m.kernel.ANGLES.length} joint angles, behind ${ffi.length} C functions. On a still `
+        + `pose it cuts frame-to-frame jitter **${kern.factor}×**; a jab's peak reach stays `
+        + `${kern.peaks.smooth} against ${kern.peaks.clean} clean.`,
+    },
+    'docs/wasm.md': {
+      params: table(['Parameter', 'Value', 'Meaning'], [
+        ['`minCutoff`', `${params.minCutoff} Hz`, 'cutoff when still: lower is steadier'],
+        ['`beta`', String(params.beta), 'how fast the cutoff rises with speed'],
+        ['`dCutoff`', `${params.dCutoff} Hz`, 'cutoff of the speed estimate'],
+        ['channels', String(m.kernel.CHANNELS),
+          `${m.types.LANDMARK_COUNT} landmarks × xyz × image and world`],
+      ]),
+      angles: table(['Angle', 'First', 'Vertex', 'Last'], m.kernel.ANGLES.map(([n, a, v, b]) =>
+        [`\`${n}\``, `${a}`, `${v}`, `${b}`])),
+      abi: table(['Function', 'Arguments', 'Returns', 'Defined at'], ffi.map((f) => [
+        `\`${f.name}\``,
+        f.args ? `\`${f.args}\`` : '—',
+        f.ret ? `\`${f.ret}\`` : '—',
+        `[\`lib.rs:${f.line}\`](../crates/kernel/src/lib.rs#L${f.line})`,
+      ])),
+      measure: `Still pose, ${kern.factor}× less frame-to-frame movement after the filter. A jab: `
+        + `peak reach ${kern.peaks.clean} clean, ${kern.peaks.raw} with jitter, `
+        + `${kern.peaks.smooth} smoothed, against \`EXTENDED\` ${kern.extended}.`,
     },
     'docs/recognition.md': {
       constants: table(['Constant', 'Value', 'Defined at'],
@@ -249,6 +278,12 @@ export async function build(root = ROOT) {
     out[`${IMG}/shadowbox.svg`] = renderSvg(shadowboxOption(shadowSeries(m)), 1200, 380);
     out[`${IMG}/accounting.svg`] = renderSvg(accountingOption(acc), 1200, 300);
     out[`${IMG}/architecture.svg`] = graphSvg(importGraph(files));
+    // The kernel figure uses the tests' own camera-like jitter, so the README shows what the
+    // suite asserts.
+    const { jitter } = await loader.load('/tests/unit/kernel-helpers.ts');
+    const kern = kernelMeasure(m, jitter);
+    out[`${IMG}/kernel.svg`] = renderSvg(kernelOption(kern), 1200, 380);
+    const ffi = abi(readFileSync(join(root, 'crates/kernel/src/lib.rs'), 'utf8'));
 
     // The body map: the joints each analyser reads, derived from its source.
     const text = (p) => files.find((f) => f.path === p).text;
@@ -300,6 +335,8 @@ export async function build(root = ROOT) {
       pkg: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')),
       tests,
       docsIndex,
+      kern,
+      ffi,
     });
     for (const [path, regions] of Object.entries(pages)) {
       const abs = join(root, path);

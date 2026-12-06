@@ -8,15 +8,16 @@ export const FPS = 30;
 /** Loads every module the figures need. */
 export async function loadModules(load) {
   const [synth, types, body, pushups, circles, shadow, coach, geometry, program, runner, journal,
-    workoutTypes] = await Promise.all([
+    workoutTypes, kernel] = await Promise.all([
     '/src/demo/synth.ts', '/src/vision/types.ts', '/src/analysis/body.ts',
     '/src/analysis/pushups.ts', '/src/analysis/armCircles.ts', '/src/analysis/shadowbox.ts',
     '/src/analysis/coach.ts', '/src/analysis/geometry.ts', '/src/workout/program.ts',
     '/src/workout/runner.ts', '/src/store/journal.ts', '/src/workout/types.ts',
+    '/src/kernel/index.ts',
   ].map((p) => load(p)));
   return {
     synth, types, body, pushups, circles, shadow, coach, geometry, program, runner, journal,
-    workoutTypes,
+    workoutTypes, kernel,
   };
 }
 
@@ -217,4 +218,67 @@ export function earlyStop(m, extraS = 17) {
   clock += extraS * 1000;
   const blocks = run.finish(clock);
   return { roundS, restS, extraS, block: blocks[0], totals: run.totals(clock) };
+}
+
+/** Mean frame-to-frame movement of every world coordinate (as in tests/unit/kernel.test.ts). */
+export function wobble(frames) {
+  let sum = 0;
+  let n = 0;
+  for (let i = 1; i < frames.length; i++) {
+    for (let k = 0; k < frames[i].world.length; k++) {
+      const a = frames[i].world[k];
+      const b = frames[i - 1].world[k];
+      sum += Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z);
+      n += 3;
+    }
+  }
+  return sum / n;
+}
+
+/**
+ * The kernel at work, through its TypeScript twin (the WASM build is not needed to draw it):
+ * the left hand's reach over a jab with camera-like jitter (the tests' own `jitter`), raw and
+ * smoothed against the clean pose, and the jitter reduction on a still pose.
+ */
+export function kernelMeasure(m, jitter, ms = 1200) {
+  const reach = (f) => {
+    const a = m.body.arm(f, 'left');
+    return m.geometry.dist(a.wrist, a.shoulder) / a.length;
+  };
+  const k = m.kernel.createTsKernel();
+  const clean = [];
+  const raw = [];
+  const smooth = [];
+  for (const t of times(ms)) {
+    const truth = m.synth.pose('shadowbox', t, t);
+    const noisy = jitter(truth, t);
+    const s = r(t / 1000, 2);
+    clean.push([s, r(reach(truth), 3)]);
+    raw.push([s, r(reach(noisy), 3)]);
+    smooth.push([s, r(reach(k.smooth(noisy)), 3)]);
+  }
+  const still = Array.from({ length: 300 }, (_, i) =>
+    jitter(m.synth.programmeAt(m.synth.DEMO, 0), i * 33.3));
+  const ks = m.kernel.createTsKernel();
+  const smoothed = still.map((f) => ks.smooth(f));
+  const peak = (xs) => Math.max(...xs.map(([, v]) => v));
+  return {
+    duration: ms / 1000,
+    clean,
+    raw,
+    smooth,
+    peaks: { clean: peak(clean), raw: peak(raw), smooth: peak(smooth) },
+    factor: r(wobble(still.slice(30)) / wobble(smoothed.slice(30)), 1),
+    extended: m.shadow.EXTENDED,
+  };
+}
+
+/** The kernel's C ABI, read from the crate: [{name, args, ret, line}]. */
+export function abi(rust) {
+  const out = [];
+  rust.split('\n').forEach((line, i) => {
+    const f = /^pub extern "C" fn (\w+)\(([^)]*)\)(?:\s*->\s*([^{]+?))?\s*\{?\s*$/.exec(line);
+    if (f) out.push({ name: f[1], args: f[2].trim(), ret: (f[3] ?? '').trim(), line: i + 1 });
+  });
+  return out;
 }

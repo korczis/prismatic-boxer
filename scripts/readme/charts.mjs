@@ -264,3 +264,41 @@ export function accountingOption(d) {
     ],
   };
 }
+
+/** The kernel: a jab's reach, clean, with camera jitter, and through the One Euro filter. */
+export function kernelOption(d) {
+  const series = (name, data, colour, width, dashed = false) => ({
+    name,
+    type: 'line',
+    showSymbol: false,
+    data,
+    lineStyle: { color: colour, width, type: dashed ? 'dashed' : 'solid' },
+    itemStyle: { color: colour },
+  });
+  const smooth = series('Smoothed by the kernel', d.smooth, BRAND.lime, 3);
+  smooth.markLine = {
+    symbol: 'none',
+    data: [{
+      yAxis: d.extended,
+      lineStyle: { color: BRAND.series[3], type: 'dashed' },
+      label: {
+        formatter: `EXTENDED ${d.extended}`, color: BRAND.series[3], fontFamily: BRAND.mono,
+        fontSize: 11,
+      },
+    }],
+  };
+  return {
+    title: title('The kernel: steadier, not slower',
+      `A jab's reach with camera-like jitter · still pose jitter cut ${d.factor}× · `
+      + `peak reach clean ${d.peaks.clean}, smoothed ${d.peaks.smooth}`),
+    legend: legend(['Clean pose', 'With jitter', 'Smoothed by the kernel'], 64),
+    grid: { left: 72, right: 150, top: 110, bottom: 50 },
+    xAxis: axis('time', { type: 'value', min: 0, max: d.duration, axisLabel: seconds() }),
+    yAxis: axis('reach', { type: 'value', min: 0.2, max: 1.2, interval: 0.2 }),
+    series: [
+      series('Clean pose', d.clean, BRAND.ink, 1.5, true),
+      series('With jitter', d.raw, BRAND.series[7], 1.2),
+      smooth,
+    ],
+  };
+}
