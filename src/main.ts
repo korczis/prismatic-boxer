@@ -2,6 +2,7 @@ import 'flowbite';
 import './styles.css';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
+import { honestDrawer } from './ui/drawer';
 import { renderOverview } from './ui/overview';
 import { parse, type Route } from './ui/router';
 import { renderSettings } from './ui/settings';
@@ -39,7 +40,7 @@ function paintNav(active: string): void {
   const bottom = document.querySelector('[data-nav="bottom"]');
   if (side) {
     side.innerHTML = NAV.map((n) => `<li><a href="#${n.path}" data-testid="side-${n.path
-      .slice(1) || 'home'}" class="group flex items-center rounded-lg p-2 text-base font-medium
+      .slice(1) || 'home'}" class="group flex min-h-11 items-center rounded-lg p-2 text-base font-medium
       text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700 ${active === n.path
       ? 'bg-gray-100 dark:bg-gray-700' : ''}" ${active === n.path ? 'aria-current="page"' : ''}>
       ${icon(n.icon, 'h-6 w-6 text-gray-500 group-hover:text-gray-900 dark:text-gray-400 '
@@ -89,4 +90,6 @@ window.addEventListener('pointerdown', () => void cues().unlock().catch(() => un
   once: true,
 });
 route();
+// The sidebar is pinned from md up, a drawer below.
+honestDrawer(document.getElementById('sidebar')!, matchMedia('(min-width: 768px)'));
 document.documentElement.dataset.ready = 'true';

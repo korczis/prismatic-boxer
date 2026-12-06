@@ -9,6 +9,11 @@
 /* Flowbite Pro tokens: one primary accent (BoxER lime), gray surfaces kept neutral so the dark
    theme reads near-black like the owner's design. */
 @theme {
+  /* Mobile first: the smallest type on any screen is 14 px (rule project.mobile-first), so
+     Tailwind's text-xs is held at text-sm's size instead of 12 px. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: calc(1.25 / 0.875);
+
   --color-primary-50: #fbfee7;
   --color-primary-100: #f5fccb;
   --color-primary-200: #ebf99c;

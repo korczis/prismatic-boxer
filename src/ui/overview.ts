@@ -90,7 +90,7 @@ export function renderOverview(root: HTMLElement): () => void {
           : 'border-gray-200 text-gray-400 dark:border-gray-700'}
         ${d.today ? 'ring-2 ring-primary-400 ring-offset-2 ring-offset-white '
           + 'dark:ring-offset-gray-800' : ''}"
-        data-testid="day-${d.day}" data-trained="${d.trained}"
+        data-testid="day-${d.day}" data-trained="${d.trained}" role="img"
         aria-label="${esc(shortDate(parseDay(d.day)))}: ${d.trained
           ? 'odcvičeno' : 'bez tréninku'}"
         >${d.trained ? icon('check', 'h-4 w-4') : ''}</span>
