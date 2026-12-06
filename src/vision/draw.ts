@@ -1,0 +1,53 @@
+import { BONES, type PoseFrame } from './types';
+
+export interface DrawOptions {
+  width: number;
+  height: number;
+  /** Mirror horizontally, as a selfie camera preview is shown. */
+  mirror: boolean;
+  /** Colour of bones and joints (the brand accent). */
+  accent: string;
+  /** Landmark indices to draw larger, in white: the joints a correction is about. */
+  highlight?: number[];
+}
+
+/** Draws the skeleton over the video; clears the canvas when nobody is in view. */
+export function drawPose(
+  ctx: CanvasRenderingContext2D,
+  frame: PoseFrame | null,
+  opts: DrawOptions,
+): void {
+  const { width, height } = opts;
+  ctx.clearRect(0, 0, width, height);
+  if (!frame) return;
+  const px = (i: number) => {
+    const l = frame.image[i];
+    const x = (opts.mirror ? 1 - l.x : l.x) * width;
+    return { x, y: l.y * height, a: Math.max(0, Math.min(1, l.visibility ?? 1)) };
+  };
+  const scale = Math.max(1, Math.min(width, height) / 360);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = opts.accent;
+  ctx.lineWidth = 4 * scale;
+  for (const [a, b] of BONES) {
+    const p = px(a);
+    const q = px(b);
+    ctx.globalAlpha = Math.min(p.a, q.a);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(q.x, q.y);
+    ctx.stroke();
+  }
+  const joints = new Set(BONES.flat());
+  const highlight = new Set(opts.highlight ?? []);
+  for (const i of joints) {
+    const p = px(i);
+    const hot = highlight.has(i);
+    ctx.globalAlpha = p.a;
+    ctx.fillStyle = hot ? '#ffffff' : opts.accent;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, (hot ? 9 : 5) * scale, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}

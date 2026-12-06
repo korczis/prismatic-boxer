@@ -1,0 +1,154 @@
+import { createPoseDetector, type Delegate, type PoseDetector } from './pose';
+import { FrameSourceError, type FrameSource } from './source';
+import type { PoseFrame } from './types';
+
+type FrameCallback = (frame: PoseFrame | null, video: HTMLVideoElement | null) => void;
+type VideoWithFrames = HTMLVideoElement & {
+  requestVideoFrameCallback?: (cb: () => void) => number;
+  cancelVideoFrameCallback?: (id: number) => void;
+};
+
+export interface CameraOptions {
+  video: HTMLVideoElement;
+  /** Where public/ is served, ending with a slash (import.meta.env.BASE_URL). */
+  assetBase: string;
+  facingMode?: 'user' | 'environment';
+  /** Defaults to navigator.mediaDevices; tests pass a fake. */
+  media?: Pick<MediaDevices, 'getUserMedia'>;
+  /** Defaults to the MediaPipe detector. */
+  loadDetector?: (assetBase: string) => Promise<PoseDetector>;
+  now?: () => number;
+  raf?: (cb: () => void) => number;
+  cancelRaf?: (id: number) => void;
+}
+
+/** Maps a getUserMedia failure to the code the UI explains. */
+export function mapMediaError(err: unknown): FrameSourceError {
+  const name = (err as { name?: string } | null)?.name ?? '';
+  const msg = (err as { message?: string } | null)?.message ?? String(err);
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return new FrameSourceError('denied', `camera permission denied: ${msg}`);
+  }
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+    return new FrameSourceError('no-camera', `no camera found: ${msg}`);
+  }
+  if (name === 'NotReadableError' || name === 'AbortError') {
+    return new FrameSourceError('in-use', `camera is in use or unreadable: ${msg}`);
+  }
+  return new FrameSourceError('unsupported', `camera unavailable: ${msg}`);
+}
+
+/** The camera with the pose model: one PoseFrame (or null) per video frame. */
+export class CameraSource implements FrameSource {
+  readonly kind = 'camera' as const;
+  delegate: Delegate | null = null;
+  /** Detections per second over the last frames. */
+  fps = 0;
+  private readonly video: VideoWithFrames;
+  private stream: MediaStream | null = null;
+  private detector: PoseDetector | null = null;
+  private running = false;
+  private busy = false;
+  private lastT = 0;
+  private handle: { vfc: boolean; id: number } | null = null;
+  private stamps: number[] = [];
+  private onFrame!: FrameCallback;
+
+  constructor(private readonly opts: CameraOptions) {
+    this.video = opts.video as VideoWithFrames;
+  }
+
+  async start(onFrame: FrameCallback): Promise<void> {
+    if (this.running) return;
+    const media = this.opts.media ?? globalThis.navigator?.mediaDevices;
+    if (!media || typeof media.getUserMedia !== 'function') {
+      throw new FrameSourceError('unsupported', 'this browser cannot open a camera');
+    }
+    const load = this.opts.loadDetector ?? createPoseDetector;
+    // The model loads while the person answers the permission prompt.
+    const loading = load(this.opts.assetBase).then(
+      (d) => ({ ok: true as const, d }),
+      (e: unknown) => ({ ok: false as const, e }),
+    );
+    let stream: MediaStream;
+    try {
+      stream = await media.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: this.opts.facingMode ?? 'user',
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+      });
+    } catch (e) {
+      void loading.then((r) => r.ok && r.d.close());
+      throw mapMediaError(e);
+    }
+    const loaded = await loading;
+    if (!loaded.ok) {
+      stream.getTracks().forEach((track) => track.stop());
+      throw new FrameSourceError('model-failed', `pose model failed to load: ${String(loaded.e)}`);
+    }
+    this.stream = stream;
+    this.detector = loaded.d;
+    this.delegate = loaded.d.delegate;
+    this.video.srcObject = stream;
+    this.video.muted = true;
+    this.video.playsInline = true;
+    await this.video.play();
+    this.onFrame = onFrame;
+    this.running = true;
+    this.schedule();
+  }
+
+  stop(): void {
+    this.running = false;
+    if (this.handle) {
+      if (this.handle.vfc) this.video.cancelVideoFrameCallback?.(this.handle.id);
+      else (this.opts.cancelRaf ?? globalThis.cancelAnimationFrame)(this.handle.id);
+      this.handle = null;
+    }
+    this.stream?.getTracks().forEach((track) => track.stop());
+    this.stream = null;
+    this.video.srcObject = null;
+    this.detector?.close();
+    this.detector = null;
+    this.stamps = [];
+    this.fps = 0;
+  }
+
+  private schedule(): void {
+    if (typeof this.video.requestVideoFrameCallback === 'function') {
+      this.handle = { vfc: true, id: this.video.requestVideoFrameCallback(() => this.tick()) };
+    } else {
+      const raf = this.opts.raf ?? globalThis.requestAnimationFrame;
+      this.handle = { vfc: false, id: raf(() => this.tick()) };
+    }
+  }
+
+  private tick(): void {
+    if (!this.running || !this.detector) return;
+    // HAVE_CURRENT_DATA: a frame to read. Skip while a detection is still running.
+    if (!this.busy && this.video.readyState >= 2) {
+      this.busy = true;
+      try {
+        // MediaPipe's VIDEO mode needs strictly increasing timestamps.
+        const t = Math.max((this.opts.now ?? (() => performance.now()))(), this.lastT + 1);
+        this.lastT = t;
+        const frame = this.detector.detect(this.video, t);
+        this.measure(t);
+        this.onFrame(frame, this.video);
+      } finally {
+        this.busy = false;
+      }
+    }
+    if (this.running) this.schedule();
+  }
+
+  private measure(t: number): void {
+    this.stamps.push(t);
+    if (this.stamps.length > 30) this.stamps.shift();
+    const n = this.stamps.length;
+    if (n >= 2) this.fps = Math.round((1000 * (n - 1)) / (this.stamps[n - 1] - this.stamps[0]));
+  }
+}
