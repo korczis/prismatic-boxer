@@ -358,6 +358,22 @@ describe('the measurements behind the figures', () => {
       .toEqual(['straight', 'straight', 'hook', 'uppercut']);
     expect(data.coachSummary(m).sessions.map((x: { name: string }) => x.name))
       .toEqual(['Push-ups', 'Arm circles', 'Shadowboxing']);
+    // The learned-recognition plan (docs/ml.md): the corpus is every programme of the athlete,
+    // and the rules count a clean push-up programme's ten reps (20 s at one rep per 2 s).
+    const corpus = data.corpus(m);
+    expect(corpus.map((p: { name: string }) => p.name)).toEqual(Object.keys(m.synth.PROGRAMMES));
+    const plank = corpus.find((p: { name: string }) => p.name === 'pushups');
+    expect(plank).toMatchObject({ seconds: 21, frames: 630 });
+    expect(plank.sessions).toEqual([{ exercise: 'pushups', count: 10 }]);
+    const layout = data.featureLayout(m, [{ read: [11, 13] }, { read: [13, 0] }]);
+    expect(layout.joints).toEqual([0, 11, 13]);
+    expect(layout.width).toBe(3 * 3 + m.kernel.ANGLES.length);
+    const net = data.networkLayers(2, {
+      channels: 1, kernel: 3, dilations: [1, 2], exercises: ['a'], events: ['b', 'c'],
+    });
+    // conv1 3*2*1+1, conv2 3*1*1+1, heads 1*1+1 and 1*2+2: typed, not computed.
+    expect(net.layers.map((l: { params: number }) => l.params)).toEqual([7, 4, 2, 4]);
+    expect(net).toMatchObject({ params: 17, bytes: 68, field: 7 });
     expect(data.thin([1, 2, 3, 4], 2)).toEqual([1, 3, 4]);
     expect(data.times(100)).toHaveLength(3);
   }, 60000);

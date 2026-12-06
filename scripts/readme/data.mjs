@@ -159,20 +159,88 @@ export function trail(m, motion, from, to, step) {
   return out;
 }
 
+/** The sessions the coach closes over one programme of the athlete, sampled at `fps`. */
+export function coachSessions(m, segments, fps = FPS) {
+  const c = new m.coach.Coach();
+  const total = m.synth.programmeLength(segments);
+  const sessions = [];
+  for (const t of times(total, fps)) {
+    for (const e of c.update(m.synth.programmeAt(segments, t), t)) {
+      if (e.type === 'end') sessions.push(e.summary);
+    }
+  }
+  for (const e of c.stop(total)) sessions.push(e.summary);
+  return sessions;
+}
+
+/**
+ * The synthetic half of the training corpus: every named programme of the athlete, its
+ * segments, its length and frame count at `fps`, and what today's rules count on it (the
+ * baseline a learned model has to beat).
+ */
+export function corpus(m, fps = FPS) {
+  return Object.entries(m.synth.PROGRAMMES).map(([name, segments]) => {
+    const ms = m.synth.programmeLength(segments);
+    return {
+      name,
+      segments: segments.map((s) => ({ motion: s.motion, seconds: s.ms / 1000 })),
+      seconds: ms / 1000,
+      frames: times(ms, fps).length,
+      sessions: coachSessions(m, segments, fps)
+        .map((x) => ({ exercise: x.exercise, count: x.count })),
+    };
+  });
+}
+
+/**
+ * The per-frame input of a learned model: the world landmarks the analysers read (x, y, z
+ * each) and the kernel's joint angles. `analysers` carry the landmark indices they read.
+ */
+export function featureLayout(m, analysers) {
+  const joints = [...new Set(analysers.flatMap((a) => a.read))].sort((a, b) => a - b);
+  const angles = m.kernel.ANGLES.map(([name]) => name);
+  return { joints, angles, width: joints.length * 3 + angles.length };
+}
+
+/**
+ * The proposed network (docs/ml.md, ADR 0004): causal 1-D convolutions over frames, then a
+ * per-frame exercise head (softmax) and event head (sigmoid). A plan, not running code: its
+ * size is derived from the feature width so the page cannot drift from the input.
+ */
+export const NETWORK = {
+  channels: 32,
+  kernel: 5,
+  dilations: [1, 2, 4],
+  exercises: ['none', 'pushups', 'armCircles', 'shadowbox'],
+  events: ['rep', 'circleForward', 'circleBackward', 'straight', 'hook', 'uppercut'],
+};
+
+/** The layers of NETWORK over `width` inputs per frame, with their parameter counts. */
+export function networkLayers(width, n = NETWORK) {
+  const conv = n.dilations.map((d, i) => {
+    const inputs = i === 0 ? width : n.channels;
+    return {
+      name: `conv${i + 1}`,
+      shape: `${n.kernel} × ${inputs} → ${n.channels}, dilation ${d}`,
+      params: n.kernel * inputs * n.channels + n.channels,
+    };
+  });
+  const head = (name, outs) => ({
+    name, shape: `${n.channels} → ${outs.length} (${outs.join(', ')})`,
+    params: n.channels * outs.length + outs.length,
+  });
+  const layers = [...conv, head('exercise', n.exercises), head('events', n.events)];
+  const params = layers.reduce((s, l) => s + l.params, 0);
+  const field = 1 + (n.kernel - 1) * n.dilations.reduce((s, d) => s + d, 0);
+  return { layers, params, bytes: params * 4, field };
+}
+
 /**
  * What the coach recognised over the demo programme, and the punches of one shadowboxing
  * programme by hand and kind: the data of the Chart.js figure.
  */
 export function coachSummary(m) {
-  const c = new m.coach.Coach();
-  const total = m.synth.programmeLength(m.synth.DEMO);
-  const sessions = [];
-  for (const t of times(total)) {
-    for (const e of c.update(m.synth.programmeAt(m.synth.DEMO, t), t)) {
-      if (e.type === 'end') sessions.push(e.summary);
-    }
-  }
-  for (const e of c.stop(total)) sessions.push(e.summary);
+  const sessions = coachSessions(m, m.synth.DEMO);
   const a = new m.shadow.ShadowboxAnalyzer();
   const box = m.synth.PROGRAMMES.shadowbox;
   for (const t of times(m.synth.programmeLength(box))) a.update(m.synth.programmeAt(box, t));
