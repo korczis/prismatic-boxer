@@ -3,6 +3,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { cameraArgs } from './chromium';
 import { expect } from './fixtures';
 import { pose, type Motion } from '../../src/demo/synth';
 import { LM, type Landmark } from '../../src/vision/types';
@@ -168,16 +169,7 @@ export function video(name: string, spec: VideoSpec): string {
   return path;
 }
 
-export const camera = (file: string) => ({
-  launchOptions: {
-    args: [
-      '--use-fake-device-for-media-stream',
-      '--use-fake-ui-for-media-stream',
-      '--autoplay-policy=no-user-gesture-required',
-      `--use-file-for-fake-video-capture=${file}`,
-    ],
-  },
-});
+export const camera = (file: string) => ({ launchOptions: { args: cameraArgs(file) } });
 
 /** Opens the training stage on the fake camera and waits for the pose model. */
 export async function startCamera(page: Page, extra = ''): Promise<void> {

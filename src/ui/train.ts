@@ -618,7 +618,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const empty = t.sets === 0 && t.reps === 0 && t.workMs === 0;
     bind('end-wrap').hidden = true;
     bind('panel').innerHTML = `<div data-testid="final">
-      <p class="text-xs font-semibold tracking-widest text-primary-700 uppercase
+      <p class="text-xs font-semibold tracking-widest text-primary-800 uppercase
         dark:text-primary-400">Uzávěrka tréninku</p>
       <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">${empty
         ? 'Nic k zápisu' : 'Hotovo. Sedí čísla?'}</h2>
@@ -1002,7 +1002,7 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
           data-action="mute" data-testid="mute" aria-pressed="false" title="Zvuk zapnutý"
           aria-label="Ztlumit zvuk">${icon('sound', 'h-6 w-6')}</button>
         <button type="button" class="glove inline-flex items-center justify-center rounded-lg
-          text-gray-500 hover:bg-gray-100 aria-pressed:text-primary-700 dark:text-gray-400
+          text-gray-500 hover:bg-gray-100 aria-pressed:text-primary-800 dark:text-gray-400
           dark:hover:bg-gray-700 dark:aria-pressed:text-primary-400" data-action="framing"
           data-bind="framing-toggle" data-testid="framing-toggle" aria-pressed="true"
           aria-label="Rámeček záběru" title="Rámeček záběru: kam se postavit a co kamera vidí"
@@ -1040,7 +1040,7 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
       </div>
       <div class="flex flex-col gap-4 p-4 sm:p-6 lg:col-span-2" data-bind="panel">
         <div>
-          <p data-bind="eyebrow" class="text-xs font-semibold tracking-widest text-primary-700
+          <p data-bind="eyebrow" class="text-xs font-semibold tracking-widest text-primary-800
             uppercase dark:text-primary-400"></p>
           <h2 data-bind="exercise" data-testid="current-exercise" class="mt-1 text-2xl
             font-bold text-gray-900 sm:text-3xl dark:text-white"></h2>

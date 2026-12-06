@@ -59,7 +59,7 @@ function paintNav(active: string): void {
     bottom.innerHTML = NAV.filter((n) => n.tab).map((n) => `<a href="#${n.path}" data-testid="tab-${n.path
       .slice(1) || 'home'}" class="group inline-flex flex-col items-center justify-center px-2
       hover:bg-gray-50 dark:hover:bg-gray-700 ${active === n.path
-      ? 'text-primary-700 dark:text-primary-400' : 'text-gray-500 dark:text-gray-400'}"
+      ? 'text-primary-800 dark:text-primary-400' : 'text-gray-500 dark:text-gray-400'}"
       ${active === n.path ? 'aria-current="page"' : ''}>${icon(n.icon, 'mb-1 h-6 w-6')}
       <span class="text-xs">${esc(n.label)}</span></a>`).join('');
   }

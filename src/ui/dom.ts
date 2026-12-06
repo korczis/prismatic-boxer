@@ -93,7 +93,7 @@ export const BTN = {
     + 'font-medium text-white hover:bg-red-800 focus:ring-4 focus:ring-red-300 focus:outline-none '
     + 'dark:bg-red-600 dark:hover:bg-red-700 dark:focus:ring-red-900',
   ghost: 'glove inline-flex items-center justify-center rounded-lg px-3 text-sm font-medium '
-    + 'text-primary-700 hover:bg-gray-100 dark:text-primary-400 dark:hover:bg-gray-700',
+    + 'text-primary-800 hover:bg-gray-100 dark:text-primary-400 dark:hover:bg-gray-700',
 };
 
 /** Flowbite Pro card. */

@@ -12,7 +12,7 @@ export const WIDTHS = [
 const CONTROLS = '#app button:visible, #app a[role="button"]:visible, #app .glove:visible';
 
 /**
- * The page passes axe (WCAG 2 A and AA), scrolls only vertically, and every control is at
+ * The page passes axe (WCAG 2 A and AA) in both themes, scrolls only vertically, and every control is at
  * least `min` CSS pixels in both directions. Inline links inside sentences are exempt, as
  * WCAG 2.5.8 exempts them.
  */
@@ -26,10 +26,13 @@ export async function expectUsable(page: Page, min = 44): Promise<void> {
     .map(({ e, r }) => `${e.getAttribute('data-testid') ?? e.textContent?.trim()} `
       + `${Math.round(r.width)}x${Math.round(r.height)}`), min);
   expect(small, `controls under ${min} px`).toEqual([]);
-  const axe = await new AxeBuilder({ page }).include('#main')
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' '))
-    .join(', ')}`)).toEqual([]);
+  for (const dark of [false, true]) {
+    await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark);
+    const axe = await new AxeBuilder({ page }).include('#main')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(axe.violations.map((v) => `${dark ? 'dark' : 'light'} ${v.id}: ${v.nodes
+      .map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  }
 }
 
 /** Every image under `root` loaded and is no wider than its container. */

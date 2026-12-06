@@ -112,7 +112,8 @@ export function assessFraming(frame: PoseFrame | null, aspect = 4 / 3, mirror = 
     const [s, e, w] = side === 'left'
       ? [img[LM.lShoulder], img[LM.lElbow], img[LM.lWrist]]
       : [img[LM.rShoulder], img[LM.rElbow], img[LM.rWrist]];
-    if (!isSeen(s)) continue;
+    // Lying down (a push-up) the hands stay on the floor: there is no reach to judge.
+    if (lying || !isSeen(s)) continue;
     const measured = e && w ? d(s, e) + d(e, w) : 0;
     const r = Math.max(measured, (width ?? 0) * ARM_TO_SHOULDERS);
     if (r <= 0) continue;
@@ -126,7 +127,7 @@ export function assessFraming(frame: PoseFrame | null, aspect = 4 / 3, mirror = 
   const shoulders = width === null ? null : width / aspect;
   let advice: Advice = 'ok';
   const centre = both ? show({ x: (ls.x + rs.x) / 2, y: 0, z: 0 }).x : show(shoulder).x;
-  if (!lying && reach.some((r) => r.overflow > REACH_SLACK)) advice = 'back';
+  if (reach.some((r) => r.overflow > REACH_SLACK)) advice = 'back';
   else if (!lying && shoulders !== null && shoulders < MIN_SHOULDERS) advice = 'closer';
   else if (lying && (seen.ankles === 0 || seen.head === 0)) advice = 'back';
   else if (!lying && centre < 0.5 - CENTRE_BAND) advice = 'right';

@@ -3,7 +3,7 @@ import { EXERCISES, type PoseFrame } from '../vision/types';
 import { esc, icon } from './dom';
 import { ADVICE_TEXT, EXERCISE_NAME, JOINT_TEXT } from './labels';
 
-/** How often the overlay is redrawn at most (ms): the judgement is per frame, the text is not. */
+/** How often the overlay is redrawn at most (ms). */
 export const FRAMING_PAINT_MS = 150;
 
 const TONE = {
@@ -47,25 +47,19 @@ export function framingHtml(f: Framing): string {
 }
 
 /**
- * The framing guide over the video: judges every frame, repaints at most every
+ * The framing guide over the video: judges and repaints at most every
  * FRAMING_PAINT_MS, and hides itself while there is no picture or the person turned it off.
  */
 export function framingOverlay(host: HTMLElement, now: () => number = () => performance.now()) {
   let paintedAt = -Infinity;
-  let last: Framing | null = null;
   return {
-    get last(): Framing | null {
-      return last;
-    },
     update(frame: PoseFrame | null, aspect: number, mirror: boolean): void {
-      last = assessFraming(frame, aspect, mirror);
       const t = now();
       if (host.hidden || t - paintedAt < FRAMING_PAINT_MS) return;
       paintedAt = t;
-      host.innerHTML = framingHtml(last);
+      host.innerHTML = framingHtml(assessFraming(frame, aspect, mirror));
     },
     clear(): void {
-      last = null;
       paintedAt = -Infinity;
       host.innerHTML = '';
     },

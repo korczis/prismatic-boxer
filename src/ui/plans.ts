@@ -105,7 +105,7 @@ function dayItem(plan: Plan, d: DayProgress, next: number | null): string {
   const steps = plan.days[d.day].steps.map((s, i) => `<li class="flex flex-col gap-0.5 py-2
       sm:flex-row sm:items-baseline sm:justify-between sm:gap-4" data-testid="plan-step">
       <span><a href="${href('/navody', { ex: s.exercise })}" class="font-medium
-        text-gray-900 underline decoration-gray-300 underline-offset-2 hover:text-primary-700
+        text-gray-900 underline decoration-gray-300 underline-offset-2 hover:text-primary-800
         dark:text-white dark:decoration-gray-600 dark:hover:text-primary-400"
         >${esc(EXERCISE_NAME[s.exercise])}</a>
         <span class="block text-sm text-gray-600 dark:text-gray-300">${esc(stepText(s))}</span>

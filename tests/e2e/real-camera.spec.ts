@@ -1,12 +1,13 @@
 import { writeFileSync } from 'node:fs';
 import { outsideRepository } from '../local-only';
+import { cameraArgs } from './chromium';
 import { expect, test } from './fixtures';
 
 /**
  * Opt-in, local only: a real person filmed by a real camera, fed to Chromium's fake camera.
  *
  *   BOXER_REAL_VIDEO=/abs/path/outside/the/repo.y4m npx playwright test real-camera \
- *     --project=desktop
+ *     --project=pose
  *
  * The recording shows a face, so it never enters the repository: the test refuses a file inside
  * it, and refuses to write there. BOXER_REAL_LANDMARKS=<path> keeps the landmarks the model saw.
@@ -15,22 +16,9 @@ import { expect, test } from './fixtures';
 const file = process.env.BOXER_REAL_VIDEO;
 
 test.skip(!file, 'BOXER_REAL_VIDEO is not set: the real-camera check runs only on request');
-test.use({
-  launchOptions: {
-    args: [
-      '--use-fake-device-for-media-stream',
-      '--use-fake-ui-for-media-stream',
-      `--use-file-for-fake-video-capture=${file ?? ''}`,
-      // The pose model on the GPU, as on the person's machine; headless otherwise runs it on
-      // the CPU at a fraction of the camera's frame rate.
-      ...(process.env.BOXER_REAL_GPU === '1'
-        ? ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal'] : []),
-    ],
-  },
-});
+test.use({ launchOptions: { args: cameraArgs(file) } });
 
-test('a real recording through the camera path is recognised', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'one real-camera run is enough');
+test('a real recording through the camera path is recognised', async ({ page }) => {
   // Both the recording and what is read from it stay outside the repository.
   outsideRepository(file!);
   const out = process.env.BOXER_REAL_LANDMARKS && outsideRepository(

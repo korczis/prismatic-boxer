@@ -19,8 +19,7 @@
 <circle cx="296.6" cy="191.8" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
 <circle cx="359" cy="212.3" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
 <circle cx="121" cy="135.7" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
-<ellipse cx="151.1" cy="143.4" rx="81.7" ry="81.7" fill="none" stroke="#31c48d" stroke-width="2" stroke-dasharray="6 6"/>
-<ellipse cx="150.9" cy="143.5" rx="81.2" ry="81.2" fill="none" stroke="#31c48d" stroke-width="2" stroke-dasharray="6 6"/>
+
 
 </g>
 </svg>

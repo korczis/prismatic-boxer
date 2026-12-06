@@ -58,7 +58,7 @@ export function renderOverview(root: HTMLElement): () => void {
     ? `<div class="${CARD} mb-4 flex flex-col gap-3 border-primary-400 sm:flex-row sm:items-center
         dark:border-primary-400" data-testid="draft-card">
         <div class="flex-1">
-          <p class="text-sm font-semibold tracking-wide text-primary-700 uppercase
+          <p class="text-sm font-semibold tracking-wide text-primary-800 uppercase
             dark:text-primary-400">Rozdělaný trénink</p>
           <p class="text-base text-gray-900 dark:text-white">${esc(draft.phases
             .map((p) => p.exercise).filter((e, i, a) => a.indexOf(e) === i)
@@ -75,7 +75,7 @@ export function renderOverview(root: HTMLElement): () => void {
     <a href="${href('/trenink', { mode: 'single', ex })}" data-testid="quick-${ex}"
       class="${CARD} group flex min-h-32 flex-col justify-between hover:border-primary-400
         dark:hover:border-primary-400">
-      <span class="text-xs font-semibold tracking-widest text-primary-700 uppercase
+      <span class="text-xs font-semibold tracking-widest text-primary-800 uppercase
         dark:text-primary-400">— ${esc(EXERCISE_TAG[ex])}</span>
       <span class="mt-3 text-xl font-bold text-gray-900 dark:text-white">${esc(EXERCISE_NAME[ex])}
       </span>
@@ -152,7 +152,7 @@ export function renderOverview(root: HTMLElement): () => void {
 
       <div class="${CARD}" data-testid="goal-card">
         <div class="mb-2 flex items-center justify-between">
-          <p class="text-xs font-semibold tracking-widest text-primary-700 uppercase
+          <p class="text-xs font-semibold tracking-widest text-primary-800 uppercase
             dark:text-primary-400">Můj závazek</p>
           <a href="#/nastaveni" class="${BTN.ghost}" aria-label="Nastavit týdenní cíl"
             >${icon('settings', 'h-5 w-5')}</a>
@@ -237,7 +237,7 @@ function planCard(sessions: Session[]): string {
   const p = planProgress(plan, sessions);
   return `<div class="${CARD} flex flex-col gap-3" data-testid="overview-plan"
       data-plan="${plan.id}">
-    <p class="text-xs font-semibold tracking-widest text-primary-700 uppercase
+    <p class="text-xs font-semibold tracking-widest text-primary-800 uppercase
       dark:text-primary-400">Můj plán</p>
     <h2 class="text-xl font-bold text-gray-900 dark:text-white">${esc(plan.name)}</h2>
     <p class="text-sm text-gray-600 dark:text-gray-300">Splněno ${p.met} z ${esc(counted('trainingOf',

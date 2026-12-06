@@ -23,7 +23,7 @@ export function richText(text: string): string {
     if ('text' in p) return esc(p.text);
     const src = SOURCES[p.name];
     return `<a href="${esc(`${sourceUrl(src.path)}#L${src.line}`)}" class="digits font-semibold
-      text-primary-700 underline underline-offset-2 dark:text-primary-400"
+      text-primary-800 underline underline-offset-2 dark:text-primary-400"
       data-testid="threshold" data-name="${esc(p.name)}" title="${esc(p.name)} v ${esc(
         src.path)}" target="_blank" rel="noopener">${esc(p.value)}</a>`;
   }).join('');
@@ -55,7 +55,7 @@ const exerciseOf = (shot: Shot): Exercise =>
 const list = (items: string[], ordered = false) => {
   const tag = ordered ? 'ol' : 'ul';
   return `<${tag} class="space-y-2 ps-5 text-base text-gray-700 ${ordered ? 'list-decimal'
-    : 'list-disc'} marker:text-primary-700 dark:text-gray-300 dark:marker:text-primary-400"
+    : 'list-disc'} marker:text-primary-800 dark:text-gray-300 dark:marker:text-primary-400"
     >${items.map((t) => `<li>${richText(t)}</li>`).join('')}</${tag}>`;
 };
 
@@ -139,7 +139,7 @@ function renderIndex(root: HTMLElement): void {
         hover:border-primary-400 dark:hover:border-primary-400" data-testid="guide-card-${ex}">
       <img src="${figureUrl(ex)}" alt="${esc(EXERCISE_NAME[ex])}: správně" width="480"
         height="360" loading="lazy" class="block h-auto w-full rounded-lg bg-gray-950" />
-      <span class="text-xs font-semibold tracking-widest text-primary-700 uppercase
+      <span class="text-xs font-semibold tracking-widest text-primary-800 uppercase
         dark:text-primary-400">— ${esc(EXERCISE_TAG[ex])}</span>
       <span class="text-xl font-bold text-gray-900 dark:text-white">${esc(EXERCISE_NAME[ex])}
       </span>
@@ -161,7 +161,7 @@ function renderIndex(root: HTMLElement): void {
           ukazuje překryv nad obrazem, které klouby kamera vidí, kam dosáhnou paže
           (přerušované kruhy kolem ramen) a co udělat, aby záběr seděl. Vypneš ho tlačítkem
           s terčem nad obrazem.</p>
-        <ul class="space-y-2 ps-5 text-base text-gray-700 list-disc marker:text-primary-700
+        <ul class="space-y-2 ps-5 text-base text-gray-700 list-disc marker:text-primary-800
           dark:text-gray-300 dark:marker:text-primary-400">${advice}</ul>
         ${list(['Překryv vyzve k odstupu, když paže přesáhne obraz o víc než {REACH_SLACK} '
           + 'svého dosahu; dosah je nejméně {ARM_TO_SHOULDERS} šířky ramen.',

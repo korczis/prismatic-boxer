@@ -1,4 +1,5 @@
 import type { Fault } from '../analysis/coach';
+import { PUSHUP_DOWN } from '../analysis/pushups';
 import type { Exercise } from '../vision/types';
 import type { Cue, PhaseKind } from '../workout/types';
 
@@ -29,7 +30,7 @@ export const EXERCISE_TAG: Record<Exercise, string> = {
 
 /** Form corrections, short enough to read mid-set and to speak. */
 export const FAULT_TEXT: Record<Fault, string> = {
-  shallow: 'Jdi níž — loket pod 90°',
+  shallow: `Jdi níž — loket pod ${PUSHUP_DOWN}°`,
   hipsSag: 'Propadlá záda — zpevni střed',
   hipsPike: 'Zadek dolů — tělo v jedné linii',
   bentArms: 'Natáhni ruce',

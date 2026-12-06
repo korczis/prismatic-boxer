@@ -1,4 +1,4 @@
-import { expectUsable } from './a11y';
+import { expectUsable, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
 import { camera, startCamera, video } from './synthetic-video';
 
@@ -50,24 +50,20 @@ test.describe('a person at a desk, framed well, circling the arms', () => {
     await expect(page.getByTestId('toast')).toContainText('Točení rukama');
   });
 
-  test('the training stage with the overlay is usable on a 360 px phone', async ({
-    page,
-  }, info) => {
-    test.skip(info.project.name !== 'desktop', 'the width is set here, not by the project');
-    test.setTimeout(90_000);
-    await page.setViewportSize({ width: 360, height: 740 });
-    await startCamera(page);
-    await expect(page.getByTestId('framing-advice')).toBeVisible({ timeout: 20_000 });
-    await expectUsable(page);
-  });
-
-  test('an overlay turned off in the address stays off', async ({ page }) => {
-    test.setTimeout(90_000);
-    await startCamera(page, '&overlay=0');
-    await expect(page.getByTestId('framing-toggle')).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true', {
-      timeout: 20_000,
+  test('an overlay turned off in the address stays off; turned on, it fits phone and desktop',
+    async ({ page }) => {
+      test.setTimeout(120_000);
+      await startCamera(page, '&overlay=0');
+      await expect(page.getByTestId('framing-toggle')).toHaveAttribute('aria-pressed', 'false');
+      await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true', {
+        timeout: 20_000,
+      });
+      await expect(page.getByTestId('framing')).toBeHidden();
+      await page.getByTestId('framing-toggle').click();
+      for (const w of WIDTHS) {
+        await page.setViewportSize({ width: w.width, height: w.height });
+        await expect(page.getByTestId('framing-advice')).toBeVisible();
+        await expectUsable(page);
+      }
     });
-    await expect(page.getByTestId('framing')).toBeHidden();
-  });
 });
