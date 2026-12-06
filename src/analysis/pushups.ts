@@ -1,6 +1,6 @@
 import { LM, type PoseFrame } from '../vision/types';
 import { arm, bestSide, present, torsoTilt } from './body';
-import { angleDeg, Ema, mid } from './geometry';
+import { angleDeg, Ema, visibility } from './geometry';
 
 export type PushupFault = 'shallow' | 'hipsSag' | 'hipsPike';
 
@@ -25,6 +25,8 @@ export const PUSHUP_DOWN = 100;
 export const PUSHUP_SHALLOW = 130;
 /** Shoulder-hip-ankle angle under which the body is no longer a straight plank. */
 export const PUSHUP_LINE = 165;
+/** Landmark confidence below which the body line is not judged at all. */
+export const LINE_VISIBILITY = 0.5;
 /** Torso tilt from vertical that counts as lying in a plank. */
 export const PLANK_TILT = 55;
 
@@ -46,8 +48,8 @@ export class PushupAnalyzer {
     if (!present(f) || torsoTilt(f) < PLANK_TILT) return [];
     const events: PushupEvent[] = [];
     const a = this.elbow.next(arm(f, bestSide(f)).elbowAngle);
-    const { angle, sign } = bodyLine(f);
-    this.line = angle;
+    const line = bodyLine(f);
+    this.line = line?.angle ?? null;
 
     if (this.phase === 'unknown') {
       if (a >= PUSHUP_UP) this.phase = 'up';
@@ -55,9 +57,9 @@ export class PushupAnalyzer {
       return events;
     }
     this.minElbow = Math.min(this.minElbow, a);
-    if (angle < this.minLine) {
-      this.minLine = angle;
-      this.lineSign = sign;
+    if (line && line.angle < this.minLine) {
+      this.minLine = line.angle;
+      this.lineSign = line.sign;
     }
     if (this.phase === 'up' && a <= PUSHUP_DOWN) {
       this.phase = 'down';
@@ -98,20 +100,23 @@ export class PushupAnalyzer {
   }
 }
 
-/** Shoulder-hip-ankle angle and whether the hips sit below (+1) or above (-1) the line. */
-export function bodyLine(f: PoseFrame): { angle: number; sign: number } {
-  const w = f.world;
-  const i = f.image;
-  const angle = angleDeg(
-    mid(w[LM.lShoulder], w[LM.rShoulder]),
-    mid(w[LM.lHip], w[LM.rHip]),
-    mid(w[LM.lAnkle], w[LM.rAnkle]),
-  );
+/**
+ * Shoulder-hip-ankle angle of the side the camera sees best, and whether the hips sit below (+1)
+ * or above (-1) the line; null when that side's landmarks are not confident. Side-on, the far
+ * side is guessed by the model, and averaging it in invents a bent body (Codex review,
+ * 2026-12-06).
+ */
+export function bodyLine(f: PoseFrame): { angle: number; sign: number } | null {
+  const left = [LM.lShoulder, LM.lHip, LM.lAnkle];
+  const right = [LM.rShoulder, LM.rHip, LM.rAnkle];
+  const seen = (ids: number[]) => Math.min(...ids.map((k) => visibility(f.world[k])));
+  const ids = seen(left) >= seen(right) ? left : right;
+  if (seen(ids) < LINE_VISIBILITY) return null;
+  const [s, h, k] = ids.map((id) => f.world[id]);
+  const angle = angleDeg(s, h, k);
   // In the image, y grows downwards: a hip below the shoulder-ankle line sags.
-  const s = mid(i[LM.lShoulder], i[LM.rShoulder]);
-  const h = mid(i[LM.lHip], i[LM.rHip]);
-  const k = mid(i[LM.lAnkle], i[LM.rAnkle]);
-  const span = k.x - s.x;
-  const lineY = span === 0 ? (s.y + k.y) / 2 : s.y + ((h.x - s.x) / span) * (k.y - s.y);
-  return { angle, sign: h.y >= lineY ? 1 : -1 };
+  const [si, hi, ki] = ids.map((id) => f.image[id]);
+  const span = ki.x - si.x;
+  const lineY = span === 0 ? (si.y + ki.y) / 2 : si.y + ((hi.x - si.x) / span) * (ki.y - si.y);
+  return { angle, sign: hi.y >= lineY ? 1 : -1 };
 }

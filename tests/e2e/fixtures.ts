@@ -22,16 +22,36 @@ export const coverageOptions: CoverageReportOptions = {
 
 const collect = process.env.COVERAGE === '1';
 
-export const test = base.extend<{ coverage: void }>({
-  coverage: [
+/**
+ * V8 drops the counts of a document's scripts once the page navigates away from it, so the
+ * coverage is taken (and restarted) before every goto and reload; a spec that navigates by a
+ * click calls flushCoverage() first.
+ */
+export const test = base.extend<{ flushCoverage: () => Promise<void> }>({
+  flushCoverage: [
     async ({ page, browserName }, use) => {
       const on = collect && browserName === 'chromium';
-      if (on) await page.coverage.startJSCoverage({ resetOnNavigation: false });
-      await use();
+      const report = new CoverageReport(coverageOptions);
+      const flush = async () => {
+        if (!on) return;
+        await report.add(await page.coverage.stopJSCoverage());
+        await page.coverage.startJSCoverage({ resetOnNavigation: false });
+      };
       if (on) {
-        const entries = await page.coverage.stopJSCoverage();
-        await new CoverageReport(coverageOptions).add(entries);
+        await page.coverage.startJSCoverage({ resetOnNavigation: false });
+        const goto = page.goto.bind(page);
+        const reload = page.reload.bind(page);
+        page.goto = async (...args: Parameters<typeof goto>) => {
+          await flush();
+          return goto(...args);
+        };
+        page.reload = async (...args: Parameters<typeof reload>) => {
+          await flush();
+          return reload(...args);
+        };
       }
+      await use(flush);
+      if (on) await report.add(await page.coverage.stopJSCoverage());
     },
     { auto: true },
   ],

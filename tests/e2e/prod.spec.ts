@@ -12,8 +12,18 @@ test('production serves the expected commit', async ({ request }) => {
   expect((await res.text()).trim()).toBe(sha);
 });
 
+test('the landing page diagnoses its live athlete and leads into the app', async ({ page }) => {
+  await page.goto('./?motion=pushups');
+  const count = page.getByTestId('hero-count');
+  await expect.poll(async () => Number(await count.getAttribute('data-count')), {
+    timeout: 20_000,
+  }).toBeGreaterThan(0);
+  await page.getByTestId('landing-start-demo').first().click();
+  await expect(page).toHaveURL(/\/app\//);
+});
+
 test('the demo athlete is recognised and counted', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./app/');
   await expect(page.getByTestId('start-demo')).toBeVisible();
   await page.getByTestId('start-demo').click();
   await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true', {
@@ -29,7 +39,7 @@ test('the demo athlete is recognised and counted', async ({ page }) => {
 });
 
 test('the camera starts and the pose model loads', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./app/');
   await page.getByTestId('start-camera').click();
   await expect(page.getByTestId('model-status')).toHaveAttribute('data-state', 'ready', {
     timeout: 60_000,

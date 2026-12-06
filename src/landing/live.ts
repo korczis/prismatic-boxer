@@ -1,0 +1,114 @@
+import { Coach, type Fault } from '../analysis/coach';
+import { programmeAt, programmeLength, type Segment } from '../demo/synth';
+import { BONES, type Exercise, type PoseFrame } from '../vision/types';
+
+/** Czech names of the exercises, as the page shows them. */
+export const EXERCISE_LABEL: Record<Exercise, string> = {
+  armCircles: 'Točení rukama',
+  pushups: 'Kliky',
+  shadowbox: 'Shadowboxing',
+};
+
+/** One-line diagnoses, the same sentences the app speaks. */
+export const FAULT_LABEL: Record<Fault, string> = {
+  shallow: 'Mělký klik: jdi níž, loket pod 90°',
+  hipsSag: 'Propadlá záda: zpevni střed',
+  hipsPike: 'Zadek nahoru: tělo v jedné linii',
+  bentArms: 'Pokrčené ruce: natáhni je',
+  smallCircles: 'Malé kruhy: větší rozsah',
+  guardDown: 'Spadlý kryt: ruce k bradě',
+  bentPunch: 'Nedopnutý úder: dopni loket',
+};
+
+/** What the simulator shows next to the skeleton. */
+export interface Diagnosis {
+  detected: Exercise | null;
+  /** Reps, circles or punches of the exercise in progress (or the last one). */
+  count: number;
+  /** The most recent faults, newest first, at most three. */
+  faults: Fault[];
+}
+
+/**
+ * Runs the real coach over a looping synthetic programme. step(t) advances to programme time
+ * t (ms) — frames in between are fed at `fps`, so the analysers see the same cadence as from a
+ * camera — and returns the pose to draw with the diagnosis so far.
+ */
+export class LiveDiagnosis {
+  private coach = new Coach();
+  /** Time of the next frame to feed; every frame before it has been fed. */
+  private t = 0;
+  private fed = -1;
+  private frame: PoseFrame | null = null;
+  private shown: Exercise | null = null;
+  private faults: Fault[] = [];
+  readonly length: number;
+
+  constructor(private readonly programme: Segment[], private readonly fps = 30) {
+    this.length = programmeLength(programme);
+  }
+
+  /** Advances to `clock` ms of wall time; the programme loops, and each loop starts afresh. */
+  step(clock: number): { frame: PoseFrame | null; diagnosis: Diagnosis } {
+    const target = clock % this.length;
+    const dt = 1000 / this.fps;
+    // A jump backwards (a new loop of the programme, or a reset) starts a fresh coach.
+    if (target < this.fed) this.reset();
+    // Never replay more than two seconds at once: a background tab must not stall the page.
+    if (target - this.t > 2000) this.t = target - 2000;
+    for (; this.t <= target; this.t += dt) {
+      this.fed = this.t;
+      this.frame = programmeAt(this.programme, this.t);
+      for (const e of this.coach.update(this.frame, this.t)) {
+        if (e.type === 'fault') this.faults = [e.fault, ...this.faults].slice(0, 3);
+      }
+    }
+    const ex = this.coach.exercise ?? this.coach.detectedExercise;
+    if (ex) this.shown = ex;
+    return { frame: this.frame, diagnosis: this.diagnosis() };
+  }
+
+  private reset(): void {
+    this.coach = new Coach();
+    this.t = 0;
+    this.fed = -1;
+    this.frame = null;
+    this.shown = null;
+    this.faults = [];
+  }
+
+  diagnosis(): Diagnosis {
+    const ex = this.shown;
+    return {
+      detected: ex,
+      count: ex ? this.coach.counts(ex).count : 0,
+      faults: [...this.faults],
+    };
+  }
+}
+
+/** The box the athlete's skeleton occupies over a whole programme, in image coordinates. */
+export interface Framing {
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+}
+
+/** Fixed framing per programme (sampled every 100 ms), so the camera never chases the athlete. */
+export function framing(programme: Segment[]): Framing {
+  const joints = [...new Set(BONES.flat())];
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let t = 0; t < programmeLength(programme); t += 100) {
+    const f = programmeAt(programme, t);
+    for (const i of joints) {
+      const l = f!.image[i];
+      if ((l.visibility ?? 1) < 0.5) continue;
+      x0 = Math.min(x0, l.x);
+      y0 = Math.min(y0, l.y);
+      x1 = Math.max(x1, l.x);
+      y1 = Math.max(y1, l.y);
+    }
+  }
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+}
