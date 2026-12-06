@@ -4,6 +4,7 @@
 import { table } from './regions.mjs';
 
 export const PURPOSES = {
+  '@axe-core/playwright': ['Quality', 'Accessibility checks (axe) in the end-to-end tests'],
   '@mediapipe/tasks-vision': ['Recognition', 'Pose Landmarker: 33 landmarks per frame, WASM + GPU'],
   '@playwright/test': ['Quality', 'End-to-end tests in Chromium, fake camera; README rasters'],
   '@tailwindcss/vite': ['UI', 'Tailwind CSS 4 compiled by Vite'],

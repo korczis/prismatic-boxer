@@ -18,6 +18,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { policySummary, rules, workflows } from './readme/ai.mjs';
 import { bannerSvg } from './readme/banner.mjs';
+import { biomechRegions, punchSeries, punchSvg, repSeries, repSvg } from './readme/biomech.mjs';
 import { bodyMapSvg, helperJoints, jointLabel, jointsRead } from './readme/bodymap.mjs';
 import {
   accountingOption, circlesOption, kernelOption, pushupsOption, renderSvg, shadowboxOption,
@@ -40,6 +41,7 @@ const IMG = 'docs/img';
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
   analysis: 'Geometry, the three analysers, and the coach that recognises the exercise',
+  biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',
   demo: 'The kinematic athlete that drives the demo and the tests',
   device: 'Sound cues, wake lock, full screen',
   kernel: 'The pose kernel: One Euro filter and joint angles, Rust→WASM with a TypeScript twin',
@@ -53,6 +55,7 @@ export const FOLDERS = {
 /** What each storage key holds; a key missing here stops the build. */
 export const KEYS = {
   JOURNAL_KEY: 'The journal: records, weekly goal, settings and routines',
+  HUD_KEY: 'The overlay switch, the open panel and the body mass, if the person set one',
   DRAFT_KEY: 'The training in progress, so a reload resumes it',
 };
 
@@ -163,6 +166,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         + `pose it cuts frame-to-frame jitter **${kern.factor}×**; a jab's peak reach stays `
         + `${kern.peaks.smooth} against ${kern.peaks.clean} clean.`,
     },
+    'docs/biomechanics.md': biomechRegions(m),
     'docs/wasm.md': {
       params: table(['Parameter', 'Value', 'Meaning'], [
         ['`minCutoff`', `${params.minCutoff} Hz`, 'cutoff when still: lower is steadier'],
@@ -324,6 +328,8 @@ export async function build(root = ROOT) {
     const { jitter } = await loader.load('/tests/unit/kernel-helpers.ts');
     const kern = kernelMeasure(m, jitter);
     out[`${IMG}/kernel.svg`] = renderSvg(kernelOption(kern), 1200, 380);
+    out[`${IMG}/biomech-punches.svg`] = punchSvg(punchSeries(m));
+    out[`${IMG}/biomech-pushups.svg`] = repSvg(repSeries(m));
     const ffi = abi(readFileSync(join(root, 'crates/kernel/src/lib.rs'), 'utf8'));
 
     // The body map: the joints each analyser reads, derived from its source.

@@ -265,6 +265,16 @@ export function accountingOption(d) {
   };
 }
 
+/** A titled time chart of ready-made series, in the figures' shared style. */
+export const figure = (d) => ({
+  title: title(d.title, d.sub),
+  legend: legend(d.series.filter((s) => s.type === 'line').map((s) => s.name), 64),
+  grid: { left: 72, right: 60, top: 110, bottom: 50 },
+  xAxis: axis('time', { type: 'value', max: 'dataMax', axisLabel: seconds() }),
+  yAxis: axis(d.y, { type: 'value' }),
+  series: d.series,
+});
+
 /** The kernel: a jab's reach, clean, with camera jitter, and through the One Euro filter. */
 export function kernelOption(d) {
   const series = (name, data, colour, width, dashed = false) => ({
