@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="cs" class="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#0b0b0c">
+    <meta name="robots" content="index, follow">
+    <!--project:head-->
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="author" href="/humans.txt">
+    <script>
+      // Pro anti-flash: the stored theme before the first paint; BoxER is dark unless asked.
+      (function () {
+        var t = localStorage.getItem('color-theme');
+        document.documentElement.classList.toggle('dark', t !== 'light');
+      })();
+    </script>
+    <script type="module" src="/src/landing/project-page.ts"></script>
+  </head>
+  <body class="bg-gray-50 text-gray-900 antialiased dark:bg-gray-900 dark:text-white" x-data="page">
+    <header class="fixed inset-x-0 top-0 z-50"><nav class="border-b border-gray-200 bg-white/90 px-4 py-2 backdrop-blur dark:border-gray-800 dark:bg-gray-950/90 lg:px-6" aria-label="Hlavní navigace"><!--landing:nav--></nav></header>
+    <button type="button" data-drawer-target="sidebar" data-drawer-toggle="sidebar" aria-controls="sidebar" data-testid="sidebar-toggle" class="fixed bottom-4 right-4 z-50 inline-flex min-h-12 items-center rounded-lg bg-primary-400 px-5 font-semibold text-gray-950 shadow-lg hover:bg-primary-300 focus:ring-4 focus:ring-primary-300 lg:hidden"><!--project:toggle--></button>
+    <aside id="sidebar" aria-label="Sidebar" class="fixed left-0 top-0 z-40 h-screen w-64 -translate-x-full border-r border-gray-200 bg-white pt-20 transition-transform dark:border-gray-700 dark:bg-gray-800 lg:translate-x-0"><div class="h-full overflow-y-auto px-3 pb-4"><!--project:sidebar--></div></aside>
+    <div class="lg:ml-64">
+      <!--project:body-->
+      <footer class="border-t border-gray-800 bg-gray-950"><!--landing:footer--></footer>
+    </div>
+  </body>
+</html>

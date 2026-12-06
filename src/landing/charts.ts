@@ -1,17 +1,20 @@
 // The landing page's one ECharts door: every chart is created by ecInit and listed in CHARTS.
-import { LineChart } from 'echarts/charts';
+import { LineChart, ScatterChart } from 'echarts/charts';
 import {
-  AriaComponent, GridComponent, MarkLineComponent, MarkPointComponent, TooltipComponent,
+  AriaComponent, GridComponent, LegendComponent, MarkLineComponent, MarkPointComponent,
+  TooltipComponent,
 } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
+import { LAB_CHARTS, labOptions, runLab, type LabParams } from './lab';
+import { STORY } from './story';
 import {
   circleVitals, circlesOption, elbowOption, elbowVitals, type ChartTheme,
 } from './vitals';
 
 echarts.use([
-  LineChart, GridComponent, TooltipComponent, MarkLineComponent, MarkPointComponent,
-  AriaComponent, CanvasRenderer,
+  LineChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, MarkLineComponent,
+  MarkPointComponent, AriaComponent, CanvasRenderer,
 ]);
 
 /** The registry: every chart the page has, what it shows, and why it has no parameters. */
@@ -87,4 +90,31 @@ export function mountCharts(root: HTMLElement, theme: () => ChartTheme): () => v
   }, { rootMargin: '200px' });
   io.observe(root);
   return () => renderCharts(root, theme());
+}
+
+/**
+ * Runs the laboratory with `p` and draws its four charts (those on the page). Each chart box
+ * records what it drew, for the browser tests: the theme, the run's parameters and its counts.
+ */
+export function renderLab(root: ParentNode, theme: ChartTheme, p: LabParams): number {
+  const result = runLab(p);
+  const options = labOptions(result, STORY.lab.words, theme);
+  let n = 0;
+  for (const id of LAB_CHARTS) {
+    const el = root.querySelector<HTMLElement>(`[data-lab-chart="${id}"]`);
+    const chart = el && ecInit(el);
+    if (!el || !chart) continue;
+    apply(chart, el, options[id]);
+    el.dataset.rendered = theme.dark ? 'dark' : 'light';
+    el.dataset.params = `${p.motion},${p.speed},${p.noise}`;
+    n++;
+  }
+  const actions = root.querySelector<HTMLElement>('[data-lab-chart="lab-actions"]');
+  if (actions) actions.dataset.count = String(result.actions.length);
+  const winding = root.querySelector<HTMLElement>('[data-lab-chart="lab-winding"]');
+  if (winding) {
+    const last = (xs: Array<[number, number]>) => xs.at(-1)?.[1] ?? 0;
+    winding.dataset.turns = `${last(result.winding.sagittal)},${last(result.winding.frontal)}`;
+  }
+  return n;
 }

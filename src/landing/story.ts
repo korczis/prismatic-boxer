@@ -6,7 +6,8 @@ import { ARMS_STRAIGHT, CIRCLE_RADIUS } from '../analysis/armCircles';
 import { DETECT_HOLD, END_IDLE } from '../analysis/coach';
 import { PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW } from '../analysis/pushups';
 import { GUARD_GRACE, STRAIGHT_ELBOW } from '../analysis/shadowbox';
-import { LANDMARK_COUNT } from '../vision/types';
+import { CHANNELS, ANGLES } from '../kernel/index';
+import { EXERCISES, LANDMARK_COUNT } from '../vision/types';
 
 export const STORY_STATUS = 'draft' as const;
 
@@ -63,16 +64,26 @@ export const STORY = {
   brand: { name: 'Prismatic', box: 'Box', er: 'ER' },
   meta: {
     title: 'Prismatic BoxER — pohotovost pro tvou techniku',
+    /** What the social card says: the image's alternative text and site name. */
+    imageAlt: 'Prismatic BoxER: ukázkový sportovec při klicích, točení a shadowboxingu',
+    siteName: 'Prismatic BoxER',
     description:
       'Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky i shadowboxing, '
       + 'počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení.',
   },
+  /** The social card's words; its numbers are added by the generator from the code. */
+  card: {
+    tagline: 'Kamera pozná cvik, spočítá ho a řekne, kde ti povoluje forma.',
+    sub: 'Zkus to hned. Bez instalace, bez účtu, nic neopustí tvoje zařízení.',
+  },
   nav: {
     links: [
       { href: '#prijem', label: 'Příběh' },
-      { href: '#simulator', label: 'Simulátor' },
-      { href: '#vitalni-funkce', label: 'Vitální funkce' },
       { href: '#technika', label: 'Jak to funguje' },
+      { href: '#laborator', label: 'Laboratoř' },
+      { href: '#novinky', label: 'Novinky' },
+      { href: '#prismatic', label: 'Prismatic' },
+      { href: '#algoglyph', label: 'algoglyph' },
       { href: '#faq', label: 'Otázky' },
     ],
     open: 'Otevřít deník',
@@ -86,6 +97,7 @@ export const STORY = {
     lead:
       'Telefon opřený o láhev, rukavice na rukou. Zapni kameru. BoxER pozná, co děláš, '
       + 'spočítá to a řekne, kde ti povoluje forma. Nic nevyplňuješ.',
+    promise: 'Zkus to hned: bez instalace, bez účtu, nic neopustí tvoje zařízení.',
     camera: 'Zapnout kameru',
     demo: 'Ukázka bez kamery',
     routine: 'Spustit sestavu',
@@ -278,6 +290,12 @@ export const STORY = {
         path: 'src/vision/pose.ts',
       },
       {
+        id: 'kernel',
+        name: 'Jádro',
+        detail: `Rust → WASM, ${ANGLES.length} úhlů`,
+        path: 'src/kernel/index.ts',
+      },
+      {
         id: 'coach',
         name: 'Trenér',
         detail: 'cvik, počty, chyby',
@@ -299,7 +317,19 @@ export const STORY = {
         + 'kolem boků. Běží ve WebAssembly v tvém prohlížeči; snímek nikam neodchází.',
       ],
       [
-        'Trenér pošle každý snímek všem třem analyzátorům najednou a podle důkazů pozná cvik (',
+        'Než body dojdou k trenérovi, projdou jádrem napsaným v Rustu a přeloženým do '
+        + `WebAssembly (`,
+        { text: 'crates/kernel', path: 'crates/kernel/src/lib.rs' },
+        `). Filtr One Euro uklidní třes kamery ve všech ${CHANNELS} souřadnicích a jádro `
+        + `změří ${ANGLES.length} úhlů kloubů. Stejnou matematiku má i dvojče v TypeScriptu (`,
+        { text: 'kernel/index.ts', path: 'src/kernel/index.ts' },
+        '), které slouží jako záloha a jako orákulum testů; podrobně v ',
+        { text: 'docs/wasm.md', path: 'docs/wasm.md' },
+        '.',
+      ],
+      [
+        `Trenér pošle každý snímek všem ${EXERCISES.length} analyzátorům najednou a podle `
+        + 'důkazů pozná cvik (',
         { text: 'coach.ts', path: 'src/analysis/coach.ts' },
         '). Analyzátory jsou čisté funkce, takže je testy krmí stejnými snímky jako kamera. '
         + 'Prahy a pravidla popisuje ',
@@ -356,6 +386,145 @@ export const STORY = {
       },
     ],
   },
+  teaser: {
+    title: 'Jak to počítá',
+    lead: 'Žádné odhady. Každé číslo na téhle stránce spočítal stejný kód, který běží v '
+      + 'aplikaci.',
+    stats: [
+      { value: String(LANDMARK_COUNT), label: 'bodů těla v každém snímku' },
+      { value: String(EXERCISES.length), label: 'cviky, každý s vlastním analyzátorem' },
+      { value: String(ANGLES.length), label: 'úhlů kloubů z jádra v Rustu' },
+      { value: '0', label: 'snímků odeslaných mimo tvé zařízení' },
+    ],
+    more: 'Podívej se na vitální funkce',
+  },
+  lab: {
+    title: 'Laboratoř',
+    lead: 'Pusť ukázkového sportovce rychleji nebo pomaleji, přidej třes kamery a sleduj, co '
+      + 's tím udělá jádro a trenér. Grafy počítají skutečné analyzátory přímo v tvém '
+      + 'prohlížeči; nastavení je v adrese, takže odkaz otevře přesně tenhle pokus.',
+    motion: 'Pohyb',
+    speed: 'Rychlost',
+    noise: 'Třes kamery',
+    noiseUnit: 'cm',
+    fullscreen: 'Laboratoř přes celou obrazovku',
+    exitFullscreen: 'Zavřít celou obrazovku',
+    charts: {
+      'lab-angles': {
+        title: 'Úhly kloubů',
+        explain: 'Čtyři úhly, které se v tomhle pokusu hýbou nejvíc, změřené jádrem z '
+          + 'vyhlazených bodů.',
+      },
+      'lab-actions': {
+        title: 'Co trenér napočítal',
+        explain: 'Každé opakování, kruh nebo úder v čase, a trojúhelníky pro chyby techniky.',
+      },
+      'lab-winding': {
+        title: 'Otáčky paže v obou rovinách',
+        explain: 'Levé zápěstí kolem ramene, zvlášť z boku a zepředu. Kruh dopředu roste z '
+          + 'boku, mlýnek zepředu.',
+      },
+      'lab-state': {
+        title: 'Stav trenéra',
+        explain: 'Který cvik trenér právě uznává. Přepne se, až důkaz vydrží; po pauze se vrátí '
+          + 'do klidu.',
+      },
+    },
+    words: {
+      time: 's',
+      angle: '°',
+      turns: 'otáček',
+      sagittal: 'z boku',
+      frontal: 'zepředu',
+      nothing: 'nic',
+      actions: 'napočítáno',
+      fault: 'chyba',
+      angleNames: {
+        elbowLeft: 'loket L', elbowRight: 'loket P', shoulderLeft: 'rameno L',
+        shoulderRight: 'rameno P', hipLeft: 'kyčel L', hipRight: 'kyčel P', kneeLeft: 'koleno L',
+        kneeRight: 'koleno P', bodyLineLeft: 'linie těla L', bodyLineRight: 'linie těla P',
+      },
+    },
+  },
+  carousel: {
+    title: 'Ukázky',
+    lead: 'Obrázky vygenerované z ukázkového sportovce a ze skutečného kódu při každém '
+      + 'sestavení. Nic tu není nakreslené rukou.',
+    label: 'Galerie odvozených obrázků',
+    previous: 'Předchozí obrázek',
+    next: 'Další obrázek',
+    pause: 'Zastavit přehrávání',
+    play: 'Spustit přehrávání',
+    slide: 'Obrázek',
+    open: 'Otevřít v plné velikosti',
+  },
+  journey: {
+    title: 'Snímek po snímku',
+    lead: 'Co se stane s jedním snímkem z kamery, než se z něj stane číslo v deníku. Šest '
+      + 'stanic, jeden směr, všechno v tvém prohlížeči.',
+    figure: 'journey',
+    alt: 'Šest stanic jednoho snímku: kamera, body těla, jádro, analyzátory, trenér, deník',
+  },
+  coming: {
+    title: 'Nové a připravované',
+    lead: 'Co právě přibylo a na čem se pracuje. Obrázky počítá skutečný kód z ukázkového '
+      + 'sportovce; odkaz na dokumentaci má jen to, co už je hotové.',
+    badge: { new: 'Nově', coming: 'Připravujeme' },
+    pr: 'Pull request',
+    doc: 'Dokumentace',
+  },
+  family: {
+    title: 'Rodina Prismatic',
+    lead: 'BoxER není samostatný experiment. Patří do rodiny projektů Prismatic: stejný autor, '
+      + 'stejná pravidla, stejný vizuální systém a stejný dohled nad AI agenty, kteří velkou '
+      + 'část kódu píšou.',
+    shared: 'Co BoxER sdílí s rodinou',
+    site: 'Web',
+    source: 'Kód',
+    figure: 'family',
+    alt: 'BoxER uprostřed rodiny Prismatic: Prismatic, Majordomus, Prismatic Pocket, algoglyph',
+  },
+  algoglyph: {
+    title: 'algoglyph: fyzika za pohybem',
+    lead: 'algoglyph je sesterská galerie živých simulací: algoritmy a fyzika kreslené jako '
+      + 'glyfy, každá tabule běží v prohlížeči, parametry jsou ovladače a každé číslo je '
+      + 'změřené z běžícího stavu. Několik tabulí vysvětluje přesně to, co dělá BoxER.',
+    figure: 'algoglyph-bridge',
+    alt: 'Čtyři grafy z ukázkového sportovce vedle tabulí algoglyphu, které je vysvětlují',
+    live: (n: number) => `Živých tabulí v katalogu algoglyphu: ${n}.`,
+    open: 'Otevřít tabuli',
+    code: 'Kód v BoxERu',
+    visit: 'Otevřít algoglyph',
+  },
+  project: {
+    kicker: 'Pod kapotou',
+    title: 'Jak je BoxER postavený a čím se řídí',
+    lead: 'Tahle stránka se skládá při každém sestavení z vrstvy .ai repozitáře, kterou '
+      + 'spravuje Majordomus: funkce, architektonická rozhodnutí, pravidla v platnosti a '
+      + 'ověřené znalosti. Nic tu není přepsané rukou; nový záznam se objeví při příštím '
+      + 'nasazení. Záznamy jsou anglicky, tak jak je čtou lidé i agenti.',
+    home: 'Zpět na úvod',
+    contents: 'Obsah stránky',
+    features: 'Funkce',
+    featuresLead: 'Co BoxER umí, každá funkce s pravidly, která ji hlídají, a rozhodnutím, '
+      + 'ze kterého vzešla.',
+    adrs: 'Rozhodnutí',
+    adrsLead: 'Architektonická rozhodnutí (ADR): kontext, volba a její důsledky.',
+    rules: 'Pravidla v platnosti',
+    rulesLead: 'Pravidla, která musí splnit každá změna, ať ji píše člověk nebo agent. '
+      + 'Počty podle zdroje, pravidla projektu celá, převzatá pravidla v seznamu.',
+    vendor: 'Převzatá pravidla (Majordomus a flotila)',
+    knowledge: 'Ověřené znalosti',
+    knowledgeLead: 'Poučení, která si projekt zapsal, včetně toho nejdůležitějšího: přesnost '
+      + 'rozpoznávání na skutečných trénincích zatím změřená není.',
+    figures: 'Obrázky',
+    figuresLead: 'Všechny odvozené obrázky stránky, generované z kódu při každé změně.',
+    meta: {
+      title: 'Pod kapotou — Prismatic BoxER',
+      description: 'Funkce, rozhodnutí, pravidla a znalosti BoxERu, složené při sestavení '
+        + 'z vrstvy .ai repozitáře.',
+    },
+  },
   faqTitle: 'Otázky na příjmu',
   faq: [
     {
@@ -383,10 +552,42 @@ export const STORY = {
       q: 'Kam postavit telefon?',
       a: 'Na kliky z boku, na točení a box zepředu. Celé tělo v záběru, světlo za kamerou.',
     },
+    {
+      q: 'Funguje to s notebookem na stole?',
+      a: 'Ano. Notebook vidí jen horní polovinu těla a k přítomnosti stačí jedno viditelné '
+        + 'rameno. Točení a box se poznají, kliky z takového obrazu ne.',
+      link: { label: 'Pravidla: přítomnost', path: `${RULES}#presence-bodyts` },
+    },
+    {
+      q: 'Co je Prismatic?',
+      a: 'Rodina projektů stejného autora: rozhodovací a OSINT pracoviště Prismatic, dohled nad '
+        + 'AI agenty Majordomus, Prismatic Pocket pro Flipper Zero a galerie simulací algoglyph.',
+      link: { label: 'Pravidla dohledu', path: '.ai/README.md' },
+    },
+    {
+      q: 'Kdo to píše a jak můžu přispět?',
+      a: 'Velkou část kódu píšou AI agenti pod dohledem Majordomu; každá změna musí projít '
+        + 'testy v prohlížeči a nasazením. Přispět může každý přes pull request.',
+      link: { label: 'CONTRIBUTING.md', path: 'CONTRIBUTING.md' },
+    },
   ] satisfies Faq[],
   footer: {
     note: 'Prismatic BoxER. Otevřený kód pod licencí MIT.',
     source: 'Zdrojový kód na GitHubu',
     app: 'Aplikace',
+    project: 'Pod kapotou',
+    columns: {
+      product: 'Aplikace',
+      docs: 'Dokumentace',
+      family: 'Rodina',
+    },
+    docs: [
+      { label: 'README', path: 'README.md' },
+      { label: 'Rozpoznávání', path: 'docs/recognition.md' },
+      { label: 'Architektura', path: 'docs/architecture.md' },
+      { label: 'Soukromí', path: 'docs/privacy.md' },
+      { label: 'Testování', path: 'docs/testing.md' },
+    ],
+    status: 'Stav nasazení',
   },
 } as const;

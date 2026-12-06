@@ -1,6 +1,7 @@
 @import 'tailwindcss' source(none);
 
 @source '../../index.html';
+@source '../../projekt/index.html';
 @source './**/*.ts';
 @source '../../node_modules/flowbite/lib/esm/components';
 
@@ -34,6 +35,11 @@
 
 /* Flowbite Pro theme: one primary accent (BoxER lime) on neutral near-black surfaces */
 @theme {
+  /* Mobile first: the smallest type on any screen is 14 px (rule project.mobile-first), so
+     Tailwind's text-xs is held at text-sm's size instead of 12 px. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: calc(1.25 / 0.875);
+
   --color-primary-50: #fbffe6;
   --color-primary-100: #f4fdc4;
   --color-primary-200: #ebfb90;

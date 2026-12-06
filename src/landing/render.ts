@@ -5,6 +5,12 @@
 import { pipelines } from './pipeline';
 import { MOTIONS } from './motions';
 import {
+  ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_URL, COMING, FAMILY, PLATES, plateTitle, plateUrl,
+  pullUrl, SHARED,
+} from './family';
+import { figure } from './figures';
+import { LAB_CHARTS, NOISE_MAX, NOISE_STEP, SPEEDS } from './lab';
+import {
   APP_ROUTES, REPO_URL, sourceUrl, STORY, type AppRoute, type Prose, type SourceLink,
 } from './story';
 
@@ -25,6 +31,9 @@ const ICON = {
   expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   pause: 'M7 5h4v14H7zM13 5h4v14h-4z',
   check: 'm5 12 4 4 10-10',
+  left: 'm15 6-6 6 6 6',
+  right: 'm9 6 6 6-6 6',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   code: 'm8 7-5 5 5 5m8-10 5 5-5 5',
   github: 'M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-'
     + '1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-'
@@ -38,7 +47,8 @@ const icon = (name: keyof typeof ICON, cls = 'h-5 w-5'): string =>
   + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
   + `<path d="${ICON[name]}"/></svg>`;
 
-const LINK_CHIP = 'inline-flex min-h-12 items-center gap-1.5 rounded-lg px-2 font-mono text-xs '
+const LINK_CHIP = 'inline-flex min-h-12 max-w-full items-center gap-1.5 rounded-lg px-2 font-mono '
+  + 'text-xs [overflow-wrap:anywhere] '
   + 'text-primary-800 underline decoration-dotted underline-offset-4 hover:bg-gray-100 '
   + 'hover:decoration-solid dark:text-primary-400 dark:hover:bg-gray-800';
 
@@ -89,9 +99,10 @@ export const NAV_CLOSE = '</nav></header>';
 export const FOOTER_OPEN = '<footer class="border-t border-gray-800 bg-gray-950">';
 export const FOOTER_CLOSE = '</footer>';
 
-export function navbar(base: string): string {
+/** The navbar; `prefix` is put before the in-page anchors (the landing's address elsewhere). */
+export function navbar(base: string, prefix = ''): string {
   const n = STORY.nav;
-  const links = n.links.map((l) => '<li><a href="' + esc(l.href) + '" class="flex min-h-12 '
+  const links = n.links.map((l) => '<li><a href="' + esc(prefix + l.href) + '" class="flex min-h-12 '
     + 'items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 lg:hover:bg-transparent '
     + 'lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-800 '
     + `dark:lg:hover:bg-transparent dark:lg:hover:text-primary-400">${esc(l.label)}</a></li>`);
@@ -137,11 +148,11 @@ function simulator(base: string): string {
     + `font-mono text-xs uppercase tracking-widest text-primary-400">${esc(s.detected)}: `
     + `<span data-testid="sim-detected" x-text="detectedLabel">${esc(s.nothing)}</span></span>`
     + '<span class="w-fit rounded-md bg-black/70 px-2.5 py-1 text-white">'
-    + `<span class="block font-mono text-[10px] uppercase tracking-widest text-gray-400">`
+    + `<span class="block font-mono text-xs uppercase tracking-widest text-gray-400">`
     + `${esc(s.count)}</span><span data-testid="hero-count" x-text="count" `
     + ':data-count="count" data-count="0" '
     + 'class="text-4xl font-black tabular-nums leading-none">0</span></span></div></div>'
-    + `<div role="group" aria-label="Pohyb" class="flex gap-2">${picker.join('')}</div>`
+    + `<div role="group" aria-label="Pohyb" class="flex flex-wrap gap-2">${picker.join('')}</div>`
     + '<p class="flex flex-wrap items-center gap-x-2 text-xs text-gray-400">'
     + `${esc(s.note)}${sourceChip(s.source)}</p>`
     + '<div class="flex items-start justify-between gap-3">'
@@ -167,14 +178,14 @@ function simulator(base: string): string {
 export function hero(base: string): string {
   const h = STORY.hero;
   return '<section class="bg-white pt-24 dark:bg-gray-950">'
-    + '<div class="mx-auto grid max-w-screen-xl '
+    + '<div class="mx-auto grid grid-cols-1 max-w-screen-xl '
     + 'items-center gap-8 px-4 pb-12 lg:grid-cols-12 lg:gap-12 lg:pb-20">'
     + '<div class="lg:col-span-6">'
     + '<p class="mb-4 flex items-center gap-3 font-mono text-sm font-semibold uppercase '
     + 'tracking-[0.2em] text-primary-800 dark:text-primary-400"><span class="h-px w-8 '
     + `bg-current"></span>${esc(h.kicker)}</p>`
-    + '<h1 class="mb-6 text-5xl font-black uppercase leading-[0.9] tracking-tight text-gray-900 '
-    + `dark:text-white sm:text-6xl xl:text-7xl">${esc(h.titleTop)}<br><span class="italic">`
+    + '<h1 class="mb-6 text-4xl font-black uppercase leading-[0.9] tracking-tight text-gray-900 '
+    + `dark:text-white min-[360px]:text-5xl sm:text-6xl xl:text-7xl">${esc(h.titleTop)}<br><span class="italic">`
     + `${esc(h.titleBottom.slice(0, -1))}<span class="text-primary-600 dark:text-primary-400">`
     + `${esc(h.titleBottom.slice(-1))}</span></span></h1>`
     + '<p class="mb-8 max-w-xl text-lg text-gray-600 dark:text-gray-300 lg:text-xl">'
@@ -188,7 +199,9 @@ export function hero(base: string): string {
     + `${icon('play')}${esc(h.demo)}</a>`
     + `<a href="${esc(appHref(base, 'routine'))}" data-testid="landing-start-routine" `
     + `class="${BTN_SECONDARY}">${icon('list')}${esc(h.routine)}</a></div>`
-    + '<p class="mt-6 text-sm text-gray-500 dark:text-gray-400">'
+    + '<p class="mt-6 text-sm font-semibold text-gray-900 dark:text-white" '
+    + `data-testid="hero-promise">${esc(h.promise)}</p>`
+    + '<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">'
     + `${esc(h.privacy)}</p></div>`
     + `<div class="lg:col-span-6">${simulator(base)}</div></div></section>`;
 }
@@ -197,7 +210,7 @@ export function why(): string {
   const w = STORY.why;
   const b = STORY.brand;
   return '<section class="border-y border-gray-200 bg-gray-50 dark:border-gray-800 '
-    + 'dark:bg-gray-900"><div class="mx-auto grid max-w-screen-xl items-center gap-8 px-4 py-12 '
+    + 'dark:bg-gray-900"><div class="mx-auto grid grid-cols-1 max-w-screen-xl items-center gap-8 px-4 py-12 '
     + 'md:grid-cols-12 lg:py-20">'
     + '<p class="text-7xl font-black uppercase italic leading-none tracking-tight text-gray-900 '
     + 'dark:text-white md:col-span-5 lg:text-9xl" aria-hidden="true">'
@@ -230,7 +243,7 @@ export function chart(): string {
     + '<div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20">'
     + '<h2 id="chorobopis" class="mb-8 text-3xl font-extrabold tracking-tight text-gray-900 '
     + `dark:text-white md:text-4xl">${esc(STORY.chartTitle)}</h2>`
-    + `<ol class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">${items.join('')}</ol></div></section>`;
+    + `<ol class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">${items.join('')}</ol></div></section>`;
 }
 
 export function vitals(): string {
@@ -249,13 +262,13 @@ export function vitals(): string {
     + 'lg:py-20"><div class="mb-8 max-w-3xl"><h2 class="mb-4 text-3xl font-extrabold '
     + `tracking-tight text-gray-900 dark:text-white md:text-4xl">${esc(v.title)}</h2>`
     + `<p class="text-lg text-gray-600 dark:text-gray-300">${esc(v.lead)}</p></div>`
-    + '<div class="grid gap-4 lg:grid-cols-2">'
+    + '<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">'
     + card('elbow', v.elbow)
     + card('circles', v.circles)
     + '</div></div></section>';
 }
 
-export function pipeline(): string {
+export function pipeline(base: string): string {
   const p = STORY.pipeline;
   const svg = pipelines();
   return '<section id="technika" class="bg-white dark:bg-gray-950"><div class="mx-auto '
@@ -265,6 +278,9 @@ export function pipeline(): string {
     + '</p></div>'
     + `<div class="hidden md:block" data-testid="pipeline-h">${svg.horizontal}</div>`
     + `<div class="mx-auto max-w-sm md:hidden" data-testid="pipeline-v">${svg.vertical}</div>`
+    + `<h3 class="mb-2 mt-12 text-2xl font-bold text-gray-900 dark:text-white">`
+    + `${esc(STORY.journey.title)}</h3><p class="mb-6 ${LEAD}">${esc(STORY.journey.lead)}</p>`
+    + figureImg(base, STORY.journey.figure, STORY.journey.alt)
     + '<div class="format mt-10 dark:format-invert lg:format-lg" data-testid="explainer">'
     + `${p.prose.map(prose).join('')}</div>`
     + tech() + '</div></section>';
@@ -274,7 +290,7 @@ function tech(): string {
   const t = STORY.tech;
   return '<h3 class="mb-6 mt-16 text-2xl font-bold text-gray-900 dark:text-white">'
     + `${esc(t.title)}</h3>`
-    + '<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">'
+    + '<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">'
     + t.items.map((x) => '<div><div class="mb-3 flex h-12 w-12 items-center justify-center '
       + 'rounded-lg bg-primary-100 text-primary-800 dark:bg-primary-950 dark:text-primary-400">'
       + `${icon('code', 'h-6 w-6')}</div><h4 class="mb-1 text-lg font-bold text-gray-900 `
@@ -283,12 +299,251 @@ function tech(): string {
     + '</div>';
 }
 
+
+const EXT_CHIP = 'inline-flex min-h-12 max-w-full items-center gap-1.5 rounded-lg px-2 text-sm '
+  + 'font-medium [overflow-wrap:anywhere] '
+  + 'text-primary-800 underline decoration-dotted underline-offset-4 hover:bg-gray-100 '
+  + 'hover:decoration-solid dark:text-primary-400 dark:hover:bg-gray-800';
+
+/** A link to another site, as a thumb-sized chip. */
+export const externalChip = (label: string, href: string, testid = ''): string =>
+  `<a href="${esc(href)}" class="${EXT_CHIP}" rel="noopener"`
+  + `${testid ? ` data-testid="${esc(testid)}"` : ''}>${icon('external', 'h-4 w-4')}`
+  + `${esc(label)}</a>`;
+
+const H2 = 'mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white md:text-4xl';
+const LEAD = 'text-lg text-gray-600 dark:text-gray-300';
+
+/**
+ * A derived figure (static on purpose: it illustrates what the live simulator above cannot show,
+ * or a capability not yet on main; rule project.viz-ergonomics). The link opens it at full size.
+ */
+export function figureImg(base: string, name: string, alt: string, cls = ''): string {
+  const f = figure(name);
+  return `<a href="${esc(base + f.src)}" class="block rounded-xl focus:ring-4 `
+    + `focus:ring-primary-300 ${cls}" data-figure="${esc(name)}" `
+    + `aria-label="${esc(`${alt}: ${STORY.carousel.open}`)}">`
+    + `<img src="${esc(base + f.src)}" alt="${esc(alt)}" width="${f.width}" `
+    + `height="${f.height}" loading="lazy" decoding="async" class="h-auto w-full rounded-xl `
+    + 'border border-gray-200 dark:border-gray-800"></a>';
+}
+
+/** The hook under the hero: what the page measures, in four numbers read from the code. */
+export function teaser(): string {
+  const t = STORY.teaser;
+  return '<section class="bg-white dark:bg-gray-950" data-testid="teaser">'
+    + '<div class="mx-auto max-w-screen-xl px-4 pb-12">'
+    + '<div class="rounded-2xl border border-gray-200 bg-gray-50 p-6 dark:border-gray-800 '
+    + 'dark:bg-gray-900 lg:p-8"><div class="mb-6 flex flex-col justify-between gap-4 md:flex-row '
+    + 'md:items-end"><div><h2 class="mb-2 text-2xl font-extrabold tracking-tight text-gray-900 '
+    + `dark:text-white">${esc(t.title)}</h2><p class="${LEAD}">${esc(t.lead)}</p></div>`
+    + `<a href="#vitalni-funkce" class="${BTN_SECONDARY} shrink-0">${esc(t.more)}</a></div>`
+    + '<dl class="grid grid-cols-2 gap-6 md:grid-cols-4">'
+    + t.stats.map((x) => '<div class="flex flex-col"><dt class="order-2 text-sm text-gray-600 '
+      + `dark:text-gray-400">${esc(x.label)}</dt><dd class="order-1 text-4xl font-black `
+      + `tabular-nums text-primary-700 dark:text-primary-400">${esc(x.value)}</dd></div>`)
+      .join('')
+    + '</dl></div></div></section>';
+}
+
+/**
+ * The laboratory: the motion picker, the speed and the camera-noise sliders, a full-screen
+ * toggle, and four charts the real analysers compute in the page (src/landing/lab.ts). State is
+ * in the address (?lab=&speed=&noise=, ?max=lab).
+ */
+export function laboratory(): string {
+  const l = STORY.lab;
+  const picker = MOTIONS.map((m) => `<button type="button" data-testid="lab-motion-${m.id}" `
+    + `@click="labSet({ motion: '${m.id}' })" `
+    + `:aria-pressed="(lab.motion === '${m.id}').toString()" `
+    + `:class="lab.motion === '${m.id}' ? 'bg-primary-400 text-gray-950' `
+    + ': \'bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 '
+    + 'dark:hover:bg-gray-700\'" class="min-h-12 min-w-12 flex-1 rounded-lg px-3 text-sm '
+    + `font-semibold focus:ring-4 focus:ring-primary-300">${esc(m.label)}</button>`);
+  const range = (id: string, label: string, value: string, attrs: string, out: string) =>
+    `<div><label for="${id}" class="mb-1 flex justify-between text-sm font-medium `
+    + `text-gray-900 dark:text-white"><span>${esc(label)}</span><span class="tabular-nums" `
+    + `x-text="${out}"></span></label><input id="${id}" data-testid="${id}" type="range" `
+    + `${attrs} :value="${value}" class="h-12 w-full cursor-pointer accent-primary-500"></div>`;
+  const charts = LAB_CHARTS.map((id) => {
+    const c = l.charts[id];
+    return '<figure class="flex flex-col rounded-xl border border-gray-200 bg-white p-4 '
+      + 'dark:border-gray-800 dark:bg-gray-900"><figcaption class="mb-2"><span class="block '
+      + `text-lg font-bold text-gray-900 dark:text-white">${esc(c.title)}</span>`
+      + '<span class="mt-1 block text-sm text-gray-600 dark:text-gray-400">'
+      + `${esc(c.explain)}</span></figcaption><div data-testid="${id}" data-lab-chart="${id}" `
+      + `class="chart-box w-full" role="img" aria-label="${esc(c.title)}"></div></figure>`;
+  });
+  return '<section id="laborator" class="border-t border-gray-200 bg-white dark:border-gray-800 '
+    + 'dark:bg-gray-950"><div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20">'
+    + `<div class="mb-8 max-w-3xl"><h2 class="${H2}">${esc(l.title)}</h2>`
+    + `<p class="${LEAD}">${esc(l.lead)}</p></div>`
+    + '<div data-testid="lab" :class="labMax && \'sim-max\'" class="flex flex-col gap-4 '
+    + 'rounded-2xl bg-gray-50 p-3 dark:bg-gray-900/60 sm:p-4">'
+    + '<div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">'
+    + `<div class="lg:col-span-5"><p class="mb-1 text-sm font-medium text-gray-900 `
+    + `dark:text-white">${esc(l.motion)}</p><div role="group" aria-label="${esc(l.motion)}" `
+    + `class="flex flex-wrap gap-2">${picker.join('')}</div></div>`
+    + '<div class="lg:col-span-3">'
+    + range('lab-speed', l.speed, 'SPEEDS.indexOf(lab.speed)',
+      `min="0" max="${SPEEDS.length - 1}" step="1" `
+      + '@input="labSet({ speed: SPEEDS[Number($event.target.value)] })"',
+      "lab.speed.toLocaleString('cs-CZ') + '×'")
+    + '</div><div class="lg:col-span-3">'
+    + range('lab-noise', l.noise, 'lab.noise',
+      `min="0" max="${NOISE_MAX}" step="${NOISE_STEP}" `
+      + '@input="labSet({ noise: Number($event.target.value) })"',
+      `lab.noise.toLocaleString('cs-CZ') + ' ${l.noiseUnit}'`)
+    + '</div><div class="flex justify-end lg:col-span-1">'
+    + `<button type="button" data-testid="lab-fullscreen" @click="toggleLabMax()" `
+    + `class="${ICON_BTN} border border-gray-200 dark:border-gray-700" `
+    + `:aria-label="labMax ? '${esc(l.exitFullscreen)}' : '${esc(l.fullscreen)}'">`
+    + `${icon('expand')}</button></div></div>`
+    + `<div class="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="lab-charts">${charts.join('')}</div>`
+    + '</div></div></section>';
+}
+
+/** The slides of the carousel: every derived figure the page has, each with its caption. */
+export const slides = (): Array<{ name: string; caption: string }> => [
+  { name: STORY.journey.figure, caption: STORY.journey.alt },
+  ...COMING.map((c) => ({ name: c.figure.replace(/\.svg$/, ''), caption: c.alt.cs })),
+  { name: STORY.algoglyph.figure, caption: STORY.algoglyph.alt },
+  { name: STORY.family.figure, caption: STORY.family.alt },
+];
+
+/**
+ * A Flowbite Pro carousel driven by Alpine (src/landing/main.ts): previous and next, one button
+ * per slide, a pause control, arrow keys, no autoplay under reduced motion, a cross-fade only.
+ */
+export function carousel(base: string): string {
+  const c = STORY.carousel;
+  const all = slides();
+  const items = all.map((x, i) => `<figure x-show="slide === ${i}" `
+    + 'x-transition:enter="transition-opacity duration-500 motion-reduce:transition-none" '
+    + 'x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" '
+    + `${i === 0 ? '' : 'x-cloak style="display: none" '}`
+    + `data-testid="slide-${i}" role="group" aria-roledescription="slide" `
+    + `aria-label="${esc(`${c.slide} ${i + 1} / ${all.length}`)}" class="flex flex-col gap-3">`
+    + figureImg(base, x.name, x.caption)
+    + `<figcaption class="text-center text-sm text-gray-600 dark:text-gray-400">`
+    + `${esc(x.caption)}</figcaption></figure>`);
+  const dots = all.map((_, i) => `<button type="button" @click="go(${i})" `
+    + `data-testid="slide-dot-${i}" :aria-current="(slide === ${i}).toString()" `
+    + `aria-label="${esc(`${c.slide} ${i + 1}`)}" class="flex h-12 w-12 items-center `
+    + 'justify-center rounded-full focus:ring-4 focus:ring-primary-300">'
+    + `<span class="h-3 w-3 rounded-full" :class="slide === ${i} ? 'bg-primary-500' `
+    + ': \'bg-gray-300 dark:bg-gray-600\'"></span></button>');
+  const nav = (dir: 'prev' | 'next') => `<button type="button" @click="${dir}()" `
+    + `data-testid="slide-${dir}" aria-label="${esc(dir === 'prev' ? c.previous : c.next)}" `
+    + `class="${ICON_BTN} border border-gray-200 dark:border-gray-700">`
+    + `${icon(dir === 'prev' ? 'left' : 'right', 'h-6 w-6')}</button>`;
+  return '<section id="ukazky" class="border-t border-gray-200 bg-gray-50 dark:border-gray-800 '
+    + 'dark:bg-gray-900/40"><div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20">'
+    + `<div class="mb-8 max-w-3xl"><h2 class="${H2}">${esc(c.title)}</h2>`
+    + `<p class="${LEAD}">${esc(c.lead)}</p></div>`
+    + `<div data-testid="carousel" class="relative" role="region" aria-roledescription="carousel" `
+    + `aria-label="${esc(c.label)}" tabindex="0" @keydown.arrow-left.prevent="prev()" `
+    + '@keydown.arrow-right.prevent="next()" @mouseenter="hold(true)" '
+    + '@mouseleave="hold(false)" @focusin="hold(true)" @focusout="hold(false)">'
+    + `<div aria-live="polite">${items.join('')}</div>`
+    + '<div class="mt-4 flex flex-wrap items-center justify-center gap-2">'
+    + nav('prev')
+    + `<div class="flex flex-wrap justify-center">${dots.join('')}</div>`
+    + nav('next')
+    + `<button type="button" @click="togglePlay()" data-testid="slide-play" class="${ICON_BTN} `
+    + 'border border-gray-200 dark:border-gray-700" '
+    + `:aria-label="playing ? '${esc(c.pause)}' : '${esc(c.play)}'" `
+    + ':aria-pressed="(!playing).toString()">'
+    + `<span x-show="playing">${icon('pause')}</span>`
+    + `<span x-show="!playing" x-cloak>${icon('play')}</span></button>`
+    + '</div></div></div></section>';
+}
+
+/** What is on its way, illustrated, each with its pull request when it has one. */
+export function coming(base: string): string {
+  const c = STORY.coming;
+  return '<section id="novinky" class="bg-white dark:bg-gray-950"><div class="mx-auto '
+    + 'max-w-screen-xl px-4 py-12 lg:py-20">'
+    + `<div class="mb-8 max-w-3xl"><h2 class="${H2}">${esc(c.title)}</h2>`
+    + `<p class="${LEAD}">${esc(c.lead)}</p></div>`
+    + '<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">'
+    + COMING.map((x) => `<article data-testid="coming-${esc(x.id)}" class="flex flex-col `
+      + 'rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 '
+      + 'sm:p-6"><span class="mb-3 w-fit rounded-md bg-primary-100 px-2.5 py-0.5 text-xs '
+      + 'font-semibold uppercase tracking-wider text-primary-800 dark:bg-primary-950 '
+      + `dark:text-primary-400">${esc(c.badge[x.status])}</span>`
+      + `<h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">${esc(x.title.cs)}</h3>`
+      + `<p class="mb-4 text-gray-600 dark:text-gray-300">${esc(x.body.cs)}</p>`
+      + figureImg(base, x.figure.replace(/\.svg$/, ''), x.alt.cs, 'mt-auto')
+      + '<div class="mt-2 flex flex-wrap gap-1">'
+      + (x.doc ? sourceChip({ label: `${c.doc}: ${x.doc.split('#')[0]}`, path: x.doc }) : '')
+      + (x.pr ? externalChip(`${c.pr} #${x.pr}`, pullUrl(REPO_URL, x.pr), `coming-pr-${x.id}`)
+        : '')
+      + '</div>'
+      + '</article>').join('')
+    + '</div></div></section>';
+}
+
+/** BoxER among the Prismatic family: who they are, and what BoxER shares with them. */
+export function family(base: string): string {
+  const f = STORY.family;
+  const byId = Object.fromEntries(FAMILY.map((x) => [x.id, x]));
+  return '<section id="prismatic" class="border-t border-gray-200 bg-gray-50 '
+    + 'dark:border-gray-800 dark:bg-gray-900/40"><div class="mx-auto max-w-screen-xl px-4 py-12 '
+    + `lg:py-20"><div class="mb-8 max-w-3xl"><h2 class="${H2}">${esc(f.title)}</h2>`
+    + `<p class="${LEAD}">${esc(f.lead)}</p></div>`
+    + figureImg(base, f.figure, f.alt, 'mb-10')
+    + '<div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">'
+    + FAMILY.map((x) => `<article data-testid="family-${esc(x.id)}" class="flex flex-col `
+      + 'rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">'
+      + `<h3 class="mb-1 text-xl font-bold text-gray-900 dark:text-white">${esc(x.name)}</h3>`
+      + '<p class="mb-3 text-sm font-semibold text-primary-800 dark:text-primary-400">'
+      + `${esc(x.role.cs)}</p><p class="mb-4 text-gray-600 dark:text-gray-400">${esc(x.body.cs)}`
+      + '</p><div class="mt-auto flex flex-wrap gap-1">'
+      + externalChip(f.site, x.url, `family-site-${x.id}`)
+      + externalChip(f.source, x.source) + '</div></article>').join('')
+    + `</div><h3 class="mb-6 mt-12 text-2xl font-bold text-gray-900 dark:text-white">`
+    + `${esc(f.shared)}</h3><ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">`
+    + SHARED.map((x) => `<li data-testid="shared-${esc(x.id)}"><h4 class="mb-1 text-lg `
+      + `font-bold text-gray-900 dark:text-white">${esc(x.title.cs)}</h4>`
+      + '<p class="text-sm font-medium text-gray-500 dark:text-gray-400">'
+      + `${esc(byId[x.from].name)}</p><p class="mt-1 text-gray-600 dark:text-gray-400">`
+      + `${esc(x.body.cs)}</p>${sourceChip({ label: x.path, path: x.path })}</li>`).join('')
+    + '</ul></div></section>';
+}
+
+/** algoglyph: what it is, and the plates that explain BoxER's mechanics. */
+export function algoglyph(base: string): string {
+  const a = STORY.algoglyph;
+  return '<section id="algoglyph" class="bg-white dark:bg-gray-950"><div class="mx-auto '
+    + 'max-w-screen-xl px-4 py-12 lg:py-20"><div class="mb-8 flex flex-col justify-between '
+    + `gap-4 lg:flex-row lg:items-end"><div class="max-w-3xl"><h2 class="${H2}">`
+    + `${esc(a.title)}</h2><p class="${LEAD}">${esc(a.lead)}</p>`
+    + '<p class="mt-3 text-sm text-gray-500 dark:text-gray-400" data-testid="algoglyph-live">'
+    + `${esc(a.live(ALGOGLYPH_LIVE))}</p></div>`
+    + `<a href="${esc(ALGOGLYPH_URL)}" data-testid="algoglyph-visit" rel="noopener" `
+    + `class="${BTN_PRIMARY} shrink-0">${icon('external')}${esc(a.visit)}</a></div>`
+    + figureImg(base, a.figure, a.alt, 'mb-10')
+    + '<div class="grid grid-cols-1 gap-6 md:grid-cols-2">'
+    + PLATES.map((p) => `<article data-testid="plate-${esc(p.id)}" class="flex flex-col `
+      + 'rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">'
+      + '<p class="mb-1 font-mono text-xs uppercase tracking-widest text-primary-800 '
+      + `dark:text-primary-400">algoglyph</p><h3 class="mb-2 text-xl font-bold text-gray-900 `
+      + `dark:text-white">${esc(plateTitle(p.id))}</h3><p class="mb-4 text-gray-600 `
+      + `dark:text-gray-400">`
+      + `${esc(p.body.cs)}</p><div class="mt-auto flex flex-wrap gap-1">`
+      + externalChip(a.open, plateUrl(p.id), `plate-link-${p.id}`)
+      + sourceChip({ label: p.path, path: p.path }) + '</div></article>').join('')
+    + `</div><p class="mt-6 text-sm text-gray-500 dark:text-gray-400">`
+    + `${externalChip('github.com/korczis/algoglyph', ALGOGLYPH_SOURCE)}</p></div></section>`;
+}
+
 export function faq(): string {
   return '<section id="faq" class="border-t border-gray-200 bg-gray-50 dark:border-gray-800 '
     + 'dark:bg-gray-900/40"><div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20">'
     + '<h2 class="mb-8 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white '
     + `md:text-4xl">${esc(STORY.faqTitle)}</h2>`
-    + '<div class="grid border-t border-gray-200 pt-8 dark:border-gray-700 md:grid-cols-2 '
+    + '<div class="grid grid-cols-1 border-t border-gray-200 pt-8 dark:border-gray-700 md:grid-cols-2 '
     + 'md:gap-16">'
     + STORY.faq.map((f) => '<div class="mb-10"><h3 class="mb-3 text-lg font-semibold '
       + `text-gray-900 dark:text-white">${esc(f.q)}</h3><p class="text-gray-600 `
@@ -314,22 +569,37 @@ export function cta(base: string): string {
 
 export function footer(base: string): string {
   const f = STORY.footer;
-  return FOOTER_OPEN + '<div class="mx-auto flex '
-    + 'max-w-screen-xl flex-col items-center gap-4 px-4 py-8 text-center md:flex-row '
-    + 'md:justify-between md:text-left">'
-    + `<p class="flex items-center gap-2 text-gray-400">${logo()}<span>${esc(f.note)}</span></p>`
-    + '<div class="flex flex-wrap justify-center gap-2">'
-    + `<a href="${esc(appHref(base, 'overview'))}" class="flex min-h-12 items-center rounded-lg `
-    + `px-3 text-gray-300 hover:text-white">${esc(f.app)}</a>`
-    + `<a href="${esc(REPO_URL)}" data-testid="footer-github" class="flex min-h-12 items-center `
-    + 'gap-2 rounded-lg px-3 text-gray-300 hover:text-white" rel="noopener">'
-    + `${icon('github')}${esc(f.source)}</a></div></div>` + FOOTER_CLOSE;
+  const link = (href: string, label: string, testid = '') => `<li><a href="${esc(href)}" `
+    + 'class="flex min-h-12 items-center rounded-lg text-gray-300 hover:text-white"'
+    + `${testid ? ` data-testid="${esc(testid)}"` : ''}>${esc(label)}</a></li>`;
+  const col = (title: string, items: string[]) => '<div><h2 class="mb-2 text-sm font-semibold '
+    + `uppercase tracking-wider text-white">${esc(title)}</h2><ul>${items.join('')}</ul></div>`;
+  return FOOTER_OPEN + '<div class="mx-auto max-w-screen-xl px-4 py-10">'
+    + '<div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">'
+    + `<div><p class="mb-3 flex items-center gap-2 text-white">${logo()}${brand()}</p>`
+    + `<p class="text-gray-400">${esc(f.note)}</p>`
+    + `<a href="${esc(REPO_URL)}" data-testid="footer-github" class="mt-2 flex min-h-12 `
+    + 'w-fit items-center gap-2 rounded-lg text-gray-300 hover:text-white" rel="noopener">'
+    + `${icon('github')}${esc(f.source)}</a></div>`
+    + col(f.columns.product, [
+      link(appHref(base, 'overview'), f.app),
+      link(appHref(base, 'demo'), STORY.hero.demo),
+      link(appHref(base, 'routine'), STORY.hero.routine),
+      link(`${base}projekt/`, f.project, 'footer-project'),
+    ])
+    + col(f.columns.docs, [
+      ...f.docs.map((d) => link(sourceUrl(d.path), d.label)),
+      link(`${REPO_URL}/actions/workflows/pages.yml`, f.status),
+    ])
+    + col(f.columns.family, FAMILY.map((x) => link(x.url, x.name, `footer-family-${x.id}`)))
+    + '</div></div>' + FOOTER_CLOSE;
 }
 
 /** The page's main content, between the navbar and the footer. */
 export function renderMain(base: string): string {
-  return `<main id="prijem-top">${hero(base)}${why()}${chart()}${vitals()}${pipeline()}${faq()}`
-    + `${cta(base)}</main>`;
+  return `<main id="prijem-top">${hero(base)}${teaser()}${why()}${chart()}${vitals()}`
+    + `${pipeline(base)}${laboratory()}${carousel(base)}${coming(base)}${family(base)}${algoglyph(base)}`
+    + `${faq()}${cta(base)}</main>`;
 }
 
 /** The whole page body, rendered once at build time. */

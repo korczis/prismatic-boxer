@@ -10,9 +10,9 @@
       počítá opakování a hlídá techniku. Rozpoznávání běží jen v prohlížeči."
     />
     <meta name="theme-color" content="#111312" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
-    <link rel="apple-touch-icon" href="/icons/icon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <script>
       // Three-state theme before the first paint: 'dark', 'light', or absent = dark by default.
       (function () {
@@ -55,7 +55,7 @@
             </svg>
             <span class="sr-only">Otevřít menu</span>
           </button>
-          <a href="../" class="mr-4 flex items-center" data-testid="brand"
+          <a href="../" class="mr-4 flex min-h-12 items-center" data-testid="brand"
             title="Prismatic BoxER: úvodní stránka">
             <svg class="mr-2 h-7 w-7 text-primary-700 dark:text-primary-400" viewBox="0 0 32 32"
               aria-hidden="true" fill="currentColor">
@@ -71,7 +71,7 @@
           <a
             href="#/trenink?mode=auto&src=camera"
             data-testid="nav-camera"
-            class="hidden items-center rounded-lg bg-primary-400 px-4 py-2 text-sm font-semibold
+            class="hidden min-h-12 items-center rounded-lg bg-primary-400 px-4 py-2 text-sm font-semibold
               text-gray-900 hover:bg-primary-300 focus:ring-4 focus:ring-primary-200 sm:inline-flex
               dark:focus:ring-primary-800"
           >
