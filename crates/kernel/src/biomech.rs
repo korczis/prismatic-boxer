@@ -41,7 +41,7 @@ pub const PUNCH_OFF: f64 = 0.8;
 /// A hand cannot start a new punch sooner than this after its last one ended (ms): the dip
 /// before an uppercut and the swing of a hook are part of one punch.
 pub const PUNCH_REFRACTORY_MS: f64 = 300.0;
-/// A body joint that moves faster than this between two frames (m/s) is a tracking jump, not
+/// A seen body joint that moves faster than this between two frames (m/s) is a tracking jump, not
 /// motion: the derivatives restart rather than report it.
 pub const JUMP_SPEED: f64 = 12.0;
 /// A thrown hand is back when its reach falls below this share of the arm's length.
@@ -55,6 +55,8 @@ pub const PEAK_DECAY: f64 = 2.0;
 pub const REP_RISE_M: f64 = 0.08;
 /// The rise ends when the centre of mass climbs slower than this (m/s).
 pub const REP_TOP_SPEED: f64 = 0.05;
+/// A rep's descent starts when the centre of mass leaves this band below its top (m).
+pub const TOP_BAND_M: f64 = 0.01;
 /// The body is in a plank when its shoulder-to-ankle line runs this many times further
 /// horizontally than vertically.
 pub const PLANK_RATIO: f64 = 1.5;
@@ -349,6 +351,7 @@ pub struct Biomech {
     rep_desc_t: f64,
     reps: f64,
     rep_work: f64,
+    rep_gain: f64,
     rep_power: f64,
     rep_tempo: f64,
     rep_cadence: Cadence,
@@ -431,6 +434,7 @@ impl Biomech {
             rep_desc_t: 0.0,
             reps: 0.0,
             rep_work: 0.0,
+            rep_gain: 0.0,
             rep_power: 0.0,
             rep_tempo: 0.0,
             rep_cadence: Cadence::new(),
@@ -634,6 +638,10 @@ impl Biomech {
         let dt = gap / 1000.0;
         let mut jump = 0.0f64;
         for k in BODY_JOINTS.iter() {
+            // A hidden joint is the model's guess (legs under a desk): its leaps restart nothing.
+            if self.vis_raw[*k] < SEEN {
+                continue;
+            }
             let d = [p[k * 3] - self.x[k * 3], p[k * 3 + 1] - self.x[k * 3 + 1],
                 p[k * 3 + 2] - self.x[k * 3 + 2]];
             jump = jump.max(len(d) / dt);
@@ -800,7 +808,8 @@ impl Biomech {
             }
         }
         if !self.active[side] {
-            if sp > PUNCH_ON && radial > 0.0 && t_ms - self.ended[side] >= PUNCH_REFRACTORY_MS {
+            let rested = t_ms - self.ended[side] >= PUNCH_REFRACTORY_MS;
+            if sp > PUNCH_ON && radial > 0.0 && rested && self.vis_raw[w] >= SEEN {
                 self.active[side] = true;
                 self.retracting[side] = false;
                 self.onset[side] = t_ms;
@@ -856,6 +865,9 @@ impl Biomech {
                 if h > self.rep_top {
                     self.rep_top = h;
                 }
+                if h >= self.rep_top - TOP_BAND_M {
+                    self.rep_desc_t = t_ms;
+                }
                 if h < self.rep_top - REP_RISE_M {
                     self.rep_state = 1;
                     self.rep_lo = h;
@@ -884,7 +896,7 @@ impl Biomech {
                     let rise = (self.rep_hi_t - self.rep_lo_t) / 1000.0;
                     self.rep_power = if rise > 0.0 { self.rep_work / rise } else { 0.0 };
                     self.rep_tempo = t_ms - self.rep_desc_t;
-                    self.mech_work += self.rep_work;
+                    self.rep_gain = self.rep_work;
                     self.rep_cadence.add(t_ms);
                     self.rep_trend.add(t_ms, self.rep_power);
                     self.rep_state = 0;
@@ -901,7 +913,8 @@ impl Biomech {
             self.ke[row] = self.kinetic(row);
             total += self.ke[row];
         }
-        let gain = (total - self.ke_total).max(0.0);
+        let gain = (total - self.ke_total).max(0.0) + self.rep_gain;
+        self.rep_gain = 0.0;
         self.ke_total = total;
         self.mech_work += gain;
         let km = decay(dt, MET_TAU_S);
@@ -1320,6 +1333,41 @@ mod tests {
         let mut fresh = Biomech::default();
         fresh.step(0.0, &[f32::NAN; BIO_INPUTS]);
         assert!(fresh.out.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn a_hidden_joint_neither_restarts_the_kernel_nor_punches() {
+        let mut b = Biomech::new();
+        let mut t = 0.0;
+        for i in 0..30 {
+            let mut lm = guard();
+            // Legs under a desk: the model guesses an ankle that leaps a metre every frame.
+            lm[99 + 27] = 0.1;
+            lm[27 * 3] = if i % 2 == 0 { 0.0 } else { 1.0 };
+            // A hidden left wrist drifting away from its shoulder at 3 m/s is not a punch.
+            lm[99 + 15] = 0.2;
+            lm[15 * 3 + 2] = if i < 10 { -0.1 * i as f32 } else { -0.9 };
+            b.step(t, &lm);
+            t += FPS30;
+        }
+        assert_eq!(scalar(&b, S_JUMPS), 0.0);
+        assert_eq!(scalar(&b, S_PUNCH_COUNT_L), 0.0);
+        assert!(scalar(&b, S_SESSION_PEAK) > PUNCH_ON);
+    }
+
+    #[test]
+    fn rest_at_the_top_is_not_part_of_the_rep() {
+        let mut b = Biomech::new();
+        let mut t = 0.0;
+        while t < 5000.0 {
+            // Three seconds in the top position, then one rep of two seconds.
+            b.step(t, &plank((t - 3000.0).max(0.0), 2000.0));
+            t += FPS30;
+        }
+        assert_eq!(scalar(&b, S_REP_COUNT), 1.0);
+        let tempo = scalar(&b, S_REP_TEMPO_MS);
+        assert!(tempo > 1500.0 && tempo < 2100.0, "tempo {tempo}");
+        assert!(scalar(&b, S_MET) > 1.5, "the rep's work counts: {}", scalar(&b, S_MET));
     }
 
     #[test]

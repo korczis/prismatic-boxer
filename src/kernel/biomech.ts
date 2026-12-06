@@ -33,6 +33,7 @@ export const PEAK_HOLD_MS = 1500.0;
 export const PEAK_DECAY = 2.0;
 export const REP_RISE_M = 0.08;
 export const REP_TOP_SPEED = 0.05;
+export const TOP_BAND_M = 0.01;
 export const PLANK_RATIO = 1.5;
 export const SET_GAP_MS = 6000.0;
 export const CADENCE_WEIGHT = 0.3;
@@ -318,6 +319,7 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
     vup: 0, plank: false, trunk: 0, trunkVel: 0, hipYaw: 0, shoulderYaw: 0, hipRate: 0,
     shoulderRate: 0, hipsSeen: false, ringHead: 0, ringLen: 0, sessionPeak: 0, repState: 0,
     repTop: 0, repLo: 0, repLoT: 0, repHi: 0, repHiT: 0, repDescT: 0, reps: 0, repWork: 0,
+    repGain: 0,
     repPower: 0, repTempo: 0, keTotal: 0, mechWork: 0, mechPower: 0, kcal: 0, steps: 0,
     resets: 0, jumps: 0, sessionMs: 0,
   };
@@ -530,7 +532,8 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
       }
     }
     if (!active[side]) {
-      if (sp > PUNCH_ON && radial > 0 && t - ended[side] >= PUNCH_REFRACTORY_MS) {
+      const rested = t - ended[side] >= PUNCH_REFRACTORY_MS;
+      if (sp > PUNCH_ON && radial > 0 && rested && visRaw[15 + side] >= SEEN) {
         active[side] = true;
         retracting[side] = false;
         onset[side] = t;
@@ -578,6 +581,7 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
     }
     if (st.repState === 0) {
       if (h > st.repTop) st.repTop = h;
+      if (h >= st.repTop - TOP_BAND_M) st.repDescT = t;
       if (h < st.repTop - REP_RISE_M) {
         st.repState = 1;
         st.repLo = h;
@@ -604,7 +608,7 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
         const rise = (st.repHiT - st.repLoT) / 1000;
         st.repPower = rise > 0 ? st.repWork / rise : 0;
         st.repTempo = t - st.repDescT;
-        st.mechWork += st.repWork;
+        st.repGain = st.repWork;
         repCadence.add(t);
         repTrend.add(t, st.repPower);
         st.repState = 0;
@@ -622,7 +626,8 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
       ke[row] = kinetic(row);
       total += ke[row];
     }
-    const gain = Math.max(total - st.keTotal, 0);
+    const gain = Math.max(total - st.keTotal, 0) + st.repGain;
+    st.repGain = 0;
     st.keTotal = total;
     st.mechWork += gain;
     st.mechPower += decay(dt, MET_TAU_S) * (gain / dt - st.mechPower);
@@ -736,6 +741,8 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
     const dt = gap / 1000;
     let jump = 0;
     for (const k of BODY_JOINTS) {
+      // A hidden joint is the model's guess (legs under a desk): its leaps restart nothing.
+      if (visRaw[k] < SEEN) continue;
       const dx = p[k * 3] - x[k * 3];
       const dy = p[k * 3 + 1] - x[k * 3 + 1];
       const dz = p[k * 3 + 2] - x[k * 3 + 2];

@@ -66,6 +66,8 @@ describe('kernel (Rust compiled to WebAssembly)', () => {
       frames++;
       for (let i = 0; i < OUT_LEN; i++) {
         // Relative to the size of the value: velocities, energies and counts alike.
+        // A NaN compares as no error, so it is refused by name.
+        if (!Number.isFinite(a[i]) || !Number.isFinite(b[i])) throw new Error(`NaN at ${i}, ${t}`);
         const err = Math.abs(a[i] - b[i]) / Math.max(1, Math.abs(b[i]));
         if (err > worst.err) worst = { err, i, t };
       }
@@ -73,6 +75,11 @@ describe('kernel (Rust compiled to WebAssembly)', () => {
     console.info(`biomechanics wasm vs ts over ${frames} frames: worst relative error `
       + `${worst.err.toExponential(2)} at ${worst.i < 0 ? '-' : blockOf(worst.i)}[${worst.i}]`);
     expect(worst.err).toBeLessThan(1e-3);
+    // Both really moved, and are two implementations: another mass tells them apart.
+    expect(wasm.out[at(S.MECH_WORK)]).toBeGreaterThan(100);
+    expect([wasm.kind, ts.kind]).toEqual(['wasm', 'ts']);
+    ts.setMass(60);
+    expect(wasm.out[at(S.MASS)] - ts.out[at(S.MASS)]).toBe(21);
     expect(wasm.out[at(S.RESETS)]).toBe(1);
     expect(wasm.out[at(S.PUNCH_COUNT_L)]).toBe(ts.out[at(S.PUNCH_COUNT_L)]);
     expect(wasm.out[at(S.REP_COUNT)]).toBe(ts.out[at(S.REP_COUNT)]);
