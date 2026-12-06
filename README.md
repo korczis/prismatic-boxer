@@ -194,6 +194,7 @@ Cytoscape, so it shows the code as it is. Folder by folder, file by file:
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |
 | [Recognition rules](docs/recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
+| [Roadmap](docs/roadmap.md) | Before BoxER learns another punch, it has to show that it counts a real person correctly. |
 | [The routine and its accounting](docs/routine.md) | A routine is arm circles, push-ups and shadowboxing run as one training and saved as one record. |
 | [Testing](docs/testing.md) | A number in the journal is only as good as the test that pins it. |
 | [The pose kernel (Rust → WebAssembly)](docs/wasm.md) | A camera trembles; the analysers should not. |
