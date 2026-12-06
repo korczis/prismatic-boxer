@@ -1,0 +1,144 @@
+<svg width="1200" height="430" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 1200 430">
+<rect width="1200" height="430" x="0" y="0" fill="#0b0d0a"></rect>
+<path d="M64 254.5L1050 254.5" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M64 216.5L1050 216.5" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M64 179.5L1050 179.5" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M64 141.5L1050 141.5" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M64 104.5L1050 104.5" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M64 390.5L1050 390.5" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M64 345.5L1050 345.5" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M64 300.5L1050 300.5" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M64.5 104L64.5 254" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M310.5 104L310.5 254" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M557.5 104L557.5 254" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M803.5 104L803.5 254" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M1050.5 104L1050.5 254" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M64.5 300L64.5 390" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M310.5 300L310.5 390" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M557.5 300L557.5 390" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M803.5 300L803.5 390" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<path d="M1050.5 300L1050.5 390" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-opacity="0.6" stroke-dasharray="4,2" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="-6" transform="translate(64 89)" fill="#9aa38c">elbow °</text>
+<path d="M64.5 254L64.5 104" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-linecap="round" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="-6" transform="translate(64 285)" fill="#9aa38c">line °</text>
+<path d="M64.5 390L64.5 300" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-linecap="round" class="zr0-cls-0"></path>
+<path d="M64 254.5L1050 254.5" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-linecap="round" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" transform="translate(1065 390)" fill="#9aa38c">time</text>
+<path d="M64 390.5L1050 390.5" fill="none" pointer-events="visible" stroke="#2a2f22" stroke-linecap="round" class="zr0-cls-0"></path>
+<path d="M64 254.5L59 254.5" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M64 216.5L59 216.5" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M64 179.5L59 179.5" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M64 141.5L59 141.5" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M64 104.5L59 104.5" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M64 390.5L59 390.5" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M64 345.5L59 345.5" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M64 300.5L59 300.5" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M64.5 254L64.5 259" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M310.5 254L310.5 259" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M557.5 254L557.5 259" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M803.5 254L803.5 259" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M1050.5 254L1050.5 259" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M64.5 390L64.5 395" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M310.5 390L310.5 395" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M557.5 390L557.5 395" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M803.5 390L803.5 395" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<path d="M1050.5 390L1050.5 395" fill="none" pointer-events="visible" stroke="#2a2f22" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" transform="translate(56 254)" fill="#9aa38c">0</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" transform="translate(56 216.5)" fill="#9aa38c">45</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" transform="translate(56 179)" fill="#9aa38c">90</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" transform="translate(56 141.5)" fill="#9aa38c">135</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" transform="translate(56 104)" fill="#9aa38c">180</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" transform="translate(56 390)" fill="#9aa38c">140</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" transform="translate(56 345)" fill="#9aa38c">160</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" transform="translate(56 300)" fill="#9aa38c">180</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="6" transform="translate(64 262)" fill="#9aa38c">0 s</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="6" transform="translate(310.5 262)" fill="#9aa38c">2 s</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="6" transform="translate(557 262)" fill="#9aa38c">4 s</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="6" transform="translate(803.5 262)" fill="#9aa38c">6 s</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="6" transform="translate(1050 262)" fill="#9aa38c">8 s</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="6" transform="translate(64 398)" fill="#9aa38c">0 s</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="6" transform="translate(310.5 398)" fill="#9aa38c">2 s</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="6" transform="translate(557 398)" fill="#9aa38c">4 s</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="6" transform="translate(803.5 398)" fill="#9aa38c">6 s</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="6" transform="translate(1050 398)" fill="#9aa38c">8 s</text>
+<g clip-path="url(#zr0-c0)">
+<path d="M64 117.2L72.6 119.2L80 126L88.7 134.8L97.3 144.6L104.7 154.6L113.3 164.6L121.9 174L129.3 182.4L137.9 190.7L146.6 197.7L154 204.3L162.6 209.8L171.2 213.8L178.6 216.2L187.3 217.6L195.9 217.7L203.3 216.8L211.9 213.6L220.5 209.4L227.9 204L236.6 197.8L245.2 191L252.6 182.8L261.2 174.3L269.8 165.1L277.2 155.1L285.9 144.6L294.5 135L301.9 125.8L310.5 119.1L319.1 119.8L326.5 125.8L335.1 134.8L343.8 144.9L351.2 155.3L359.8 165L368.4 173.9L375.8 182.8L384.5 190.8L393.1 197.9L400.5 204.5L409.1 209.8L417.7 213.8L425.1 216.7L433.8 218.1L442.4 218L449.8 216.3L458.4 213.6L467 209.4L474.4 204.4L483 198L491.7 190.8L499.1 182.7L507.7 174.1L516.3 164.3L523.7 154.5L532.3 144.9L541 134.7L548.4 125.3L557 118.9L565.6 119.6L573 125.8L581.7 134.4L590.3 144.9L597.7 154.4L606.3 164.7L614.9 173.9L622.3 182.8L631 191.3L639.6 198L647 204.7L655.6 209.6L664.2 213.8L671.6 216.7L680.3 218.3L688.9 217.8L696.3 216.3L704.9 213.5L713.5 209.6L720.9 204.4L729.5 198.1L738.2 190.7L745.6 182.6L754.2 173.8L762.8 164.8L770.2 154.3L778.8 145L787.5 134.4L794.9 125.3L803.5 119.3L812.1 119.3L819.5 125.9L828.2 135.2L836.8 145L844.2 154.8L852.8 164.3L861.4 173.6L868.8 182.5L877.5 190.6L886.1 198.1L893.5 204.3L902.1 210L910.7 213.8L918.1 216.3L926.8 217.8L935.4 217.8L942.8 216.3L951.4 213.8L960 209.4L967.4 204.8L976 198.2L984.7 190.9L992.1 182.8L1000.7 174.3L1009.3 164.3L1016.7 155.1L1025.3 145L1034 134.7L1041.4 125.2L1046.3 121.3L1046.3 254L1041.4 254L1034 254L1025.3 254L1016.7 254L1009.3 254L1000.7 254L992.1 254L984.7 254L976 254L967.4 254L960 254L951.4 254L942.8 254L935.4 254L926.8 254L918.1 254L910.7 254L902.1 254L893.5 254L886.1 254L877.5 254L868.8 254L861.4 254L852.8 254L844.2 254L836.8 254L828.2 254L819.5 254L812.1 254L803.5 254L794.9 254L787.5 254L778.8 254L770.2 254L762.8 254L754.2 254L745.6 254L738.2 254L729.5 254L720.9 254L713.5 254L704.9 254L696.3 254L688.9 254L680.3 254L671.6 254L664.2 254L655.6 254L647 254L639.6 254L631 254L622.3 254L614.9 254L606.3 254L597.7 254L590.3 254L581.7 254L573 254L565.6 254L557 254L548.4 254L541 254L532.3 254L523.7 254L516.3 254L507.7 254L499.1 254L491.7 254L483 254L474.4 254L467 254L458.4 254L449.8 254L442.4 254L433.8 254L425.1 254L417.7 254L409.1 254L400.5 254L393.1 254L384.5 254L375.8 254L368.4 254L359.8 254L351.2 254L343.8 254L335.1 254L326.5 254L319.1 254L310.5 254L301.9 254L294.5 254L285.9 254L277.2 254L269.8 254L261.2 254L252.6 254L245.2 254L236.6 254L227.9 254L220.5 254L211.9 254L203.3 254L195.9 254L187.3 254L178.6 254L171.2 254L162.6 254L154 254L146.6 254L137.9 254L129.3 254L121.9 254L113.3 254L104.7 254L97.3 254L88.7 254L80 254L72.6 254L64 254Z" fill="#d9f63f" fill-opacity="0.06" class="zr0-cls-2"></path>
+<path d="M64 117.2L72.6 119.2L80 126L88.7 134.8L97.3 144.6L104.7 154.6L113.3 164.6L121.9 174L129.3 182.4L137.9 190.7L146.6 197.7L154 204.3L162.6 209.8L171.2 213.8L178.6 216.2L187.3 217.6L195.9 217.7L203.3 216.8L211.9 213.6L220.5 209.4L227.9 204L236.6 197.8L245.2 191L252.6 182.8L261.2 174.3L269.8 165.1L277.2 155.1L285.9 144.6L294.5 135L301.9 125.8L310.5 119.1L319.1 119.8L326.5 125.8L335.1 134.8L343.8 144.9L351.2 155.3L359.8 165L368.4 173.9L375.8 182.8L384.5 190.8L393.1 197.9L400.5 204.5L409.1 209.8L417.7 213.8L425.1 216.7L433.8 218.1L442.4 218L449.8 216.3L458.4 213.6L467 209.4L474.4 204.4L483 198L491.7 190.8L499.1 182.7L507.7 174.1L516.3 164.3L523.7 154.5L532.3 144.9L541 134.7L548.4 125.3L557 118.9L565.6 119.6L573 125.8L581.7 134.4L590.3 144.9L597.7 154.4L606.3 164.7L614.9 173.9L622.3 182.8L631 191.3L639.6 198L647 204.7L655.6 209.6L664.2 213.8L671.6 216.7L680.3 218.3L688.9 217.8L696.3 216.3L704.9 213.5L713.5 209.6L720.9 204.4L729.5 198.1L738.2 190.7L745.6 182.6L754.2 173.8L762.8 164.8L770.2 154.3L778.8 145L787.5 134.4L794.9 125.3L803.5 119.3L812.1 119.3L819.5 125.9L828.2 135.2L836.8 145L844.2 154.8L852.8 164.3L861.4 173.6L868.8 182.5L877.5 190.6L886.1 198.1L893.5 204.3L902.1 210L910.7 213.8L918.1 216.3L926.8 217.8L935.4 217.8L942.8 216.3L951.4 213.8L960 209.4L967.4 204.8L976 198.2L984.7 190.9L992.1 182.8L1000.7 174.3L1009.3 164.3L1016.7 155.1L1025.3 145L1034 134.7L1041.4 125.2L1046.3 121.3" fill="none" pointer-events="visible" stroke="#d9f63f" stroke-width="2.5" stroke-linejoin="bevel" class="zr0-cls-3"></path>
+</g>
+<g clip-path="url(#zr0-c1)">
+<path d="M64 300.5L76.3 300.7L88.7 300.7L101 300.7L113.3 300.2L125.6 301.1L137.9 301.1L150.3 301.1L162.6 300.9L174.9 300.5L187.3 301.6L199.6 300.7L211.9 300.7L224.2 300.5L236.6 300.2L248.9 300.5L261.2 300.5L273.5 300.7L285.9 300.7L298.2 300.2L310.5 300.7L322.8 300.7L335.1 300.9L347.5 300.2L359.8 300.9L372.1 300.7L384.5 300.7L396.8 300.9L409.1 300.7L421.4 300.7L433.8 300.2L446.1 300.7L458.4 301.1L470.7 300.9L483 300.7L495.4 300.9L507.7 300.9L520 300.9L532.3 300.7L544.7 300.2L557 300.5L569.3 300.9L581.7 301.1L594 300.7L606.3 300.2L618.6 300.5L631 300.2L643.3 300.7L655.6 300.2L667.9 300.9L680.3 301.1L692.6 301.4L704.9 300.9L717.2 301.4L729.5 300.9L741.9 300.9L754.2 301.1L766.5 300.5L778.8 300.9L791.2 300.7L803.5 300.7L815.8 300.9L828.2 300.7L840.5 300.5L852.8 301.4L865.1 300.9L877.5 300.9L889.8 301.1L902.1 300.9L914.4 301.4L926.8 300.9L939.1 300.5L951.4 300.7L963.7 300.7L976 300.5L988.4 300.9L1000.7 300.7L1013 300.2L1025.3 300.7L1037.7 300.2L1046.3 300.9" fill="none" pointer-events="visible" stroke="#199e70" stroke-width="2" stroke-linejoin="bevel" class="zr0-cls-3"></path>
+</g>
+<g clip-path="url(#zr0-c2)">
+<path d="M64 352.6L76.3 353.1L88.7 353.3L101 355.4L113.3 356L125.6 357.8L137.9 356.7L150.3 358.7L162.6 358L174.9 359L187.3 358.3L199.6 358.5L211.9 358.5L224.2 358.7L236.6 357.6L248.9 357.1L261.2 355.6L273.5 354.9L285.9 353.8L298.2 353.5L310.5 352.4L322.8 352.6L335.1 353.3L347.5 354.9L359.8 354.9L372.1 356L384.5 356.9L396.8 358.7L409.1 359.2L421.4 359.6L433.8 359.2L446.1 358.5L458.4 359.6L470.7 359L483 357.4L495.4 356.3L507.7 356.3L520 355.4L532.3 354.2L544.7 353.5L557 353.5L569.3 352.6L581.7 354.7L594 354.2L606.3 355.8L618.6 356.5L631 357.4L643.3 358.7L655.6 358.7L667.9 358.3L680.3 358.3L692.6 358.3L704.9 359L717.2 359.4L729.5 357.6L741.9 357.4L754.2 356.3L766.5 354.5L778.8 353.5L791.2 353.1L803.5 352.9L815.8 352.6L828.2 353.5L840.5 354.5L852.8 356.7L865.1 357.1L877.5 356.9L889.8 358.3L902.1 357.8L914.4 358.3L926.8 359.9L939.1 359.4L951.4 359.4L963.7 359L976 357.6L988.4 356L1000.7 355.6L1013 354.7L1025.3 353.3L1037.7 353.1L1046.3 352.4" fill="none" pointer-events="visible" stroke="#e66767" stroke-width="2" stroke-linejoin="bevel" class="zr0-cls-3"></path>
+</g>
+<path d="M-5 -5l356.4 0l0 22l-356.4 0Z" transform="translate(824.64 69)" fill="rgb(0,0,0)" fill-opacity="0" stroke="#b7b9be" stroke-width="0" class="zr0-cls-0"></path>
+<path d="M0 4L18 4" transform="translate(825.64 71)" fill="#000" stroke="#d9f63f" stroke-width="2" stroke-linecap="butt" stroke-miterlimit="10" class="zr0-cls-0"></path>
+<path d="M12.2 4A3.2 3.2 0 1 1 12.2 3.7A3.2 3.2 0 0 1 12.2 4" transform="translate(825.64 71)" fill="#fff" stroke="#d9f63f" stroke-width="2" stroke-linecap="butt" stroke-miterlimit="10" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" x="23" y="4" transform="translate(825.64 71)" fill="#f4f6ef">Elbow angle</text>
+<path d="M-1 -2l89.6 0l0 12l-89.6 0Z" transform="translate(825.64 71)" fill="none" pointer-events="visible" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="legend" class="zr0-cls-4"></path>
+<path d="M0 4L18 4" transform="translate(923.28 71)" fill="#000" stroke="#199e70" stroke-width="2" stroke-linecap="butt" stroke-miterlimit="10" class="zr0-cls-0"></path>
+<path d="M12.2 4A3.2 3.2 0 1 1 12.2 3.7A3.2 3.2 0 0 1 12.2 4" transform="translate(923.28 71)" fill="#fff" stroke="#199e70" stroke-width="2" stroke-linecap="butt" stroke-miterlimit="10" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" x="23" y="4" transform="translate(923.28 71)" fill="#f4f6ef">Body line (clean)</text>
+<path d="M-1 -2l113.6 0l0 12l-113.6 0Z" transform="translate(923.28 71)" fill="none" pointer-events="visible" ecmeta_series_index="1" ecmeta_data_index="1" ecmeta_ssr_type="legend" class="zr0-cls-4"></path>
+<path d="M0 4L18 4" transform="translate(1044.92 71)" fill="#000" stroke="#e66767" stroke-width="2" stroke-linecap="butt" stroke-miterlimit="10" class="zr0-cls-0"></path>
+<path d="M12.2 4A3.2 3.2 0 1 1 12.2 3.7A3.2 3.2 0 0 1 12.2 4" transform="translate(1044.92 71)" fill="#fff" stroke="#e66767" stroke-width="2" stroke-linecap="butt" stroke-miterlimit="10" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" x="23" y="4" transform="translate(1044.92 71)" fill="#f4f6ef">Body line (sagging)</text>
+<path d="M-1 -2l127.1 0l0 12l-127.1 0Z" transform="translate(1044.92 71)" fill="none" pointer-events="visible" ecmeta_series_index="2" ecmeta_data_index="2" ecmeta_ssr_type="legend" class="zr0-cls-4"></path>
+<path d="M64 129.5L1050 129.5" fill="none" pointer-events="visible" stroke="#199e70" stroke-width="1.2" stroke-dasharray="4.8,2.4" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr0-cls-5"></path>
+<path d="M64 145.5L1050 145.5" fill="none" pointer-events="visible" stroke="#c98500" stroke-width="1.2" stroke-dasharray="4.8,2.4" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr0-cls-5"></path>
+<path d="M64 170.5L1050 170.5" fill="none" pointer-events="visible" stroke="#e66767" stroke-width="1.2" stroke-dasharray="4.8,2.4" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr0-cls-5"></path>
+<path d="M64 334.5L1050 334.5" fill="none" pointer-events="visible" stroke="#c98500" stroke-width="1.2" stroke-dasharray="4.8,2.4" ecmeta_series_index="2" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr0-cls-5"></path>
+<path d="M-0.54 -0.89A0.6 0.6 0 1 1 0.54 -0.89C0.39 -0.56 0 -0.42 0 0C0 -0.42 -0.39 -0.56 -0.54 -0.89Z" transform="matrix(17,0,0,17,301.87,125.83)" fill="#d9f63f" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr0-cls-2"></path>
+<path d="M-0.54 -0.89A0.6 0.6 0 1 1 0.54 -0.89C0.39 -0.56 0 -0.42 0 0C0 -0.42 -0.39 -0.56 -0.54 -0.89Z" transform="matrix(17,0,0,17,548.37,125.25)" fill="#d9f63f" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr0-cls-2"></path>
+<path d="M-0.54 -0.89A0.6 0.6 0 1 1 0.54 -0.89C0.39 -0.56 0 -0.42 0 0C0 -0.42 -0.39 -0.56 -0.54 -0.89Z" transform="matrix(17,0,0,17,794.87,125.25)" fill="#d9f63f" ecmeta_series_index="0" ecmeta_data_index="2" ecmeta_ssr_type="chart" class="zr0-cls-2"></path>
+<path d="M-0.54 -0.89A0.6 0.6 0 1 1 0.54 -0.89C0.39 -0.56 0 -0.42 0 0C0 -0.42 -0.39 -0.56 -0.54 -0.89Z" transform="matrix(17,0,0,17,1041.37,125.17)" fill="#d9f63f" ecmeta_series_index="0" ecmeta_data_index="3" ecmeta_ssr_type="chart" class="zr0-cls-2"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:11px;font-family:JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;" xml:space="preserve" transform="translate(1055 129)" fill="#199e70">PUSHUP_UP 150°</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:11px;font-family:JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;" xml:space="preserve" transform="translate(1055 145.67)" fill="#c98500">PUSHUP_SHALLOW 130°</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:11px;font-family:JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;" xml:space="preserve" transform="translate(1055 170.67)" fill="#e66767">PUSHUP_DOWN 100°</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:11px;font-family:JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;" xml:space="preserve" transform="translate(1055 333.75)" fill="#c98500">PUSHUP_LINE 165°</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:11px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;font-weight:700;" transform="translate(301.87 108.06)" fill="#0b0d0a">1</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:11px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;font-weight:700;" transform="translate(548.37 107.47)" fill="#0b0d0a">2</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:11px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;font-weight:700;" transform="translate(794.87 107.47)" fill="#0b0d0a">3</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:11px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;font-weight:700;" transform="translate(1041.37 107.39)" fill="#0b0d0a">4</text>
+<path d="M-5 -5l488 0l0 49l-488 0Z" transform="translate(29 19)" fill="rgb(0,0,0)" fill-opacity="0" stroke="#3c3c41" stroke-width="0" class="zr0-cls-0"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:17px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;font-weight:700;" xml:space="preserve" y="8.5" transform="translate(29 19)" fill="#f4f6ef">Push-ups: what the elbow and the hips say</text>
+<text dominant-baseline="central" text-anchor="start" style="font-size:12px;font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;" xml:space="preserve" y="33" transform="translate(29 19)" fill="#9aa38c">4 reps counted at the lockout after a full-depth descent · the body line flags sagging hips</text>
+<defs >
+<clipPath id="zr0-c0">
+<path d="M62 102.8l990 0l0 152.5l-990 0Z" fill="#000" class="zr0-cls-1"></path>
+</clipPath>
+<clipPath id="zr0-c1">
+<path d="M63 299l988 0l0 92l-988 0Z" fill="#000" class="zr0-cls-1"></path>
+</clipPath>
+<clipPath id="zr0-c2">
+<path d="M63 299l988 0l0 92l-988 0Z" fill="#000" class="zr0-cls-1"></path>
+</clipPath>
+</defs>
+<style ><![CDATA[
+.zr0-cls-0:hover {
+pointer-events:none;
+}
+.zr0-cls-1:hover {
+cursor:pointer;
+fill:rgba(0,0,0,1);
+}
+.zr0-cls-2:hover {
+cursor:pointer;
+fill:rgba(238,255,69,1);
+}
+.zr0-cls-3:hover {
+cursor:pointer;
+}
+.zr0-cls-4:hover {
+cursor:pointer;
+fill:rgba(0,0,0,0);
+}
+.zr0-cls-5:hover {
+cursor:pointer;
+stroke-width:3;
+}
+
+]]>
+
+</style>
+</svg>

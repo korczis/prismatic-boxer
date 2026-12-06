@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-label="Which landmarks each analyser reads">
+<defs><filter id="bm-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="1200" height="500" rx="18" fill="#0b0d0a"/>
+<path d="M0,-158A158,158,0,1,1,0,158A158,158,0,1,1,0,-158M0,-150A150,150,0,1,0,0,150A150,150,0,1,0,0,-150Z" transform="translate(218.7,200)" fill="#2a2f22" fill-opacity="1"/>
+<path d="M0,-158A158,158,0,1,1,-156.8,-19L-148.9,-18.1A150,150,0,1,0,0,-150Z" transform="translate(218.7,200)" fill="#d9f63f" fill-opacity="0.9"/>
+<path d="M128.9,167.6L150.1,158.2" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M128.9,167.6L132.2,206.8" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M132.2,206.8L127.7,243.2" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M150.1,158.2L155.9,196.1" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M155.9,196.1L151.5,232.4" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M128.9,167.6L202.5,199.1" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M150.1,158.2L219.6,191.4" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M202.5,199.1L219.6,191.4" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M202.5,199.1L257.5,222.9" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M257.5,222.9L312.8,246.7" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M219.6,191.4L271.6,216.8" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M271.6,216.8L323.7,241.8" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M113.7,153.3L128.9,167.6" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M113.7,153.3L150.1,158.2" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="113.7" cy="153.3" r="4" fill="#0b0d0a" stroke="#9aa38c" stroke-width="2"/>
+<circle cx="128.9" cy="167.6" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="150.1" cy="158.2" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="132.2" cy="206.8" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="155.9" cy="196.1" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="127.7" cy="243.2" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="151.5" cy="232.4" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="202.5" cy="199.1" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="219.6" cy="191.4" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="257.5" cy="222.9" r="4" fill="#0b0d0a" stroke="#9aa38c" stroke-width="2"/>
+<circle cx="271.6" cy="216.8" r="4" fill="#0b0d0a" stroke="#9aa38c" stroke-width="2"/>
+<circle cx="312.8" cy="246.7" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="323.7" cy="241.8" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<text x="218.7" y="36" text-anchor="middle" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#f4f6ef">Push-ups</text>
+<text x="218.7" y="380" text-anchor="middle" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#f4f6ef">reads 10 of 13 tracked joints · pushups.ts</text>
+<text x="218.7" y="404" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9aa38c">left ankle · left elbow · left hip</text>
+<text x="218.7" y="422" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9aa38c">left shoulder · left wrist · right ankle</text>
+<text x="218.7" y="440" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9aa38c">right elbow · right hip · right shoulder</text>
+<text x="218.7" y="458" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9aa38c">right wrist</text>
+<path d="M0,-158A158,158,0,1,1,0,158A158,158,0,1,1,0,-158M0,-150A150,150,0,1,0,0,150A150,150,0,1,0,0,-150Z" transform="translate(600,200)" fill="#2a2f22" fill-opacity="1"/>
+<path d="M0,-158A158,158,0,1,1,-147.7,56L-140.3,53.2A150,150,0,1,0,0,-150Z" transform="translate(600,200)" fill="#d9f63f" fill-opacity="0.9"/>
+<path d="M633.8,126.2L611.4,120.2" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M633.8,126.2L611.4,154" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M611.4,154L588.6,180.2" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M611.4,120.2L587.9,147.7" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M587.9,147.7L566.2,174.5" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M633.8,126.2L629,190" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M611.4,120.2L616.7,186.5" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M629,190L616.7,186.5" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M629,190L628.8,248.6" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M628.8,248.6L628.9,305" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M616.7,186.5L616.5,245.9" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M616.5,245.9L616.3,301.7" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M613.4,95L633.8,126.2" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M613.4,95L611.4,120.2" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<circle cx="613.4" cy="95" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="633.8" cy="126.2" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="611.4" cy="120.2" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="611.4" cy="154" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="587.9" cy="147.7" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="588.6" cy="180.2" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="566.2" cy="174.5" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="629" cy="190" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="616.7" cy="186.5" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="628.8" cy="248.6" r="4" fill="#0b0d0a" stroke="#9aa38c" stroke-width="2"/>
+<circle cx="616.5" cy="245.9" r="4" fill="#0b0d0a" stroke="#9aa38c" stroke-width="2"/>
+<circle cx="628.9" cy="305" r="4" fill="#0b0d0a" stroke="#9aa38c" stroke-width="2"/>
+<circle cx="616.3" cy="301.7" r="4" fill="#0b0d0a" stroke="#9aa38c" stroke-width="2"/>
+<text x="600" y="36" text-anchor="middle" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#f4f6ef">Arm circles</text>
+<text x="600" y="380" text-anchor="middle" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#f4f6ef">reads 9 of 13 tracked joints · armCircles.ts</text>
+<text x="600" y="404" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9aa38c">left elbow · left hip · left shoulder</text>
+<text x="600" y="422" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9aa38c">left wrist · nose · right elbow</text>
+<text x="600" y="440" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9aa38c">right hip · right shoulder · right wrist</text>
+<path d="M0,-158A158,158,0,1,1,0,158A158,158,0,1,1,0,-158M0,-150A150,150,0,1,0,0,150A150,150,0,1,0,0,-150Z" transform="translate(981.3,200)" fill="#2a2f22" fill-opacity="1"/>
+<path d="M0,-158A158,158,0,1,1,-147.7,56L-140.3,53.2A150,150,0,1,0,0,-150Z" transform="translate(981.3,200)" fill="#d9f63f" fill-opacity="0.9"/>
+<path d="M1015.3,125.3L983.6,120.2" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M1015.3,125.3L987.3,131" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M987.3,131L957.9,132.7" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M983.6,120.2L947.4,116.5" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M947.4,116.5L974.8,108.4" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M1015.3,125.3L1008.2,189.4" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M983.6,120.2L990.6,186.7" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M1008.2,189.4L990.6,186.7" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M1008.2,189.4L1008.4,248.4" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M1008.4,248.4L1008.4,305" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M990.6,186.7L990.9,245.6" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M990.9,245.6L990.6,302" stroke="#9aa38c" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M991.8,95L1015.3,125.3" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<path d="M991.8,95L983.6,120.2" stroke="#d9f63f" stroke-opacity="1" stroke-width="4" stroke-linecap="round" filter="url(#bm-glow)"/>
+<circle cx="991.8" cy="95" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="1015.3" cy="125.3" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="983.6" cy="120.2" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="987.2" cy="131" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="947.4" cy="116.5" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="957.9" cy="132.7" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="974.8" cy="108.4" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="1008.2" cy="189.4" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="990.6" cy="186.7" r="6" fill="#d9f63f" stroke="#0b0d0a" stroke-width="2"/>
+<circle cx="1008.4" cy="248.4" r="4" fill="#0b0d0a" stroke="#9aa38c" stroke-width="2"/>
+<circle cx="990.9" cy="245.6" r="4" fill="#0b0d0a" stroke="#9aa38c" stroke-width="2"/>
+<circle cx="1008.4" cy="305" r="4" fill="#0b0d0a" stroke="#9aa38c" stroke-width="2"/>
+<circle cx="990.6" cy="302" r="4" fill="#0b0d0a" stroke="#9aa38c" stroke-width="2"/>
+<text x="981.3" y="36" text-anchor="middle" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#f4f6ef">Shadowboxing</text>
+<text x="981.3" y="380" text-anchor="middle" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#f4f6ef">reads 9 of 13 tracked joints · shadowbox.ts</text>
+<text x="981.3" y="404" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9aa38c">left elbow · left hip · left shoulder</text>
+<text x="981.3" y="422" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9aa38c">left wrist · nose · right elbow</text>
+<text x="981.3" y="440" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#9aa38c">right hip · right shoulder · right wrist</text>
+</svg>
