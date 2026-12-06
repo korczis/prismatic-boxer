@@ -1,0 +1,44 @@
+---
+schema: knowledge/v1
+id: recognition-tuned-on-a-model
+kind: knowledge
+class: lesson
+title: "The recognition thresholds are tuned on the kinematic athlete; real-world accuracy is not yet measured"
+description: "Before changing a threshold in src/analysis/, before claiming recognition accuracy, or when a real training disagrees with the count."
+status: verified
+epistemics: observed
+date: 2026-12-06
+tags:
+  - recognition
+  - testing
+  - honesty
+provenance:
+  origin: authored
+---
+
+# The thresholds are tuned on a model, not on people
+
+## What is true (2026-12-06)
+
+- Every threshold in `src/analysis/` (`PUSHUP_UP`, `PUSHUP_DOWN`, `PUSHUP_SHALLOW`,
+  `PUSHUP_LINE`, `LINE_VISIBILITY`, `PLANK_TILT`, `ARMS_STRAIGHT`, `CIRCLE_RADIUS`,
+  `CIRCLING_SPEED`, `UPRIGHT_TILT`, `RETRACTED`, `EXTENDED`, `STRAIGHT_ELBOW`, `SWING`,
+  `PUNCH_WINDOW`, `REFRACTORY`, `GUARD_GRACE`, `DETECT_HOLD`, `END_IDLE`) was chosen against the
+  kinematic athlete in `src/demo/synth.ts` (two-bone inverse kinematics, ±2 mm noise) and holds
+  the unit tests in `tests/unit/analysis.test.ts` and `tests/unit/coach.test.ts`.
+- No count has yet been compared with a real person filmed by a phone. The first real training
+  is the measurement; until then a claim of accuracy is not made anywhere.
+- The synthetic athlete found real false positives that a person would also trigger: raising
+  the guard from hanging arms read as an uppercut, dropping the hands read as a straight punch,
+  the plank-to-standing transition read as punches. Each is now refused by a posture rule and a
+  test.
+- An independent Codex review found that `bodyLine()` averaged the hidden far side of a side-on
+  push-up; it now reads the better-seen side and is not judged below `LINE_VISIBILITY`.
+
+## How to apply
+
+- A threshold change ships with a synthetic case that fails before it and passes after.
+- When the owner reports a miscount, reproduce it as a synthetic motion in `synth.ts` first.
+- Record real-world measurements here (date, phone, distance, exercise, counted vs true).
+
+See also: `docs/recognition.md`, rule `project.new-code-tested`.

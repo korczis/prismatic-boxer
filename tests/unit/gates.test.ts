@@ -1,0 +1,256 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { check as flowbite, main as flowbiteMain } from '../../scripts/gates/flowbite.mjs';
+import { report, shell, walk } from '../../scripts/gates/lib.mjs';
+import { check as localOnly, main as localMain } from '../../scripts/gates/local-only.mjs';
+import { check as nda, main as ndaMain, names } from '../../scripts/gates/nda.mjs';
+import { judge, main as publishedMain } from '../../scripts/gates/published.mjs';
+import { main as runAll } from '../../scripts/gates/run.mjs';
+
+const dirs: string[] = [];
+function tree(files: Record<string, string>): string {
+  const root = mkdtempSync(join(tmpdir(), 'boxer-gates-'));
+  dirs.push(root);
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  return root;
+}
+afterEach(() => {
+  while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
+  vi.restoreAllMocks();
+});
+const quiet = () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+};
+
+const PKG = JSON.stringify({ devDependencies: { tailwindcss: '4.3.5', flowbite: '4.0.2' } });
+const CSS = '@import "tailwindcss";\n@plugin "flowbite/plugin";\n'
+  + '@source "../node_modules/flowbite";\n';
+
+describe('flowbite gate', () => {
+  it('holds for a Tailwind 4 tree with the plugin, its source and Flowbite JS', () => {
+    const root = tree({
+      'package.json': PKG,
+      'src/styles.css': CSS,
+      'app/index.html': '<button data-drawer-toggle="x">',
+      'src/main.ts': "import 'flowbite';\n",
+      'public/vendor.css': '@import "tailwindcss";',
+    });
+    expect(flowbite(root)).toEqual([]);
+    quiet();
+    expect(flowbiteMain(['--root', root])).toBe(0);
+  });
+
+  it('refuses each signal it must', () => {
+    const root = tree({
+      'package.json': JSON.stringify({
+        devDependencies: { tailwindcss: '4.3.5', flowbite: '2.5.2' },
+      }),
+      'src/styles.css': '@import "tailwindcss";\n',
+      'index.html': '<script src="https://cdn.tailwindcss.com"></script>\n'
+        + '<div data-modal-target="m">',
+      'src/main.ts': 'export {};\n',
+    });
+    const messages = flowbite(root).map((f) => f.message);
+    expect(messages).toEqual([
+      'S1: Tailwind 4.3.5 needs flowbite 4+, not 2.5.2',
+      'S2: no @plugin "flowbite/plugin"',
+      'S2: no @source for flowbite',
+      'S2: Tailwind or Flowbite from a CDN',
+      'S3: Flowbite data attributes without Flowbite JS',
+    ]);
+    quiet();
+    expect(flowbiteMain(['--root', root])).toBe(1);
+    expect(flowbite(tree({ 'package.json': '{}' }))[0].message)
+      .toBe('S1: flowbite is not a dependency');
+    expect(flowbite(tree({}))).toEqual([{ path: '.', message: 'no package.json' }]);
+  });
+});
+
+describe('local-only gate', () => {
+  it('holds when every request is explained and nothing loads from elsewhere', () => {
+    const root = tree({
+      'src/a.ts': "// network: the pose model, same origin\nconst m = fetch('models/x');\n",
+      'src/b.ts': "const w = new WebSocket('x'); // network: a local dev socket\n",
+      'dist/index.html': '<script type="module" src="/assets/index.js"></script>',
+    });
+    expect(localOnly(root)).toEqual([]);
+    quiet();
+    expect(localMain(['--root', root])).toBe(0);
+  });
+
+  it('refuses an unexplained request, a marker without reason and a foreign script', () => {
+    const root = tree({
+      'src/a.ts': "navigator.sendBeacon('/x');\nconst x = 1; // network:\n",
+      'dist/index.html': '<link rel="stylesheet" href="https://cdn.example.com/x.css">',
+    });
+    expect(localOnly(root).map((f) => `${f.path}:${f.line} ${f.message}`)).toEqual([
+      'src/a.ts:1 a network request from the app',
+      'src/a.ts:2 network marker without a reason',
+      'dist/index.html:1 loads from another origin',
+    ]);
+    quiet();
+    expect(localMain(['--root', root])).toBe(1);
+  });
+});
+
+describe('nda gate', () => {
+  const git = (root: string, ...args: string[]) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root });
+
+  it('finds names in files, the build and commit messages, and never prints them', () => {
+    expect(names('# list\nAcme Corp\n\nab\n  Globex  \n')).toEqual(['Acme Corp', 'Globex']);
+    const root = tree({ 'README.md': 'clean\nwork for acme corp\n', 'dist/x.html': 'Globex' });
+    git(root, 'init', '-q');
+    git(root, 'add', 'README.md');
+    git(root, 'commit', '-qm', 'docs: mention Globex');
+    const found = nda(root, ['Acme Corp', 'Globex']);
+    expect(found.map((f) => `${f.path}${f.line ? `:${f.line}` : ''}`)).toEqual([
+      'README.md:2', 'dist/x.html:1', expect.stringMatching(/^commit [0-9a-f]{12}$/),
+    ]);
+    expect(JSON.stringify(found)).not.toMatch(/acme|globex/i);
+    expect(nda(root, ['Initech'])).toEqual([]);
+  });
+
+  it('walks the tree when git is unavailable', () => {
+    const root = tree({ 'notes.md': 'Initech' });
+    const noGit = () => ({ status: 128, stdout: '' });
+    expect(nda(root, ['Initech'], noGit)).toEqual([
+      { path: 'notes.md', line: 1, message: 'a protected name' },
+    ]);
+  });
+
+  it('cannot tell without a list, unless optional; judges with a file or the env', () => {
+    quiet();
+    const root = tree({ 'a.md': 'Initech here' });
+    const none = join(root, 'missing.txt');
+    expect(ndaMain(['--root', root, '--list', none], {})).toBe(12);
+    expect(ndaMain(['--root', root, '--list', none, '--optional'], {})).toBe(0);
+    writeFileSync(join(root, 'list.txt'), 'Initech\n');
+    expect(ndaMain(['--root', root, '--list', join(root, 'list.txt')], {})).toBe(1);
+    expect(ndaMain(['--root', root, '--list', none], { NDA_DENYLIST: 'Hooli' })).toBe(0);
+  });
+});
+
+describe('published gate (at-finish)', () => {
+  const HEAD = 'a'.repeat(40);
+  const SERVED = 'b'.repeat(40);
+  // Recorded answers keyed by the command line; unknown commands fail.
+  const replay = (answers: Record<string, { status: number | null; stdout?: string }>) =>
+    (argv: string[]) => {
+      const key = Object.keys(answers).find((k) => argv.join(' ').startsWith(k));
+      return key ? { stdout: '', ...answers[key] } : { status: 1, stdout: '' };
+    };
+  const happy = {
+    'git fetch': { status: 0 },
+    'git rev-parse': { status: 0, stdout: `${HEAD}\n` },
+    [`git merge-base --is-ancestor ${HEAD} origin/main`]: { status: 0 },
+    curl: { status: 0, stdout: `${SERVED}\n` },
+    [`git merge-base --is-ancestor ${HEAD} ${SERVED}`]: { status: 0 },
+    'gh api repos/korczis/prismatic-boxer/actions/workflows': { status: 0, stdout: '1\n2\n' },
+    'gh api repos/korczis/prismatic-boxer/actions/runs/1/jobs': { status: 0, stdout: 'failure\n' },
+    'gh api repos/korczis/prismatic-boxer/actions/runs/2/jobs': { status: 0, stdout: 'success\n' },
+  };
+  const verdict = (over: Record<string, { status: number | null; stdout?: string }>) =>
+    judge(replay({ ...happy, ...over }), 'HEAD');
+
+  it('is done when merged, served and verified', () => {
+    expect(verdict({})).toMatchObject({ code: 0, line: expect.stringMatching(/^done: aaaaaaaa/) });
+  });
+
+  it('is not yet when any of the three facts is missing', () => {
+    const notMerged = { [`git merge-base --is-ancestor ${HEAD} origin/main`]: { status: 1 } };
+    expect(verdict(notMerged)).toMatchObject({ code: 10, line: expect.stringMatching(/not on/) });
+    const notServed = { [`git merge-base --is-ancestor ${HEAD} ${SERVED}`]: { status: 1 } };
+    expect(verdict(notServed).code).toBe(10);
+    const unverified = { 'gh api repos/korczis/prismatic-boxer/actions/runs/2/jobs':
+      { status: 0, stdout: 'in_progress\n' } };
+    expect(verdict(unverified))
+      .toMatchObject({ code: 10, line: expect.stringMatching(/failure, in_progress/) });
+    const noRuns = {
+      'gh api repos/korczis/prismatic-boxer/actions/workflows': { status: 0, stdout: '' },
+    };
+    expect(verdict(noRuns).line).toMatch(/is missing$/);
+  });
+
+  it('cannot tell when a fact cannot be read', () => {
+    const cases: Array<Record<string, { status: number | null; stdout?: string }>> = [
+      { 'git fetch': { status: 1 } },
+      { 'git rev-parse': { status: 128 } },
+      { [`git merge-base --is-ancestor ${HEAD} origin/main`]: { status: 128 } },
+      { curl: { status: 22 } },
+      { curl: { status: 0, stdout: '<html>' } },
+      { [`git merge-base --is-ancestor ${HEAD} ${SERVED}`]: { status: null } },
+      { 'gh api repos/korczis/prismatic-boxer/actions/workflows': { status: 1 } },
+      { 'gh api repos/korczis/prismatic-boxer/actions/runs/1/jobs': { status: 1 } },
+    ];
+    for (const c of cases) expect(verdict(c).code).toBe(12);
+  });
+
+  it('prints its verdict and exits with its code', () => {
+    quiet();
+    expect(publishedMain(['--head', 'HEAD'], replay(happy))).toBe(0);
+    expect(publishedMain([], replay({}))).toBe(12);
+  });
+});
+
+describe('gate command lines', () => {
+  const cli = (script: string, args: string[], env: Record<string, string> = {}) => {
+    try {
+      execFileSync('node', [`scripts/gates/${script}`, ...args], {
+        env: { ...process.env, ...env }, stdio: 'pipe',
+      });
+      return 0;
+    } catch (e) {
+      return (e as { status: number }).status;
+    }
+  };
+
+  it('exit with the codes the at-finish contract names', () => {
+    const good = tree({ 'package.json': PKG, 'src/styles.css': CSS });
+    const bad = tree({ 'package.json': '{}', 'src/a.ts': "fetch('/x');\n" });
+    expect(cli('flowbite.mjs', ['--root', good])).toBe(0);
+    expect(cli('flowbite.mjs', ['--root', bad])).toBe(1);
+    expect(cli('local-only.mjs', ['--root', good])).toBe(0);
+    expect(cli('local-only.mjs', ['--root', bad])).toBe(1);
+    const none = join(good, 'none.txt');
+    expect(cli('nda.mjs', ['--root', good, '--list', none], { NDA_DENYLIST: '' })).toBe(12);
+    // No repository to fetch from: the publication gate cannot tell, and says so.
+    expect(cli('published.mjs', [], { GIT_DIR: join(good, 'no-git') })).toBe(12);
+    expect(cli('run.mjs', ['--ci'])).toBe(0);
+  });
+});
+
+describe('gate plumbing', () => {
+  it('runs commands, walks trees and reports', () => {
+    expect(shell(process.cwd())(['node', '-e', 'process.stdout.write("x")']))
+      .toEqual({ status: 0, stdout: 'x' });
+    const root = tree({ 'a/b.ts': '', 'node_modules/x.ts': '', 'c.md': '' });
+    expect(walk(root, '', (f: string) => f.endsWith('.ts'))).toEqual(['a/b.ts']);
+    expect(walk(root, 'missing', () => true)).toEqual([]);
+    quiet();
+    expect(report('x', [], 'fine')).toBe(0);
+    const two = [{ path: 'p', line: 3, message: 'm' }, { path: 'q', message: 'n' }];
+    expect(report('x', two, 'fine')).toBe(1);
+  });
+
+  it('runs every offline gate and returns the first failure', () => {
+    const ok = () => 0;
+    const seen: string[][] = [];
+    const nd = (argv: string[]) => {
+      seen.push(argv);
+      return 12;
+    };
+    const record = (a: string[]) => (seen.push(a), 0);
+    expect(runAll(['--ci'], { flowbite: ok, localOnly: ok, nda: record })).toBe(0);
+    expect(seen[0]).toEqual(['--optional']);
+    expect(runAll([], { flowbite: ok, localOnly: () => 1, nda: nd })).toBe(1);
+    expect(seen[1]).toEqual([]);
+  });
+});
