@@ -75,9 +75,9 @@ export type Timed = (typeof TIMED)[number];
 export class Recorder {
   posed = 0;
   missed = 0;
-  private presentNow = 0;
-  private circling = 0;
-  private reach = 0;
+  present = 0;
+  circling = 0;
+  reach = 0;
   readonly rings = Object.fromEntries(TIMED.map((k) => [k, new Ring()])) as Record<Timed, Ring>;
 
   time(step: Timed, ms: number): void {
@@ -88,10 +88,10 @@ export class Recorder {
   observe(frame: PoseFrame | null, coach: Coach | null): void {
     if (frame) this.posed++;
     else this.missed++;
-    this.presentNow = present(frame) ? 1 : 0;
+    this.present = present(frame) ? 1 : 0;
     this.circling = coach?.armCircles.snapshot().speed ?? 0;
     let reach = 0;
-    if (frame && frame.world.length >= 33) {
+    if (present(frame)) {
       for (const a of armSamples(frame)) {
         reach = Math.max(reach, a.sagittal.radius, a.frontal.radius);
       }
@@ -106,7 +106,7 @@ export class Recorder {
     return {
       posed: this.posed,
       missed: this.missed,
-      present: this.presentNow,
+      present: this.present,
       circling: this.circling,
       reach: this.reach,
       detect: t('detect'),
@@ -119,7 +119,7 @@ export class Recorder {
   }
 
   reset(): void {
-    this.posed = this.missed = this.presentNow = this.circling = this.reach = 0;
+    this.posed = this.missed = this.present = this.circling = this.reach = 0;
     for (const r of Object.values(this.rings)) r.clear();
   }
 }

@@ -1,8 +1,9 @@
 import { ANGLES } from '../kernel';
 import { at, OUT, S, SEEN } from '../kernel/biomech';
+import type { Fit } from '../vision/fit';
 import type { PoseFrame } from '../vision/types';
 import { applies, format, METRICS, type Metric } from './metrics';
-import { drawSkeleton, ScreenPose } from './skeleton';
+import { DRAWN, drawSkeleton, ScreenPose } from './skeleton';
 import type { Telemetry } from './telemetry';
 
 /** The overlay's palette: the brand lime, a cool cyan, an amber for guesses. */
@@ -25,6 +26,9 @@ export const SPARK = 120;
 export interface HudView {
   width: number;
   height: number;
+  /** Canvas pixels per CSS pixel, so text keeps its size on a phone. */
+  dpr: number;
+  fit: Fit;
   mirror: boolean;
   /** prefers-reduced-motion: no trails, no eased meter. */
   reducedMotion: boolean;
@@ -38,7 +42,10 @@ interface Ctx {
   out: Float32Array;
   tel: Telemetry;
   view: HudView;
+  /** Canvas pixels per drawing unit: one CSS pixel on a phone, more on a large stage. */
   s: number;
+  /** Too narrow for every readout: only the metrics marked hud: true are drawn. */
+  compact: boolean;
   plank: boolean;
   ppm: number;
 }
@@ -54,6 +61,9 @@ interface Layer {
 
 /** The metrics each anchor draws, from the table, computed once. */
 const BY_ANCHOR = (a: Metric['anchor']) => METRICS.filter((m) => m.hud && m.anchor === a);
+/** Under this width (CSS px) the overlay is compact. */
+export const COMPACT_PX = 480;
+const shown = (m: Metric, c: Ctx) => applies(m, c.plank) && !(c.compact && m.hud === 'wide');
 const AT_JOINTS = BY_ANCHOR('joint');
 const AT_COM = BY_ANCHOR('com');
 const METERS = BY_ANCHOR('meter');
@@ -73,20 +83,25 @@ function pixelsPerMetre(p: ScreenPose, f: PoseFrame): number {
 }
 
 function pill(c: Ctx, x: number, y: number, lines: string[], dim: boolean, alignRight: boolean) {
-  const { ctx, s } = c;
+  if (lines.length === 0) return;
+  const { ctx, s, view } = c;
   const fs = Math.round(11 * s);
   ctx.font = `600 ${fs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
   let w = 0;
   for (const l of lines) w = Math.max(w, ctx.measureText(l).width);
   const pad = 4 * s;
   const lh = fs + 3 * s;
-  const bx = alignRight ? x - w - 2 * pad : x;
+  // Kept inside the picture: a readout at its edge would be cut off.
+  const bw = w + 2 * pad;
+  const bh = lines.length * lh + pad;
+  const bx = Math.max(0, Math.min(view.width - bw, alignRight ? x - bw : x));
+  const by = Math.max(0, Math.min(view.height - bh, y));
   ctx.globalAlpha = dim ? 0.45 : 0.9;
   ctx.fillStyle = HUD_COLORS.panel;
-  ctx.fillRect(bx, y, w + 2 * pad, lines.length * lh + pad);
+  ctx.fillRect(bx, by, bw, bh);
   ctx.fillStyle = dim ? HUD_COLORS.warn : HUD_COLORS.ink;
   ctx.textBaseline = 'top';
-  lines.forEach((l, i) => ctx.fillText(l, bx + pad, y + pad / 2 + i * lh + s));
+  lines.forEach((l, i) => ctx.fillText(l, bx + pad, by + pad / 2 + i * lh + s));
   ctx.globalAlpha = 1;
 }
 
@@ -109,7 +124,10 @@ export const LAYERS: readonly Layer[] = [
     draw(h, c) {
       const { ctx, s } = c;
       ctx.lineWidth = 2 * s;
-      for (let side = 0; side < 3; side++) {
+      // The centre of mass needs the hips: no trail of a guess.
+      const trails = c.out[at(S.HIPS_SEEN)] === 1 ? 3 : 2;
+      for (let side = 0; side < trails; side++) {
+        if (side < 2 && h.pose.vis[15 + side] < SEEN) continue;
         const n = Math.min(h.trailCount, TRAIL);
         for (let k = 1; k < n; k++) {
           const i0 = ((h.trailHead - k + TRAIL) % TRAIL) * 6 + side * 2;
@@ -181,6 +199,7 @@ export const LAYERS: readonly Layer[] = [
         for (let side = 0; side < 2; side++) {
           const [, a, v, b] = ANGLES[m.angle + side];
           const p = h.pose;
+          if (Math.min(p.vis[a], p.vis[v], p.vis[b]) < DRAWN) continue;
           const t0 = Math.atan2(p.y[a] - p.y[v], p.x[a] - p.x[v]);
           const t1 = Math.atan2(p.y[b] - p.y[v], p.x[b] - p.x[v]);
           let d = t1 - t0;
@@ -205,6 +224,7 @@ export const LAYERS: readonly Layer[] = [
       const p = h.pose;
       const cx = (p.x[11] + p.x[12] + p.x[23] + p.x[24]) / 4;
       for (const joint of h.jointLines(c)) {
+        if (p.vis[joint.j] < DRAWN) continue;
         const right = p.x[joint.j] < cx;
         const x = p.x[joint.j] + (right ? -14 : 14) * c.s;
         pill(c, x, p.y[joint.j] - 8 * c.s, joint.lines, p.vis[joint.j] < SEEN, right);
@@ -230,7 +250,7 @@ export const LAYERS: readonly Layer[] = [
       ctx.lineTo(x, y + 12 * s);
       ctx.stroke();
       ctx.globalAlpha = 1;
-      const lines = AT_COM.filter((m) => applies(m, c.plank))
+      const lines = AT_COM.filter((m) => shown(m, c))
         .map((m) => h.text(m, 0, c)).filter((t) => t !== null) as string[];
       pill(c, x + 14 * s, y + 6 * s, lines, false, false);
     },
@@ -284,7 +304,7 @@ export const LAYERS: readonly Layer[] = [
         ctx.fillRect(x0, y - 14 * s, w, hh + 16 * s);
         const n = Math.min(h.sparkCount, SPARK);
         let max = m.max ?? 1;
-        for (let i = 0; i < n; i++) max = Math.max(max, h.spark[(h.sparkHead - 1 - i + SPARK) % SPARK]);
+        for (const v of h.spark) max = Math.max(max, v);
         ctx.strokeStyle = HUD_COLORS.accent;
         ctx.lineWidth = 1.5 * s;
         ctx.beginPath();
@@ -311,7 +331,7 @@ export const LAYERS: readonly Layer[] = [
     draw(h, c) {
       const lines: string[] = [];
       for (const m of PANEL) {
-        if (!applies(m, c.plank)) continue;
+        if (!shown(m, c)) continue;
         const t = h.text(m, -1, c);
         if (t !== null) lines.push(`${m.label} ${t}`);
       }
@@ -380,7 +400,7 @@ export class Hud {
   jointLines(c: Ctx): Array<{ j: number; lines: string[] }> {
     const by = new Map<number, string[]>();
     for (const m of AT_JOINTS) {
-      if (!applies(m, c.plank)) continue;
+      if (!shown(m, c)) continue;
       for (let side = 0; side < 2; side++) {
         const j = m.joints[side];
         const t = this.text(m, side, c);
@@ -416,10 +436,11 @@ export class Hud {
     this.drawn = [];
     if (!frame || frame.image.length < 33 || frame.world.length < 33) return;
     this.now = now;
-    this.pose.smooth(frame, view.width, view.height, view.mirror);
-    const s = Math.max(1, Math.min(view.width, view.height) / 360);
+    this.pose.smooth(frame, view.width, view.height, view.mirror, view.fit);
+    const s = view.dpr * Math.max(1, Math.min(view.width, view.height) / view.dpr / 480);
     const c: Ctx = {
-      ctx, frame, out, tel, view, s, plank: out[at(S.PLANK)] === 1,
+      ctx, frame, out, tel, view, s, compact: view.width / view.dpr < COMPACT_PX,
+      plank: out[at(S.PLANK)] === 1,
       ppm: pixelsPerMetre(this.pose, frame),
     };
     this.record(c);
@@ -437,8 +458,7 @@ export class Hud {
     this.trail.set([this.pose.x[15], this.pose.y[15], this.pose.x[16], this.pose.y[16], cx, cy], o);
     this.trailHead = (this.trailHead + 1) % TRAIL;
     this.trailCount = Math.min(TRAIL, this.trailCount + 1);
-    const m = SPARKS[0];
-    this.spark[this.sparkHead] = m ? (m.value(c.out, 0, c.tel) ?? 0) : 0;
+    this.spark[this.sparkHead] = SPARKS[0].value(c.out, 0, c.tel) ?? 0;
     this.sparkHead = (this.sparkHead + 1) % SPARK;
     this.sparkCount = Math.min(SPARK, this.sparkCount + 1);
   }
@@ -458,6 +478,7 @@ export class Hud {
     this.pose.reset();
     this.trailHead = this.trailCount = this.sparkHead = this.sparkCount = 0;
     this.meterFill = 0;
+    this.spark.fill(0);
     this.held.clear();
   }
 }

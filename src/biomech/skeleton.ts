@@ -1,4 +1,5 @@
 import { OUT, SEEN, SEGMENTS } from '../kernel/biomech';
+import { place, type Fit } from '../vision/fit';
 import { LANDMARK_COUNT, type PoseFrame } from '../vision/types';
 
 /** Every body connection of MediaPipe's pose landmarker (POSE_CONNECTIONS), 35 pairs. */
@@ -36,6 +37,9 @@ export const BONE_SEGMENT = CONNECTIONS.map(([a, b]) => segmentOf(a, b));
 /** Every landmark a connection touches, and a scratch row of heat indices: built once. */
 const JOINTS_DRAWN = [...new Set(CONNECTIONS.flat())];
 const HEAT_ROW = new Int8Array(SEGMENTS.length);
+
+/** Below this visibility the model has no evidence for a joint, so nothing is drawn there. */
+export const DRAWN = 0.15;
 
 /** Specific kinetic energy (J/kg, ½v²) at which a limb glows hottest: 4 m/s. */
 export const HOT_J_PER_KG = 8;
@@ -75,14 +79,14 @@ export class ScreenPose {
    * without lagging a punch. Behind this one function, so it can be swapped for a shared One
    * Euro implementation in a single line.
    */
-  smooth(frame: PoseFrame, w: number, h: number, mirror: boolean): void {
+  smooth(frame: PoseFrame, w: number, h: number, mirror: boolean, fit: Fit): void {
     const dt = this.primed ? Math.max(0.001, (frame.t - this.tPrev) / 1000) : 0;
     this.tPrev = frame.t;
     for (let i = 0; i < LANDMARK_COUNT; i++) {
       const l = frame.image[i];
       if (!l) continue;
-      const nx = (mirror ? 1 - l.x : l.x) * w;
-      const ny = l.y * h;
+      const nx = place(mirror ? 1 - l.x : l.x, fit.x) * w;
+      const ny = place(l.y, fit.y) * h;
       // World z points away from the camera: nearer joints are nearer 1.
       const z = frame.world[i]?.z ?? 0;
       const near = Math.max(0, Math.min(1, 0.5 - z / 0.8));
@@ -134,6 +138,7 @@ export function drawSkeleton(
   for (let i = 0; i < CONNECTIONS.length; i++) {
     const [a, b] = CONNECTIONS[i];
     const vis = Math.min(p.vis[a], p.vis[b]);
+    if (vis < DRAWN) continue;
     const sure = vis >= SEEN;
     const r1 = (2.2 + 2.6 * p.near[a]) * s;
     const r2 = (1.4 + 2.0 * p.near[b]) * s;
@@ -155,6 +160,7 @@ export function drawSkeleton(
   }
   for (const i of JOINTS_DRAWN) {
     const v = p.vis[i];
+    if (v < DRAWN) continue;
     const sure = v >= SEEN;
     const r = (1.5 + 3.5 * v) * s * (0.8 + 0.4 * p.near[i]);
     ctx.globalAlpha = sure ? 0.95 : 0.35;

@@ -1,3 +1,4 @@
+import { FULL, place, type Fit } from './fit';
 import { BONES, type PoseFrame } from './types';
 
 export interface DrawOptions {
@@ -5,6 +6,8 @@ export interface DrawOptions {
   height: number;
   /** Mirror horizontally, as a selfie camera preview is shown. */
   mirror: boolean;
+  /** How the picture under the overlay is cropped; omitted: not at all. */
+  fit?: Fit;
   /** Colour of bones and joints (the brand accent). */
   accent: string;
   /** Landmark indices to draw larger, in white: the joints a correction is about. */
@@ -20,10 +23,11 @@ export function drawPose(
   const { width, height } = opts;
   ctx.clearRect(0, 0, width, height);
   if (!frame) return;
+  const fit = opts.fit ?? FULL;
   const px = (i: number) => {
     const l = frame.image[i];
-    const x = (opts.mirror ? 1 - l.x : l.x) * width;
-    return { x, y: l.y * height, a: Math.max(0, Math.min(1, l.visibility ?? 1)) };
+    const x = place(opts.mirror ? 1 - l.x : l.x, fit.x) * width;
+    return { x, y: place(l.y, fit.y) * height, a: Math.max(0, Math.min(1, l.visibility ?? 1)) };
   };
   const scale = Math.max(1, Math.min(width, height) / 360);
   ctx.lineCap = 'round';

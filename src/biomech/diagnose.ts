@@ -1,17 +1,17 @@
 import { CIRCLING_SPEED, PLANE_REACH } from '../analysis/armCircles';
 import { at, OUT, PUNCH_ON, S, SEEN } from '../kernel/biomech';
 import type { Exercise, PoseFrame } from '../vision/types';
-import type { Telemetry } from './telemetry';
 
 /** What the "why nothing is counted" hint reads: the frame, the kernel, the analysers. */
 export interface Evidence {
   frame: PoseFrame | null;
   out: ArrayLike<number>;
-  tel: Telemetry;
+  /** The analysers' state: present(), the circling speed and the arms' reach. */
+  state: { present: number; circling: number; reach: number };
   /** The exercise the coach recognised, if any: then nothing needs explaining. */
   detected: Exercise | null;
-  /** Tracking jumps the kernel counted in the last second. */
-  jumpsPerSecond: number;
+  /** The kernel counted a tracking jump in the last second. */
+  jumpy: boolean;
 }
 
 export interface Diagnosis {
@@ -42,9 +42,9 @@ export const DIAGNOSES: readonly Diagnosis[] = [
   },
   {
     id: 'hidden',
-    text: 'Ramena a boky nevidím dost jistě. Ustup dál a rozsviť, ať je vidět trup.',
-    why: 'present() fails: no shoulder or no hip has visibility 0.5',
-    holds: (e) => e.tel.present === 0,
+    text: 'Ramena nevidím dost jistě. Ustup dál a rozsviť, ať je vidět trup.',
+    why: 'present() fails: neither shoulder has visibility 0.5',
+    holds: (e) => e.state.present === 0,
   },
   {
     id: 'wristsUnsure',
@@ -56,20 +56,20 @@ export const DIAGNOSES: readonly Diagnosis[] = [
     id: 'jumpy',
     text: 'Body kostry přeskakují: detekce je nestabilní. Pomůže světlo a klidné pozadí.',
     why: 'the kernel saw tracking jumps in the last second',
-    holds: (e) => e.jumpsPerSecond > 0,
+    holds: (e) => e.jumpy,
   },
   {
     id: 'smallReach',
     text: 'Ruce jsou u těla. Kruh se čte, až zápěstí odejdou od ramene.',
     why: `no arm reaches ${PLANE_REACH} of its length out in either circling plane`,
-    holds: (e) => !plank(e.out) && Math.abs(e.tel.circling) > 0.5 && e.tel.reach < PLANE_REACH,
+    holds: (e) => !plank(e.out) && Math.abs(e.state.circling) > 0.5 && e.state.reach < PLANE_REACH,
   },
   {
     id: 'slowCircles',
     text: `Kroužíš pomalu. Kruh se počítá od ${CIRCLING_SPEED} rad/s.`,
     why: `the arm-circle speed is under CIRCLING_SPEED (${CIRCLING_SPEED} rad/s)`,
-    holds: (e) => !plank(e.out) && Math.abs(e.tel.circling) > 0.5
-      && Math.abs(e.tel.circling) < CIRCLING_SPEED,
+    holds: (e) => !plank(e.out) && Math.abs(e.state.circling) > 0.5
+      && Math.abs(e.state.circling) < CIRCLING_SPEED,
   },
   {
     id: 'slowPunch',

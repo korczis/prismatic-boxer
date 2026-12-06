@@ -122,7 +122,7 @@ export function ecInit(el: HTMLElement): Chart | null {
       }, true);
     },
     live(option) {
-      chart.setOption(option, { lazyUpdate: true, silent: true });
+      chart.setOption({ animation: false, ...option }, { lazyUpdate: true, silent: true });
     },
     dispose() {
       ro.disconnect();

@@ -135,6 +135,8 @@ export interface BiomechCharts {
   push(tMs: number, out: ArrayLike<number>): void;
   pause(on?: boolean): void;
   maximise(on?: boolean): void;
+  /** Forgets the recorded window: a new source starts an empty chart. */
+  clear(): void;
   dispose(): void;
 }
 
@@ -225,6 +227,10 @@ export function mountBiomechCharts(
       maxBtn.textContent = on ? 'Zmenšit' : 'Zvětšit';
       if (on) maxBtn.focus();
       setTimeout(() => charts.forEach((c) => c.chart.resize()), 50);
+    },
+    clear() {
+      rec.clear();
+      redraw();
     },
     dispose() {
       disposed = true;
