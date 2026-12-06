@@ -16,9 +16,11 @@ a real browser after every deploy.
 | [`tests/unit/analysis.test.ts`](../tests/unit/analysis.test.ts) | geometry · body · push-ups · arm circles · shadowboxing |
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
-| [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · gate command lines · gate plumbing |
+| [`tests/unit/figures.test.ts`](../tests/unit/figures.test.ts) | figure helpers · site text files · README link check · algoglyph snapshot |
+| [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · head gate · gate command lines · gate plumbing |
 | [`tests/unit/kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) | kernel (Rust compiled to WebAssembly) |
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
+| [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the body map · the measurements behind the figures |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
@@ -30,9 +32,11 @@ a real browser after every deploy.
 | [`tests/e2e/history.spec.ts`](../tests/e2e/history.spec.ts) | — |
 | [`tests/e2e/landing.spec.ts`](../tests/e2e/landing.spec.ts) | — |
 | [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | — |
+| [`tests/e2e/mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts) | — |
 | [`tests/e2e/overview.spec.ts`](../tests/e2e/overview.spec.ts) | — |
 | [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | — |
 | [`tests/e2e/routine.spec.ts`](../tests/e2e/routine.spec.ts) | — |
+| [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | — |
 | [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | — |
 <!-- boxer:derived:end suites -->
 
