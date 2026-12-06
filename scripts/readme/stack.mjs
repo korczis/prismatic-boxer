@@ -10,6 +10,7 @@ export const PURPOSES = {
   '@types/alpinejs': ['UI', 'Types for Alpine.js'],
   '@types/cytoscape': ['Docs', 'Types for Cytoscape'],
   '@types/d3': ['Docs', 'Types for D3'],
+  '@types/node': ['Quality', 'Types for the Node-side tests, gates and configs'],
   '@vitest/coverage-v8': ['Quality', 'V8 coverage of the unit suite, read by the new-code gate'],
   alpinejs: ['UI', 'Small reactive state in the pages (theme, toasts, pickers)'],
   'chart.js': ['Charts', 'The punch and session figure of this README, rendered in Chromium'],

@@ -221,6 +221,7 @@ build of this page.
 | Build | [`typescript`](https://www.npmjs.com/package/typescript) | `5.9.3` | Types across app, tests and scripts |
 | Build | [`vite`](https://www.npmjs.com/package/vite) | `8.4.1` | Dev server, production build, and the TS loader of this generator |
 | Quality | [`@playwright/test`](https://www.npmjs.com/package/@playwright/test) | `1.65.2` | End-to-end tests in Chromium, fake camera; README rasters |
+| Quality | [`@types/node`](https://www.npmjs.com/package/@types/node) | `22.20.7` | Types for the Node-side tests, gates and configs |
 | Quality | [`@vitest/coverage-v8`](https://www.npmjs.com/package/@vitest/coverage-v8) | `5.1.2` | V8 coverage of the unit suite, read by the new-code gate |
 | Quality | [`monocart-coverage-reports`](https://www.npmjs.com/package/monocart-coverage-reports) | `3.3.1` | Maps browser V8 coverage back to src/** by source map |
 | Quality | [`vitest`](https://www.npmjs.com/package/vitest) | `5.1.2` | Unit tests of analysers, coach, runner and journal |
