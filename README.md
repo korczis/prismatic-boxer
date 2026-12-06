@@ -220,6 +220,7 @@ build of this page.
 | Visuals | [`p5`](https://www.npmjs.com/package/p5) | `2.4.0` | The landing hero athlete and the motion figures of this README |
 | Build | [`typescript`](https://www.npmjs.com/package/typescript) | `5.9.3` | Types across app, tests and scripts |
 | Build | [`vite`](https://www.npmjs.com/package/vite) | `8.4.1` | Dev server, production build, and the TS loader of this generator |
+| Quality | [`@axe-core/playwright`](https://www.npmjs.com/package/@axe-core/playwright) | `4.14.1` | Accessibility (axe) checks inside the end-to-end suite |
 | Quality | [`@playwright/test`](https://www.npmjs.com/package/@playwright/test) | `1.65.2` | End-to-end tests in Chromium, fake camera; README rasters |
 | Quality | [`@types/node`](https://www.npmjs.com/package/@types/node) | `22.20.7` | Types for the Node-side tests, gates and configs |
 | Quality | [`@vitest/coverage-v8`](https://www.npmjs.com/package/@vitest/coverage-v8) | `5.1.2` | V8 coverage of the unit suite, read by the new-code gate |

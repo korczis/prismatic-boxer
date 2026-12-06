@@ -16,6 +16,7 @@ a real browser after every deploy.
 | [`tests/unit/analysis.test.ts`](../tests/unit/analysis.test.ts) | geometry · body · push-ups · arm circles · shadowboxing |
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
+| [`tests/unit/framing.test.ts`](../tests/unit/framing.test.ts) | framing · a real recording at a laptop (landmarks only) |
 | [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · gate command lines · gate plumbing |
 | [`tests/unit/kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) | kernel (Rust compiled to WebAssembly) |
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
@@ -32,6 +33,7 @@ a real browser after every deploy.
 | [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | — |
 | [`tests/e2e/overview.spec.ts`](../tests/e2e/overview.spec.ts) | — |
 | [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | — |
+| [`tests/e2e/real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts) | — |
 | [`tests/e2e/routine.spec.ts`](../tests/e2e/routine.spec.ts) | — |
 | [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | — |
 <!-- boxer:derived:end suites -->
@@ -49,6 +51,17 @@ No test count is written here: it moves with every change. The suites report the
 - **Real browser for real UI.** End-to-end specs use Chromium with
   `--use-fake-device-for-media-stream`, so the camera path, the model load and the overlay run
   for real.
+
+## The camera path
+
+[`framing.spec.ts`](../tests/e2e/framing.spec.ts) renders the synthetic athlete into a video at run
+time ([`synthetic-video.ts`](../tests/e2e/synthetic-video.ts)), plays it through Chromium's fake
+camera and lets the real pose model find and count it. Nobody was filmed for it.
+
+A check on a real person is opt-in and local. `BOXER_REAL_VIDEO` names a recording for
+[`real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts), and `BOXER_REAL_LANDMARKS` a landmark
+dump. Both must lie outside the repository, and the tests refuse a path inside it. Landmarks of a
+person are personal data even without a picture, so `*.landmarks.json` is ignored by git.
 
 ## The coverage gate
 
