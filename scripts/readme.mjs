@@ -1,0 +1,379 @@
+#!/usr/bin/env node
+// Builds the README, the docs under docs/ and their figures from the repository itself.
+//
+//   node scripts/readme.mjs                 write docs/img/*.svg and every derived region
+//   node scripts/readme.mjs --with-raster   also render the p5.js and Chart.js PNGs (Chromium)
+//   node scripts/readme.mjs --check         exit 1 when any SVG or region is not what it would
+//                                           write; the PNGs only have to exist
+//
+// Every figure runs the app's own code: the TypeScript modules are loaded through Vite's SSR
+// loader (scripts/readme/load.mjs), the demo athlete's poses go through the real analysers, the
+// control routine through the real engine, the module graph is parsed from src/ and laid out by
+// Cytoscape, the body map is drawn by D3 from the joints the analysers' source reads, the charts
+// are ECharts rendered to SVG on the server, and the .ai tables are read from .ai/ and
+// .github/workflows/. The p5.js and Chart.js figures are rasters, which differ by a few pixels
+// between platforms, so they are kept out of the byte comparison (scripts/readme/raster.mjs).
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { policySummary, rules, workflows } from './readme/ai.mjs';
+import { bannerSvg } from './readme/banner.mjs';
+import { bodyMapSvg, helperJoints, jointLabel, jointsRead } from './readme/bodymap.mjs';
+import {
+  accountingOption, circlesOption, pushupsOption, renderSvg, shadowboxOption,
+} from './readme/charts.mjs';
+import {
+  accounting, circleSeries, coachSummary, earlyStop, loadModules, NAMES, programPhases,
+  pushupSeries, shadowSeries, trail,
+} from './readme/data.mjs';
+import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
+import { openLoader } from './readme/load.mjs';
+import { renderChartJs, renderMotions } from './readme/raster.mjs';
+import { replaceRegions, table } from './readme/regions.mjs';
+import { fitter, project } from './readme/skeleton.mjs';
+import { stackTable } from './readme/stack.mjs';
+import { r } from './readme/svg.mjs';
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const IMG = 'docs/img';
+
+/** What each folder under src/ owns; a folder missing here stops the build. */
+export const FOLDERS = {
+  analysis: 'Geometry, the three analysers, and the coach that recognises the exercise',
+  demo: 'The kinematic athlete that drives the demo and the tests',
+  device: 'Sound cues, wake lock, full screen',
+  landing: 'The landing page: story, live hero athlete, vital-sign charts',
+  store: 'The journal: idempotent records, weekly goal, settings, routines',
+  ui: 'The app\'s views on Flowbite Pro: overview, training, history, settings',
+  vision: 'Landmark types, the camera with the pose model, the demo source, drawing',
+  workout: 'Routine programme, phase runner, draft restore, accounting',
+};
+
+/** What each storage key holds; a key missing here stops the build. */
+export const KEYS = {
+  JOURNAL_KEY: 'The journal: records, weekly goal, settings and routines',
+  DRAFT_KEY: 'The training in progress, so a reload resumes it',
+};
+
+/** Exported numeric constants of the analysers, with the line that defines each. */
+export function constantRows(files, modules) {
+  const rows = [];
+  for (const f of files.filter((x) => x.path.startsWith('src/analysis/'))) {
+    const mod = modules[f.path];
+    f.text.split('\n').forEach((line, i) => {
+      const m = /^export const ([A-Z][A-Z_]+) = /.exec(line);
+      if (m && typeof mod?.[m[1]] === 'number') {
+        rows.push({ name: m[1], value: mod[m[1]], path: f.path, line: i + 1 });
+      }
+    });
+  }
+  return rows;
+}
+
+/** Exported string constants named *_KEY under src/, with their value and line. */
+export function storageKeys(files) {
+  const out = [];
+  for (const f of files) {
+    f.text.split('\n').forEach((line, i) => {
+      const m = /^export const ([A-Z_]*KEY) = '([^']+)'/.exec(line);
+      if (m) out.push({ name: m[1], value: m[2], path: f.path, line: i + 1 });
+    });
+  }
+  return out;
+}
+
+/** The describe() titles of a test file, in order. */
+export const describes = (text) => [...text.matchAll(/\bdescribe\(\s*'([^']+)'/g)].map((m) => m[1]);
+
+/** The title and first sentence of a Markdown page (its first heading and paragraph). */
+export function pageSummary(text) {
+  const body = text.replace(/<!--[\s\S]*?-->/g, '');
+  const title = /^# (.+)$/m.exec(body)?.[1] ?? '';
+  const para = body.split(/\n\s*\n/).map((p) => p.trim())
+    .find((p) => p && !p.startsWith('#') && !p.startsWith('<') && !p.startsWith('!'));
+  const first = (para ?? '').replace(/\s+/g, ' ').match(/^.*?[.!?](?=\s|$)/)?.[0] ?? '';
+  return { title, first };
+}
+
+const link = (path, line, base = '') =>
+  `[\`${path.replace(/^src\//, '')}:${line}\`](${base}${path}#L${line})`;
+const secs = (ms) => `${r(ms / 1000)} s`;
+
+/** The derived regions of every Markdown page, by path. */
+function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
+  const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, analysers, groups,
+    m, pkg, tests, docsIndex } = d;
+  const accountingRegion = (b) => [
+    `**${secs(acc.totals.workMs)} of measured work, ${secs(acc.totals.restMs)} of rest, `
+      + `${acc.totals.reps} reps, ${acc.totals.sets} sets, one journal record.**`
+      + (acc.totals.workIncomplete
+        ? ' Push-up sets are counted, not timed, so the work total is a lower bound.' : ''),
+    '',
+    table(['Exercise', 'Sets', 'Work', 'Rest between sets', 'Reps'], acc.blocks.map((x) => [
+      x.name,
+      String(x.sets),
+      x.workMs === null ? 'untimed' : secs(x.workMs),
+      secs(x.restMs),
+      x.reps === null ? '—' : String(x.reps),
+    ])),
+    '',
+    `<sub>Run by [\`scripts/readme/data.mjs\`](${b}scripts/readme/data.mjs) through `
+      + `[\`Runner\`](${b}src/workout/runner.ts) with `
+      + `[\`DEFAULT_SETTINGS\`](${b}src/workout/types.ts). The unit suite asserts the same `
+      + 'numbers, written by hand.</sub>',
+  ].join('\n');
+  const ciRegion = (b) => flows.map((w) => [
+    `**[${w.name}](${b}${w.path})**`,
+    '',
+    table(['Job', 'Needs', 'Steps'], w.jobs.map((j) => [
+      j.name,
+      j.needs.length ? j.needs.map((n) => `\`${n}\``).join(', ') : '—',
+      j.steps.length ? j.steps.join(' → ') : '(the reusable workflow above)',
+    ])),
+  ].join('\n')).join('\n\n');
+  const bySource = Object.entries(ruleList.reduce((a, x) => {
+    a[x.source] = (a[x.source] ?? 0) + 1;
+    return a;
+  }, {}));
+  const finish = policy.finishRequires.map((x) => `\`${x}\``).join(', ');
+  const kit = policy.kit ? `\`${policy.kit}\`` : '(none)';
+  return {
+    'README.md': {
+      accounting: accountingRegion(base('README.md')),
+      stack: stackTable(pkg),
+      docs: table(['Page', 'What it explains'], docsIndex.map((p) =>
+        [`[${p.title}](docs/${p.file})`, p.first])),
+      ai: [
+        `Default profile \`${policy.profile}\` · UI kit declared ${kit} · visibility `
+          + `\`${policy.visibility}\` · ${ruleList.length} rules in force (`
+          + `${bySource.map(([k, v]) => `${k}: ${v}`).join(', ')}).`,
+        '',
+        `A task finishes only when ${finish} hold. Every rule, linked: [docs/ai.md](docs/ai.md).`,
+      ].join('\n'),
+    },
+    'docs/recognition.md': {
+      constants: table(['Constant', 'Value', 'Defined at'],
+        constantRows(files, analysisModules).map((c) =>
+          [`\`${c.name}\``, `\`${c.value}\``, link(c.path, c.line, '../')])),
+      joints: table(['Analyser', 'Landmarks it reads (index)'], analysers.map((a) => [
+        `[${a.title}](../${a.file})`,
+        a.readNames.map((n) => `${jointLabel(n)} (${m.types.LM[n]})`).join(', '),
+      ])),
+    },
+    'docs/routine.md': {
+      program: table(['#', 'Exercise', 'Phase', 'Length', 'Counts as'], phases.map((p) => [
+        String(p.index),
+        NAMES[p.exercise],
+        [p.kind, p.direction, p.targetReps ? `target ${p.targetReps}` : '']
+          .filter(Boolean).join(' · '),
+        p.durationS === null ? 'until confirmed' : `${p.durationS} s`,
+        !p.measured ? 'nothing (not timed)' : p.kind === 'work' ? 'work' : 'rest',
+      ])),
+      accounting: accountingRegion('../'),
+      'early-stop': `Shadowboxing alone, after its countdown, stopped after one ${stop.roundS} s `
+        + 'round, the '
+        + `${stop.restS} s rest and ${stop.extraS} s of round two: **${secs(stop.totals.workMs)} `
+        + `of work, ${secs(stop.totals.restMs)} of rest**, ${stop.block.sets} rounds started. `
+        + 'The rounds never started count nothing.',
+    },
+    'docs/architecture.md': {
+      modules: table(['Folder', 'Owns', 'Files'], groups.map((g) => [
+        `[\`src/${g}/\`](../src/${g})`,
+        FOLDERS[g],
+        files.filter((f) => groupOf(f.path) === g).map((f) =>
+          `[\`${f.path.split('/').pop()}\`](../${f.path})`).join(' '),
+      ])),
+    },
+    'docs/privacy.md': {
+      storage: table(['Key', 'Holds', 'Defined at'], storageKeys(files).map((k) => {
+        if (!KEYS[k.name]) throw new Error(`describe ${k.name} in KEYS (scripts/readme.mjs)`);
+        return [`\`${k.value}\``, KEYS[k.name], link(k.path, k.line, '../')];
+      })),
+    },
+    'docs/testing.md': {
+      suites: table(['File', 'Groups'], tests.map((t) =>
+        [`[\`${t.path}\`](../${t.path})`, t.groups.length ? t.groups.join(' · ') : '—'])),
+      ci: ciRegion('../'),
+    },
+    'docs/ai.md': {
+      policy: table(['Setting', 'Value'], [
+        ['Default profile', `\`${policy.profile}\``],
+        ['A task finishes only when', finish],
+        ['UI kit declared', kit],
+        ['Visibility', `\`${policy.visibility}\``],
+      ]),
+      rules: table(['Rule', 'Title', 'Class', 'Source'], ruleList.map((x) => [
+        `[\`${x.id}\`](../${x.path})`,
+        x.title.replace(/\|/g, '\\|'),
+        x.class || '—',
+        x.source,
+      ])),
+      ci: ciRegion('../'),
+    },
+  };
+}
+
+/** Every file the generator owns, as {path: content}, plus the raster inputs. */
+export async function build(root = ROOT) {
+  const loader = await openLoader(root);
+  try {
+    const m = await loadModules(loader.load);
+    const files = sourceFiles(root);
+    const analysisModules = {};
+    for (const f of files.filter((x) => x.path.startsWith('src/analysis/'))) {
+      analysisModules[f.path] = await loader.load(`/${f.path}`);
+    }
+    const bones = m.types.BONES;
+    const out = {};
+
+    // How each motion is looked at: turned so the movement is visible, not foreshortened.
+    const VIEW = { pushups: [25, 12], circlesForward: [62, 8], shadowbox: [48, 8] };
+    const seen = (motion, from, to, step) =>
+      trail(m, motion, from, to, step).map((f) => project(f, ...VIEW[motion]));
+    out[`${IMG}/banner.svg`] = bannerSvg({
+      panels: [
+        { label: 'KLIKY', frames: seen('pushups', 0, 1000, 125) },
+        { label: 'TOČENÍ', frames: seen('circlesForward', 0, 960, 40) },
+        { label: 'SHADOWBOX', frames: seen('shadowbox', 0, 150, 25) },
+      ],
+      bones,
+      facts: [
+        `${m.types.LANDMARK_COUNT} landmarks per frame · MediaPipe Pose in your browser`,
+        'no frame leaves the device · one record per training',
+      ],
+    });
+
+    const acc = accounting(m);
+    out[`${IMG}/pushups.svg`] = renderSvg(pushupsOption(pushupSeries(m)), 1200, 430);
+    out[`${IMG}/arm-circles.svg`] = renderSvg(circlesOption(circleSeries(m)), 1200, 360);
+    out[`${IMG}/shadowbox.svg`] = renderSvg(shadowboxOption(shadowSeries(m)), 1200, 380);
+    out[`${IMG}/accounting.svg`] = renderSvg(accountingOption(acc), 1200, 300);
+    out[`${IMG}/architecture.svg`] = graphSvg(importGraph(files));
+
+    // The body map: the joints each analyser reads, derived from its source.
+    const text = (p) => files.find((f) => f.path === p).text;
+    const helpers = helperJoints(text('src/analysis/body.ts'));
+    const analysers = [
+      { title: NAMES.pushups, file: 'src/analysis/pushups.ts', motion: 'pushups', at: 0 },
+      { title: NAMES.armCircles, file: 'src/analysis/armCircles.ts', motion: 'circlesForward',
+        at: 125 },
+      { title: NAMES.shadowbox, file: 'src/analysis/shadowbox.ts', motion: 'shadowbox', at: 150 },
+    ].map((a) => {
+      const names = jointsRead(text(a.file), helpers).filter((n) => n in m.types.LM);
+      return { ...a, readNames: names, read: names.map((n) => m.types.LM[n]) };
+    });
+    out[`${IMG}/body-map.svg`] = bodyMapSvg({
+      bones,
+      panels: analysers.map((a) => ({
+        title: a.title,
+        file: a.file.replace(/^src\/analysis\//, ''),
+        frame: project(m.synth.pose(a.motion, a.at), ...VIEW[a.motion]).image,
+        read: a.read,
+        readNames: a.readNames,
+      })),
+    });
+
+    const groups = [...new Set(files.map((f) => groupOf(f.path)))].filter((g) => g !== 'root');
+    const unknown = groups.filter((g) => !FOLDERS[g]);
+    if (unknown.length) throw new Error(`describe src/${unknown.join(', src/')} in FOLDERS`);
+    const tests = ['tests/unit', 'tests/e2e'].flatMap((d) => (existsSync(join(root, d))
+      ? readdirSync(join(root, d)).filter((n) => /\.(test|spec)\.ts$/.test(n)).sort()
+        .map((n) => ({
+          path: `${d}/${n}`,
+          groups: describes(readFileSync(join(root, d, n), 'utf8')),
+        }))
+      : []));
+    const docsIndex = readdirSync(join(root, 'docs')).filter((n) => n.endsWith('.md')).sort()
+      .map((file) => ({ file, ...pageSummary(readFileSync(join(root, 'docs', file), 'utf8')) }));
+    const pages = regionsOf({
+      acc,
+      flows: workflows(root),
+      ruleList: rules(root),
+      policy: policySummary(readFileSync(join(root, '.ai/repo/policy.yaml'), 'utf8')),
+      stop: earlyStop(m),
+      phases: programPhases(m),
+      files,
+      analysisModules,
+      analysers,
+      groups,
+      m,
+      pkg: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')),
+      tests,
+      docsIndex,
+    });
+    for (const [path, regions] of Object.entries(pages)) {
+      const abs = join(root, path);
+      if (!existsSync(abs)) throw new Error(`${path} is missing`);
+      out[path] = replaceRegions(readFileSync(abs, 'utf8'), regions);
+    }
+
+    out.motion = [
+      { motion: 'pushups', name: 'pushups', label: 'push-ups · 1 s' },
+      { motion: 'circlesForward', name: 'arm-circles', label: 'arm circles · 1 s' },
+      { motion: 'shadowbox', name: 'shadowbox', label: 'shadowboxing · 1 s' },
+    ].map(({ motion, name, label }) => {
+      const frames = seen(motion, 0, 1000, 1000 / 30);
+      const fit = fitter(frames, bones, { x: 0, y: 0, w: 480, h: 330 });
+      const points = frames.map((f) => f.image.map((p) => fit(p).map((v) => r(v))));
+      return { name, label, frames: points };
+    });
+    out.summary = coachSummary(m);
+    out.bones = bones.map((b) => [...b]);
+    return out;
+  } finally {
+    await loader.close();
+  }
+}
+
+/** The raster figures: regenerated with --with-raster, only required to exist by --check. */
+export const rasters = (motion) => [
+  ...motion.map((f) => `${IMG}/motion-${f.name}.png`),
+  `${IMG}/coach-summary.png`,
+];
+
+async function main() {
+  const args = process.argv.slice(2);
+  const check = args.includes('--check');
+  const { motion, summary, bones, ...files } = await build();
+  const stale = [];
+  for (const [path, content] of Object.entries(files)) {
+    const abs = join(ROOT, path);
+    const now = existsSync(abs) ? readFileSync(abs, 'utf8') : null;
+    if (now === content) continue;
+    if (check) {
+      stale.push(path);
+    } else {
+      mkdirSync(dirname(abs), { recursive: true });
+      writeFileSync(abs, content);
+      console.log(`readme: wrote ${path}`);
+    }
+  }
+  const pngs = rasters(motion);
+  if (check) {
+    const missing = pngs.filter((p) => !existsSync(join(ROOT, p)));
+    if (stale.length || missing.length) {
+      for (const p of stale) console.error(`readme: stale ${p}`);
+      for (const p of missing) console.error(`readme: missing ${p} (run with --with-raster)`);
+      console.error('readme: run `node scripts/readme.mjs --with-raster` and commit the result');
+      process.exit(1);
+    }
+    console.log(`readme: ${Object.keys(files).length} derived files current, ${pngs.length} `
+      + 'rasters present');
+    return;
+  }
+  if (args.includes('--with-raster')) {
+    const written = await renderMotions(motion, { root: ROOT, outDir: join(ROOT, IMG), bones });
+    written.push(await renderChartJs(summary, {
+      root: ROOT,
+      file: join(ROOT, IMG, 'coach-summary.png'),
+    }));
+    for (const w of written) console.log(`readme: rendered ${w.replace(`${ROOT}/`, '')}`);
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(`readme: ${e.message}`);
+    process.exit(1);
+  });
+}

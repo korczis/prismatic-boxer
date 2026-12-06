@@ -1,0 +1,220 @@
+// Measurements behind the README figures. Every series is produced by running the app's modules
+// (loaded through Vite, see load.mjs): the demo athlete's poses go through the real analysers,
+// and the control routine goes through the real routine engine.
+import { r } from './svg.mjs';
+
+export const FPS = 30;
+
+/** Loads every module the figures need. */
+export async function loadModules(load) {
+  const [synth, types, body, pushups, circles, shadow, coach, geometry, program, runner, journal,
+    workoutTypes] = await Promise.all([
+    '/src/demo/synth.ts', '/src/vision/types.ts', '/src/analysis/body.ts',
+    '/src/analysis/pushups.ts', '/src/analysis/armCircles.ts', '/src/analysis/shadowbox.ts',
+    '/src/analysis/coach.ts', '/src/analysis/geometry.ts', '/src/workout/program.ts',
+    '/src/workout/runner.ts', '/src/store/journal.ts', '/src/workout/types.ts',
+  ].map((p) => load(p)));
+  return {
+    synth, types, body, pushups, circles, shadow, coach, geometry, program, runner, journal,
+    workoutTypes,
+  };
+}
+
+/** Times (ms) from 0 to `ms` at FPS. */
+export const times = (ms, fps = FPS) =>
+  Array.from({ length: Math.floor((ms * fps) / 1000) }, (_, i) => (i * 1000) / fps);
+
+/** Every k-th element, always keeping the last. */
+export function thin(xs, k) {
+  return xs.filter((_, i) => i % k === 0 || i === xs.length - 1);
+}
+
+/** Push-ups: elbow angle and body line of a clean set, body line of a sagging one. */
+export function pushupSeries(m, ms = 8000) {
+  const a = new m.pushups.PushupAnalyzer();
+  const elbow = [];
+  const line = [];
+  const reps = [];
+  for (const t of times(ms)) {
+    const f = m.synth.pose('pushups', t);
+    for (const e of a.update(f)) {
+      if (e.type === 'rep') reps.push({ t: r(t / 1000, 2), value: r(a.snapshot().elbowAngle, 1) });
+    }
+    const s = a.snapshot();
+    if (s.elbowAngle !== null) elbow.push([r(t / 1000, 2), r(s.elbowAngle, 1)]);
+    const bl = m.pushups.bodyLine(f);
+    if (bl) line.push([r(t / 1000, 2), r(bl.angle, 1)]);
+  }
+  const sag = times(ms).flatMap((t) => {
+    const bl = m.pushups.bodyLine(m.synth.pose('pushupsSag', t));
+    return bl ? [[r(t / 1000, 2), r(bl.angle, 1)]] : [];
+  });
+  return {
+    duration: ms / 1000,
+    elbow: thin(elbow, 2),
+    line: thin(line, 3),
+    sag: thin(sag, 3),
+    reps,
+    up: m.pushups.PUSHUP_UP,
+    down: m.pushups.PUSHUP_DOWN,
+    shallow: m.pushups.PUSHUP_SHALLOW,
+    lineLimit: m.pushups.PUSHUP_LINE,
+  };
+}
+
+/** Arm circles: unwrapped turns, forward for `half` ms then backward for `half` ms. */
+export function circleSeries(m, half = 4500) {
+  const a = new m.circles.ArmCircleAnalyzer();
+  let acc = 0;
+  let prev = null;
+  const turns = [];
+  const circles = [];
+  for (const t of times(2 * half)) {
+    const motion = t < half ? 'circlesForward' : 'circlesBackward';
+    const f = m.synth.pose(motion, t < half ? t : t - half, t);
+    const s = m.circles.sagittal(f);
+    if (prev !== null) acc += m.geometry.wrapPi(s.theta - prev);
+    prev = s.theta;
+    const turn = r(acc / (2 * Math.PI), 3);
+    for (const e of a.update(f)) {
+      if (e.type === 'circle') {
+        circles.push({ t: r(t / 1000, 2), turns: turn, direction: e.direction });
+      }
+    }
+    turns.push([r(t / 1000, 2), turn]);
+  }
+  return {
+    duration: (2 * half) / 1000,
+    turns: thin(turns, 2),
+    circles,
+    phases: [
+      { direction: 'forward', from: 0, to: half / 1000 },
+      { direction: 'backward', from: half / 1000, to: (2 * half) / 1000 },
+    ],
+  };
+}
+
+/** Shadowboxing: reach of each hand over one combination and the punches recognised. */
+export function shadowSeries(m, ms = 3000) {
+  const a = new m.shadow.ShadowboxAnalyzer();
+  const reach = { left: [], right: [] };
+  const punches = [];
+  for (const t of times(ms)) {
+    const f = m.synth.pose('shadowbox', t);
+    const now = {};
+    for (const side of ['left', 'right']) {
+      const arm = m.body.arm(f, side);
+      now[side] = r(m.geometry.dist(arm.wrist, arm.shoulder) / arm.length, 3);
+      reach[side].push([r(t / 1000, 2), now[side]]);
+    }
+    for (const e of a.update(f)) {
+      if (e.type === 'punch') {
+        punches.push({ t: r(t / 1000, 2), hand: e.hand, kind: e.kind, reach: now[e.hand] });
+      }
+    }
+  }
+  return {
+    duration: ms / 1000,
+    reach,
+    punches,
+    extended: m.shadow.EXTENDED,
+    retracted: m.shadow.RETRACTED,
+  };
+}
+
+export const NAMES = { armCircles: 'Arm circles', pushups: 'Push-ups', shadowbox: 'Shadowboxing' };
+
+/**
+ * The owner's control routine (the default routine with the default settings) run through the
+ * engine: timed phases run their full length, each push-up set reaches its target, and every
+ * "ready" wait lasts a minute (it must count as nothing).
+ */
+export function accounting(m) {
+  const routine = m.journal.defaultRoutine(m.workoutTypes.DEFAULT_SETTINGS);
+  let clock = Date.UTC(2026, 11, 7, 8, 0, 0);
+  const now = () => clock;
+  const phases = m.program.buildProgram({ routine });
+  const run = new m.runner.Runner(phases, { now, routineId: routine.id });
+  for (let guard = 0; !run.done && guard < 500; guard++) {
+    const { phase } = run.current();
+    if (phase.durationS !== null) {
+      clock += phase.durationS * 1000;
+      run.tick();
+    } else {
+      if (phase.kind === 'work') run.addRep(phase.targetReps ?? 0);
+      clock += 60000;
+      run.confirm(clock, phase.index);
+    }
+  }
+  if (!run.done) throw new Error('the control routine did not finish');
+  const blocks = run.blocks().map((b) => ({ ...b, name: NAMES[b.exercise] }));
+  return { routine, blocks, totals: run.totals() };
+}
+
+/** Image-landmark trails of the demo athlete for the banner and the p5 figures. */
+export function trail(m, motion, from, to, step) {
+  const out = [];
+  for (let t = from; t <= to; t += step) out.push(m.synth.pose(motion, t));
+  return out;
+}
+
+/**
+ * What the coach recognised over the demo programme, and the punches of one shadowboxing
+ * programme by hand and kind: the data of the Chart.js figure.
+ */
+export function coachSummary(m) {
+  const c = new m.coach.Coach();
+  const total = m.synth.programmeLength(m.synth.DEMO);
+  const sessions = [];
+  for (const t of times(total)) {
+    for (const e of c.update(m.synth.programmeAt(m.synth.DEMO, t), t)) {
+      if (e.type === 'end') sessions.push(e.summary);
+    }
+  }
+  for (const e of c.stop(total)) sessions.push(e.summary);
+  const a = new m.shadow.ShadowboxAnalyzer();
+  const box = m.synth.PROGRAMMES.shadowbox;
+  for (const t of times(m.synth.programmeLength(box))) a.update(m.synth.programmeAt(box, t));
+  const s = a.snapshot();
+  return {
+    sessions: sessions.map((x) => ({
+      name: NAMES[x.exercise], count: x.count, seconds: r(x.durationMs / 1000),
+    })),
+    kinds: s.byKind,
+    hands: s.byHand,
+    seconds: m.synth.programmeLength(box) / 1000,
+  };
+}
+
+/** The phases of the default routine with the default settings, as the engine builds them. */
+export function programPhases(m) {
+  const routine = m.journal.defaultRoutine(m.workoutTypes.DEFAULT_SETTINGS);
+  return m.program.buildProgram({ routine });
+}
+
+/**
+ * The owner's early-stop check run through the engine: shadowboxing alone, stopped after one
+ * round, the rest after it and `extraS` seconds of the second round.
+ */
+export function earlyStop(m, extraS = 17) {
+  const settings = m.workoutTypes.DEFAULT_SETTINGS;
+  let clock = Date.UTC(2026, 11, 7, 8, 0, 0);
+  const run = new m.runner.Runner(
+    m.program.buildProgram({ exercise: 'shadowbox', settings }),
+    { now: () => clock },
+  );
+  const { roundS, restS } = settings.shadowbox;
+  // The countdown first: it must count as nothing.
+  const first = run.current().phase;
+  if (first.kind === 'countdown') {
+    clock += first.durationS * 1000;
+    run.tick();
+  }
+  clock += roundS * 1000;
+  run.tick();
+  clock += restS * 1000;
+  run.tick();
+  clock += extraS * 1000;
+  const blocks = run.finish(clock);
+  return { roundS, restS, extraS, block: blocks[0], totals: run.totals(clock) };
+}
