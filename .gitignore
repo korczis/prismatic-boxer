@@ -7,3 +7,4 @@ public/models/
 public/mediapipe/
 .DS_Store
 *.log
+.claude/
