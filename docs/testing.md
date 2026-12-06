@@ -19,7 +19,7 @@ a real browser after every deploy.
 | [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · gate command lines · gate plumbing |
 | [`tests/unit/kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) | kernel (Rust compiled to WebAssembly) |
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
-| [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations |
+| [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the body map · the measurements behind the figures |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
 | [`tests/unit/ui.test.ts`](../tests/unit/ui.test.ts) | frame clock · Czech plurals · days in the address |

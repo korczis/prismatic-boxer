@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PUSHUP_DOWN, PUSHUP_SHALLOW, PUSHUP_UP } from '../../src/analysis/pushups';
-import { BODY_MARK, fillLanding, HEAD_MARK, landingHtml, renderHead } from '../../src/landing/html';
+import {
+  BODY_MARK, fillLanding, FOOTER_MARK, HEAD_MARK, landingHtml, NAV_MARK, renderHead,
+} from '../../src/landing/html';
 import {
   EXERCISE_LABEL, FACE, FAULT_LABEL, framing, LiveDiagnosis, place,
 } from '../../src/landing/live';
@@ -12,7 +15,9 @@ import {
 } from '../../src/landing/motions';
 import { P5_VERSION, preventTranslationFetch, translationKey } from '../../src/landing/p5-offline';
 import { pipelines, pipelineSvg } from '../../src/landing/pipeline';
-import { appHref, esc, prose, renderPage, sourceChip } from '../../src/landing/render';
+import {
+  appHref, esc, FOOTER_CLOSE, FOOTER_OPEN, NAV_CLOSE, NAV_OPEN, prose, renderPage, sourceChip,
+} from '../../src/landing/render';
 import {
   APP_ROUTES, num, REPO_URL, SITE_URL, sourceUrl, STORY, STORY_STATUS, type SourceLink,
 } from '../../src/landing/story';
@@ -311,5 +316,24 @@ describe('p5 offline translations', () => {
       setItem: () => undefined,
     };
     expect(() => preventTranslationFetch(storage, 'en')).not.toThrow();
+  });
+});
+
+describe('index.html shell', () => {
+  it('carries the Pro navbar and footer tags the renderer uses, around its marks', () => {
+    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+    expect(html).toContain(`${NAV_OPEN}${NAV_MARK}${NAV_CLOSE}`);
+    expect(html).toContain(`${FOOTER_OPEN}${FOOTER_MARK}${FOOTER_CLOSE}`);
+  });
+
+  it('fills the shell into exactly the page renderPage gives', () => {
+    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+    const out = fillLanding(html, '/prismatic-boxer/').replace(/\s+/g, ' ');
+    const page = renderPage('/prismatic-boxer/');
+    expect(out).toContain(page.replace(/\s+/g, ' ').slice(0, 400));
+    for (const mark of [NAV_MARK, BODY_MARK, FOOTER_MARK, HEAD_MARK]) {
+      expect(out).not.toContain(mark);
+    }
+    expect(out.replace(/>\s+</g, '><')).toContain(page.replace(/>\s+</g, '><'));
   });
 });

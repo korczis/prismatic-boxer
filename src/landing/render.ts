@@ -77,15 +77,25 @@ const ICON_BTN = 'inline-flex h-12 w-12 items-center justify-center rounded-lg t
   + 'hover:bg-gray-100 focus:ring-4 focus:ring-gray-200 dark:text-gray-300 '
   + 'dark:hover:bg-gray-800 dark:focus:ring-gray-700';
 
+/**
+ * The Pro marketing shell's opening and closing tags. index.html carries them literally around
+ * its marks, so the source page shows the navbar and footer a reader (and the Flowbite Pro
+ * verifier) expects; a unit test keeps index.html and these constants identical.
+ */
+export const NAV_OPEN = '<header class="fixed inset-x-0 top-0 z-50"><nav class="border-b '
+  + 'border-gray-200 bg-white/90 px-4 py-2 backdrop-blur dark:border-gray-800 '
+  + 'dark:bg-gray-950/90 lg:px-6" aria-label="Hlavní navigace">';
+export const NAV_CLOSE = '</nav></header>';
+export const FOOTER_OPEN = '<footer class="border-t border-gray-800 bg-gray-950">';
+export const FOOTER_CLOSE = '</footer>';
+
 export function navbar(base: string): string {
   const n = STORY.nav;
   const links = n.links.map((l) => '<li><a href="' + esc(l.href) + '" class="flex min-h-12 '
     + 'items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 lg:hover:bg-transparent '
     + 'lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-800 '
     + `dark:lg:hover:bg-transparent dark:lg:hover:text-primary-400">${esc(l.label)}</a></li>`);
-  return '<header class="fixed inset-x-0 top-0 z-50"><nav class="border-b border-gray-200 '
-    + 'bg-white/90 px-4 py-2 backdrop-blur dark:border-gray-800 dark:bg-gray-950/90 lg:px-6" '
-    + 'aria-label="Hlavní navigace"><div class="mx-auto flex max-w-screen-xl flex-wrap '
+  return NAV_OPEN + '<div class="mx-auto flex max-w-screen-xl flex-wrap '
     + 'items-center justify-between">'
     + `<a href="${esc(base)}" class="flex min-h-12 items-center gap-2 text-lg text-gray-900 `
     + `dark:text-white">${logo()}${brand()}</a>`
@@ -101,7 +111,7 @@ export function navbar(base: string): string {
     + `<span class="sr-only">${esc(n.menu)}</span>${icon('menu', 'h-6 w-6')}</button></div>`
     + '<div id="nav-menu" class="hidden w-full items-center justify-between lg:order-1 '
     + 'lg:flex lg:w-auto"><ul class="mt-2 flex flex-col font-medium lg:mt-0 lg:flex-row '
-    + `lg:space-x-2">${links.join('')}</ul></div></div></nav></header>`;
+    + `lg:space-x-2">${links.join('')}</ul></div></div>` + NAV_CLOSE;
 }
 
 function simulator(base: string): string {
@@ -304,7 +314,7 @@ export function cta(base: string): string {
 
 export function footer(base: string): string {
   const f = STORY.footer;
-  return '<footer class="border-t border-gray-800 bg-gray-950"><div class="mx-auto flex '
+  return FOOTER_OPEN + '<div class="mx-auto flex '
     + 'max-w-screen-xl flex-col items-center gap-4 px-4 py-8 text-center md:flex-row '
     + 'md:justify-between md:text-left">'
     + `<p class="flex items-center gap-2 text-gray-400">${logo()}<span>${esc(f.note)}</span></p>`
@@ -313,12 +323,20 @@ export function footer(base: string): string {
     + `px-3 text-gray-300 hover:text-white">${esc(f.app)}</a>`
     + `<a href="${esc(REPO_URL)}" data-testid="footer-github" class="flex min-h-12 items-center `
     + 'gap-2 rounded-lg px-3 text-gray-300 hover:text-white" rel="noopener">'
-    + `${icon('github')}${esc(f.source)}</a></div></div></footer>`;
+    + `${icon('github')}${esc(f.source)}</a></div></div>` + FOOTER_CLOSE;
+}
+
+/** The page's main content, between the navbar and the footer. */
+export function renderMain(base: string): string {
+  return `<main id="prijem-top">${hero(base)}${why()}${chart()}${vitals()}${pipeline()}${faq()}`
+    + `${cta(base)}</main>`;
 }
 
 /** The whole page body, rendered once at build time. */
 export function renderPage(base: string): string {
-  return navbar(base)
-    + `<main id="prijem-top">${hero(base)}${why()}${chart()}${vitals()}${pipeline()}${faq()}`
-    + `${cta(base)}</main>${footer(base)}`;
+  return navbar(base) + renderMain(base) + footer(base);
 }
+
+/** What goes inside a shell: the markup between its opening and closing tags. */
+export const inner = (html: string, open: string, close: string): string =>
+  html.slice(open.length, html.length - close.length);
