@@ -1,4 +1,5 @@
 import type { Fault } from '../analysis/coach';
+import { TECHNIQUES } from '../analysis/techniques';
 import type { Exercise } from '../vision/types';
 import type { Cue, PhaseKind } from '../workout/types';
 
@@ -56,12 +57,16 @@ export const PHASE_TEXT: Record<PhaseKind, string> = {
 
 export const DIRECTION_TEXT = { forward: 'dopředu', backward: 'dozadu' } as const;
 
+/** Names of the recognition details: the glossary's names for techniques, plain words else. */
 export const PUNCH_TEXT: Record<string, string> = {
+  ...Object.fromEntries(TECHNIQUES.map((t) => [t.kind && !t.numbers ? t.kind : t.id, t.name])),
   straight: 'Přímé',
   hook: 'Háky',
   uppercut: 'Zvedáky',
   left: 'Levá',
   right: 'Pravá',
+  lead: 'Přední ruka',
+  rear: 'Zadní ruka',
   forward: 'Dopředu',
   backward: 'Dozadu',
   reps: 'Opakování',

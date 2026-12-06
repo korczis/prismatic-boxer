@@ -1,4 +1,6 @@
 import { Coach, type CoachEvent, type Fault } from '../analysis/coach';
+import { SignalMeter } from '../analysis/quality';
+import { PUNCH_KINDS } from '../analysis/techniques';
 import { isFullscreen, toggleFullscreen } from '../device/fullscreen';
 import { keepAwake } from '../device/wakelock';
 import { sessionFromRun, type NewSession } from '../store/journal';
@@ -18,10 +20,11 @@ import { createFrameClock } from './clock';
 import { $, BTN, esc, icon, onAction } from './dom';
 import { clock, countdown, duration } from './format';
 import {
-  countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT, PUNCH_TEXT,
+  countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT,
 } from './labels';
 import { go, href, setParams, type Route } from './router';
 import { toast } from './stores';
+import { detailChips, techniquePanel } from './technique';
 
 type Mode = 'auto' | 'routine' | 'single';
 
@@ -85,6 +88,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   let demoName = params.get('demo') ?? 'demo';
   let coach: Coach | null = null;
   let coachFor: Exercise | null = null;
+  /** Whether the signal is good enough to grade punches (src/analysis/quality.ts). */
+  let scoring = false;
   let runner: Runner | null = null;
   let shownStatus = '';
   let lastSecond = -1;
@@ -111,6 +116,10 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   const canvas = $<HTMLCanvasElement>('canvas', stage);
   const ctx = canvas.getContext('2d');
   const bind = (k: string) => $(`[data-bind="${k}"]`, stage);
+  const technique = techniquePanel(bind('technique'));
+  const meter = new SignalMeter();
+  /** `?lag=` says how late (ms) the demo athlete's poses pretend to come. */
+  const lag = Number(params.get('lag') ?? '0') || 0;
 
   let cueCount = 0;
   let controlsAt = 0;
@@ -186,6 +195,10 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
         accent: ACCENT,
       });
     }
+    // The camera stamps a frame before the pose model runs, so its age now is the latency.
+    const signal = meter.push(frameT, srcKind === 'camera' ? performance.now() - t : lag);
+    scoring = signal.scoreable === true;
+    technique.signal(signal.scoreable);
     if (mode === 'auto') feedAuto(frame);
     else feedRun(frame);
   }
@@ -206,6 +219,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     }
     setDetected(null);
     setPresence(null);
+    technique.reset();
+    meter.reset();
     frames.reset();
     frameT = 0;
     if (kind === 'camera') {
@@ -278,11 +293,13 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   function feedAuto(frame: PoseFrame | null) {
     if (!coach) return;
+    coach.shadowbox.scoring = scoring;
     for (const e of coach.update(frame, frameT)) handleAuto(e);
     paint();
   }
 
   function handleAuto(e: CoachEvent) {
+    technique.note(e);
     if (e.type === 'presence') setPresence(e.present);
     else if (e.type === 'detected') setDetected(e.exercise);
     else if (e.type === 'start') {
@@ -344,11 +361,22 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       coachFor = phase.exercise;
     }
     const working = phase.kind === 'work' && runner.state.status === 'running';
+    coach!.shadowbox.scoring = scoring;
     for (const e of coach!.update(frame, frameT)) {
       if (e.type === 'presence') setPresence(e.present);
       else if (e.type === 'detected') setDetected(e.exercise);
+      technique.note(e);
       if (!working) continue;
       if (e.type === 'action') onRunAction(phase, e.label);
+      else if (e.type === 'technique') {
+        bump(detail, phase.exercise, e.label);
+        runner.annotate(phase.exercise, note(phase.exercise));
+      } else if (e.type === 'grade') {
+        const d = (detail[phase.exercise] ??= {});
+        d.formPoints = (d.formPoints ?? 0) + e.score;
+        d.graded = (d.graded ?? 0) + 1;
+        runner.annotate(phase.exercise, note(phase.exercise));
+      }
       else if (e.type === 'fault') {
         bump(faults, phase.exercise, e.fault);
         runner.annotate(phase.exercise, note(phase.exercise));
@@ -884,8 +912,7 @@ function bump(m: Partial<Record<Exercise, Record<string, number>>>, ex: Exercise
 }
 
 const sumDetail = (d?: Record<string, number>) =>
-  d ? (d.straight ?? 0) + (d.hook ?? 0) + (d.uppercut ?? 0) + (d.forward ?? 0)
-    + (d.backward ?? 0) : 0;
+  d ? [...PUNCH_KINDS, 'forward', 'backward'].reduce((n, k) => n + (d[k] ?? 0), 0) : 0;
 
 function countText(ex: Exercise, n: number): string {
   return `${n} ${countWord(ex, n)}`;
@@ -902,14 +929,11 @@ function badge(tone: 'green' | 'gray' | 'lime'): string {
 
 function finalTable(blocks: ReturnType<Runner['blocks']>, t: ReturnType<Runner['totals']>) {
   const rows = blocks.map((b) => {
-    const extra = b.detail
-      ? Object.entries(b.detail).filter(([, v]) => v > 0)
-        .map(([k, v]) => `${PUNCH_TEXT[k] ?? k} ${v}`).join(', ')
-      : '';
+    const chips = detailChips(b.detail);
     return `<tr class="border-b border-gray-200 dark:border-gray-700">
       <th scope="row" class="py-2 pr-2 text-left font-medium text-gray-900 dark:text-white">
-        ${esc(EXERCISE_NAME[b.exercise])}<span class="block text-xs font-normal text-gray-500
-        dark:text-gray-400">${esc(extra)}</span></th>
+        ${esc(EXERCISE_NAME[b.exercise])}${chips ? `<span class="mt-1 flex flex-wrap
+        gap-1 font-normal">${chips}</span>` : ''}</th>
       <td class="digits px-2 py-2 text-right">${b.workMs === null ? 'neměřeno'
         : esc(clock(b.workMs))}</td>
       <td class="digits px-2 py-2 text-right">${esc(clock(b.restMs))}</td>
@@ -999,6 +1023,8 @@ function skeleton(mode: Mode): string {
         <p data-bind="next" data-testid="next" class="text-base font-medium text-gray-700
           dark:text-gray-300"></p>
         <div data-bind="alerts" class="flex flex-col gap-2" aria-live="assertive"></div>
+        <div data-bind="technique" data-testid="technique" class="flex flex-wrap gap-2" hidden>
+        </div>
         <div data-bind="controls" class="mt-auto flex flex-col gap-3"></div>
         <div data-bind="extra"></div>
       </div>

@@ -4,10 +4,11 @@ import { journal } from './adapters';
 import { ecInit, themeTokens, type Chart } from './charts';
 import { $, BTN, CARD, esc, icon, onAction, pageHeader } from './dom';
 import { clock, duration, isDay, longDate, parseDay, shortDate, timeOf } from './format';
-import { EXERCISE_NAME, FAULT_TEXT, PUNCH_TEXT, SOURCE_TEXT } from './labels';
+import { EXERCISE_NAME, FAULT_TEXT, SOURCE_TEXT } from './labels';
 import { go, href, type Route } from './router';
 import { dailyMinutes, weeklyByExercise } from './stats';
 import { toast } from './stores';
+import { detailChips } from './technique';
 import type { Fault } from '../analysis/coach';
 
 const WEEKS = 6;
@@ -253,11 +254,12 @@ function dayCard(day: string, list: Session[]): string {
 
 function sessionCard(s: Session): string {
   const blocks = s.blocks.map((b) => {
-    const detail = Object.entries(b.detail ?? {}).filter(([, v]) => v > 0)
-      .map(([k, v]) => `<span class="rounded-md bg-gray-100 px-2 py-0.5 text-xs
-        dark:bg-gray-700">${esc(PUNCH_TEXT[k] ?? k)} ${v}</span>`).join(' ');
+    const detail = detailChips(b.detail);
     const faults = Object.entries(b.faults ?? {}).filter(([, v]) => v > 0)
-      .map(([k, v]) => `<li>${esc(FAULT_TEXT[k as Fault] ?? k)}: ${v}×</li>`).join('');
+      .map(([k, v]) => `<li><a
+        href="${href('/slovnik', { term: k })}" class="inline-flex min-h-11 items-center underline
+        decoration-dotted underline-offset-4" data-testid="fault-link">${esc(FAULT_TEXT[k as Fault]
+        ?? k)}</a>: ${v}×</li>`).join('');
     return `<li class="py-3" data-testid="session-block" data-exercise="${b.exercise}">
       <p class="font-semibold text-gray-900 dark:text-white">${esc(EXERCISE_NAME[b.exercise])}
       </p>

@@ -6,6 +6,7 @@ import { renderOverview } from './ui/overview';
 import { parse, type Route } from './ui/router';
 import { renderSettings } from './ui/settings';
 import { startAlpine } from './ui/stores';
+import { renderGlossary } from './ui/glossary';
 import { renderTraining } from './ui/train';
 
 /** The app's places, in the order the navigation shows them. */
@@ -14,6 +15,8 @@ export const NAV = [
   { path: '/trenink', label: 'Trénink', icon: 'camera' },
   { path: '/historie', label: 'Historie', icon: 'history' },
   { path: '/nastaveni', label: 'Nastavení', icon: 'settings' },
+  // The bottom bar of a phone holds four places; the glossary is in the menu drawer.
+  { path: '/slovnik', label: 'Slovník', icon: 'book', tab: false },
 ] as const;
 
 const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
@@ -32,6 +35,7 @@ const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
     };
   },
   '/nastaveni': (root) => renderSettings(root),
+  '/slovnik': renderGlossary,
 };
 
 function paintNav(active: string): void {
@@ -47,7 +51,7 @@ function paintNav(active: string): void {
       .join('');
   }
   if (bottom) {
-    bottom.innerHTML = NAV.map((n) => `<a href="#${n.path}" data-testid="tab-${n.path
+    bottom.innerHTML = NAV.filter((n) => !('tab' in n) || n.tab).map((n) => `<a href="#${n.path}" data-testid="tab-${n.path
       .slice(1) || 'home'}" class="group inline-flex flex-col items-center justify-center px-2
       hover:bg-gray-50 dark:hover:bg-gray-700 ${active === n.path
       ? 'text-primary-700 dark:text-primary-400' : 'text-gray-500 dark:text-gray-400'}"
