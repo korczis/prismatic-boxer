@@ -1,0 +1,26 @@
+---
+schema: feature/v1
+id: landing
+kind: feature
+title: The landing page shows the real recognition running
+short_title: Landing
+headline: Pohotovost pro tvou techniku - the story told as a hospital chart, with the synthetic athlete and the real analysers running live on the page.
+summary: The landing (index.html, src/landing/) draws the kinematic athlete with p5.js, runs it through the same Coach the app uses, and charts the elbow angle and the arm-circle angle with ECharts against the exported thresholds; every section links to the code it describes.
+status: stable
+weight: 10
+domain: project
+rules: [project.viz-ergonomics, project.everything-interlinked, project.flowbite-gate, project.e2e-covers-ui]
+docs: [README.md]
+adrs: [adr-0001]
+related: [camera-recognition, readme-figures]
+tags: [landing, p5, echarts, alpine, flowbite]
+---
+
+## What it does
+
+It explains BoxER (Box + ER, an emergency room for your technique) section by section, each
+step naming the mechanism behind it, and starts the app in camera, demo or routine mode.
+
+## What it does not do
+
+It records nothing: the landing's simulator keeps no journal.

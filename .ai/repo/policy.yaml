@@ -22,6 +22,8 @@ verification:
     - state_updated
     - no_open_blockers
     - note_present
+    - publication_current                # rule fleet.done-means-deployed-and-verified: the
+                                         # at-finish gate `published` (.ai/repo/ci/gates.yaml)
   # A push whose tree is not the tree the branch's last finished task verified, as the
   # pre-push `finish --check` finds it: off, info, warning (absent) or error, which refuses.
   # A merge of the trunk after the verification changes the tree legitimately.
@@ -231,7 +233,7 @@ projections:
 # kit-use judge does not hold to the kit, each `- {path: <glob>, because: <why>}` with both
 # keys; the never-publish gate exempts nothing.
 ui:
-  kit: ""
+  kit: flowbite-pro
   visibility: public
-  publish: []
-  evidence: []
+  publish: [dist, public]
+  evidence: [~/.claude/skills/flowbite-pro/pro-fingerprints.tsv]

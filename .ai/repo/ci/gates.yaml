@@ -1,0 +1,46 @@
+# The CI model of this repository, read by majordomus (doctor, evidence, finish): which gates
+# exist, which job runs each, and which changed paths select them. Every push runs every gate:
+# .github/workflows/ci.yml has one job, `verify`, and .github/workflows/pages.yml calls it
+# before it deploys, then runs "Verify production" against the live site.
+# Each `runs` is executable as written from the repository root.
+version: 1
+gates:
+  - id: types
+    job: verify
+    runs: yarn typecheck
+    summary: the TypeScript of src/, tests/ and the configs type-checks
+  - id: unit
+    job: verify
+    runs: yarn test --coverage
+    summary: Vitest - analysers, engine, journal, device, gates - with V8 coverage
+  - id: e2e
+    job: verify
+    runs: BASE=/ yarn build && COVERAGE=1 yarn test:e2e
+    summary: Playwright in Chromium with the fake camera, desktop and phone, with V8 coverage
+  - id: new-code-tested
+    job: verify
+    runs: node scripts/coverage.mjs
+    summary: every changed line under src/ ran under the unit or the e2e suite (rule project.new-code-tested)
+  - id: coverage-self-test
+    job: verify
+    runs: node scripts/coverage.mjs --self-test
+    summary: the coverage gate refuses an untested line and a marker without a reason
+  - id: gates
+    job: verify
+    runs: node scripts/gates/run.mjs
+    summary: offline gates - Flowbite signals, user data stays local, no NDA name
+  - id: doctor
+    job: verify
+    runs: majordomus doctor
+    summary: the .ai layer, its rules, the hooks and the licence evidence are consistent (local; the runner has no majordomus)
+  # Asked by `majordomus finish`, not by CI: before a push there is nothing served to judge.
+  - id: published
+    job: verify
+    at-finish: true
+    network: true
+    runs: node scripts/gates/published.mjs
+    summary: the head is on main, korczis.github.io/prismatic-boxer serves a build containing it, and Verify production passed there
+classes:
+  - id: everything
+    paths: ['**']
+    gates: full
