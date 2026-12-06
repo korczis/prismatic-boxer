@@ -10,7 +10,8 @@ import { dayKey, Journal, type NewSession } from '../store/journal';
 import { CameraSource } from '../vision/camera';
 import { DemoSource } from '../vision/demo';
 import type { FrameSource } from '../vision/source';
-import type { Exercise } from '../vision/types';
+import type { Exercise, PoseFrame } from '../vision/types';
+import { bestKernel, type Kernel } from '../kernel';
 import { buildProgram, COUNTDOWN_S } from '../workout/program';
 import { Runner } from '../workout/runner';
 import { totalsOf } from '../workout/totals';
@@ -88,8 +89,18 @@ export function sessionFromSummary(
   };
 }
 
-export function cameraSource(video: HTMLVideoElement): CameraSource {
-  return new CameraSource({ video, assetBase: import.meta.env.BASE_URL, facingMode: 'user' });
+/** The camera with the pose model; `smooth` is the pose kernel's One Euro filter. */
+export function cameraSource(
+  video: HTMLVideoElement,
+  smooth?: (frame: PoseFrame) => PoseFrame,
+): CameraSource {
+  const assetBase = import.meta.env.BASE_URL;
+  return new CameraSource({ video, assetBase, facingMode: 'user', smooth });
+}
+
+/** The pose kernel: Rust compiled to WebAssembly, or its TypeScript twin when that fails. */
+export function poseKernel(): Promise<{ kernel: Kernel; fallback: string | null }> {
+  return bestKernel(`${import.meta.env.BASE_URL}wasm/boxer_kernel.wasm`);
 }
 
 export const DEMO_NAMES = Object.keys(PROGRAMMES);

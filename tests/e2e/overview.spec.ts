@@ -89,6 +89,19 @@ test('every place is one tap away', async ({ page, isMobile }) => {
   await nav('home').click();
   await expect(page.getByTestId('hero')).toBeVisible();
   await expect(nav('home')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('breadcrumb')).toContainText('Aplikace');
+});
+
+test('on a phone the Pro sidebar opens as a drawer from the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(APP);
+  const side = page.locator('#sidebar');
+  await expect(side).not.toBeInViewport();
+  await page.getByTestId('menu').click();
+  await expect(side).toBeInViewport();
+  await page.getByTestId('side-historie').click();
+  await expect(page.getByTestId('breadcrumb')).toContainText('Historie');
+  await expect(side).not.toBeInViewport();
 });
 
 test('controls used in training are at least 48 by 48 at 360 px', async ({ page }) => {

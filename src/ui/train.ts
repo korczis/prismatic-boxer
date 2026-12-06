@@ -12,7 +12,7 @@ import { Runner as RunnerClass } from '../workout/runner';
 import type { Cue, Phase } from '../workout/types';
 import {
   cameraSource, clearMeta, cues, currentRoutine, demoSource, journal, loadMeta, newRunner,
-  saveMeta, sessionFromSummary, soundPrefs, type UiMeta,
+  poseKernel, saveMeta, sessionFromSummary, soundPrefs, type UiMeta,
 } from './adapters';
 import { $, BTN, esc, icon, onAction } from './dom';
 import { clock, countdown, duration } from './format';
@@ -86,6 +86,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   let shownStatus = '';
   let lastSecond = -1;
   let release: (() => void) | null = null;
+  /** Loaded once per training view, the first time the camera starts. */
+  let kernel: ReturnType<typeof poseKernel> | null = null;
   let disposed = false;
   let frameT = 0;
   let lastPerf = 0;
@@ -201,7 +203,12 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     lastPerf = 0;
     if (kind === 'camera') {
       setModel('loading', 'Načítám model…');
-      source = cameraSource(video);
+      kernel ??= poseKernel();
+      const k = await kernel;
+      if (disposed) return;
+      k.kernel.reset();
+      bind('model').dataset.kernel = k.kernel.kind;
+      source = cameraSource(video, (f) => k.kernel.smooth(f));
     } else {
       setModel('ready', 'Ukázka bez kamery');
       source = demoSource(demoName, speed);

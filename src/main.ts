@@ -1,7 +1,7 @@
 import 'flowbite';
 import './styles.css';
 import { cues, soundPrefs } from './ui/adapters';
-import { esc, icon } from './ui/dom';
+import { esc, icon, setCrumbs } from './ui/dom';
 import { renderOverview } from './ui/overview';
 import { parse, type Route } from './ui/router';
 import { renderSettings } from './ui/settings';
@@ -69,6 +69,13 @@ function route(): void {
   if (shownPath !== r.path) window.scrollTo(0, 0);
   shownPath = r.path;
   paintNav(VIEWS[r.path] ? r.path : '/');
+  // On a phone the sidebar is a Flowbite drawer: a chosen place closes it.
+  const fb = (window as unknown as { FlowbiteInstances?: { getInstance(t: string, id: string):
+    { hide(): void; isVisible(): boolean } | undefined } }).FlowbiteInstances;
+  const drawer = fb?.getInstance('Drawer', 'sidebar');
+  if (drawer?.isVisible()) drawer.hide();
+  const here = NAV.find((n) => n.path === r.path);
+  setCrumbs(here && here.path !== '/' ? [[here.label, `#${here.path}`]] : []);
   cleanup = view(root, r);
   document.title = `${NAV.find((n) => n.path === r.path)?.label ?? 'Přehled'} · Prismatic BoxER`;
   document.documentElement.dataset.route = r.path;

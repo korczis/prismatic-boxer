@@ -104,8 +104,10 @@ export const INPUT = 'block w-full rounded-lg border border-gray-300 bg-gray-50 
 
 export const LABEL = 'mb-2 block text-sm font-medium text-gray-900 dark:text-white';
 
-/** Page header with a Pro breadcrumb. */
-export function pageHeader(title: string, crumbs: Array<[string, string]> = []): string {
+/** Writes the Pro breadcrumb of the shell: Aplikace, then the given trail. */
+export function setCrumbs(crumbs: Array<[string, string]>): void {
+  const ol = document.getElementById('crumbs');
+  if (!ol) return;
   const items = crumbs.map(([label, href], i) => {
     const last = i === crumbs.length - 1;
     const inner = last
@@ -116,14 +118,15 @@ export function pageHeader(title: string, crumbs: Array<[string, string]> = []):
     return `<li><div class="flex items-center">${icon('chevron', 'h-4 w-4 text-gray-400')}
       ${inner}</div></li>`;
   }).join('');
+  ol.innerHTML = `<li class="inline-flex items-center"><a href="#/" class="inline-flex
+    items-center text-sm text-gray-700 hover:text-gray-900 dark:text-gray-300
+    dark:hover:text-white">${icon('home', 'mr-2 h-4 w-4')}Aplikace</a></li>${items}`;
+}
+
+/** Page header: the page's title, and its trail in the shell's breadcrumb. */
+export function pageHeader(title: string, crumbs: Array<[string, string]> = []): string {
+  setCrumbs(crumbs);
   return `<div class="mb-4">
-    <nav class="mb-3 flex" aria-label="Drobečková navigace">
-      <ol class="inline-flex items-center space-x-1 md:space-x-2">
-        <li class="inline-flex items-center"><a href="#/" class="inline-flex items-center
-          text-sm text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">
-          ${icon('home', 'mr-2 h-4 w-4')}Aplikace</a></li>${items}
-      </ol>
-    </nav>
     <h1 class="text-xl font-semibold text-gray-900 sm:text-2xl dark:text-white">${esc(title)}</h1>
   </div>`;
 }

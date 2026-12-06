@@ -19,6 +19,8 @@ test('the camera starts, the model loads, nobody is in view, and it stops', asyn
     timeout: 60_000,
   });
   await expect(page.getByTestId('camera-error')).toHaveCount(0);
+  // The pose kernel is the Rust build in WebAssembly, not its TypeScript fallback.
+  await expect(page.getByTestId('model-status')).toHaveAttribute('data-kernel', 'wasm');
   await expect(page.getByTestId('video')).toBeVisible();
   await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'false');
   await expect(page.getByTestId('presence')).toHaveText('Nikdo v záběru');
