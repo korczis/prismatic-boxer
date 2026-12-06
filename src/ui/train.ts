@@ -17,7 +17,9 @@ import {
 import { createFrameClock } from './clock';
 import { $, BTN, esc, icon, onAction } from './dom';
 import { clock, countdown, duration } from './format';
-import { DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT, PUNCH_TEXT } from './labels';
+import {
+  countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT, PUNCH_TEXT,
+} from './labels';
 import { go, href, setParams, type Route } from './router';
 import { toast } from './stores';
 
@@ -470,7 +472,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     bind('eyebrow').textContent = srcKind === 'none' ? 'Automatický režim'
       : ex ? 'Cvičíš' : 'Čekám, až začneš';
     bind('exercise').textContent = ex ? EXERCISE_NAME[ex] : 'Kliky, kruhy nebo box';
-    setBig(String(sessionCount), ex ? countUnit(ex) : 'opakování', sessionCount);
+    setBig(String(sessionCount), ex ? countWord(ex, sessionCount) : 'opakování', sessionCount);
     bind('set').textContent = '';
     bind('next').textContent = srcKind === 'none'
       ? 'Zapni kameru nebo pusť ukázku.'
@@ -885,12 +887,8 @@ const sumDetail = (d?: Record<string, number>) =>
   d ? (d.straight ?? 0) + (d.hook ?? 0) + (d.uppercut ?? 0) + (d.forward ?? 0)
     + (d.backward ?? 0) : 0;
 
-function countUnit(ex: Exercise): string {
-  return ex === 'pushups' ? 'kliků' : ex === 'armCircles' ? 'kruhů' : 'úderů';
-}
-
 function countText(ex: Exercise, n: number): string {
-  return `${n} ${countUnit(ex)}`;
+  return `${n} ${countWord(ex, n)}`;
 }
 
 function badge(tone: 'green' | 'gray' | 'lime'): string {

@@ -8,6 +8,19 @@ export const EXERCISE_NAME: Record<Exercise, string> = {
   shadowbox: 'Shadowboxing',
 };
 
+/** What an exercise counts, in the three Czech number forms: 1 klik, 2 kliky, 5 kliků. */
+export const COUNT_WORDS: Record<Exercise, readonly [string, string, string]> = {
+  pushups: ['klik', 'kliky', 'kliků'],
+  armCircles: ['kruh', 'kruhy', 'kruhů'],
+  shadowbox: ['úder', 'údery', 'úderů'],
+};
+
+/** The counted word that agrees with n (Czech: 1, 2-4, everything else including 0). */
+export function countWord(ex: Exercise, n: number): string {
+  const [one, few, many] = COUNT_WORDS[ex];
+  return n === 1 ? one : n >= 2 && n <= 4 ? few : many;
+}
+
 export const EXERCISE_TAG: Record<Exercise, string> = {
   armCircles: 'Mobilita',
   pushups: 'Síla',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFrameClock } from '../../src/ui/clock';
 import { isDay, plural } from '../../src/ui/format';
+import { countWord } from '../../src/ui/labels';
 
 describe('frame clock', () => {
   it('anchors a source to the wall clock at its first frame, pose or not', () => {
@@ -44,5 +45,15 @@ describe('days in the address', () => {
     expect(isDay('garbage')).toBe(false);
     expect(isDay('')).toBe(false);
     expect(isDay(null)).toBe(false);
+  });
+});
+
+describe('counted words', () => {
+  it('agree with the number the way Czech does', () => {
+    expect([0, 1, 2, 4, 5, 21].map((n) => countWord('pushups', n))).toEqual([
+      'kliků', 'klik', 'kliky', 'kliky', 'kliků', 'kliků',
+    ]);
+    expect(countWord('armCircles', 3)).toBe('kruhy');
+    expect(countWord('shadowbox', 1)).toBe('úder');
   });
 });
