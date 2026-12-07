@@ -175,3 +175,4 @@ README and these pages; `--check` refuses a stale one, and
 - [The routine and its accounting](routine.md): the control routine the suite asserts.
 - [Recognition rules](recognition.md): the rules the analyser tests hold.
 - [AI supervision](ai.md): the completion rules that require these checks.
+- [Reliability audit](audit/README.md): what these suites prove about recognition, and what not.
