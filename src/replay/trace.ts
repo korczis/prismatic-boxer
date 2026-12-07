@@ -1,3 +1,4 @@
+import { visibility } from '../analysis/geometry';
 import { LANDMARK_COUNT, LM, type Exercise, type Landmark, type PoseFrame } from '../vision/types';
 
 /**
@@ -50,8 +51,9 @@ export function encodeFrame(f: PoseFrame | null, t: number): number[] {
   for (const j of TRACE_JOINTS) {
     const w = f.world[j];
     const i = f.image[j];
-    row.push(q(w.x, WORLD), q(w.y, WORLD), q(w.z, WORLD), q(w.visibility ?? 1, VIS),
-      q(i.x, IMAGE), q(i.y, IMAGE), q(i.visibility ?? 1, VIS));
+    // An unknown confidence is recorded as unseen, as the analysers read it.
+    row.push(q(w.x, WORLD), q(w.y, WORLD), q(w.z, WORLD), q(visibility(w), VIS),
+      q(i.x, IMAGE), q(i.y, IMAGE), q(visibility(i), VIS));
   }
   return row;
 }

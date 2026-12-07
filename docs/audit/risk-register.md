@@ -35,12 +35,16 @@ frequency estimate exists without human-labelled observations.
   shots and the pose overlay no longer assume a missing confidence is visible. Push-up tracking
   resets when the counting arm is not seen. The guard state is nullable and occlusion pauses the
   guard-down timer.
-- **Remaining:** The biomechanics kernel reads a non-finite confidence of a placed joint as 1
-  ([`biomech.rs:744-752`](../../crates/kernel/src/biomech.rs#L744-L752), its TypeScript twin
-  [`biomech.ts:913-914`](../../src/kernel/biomech.ts#L913-L914)), and the landing hero, the
-  landing live demo and the biomechanics skeleton draw a missing confidence as visible. These
-  feed displays and metrics, not counting; aligning them changes the Rust kernel and its
-  equivalence test and is left for a separate change.
+- **Kernel follow-up (#19, done):** The biomechanics kernel and its TypeScript twin read a
+  missing or non-finite confidence of a placed joint as 0, through one `confidence()` each
+  ([`biomech.rs:184-192`](../../crates/kernel/src/biomech.rs#L184-L192),
+  [`biomech.ts:207-213`](../../src/kernel/biomech.ts#L207-L213)); the biomechanics skeleton
+  ([`skeleton.ts:95`](../../src/biomech/skeleton.ts#L95)) and the replay trace encoder use
+  `visibility()`. Parity tests on the same frames: `an_unknown_confidence_is_not_seen` in
+  `biomech.rs` and "an unknown confidence is not seen" in
+  [`biomech.test.ts`](../../tests/unit/biomech.test.ts).
+- **Remaining:** the landing hero and the landing live demo still draw a missing confidence as
+  visible (`src/landing/hero.ts`, `src/landing/live.ts`); they feed displays only.
 - **Acceptance evidence:** The unit suite, the type check and the changed-line coverage gate
   pass. This verifies the input contract on synthetic data only; it says nothing about how often
   MediaPipe omits a confidence or about real-world accuracy.
@@ -175,7 +179,7 @@ frequency estimate exists without human-labelled observations.
 
 1. **Done on this branch:** push-up discontinuity reset (R-02), missing-confidence and occlusion
    semantics (R-01), each with adversarial unit regressions.
-2. **Next:** the biomechanics kernel's confidence default (R-01 remaining), the H-01 dropout
+2. **Next:** the landing's confidence default (R-01 remaining), the H-01 dropout
    regression, the presence badge (R-05).
 3. Pose quality and a versioned event/decision-trace contract (R-03, R-04).
 4. A deterministic replay and evaluation harness with synthetic metrics, kept apart from human

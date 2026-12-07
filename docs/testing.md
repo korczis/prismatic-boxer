@@ -29,6 +29,7 @@ a real browser after every deploy.
 | [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner's projects BoxER is built on |
 | [`tests/unit/library.test.ts`](../tests/unit/library.test.ts) | library |
+| [`tests/unit/low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) | a slow device: poses far apart (#18) |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
 | [`tests/unit/readme-pages.test.ts`](../tests/unit/readme-pages.test.ts) | the suites table of docs/testing.md · the views of docs/app.md · the catalogues of docs/routine.md and docs/getting-started.md · the edge cases of docs/app.md · the replay report of docs/replay.md · counts typed into a feature record · the index of the docs · the privacy page · the gates and browser projects of docs/testing.md · the glossary index · the storage keys of docs/privacy.md |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
@@ -42,7 +43,7 @@ a real browser after every deploy.
 | [`tests/unit/vision.test.ts`](../tests/unit/vision.test.ts) | pose detector · camera errors · frame clock · camera source · demo source · drawing |
 | [`tests/unit/workout.test.ts`](../tests/unit/workout.test.ts) | buildProgram · Runner: the whole routine, accounted · Runner: restore and double confirmation · totals and cues |
 | [`tests/e2e/biomech-camera.spec.ts`](../tests/e2e/biomech-camera.spec.ts) | <details><summary>its tests</summary>the HUD lies on the body the camera shows, crop included</details> |
-| [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | <details><summary>its tests</summary>the HUD draws from the kernel and switches off and on, across a reload · a push-up shows its work at the centre of mass · arm circles show no punch force · nothing flashes: the overlay never jumps in brightness · reduced motion leaves the trails out · the charts draw, pause, go on and maximise · panels switch, close and survive leaving the training and coming back · someone out of sight is told why nothing counts · the body mass is set in settings, checked, and used · … at … px: axe, no sideways scroll, thumb-sized · a frame is drawn well inside 60 fps · the live charts leave the main thread mostly idle</details> |
+| [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | <details><summary>its tests</summary>the HUD draws from the kernel and switches off and on, across a reload · a push-up shows its work at the centre of mass · arm circles show no punch force · nothing flashes: the overlay never jumps in brightness · reduced motion leaves the trails out · the charts draw, pause, go on and maximise · panels switch, close and survive leaving the training and coming back · someone out of sight is told why nothing counts · the demo played fast is no slow device: its rests read as still, not as few frames · the body mass is set in settings, checked, and used · … at … px: axe, no sideways scroll, thumb-sized · a frame is drawn well inside 60 fps · the live charts leave the main thread mostly idle</details> |
 | [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | <details><summary>its tests</summary>the camera starts, the model loads, nobody is in view, and it stops · a refused camera is explained in Czech and the demo takes over · a deep link without go waits for a tap · the camera counts push-ups into the set and ends it at the target · a sagging plank is diagnosed during the set, and a miscount can be taken back · arm circles the wrong way round are corrected · the stage goes full screen and Escape brings it back</details> |
 | [`tests/e2e/demo.spec.ts`](../tests/e2e/demo.spec.ts) | <details><summary>its tests</summary>the demo athlete is recognised, counted and saved by itself · a saved session can be taken back from the toast · form faults are shown and spoken in Czech</details> |
 | [`tests/e2e/explain.spec.ts`](../tests/e2e/explain.spec.ts) | <details><summary>its tests</summary>the plans page explains itself, section by section, and runs its example · a plan explains itself with its own numbers · the explainer opened at …: axe, thumb-sized, no sideways scroll · the glossary explains itself and opens its example full screen · the home page explains itself below the page, with the goal from the journal · the settings explain themselves and a wrong goal is refused with the range they quote</details> |
@@ -92,6 +93,26 @@ scored and today's numbers: [the replay harness](replay.md); `yarn replay` print
 [`framing.spec.ts`](../tests/e2e/framing.spec.ts) renders the synthetic athlete into a video at run
 time ([`synthetic-video.ts`](../tests/e2e/synthetic-video.ts)), plays it through Chromium's fake
 camera and lets the real pose model find and count it. Nobody was filmed for it.
+
+### Why the desk windmill circles once every two seconds (#18)
+
+The desk-windmill spec failed on loaded CI runners now and then, the exercise read as nothing
+or as shadowboxing. The spec keeps what the analysers were fed as a replay trace in its output
+folder (`desk-windmill.trace.json`, uploaded with the CI evidence), and four repeats on CI showed
+why: there the pose model runs on a software GPU and returns a pose every 370 to 600 ms, about
+2 a second, while the synthetic athlete circled once a second. Two poses per circle is the
+sampling limit: each pose finds the arms half a turn on, which has no direction, so the turns
+cancel and no circle is recognised until the runner speeds up (in the slowest repeat after 23 s).
+No timeout fixes that, and no algorithm can read it. The video now circles once every two
+seconds (`pace: 0.5` in [`synthetic-video.ts`](../tests/e2e/synthetic-video.ts)), which
+[`low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) shows is read down to 1.2 poses
+a second; that test also replays the CI runner's trace
+([`tests/fixtures/ci/`](../tests/fixtures/ci/)) and holds the app to say the device is too slow
+rather than "you are standing still". Before it judges recognition the spec measures the pose
+rate the page received (the median gap between poses) and refuses a runner under 1.5 poses a
+second as too slow, so such a runner fails as one, with its rate in the message; every run logs
+its rate (`framing: the runner delivered N poses/s`). A pose spec that fails on CI: read its
+`*.trace.json` in the evidence first; the frame times say how fast the runner was.
 
 A check on a real person is opt-in and local. `BOXER_REAL_VIDEO` names a recording for
 [`real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts), and `BOXER_REAL_LANDMARKS` a landmark
