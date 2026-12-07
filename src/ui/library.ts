@@ -1,5 +1,6 @@
 import { GLOSSARY, GROUP_NAME, type GlossaryGroup } from '../analysis/glossary';
 import { faultsOf, GUIDES } from '../guides/catalogue';
+import { guideOf } from '../guides/techniques';
 import { EXERCISES } from '../vision/types';
 import { planCamera, PLANS } from '../workout/plans';
 import { CARD, esc, icon, INPUT, pageHeader } from './dom';
@@ -12,8 +13,8 @@ import { href, setParams, type Route } from './router';
 
 /**
  * The library: one shelf over what the app already knows. Exercises come from the guides, plans
- * from the plan catalogue, the rest from the glossary; an item only leads to its own page, so
- * nothing is described twice.
+ * from the plan catalogue, the rest from the glossary; an item only leads to its own page (a
+ * technique to its guide), so nothing is described twice.
  */
 export type LibraryKind = 'exercise' | 'plan' | GlossaryGroup;
 
@@ -59,7 +60,8 @@ export const LIBRARY: readonly LibraryItem[] = [
     name: e.name,
     tag: e.en ?? GROUP_NAME[e.group],
     text: e.text,
-    href: href('/slovnik', { term: e.id }),
+    // A technique leads to its guide (how to do it), the rest to the glossary (what it is).
+    href: guideOf(e.id) ? href('/navody', { t: e.id }) : href('/slovnik', { term: e.id }),
     figure: e.figure,
   })),
 ];

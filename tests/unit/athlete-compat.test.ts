@@ -7,7 +7,8 @@
 // differs in the last bits. The tolerance is TOL metres (and units of the picture).
 import { describe, expect, it } from 'vitest';
 import {
-  DEMO, drillNode, DRILLS, pose, programmeAt, programmeLength, PROGRAMMES, truthCount, type Motion,
+  CAMERA_DISTANCE, DEMO, drillMoves, drillNode, DRILLS, pose, programmeAt, programmeLength,
+  programmeOf, PROGRAMMES, travelAt, truthCount, type Drill, type Motion,
 } from '../../src/demo/synth';
 import * as legacy from './legacy-synth';
 import type { PoseFrame } from '../../src/vision/types';
@@ -41,20 +42,55 @@ describe('the demo athlete through the engine (compatibility with the old athlet
   it('turns every move a drill can name into the engine\'s motion, and refuses an overlap', () => {
     const moves = ['jab', 'cross', 'leadHook', 'rearHook', 'leadUppercut', 'rearUppercut',
       'leadBodyHook', 'rearBodyUppercut', 'overhand', 'slip', 'slipRear', 'weave', 'weaveBack',
-      'duck', 'block', 'parry'] as const;
-    const node = drillNode({ stance: 'orthodox', cycle: 20000,
+      'duck', 'block', 'parry', 'bodyJab', 'bodyCross', 'stepForward', 'stepBack', 'stepLeft',
+      'stepRight', 'shuffle', 'shuffleBack', 'pendulum', 'switchStance', 'angleStep',
+      'angleStepBack', 'circling', 'circlingBack', 'leadPivot', 'rearPivot', 'checkPivot'] as const;
+    const node = drillNode({ stance: 'orthodox', cycle: 40000,
       moves: moves.map((move, i) => ({ at: i * 1000, move, dur: 300 })) });
     const ids = node.op === 'sequence' ? node.children.filter((c) => c.op === 'motion'
       && c.id !== 'boxing/guard').map((c) => c.op === 'motion' && `${c.id}:${c.params?.hand
-      ?? c.params?.toward ?? ''}`) : [];
+      ?? c.params?.toward ?? c.params?.to ?? c.params?.foot ?? ''}`) : [];
     expect(ids).toEqual(['boxing/jab:', 'boxing/cross:', 'boxing/hook:lead',
       'boxing/hook:rear', 'boxing/uppercut:lead', 'boxing/uppercut:rear', 'boxing/bodyHook:lead',
       'boxing/bodyUppercut:rear', 'boxing/overhand:rear', 'boxing/slip:lead', 'boxing/slip:rear',
       'boxing/weave:rear', 'boxing/weave:lead', 'boxing/duck:', 'boxing/block:',
-      'boxing/parry:lead']);
+      'boxing/parry:lead', 'boxing/bodyJab:', 'boxing/bodyCross:', 'footwork/step:forward',
+      'footwork/step:back', 'footwork/step:left', 'footwork/step:right', 'footwork/shuffle:forward',
+      'footwork/shuffle:back', 'footwork/pendulum:', 'footwork/switchStance:',
+      'footwork/angleStep:in', 'footwork/angleStep:out', 'footwork/circle:left',
+      'footwork/circle:right', 'footwork/pivot:lead', 'footwork/pivot:rear',
+      'footwork/pivot:lead']);
     expect(() => drillNode({ stance: 'orthodox', cycle: 1000, moves: [
       { at: 0, move: 'jab', dur: 300 }, { at: 200, move: 'cross', dur: 300 }] }))
       .toThrow(/overlaps/);
+  });
+
+  it('lets a punch and a step overlap, whichever starts first, but no third move', () => {
+    const drill = (...moves: Array<[number, 'jab' | 'cross' | 'stepForward']>) => drillNode({
+      stance: 'orthodox', cycle: 1000, feet: true,
+      moves: moves.map(([at, move]) => ({ at, move, dur: 300 })) });
+    const ops = (n: ReturnType<typeof drillNode>) => (n.op === 'sequence'
+      ? n.children.map((c) => c.op) : []);
+    expect(ops(drill([0, 'stepForward'], [100, 'jab']))).toEqual(['parallel', 'motion']);
+    expect(ops(drill([100, 'jab'], [100, 'stepForward']))).toEqual(['motion', 'parallel',
+      'motion']);
+    expect(() => drill([0, 'jab'], [100, 'stepForward'], [350, 'cross'])).toThrow(/overlaps/);
+  });
+
+  it.each(Object.keys(DRILLS) as Drill[])('%s: travels the room as before', (d) => {
+    for (let t = 0; t < 12000; t += 37) {
+      const [a, b] = [travelAt(d, t), legacy.travelAt(d, t)];
+      expect(Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z))).toBeLessThan(TOL);
+    }
+    expect(drillMoves(d, 500, 9000)).toEqual(legacy.drillMoves(d, 500, 9000));
+  });
+
+  it('plays the programme a name asks for, as before', () => {
+    for (const name of ['footwork', 'demo', 'pivots', 'steps', 'nothing of the kind']) {
+      expect(programmeOf(name)).toEqual(legacy.programmeOf(name));
+    }
+    expect(travelAt('idle', 5000)).toEqual({ x: 0, z: 0 });
+    expect(CAMERA_DISTANCE).toBe(legacy.CAMERA_DISTANCE);
   });
 
   it.each(MOTIONS)('%s: every pose of 12 s at 30 fps, as before', (m) => {

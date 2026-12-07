@@ -19,12 +19,15 @@ export const OBSERVER_DOCS = {
   imageJitter: 'extra noise on the image coordinates (share of the picture)',
   depth: 'how much of the body\'s depth the camera keeps: 1 all of it, 0.3 a flat front view',
   visibility: 'the visibility reported for a joint fully in view',
-  unmodelled: 'the visibility of the landmarks the athlete does not model (face, fingers, feet)',
+  unmodelled: 'the visibility of the landmarks the athlete does not model: face, fingers, and '
+    + 'the heels and toes outside a boxing stance',
   occlude: 'joints the camera cannot see, by name (`lWrist`) or by boxing role (`leadWrist`, '
     + '`rearElbow` ...), each with the visibility reported for it, optionally `from`/`to` (ms)',
   dropout: 'the share of frames the camera loses outright',
   camera: 'where the hips sit in the picture (`cx`, `cy`, shares of its width and height) and '
-    + 'how much of the picture a metre takes (`scale`)',
+    + 'how much of the picture a metre takes (`scale`). It follows the hips, unless a `distance` '
+    + '(m, 0.5 to 50) is given: then it is a pinhole standing still that far in front of where '
+    + 'the athlete starts, and it sees them travel, grow and shrink',
   crop: 'whether a landmark outside the picture is reported as not visible',
 };
 

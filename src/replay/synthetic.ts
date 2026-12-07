@@ -18,6 +18,7 @@ export const MATCH_SLACK_MS = 600;
 export const RECOGNISED_AS: Readonly<Record<string, readonly string[]>> = {
   jab: ['straight'], cross: ['straight'], hook: ['hook'], uppercut: ['uppercut'],
   bodyHook: ['bodyHook'], bodyUppercut: ['bodyUppercut'], overhand: ['overhand'],
+  bodyJab: ['bodyStraight'], bodyCross: ['bodyStraight'],
   rep: ['rep'], circle: ['forward', 'backward'],
 };
 

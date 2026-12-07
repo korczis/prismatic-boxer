@@ -1,8 +1,9 @@
 import {
-  absent, armCircle, block, bodyHook, bodyUppercut, compile, cross, defineScenario, duck, guard,
-  hook, idle, jab, legacyObserver, loop, motion, MOTIONS, observe, overhand, parry, pushup,
-  sample, sequence, slip, squat, toPoseFrame, uppercut, weave, type CompiledScenario, type MotionNode,
-  type ObserverSpec,
+  absent, angleStep, armCircle, block, bodyCross, bodyHook, bodyJab, bodyUppercut, circle,
+  compile, cross, defineScenario, delay, duck, guard, hook, idle, jab, legacyObserver, loop,
+  motion, MOTIONS, observe, OBSERVER_DEFAULTS, overhand, parallel, parry, pendulum, pivot, pushup,
+  sample, sequence, shuffle, slip, squat, step, switchStance, toPoseFrame, uppercut, weave,
+  type CompiledScenario, type MotionNode, type ObserverSpec,
 } from '../athlete';
 import type { Exercise, PoseFrame } from '../vision/types';
 
@@ -49,7 +50,22 @@ export type Drill =
   | 'blocks'
   | 'parries'
   | 'combos'
-  | 'sloppy';
+  | 'sloppy'
+  | 'bodyStraights'
+  | 'combosMore'
+  | 'combosFootwork'
+  | 'checkHooks'
+  | 'pivots'
+  | 'steps'
+  | 'lateral'
+  | 'shuffles'
+  | 'pendulums'
+  | 'switches'
+  | 'angles'
+  | 'circling'
+  | 'pivotsSouthpaw'
+  | 'stepCombos'
+  | 'pendulumCross';
 
 export interface Segment {
   motion: Motion;
@@ -76,6 +92,14 @@ export const PROGRAMMES: Record<string, Segment[]> = {
     { motion: 'bodyShots', ms: 5200 }, { motion: 'overhand', ms: 4800 },
     { motion: 'slips', ms: 4800 }, { motion: 'rolls', ms: 4800 }, { motion: 'ducks', ms: 4000 },
     { motion: 'blocks', ms: 4000 }, { motion: 'parries', ms: 3000 },
+    { motion: 'bodyStraights', ms: 4800 }, { motion: 'combosMore', ms: 6000 },
+  ],
+  footwork: [
+    { motion: 'steps', ms: 6000 }, { motion: 'lateral', ms: 6000 },
+    { motion: 'pivots', ms: 8000 }, { motion: 'checkHooks', ms: 6000 },
+    { motion: 'switches', ms: 6000 }, { motion: 'shuffles', ms: 6000 },
+    { motion: 'pendulums', ms: 3000 }, { motion: 'angles', ms: 6000 },
+    { motion: 'circling', ms: 6000 }, { motion: 'combosFootwork', ms: 8000 },
   ],
   pushups: [{ motion: 'idle', ms: 1000 }, { motion: 'pushups', ms: 20000 }],
   circles: [{ motion: 'idle', ms: 1000 }, { motion: 'circlesForward', ms: 20000 }],
@@ -88,6 +112,16 @@ export const PROGRAMMES: Record<string, Segment[]> = {
     { motion: 'idle', ms: 10000 },
   ],
 };
+
+/**
+ * The programme a demo name plays: a named programme, else one drill looped on its own (so
+ * every technique's guide can run the drill that shows it), else the default demo.
+ */
+export function programmeOf(name: string): Segment[] {
+  if (name in PROGRAMMES) return PROGRAMMES[name];
+  if (name in DRILLS) return [{ motion: name as Drill, ms: DRILLS[name as Drill].cycle * 4 }];
+  return PROGRAMMES.demo;
+}
 
 export const programmeLength = (p: Segment[]): number => p.reduce((s, x) => s + x.ms, 0);
 
@@ -104,6 +138,14 @@ export function pose(motion: Motion, local: number, t: number = local): PoseFram
   const m = unit(motion);
   return toPoseFrame(observe(sample(m.compiled, local), m.observer, 0, t));
 }
+
+/**
+ * How far the athlete of a drill has travelled in the room at `local` ms (m: x to the athlete's
+ * left, z away from the camera). The world landmarks are centred on the hips, so they never
+ * show it: a 3D view adds it to place the body.
+ */
+export const travelAt = (motion: Motion, local: number): { x: number; z: number } =>
+  sample(unit(motion).compiled, local).travel;
 
 /**
  * What a person labelling `ms` of a motion would count: the reps and circles it completes, and
@@ -172,7 +214,16 @@ function unit(m: Motion): { compiled: CompiledScenario; observer: ObserverSpec }
 export type Move =
   | 'jab' | 'cross' | 'leadHook' | 'rearHook' | 'leadUppercut' | 'rearUppercut'
   | 'leadBodyHook' | 'rearBodyUppercut' | 'overhand'
-  | 'slip' | 'slipRear' | 'weave' | 'weaveBack' | 'duck' | 'block' | 'parry';
+  | 'slip' | 'slipRear' | 'weave' | 'weaveBack' | 'duck' | 'block' | 'parry'
+  | 'bodyJab' | 'bodyCross'
+  | FootMove;
+
+/** Moves of the feet. A pivot turns the body off its line, or back onto it when turned; the
+ *  `*Back` moves return where their pair went, and checkPivot is a lead pivot after a hook. */
+export type FootMove =
+  | 'stepForward' | 'stepBack' | 'stepLeft' | 'stepRight' | 'shuffle' | 'shuffleBack'
+  | 'pendulum' | 'switchStance' | 'angleStep' | 'angleStepBack' | 'circling' | 'circlingBack'
+  | 'leadPivot' | 'rearPivot' | 'checkPivot';
 
 export interface DrillSpec {
   stance: 'orthodox' | 'southpaw';
@@ -183,6 +234,8 @@ export interface DrillSpec {
   sloppy?: boolean;
   /** Share of the true depth the pose model returns: facing a laptop, punches go at the lens. */
   depth?: number;
+  /** The feet move: the athlete stands in a room in front of a pinhole camera. */
+  feet?: boolean;
 }
 
 /** Truth of each drill, in its own words: the tests count against it. */
@@ -276,6 +329,156 @@ export const DRILLS: Record<Drill, DrillSpec> = {
       { at: 1200, move: 'cross', dur: 700 },
     ],
   },
+  bodyStraights: {
+    stance: 'orthodox',
+    cycle: 2400,
+    moves: [
+      { at: 0, move: 'bodyJab', dur: 350 },
+      { at: 1200, move: 'bodyCross', dur: 350 },
+    ],
+  },
+  combosMore: {
+    stance: 'orthodox',
+    cycle: 6000,
+    moves: [
+      { at: 0, move: 'jab', dur: 300 },
+      { at: 350, move: 'cross', dur: 300 },
+      { at: 750, move: 'leadHook', dur: 450 },
+      { at: 1300, move: 'cross', dur: 300 },
+      { at: 3000, move: 'jab', dur: 300 },
+      { at: 3400, move: 'rearUppercut', dur: 400 },
+      { at: 3900, move: 'leadHook', dur: 450 },
+      { at: 4500, move: 'cross', dur: 300 },
+    ],
+  },
+  combosFootwork: {
+    stance: 'orthodox',
+    cycle: 8000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'jab', dur: 300 },
+      { at: 350, move: 'cross', dur: 300 },
+      { at: 750, move: 'leadPivot', dur: 500 },
+      { at: 2400, move: 'leadPivot', dur: 500 },
+      { at: 3600, move: 'jab', dur: 300 },
+      { at: 4000, move: 'stepBack', dur: 500 },
+      { at: 5600, move: 'stepForward', dur: 500 },
+    ],
+  },
+  checkHooks: {
+    stance: 'orthodox',
+    cycle: 3000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'leadHook', dur: 450 },
+      { at: 500, move: 'checkPivot', dur: 500 },
+      { at: 1800, move: 'leadPivot', dur: 500 },
+    ],
+  },
+  pivots: {
+    stance: 'orthodox',
+    cycle: 4000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'leadPivot', dur: 500 },
+      { at: 1000, move: 'leadPivot', dur: 500 },
+      { at: 2000, move: 'rearPivot', dur: 500 },
+      { at: 3000, move: 'rearPivot', dur: 500 },
+    ],
+  },
+  pivotsSouthpaw: {
+    stance: 'southpaw',
+    cycle: 4000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'leadPivot', dur: 500 },
+      { at: 1000, move: 'leadPivot', dur: 500 },
+      { at: 2000, move: 'rearPivot', dur: 500 },
+      { at: 3000, move: 'rearPivot', dur: 500 },
+    ],
+  },
+  stepCombos: {
+    // A step in between the punches of a 1-2, and a step back out once it is over.
+    stance: 'orthodox',
+    cycle: 4000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'jab', dur: 300 },
+      { at: 100, move: 'stepForward', dur: 300 },
+      { at: 750, move: 'cross', dur: 300 },
+      { at: 2400, move: 'stepBack', dur: 300 },
+    ],
+  },
+  pendulumCross: {
+    // A pendulum step and a rear straight right after it: the shoulders turn, the stance stays.
+    stance: 'orthodox',
+    cycle: 3000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'pendulum', dur: 500 },
+      { at: 650, move: 'cross', dur: 300 },
+    ],
+  },
+  steps: {
+    stance: 'orthodox',
+    cycle: 3000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'stepForward', dur: 500 },
+      { at: 1500, move: 'stepBack', dur: 500 },
+    ],
+  },
+  lateral: {
+    stance: 'orthodox',
+    cycle: 3000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'stepLeft', dur: 500 },
+      { at: 1500, move: 'stepRight', dur: 500 },
+    ],
+  },
+  shuffles: {
+    stance: 'orthodox',
+    cycle: 3000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'shuffle', dur: 350 },
+      { at: 1500, move: 'shuffleBack', dur: 350 },
+    ],
+  },
+  pendulums: {
+    stance: 'orthodox',
+    cycle: 1500,
+    feet: true,
+    moves: [{ at: 0, move: 'pendulum', dur: 500 }],
+  },
+  switches: {
+    stance: 'orthodox',
+    cycle: 3000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'switchStance', dur: 500 },
+      { at: 1500, move: 'switchStance', dur: 500 },
+    ],
+  },
+  angles: {
+    stance: 'orthodox',
+    cycle: 3000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'angleStep', dur: 500 },
+      { at: 1500, move: 'angleStepBack', dur: 500 },
+    ],
+  },
+  circling: {
+    stance: 'orthodox',
+    cycle: 3000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'circling', dur: 500 },
+      { at: 1500, move: 'circlingBack', dur: 500 },
+    ],
+  },
 };
 
 /** Each move as the engine's motion, for `ms` and in a form. */
@@ -296,32 +499,67 @@ const MOVE: Record<Move, (ms: number, form: string) => MotionNode> = {
   duck: (ms) => duck({ ms }),
   block: (ms) => block({ ms }),
   parry: (ms) => parry({ ms, hand: 'lead' }),
+  bodyJab: (ms) => bodyJab({ ms }),
+  bodyCross: (ms) => bodyCross({ ms }),
+  stepForward: (ms) => step({ ms, to: 'forward' }),
+  stepBack: (ms) => step({ ms, to: 'back' }),
+  stepLeft: (ms) => step({ ms, to: 'left' }),
+  stepRight: (ms) => step({ ms, to: 'right' }),
+  shuffle: (ms) => shuffle({ ms, to: 'forward' }),
+  shuffleBack: (ms) => shuffle({ ms, to: 'back' }),
+  pendulum: (ms) => pendulum({ ms }),
+  switchStance: (ms) => switchStance({ ms }),
+  angleStep: (ms) => angleStep({ ms, to: 'in' }),
+  angleStepBack: (ms) => angleStep({ ms, to: 'out' }),
+  circling: (ms) => circle({ ms, to: 'left' }),
+  circlingBack: (ms) => circle({ ms, to: 'right' }),
+  leadPivot: (ms) => pivot({ ms, foot: 'lead' }),
+  rearPivot: (ms) => pivot({ ms, foot: 'rear' }),
+  checkPivot: (ms) => pivot({ ms, foot: 'lead' }),
 };
+
+const movesFeet = (n: MotionNode): boolean => n.op === 'motion' && n.id.startsWith('footwork/');
 
 /**
  * A drill as one cycle of the engine's motion tree: its moves in order, the guard held between
- * them. Between two weaves the head rests where the last one left it.
+ * them. Between two weaves the head rests where the last one left it. A step may set off during
+ * a punch (or a punch during a step); no other two moves overlap.
  */
 export function drillNode(d: DrillSpec): MotionNode {
   const form = d.sloppy ? 'sloppy' : 'clean';
   const moves = [...d.moves].sort((a, b) => a.at - b.at);
   let lean = moves.some((m) => m.move.startsWith('weave')) ? 'lead' : 'none';
   const parts: MotionNode[] = [];
+  let from = 0;
   let at = 0;
   for (const m of moves) {
-    if (m.at < at) throw new Error(`the drill's ${m.move} at ${m.at} ms overlaps the move before`);
-    if (m.at > at) parts.push(guard(m.at - at, { form, lean }));
-    parts.push(MOVE[m.move](m.dur, form));
+    const node = MOVE[m.move](m.dur, form);
+    if (m.at < at) {
+      const last = parts.pop()!;
+      if (last.op !== 'motion' || movesFeet(last) === movesFeet(node)) {
+        throw new Error(`the drill's ${m.move} at ${m.at} ms overlaps the move before`);
+      }
+      parts.push(parallel(last, m.at > from ? sequence(delay(m.at - from), node) : node));
+    } else {
+      if (m.at > at) parts.push(guard(m.at - at, { form, lean }));
+      parts.push(node);
+      from = m.at;
+    }
     if (m.move === 'weave') lean = 'rear';
     if (m.move === 'weaveBack') lean = 'lead';
-    at = m.at + m.dur;
+    at = Math.max(at, m.at + m.dur);
   }
   if (d.cycle > at) parts.push(guard(d.cycle - at, { form, lean }));
   return sequence(...parts);
 }
 
-const drillUnit = (d: DrillSpec): Unit => ({ node: drillNode(d), stance: d.stance,
-  ...(d.depth === undefined ? {} : { observer: { depth: d.depth } }) });
+/** How far the synthetic camera stands from a drill with footwork (m). */
+export const CAMERA_DISTANCE = 2.5;
+
+const drillUnit = (d: DrillSpec): Unit => ({ node: drillNode(d), stance: d.stance, observer: {
+  ...(d.depth === undefined ? {} : { depth: d.depth }),
+  ...(d.feet ? { camera: { ...OBSERVER_DEFAULTS.camera, distance: CAMERA_DISTANCE } } : {}),
+} });
 
 /** The truth: every move of a drill that starts in [from, to) ms of drill time. */
 export function drillMoves(d: Drill, from: number, to: number): Array<{ at: number; move: Move }> {

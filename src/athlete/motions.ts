@@ -3,14 +3,18 @@
 // performs (the ground truth the tests and the comparison count against) and how it moves the
 // skeleton at a local time. Two kinds:
 //   body:  a whole-body pose (push-up, arm circle, standing idle, nobody there); owns every channel
-//   layer: a boxing move on the guard posture; owns the arms it moves and adds to the torso
+//   layer: a boxing move on the guard posture; owns the arms it moves and adds to the torso, or
+//          moves the feet (stance.ts)
 import { add, scale, unit, type Vec } from '../analysis/geometry';
 import type { Exercise } from '../vision/types';
 import { LM } from '../vision/types';
 import type { Role } from './schema';
 import {
-  bump, elbow, mix, SIDE_JOINTS, v, type ArmGeometry, type JointMap, type SideSign,
+  bump, elbow, mix, RAD, SIDE_JOINTS, v, type ArmGeometry, type JointMap, type SideSign,
 } from './skeleton';
+import {
+  firstFoot, leadOf, pivoted, spin, stepped, swung, switched, type Stand, type Step,
+} from './stance';
 
 /** One push-up, top to top (ms). */
 export const PUSHUP_MS = 2000;
@@ -27,17 +31,20 @@ export const COMBO = { jab: { at: 0, dur: 300 }, cross: { at: 500, dur: 300 },
 /** How far (degrees) the shoulders turn into each punch, and the stance's own turn. */
 export const TURN = {
   jab: 15, cross: 35, hook: 30, uppercut: 25, bodyHook: 25, bodyUppercut: 25, overhand: 40,
+  bodyJab: 15, bodyCross: 35,
 } as const;
 export const STANCE_TURN = 20;
 /** Lateral head travel of a slip and of a weave, and the dip of a weave (m). */
 export const SLIP_X = 0.16;
 export const WEAVE_X = 0.12;
 export const WEAVE_DIP = 0.22;
-const RAD = Math.PI / 180;
+/** A straight punch to the body sinks the body this far (m) in the picture. */
+const BODY_DIP = 0.05;
 
 /** What an evaluation knows of the athlete. */
 export interface MotionContext {
-  /** The anatomical side of the lead hand: +1 left (orthodox), -1 right (southpaw). */
+  /** The anatomical side that leads as the motion starts: +1 left (orthodox), -1 right
+   *  (southpaw). A switch of stance before it changes it. */
   lead: SideSign;
   arm: ArmGeometry;
 }
@@ -53,8 +60,12 @@ export interface ActionSpec {
   /** The recogniser's word for it: a technique id (jab, hook, slip ...), `rep` or `circle`. */
   action: string;
   role: Role | null;
-  /** Anatomical side of the hand that does it, when one hand does. */
+  /** Anatomical side of the hand (or foot) that does it, when one does. */
   side: SideSign | null;
+  /** The limb `side` speaks of, a hand unless told. */
+  limb?: 'foot';
+  /** What the mirrored athlete does, when it has another name (a step left is a step right). */
+  mirrored?: string;
   /** Whether a person labelling it would count it, and when (ms from the motion's start). */
   countAt: number | null;
 }
@@ -79,6 +90,10 @@ export interface BodyPose {
   present: boolean;
   joints: JointMap;
   lift: number;
+  /** The same for the ankles and the feet. A squat's ankles come up to the hips by as much as
+   *  it drops, so they sink with it and stay on the floor; a boxing stance does not bend its
+   *  legs in the joints, so its feet do not sink. */
+  footLift: number;
   exposure: Partial<Record<number, number>>;
 }
 
@@ -106,6 +121,8 @@ export interface LayerMotion extends Common {
   torso(p: P, progress: number, ctx: MotionContext): Partial<Torso>;
   /** Where each arm it owns has its wrist (and which way the elbow bends) at progress 0..1. */
   wrist(p: P, progress: number, side: SideSign, posture: Posture, ctx: MotionContext): [Vec, Vec];
+  /** The stance at progress 0..1, for a move of the feet that set off from `from`. */
+  step?(p: P, from: Stand, progress: number): Stand;
 }
 
 export type MotionDef = BodyMotion | LayerMotion;
@@ -149,7 +166,7 @@ function standing(ctx: MotionContext, hand: (side: SideSign, s: Vec) => [Vec, Ve
     j[ids.elbow] = e.elbow;
     j[ids.wrist] = e.wrist;
   }
-  return { present: true, joints: j, lift: 0, exposure: {} };
+  return { present: true, joints: j, lift: 0, footLift: 0, exposure: {} };
 }
 
 const straight = (ctx: MotionContext, s: Vec, side: number): Vec =>
@@ -198,7 +215,7 @@ const absent: BodyMotion = {
   params: { ms: ms(1000, 1, 3600000) },
   duration: byMs,
   actions: none,
-  pose: () => ({ present: false, joints: {}, lift: 0, exposure: {} }),
+  pose: () => ({ present: false, joints: {}, lift: 0, footLift: 0, exposure: {} }),
 };
 
 const pushup: BodyMotion = {
@@ -236,7 +253,7 @@ const pushup: BodyMotion = {
       }
     }
     j[LM.nose] = v(-0.75, floor - h - 0.05, 0);
-    return { present: true, joints: j, lift: 0, exposure };
+    return { present: true, joints: j, lift: 0, footLift: 0, exposure };
   },
 };
 
@@ -279,7 +296,8 @@ const squat: BodyMotion = {
       j[ids.elbow] = add(s, v(side * 0.1, 0.25, -0.1));
       j[ids.wrist] = add(s, v(-side * 0.13, 0.22, -0.28));
     }
-    return { present: true, joints: j, lift: THIGH + SHIN - d, exposure: {} };
+    const lift = THIGH + SHIN - d;
+    return { present: true, joints: j, lift, footLift: lift, exposure: {} };
   },
 };
 
@@ -358,6 +376,8 @@ const MOVE_DOC: Readonly<Record<string, string>> = {
   bodyHook: 'A bent arm swung round low, to the body.',
   bodyUppercut: 'A bent arm driven upward from low, to the body.',
   overhand: 'Up and back over the shoulder, then over the top and down onto the target.',
+  bodyJab: 'The lead hand straight out and down to the body, the knees bending into it.',
+  bodyCross: 'The rear hand straight out and down to the body, the knees bending into it.',
   slip: 'The head moves off the centre line to one side; no arm moves.',
   roll: 'A weave: the head goes down, across and up on the other side, under a hook.',
   duck: 'Straight down under a punch and up again, the knees doing most of it.',
@@ -370,6 +390,7 @@ function punch(
     => [Vec, Vec],
 ): LayerMotion {
   const sloppyOk = action === 'jab' || action === 'cross';
+  const dip = action === 'bodyJab' || action === 'bodyCross' ? BODY_DIP : 0;
   return {
     kind: 'layer', id: `boxing/${id}`, version: 1, exercise: 'shadowbox',
     doc: MOVE_DOC[action]!,
@@ -381,7 +402,7 @@ function punch(
     arms: (p, ctx) => (p.form === 'sloppy' ? [ctx.lead, -ctx.lead as SideSign]
       : [sideOf(roleOf(p), ctx)]),
     torso: (p, k, ctx) => (p.form === 'sloppy' ? { sloppy: true }
-      : { yaw: sideOf(roleOf(p), ctx) * TURN[action] * bump(k) }),
+      : { yaw: sideOf(roleOf(p), ctx) * TURN[action] * bump(k), lift: dip * bump(k) }),
     wrist(p, k, side, posture, ctx) {
       const s = posture.shoulder[side];
       if (side !== sideOf(roleOf(p), ctx)) return [add(s, v(-side * 0.05, 0.3, -0.1)), out(side)];
@@ -402,6 +423,12 @@ const straightPath = (p: number, side: number, s: Vec, guard: Vec, sloppy: boole
 
 const jab = punch('jab', 'jab', ['lead'], 'lead', 300, straightPath);
 const cross = punch('cross', 'cross', ['rear'], 'rear', 300, straightPath);
+/** Full reach, angled down at the trunk. */
+const bodyStraightPath = (p: number, side: number, s: Vec, guard: Vec, _sloppy: boolean,
+  ctx: MotionContext): [Vec, Vec] => [mix(guard,
+  add(s, scale(unit(v(-side * 0.08, 0.38, -1)), ctx.arm.reach * 0.997)), bump(p)), out(side)];
+const bodyJab = punch('bodyJab', 'bodyJab', ['lead'], 'lead', 350, bodyStraightPath);
+const bodyCross = punch('bodyCross', 'bodyCross', ['rear'], 'rear', 350, bodyStraightPath);
 const hook = punch('hook', 'hook', ['lead', 'rear'], 'lead', 450, (p, side, s, guard) =>
   [hookPath(s, side, guard, p), v(side * 0.2, 0.5, 0.2)]);
 const uppercut = punch('uppercut', 'uppercut', ['lead', 'rear'], 'rear', 400,
@@ -514,31 +541,106 @@ const guard: LayerMotion = {
   // untested-end
 };
 
+// ---- moves of the feet (layers) ---------------------------------------------------------------
+
+/** A move of the feet: no arm moves, the stance does. `by` is the foot that does it. */
+function footwork(
+  id: string, doc: string, dur: number, extra: Record<string, ParamSpec>,
+  act: (p: P, ctx: MotionContext) => { action: string; mirrored?: string; by: SideSign | null },
+  step: NonNullable<LayerMotion['step']>,
+): LayerMotion {
+  return {
+    kind: 'layer', id: `footwork/${id}`, version: 1, exercise: 'shadowbox', doc,
+    params: { ms: ms(dur), ...extra },
+    duration: byMs,
+    actions(p, ctx) {
+      const { by, ...named } = act(p, ctx);
+      return [{ at: 0, dur: p.ms as number, ...named, limb: 'foot', side: by,
+        role: by === null ? null : by === ctx.lead ? 'lead' : 'rear', countAt: null }];
+    },
+    arms: () => [],
+    torso: () => ({}),
+    // untested-begin: a move that owns no arm is never asked where a wrist is
+    wrist: (_p, _k, side, posture) => [posture.guard[side], out(side)],
+    // untested-end
+    step,
+  };
+}
+
+/** A move of the feet that steps one of several ways, by the foot that sets off first. */
+function steps(
+  id: string, doc: string, dur: number, toDoc: string,
+  ways: Readonly<Record<string, Step & { action: string; mirrored?: string }>>,
+): LayerMotion {
+  const values = Object.keys(ways);
+  return footwork(id, doc, dur, { to: { kind: 'enum', values, default: values[0], doc: toDoc } },
+    (p, ctx) => {
+      const way = ways[p.to];
+      return { action: way.action, mirrored: way.mirrored,
+        by: way.together ? null : firstFoot(way, ctx.lead) };
+    },
+    (p, from, k) => stepped(from, ways[p.to], k));
+}
+
+const FEET: readonly LayerMotion[] = [
+  steps('step', 'One step: the foot nearer the way it goes first, then the other.', 500,
+    'the way it goes, by the athlete\'s own left and right', {
+      forward: { action: 'stepForward', dx: 0, dz: -0.3 },
+      back: { action: 'stepBack', dx: 0, dz: 0.3 },
+      left: { action: 'stepLeft', mirrored: 'stepRight', dx: 0.3, dz: 0 },
+      right: { action: 'stepRight', mirrored: 'stepLeft', dx: -0.3, dz: 0 },
+    }),
+  steps('shuffle', 'A short step of both feet at once.', 350, 'the way it goes', {
+    forward: { action: 'shuffle', dx: 0, dz: -0.2, together: true },
+    back: { action: 'shuffle', dx: 0, dz: 0.2, together: true },
+  }),
+  steps('angleStep', 'A diagonal step: in to the athlete\'s front left, or back out.', 500,
+    'in or back out', {
+      in: { action: 'angleStep', dx: 0.25, dz: -0.25 },
+      out: { action: 'angleStep', dx: -0.25, dz: 0.25 },
+    }),
+  steps('circle', 'A sideways step that turns the body, round an opponent.', 500,
+    'the way it goes, by the athlete\'s own left and right', {
+      left: { action: 'circling', dx: 0.25, dz: 0, turn: 20 },
+      right: { action: 'circling', dx: -0.25, dz: 0, turn: -20 },
+    }),
+  footwork('pendulum', 'Both feet in towards the camera and straight back.', 500, {},
+    () => ({ action: 'pendulum', by: null }), (_p, from, k) => swung(from, k)),
+  footwork('switchStance', 'The lead foot goes back and the rear foot comes through: the other '
+    + 'hand leads from then on.', 500, {},
+  (_p, ctx) => ({ action: 'switchStance', by: ctx.lead }), (_p, from, k) => switched(from, k)),
+  footwork('pivot', 'The body turns 45 degrees on the ball of one foot, or back when turned.', 500,
+    { foot: { kind: 'enum', values: ['lead', 'rear'], default: 'lead', doc: 'the planted foot' } },
+    (p, ctx) => ({ action: `${p.foot}Pivot`, by: sideOf(p.foot as Role, ctx) }),
+    (p, from, k) => pivoted(from, p.foot === 'lead' ? leadOf(from) : (-leadOf(from) as SideSign),
+      k)),
+];
+
 /** Every motion a scenario may name, by id. */
 export const MOTIONS: Readonly<Record<string, MotionDef>> = Object.fromEntries([
   IDLE, absent, pushup, squat, armCircle, shadowboxSquare, guard, jab, cross, hook, uppercut,
-  bodyHook, bodyUppercut, overhand, slip, weave, duck, block, parry,
+  bodyHook, bodyUppercut, overhand, bodyJab, bodyCross, slip, weave, duck, block, parry, ...FEET,
 ].map((m) => [m.id, m]));
 
 /** The guard posture of an athlete whose torso the active layers moved. */
-export function posture(ctx: MotionContext, torso: Torso): { joints: JointMap; posture: Posture } {
+export function posture(st: Stand, torso: Torso): { joints: JointMap; posture: Posture } {
   const head = torso.head;
-  const yaw = (torso.sloppy ? 0 : ctx.lead * STANCE_TURN) + torso.yaw;
+  const yaw = (torso.sloppy ? 0 : (2 * st.left - 1) * STANCE_TURN) + torso.yaw;
   const y = yaw * RAD;
-  const lead = ctx.lead;
   const joints: JointMap = {
     [LM.nose]: add(v(0, -0.72, -0.08), head),
     [LM.lShoulder]: add(v(0.18 * Math.cos(y), -0.5, -0.18 * Math.sin(y)), head),
     [LM.rShoulder]: add(v(-0.18 * Math.cos(y), -0.5, 0.18 * Math.sin(y)), head),
     [LM.lHip]: v(0.1, 0, 0),
     [LM.rHip]: v(-0.1, 0, 0),
-    [LM.lKnee]: v(0.1, 0.45, 0),
-    [LM.rKnee]: v(-0.1, 0.45, 0),
-    [LM.lAnkle]: v(0.1, 0.88, -lead * 0.12),
-    [LM.rAnkle]: v(-0.1, 0.88, lead * 0.12),
   };
-  const guardOf = (side: SideSign) => add(side === lead ? v(side * 0.1, -0.6, -0.3)
-    : v(side * 0.07, -0.62, -0.14), head);
+  // The lead hand in front, the rear one by the chin; a switch of stance changes them over.
+  const guardOf = (side: SideSign) => {
+    const w = side > 0 ? st.left : 1 - st.left;
+    const front = v(side * 0.1, -0.6, -0.3);
+    const back = v(side * 0.07, -0.62, -0.14);
+    return add(w === 1 ? front : w === 0 ? back : mix(back, front, w), head);
+  };
   return {
     joints,
     posture: {
@@ -559,5 +661,25 @@ export function arms(
     const e = elbow(ctx.arm, p.shoulder[side], wrist, hint);
     joints[SIDE_JOINTS[side].elbow] = e.elbow;
     joints[SIDE_JOINTS[side].wrist] = e.wrist;
+  }
+}
+
+/**
+ * Sets the legs of a guard, its hips already turned, on the feet of the stance. `follow`: the
+ * knees lie between the hips and the feet, as the legs of an athlete who moves them do; an
+ * athlete boxing on the spot keeps the knees under the hips, as the demo always had them.
+ */
+export function legs(joints: JointMap, st: Stand, follow: boolean): void {
+  for (const side of [1, -1] as const) {
+    const ids = SIDE_JOINTS[side];
+    const hip = joints[ids.hip]!;
+    const f = st.feet[side];
+    const heel = spin(0, 0.06, f.h);
+    const toe = spin(0, -0.14, f.h);
+    joints[ids.knee] = follow ? v((hip.x + f.x) / 2, 0.45, (hip.z + f.z) / 2 - 0.04)
+      : v(side * 0.1, 0.45, 0);
+    joints[ids.ankle] = v(f.x, 0.88, f.z);
+    joints[ids.heel] = v(f.x + heel.x, 0.94, f.z + heel.z);
+    joints[ids.toe] = v(f.x + toe.x, 0.97, f.z + toe.z);
   }
 }

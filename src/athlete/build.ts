@@ -33,12 +33,24 @@ export const uppercut = boxing('uppercut');
 export const bodyHook = boxing('bodyHook');
 export const bodyUppercut = boxing('bodyUppercut');
 export const overhand = boxing('overhand');
+export const bodyJab = boxing('bodyJab');
+export const bodyCross = boxing('bodyCross');
 export const parry = boxing('parry');
 export const block = boxing('block');
 export const duck = boxing('duck');
 export const slip = (p: Opt<{ toward: Role; ms: number }> = {}) => motion('boxing/slip', clean(p));
 export const weave = (p: Opt<{ toward: Role; ms: number }> = {}) =>
   motion('boxing/weave', clean(p));
+const footwork = (id: string) => (p: Opt<{ ms: number }> = {}): MotionNode =>
+  motion(`footwork/${id}`, clean(p));
+/** Moves of the feet; `to` is the way they go, `foot` the one a pivot turns on. */
+export const step = footwork('step');
+export const shuffle = footwork('shuffle');
+export const angleStep = footwork('angleStep');
+export const circle = footwork('circle');
+export const pendulum = footwork('pendulum');
+export const switchStance = footwork('switchStance');
+export const pivot = footwork('pivot');
 export const guard = (ms: number, p: Opt<{ form: string; lean: string }> = {}) =>
   motion('boxing/guard', clean({ ...p, ms }));
 export const idle = (ms: number) => motion('body/idle', { ms });

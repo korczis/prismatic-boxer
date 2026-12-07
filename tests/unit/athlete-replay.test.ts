@@ -8,12 +8,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  armCircle, athlete, compile, cross, defaultObserver, defineScenario, guard, hook, idle, jab,
-  parallel, pushup, repeat, ScenarioError, seq, serialiseScenario, squat, uppercut,
+  armCircle, athlete, bodyCross, bodyJab, compile, cross, defaultObserver, defineScenario, guard,
+  hook, idle, jab, parallel, pivot, pushup, repeat, ScenarioError, seq, serialiseScenario, squat,
+  step, switchStance, uppercut,
   type ObserverSpec, type Scenario,
 } from '../../src/athlete';
+import { Coach } from '../../src/analysis/coach';
 import {
-  compareScenario, matchActions, scenarioTrace, truthLabels,
+  compareScenario, matchActions, observeScenario, scenarioTrace, truthLabels,
 } from '../../src/replay/synthetic';
 import { score } from '../../src/replay/score';
 import { decodeFrame } from '../../src/replay/trace';
@@ -71,6 +73,32 @@ describe('synthetic regression cases through the coach', () => {
       expect(m.recognised.technique).toBe(m.truth.action);
     }
     expect(r.sessions.map((s) => s.exercise)).toEqual(['shadowbox']);
+  });
+
+  it.each(['orthodox', 'southpaw'] as const)('%s footwork: punches and foot moves read', (st) => {
+    const punches = seq(jab(), guard(300), cross(), guard(900));
+    const s = defineScenario({ id: `footwork-${st}`, seed: 11, athlete: athlete({ stance: st }),
+      observer: { camera: { cx: 0.5, cy: 0.52, scale: 0.45, distance: 2.5 } },
+      motion: seq(guard(1500), repeat(3, punches), step({ to: 'forward' }), guard(1000),
+        step({ to: 'left' }), guard(1000), pivot({ foot: 'lead' }), guard(1000),
+        pivot({ foot: 'rear' }), guard(1000), switchStance(), guard(1500), punches, bodyJab(),
+        guard(900), bodyCross(), guard(900), step({ to: 'back' }), guard(1000)) });
+    const c = compile(s);
+    const r = run(s);
+    expect(r.extra).toEqual([]);
+    expect(r.matched.every((m) => m.agrees)).toBe(true);
+    // The switch turns the jab over to the other hand, and the coach still calls it a jab.
+    const after = r.matched.filter((m) => m.truth.at > 12000);
+    expect(after.map((m) => m.recognised.technique)).toEqual(['jab', 'cross', 'bodyJab',
+      'bodyCross']);
+    expect(after[0].truth.hand).toBe(st === 'orthodox' ? 'right' : 'left');
+    const coach = new Coach();
+    const feet = c.actions.filter((a) => a.motion.startsWith('footwork/')).map((a) => a.action);
+    const read = observeScenario(c).flatMap((f) => coach.update(f.frame, f.t))
+      .flatMap((e) => (e.type === 'technique' ? [e.label] : []));
+    expect(feet).toEqual(['stepForward', 'stepLeft', 'leadPivot', 'rearPivot', 'switchStance',
+      'stepBack']);
+    expect(read.filter((x) => !/^\d/.test(x))).toEqual(feet);
   });
 
   it('a hidden rear wrist: its punches go unseen, the truth is unchanged', () => {

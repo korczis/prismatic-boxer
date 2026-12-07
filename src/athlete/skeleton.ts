@@ -1,15 +1,22 @@
-// The humanoid33 skeleton of the synthetic athlete: the thirteen joints it models (the ones the
-// analysers read, named as in `LM`), its bone lengths and the two-bone inverse kinematics that
-// places an elbow between a shoulder and a wrist target. Kinematic only: no masses, no forces,
-// no joint limits beyond the arm's reach.
+// The humanoid33 skeleton of the synthetic athlete: the thirteen joints every pose models and the
+// heels and toes a boxing stance adds (named as in `LM`), its bone lengths and the two-bone
+// inverse kinematics that places an elbow between a shoulder and a wrist target. Kinematic only:
+// no masses, no forces, no joint limits beyond the arm's reach.
 import { add, dot, norm, scale, sub, unit, type Vec } from '../analysis/geometry';
 import { LM } from '../vision/types';
 
 export type { Vec } from '../analysis/geometry';
 
-/** A modelled joint, by the name `LM` gives its landmark. */
-export type JointName = keyof typeof LM;
-export const JOINT_NAMES = Object.keys(LM) as JointName[];
+/** Heels and toes: a boxing stance places them, the other poses do not model them. */
+export const FOOT_NAMES = ['lHeel', 'rHeel', 'lFootIndex', 'rFootIndex'] as const;
+export type FootName = (typeof FOOT_NAMES)[number];
+/** Any landmark the analysers read, by the name `LM` gives it. */
+export type LandmarkName = keyof typeof LM;
+export const LANDMARK_NAMES = Object.keys(LM) as LandmarkName[];
+/** A joint every pose models. */
+export type JointName = Exclude<LandmarkName, FootName>;
+export const JOINT_NAMES = LANDMARK_NAMES.filter((n): n is JointName =>
+  !FOOT_NAMES.includes(n as FootName));
 
 /** The skeleton families the engine evaluates; a scenario names one. */
 export const SKELETONS = ['humanoid33'] as const;
@@ -35,6 +42,7 @@ export const armGeometry = (upper = UPPER_ARM, fore = FOREARM): ArmGeometry =>
 /** Joint positions of one pose, indexed by landmark (LM values), in metres. */
 export type JointMap = Partial<Record<number, Vec>>;
 
+export const RAD = Math.PI / 180;
 export const v = (x: number, y: number, z: number): Vec => ({ x, y, z });
 export const mix = (a: Vec, b: Vec, k: number): Vec => add(a, scale(sub(b, a), k));
 /** 0 -> 1 -> 0 over p in [0, 1]. */
@@ -59,17 +67,17 @@ export function elbow(
 
 /** Landmark ids of one side's arm and leg. */
 export const SIDE_JOINTS: Record<SideSign, { shoulder: number; elbow: number; wrist: number;
-  hip: number; knee: number; ankle: number; }> = {
+  hip: number; knee: number; ankle: number; heel: number; toe: number; }> = {
   1: { shoulder: LM.lShoulder, elbow: LM.lElbow, wrist: LM.lWrist, hip: LM.lHip, knee: LM.lKnee,
-    ankle: LM.lAnkle },
+    ankle: LM.lAnkle, heel: LM.lHeel, toe: LM.lFootIndex },
   [-1]: { shoulder: LM.rShoulder, elbow: LM.rElbow, wrist: LM.rWrist, hip: LM.rHip,
-    knee: LM.rKnee, ankle: LM.rAnkle },
+    knee: LM.rKnee, ankle: LM.rAnkle, heel: LM.rHeel, toe: LM.rFootIndex },
 };
 
 /** The landmark on the other side of the body (the nose is its own mirror). */
 export const MIRROR_OF: Record<number, number> = Object.fromEntries(
-  JOINT_NAMES.map((n) => {
+  LANDMARK_NAMES.map((n) => {
     const other = n.startsWith('l') ? `r${n.slice(1)}` : n.startsWith('r') ? `l${n.slice(1)}` : n;
-    return [LM[n], LM[other as JointName]];
+    return [LM[n], LM[other as LandmarkName]];
   }),
 );

@@ -5,7 +5,7 @@ import { pose, PROGRAMMES, SQUAT_MS, truthCount } from '../../src/demo/synth';
 import { Journal } from '../../src/store/journal';
 import { buildProgram } from '../../src/workout/program';
 import { DEFAULT_SETTINGS } from '../../src/workout/types';
-import { countsReps, EXERCISES } from '../../src/vision/types';
+import { countsReps, EXERCISES, LM } from '../../src/vision/types';
 import { coach, feed, frames, upperBody } from './helpers';
 
 const ends = (events: CoachEvent[]) =>
@@ -40,6 +40,14 @@ describe('squats', () => {
   it('stands at the top of a squat and bends at the bottom', () => {
     expect(kneeAngle(pose('squats', 0)!)).toBeGreaterThanOrEqual(SQUAT_UP);
     expect(kneeAngle(pose('squats', SQUAT_MS / 2)!)).toBeLessThanOrEqual(SQUAT_DOWN);
+  });
+
+  it('keeps the feet on the floor in the picture while the hips drop', () => {
+    const y = (t: number, j: number) => pose('squats', t)!.image[j].y;
+    for (const ankle of [LM.lAnkle, LM.rAnkle]) {
+      expect(Math.abs(y(SQUAT_MS / 2, ankle) - y(0, ankle))).toBeLessThan(0.005);
+    }
+    expect(y(SQUAT_MS / 2, LM.lHip) - y(0, LM.lHip)).toBeGreaterThan(0.08);
   });
 
   it('counts nothing when the legs are not seen, nor in a plank', () => {

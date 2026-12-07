@@ -23,6 +23,8 @@ sequence, repeat, loop, delay, parallel, time scale, mirror, transform and blend
 answers what the athlete did at any millisecond, the observer what a camera would have seen, and
 the comparison what the coach recognised against the truth. The builders are plain functions,
 the format validates with a path for every error, and a scenario's hash names it exactly.
+Steps, pivots and switches of stance carry the athlete's place, turn and leading side from motion
+to motion, resolved when the scenario is compiled, so any time can still be asked for on its own.
 
 ## What it does not do
 

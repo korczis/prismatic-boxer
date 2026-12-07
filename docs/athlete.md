@@ -72,7 +72,8 @@ hand the athlete writes with. They are separate settings, and nothing derives on
 A punch names the hand by its boxing **role** (`lead`, `rear`); the engine resolves the role to
 an anatomical side through the stance, and every ground-truth action records both: a southpaw's
 jab is thrown by the lead hand, which is the right one. A jab is refused on the rear hand and a
-cross on the lead, with a diagnostic, rather than silently swapped.
+cross on the lead, with a diagnostic, rather than silently swapped. A
+[switch of stance](#footwork) changes which side leads from then on.
 
 ## Composition
 
@@ -101,8 +102,42 @@ the same answer. Outside `[0, duration)` it throws a `RangeError`, unless the sc
 motion is a layer on the guard posture: it owns the arms it moves (`arm.left`, `arm.right`) and
 adds to a shared `torso` (turn, head offset, drop). In a `parallel`, two layers compose when their
 arms differ and their torso contributions add up; a body motion composes with nothing. `mirror`,
-`transform` and `blend` act on a whole evaluated pose, so they own the whole body too. A conflict
-is a compile error naming both nodes by their JSON pointer.
+`transform` and `blend` act on a whole evaluated pose, so they own the whole body too. A move of
+the feet owns the `feet`, so a step may share its time with a punch but not with another step; a
+switch of stance shares its time with nothing that moves, because lead and rear change meaning
+under it. A conflict is a compile error naming both nodes by their JSON pointer.
+
+## Footwork
+
+The moves of the feet ([`stance.ts`](../src/athlete/stance.ts)) depend on what came before them:
+a second pivot turns back, a step starts where the last one landed, and after a switch of stance
+the jab is thrown by the other hand. Yet any time must still be sampled on its own. So the stance
+(place in the room, turn of the body, leading side, both feet) is carried **once, at compile
+time**: each compiled node holds the stance it starts from and the one it leaves, and a sample
+evaluates at most the one foot move it falls in. The alternative, one body motion that replays a
+whole footwork drill, would have kept foot moves from composing with the other motions.
+
+- **A sequence** hands the stance from child to child. **A repeat or a loop** whose child moves
+  the feet is compiled round by round (up to `MAX_ACTIONS` motions), so three steps forward go
+  three steps forward; a loop cut in the middle of a step goes on from there.
+- **Everything keeps the place**: a guard, a delay, a push-up after a step happens where the feet
+  left the athlete, facing the way they left them. `mirror` and `transform` change the way
+  travelled inside them too; the turn and the leading side they show end with them.
+- **A scenario with `loop: true`** starts each pass from its first stance, so a drill that should
+  loop smoothly ends where it began.
+- **A blend cannot move the feet**: they would be in two places.
+- **Truth.** A frame's `travel` says how far the feet carried the body; its `joints` stay the
+  body's own. A foot move's action names the `foot` that does it (the one that sets off first, the
+  planted one of a pivot, none when both go at once) and that foot's role; its `hand` is null and
+  it is not counted as a punch.
+- **Knees.** In a scenario that moves the feet anywhere, the knees of the boxing stance lie
+  between the hips and the feet. Without footwork they stay under the hips, as the demo's drills
+  on the spot always had them.
+
+```ts
+seq(jab(), cross(), pivot({ foot: 'lead' }), switchStance(), jab()) // the last jab: right hand
+parallel(jab(), seq(delay(100), step({ to: 'forward' })))           // stepping in behind a jab
+```
 
 ## The motions
 
@@ -114,7 +149,9 @@ Every motion the registry ([`motions.ts`](../src/athlete/motions.ts)) knows, rea
 | `body/absent` | body | `ms` **1000** (1–3600000) | Nobody in front of the camera. |
 | `body/idle` | body | `ms` **1000** (1–3600000) | Standing, arms hanging: nothing to count. |
 | `boxing/block` | layer | `ms` **800** (100–10000) | Both forearms up in front of the forehead, held, then back. |
+| `boxing/bodyCross` | layer | `ms` **350** (100–10000) · `hand` **rear** | The rear hand straight out and down to the body, the knees bending into it. |
 | `boxing/bodyHook` | layer | `ms` **450** (100–10000) · `hand` **lead** / rear | A bent arm swung round low, to the body. |
+| `boxing/bodyJab` | layer | `ms` **350** (100–10000) · `hand` **lead** | The lead hand straight out and down to the body, the knees bending into it. |
 | `boxing/bodyUppercut` | layer | `ms` **450** (100–10000) · `hand` lead / **rear** | A bent arm driven upward from low, to the body. |
 | `boxing/cross` | layer | `ms` **300** (100–10000) · `hand` **rear** · `form` **clean** / sloppy | The rear hand straight out, the shoulders turning into it. |
 | `boxing/duck` | layer | `ms` **700** (100–10000) | Straight down under a punch and up again, the knees doing most of it. |
@@ -130,6 +167,13 @@ Every motion the registry ([`motions.ts`](../src/athlete/motions.ts)) knows, rea
 | `exercise/armCircle` | body | `ms` **1000** (300–10000) · `direction` **forward** / backward · `style` **straight** / bent / side / alternate | One circle of both arms. |
 | `exercise/pushup` | body | `ms` **2000** (500–10000) · `depth` **full** / shallow · `hips` **line** / sag | One push-up seen from the side, top to top. |
 | `exercise/squat` | body | `ms` **2500** (500–10000) · `depth` **full** / shallow | One squat facing the camera, standing to standing; a shallow one is not a rep. |
+| `footwork/angleStep` | layer | `ms` **500** (100–10000) · `to` **in** / out | A diagonal step: in to the athlete's front left, or back out. |
+| `footwork/circle` | layer | `ms` **500** (100–10000) · `to` **left** / right | A sideways step that turns the body, round an opponent. |
+| `footwork/pendulum` | layer | `ms` **500** (100–10000) | Both feet in towards the camera and straight back. |
+| `footwork/pivot` | layer | `ms` **500** (100–10000) · `foot` **lead** / rear | The body turns 45 degrees on the ball of one foot, or back when turned. |
+| `footwork/shuffle` | layer | `ms` **350** (100–10000) · `to` **forward** / back | A short step of both feet at once. |
+| `footwork/step` | layer | `ms` **500** (100–10000) · `to` **forward** / back / left / right | One step: the foot nearer the way it goes first, then the other. |
+| `footwork/switchStance` | layer | `ms` **500** (100–10000) | The lead foot goes back and the rear foot comes through: the other hand leads from then on. |
 <!-- boxer:derived:end motions -->
 
 A parameter outside its range or list is a diagnostic, never clamped.
@@ -138,9 +182,10 @@ A parameter outside its range or list is a diagnostic, never clamped.
 
 The observer ([`observe.ts`](../src/athlete/observe.ts)) turns a ground-truth frame into what a
 pose model would have reported: world landmarks around the hips, image landmarks through the
-camera, a visibility for each. The landmarks the athlete does not model (face, fingers, feet) sit
-at the nose with a low visibility, as a pose model reports what it cannot see. Its settings, at
-their defaults:
+camera, a visibility for each. The landmarks a pose does not model (face, fingers, and the heels
+and toes outside a boxing stance) sit at the nose with a low visibility, as a pose model reports
+what it cannot see. The travel through the room is the truth's; whether the picture shows it is
+the camera's, by its `distance`. Its settings, at their defaults:
 
 <!-- boxer:derived:begin observer -->
 | Setting | Default | Meaning |
@@ -150,10 +195,10 @@ their defaults:
 | `imageJitter` | `0` | extra noise on the image coordinates (share of the picture) |
 | `depth` | `1` | how much of the body's depth the camera keeps: 1 all of it, 0.3 a flat front view |
 | `visibility` | `0.95` | the visibility reported for a joint fully in view |
-| `unmodelled` | `0.1` | the visibility of the landmarks the athlete does not model (face, fingers, feet) |
+| `unmodelled` | `0.1` | the visibility of the landmarks the athlete does not model: face, fingers, and the heels and toes outside a boxing stance |
 | `occlude` | `[]` | joints the camera cannot see, by name (`lWrist`) or by boxing role (`leadWrist`, `rearElbow` ...), each with the visibility reported for it, optionally `from`/`to` (ms) |
 | `dropout` | `0` | the share of frames the camera loses outright |
-| `camera` | `{"cx":0.5,"cy":0.52,"scale":0.45}` | where the hips sit in the picture (`cx`, `cy`, shares of its width and height) and how much of the picture a metre takes (`scale`) |
+| `camera` | `{"cx":0.5,"cy":0.52,"scale":0.45}` | where the hips sit in the picture (`cx`, `cy`, shares of its width and height) and how much of the picture a metre takes (`scale`). It follows the hips, unless a `distance` (m, 0.5 to 50) is given: then it is a pinhole standing still that far in front of where the athlete starts, and it sees them travel, grow and shrink |
 | `crop` | `false` | whether a landmark outside the picture is reported as not visible |
 <!-- boxer:derived:end observer -->
 
@@ -167,7 +212,9 @@ dropped and which joints were hidden.
 
 - The same scenario, seed and engine version give the same truth and the same observation, on
   any machine and in any order of sampling. `compile` stamps a scenario with `hash`: FNV-1a over
-  its canonical JSON (keys sorted) and `ENGINE_VERSION`.
+  its canonical JSON (keys sorted) and `ENGINE_VERSION`. Version 2 gave the boxing stance heels
+  and toes and kept its feet on the floor of the picture during a duck or a weave; a scenario
+  file of version 1 still parses and means the same movement, with a new hash.
 - `hash/v1` noise is integer hashing keyed by the seed, the time in microseconds and the
   coordinate, so it is portable. `sin/v1` is the legacy athlete's sine noise, kept only so that
   the demo athlete stays what it was; do not use it for new scenarios.
@@ -198,7 +245,7 @@ page, through a camera with 2 cm jitter and a fifth of its frames lost:
 | 7.35 s | cross | rear | recognised |
 | 8.125 s | hook | lead | recognised |
 
-Scenario hash `66dc1282` · 9 counted actions generated, 7 recognised by the coach, 7 matched, 2 missed, 0 extra · 1 session(s), 0 false start(s) · 53 of 275 frames lost at 30 fps.
+Scenario hash `14c66779` · 9 counted actions generated, 7 recognised by the coach, 7 matched, 2 missed, 0 extra · 1 session(s), 0 false start(s) · 53 of 275 frames lost at 30 fps.
 <!-- boxer:derived:end example -->
 
 The same comparison from the command line, for any scenario file:
@@ -210,7 +257,8 @@ node scripts/replay.mjs --scenario tests/fixtures/scenarios/southpaw-combination
 It exits 2 and prints the diagnostics when the file is not a valid scenario. The regression
 cases of [`athlete-replay.test.ts`](../tests/unit/athlete-replay.test.ts) hold the coach to
 synthetic sets: clean push-ups, arm circles, both stances, a hidden rear wrist, a low frame rate,
-lost frames, an interrupted set and a cropped picture.
+lost frames, an interrupted set, a cropped picture, and footwork with a switch of stance in the
+middle, read move by move in both stances.
 
 ## In the laboratory
 

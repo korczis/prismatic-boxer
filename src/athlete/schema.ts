@@ -1,7 +1,7 @@
 // The portable form of a synthetic-athlete scenario (boxer.scenario/v1): plain, versioned,
 // JSON-serialisable data. Nothing here runs; `validate.ts` checks it and `engine.ts` evaluates
 // it. A scenario never carries code: motions are named operators of a registry (`motions.ts`).
-import type { JointName, SkeletonId } from './skeleton';
+import type { LandmarkName, SkeletonId } from './skeleton';
 
 export const SCENARIO_SCHEMA = 'boxer.scenario/v1';
 export const OBSERVER_SCHEMA = 'boxer.observer/v1';
@@ -49,7 +49,7 @@ export const MOTION_OPS: readonly MotionOp[] = [
 ];
 
 /** A joint the observer acts on: anatomical, or by boxing role (resolved with the stance). */
-export type JointRef = JointName | `${Role}${'Wrist' | 'Elbow' | 'Shoulder'}`;
+export type JointRef = LandmarkName | `${Role}${'Wrist' | 'Elbow' | 'Shoulder'}`;
 
 /** The virtual sensor: what a camera and a pose model would report of the true pose. */
 export interface ObserverSpec {
@@ -70,8 +70,11 @@ export interface ObserverSpec {
   occlude: ReadonlyArray<{ joint: JointRef; visibility: number; from?: number; to?: number }>;
   /** Share of frames lost entirely, 0..1, decided per frame by the seeded generator. */
   dropout: number;
-  /** Where the hips sit in the picture and how many picture heights a metre spans. */
-  camera: { cx: number; cy: number; scale: number };
+  /** Where the hips sit in the picture and how many picture heights a metre spans. Without a
+   *  `distance` the camera follows the hips and nothing shrinks with depth; with one it is a
+   *  pinhole standing still that far (m) in front of where the athlete starts, `scale` holding
+   *  at that distance, so travel through the room shows. */
+  camera: { cx: number; cy: number; scale: number; distance?: number };
   /** Report landmarks outside the picture as unseen (visibility 0). */
   crop: boolean;
 }

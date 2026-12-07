@@ -10,9 +10,10 @@ export {
   type GroundTruthFrame, type TruthAction,
 } from './engine';
 export {
-  absent, armCircle, athlete, blend, block, bodyHook, bodyUppercut, cross, defineScenario, delay,
-  duck, guard, hook, idle, jab, loop, mirror, motion, overhand, parallel, parry, pushup, repeat,
-  seq, sequence, serialiseScenario, slip, squat, timeScale, transform, uppercut, weave,
+  absent, angleStep, armCircle, athlete, blend, block, bodyCross, bodyHook, bodyJab, bodyUppercut,
+  circle, cross, defineScenario, delay, duck, guard, hook, idle, jab, loop, mirror, motion,
+  overhand, parallel, parry, pendulum, pivot, pushup, repeat, seq, sequence, serialiseScenario,
+  shuffle, slip, squat, step, switchStance, timeScale, transform, uppercut, weave,
 } from './build';
 export {
   defaultObserver, hashNoise, legacyObserver, observe, resolveJoint, toPoseFrame,
@@ -23,4 +24,4 @@ export {
   OBSERVER_SCHEMA, SCENARIO_SCHEMA, ScenarioError, type AthleteSpec, type Diagnostic,
   type MotionNode, type ObserverSpec, type Role, type Scenario, type Stance,
 } from './schema';
-export { JOINT_NAMES, type JointName } from './skeleton';
+export { FOOT_NAMES, JOINT_NAMES, type FootName, type JointName } from './skeleton';
