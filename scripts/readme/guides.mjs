@@ -8,7 +8,6 @@ import { BRAND, esc, r } from './svg.mjs';
 
 export const GUIDE_DIR = 'public/guides';
 
-/** `export const NAME =` lines of the analysers and the framing, as {NAME: {path, line}}. */
 /**
  * The comment that explains the constant on line `i`: the block or line comments right above it,
  * or above the run of constants it opens with (`EXTENSION_MIN` explains `EXTENSION_FULL` too).
@@ -30,14 +29,50 @@ export function docAbove(lines, i) {
     .replace(/\s\*\s/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+/** The units a constant's comment may name in brackets, "(ms)", "(shoulder widths, ...)". */
+const UNIT = 'degrees|radians|rad/s|ms|m/s|m|shoulder widths|heights of the neck|share|frames';
+/** What a comment without a bracketed unit measures, by its words; the first that matches. */
+const UNIT_WORDS = [
+  [/multiple of shoulder width/, 'shoulder widths'],
+  [/\bshare of\b|confidence|\b0\.\.1\b/i, 'share'],
+  [/\bangle\b|\btilt\b/i, 'degrees'],
+  [/per second/, 'fps'],
+  [/^Frames /, 'frames'],
+  [/\bsessions\b/, 'sessions'],
+];
+
+/**
+ * A constant's unit: the one its own line ends with (`// ms`), else the one its comment names.
+ * A comment shared by constants of different units cannot say which is whose, and a guess puts
+ * "110 m" on an elbow's page, so that stops the build until each line names its own.
+ */
+export function unitAt(name, line, doc) {
+  const own = /;\s*\/\/ (.+?)\s*$/.exec(line)?.[1];
+  if (own) return own;
+  const named = [...new Set([...doc.matchAll(new RegExp(`\\((${UNIT})(?![\\w/])`, 'g'))]
+    .map((m) => m[1]))];
+  if (named.length > 1) {
+    throw new Error(`${name}: its comment names ${named.join(' and ')}; end its line with its own `
+      + 'unit (`// ms`)');
+  }
+  const unit = named[0] ?? UNIT_WORDS.find(([re]) => re.test(doc))?.[1];
+  if (!unit) throw new Error(`${name}: no unit; name it in its comment or end its line with one`);
+  return unit;
+}
+
+/** `export const NAME =` lines of the analysers and the framing, as {NAME: {path, line, doc}},
+ *  a number with its unit. */
 export function constantSources(files) {
   const out = {};
   const scope = (p) => p.startsWith('src/analysis/') || p === 'src/vision/framing.ts';
   for (const f of files.filter((x) => scope(x.path))) {
     const lines = f.text.split('\n');
     lines.forEach((line, i) => {
-      const m = /^export const ([A-Z][A-Z_]+) = /.exec(line);
-      if (m) out[m[1]] = { path: f.path, line: i + 1, doc: docAbove(lines, i) };
+      const m = /^export const ([A-Z][A-Z_]+) = (-?[\d.]+;)?/.exec(line);
+      if (!m) return;
+      const doc = docAbove(lines, i);
+      out[m[1]] = { path: f.path, line: i + 1, doc,
+        ...(m[2] ? { unit: unitAt(m[1], line, doc) } : {}) };
     });
   }
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
