@@ -138,6 +138,16 @@ export const PROGRAMMES: Record<string, Segment[]> = {
   ],
 };
 
+/**
+ * The programme a demo name plays: a named programme, else one drill looped on its own (so
+ * every technique's guide can run the drill that shows it), else the default demo.
+ */
+export function programmeOf(name: string): Segment[] {
+  if (name in PROGRAMMES) return PROGRAMMES[name];
+  if (name in DRILLS) return [{ motion: name as Drill, ms: DRILLS[name as Drill].cycle * 4 }];
+  return PROGRAMMES.demo;
+}
+
 export const programmeLength = (p: Segment[]): number => p.reduce((s, x) => s + x.ms, 0);
 
 /** The pose at time t (ms) of a looping programme. */

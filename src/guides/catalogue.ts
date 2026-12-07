@@ -4,8 +4,20 @@ import { Coach, DETECT_HOLD, END_IDLE, type Fault } from '../analysis/coach';
 import { PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW, PUSHUP_UP } from
   '../analysis/pushups';
 import {
-  EXTENDED, GUARD_GRACE, PUNCH_WINDOW, RETRACTED, STRAIGHT_ELBOW, SWING,
+  BLOCK_HOLD, DEFENCE_WINDOW, HIPS_TURN, PARRY_SWEEP, PARRY_WINDOW, ROLL_DIP, ROLL_SHIFT,
+  SLIP_SHIFT, STEP_HIPS,
+} from '../analysis/defence';
+import {
+  CHECK_HOOK_GAP, CIRCLE_TURN, FOOT_MOVE, FOOT_SETTLE, PIVOT_TURN, PLANT_STILL, SHUFFLE_LAG,
+  STEP_SCALE, STEP_SHIFT, SWITCH_YAW,
+} from '../analysis/footwork';
+import { RETURN_FAST, RETURN_SLOW, ROTATION_FULL, SPEED_FAST } from '../analysis/grading';
+import {
+  BODY_DRIVE, BODY_LOW, BODY_RISE, BODY_STRAIGHT_DROP, BODY_TOP, COMBO_GAP, EXTENDED,
+  GUARD_GRACE, GUARD_REACH, OVERHAND_RISE, PUNCH_WINDOW, REFRACTORY, RETRACTED, STRAIGHT_ELBOW,
+  STRAIGHT_LEVEL, SWING, UPPERCUT_TOP,
 } from '../analysis/shadowbox';
+import { STANCE_MARGIN } from '../analysis/stance';
 import { pose, type Motion } from '../demo/synth';
 import {
   ARM_TO_SHOULDERS, assessFraming, MIN_SHOULDERS, NEEDS, REACH_SLACK, SEEN_VISIBILITY,
@@ -22,7 +34,7 @@ import sources from './sources.json';
  */
 
 /** How a threshold reads in a sentence. */
-type Unit = 'deg' | 'share' | 'ms' | 'm' | 'rad/s';
+type Unit = 'deg' | 'share' | 'ms' | 'm' | 'rad/s' | 'm/s';
 
 /** Every constant a guide may quote, with its value as the code has it. */
 export const THRESHOLDS: Record<string, { value: number; unit: Unit }> = {
@@ -47,6 +59,42 @@ export const THRESHOLDS: Record<string, { value: number; unit: Unit }> = {
   ARM_TO_SHOULDERS: { value: ARM_TO_SHOULDERS, unit: 'share' },
   REACH_SLACK: { value: REACH_SLACK, unit: 'share' },
   MIN_SHOULDERS: { value: MIN_SHOULDERS, unit: 'share' },
+  // Boxing techniques, footwork and grading (src/guides/techniques.ts quotes them).
+  COMBO_GAP: { value: COMBO_GAP, unit: 'ms' },
+  REFRACTORY: { value: REFRACTORY, unit: 'ms' },
+  GUARD_REACH: { value: GUARD_REACH, unit: 'm' },
+  UPPERCUT_TOP: { value: UPPERCUT_TOP, unit: 'm' },
+  BODY_TOP: { value: BODY_TOP, unit: 'm' },
+  BODY_LOW: { value: BODY_LOW, unit: 'm' },
+  BODY_RISE: { value: BODY_RISE, unit: 'm' },
+  BODY_DRIVE: { value: BODY_DRIVE, unit: 'm' },
+  OVERHAND_RISE: { value: OVERHAND_RISE, unit: 'm' },
+  BODY_STRAIGHT_DROP: { value: BODY_STRAIGHT_DROP, unit: 'm' },
+  STRAIGHT_LEVEL: { value: STRAIGHT_LEVEL, unit: 'm' },
+  SLIP_SHIFT: { value: SLIP_SHIFT, unit: 'share' },
+  ROLL_DIP: { value: ROLL_DIP, unit: 'share' },
+  ROLL_SHIFT: { value: ROLL_SHIFT, unit: 'share' },
+  DEFENCE_WINDOW: { value: DEFENCE_WINDOW, unit: 'ms' },
+  STEP_HIPS: { value: STEP_HIPS, unit: 'share' },
+  HIPS_TURN: { value: HIPS_TURN, unit: 'deg' },
+  BLOCK_HOLD: { value: BLOCK_HOLD, unit: 'ms' },
+  PARRY_SWEEP: { value: PARRY_SWEEP, unit: 'm' },
+  PARRY_WINDOW: { value: PARRY_WINDOW, unit: 'ms' },
+  STANCE_MARGIN: { value: STANCE_MARGIN, unit: 'm' },
+  FOOT_MOVE: { value: FOOT_MOVE, unit: 'share' },
+  FOOT_SETTLE: { value: FOOT_SETTLE, unit: 'ms' },
+  PLANT_STILL: { value: PLANT_STILL, unit: 'share' },
+  STEP_SHIFT: { value: STEP_SHIFT, unit: 'share' },
+  STEP_SCALE: { value: STEP_SCALE, unit: 'share' },
+  SHUFFLE_LAG: { value: SHUFFLE_LAG, unit: 'ms' },
+  PIVOT_TURN: { value: PIVOT_TURN, unit: 'deg' },
+  CIRCLE_TURN: { value: CIRCLE_TURN, unit: 'deg' },
+  SWITCH_YAW: { value: SWITCH_YAW, unit: 'deg' },
+  CHECK_HOOK_GAP: { value: CHECK_HOOK_GAP, unit: 'ms' },
+  RETURN_FAST: { value: RETURN_FAST, unit: 'ms' },
+  RETURN_SLOW: { value: RETURN_SLOW, unit: 'ms' },
+  ROTATION_FULL: { value: ROTATION_FULL, unit: 'deg' },
+  SPEED_FAST: { value: SPEED_FAST, unit: 'm/s' },
 };
 
 /** Where each constant is defined (file and line), derived by scripts/readme.mjs. */
@@ -62,6 +110,7 @@ export function formatThreshold(name: string): string {
   if (t.unit === 'share') return `${NUM.format(t.value * 100)} %`;
   if (t.unit === 'ms') return `${NUM.format(t.value / 1000)} s`;
   if (t.unit === 'm') return `${NUM.format(t.value)} m`;
+  if (t.unit === 'm/s') return `${NUM.format(t.value)} m/s`;
   return `${NUM.format(t.value / (2 * Math.PI))} otáčky za sekundu`;
 }
 

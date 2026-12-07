@@ -35,6 +35,10 @@ punches (pp. 76-79), the push away (step back) and the side step, where the foot
 direction moves first (pp. 86-87). Pivots, the shuffle, the pendulum step, the switch of stance
 and circling come from common coaching practice; that handbook does not list them.
 
+Every technique and combination has a guide (`#/navody?t=<id>`, `src/guides/techniques.ts`):
+mechanics, kinetic chain, faults and fixes, drills with a runnable demo, variants, a progression
+tied to the grading, and the camera's reliability, all numbers quoted from the constants.
+
 ## What it does not do
 
 It marks techniques the camera cannot tell apart reliably as experimental, and gives no rank

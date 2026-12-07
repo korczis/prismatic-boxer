@@ -12,6 +12,8 @@ const STATES = [
   'app/#/trenink?mode=routine&src=demo&go=1',
   'app/#/trenink?mode=auto&src=demo&demo=shadowbox&panel=charts&go=1',
   'app/#/navody?ex=armCircles',
+  'app/#/navody?t=1-2-3',
+  'app/#/navody?t=leadPivot',
   'app/#/slovnik?term=jab',
   'app/#/plany?plan=boxerska-kondice',
 ];

@@ -258,6 +258,36 @@ report. [`validateGuides`](../src/guides/catalogue.ts) refuses an unknown exerci
 constant, in the unit suite and in `scripts/readme.mjs`, which also draws the figures in
 `public/guides/` from the demo athlete.
 
+### Technique guides (`src/guides/techniques.ts`)
+
+Every row of `TECHNIQUES` (each punch, defence, footwork move, pivot, stance and every entry of
+`COMBOS`) has a guide at `#/navody?t=<id>`, built by `buildGuide` as structured sections that any
+page can read (`TECHNIQUE_GUIDES`, `guideOf`):
+
+- **derived from the table**: the name, the boxing number, the hand or foot in the orthodox and
+  the southpaw stance, the signal, the reliability flag, the limits and the constants, the
+  combinations a technique opens (or, for a combination, its punches in order, each linked to its
+  own guide), and the synthetic drill that shows it (`motion`: drill, window, hand, foot, and
+  whether the feet travel; the 3D skeleton reads the same fields from `data-skeleton`,
+  `data-from`, `data-to`, `data-hand` and `data-foot` on the figure);
+- **written once in `src/guides/coaching.ts`**: what it is for, step-by-step mechanics by part of
+  the body (stance, feet, hips, shoulders, arm, head, return), the kinetic chain, faults with
+  their fixes, drills, variants (each `see` leads to the guide of the technique it is) and what it
+  answers;
+- **a progression ladder** of three levels: a graded punch climbs by the technique score of
+  `grading.ts` (grade 3, then grade 2 with the fist back within `RETURN_SLOW`, then grade 1 with
+  `ROTATION_FULL` of shoulder turn, `SPEED_FAST` of fist speed and a return within
+  `RETURN_FAST`); a combination by `COMBO_GAP` between its punches; footwork, pivots and defences
+  by joining a combination within `COMBO_GAP`.
+
+Numbers are `{CONSTANT}` placeholders, as in the exercise guides. `validateTechniqueGuides`
+refuses a row without coaching, coaching of no row, a variant leading nowhere, an unknown constant
+and a drill that does not exist; a new row therefore needs its coaching before the unit suite
+passes, and gets its guide, its card in `#/navody` and its library link without other code. Each
+guide's demo button runs its drill alone (`programmeOf` in `src/demo/synth.ts` loops a drill
+named in the address). The library sends a technique to its guide; the glossary entry links to
+it.
+
 ## Constants
 
 <!-- boxer:derived:begin constants -->
