@@ -119,7 +119,10 @@ seconds (`pace: 0.5` in [`synthetic-video.ts`](../tests/e2e/synthetic-video.ts))
 [`low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) shows is read down to 1.2 poses
 a second; that test also replays the CI runner's trace
 ([`tests/fixtures/ci/`](../tests/fixtures/ci/)) and holds the app to say the device is too slow
-rather than "you are standing still". A pose spec that fails on CI: read its
+rather than "you are standing still". Before it judges recognition the spec measures the pose
+rate the page received (the median gap between poses) and refuses a runner under 1.5 poses a
+second as too slow, so such a runner fails as one, with its rate in the message; every run logs
+its rate (`framing: the runner delivered N poses/s`). A pose spec that fails on CI: read its
 `*.trace.json` in the evidence first; the frame times say how fast the runner was.
 
 A check on a real person is opt-in and local. `BOXER_REAL_VIDEO` names a recording for

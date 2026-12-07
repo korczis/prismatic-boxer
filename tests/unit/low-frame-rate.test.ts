@@ -90,30 +90,49 @@ describe('a slow device: poses far apart (#18)', () => {
       expect(detectedAt).toBeGreaterThan(20_000);
     });
 
-  it('the same windmill under 2 poses a second aliases: it reads as backwards, or not at all',
-    () => {
-      const slow = windmill(1, 1.5, 1);
-      expect(slow.backward).toBeGreaterThan(slow.forward);
-      const nyquist = windmill(1, 2, 1);
-      expect(nyquist.detected).toBeNull();
-      expect(nyquist.forward + nyquist.backward).toBeLessThan(5);
-      // At 3 poses a second it is read: 19 forward of the 20 it turned.
-      const enough = windmill(1, 3, 1);
-      expect([enough.forward, enough.backward]).toEqual([19, 0]);
-    });
+  // Ten seeds of frame times: one seed is luck, the statements below hold for every seed.
+  const SEEDS = [1, 2, 3, 7, 13, 42, 99, 123, 555, 1000];
+  const over = (pace: number, fps: number) => SEEDS.map((seed) => windmill(pace, fps, seed));
+
+  it('a 1 Hz windmill is read at 3 poses a second, unreliable at 2, backwards at 1.5', () => {
+    // 3 a second: each of 20 circles read, all but at most one forward.
+    for (const r of over(1, 3)) {
+      expect(r.detected).not.toBeNull();
+      expect(r.forward).toBeGreaterThanOrEqual(18);
+      expect(r.backward).toBeLessThanOrEqual(1);
+    }
+    // 2 a second, half a turn a pose: on every seed fewer than half the circles count, some of
+    // them backwards, and recognition (when it comes) takes up to 11 s instead of 2.
+    const nyquist = over(1, 2);
+    for (const r of nyquist) {
+      expect(r.forward + r.backward).toBeLessThan(10);
+      expect(r.backward).toBeGreaterThan(0);
+    }
+    expect(nyquist.filter((r) => r.detected === null || r.detected > 5000).length)
+      .toBeGreaterThanOrEqual(3);
+    // 1.5 a second: two thirds of a turn a pose reads as a third of a turn back.
+    for (const r of over(1, 1.5)) expect([r.forward, r.backward > 5]).toEqual([0, true]);
+  });
 
   it(`half as fast (${(2 * CIRCLE_MS) / 1000} s a circle, the e2e fixture's pace), it is read `
-    + `down to 1.2 poses a second`, () => {
+    + 'on every seed down to 1.2 poses a second, and lost below', () => {
     for (const fps of [3, 2, 1.5, 1.2]) {
-      for (const seed of [1, 7, 99]) {
-        const r = windmill(0.5, fps, seed);
-        const at = `${fps} fps, seed ${seed}`;
+      for (const [i, r] of over(0.5, fps).entries()) {
+        const at = `${fps} fps, seed ${SEEDS[i]}`;
         expect(r.detected, at).not.toBeNull();
         expect(r.detected!, at).toBeLessThan(4500);
-        expect([r.forward, r.backward], at).toEqual([9, 0]);
+        expect(r.forward, at).toBeGreaterThanOrEqual(8);
+        expect(r.backward, at).toBeLessThanOrEqual(1);
         expect(r.others, at).toEqual([]);
       }
     }
+    // The edge: at 1.1 a second recognition takes up to 16 s on some seeds; at 1.0 most seeds
+    // never get there. The e2e spec refuses a runner under 1.5 poses a second before it judges
+    // recognition, so a slow runner fails as one.
+    const late = (fps: number) => over(0.5, fps)
+      .filter((r) => r.detected === null || r.detected > 4500).length;
+    expect(late(1.1)).toBeGreaterThanOrEqual(1);
+    expect(late(1.0)).toBeGreaterThanOrEqual(5);
     expect(MIN_FPS).toBe(1000 / MAX_GAP_MS);
   });
 });

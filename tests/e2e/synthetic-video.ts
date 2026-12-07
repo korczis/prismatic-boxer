@@ -196,6 +196,20 @@ export async function keepTrace(page: Page, info: TestInfo, name: string): Promi
   return frames.map((f) => f.t - t0);
 }
 
+/**
+ * Poses a second the page received under `?record=1`, from the median gap between them (the
+ * first, the model's warm-up, weighs nothing), once at least `min` poses are in.
+ */
+export async function poseRate(page: Page, min = 8): Promise<number> {
+  const times = async () => page.evaluate(() =>
+    ((globalThis as unknown as { boxerFrames?: PoseFrame[] }).boxerFrames ?? []).map((f) => f.t));
+  await expect.poll(async () => (await times()).length, { timeout: 30_000 })
+    .toBeGreaterThanOrEqual(min);
+  const t = await times();
+  const gaps = t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b);
+  return Math.round(10000 / gaps[gaps.length >> 1]) / 10;
+}
+
 /** Opens the training stage on the fake camera and waits for the pose model. */
 export async function startCamera(page: Page, extra = ''): Promise<void> {
   await page.goto(`app/#/trenink?mode=auto&src=camera&go=1${extra}`);

@@ -1,6 +1,6 @@
 import { expectUsable, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
-import { camera, keepTrace, startCamera, video } from './synthetic-video';
+import { camera, keepTrace, poseRate, startCamera, video } from './synthetic-video';
 
 /**
  * The real camera path end to end: Chromium's fake camera plays a video of the synthetic
@@ -12,6 +12,13 @@ import { camera, keepTrace, startCamera, video } from './synthetic-video';
 // returns a pose only every 370 to 600 ms, and a circle a second would then be half a turn on at
 // every pose, which has no direction (#18). Six seconds hold three whole circles, so the loop
 // has no seam.
+/**
+ * The slowest runner this spec judges recognition on: at pace 0.5 the windmill is read on every
+ * tried timing down to 1.2 poses a second (tests/unit/low-frame-rate.test.ts), so 1.5 keeps a
+ * margin. A slower runner fails here, as a slow runner, not as a recognition failure.
+ */
+const MIN_POSE_RATE = 1.5;
+
 test.use(camera(video('desk-windmill', {
   motion: 'circlesSide', seconds: 6, zoom: 1.6, centre: { x: 0.5, y: 0.35 }, pace: 0.5,
 })));
@@ -33,6 +40,12 @@ test.describe('a person at a desk, framed well, circling the arms', () => {
         .toHaveAttribute('data-seen', '2');
       await expect(page.getByTestId('framing-fits')).toHaveAttribute('data-fits', /armCircles/);
       await expect(page.getByTestId('framing-reach').first()).toHaveAttribute('data-fits', 'true');
+      const rate = await poseRate(page);
+      test.info().annotations.push({ type: 'pose rate', description: `${rate} poses/s` });
+      // In the CI log, so every run says how fast its runner was.
+      console.log(`framing: the runner delivered ${rate} poses/s`);
+      expect(rate, `the runner delivered ${rate} poses/s < ${MIN_POSE_RATE}: too slow to read `
+        + 'circles, see tests/unit/low-frame-rate.test.ts').toBeGreaterThanOrEqual(MIN_POSE_RATE);
       await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise',
         'armCircles', { timeout: 30_000 });
       await expect.poll(async () => Number(await page.getByTestId('rep-count')

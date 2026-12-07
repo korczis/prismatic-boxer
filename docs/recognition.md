@@ -72,12 +72,15 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
   half a turn the other way is never credited; a smaller step back is the model's noise.
 - **A circle needs more than two poses.** Between two poses the analyser sees only where the
   wrist went, not the way it took: a step of half a turn could be either direction. With the
-  arms circling once a second (the demo athlete's `CIRCLE_MS`), poses at 3 a second read 19 of 20
-  circles; at 2 a second each step is half a turn, the turns cancel and nothing is recognised;
-  at 1.5 a second the circles read *backwards*. Half as fast, one circle in 2 s, is read down to
-  1.2 poses a second
-  ([`low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts), with the landmarks a slow
-  CI runner returned, [`desk-windmill-ci-2fps.trace.json`](../tests/fixtures/ci/desk-windmill-ci-2fps.trace.json)).
+  arms circling once a second (the demo athlete's `CIRCLE_MS`), poses at 3 a second read 18 to
+  19 of 20 circles. At 2 a second each step is half a turn and reading is unreliable: under half
+  the circles count, some of them backwards, and recognition takes up to 11 s or never comes. At
+  1.5 a second the circles read *backwards*. Half as fast, one circle in 2 s, is read on every
+  tried timing down to 1.2 poses a second; at 1.1 recognition can take 16 s and at 1.0 it mostly
+  never comes. These figures hold over ten seeds of jittered frame times
+  ([`low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts), which also replays the
+  landmarks a slow CI runner returned,
+  [`desk-windmill-ci-2fps.trace.json`](../tests/fixtures/ci/desk-windmill-ci-2fps.trace.json)).
   The roadmap's target for a device is 24 poses a second (R08 in [`roadmap.md`](roadmap.md));
   a pose model in software (no WebGL, a busy or hot CPU) may return 2.
 - **The page says when the device is too slow.** When poses arrive more than the kernel's
