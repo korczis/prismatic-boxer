@@ -27,7 +27,14 @@ export function drawPose(
   const px = (i: number) => {
     const l = frame.image[i];
     const x = place(opts.mirror ? 1 - l.x : l.x, fit.x) * width;
-    return { x, y: place(l.y, fit.y) * height, a: Math.max(0, Math.min(1, l.visibility ?? 1)) };
+    const confidence = l.visibility;
+    return {
+      x,
+      y: place(l.y, fit.y) * height,
+      a: typeof confidence === 'number' && Number.isFinite(confidence)
+        ? Math.max(0, Math.min(1, confidence))
+        : 0,
+    };
   };
   const scale = Math.max(1, Math.min(width, height) / 360);
   ctx.lineCap = 'round';
