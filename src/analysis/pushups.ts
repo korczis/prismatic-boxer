@@ -1,6 +1,8 @@
+import { exercise, thresholds } from '../content';
+import { EVENT, scripts, type ScriptInstance } from '../kernel/scripts';
 import { LM, type PoseFrame } from '../vision/types';
 import { arm, bestSide, present, torsoTilt } from './body';
-import { angleDeg, Ema, visibility } from './geometry';
+import { angleDeg, visibility } from './geometry';
 
 export type PushupFault = 'shallow' | 'hipsSag' | 'hipsPike';
 
@@ -18,94 +20,79 @@ export interface PushupSnapshot {
   lastRepMs: number | null;
 }
 
-/** Elbow angle above which the arms count as locked out, and below which a rep is deep. */
-export const PUSHUP_UP = 150;
-export const PUSHUP_DOWN = 100;
-/** A descent that passed this angle but not PUSHUP_DOWN is a shallow rep. */
-export const PUSHUP_SHALLOW = 130;
-/** Shoulder-hip-ankle angle under which the body is no longer a straight plank. */
-export const PUSHUP_LINE = 165;
-/** Landmark confidence below which the body line is not judged at all. */
-export const LINE_VISIBILITY = 0.5;
-/** Torso tilt from vertical that counts as lying in a plank. */
-export const PLANK_TILT = 55;
+/**
+ * The push-up definition (ADR 0012): its logic is content/exercises/pushups.rhai, run by the
+ * WebAssembly kernel; its interface content/exercises/pushups.json; every number it decides by
+ * a file under content/thresholds/. This module reads the signals the script needs from a frame
+ * and keeps the counts of what the script reports.
+ */
+export const PUSHUPS = exercise('pushups');
+
+/** The thresholds by name, each read from its file under content/thresholds/. */
+export const {
+  PUSHUP_UP, PUSHUP_DOWN, PUSHUP_SHALLOW, PUSHUP_LINE, LINE_VISIBILITY, PLANK_TILT,
+} = thresholds(['PUSHUP_UP', 'PUSHUP_DOWN', 'PUSHUP_SHALLOW', 'PUSHUP_LINE', 'LINE_VISIBILITY',
+  'PLANK_TILT'] as const);
+
+/**
+ * The signals of one frame, by the names of the interface: whether a shoulder is seen, the
+ * torso's tilt, the confidence and the elbow angle of the arm the camera sees best, and the body
+ * line with the side of it the hips are on (0 when the line is not judged).
+ */
+export function signals(f: PoseFrame | null): Record<string, number> {
+  if (!present(f)) {
+    return { present: 0, tilt: Number.NaN, armVisibility: Number.NaN, elbow: Number.NaN,
+      line: Number.NaN, lineSign: 0 };
+  }
+  const a = arm(f, bestSide(f));
+  const line = bodyLine(f);
+  return {
+    present: 1, tilt: torsoTilt(f), armVisibility: a.visibility, elbow: a.elbowAngle,
+    line: line?.angle ?? Number.NaN, lineSign: line?.sign ?? 0,
+  };
+}
+
+const PHASES = PUSHUPS.phases as Array<PushupSnapshot['phase']>;
+const FAULTS = PUSHUPS.faults as PushupFault[];
+const ELBOW = PUSHUPS.gauges.indexOf('elbowAngle');
+const LINE = PUSHUPS.gauges.indexOf('bodyLine');
+const shown = (v: number): number | null => (Number.isNaN(v) ? null : v);
 
 /** Counts push-ups from the elbow angle and judges depth and the body line. */
 export class PushupAnalyzer {
-  private elbow = new Ema(0.5);
-  private phase: 'up' | 'down' | 'unknown' = 'unknown';
+  /** Opened on the first frame, so that building an analyser needs no kernel. */
+  private script: ScriptInstance | null = null;
   private reps = 0;
   private partials = 0;
-  private faults: Record<PushupFault, number> = { shallow: 0, hipsSag: 0, hipsPike: 0 };
-  private minElbow = 180;
-  private minLine = 180;
-  private lineSign = 0;
-  private repStart = 0;
+  private faults = Object.fromEntries(FAULTS.map((k) => [k, 0])) as Record<PushupFault, number>;
   private lastRepMs: number | null = null;
+  private phase: PushupSnapshot['phase'] = 'unknown';
+  private elbow: number | null = null;
   private line: number | null = null;
 
   update(f: PoseFrame | null): PushupEvent[] {
-    if (!present(f) || torsoTilt(f) < PLANK_TILT) {
-      this.resetTracking();
-      return [];
-    }
-    const observedArm = arm(f, bestSide(f));
-    if (observedArm.visibility < LINE_VISIBILITY) {
-      // Do not advance a repetition from a model-guessed elbow or wrist. Reacquire from the
-      // extended phase so a dropout cannot complete a cycle across missing evidence.
-      this.resetTracking();
-      return [];
-    }
+    this.script ??= scripts().open(PUSHUPS.id);
+    const s = signals(f);
+    const t = f?.t ?? 0;
+    const frame = this.script.step(PUSHUPS.signals.map((n) => s[n]), t, PUSHUPS.gauges.length);
+    this.phase = PHASES[frame.phase];
+    this.elbow = shown(frame.gauges[ELBOW]);
+    this.line = shown(frame.gauges[LINE]);
     const events: PushupEvent[] = [];
-    const a = this.elbow.next(observedArm.elbowAngle);
-    const line = bodyLine(f);
-    this.line = line?.angle ?? null;
-
-    if (this.phase === 'unknown') {
-      if (a >= PUSHUP_UP) this.phase = 'up';
-      this.repStart = f.t;
-      return events;
-    }
-    this.minElbow = Math.min(this.minElbow, a);
-    if (line && line.angle < this.minLine) {
-      this.minLine = line.angle;
-      this.lineSign = line.sign;
-    }
-    if (this.phase === 'up' && a <= PUSHUP_DOWN) {
-      this.phase = 'down';
-    } else if (a >= PUSHUP_UP) {
-      if (this.phase === 'down') {
+    for (const e of frame.events) {
+      if (e.kind === EVENT.rep) {
         this.reps++;
-        this.lastRepMs = f.t - this.repStart;
-        const depth = Math.round(this.minElbow);
-        events.push({ type: 'rep', t: f.t, depth, durationMs: this.lastRepMs });
-        if (this.minLine < PUSHUP_LINE) {
-          const fault: PushupFault = this.lineSign > 0 ? 'hipsSag' : 'hipsPike';
-          this.faults[fault]++;
-          events.push({ type: 'fault', t: f.t, fault });
-        }
-      } else if (this.minElbow <= PUSHUP_SHALLOW) {
+        this.lastRepMs = e.b;
+        events.push({ type: 'rep', t, depth: Math.round(e.a), durationMs: e.b });
+      } else if (e.kind === EVENT.partial) {
         this.partials++;
-        this.faults.shallow++;
-        events.push({ type: 'fault', t: f.t, fault: 'shallow' });
+      } else {
+        const fault = FAULTS[e.a];
+        this.faults[fault]++;
+        events.push({ type: 'fault', t, fault });
       }
-      this.phase = 'up';
-      this.minElbow = 180;
-      this.minLine = 180;
-      this.repStart = f.t;
     }
     return events;
-  }
-
-  /** A repetition cannot be completed from phases separated by an unobserved interval. */
-  private resetTracking(): void {
-    this.elbow.reset();
-    this.phase = 'unknown';
-    this.minElbow = 180;
-    this.minLine = 180;
-    this.lineSign = 0;
-    this.repStart = 0;
-    this.line = null;
   }
 
   snapshot(): PushupSnapshot {
@@ -113,7 +100,7 @@ export class PushupAnalyzer {
       reps: this.reps,
       partials: this.partials,
       phase: this.phase,
-      elbowAngle: this.elbow.value,
+      elbowAngle: this.elbow,
       bodyLine: this.line,
       faults: { ...this.faults },
       lastRepMs: this.lastRepMs,

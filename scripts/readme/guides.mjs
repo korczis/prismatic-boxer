@@ -8,9 +8,13 @@ import { BRAND, esc, r } from './svg.mjs';
 
 export const GUIDE_DIR = 'public/guides';
 
-/** `export const NAME =` lines of the analysers and the framing, as {NAME: {path, line}}. */
-export function constantSources(files) {
+/**
+ * `export const NAME =` lines of the analysers and the framing, and the files of
+ * content/thresholds/ (ADR 0012), as {NAME: {path, line}}.
+ */
+export function constantSources(files, thresholds = []) {
   const out = {};
+  for (const t of thresholds) out[t.name] = { path: t.path, line: t.line };
   const scope = (p) => p.startsWith('src/analysis/') || p === 'src/vision/framing.ts';
   for (const f of files.filter((x) => scope(x.path))) {
     f.text.split('\n').forEach((line, i) => {

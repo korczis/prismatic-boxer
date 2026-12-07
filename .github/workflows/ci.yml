@@ -45,8 +45,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Model and runtime assets
         run: node scripts/assets.mjs
-      - name: README and docs are derived
-        run: yarn readme:check
+      - name: Content is valid and its derived files current (ADR 0012)
+        run: node scripts/content.mjs --check
       - name: Rust with the WebAssembly target
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -55,6 +55,18 @@ jobs:
         run: cargo test --manifest-path crates/kernel/Cargo.toml
       - name: Build the WebAssembly kernel
         run: node scripts/wasm.mjs
+      # The kernel as built here, so a worker without the disk for a Rust build can run the
+      # generators and the unit tests against the very bytes CI tested (ADR 0012).
+      - name: Upload the kernel
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: kernel
+          path: public/wasm/boxer_kernel.wasm
+          if-no-files-found: error
+      # The README's figures run the analysers, and push-ups run only in the kernel's scripts.
+      - name: README and docs are derived
+        run: yarn readme:check
       - name: Types
         run: yarn typecheck
       - name: Unit tests with coverage

@@ -11,10 +11,18 @@
 //! `kernel_filter` or `kernel_angles`, and reads the output buffer. The same maths lives in
 //! TypeScript (`createTsKernel`) as the fallback and as the test oracle.
 //!
+//! Since ADR 0012 the kernel has one dependency, Rhai, built lean (Cargo.toml).
+//!
 //! A third job, `biomech`, reads the world landmarks over time: velocities, accelerations,
 //! punch speed and force, the centre of mass and the work of a push-up (docs/biomechanics.md).
+//!
+//! A fourth, `scripts`, runs the exercise definitions of `content/` (ADR 0012): one Rhai script
+//! per exercise, embedded at build time, evaluated per frame over the signals its analyser reads.
+//! The scripts run only here; the TypeScript kernel below has no twin of them.
 
 pub mod biomech;
+pub mod content;
+pub mod scripts;
 
 use biomech::Biomech;
 
@@ -268,6 +276,118 @@ pub extern "C" fn kernel_bio_step(t_ms: f64, offset: u32) {
     k.bio.step(t_ms, &k.input[start..end]);
 }
 
+// ---- The exercise scripts (ADR 0012): one host, its input and output buffers. ----
+
+struct ScriptIo {
+    host: Option<scripts::Host>,
+    input: [f64; scripts::INPUT_CAP],
+    out: [f64; scripts::OUT_CAP],
+}
+
+static mut SCRIPTS: ScriptIo =
+    ScriptIo { host: None, input: [0.0; scripts::INPUT_CAP], out: [0.0; scripts::OUT_CAP] };
+
+fn script_io() -> &'static mut ScriptIo {
+    // SAFETY: as `kernel()`: single-threaded, every export runs to completion.
+    unsafe { &mut *core::ptr::addr_of_mut!(SCRIPTS) }
+}
+
+/// Compiles every script once; 0, or -(1 + index) of the first that does not compile (its
+/// message then in `kernel_script_error_*`).
+#[no_mangle]
+pub extern "C" fn kernel_script_init() -> i32 {
+    let io = script_io();
+    if io.host.is_some() {
+        return 0;
+    }
+    match scripts::Host::new() {
+        Ok(h) => {
+            io.host = Some(h);
+            0
+        }
+        Err((i, message)) => {
+            let mut failed = scripts::Host::empty();
+            failed.error = message;
+            io.host = Some(failed);
+            -1 - i as i32
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn kernel_script_count() -> u32 {
+    content::DEFINITIONS.len() as u32
+}
+
+/// The id of definition `i` as UTF-8 bytes: where they start, and how many.
+#[no_mangle]
+pub extern "C" fn kernel_script_id_ptr(i: u32) -> *const u8 {
+    content::DEFINITIONS.get(i as usize).map_or(core::ptr::null(), |d| d.id.as_ptr())
+}
+
+#[no_mangle]
+pub extern "C" fn kernel_script_id_len(i: u32) -> u32 {
+    content::DEFINITIONS.get(i as usize).map_or(0, |d| d.id.len() as u32)
+}
+
+/// Opens an instance of definition `i`: its handle, or -1.
+#[no_mangle]
+pub extern "C" fn kernel_script_open(i: u32) -> i32 {
+    match script_io().host.as_mut().and_then(|h| h.open(i as usize)) {
+        Some(handle) => handle as i32,
+        None => -1,
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn kernel_script_close(handle: u32) {
+    if let Some(h) = script_io().host.as_mut() {
+        h.close(handle as usize);
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn kernel_script_input_ptr() -> *mut f64 {
+    script_io().input.as_mut_ptr()
+}
+
+#[no_mangle]
+pub extern "C" fn kernel_script_out_ptr() -> *const f64 {
+    script_io().out.as_ptr()
+}
+
+/// The input and output capacity, packed: input << 8 | output.
+#[no_mangle]
+pub extern "C" fn kernel_script_caps() -> u32 {
+    (scripts::INPUT_CAP as u32) << 8 | scripts::OUT_CAP as u32
+}
+
+/// One frame of instance `handle` at `t_ms` over the first `input_len` inputs; 0, or the
+/// negative code of `scripts::StepError` (the script's message then in `kernel_script_error_*`).
+#[no_mangle]
+pub extern "C" fn kernel_script_step(handle: u32, t_ms: f64, input_len: u32) -> i32 {
+    let io = script_io();
+    let n = (input_len as usize).min(scripts::INPUT_CAP);
+    match io.host.as_mut() {
+        Some(h) => match h.step(handle as usize, t_ms, &io.input[..n], &mut io.out) {
+            Ok(()) => 0,
+            Err(e) => e as i32,
+        },
+        None => scripts::StepError::Handle as i32,
+    }
+}
+
+/// The last error a script raised, as UTF-8 bytes: where they start, and how many.
+#[no_mangle]
+pub extern "C" fn kernel_script_error_ptr() -> *const u8 {
+    script_io().host.as_ref().map_or(core::ptr::null(), |h| h.error.as_ptr())
+}
+
+#[no_mangle]
+pub extern "C" fn kernel_script_error_len() -> u32 {
+    script_io().host.as_ref().map_or(0, |h| h.error.len() as u32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -373,5 +493,35 @@ mod tests {
         let out = unsafe { core::slice::from_raw_parts(kernel_bio_ptr(), biomech::OUT_LEN) };
         assert_eq!(out[biomech::OUT_SCALARS + biomech::S_MASS], 90.0);
         kernel_bio_reset();
+    }
+
+    #[test]
+    fn the_script_abi_round_trips() {
+        assert_eq!(kernel_script_open(0), -1, "nothing opens before init");
+        assert_eq!(kernel_script_step(0, 0.0, 0), scripts::StepError::Handle as i32);
+        assert_eq!(kernel_script_error_len(), 0);
+        assert!(kernel_script_error_ptr().is_null());
+        kernel_script_close(0);
+        assert_eq!(kernel_script_init(), 0);
+        assert_eq!(kernel_script_init(), 0, "once");
+        assert_eq!(kernel_script_caps(), 16 << 8 | 32);
+        assert_eq!(kernel_script_count() as usize, content::DEFINITIONS.len());
+        let id = unsafe {
+            core::slice::from_raw_parts(kernel_script_id_ptr(0), kernel_script_id_len(0) as usize)
+        };
+        assert_eq!(id, b"pushups");
+        assert!(kernel_script_id_ptr(99).is_null());
+        assert_eq!(kernel_script_id_len(99), 0);
+        let h = kernel_script_open(0);
+        assert!(h >= 0);
+        let plank = [1.0, 80.0, 0.9, 160.0, 175.0, 1.0];
+        unsafe { core::ptr::copy_nonoverlapping(plank.as_ptr(), kernel_script_input_ptr(), 6) };
+        assert_eq!(kernel_script_step(h as u32, 0.0, 6), 0);
+        let out = unsafe { core::slice::from_raw_parts(kernel_script_out_ptr(), 4) };
+        assert_eq!(out, [1.0, 160.0, 175.0, 0.0]);
+        assert_eq!(kernel_script_step(h as u32, 0.0, 2), scripts::StepError::Input as i32);
+        kernel_script_close(h as u32);
+        assert_eq!(kernel_script_step(h as u32, 0.0, 6), scripts::StepError::Handle as i32);
+        assert_eq!(kernel_script_open(99), -1);
     }
 }

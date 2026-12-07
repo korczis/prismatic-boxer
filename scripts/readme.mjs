@@ -30,6 +30,7 @@ import {
 } from './readme/data.mjs';
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
+import { loadContent, usedBy } from './content.mjs';
 import { constantSources, guideFigures } from './readme/guides.mjs';
 import { cards, FIGURES, figPath, illustrations } from './readme/illustrations.mjs';
 import { checkLinks } from './readme/links.mjs';
@@ -56,6 +57,8 @@ const IMG = 'docs/img';
 export const FOLDERS = {
   analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
     + 'recognises the exercise',
+  content: 'The definitions of content/ in the app: thresholds and exercise interfaces, one '
+    + 'file each, imported by a module derived from the tree (ADR 0012)',
   biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',
   demo: 'The kinematic athlete that drives the demo and the tests',
   device: 'Sound cues, wake lock, full screen',
@@ -91,8 +94,10 @@ export const KEYS = {
 export const isThresholdFile = (path) => path.startsWith('src/analysis/')
   || path === 'src/vision/framing.ts';
 
-export function constantRows(files, modules) {
-  const rows = [];
+export function constantRows(files, modules, thresholds = []) {
+  // The thresholds of content/ (ADR 0012) first: one file each, the line of its value.
+  const rows = thresholds.map((t) => ({ name: t.name, value: t.value, path: t.path,
+    line: t.line, usedBy: t.usedBy ?? [] }));
   for (const f of files.filter((x) => isThresholdFile(x.path))) {
     const mod = modules[f.path];
     f.text.split('\n').forEach((line, i) => {
@@ -209,7 +214,7 @@ export function exercisesRegion({ analysers, constants, m }) {
       a.title,
       file(a.file, a.file.replace(/^src\/analysis\//, '')),
       a.readNames.map((n) => `${n} (${m.types.LM[n]})`).join(', '),
-      constants.filter((c) => c.path === a.file).map((c) =>
+      constants.filter((c) => c.path === a.file || c.usedBy?.includes(a.exercise)).map((c) =>
         `[\`${c.name}\` ${c.value}](${c.path}#L${c.line})`).join(', ') || '—',
     ]));
 }
@@ -280,7 +285,8 @@ export function figuresRegion() {
 
 /** The derived regions of every Markdown page, by path. */
 function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
-  const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, analysers, groups,
+  const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, thresholds,
+    analysers, groups,
     m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
     notes, products, owner, views, replays } = d;
   const registers = (b) => ({
@@ -374,7 +380,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
     },
     'docs/recognition.md': {
       constants: table(['Constant', 'Value', 'Defined at'],
-        constantRows(files, analysisModules).map((c) =>
+        constantRows(files, analysisModules, thresholds).map((c) =>
           [`\`${c.name}\``, `\`${c.value}\``, link(c.path, c.line, '../')])),
       joints: table(['Analyser', 'Landmarks it reads (index)'], analysers.map((a) => [
         `[${a.title}](../${a.file})`,
@@ -421,7 +427,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
     },
     'docs/glossary.md': {
       index: glossaryIndex(m.glossary, GROUP_EN),
-      entries: glossaryRegion(m, constantRows(files, analysisModules)),
+      entries: glossaryRegion(m, constantRows(files, analysisModules, thresholds)),
     },
     'docs/routine.md': {
       program: table(['#', 'Exercise', 'Phase', 'Length', 'Counts as'], phases.map((p) => [
@@ -531,6 +537,11 @@ async function replayReports(loader, root) {
 
 /** Every file the generator owns, as {path: content}, plus the raster inputs. */
 export async function build(root = ROOT) {
+  // The content tree first (ADR 0012): a tree its gate refuses derives nothing.
+  const tree = loadContent(root);
+  if (tree.errors.length) throw new Error(`content: ${tree.errors.join('; ')}`);
+  const users = usedBy(tree.exercises);
+  const thresholds = tree.thresholds.map((t) => ({ ...t, usedBy: users[t.name] ?? [] }));
   const loader = await openLoader(root);
   try {
     const m = await loadModules(loader.load);
@@ -543,7 +554,8 @@ export async function build(root = ROOT) {
     const out = {};
 
     // The guides: where each constant they quote is defined, and their figures.
-    out['src/guides/sources.json'] = `${JSON.stringify(constantSources(files), null, 2)}\n`;
+    out['src/guides/sources.json'] =
+      `${JSON.stringify(constantSources(files, thresholds), null, 2)}\n`;
     m.framing = await loader.load('/src/vision/framing.ts');
     m.guides = await loader.load('/src/guides/catalogue.ts');
     m.labels = await loader.load('/src/ui/labels.ts');
@@ -666,7 +678,8 @@ export async function build(root = ROOT) {
       family,
       story,
       head: renderHead(),
-      constants: constantRows(files, analysisModules),
+      thresholds,
+      constants: constantRows(files, analysisModules, thresholds),
       synthetic: corpus(m),
       features: featureLayout(m, analysers),
       root,

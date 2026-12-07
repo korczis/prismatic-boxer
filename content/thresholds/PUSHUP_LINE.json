@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PUSHUP_LINE",
+  "value": 165,
+  "unit": "deg",
+  "doc": "Shoulder-hip-ankle angle under which the body is no longer a straight plank: the hips sag or pike."
+}

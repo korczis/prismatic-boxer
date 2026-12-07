@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content/schema/exercise.schema.json",
+  "title": "An exercise: the interface of its Rhai script (ADR 0012)",
+  "description": "content/exercises/<id>.json beside content/exercises/<id>.rhai. The file name is the id. The kernel (crates/kernel/src/scripts.rs) evaluates the script once per frame with the named thresholds as constants, the signals as inputs, the state as variables that persist between frames, and `t`, the frame's time in ms; the script reports through count_rep(depth, duration), count_partial(), name_fault(fault), show(gauge, value) and show_phase(phase). scripts/content.mjs refuses a script that names anything not declared here, or a declaration it never uses.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "doc",
+    "constants",
+    "signals",
+    "state",
+    "phases",
+    "gauges",
+    "faults"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "../schema/exercise.schema.json"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$",
+      "description": "camelCase, equal to the file name and to the app's Exercise id."
+    },
+    "doc": {
+      "type": "string",
+      "minLength": 20
+    },
+    "constants": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]*$"
+      },
+      "description": "The thresholds the script reads, each a file under content/thresholds/."
+    },
+    "signals": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9]*$"
+      },
+      "description": "What the analyser reads from one frame, in the order the kernel receives them."
+    },
+    "state": {
+      "type": "object",
+      "description": "The script's variables and their values when it starts or is reset: numbers, flags or phase names.",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "boolean",
+          "string"
+        ]
+      }
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9]*$"
+      },
+      "description": "The phases show_phase may name, the first the phase before anything is seen."
+    },
+    "gauges": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9]*$"
+      },
+      "description": "The live readings show(name, value) may report; one not shown on a frame reads as none."
+    },
+    "faults": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9]*$"
+      },
+      "description": "The faults name_fault may name, in the order the analyser counts them."
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "../schema/exercise.schema.json",
+  "id": "pushups",
+  "doc": "Push-ups, counted from the elbow angle of the side the camera sees best while the body lies in a plank; each rep's depth and body line are judged when the arms lock out again.",
+  "constants": [
+    "PLANK_TILT",
+    "LINE_VISIBILITY",
+    "PUSHUP_SMOOTHING",
+    "PUSHUP_UP",
+    "PUSHUP_DOWN",
+    "PUSHUP_SHALLOW",
+    "PUSHUP_LINE"
+  ],
+  "signals": [
+    "present",
+    "tilt",
+    "armVisibility",
+    "elbow",
+    "line",
+    "lineSign"
+  ],
+  "state": {
+    "phase": "unknown",
+    "primed": false,
+    "ema": 0,
+    "start": 0,
+    "seenMin": false,
+    "minElbow": 0,
+    "seenLine": false,
+    "minLine": 0,
+    "lineSignAtMin": 0
+  },
+  "phases": [
+    "unknown",
+    "up",
+    "down"
+  ],
+  "gauges": [
+    "elbowAngle",
+    "bodyLine"
+  ],
+  "faults": [
+    "shallow",
+    "hipsSag",
+    "hipsPike"
+  ]
+}

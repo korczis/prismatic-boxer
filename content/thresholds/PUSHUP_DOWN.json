@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PUSHUP_DOWN",
+  "value": 100,
+  "unit": "deg",
+  "doc": "Elbow angle below which a push-up is deep enough to count."
+}

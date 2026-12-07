@@ -4,6 +4,7 @@
 //
 //   node scripts/wasm.mjs           build, copy, print size and sha256
 //   node scripts/wasm.mjs --check   exit 1 unless the artefact exists and is newer than the crate
+//                                   and the exercise scripts of content/ it embeds (ADR 0012)
 //
 // The owner's disk floor (this Mac, binding): a cargo build starts only with 38 GiB free and is
 // stopped below 35 GiB (exit 3). CI runners have far less disk and a disposable volume, so the
@@ -47,7 +48,7 @@ function fail(code, message) {
 function check() {
   if (!existsSync(OUT)) fail(1, `${OUT} is missing; run node scripts/wasm.mjs`);
   const manifest = statSync(join(CRATE, 'Cargo.toml')).mtimeMs;
-  const source = Math.max(newest(join(CRATE, 'src')), manifest);
+  const source = Math.max(newest(join(CRATE, 'src')), newest(join(ROOT, 'content')), manifest);
   if (statSync(OUT).mtimeMs < source) fail(1, 'the kernel is older than crates/kernel; rebuild it');
   console.log('wasm: kernel present and current');
 }
