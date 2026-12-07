@@ -42,6 +42,7 @@ a real browser after every deploy.
 | [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | — |
 | [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | — |
 | [`tests/e2e/demo.spec.ts`](../tests/e2e/demo.spec.ts) | — |
+| [`tests/e2e/footwork.spec.ts`](../tests/e2e/footwork.spec.ts) | — |
 | [`tests/e2e/framing-close.spec.ts`](../tests/e2e/framing-close.spec.ts) | a person too close to the camera |
 | [`tests/e2e/framing.spec.ts`](../tests/e2e/framing.spec.ts) | a person at a desk, framed well, circling the arms |
 | [`tests/e2e/glossary.spec.ts`](../tests/e2e/glossary.spec.ts) | — |
