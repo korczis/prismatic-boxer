@@ -12,7 +12,7 @@ export {
 export {
   absent, armCircle, athlete, blend, block, bodyHook, bodyUppercut, cross, defineScenario, delay,
   duck, guard, hook, idle, jab, loop, mirror, motion, overhand, parallel, parry, pushup, repeat,
-  seq, sequence, serialiseScenario, slip, timeScale, transform, uppercut, weave,
+  seq, sequence, serialiseScenario, slip, squat, timeScale, transform, uppercut, weave,
 } from './build';
 export {
   defaultObserver, hashNoise, legacyObserver, observe, resolveJoint, toPoseFrame,

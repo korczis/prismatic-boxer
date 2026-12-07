@@ -1,0 +1,20 @@
+id: "I040"
+milestone: "M009"
+title: "Live, clickable, configurable exercise cards on the landing (#cviky)"
+slug: "live-exercise-cards-on-the-landing"
+priority: "p1"
+profile: "implementation"
+objective: "Every card of the landing's #cviky section plays its motion in the card, with speed, side, view and stance controls, a deep link per card, and the card itself leading into the app's library and guide; built on the card gate (#31), the techniques and guides (#33) and the 3D figures (#38). Owned by peer p2."
+why: "Owner order 2026-12-07: 'vse zde byli zive interaktivni karty, prokliknutelne, navigovatelne, configurovatelne' (https://korczis.github.io/prismatic-boxer/#cviky)."
+scope:
+  - "src/landing"
+  - "tests/e2e/landing.spec.ts"
+depends_on: []
+acceptance_criteria:
+  - "Playwright plays a card's motion in the card, changes its speed and view, opens it by its deep link, and follows the card into the app, on desktop and phone"
+  - "The card gate (tests/e2e/cards.spec.ts) passes on the section"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

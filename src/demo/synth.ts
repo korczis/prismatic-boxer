@@ -1,12 +1,12 @@
 import {
   absent, armCircle, block, bodyHook, bodyUppercut, compile, cross, defineScenario, duck, guard,
   hook, idle, jab, legacyObserver, loop, motion, MOTIONS, observe, overhand, parry, pushup,
-  sample, sequence, slip, toPoseFrame, uppercut, weave, type CompiledScenario, type MotionNode,
+  sample, sequence, slip, squat, toPoseFrame, uppercut, weave, type CompiledScenario, type MotionNode,
   type ObserverSpec,
 } from '../athlete';
 import type { Exercise, PoseFrame } from '../vision/types';
 
-export { CIRCLE_MS, COMBO_MS, PUSHUP_MS } from '../athlete/motions';
+export { CIRCLE_MS, COMBO_MS, PUSHUP_MS, SQUAT_MS } from '../athlete/motions';
 
 /**
  * The demo athlete, by the names the app has always used. A thin facade: every pose comes from
@@ -20,6 +20,8 @@ export type Motion =
   | 'pushups'
   | 'pushupsSag'
   | 'pushupsShallow'
+  | 'squats'
+  | 'squatsShallow'
   | 'circlesForward'
   | 'circlesBackward'
   | 'circlesBent'
@@ -78,6 +80,7 @@ export const PROGRAMMES: Record<string, Segment[]> = {
   pushups: [{ motion: 'idle', ms: 1000 }, { motion: 'pushups', ms: 20000 }],
   circles: [{ motion: 'idle', ms: 1000 }, { motion: 'circlesForward', ms: 20000 }],
   shadowbox: [{ motion: 'idle', ms: 1000 }, { motion: 'shadowbox', ms: 20000 }],
+  squats: [{ motion: 'idle', ms: 1000 }, { motion: 'squats', ms: 20000 }],
   faults: [
     { motion: 'pushupsSag', ms: 9000 },
     { motion: 'idle', ms: 7000 },
@@ -132,6 +135,8 @@ const BODY: Record<Exclude<Motion, Drill>, Unit> = {
   pushups: { node: pushup() },
   pushupsSag: { node: pushup({ hips: 'sag' }) },
   pushupsShallow: { node: pushup({ depth: 'shallow' }) },
+  squats: { node: squat() },
+  squatsShallow: { node: squat({ depth: 'shallow' }) },
   circlesForward: { node: armCircle() },
   circlesBackward: { node: armCircle({ direction: 'backward' }) },
   circlesBent: { node: armCircle({ style: 'bent' }) },

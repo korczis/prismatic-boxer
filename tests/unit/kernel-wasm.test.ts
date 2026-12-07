@@ -16,6 +16,20 @@ export function percentile(xs: number[], p: number): number {
 const BLOCKS = Object.entries(OUT).sort((a, b) => a[1] - b[1]);
 const blockOf = (i: number) => BLOCKS.filter(([, o]) => o <= i).at(-1)![0];
 
+/** Confidences the model may return that say nothing: missing, NaN, +-infinite (#19). */
+const UNKNOWN = [undefined, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+
+/** The frame with joints 13, 15, 16 and 25 of unknown confidence, rotating through UNKNOWN. */
+function unknownConfidence(f: PoseFrame, n: number): PoseFrame {
+  const world = f.world.map((l) => ({ ...l }));
+  [13, 15, 16, 25].forEach((k, j) => {
+    const v = UNKNOWN[(n + j) % UNKNOWN.length];
+    if (v === undefined) delete world[k].visibility;
+    else world[k].visibility = v;
+  });
+  return { ...f, world };
+}
+
 // The real Rust kernel, built by `node scripts/wasm.mjs` (CI builds it before the tests). A
 // missing artefact fails here on purpose: a skipped equivalence test would prove nothing.
 const ARTEFACT = 'public/wasm/boxer_kernel.wasm';
@@ -55,15 +69,28 @@ describe('kernel (Rust compiled to WebAssembly)', () => {
     ts.setMass(81);
     let worst = { err: 0, i: -1, t: 0 };
     let frames = 0;
+    let unknown = 0;
     // Jittered like a camera, with a dropped stretch so the gap path runs too.
     for (let t = 0; t < programmeLength(DEMO); t += 1000 / 30) {
       if (t > 30_000 && t < 30_400) continue;
       const raw = programmeAt(DEMO, t);
       if (!raw) continue;
-      const f = jitter(raw, t);
+      // One second in five some joints' confidence is unknown: both kernels read it as unseen.
+      const shaken = jitter(raw, t);
+      const odd = Math.floor(t / 1000) % 5 === 2;
+      const f = odd ? unknownConfidence(shaken, frames) : shaken;
       const a = wasm.step(f);
       const b = ts.step(f);
       frames++;
+      if (odd) {
+        unknown++;
+        // Low-passed at 2 Hz, an unknown confidence has fallen to nothing by the second's end.
+        if (t % 1000 > 900) {
+          for (const k of [13, 15, 16, 25]) {
+            expect(a[OUT.VIS + k], `joint ${k} at ${t}`).toBeLessThan(0.01);
+          }
+        }
+      }
       for (let i = 0; i < OUT_LEN; i++) {
         // Relative to the size of the value: velocities, energies and counts alike.
         // A NaN compares as no error, so it is refused by name.
@@ -75,6 +102,7 @@ describe('kernel (Rust compiled to WebAssembly)', () => {
     console.info(`biomechanics wasm vs ts over ${frames} frames: worst relative error `
       + `${worst.err.toExponential(2)} at ${worst.i < 0 ? '-' : blockOf(worst.i)}[${worst.i}]`);
     expect(worst.err).toBeLessThan(1e-3);
+    expect(unknown).toBeGreaterThan(frames / 6);
     // Both really moved, and are two implementations: another mass tells them apart.
     expect(wasm.out[at(S.MECH_WORK)]).toBeGreaterThan(100);
     expect([wasm.kind, ts.kind]).toEqual(['wasm', 'ts']);

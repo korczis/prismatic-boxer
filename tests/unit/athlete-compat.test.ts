@@ -1,5 +1,5 @@
 // Scenario E and the migration's proof: the demo athlete (src/demo/synth.ts), now a facade over
-// the Synthetic Athlete Engine, produces the poses the hand-written athlete of 8cfbf19
+// the Synthetic Athlete Engine, produces the poses the hand-written athlete
 // produced (tests/unit/legacy-synth.ts, frozen), for every motion, drill and programme.
 //
 // Equivalence is numerical, not bitwise: the engine evaluates a periodic motion at its time
@@ -15,7 +15,8 @@ import type { PoseFrame } from '../../src/vision/types';
 const TOL = 1e-9;
 
 const MOTIONS: Motion[] = [
-  'absent', 'idle', 'pushups', 'pushupsSag', 'pushupsShallow', 'circlesForward',
+  'absent', 'idle', 'pushups', 'pushupsSag', 'pushupsShallow', 'squats', 'squatsShallow',
+  'circlesForward',
   'circlesBackward', 'circlesBent', 'circlesSide', 'circlesAlternate', 'shadowbox',
   'shadowboxGuardDown', ...(Object.keys(DRILLS) as Motion[]),
 ];
@@ -36,7 +37,7 @@ function gap(a: PoseFrame | null, b: PoseFrame | null): number {
   return worst;
 }
 
-describe('the demo athlete through the engine (compatibility with 8cfbf19)', () => {
+describe('the demo athlete through the engine (compatibility with the old athlete)', () => {
   it('turns every move a drill can name into the engine\'s motion, and refuses an overlap', () => {
     const moves = ['jab', 'cross', 'leadHook', 'rearHook', 'leadUppercut', 'rearUppercut',
       'leadBodyHook', 'rearBodyUppercut', 'overhand', 'slip', 'slipRear', 'weave', 'weaveBack',
@@ -78,7 +79,7 @@ describe('the demo athlete through the engine (compatibility with 8cfbf19)', () 
   it('counts the truth of every labelled motion as before', () => {
     const labelled = MOTIONS.filter((m) => !(m in DRILLS));
     for (const m of labelled) {
-      for (const ms of [0, 999, 1000, 2000, 2150, 8500, 12000, 14000]) {
+      for (const ms of [0, 999, 1000, 2000, 2150, 2500, 8500, 12000, 14000]) {
         expect(truthCount(m, ms)).toEqual(legacy.truthCount(m, ms));
       }
     }

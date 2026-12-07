@@ -45,6 +45,8 @@ export const idle = (ms: number) => motion('body/idle', { ms });
 export const absent = (ms: number) => motion('body/absent', { ms });
 export const pushup = (p: Opt<{ ms: number; depth: string; hips: string }> = {}) =>
   motion('exercise/pushup', clean(p));
+export const squat = (p: Opt<{ ms: number; depth: string }> = {}) =>
+  motion('exercise/squat', clean(p));
 export const armCircle = (p: Opt<{ ms: number; direction: string; style: string }> = {}) =>
   motion('exercise/armCircle', clean(p));
 

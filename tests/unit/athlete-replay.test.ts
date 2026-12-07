@@ -9,7 +9,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   armCircle, athlete, compile, cross, defaultObserver, defineScenario, guard, hook, idle, jab,
-  parallel, pushup, repeat, ScenarioError, seq, serialiseScenario, uppercut, type ObserverSpec, type Scenario,
+  parallel, pushup, repeat, ScenarioError, seq, serialiseScenario, squat, uppercut,
+  type ObserverSpec, type Scenario,
 } from '../../src/athlete';
 import {
   compareScenario, matchActions, scenarioTrace, truthLabels,
@@ -30,6 +31,18 @@ const combo = (stance: 'orthodox' | 'southpaw') => defineScenario({
 });
 
 describe('synthetic regression cases through the coach', () => {
+  it('full squats are counted, shallow ones are performed but are no reps', () => {
+    const squats = (depth: string) => run(defineScenario({ id: `squats-${depth}`,
+      motion: seq(idle(1000), repeat(8, squat({ depth }))) }));
+    const full = squats('full');
+    expect(full.generated).toHaveLength(8);
+    expect(full.extra).toEqual([]);
+    expect(full.sessions.map((s) => [s.exercise, s.count])).toEqual([['squats', 8]]);
+    const shallow = squats('shallow');
+    expect(shallow.generated).toEqual([]);
+    expect(shallow.sessions.reduce((n, s) => n + s.count, 0)).toBe(0);
+  });
+
   it('ideal push-ups: every rep recognised, nothing extra', () => {
     const r = run(pushups());
     expect(r.synthetic).toBe(true);

@@ -14,6 +14,8 @@ import {
 
 /** One push-up, top to top (ms). */
 export const PUSHUP_MS = 2000;
+/** One squat, standing to standing (ms). */
+export const SQUAT_MS = 2500;
 /** One arm circle (ms). */
 export const CIRCLE_MS = 1000;
 /** The demo's square-stance combination repeats every COMBO_MS: lead jab, rear cross, lead
@@ -235,6 +237,49 @@ const pushup: BodyMotion = {
     }
     j[LM.nose] = v(-0.75, floor - h - 0.05, 0);
     return { present: true, joints: j, lift: 0, exposure };
+  },
+};
+
+/** Thigh and shin, metres: hip to ankle 0.88 standing, as in `standing`. */
+const THIGH = 0.45;
+const SHIN = 0.43;
+
+/**
+ * A squat facing the camera: the knees travel towards the camera, the torso leans a little
+ * forward and the hands stay clasped in front of the chest, below the chin, so no analyser reads
+ * them as a guard or a punch. The hips drop in the picture by what the legs shorten.
+ */
+const squat: BodyMotion = {
+  kind: 'body', id: 'exercise/squat', version: 1, exercise: 'squats',
+  doc: 'One squat facing the camera, standing to standing; a shallow one is not a rep.',
+  params: {
+    ms: ms(SQUAT_MS, 500, 10000),
+    depth: { kind: 'enum', values: ['full', 'shallow'], default: 'full',
+      doc: 'the knee bends to 85 degrees, or stops at 118' },
+  },
+  duration: byMs,
+  actions: (p) => [{ at: 0, dur: p.ms as number, action: 'rep', role: null, side: null,
+    countAt: p.depth === 'shallow' ? null : p.ms as number }],
+  pose(p, t) {
+    const bottom = p.depth === 'shallow' ? 118 : 85;
+    const k = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / (p.ms as number));
+    const knee = ((180 - (180 - bottom) * k) * Math.PI) / 180;
+    // Hip to ankle, by the law of cosines; the ankle stays under the hip.
+    const d = Math.sqrt(THIGH ** 2 + SHIN ** 2 - 2 * THIGH * SHIN * Math.cos(knee));
+    const alpha = Math.acos(Math.min(1, (THIGH ** 2 + d ** 2 - SHIN ** 2) / (2 * THIGH * d)));
+    const lean = 0.18 * k;
+    const j: JointMap = { [LM.nose]: v(0, -0.72, -0.08 - lean) };
+    for (const side of [1, -1] as const) {
+      const ids = SIDE_JOINTS[side];
+      const s = v(side * 0.18, -0.5, -lean);
+      j[ids.shoulder] = s;
+      j[ids.hip] = v(side * 0.1, 0, 0);
+      j[ids.knee] = v(side * 0.12, THIGH * Math.cos(alpha), -THIGH * Math.sin(alpha));
+      j[ids.ankle] = v(side * 0.12, d, 0);
+      j[ids.elbow] = add(s, v(side * 0.1, 0.25, -0.1));
+      j[ids.wrist] = add(s, v(-side * 0.13, 0.22, -0.28));
+    }
+    return { present: true, joints: j, lift: THIGH + SHIN - d, exposure: {} };
   },
 };
 
@@ -471,8 +516,8 @@ const guard: LayerMotion = {
 
 /** Every motion a scenario may name, by id. */
 export const MOTIONS: Readonly<Record<string, MotionDef>> = Object.fromEntries([
-  IDLE, absent, pushup, armCircle, shadowboxSquare, guard, jab, cross, hook, uppercut, bodyHook,
-  bodyUppercut, overhand, slip, weave, duck, block, parry,
+  IDLE, absent, pushup, squat, armCircle, shadowboxSquare, guard, jab, cross, hook, uppercut,
+  bodyHook, bodyUppercut, overhand, slip, weave, duck, block, parry,
 ].map((m) => [m.id, m]));
 
 /** The guard posture of an athlete whose torso the active layers moved. */

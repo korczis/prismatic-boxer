@@ -561,7 +561,7 @@ export const STORY = {
       jab: 'direkt', cross: 'zadní direkt', hook: 'hák', uppercut: 'zvedák',
       bodyHook: 'hák na tělo', bodyUppercut: 'zvedák na tělo', overhand: 'overhand',
       slip: 'úhyb', roll: 'rolování', duck: 'podřep', block: 'kryt', parry: 'odražení',
-      rep: 'klik', circle: 'kruh', straight: 'direkt', forward: 'kruh dopředu',
+      rep: 'opakování', circle: 'kruh', straight: 'direkt', forward: 'kruh dopředu',
       backward: 'kruh dozadu',
     } as Record<string, string>,
     roles: { lead: 'přední', rear: 'zadní' } as Record<string, string>,

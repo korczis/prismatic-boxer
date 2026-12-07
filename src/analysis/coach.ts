@@ -1,19 +1,23 @@
 import type { Exercise, PoseFrame } from '../vision/types';
-import { ArmCircleAnalyzer, CIRCLING_SPEED } from './armCircles';
+import { ArmCircleAnalyzer, CIRCLE_TUNING } from './armCircles';
 import { present, torsoTilt } from './body';
-import { PLANK_TILT, PushupAnalyzer } from './pushups';
-import { ShadowboxAnalyzer } from './shadowbox';
+import { PLANK_TILT, PUSHUP_TUNING, PushupAnalyzer } from './pushups';
+import { SHADOWBOX_TUNING, ShadowboxAnalyzer } from './shadowbox';
+import { SQUAT_TUNING, SquatAnalyzer } from './squats';
 import { techniqueOf, type PunchKind, type Stance } from './techniques';
 
 /** How long evidence for an exercise must hold before it counts as detected (ms). */
 export const DETECT_HOLD = 800;
+/** How long after a squat the squats stay recognised (ms): longer than one slow rep. */
+export const SQUAT_HOLD = 3500;
 /** How long without the exercise ends an automatic session (ms). */
 export const END_IDLE = 6000;
 
 export type Fault =
   | 'shallow' | 'hipsSag' | 'hipsPike'
   | 'bentArms' | 'smallCircles'
-  | 'guardDown' | 'bentPunch';
+  | 'guardDown' | 'bentPunch'
+  | 'shallowSquat';
 
 export interface SessionSummary {
   exercise: Exercise;
@@ -38,6 +42,21 @@ export type CoachEvent =
   | { type: 'stance'; t: number; stance: Stance | null }
   | { type: 'end'; t: number; summary: SessionSummary };
 
+/**
+ * Every analyser's tunable thresholds by their constant's name, as in the source: the defaults
+ * are the constants, and a laboratory may change any of them for one coach.
+ */
+export const TUNING = {
+  ...PUSHUP_TUNING, ...CIRCLE_TUNING, ...SHADOWBOX_TUNING, ...SQUAT_TUNING,
+};
+export type Tuning = typeof TUNING;
+export type TunableName = keyof Tuning;
+
+/** The defaults' keys with the values a tuning gives them. */
+const pick = <T extends object>(defaults: T, tuning: Partial<Tuning>): T =>
+  Object.fromEntries(Object.entries(defaults).map(([k, v]) =>
+    [k, (tuning as Record<string, number | undefined>)[k] ?? v])) as T;
+
 interface Counts {
   count: number;
   detail: Record<string, number>;
@@ -50,9 +69,10 @@ interface Counts {
  * ends the session with stop().
  */
 export class Coach {
-  readonly pushups = new PushupAnalyzer();
-  readonly armCircles = new ArmCircleAnalyzer();
-  readonly shadowbox = new ShadowboxAnalyzer();
+  readonly pushups: PushupAnalyzer;
+  readonly armCircles: ArmCircleAnalyzer;
+  readonly shadowbox: ShadowboxAnalyzer;
+  readonly squats: SquatAnalyzer;
   private seen = false;
   private candidate: {
     exercise: Exercise | null;
@@ -62,6 +82,7 @@ export class Coach {
   private detected: Exercise | null = null;
   private lastPunch = -Infinity;
   private lastCircle = -Infinity;
+  private lastSquat = -Infinity;
   private session: {
     exercise: Exercise;
     startT: number;
@@ -71,7 +92,12 @@ export class Coach {
     base: Counts;
   } | null = null;
 
-  constructor(private readonly fixed: Exercise | null = null) {}
+  constructor(private readonly fixed: Exercise | null = null, tuning: Partial<Tuning> = {}) {
+    this.pushups = new PushupAnalyzer(pick(PUSHUP_TUNING, tuning));
+    this.armCircles = new ArmCircleAnalyzer(pick(CIRCLE_TUNING, tuning));
+    this.shadowbox = new ShadowboxAnalyzer(pick(SHADOWBOX_TUNING, tuning));
+    this.squats = new SquatAnalyzer(pick(SQUAT_TUNING, tuning));
+  }
 
   get exercise(): Exercise | null {
     return this.session?.exercise ?? null;
@@ -100,10 +126,12 @@ export class Coach {
       ...this.pushups.update(f).map((e) => ({ exercise: 'pushups' as const, e })),
       ...this.armCircles.update(f).map((e) => ({ exercise: 'armCircles' as const, e })),
       ...this.shadowbox.update(f).map((e) => ({ exercise: 'shadowbox' as const, e })),
+      ...this.squats.update(f).map((e) => ({ exercise: 'squats' as const, e })),
     ];
-    for (const { e } of raw) {
+    for (const { exercise, e } of raw) {
       if (e.type === 'punch') this.lastPunch = e.t;
       if (e.type === 'circle') this.lastCircle = e.t;
+      if (exercise === 'squats' && e.type === 'rep') this.lastSquat = e.t;
     }
 
     const evidence = isHere ? this.evidence(f, t) : null;
@@ -203,8 +231,11 @@ export class Coach {
   private evidence(f: PoseFrame, t: number): Exercise | null {
     if (torsoTilt(f) >= PLANK_TILT) return 'pushups';
     // Punches swing the arms fast too; only whole circles, still turning, are arm circles.
-    const turning = Math.abs(this.armCircles.snapshot().speed) >= CIRCLING_SPEED;
+    const turning = Math.abs(this.armCircles.snapshot().speed)
+      >= this.armCircles.tuning.CIRCLING_SPEED;
     if (turning && t - this.lastCircle <= 2000) return 'armCircles';
+    // A squat is slow: a rep every two or three seconds keeps it recognised.
+    if (t - this.lastSquat <= SQUAT_HOLD) return 'squats';
     if (t - this.lastPunch <= 2500 || this.shadowbox.snapshot().guardUp) return 'shadowbox';
     return null;
   }
@@ -214,12 +245,17 @@ export class Coach {
       pushups: this.counts('pushups'),
       armCircles: this.counts('armCircles'),
       shadowbox: this.counts('shadowbox'),
+      squats: this.counts('squats'),
     };
   }
 
   counts(exercise: Exercise): Counts {
     if (exercise === 'pushups') {
       const s = this.pushups.snapshot();
+      return { count: s.reps, detail: { reps: s.reps, partials: s.partials }, faults: s.faults };
+    }
+    if (exercise === 'squats') {
+      const s = this.squats.snapshot();
       return { count: s.reps, detail: { reps: s.reps, partials: s.partials }, faults: s.faults };
     }
     if (exercise === 'armCircles') {

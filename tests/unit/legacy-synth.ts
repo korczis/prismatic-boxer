@@ -1,5 +1,6 @@
-// FROZEN REFERENCE: src/demo/synth.ts as of 8cfbf191 (before the Synthetic Athlete Engine),
-// kept only as the oracle of tests/unit/athlete-compat.test.ts. Never import it from src/.
+// FROZEN REFERENCE: src/demo/synth.ts as of 0a42862 (8cfbf191, before the Synthetic Athlete
+// Engine, plus the squats of #28), kept only as the oracle of tests/unit/athlete-compat.test.ts.
+// Never import it from src/.
 /* eslint-disable */
 import { add, dot, norm, scale, sub, unit, type Vec } from '../../src/analysis/geometry';
 import { LANDMARK_COUNT, LM, type Exercise, type Landmark, type PoseFrame } from '../../src/vision/types';
@@ -15,6 +16,8 @@ export type Motion =
   | 'pushups'
   | 'pushupsSag'
   | 'pushupsShallow'
+  | 'squats'
+  | 'squatsShallow'
   | 'circlesForward'
   | 'circlesBackward'
   | 'circlesBent'
@@ -51,6 +54,8 @@ export interface Segment {
 
 /** One push-up, top to top (ms). */
 export const PUSHUP_MS = 2000;
+/** One squat, standing to standing (ms). */
+export const SQUAT_MS = 2500;
 /** One arm circle (ms). */
 export const CIRCLE_MS = 1000;
 /** The shadowbox combination repeats every COMBO_MS: left jab, right cross, left hook, right
@@ -77,6 +82,9 @@ export function truthCount(motion: Motion, ms: number): { exercise: Exercise | n
   if (motion.startsWith('circles')) {
     return { exercise: 'armCircles', count: done(CIRCLE_MS, [CIRCLE_MS]) };
   }
+  if (motion === 'squats') return { exercise: 'squats', count: done(SQUAT_MS, [SQUAT_MS]) };
+  // A squat that never reaches depth is not a rep.
+  if (motion === 'squatsShallow') return { exercise: 'squats', count: 0 };
   if (motion.startsWith('shadowbox')) {
     // A punch counts once it is thrown: half way along its path, out and back.
     const ends = Object.values(COMBO).map((p) => p.at + p.dur / 2);
@@ -113,6 +121,7 @@ export const PROGRAMMES: Record<string, Segment[]> = {
   pushups: [{ motion: 'idle', ms: 1000 }, { motion: 'pushups', ms: 20000 }],
   circles: [{ motion: 'idle', ms: 1000 }, { motion: 'circlesForward', ms: 20000 }],
   shadowbox: [{ motion: 'idle', ms: 1000 }, { motion: 'shadowbox', ms: 20000 }],
+  squats: [{ motion: 'idle', ms: 1000 }, { motion: 'squats', ms: 20000 }],
   faults: [
     { motion: 'pushupsSag', ms: 9000 },
     { motion: 'idle', ms: 7000 },
@@ -135,7 +144,8 @@ export function programmeAt(p: Segment[], t: number): PoseFrame | null {
 export function pose(motion: Motion, local: number, t: number = local): PoseFrame | null {
   if (motion === 'absent') return null;
   if (motion in DRILLS) return frame(drillPose(DRILLS[motion as Drill], local), t);
-  const j = motion.startsWith('pushups') ? plank(motion, local) : standing(motion, local);
+  const j = motion.startsWith('pushups') ? plank(motion, local)
+    : motion.startsWith('squats') ? squat(motion, local) : standing(motion, local);
   return frame(j, t);
 }
 
@@ -229,6 +239,43 @@ function uppercutPath(s: Vec, side: number, guard: Vec, p: number): Vec {
   if (p < 0.25) return mix(guard, low, p / 0.25);
   if (p < 0.7) return mix(low, high, (p - 0.25) / 0.45);
   return mix(high, guard, (p - 0.7) / 0.3);
+}
+
+/** Thigh and shin, metres: hip to ankle 0.88 standing, as in `standing`. */
+const THIGH = 0.45;
+const SHIN = 0.43;
+
+/**
+ * A squat facing the camera: the knee bends from straight to about 85 degrees (95 for a shallow
+ * one) and back every SQUAT_MS, the knees travel towards the camera, the torso leans a little
+ * forward and the hands stay clasped in front of the chest, below the chin, so no analyser reads
+ * them as a guard or a punch. The hips drop in the picture by what the legs shorten.
+ */
+function squat(motion: Motion, t: number): Joints {
+  const bottom = motion === 'squatsShallow' ? 118 : 85;
+  const k = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / SQUAT_MS);
+  const knee = ((180 - (180 - bottom) * k) * Math.PI) / 180;
+  // Hip to ankle, by the law of cosines; the ankle stays under the hip.
+  const d = Math.sqrt(THIGH ** 2 + SHIN ** 2 - 2 * THIGH * SHIN * Math.cos(knee));
+  const alpha = Math.acos(Math.min(1, (THIGH ** 2 + d ** 2 - SHIN ** 2) / (2 * THIGH * d)));
+  const lean = 0.18 * k;
+  const j: Joints = {
+    [LM.nose]: v(0, -0.72, -0.08 - lean),
+    [LM.lShoulder]: v(0.18, -0.5, -lean),
+    [LM.rShoulder]: v(-0.18, -0.5, -lean),
+    [LM.lHip]: v(0.1, 0, 0),
+    [LM.rHip]: v(-0.1, 0, 0),
+    lift: THIGH + SHIN - d,
+  };
+  for (const side of [1, -1] as const) {
+    const x = side * 0.12;
+    j[side > 0 ? LM.lKnee : LM.rKnee] = v(x, THIGH * Math.cos(alpha), -THIGH * Math.sin(alpha));
+    j[side > 0 ? LM.lAnkle : LM.rAnkle] = v(x, d, 0);
+    const s = j[side > 0 ? LM.lShoulder : LM.rShoulder]!;
+    j[side > 0 ? LM.lElbow : LM.rElbow] = add(s, v(side * 0.1, 0.25, -0.1));
+    j[side > 0 ? LM.lWrist : LM.rWrist] = add(s, v(-side * 0.13, 0.22, -0.28));
+  }
+  return j;
 }
 
 function plank(motion: Motion, t: number): Joints {

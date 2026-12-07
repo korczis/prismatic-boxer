@@ -129,6 +129,7 @@ Every motion the registry ([`motions.ts`](../src/athlete/motions.ts)) knows, rea
 | `demo/shadowbox` | body | `guard` **up** / down | The demo combination in a square stance: jab, cross, lead hook, rear uppercut. |
 | `exercise/armCircle` | body | `ms` **1000** (300–10000) · `direction` **forward** / backward · `style` **straight** / bent / side / alternate | One circle of both arms. |
 | `exercise/pushup` | body | `ms` **2000** (500–10000) · `depth` **full** / shallow · `hips` **line** / sag | One push-up seen from the side, top to top. |
+| `exercise/squat` | body | `ms` **2500** (500–10000) · `depth` **full** / shallow | One squat facing the camera, standing to standing; a shallow one is not a rep. |
 <!-- boxer:derived:end motions -->
 
 A parameter outside its range or list is a diagnostic, never clamped.

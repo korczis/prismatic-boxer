@@ -2,11 +2,12 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import { cameraArgs } from './chromium';
 import { expect } from './fixtures';
 import { pose, type Motion } from '../../src/demo/synth';
-import { LM, type Landmark } from '../../src/vision/types';
+import { record, serialise } from '../../src/replay/trace';
+import { LM, type Landmark, type PoseFrame } from '../../src/vision/types';
 
 /**
  * A camera picture of the synthetic athlete, written as a Y4M file Chromium's fake camera plays
@@ -24,6 +25,12 @@ export interface VideoSpec {
   zoom?: number;
   /** Image point (demo frame coordinates) placed at the picture's centre. */
   centre?: { x: number; y: number };
+  /**
+   * How fast the athlete moves: 1 as the demo, 0.5 half as fast. A CI runner draws a pose only
+   * every 370 to 600 ms; arms circling once a second are then half a turn on at every pose,
+   * which has no direction (#18, tests/unit/low-frame-rate.test.ts).
+   */
+  pace?: number;
 }
 
 type Rgb = readonly [number, number, number];
@@ -90,7 +97,8 @@ export function renderFrame(spec: VideoSpec, t: number): Uint8Array {
   const centre = spec.centre ?? { x: 0.5, y: 0.5 };
   const rgb = new Uint8Array(W * H * 3);
   for (let i = 0; i < W * H; i++) rgb.set(WALL, i * 3);
-  const f = pose(spec.motion, t, t);
+  const local = t * (spec.pace ?? 1);
+  const f = pose(spec.motion, local, local);
   if (!f) return rgb;
   // Demo image coordinates are 0.45 per metre; a metre is this many pixels in the picture.
   const unit = 0.45 * zoom * H;
@@ -156,10 +164,12 @@ export function writeY4m(path: string, spec: VideoSpec): number {
 /** A Y4M file of the athlete in the system's temp folder, named by what drew it. */
 export function video(name: string, spec: VideoSpec): string {
   // A changed athlete or renderer draws a new file.
-  const key = createHash('sha256').update(JSON.stringify(spec))
-    .update(readFileSync(new URL('./synthetic-video.ts', import.meta.url)))
-    .update(readFileSync(new URL('../../src/demo/synth.ts', import.meta.url)))
-    .digest('hex').slice(0, 12);
+  const drawnBy = ['./synthetic-video.ts', '../../src/demo/synth.ts',
+    ...['build', 'engine', 'motions', 'observe', 'schema', 'skeleton']
+      .map((f) => `../../src/athlete/${f}.ts`)];
+  const hash = createHash('sha256').update(JSON.stringify(spec));
+  for (const f of drawnBy) hash.update(readFileSync(new URL(f, import.meta.url)));
+  const key = hash.digest('hex').slice(0, 12);
   const path = join(tmpdir(), `boxer-${name}-${key}.y4m`);
   if (!existsSync(path)) {
     const part = `${path}.${process.pid}.part`;
@@ -170,6 +180,37 @@ export function video(name: string, spec: VideoSpec): string {
 }
 
 export const camera = (file: string) => ({ launchOptions: { args: cameraArgs(file) } });
+
+/**
+ * Keeps what the page's analysers were fed under `?record=1` as a replay trace
+ * (src/replay/trace.ts) in the test's output folder, which CI uploads as evidence: a run that
+ * fails on a slow runner can be replayed offline, frame times included. Returns the frame times.
+ */
+export async function keepTrace(page: Page, info: TestInfo, name: string): Promise<number[]> {
+  const frames = await page.evaluate(() =>
+    (globalThis as unknown as { boxerFrames?: PoseFrame[] }).boxerFrames ?? []);
+  const t0 = frames[0]?.t ?? 0;
+  const span = (frames.at(-1)?.t ?? t0) - t0;
+  const fps = span > 0 ? Math.round(((frames.length - 1) * 10000) / span) / 10 : 0;
+  const trace = record({ source: 'synthetic', name, fps, labels: [] },
+    frames.map((f) => ({ t: f.t - t0, frame: f })));
+  writeFileSync(info.outputPath(`${name}.trace.json`), serialise(trace));
+  return frames.map((f) => f.t - t0);
+}
+
+/**
+ * Poses a second the page received under `?record=1`, from the median gap between them (the
+ * first, the model's warm-up, weighs nothing), once at least `min` poses are in.
+ */
+export async function poseRate(page: Page, min = 8): Promise<number> {
+  const times = async () => page.evaluate(() =>
+    ((globalThis as unknown as { boxerFrames?: PoseFrame[] }).boxerFrames ?? []).map((f) => f.t));
+  await expect.poll(async () => (await times()).length, { timeout: 30_000 })
+    .toBeGreaterThanOrEqual(min);
+  const t = await times();
+  const gaps = t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b);
+  return Math.round(10000 / gaps[gaps.length >> 1]) / 10;
+}
 
 /** Opens the training stage on the fake camera and waits for the pose model. */
 export async function startCamera(page: Page, extra = ''): Promise<void> {

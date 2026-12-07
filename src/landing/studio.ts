@@ -5,8 +5,8 @@
 import {
   armCircle, athlete, bodyHook, bodyUppercut, compile, cross, defaultObserver, defineScenario,
   delay, guard, hook, idle, jab, observe, parseScenario, pushup, repeat, sample, seq,
-  serialiseScenario, slip, timeScale, toPoseFrame, uppercut, weave, type CompiledScenario,
-  type MotionNode, type ObserverSpec, type Scenario, type Stance, type TruthAction,
+  serialiseScenario, slip, squat, timeScale, toPoseFrame, uppercut, weave,
+  type CompiledScenario, type MotionNode, type ObserverSpec, type Scenario, type Stance, type TruthAction,
 } from '../athlete';
 import {
   compareScenario, MATCH_SLACK_MS, type Comparison, type Recognised,
@@ -29,6 +29,7 @@ export const PRESETS = [
     node: () => seq(slip({ toward: 'lead' }), cross(), guard(400), weave({ toward: 'rear' }),
       guard(300, { lean: 'rear' }), uppercut({ hand: 'lead' }), guard(700)) },
   { id: 'pushups', label: 'Kliky', exercise: true, node: () => pushup() },
+  { id: 'squats', label: 'Dřepy', exercise: true, node: () => squat() },
   { id: 'circles', label: 'Kroužení pažemi', exercise: true, node: () => armCircle() },
 ] as const;
 export type PresetId = (typeof PRESETS)[number]['id'];
