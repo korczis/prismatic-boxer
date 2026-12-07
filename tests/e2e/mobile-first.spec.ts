@@ -14,6 +14,7 @@ const STATES = [
   'app/#/navody?ex=armCircles',
   'app/#/slovnik?term=jab',
   'app/#/plany?plan=boxerska-kondice',
+  'app/#/analyza?demo=1&drill=fault:guardDown',
 ];
 
 /** The HTML pages of the build, as paths under the site ('' is the landing). */
