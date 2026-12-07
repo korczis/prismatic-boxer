@@ -206,10 +206,12 @@ export function mountBiomech(o: ViewOptions): BiomechView {
       rec.observe(frame, info.coach);
       const b = bio;
       if (b && frame) {
+        // The kernel sees a fast hand, the analyser knows whether it is a punch or a circle.
+        b.setBoxing(rec.boxing === 1);
         const out = rec.timed('biomech', () => b.step(frame));
         // The TypeScript twin runs beside the kernel only while somebody reads the speed-up.
         if (panel === 'metrics' && b.kind === 'wasm') rec.timed('twin', () => twin.step(frame));
-        charts?.push(frame.t, out, rec.boxing === 1);
+        charts?.push(frame.t, out);
         if (out[at(S.JUMPS)] > jumps) jumpAt = info.t;
         jumps = out[at(S.JUMPS)];
       }

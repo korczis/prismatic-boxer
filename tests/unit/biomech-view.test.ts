@@ -58,12 +58,9 @@ describe('metric table', () => {
     expect([applies(si, true), applies(si, false)]).toEqual([false, true]);
   });
 
-  it('shows the kinetic chain after a punch by either hand', () => {
+  it('shows a hand\'s punch only after that hand has punched', () => {
     const out = new Float32Array(OUT_LEN);
-    const chain = metric('chainShoulder');
-    expect(chain.value(out, 0, BOXING)).toBeNull();
     out[at(S.PUNCH_COUNT_L + 1)] = 1;
-    expect(chain.value(out, 0, BOXING)).toBe(0);
     expect(metric('punchForce').value(out, 0, BOXING)).toBeNull();
     expect(metric('punchForce').value(out, 1, BOXING)).toBe(0);
   });
@@ -131,9 +128,10 @@ describe('arm circles as the real pose model reads them', () => {
     const force = metric('punchForce');
     for (const f of modelWindmill()) {
       coach.update(f, f.t);
-      const out = b.step(f);
       rec.observe(f, coach);
-      chart.push(f.t, out, rec.boxing === 1);
+      b.setBoxing(rec.boxing === 1);
+      const out = b.step(f);
+      chart.push(f.t, out);
       expect(force.value(out, 0, rec.snapshot())).toBeNull();
       hint.update(diagnose({
         frame: f, out, state: rec, detected: coach.detectedExercise, jumpy: false,
@@ -141,8 +139,9 @@ describe('arm circles as the real pose model reads them', () => {
       expect(hint.shown).toBeNull();
     }
     expect(coach.armCircles.snapshot().forward).toBe(6);
-    // The hands are fast enough for the kernel; the analyser says it is not boxing.
-    expect(b.out[at(S.PUNCH_COUNT_L)] + b.out[at(S.PUNCH_COUNT_L + 1)]).toBeGreaterThan(0);
+    // The hands are as fast as punches; the analyser says it is not boxing.
+    expect(b.out[at(S.SESSION_PEAK)]).toBeGreaterThan(K.PUNCH_ON);
+    expect(b.out[at(S.PUNCH_COUNT_L)] + b.out[at(S.PUNCH_COUNT_L + 1)]).toBe(0);
     expect(chart.punches).toEqual([]);
   });
 });

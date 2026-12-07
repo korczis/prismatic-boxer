@@ -72,8 +72,8 @@ export interface Metric {
 type Row = Omit<Metric, 'value' | 'source'> & Partial<Pick<Metric, 'value' | 'source'>>;
 
 /** A kernel scalar, read at `slot` (+1 for the right side), shown only once `after` (a counter
- *  slot, sided like the metric; or any of a list of slots) is above zero. */
-function kernel(r: Row & { slot: number; after?: number | readonly number[] }): Metric {
+ *  slot, sided like the metric) is above zero. */
+function kernel(r: Row & { slot: number; after?: number }): Metric {
   const { after, ...row } = r;
   return {
     source: 'kernel',
@@ -82,8 +82,7 @@ function kernel(r: Row & { slot: number; after?: number | readonly number[] }): 
       // speak only while the analyser recognises shadowboxing.
       if (row.group === 'punch' && !tel.boxing) return null;
       const off = side && row.sided ? 1 : 0;
-      if (typeof after === 'number' && !(out[after + off] > 0)) return null;
-      if (typeof after === 'object' && !after.some((s) => out[s] > 0)) return null;
+      if (after !== undefined && !(out[after + off] > 0)) return null;
       return out[row.slot + off];
     },
     ...row,
@@ -97,8 +96,6 @@ function telemetry(r: Row, read: (t: Telemetry) => number | null): Metric {
 
 const LIMBS = { wrist: [15, 16], elbow: [13, 14], shoulder: [11, 12] } as const;
 const ARMS = [11, 12, 13, 14, 15, 16];
-/** A punch by either hand: the kinetic chain is of the last one thrown. */
-const EITHER_HAND = [at(S.PUNCH_COUNT_L), at(S.PUNCH_COUNT_L + 1)];
 
 const ANGLE_NAMES: Record<string, { name: string; label: string; context: Context }> = {
   elbow: { name: 'Elbow', label: 'loket', context: 'any' },
@@ -148,7 +145,7 @@ function angleMetrics(): Metric[] {
         label: `rozsah ${n.label}`, unit: '°', digits: 0, estimate: false, sided: true, joints,
         anchor: 'none', context: n.context, hud: false, source: 'kernel', slot: OUT.ROM_MIN + k,
         value: (o, side) => o[OUT.ROM_MAX + k + side] - o[OUT.ROM_MIN + k + side],
-        formula: () => 'ROM = max θ − min θ over the session',
+        formula: () => 'ROM = max θ − min θ since this source started, while the joint is seen',
       },
     );
   }
@@ -173,7 +170,8 @@ export const METRICS: readonly Metric[] = [
     id: 'wristSpeed', group: 'motion', symbol: 'v', name: 'Wrist speed', label: 'rychlost',
     unit: 'm/s', digits: 1, estimate: false, sided: true, joints: LIMBS.wrist, anchor: 'joint',
     context: 'standing', hud: true, chart: 'speed', slot: at(S.WRIST_SPEED_L),
-    formula: (c) => `v = |Δx/Δt|, low-passed at ${c.VEL_CUTOFF_HZ} Hz, relative to the hips`,
+    formula: () => 'v = |Δx|/Δt between two frames, relative to the hips; only while '
+      + 'the wrist is seen',
   }),
   kernel({
     id: 'peakSpeed', group: 'motion', symbol: 'v_max', name: 'Held peak wrist speed',
@@ -187,20 +185,15 @@ export const METRICS: readonly Metric[] = [
     id: 'sessionPeak', group: 'motion', symbol: 'v̂_session', name: 'Session peak wrist speed',
     label: 'rekord', unit: 'm/s', digits: 1, estimate: false, sided: true, joints: LIMBS.wrist,
     anchor: 'panel', context: 'standing', hud: false, slot: at(S.SESSION_PEAK_L),
-    formula: () => 'max v since the training view opened',
-  }),
-  kernel({
-    id: 'jerk', group: 'motion', symbol: 'j', name: 'Wrist jerk (smoothness)', label: 'ryv',
-    unit: 'm/s³', digits: 0, estimate: false, sided: true, joints: LIMBS.wrist, anchor: 'none',
-    context: 'standing', hud: false, slot: at(S.JERK_L),
-    formula: (c) => `j = |Δa/Δt|, low-passed at ${c.JERK_CUTOFF_HZ} Hz; lower is smoother`,
+    formula: () => 'the highest v since this source (camera or demo) started',
   }),
   kernel({
     id: 'symSpeed', group: 'motion', symbol: 'SI_v', name: 'Symmetry of peak wrist speed',
     label: 'symetrie rychlosti', unit: '%', digits: 0, estimate: false, sided: false,
     joints: LIMBS.wrist, anchor: 'panel', context: 'standing', hud: false,
     slot: at(S.SYM_SPEED),
-    formula: () => 'SI = 200 · |L − R| / (L + R) of the session peaks; 0 is symmetric',
+    formula: (c) => 'SI = 200 · |L − R| / (L + R) of the peaks since this source started; 0 is '
+      + `symmetric, and 0 until a hand passes ${c.PUNCH_OFF} m/s`,
   }),
   // ---- joints (four rows per angle pair) ----
   ...angleMetrics(),
@@ -217,7 +210,7 @@ export const METRICS: readonly Metric[] = [
     joints: [11, 12, 23, 24], anchor: 'panel', context: 'standing', hud: false,
     slot: at(S.TRUNK_ROTATION), after: at(S.HIPS_SEEN),
     formula: (c) => 'φ = heading(shoulder line) − heading(hip line) in the horizontal plane; '
-      + `only while both hips are seen (visibility ≥ ${c.SEEN})`,
+      + `only while shoulders and hips are seen (visibility ≥ ${c.SEEN})`,
   }),
   kernel({
     id: 'trunkRotationVel', group: 'joint', symbol: 'φ̇', name: 'Trunk rotation velocity',
@@ -232,8 +225,9 @@ export const METRICS: readonly Metric[] = [
     unit: 'm/s', digits: 1, estimate: false, sided: true, joints: [...LIMBS.wrist, 11, 12],
     anchor: 'joint', context: 'standing', hud: 'wide', slot: at(S.PUNCH_SPEED_L),
     after: at(S.PUNCH_COUNT_L),
-    formula: (c) => `max v from the moment the wrist leaves the shoulder faster than `
-      + `${c.PUNCH_ON} m/s until it slows below ${c.PUNCH_OFF} m/s; a hand rests `
+    formula: (c) => 'the peak of a parabola through the three fastest neighbouring frame speeds of '
+      + `the stroke; it starts when the wrist leaves the shoulder faster than ${c.PUNCH_ON} m/s, `
+      + `and ends under ${c.PUNCH_OFF} m/s or when the hand turns back; a hand rests `
       + `${c.PUNCH_REFRACTORY_MS} ms between punches`,
   }),
   kernel({
@@ -241,23 +235,26 @@ export const METRICS: readonly Metric[] = [
     unit: 'N', digits: 0, estimate: 'estimate', sided: true, joints: [...LIMBS.wrist, 13, 14],
     anchor: 'joint', context: 'standing', hud: true, chart: 'force',
     slot: at(S.PUNCH_FORCE_L), after: at(S.PUNCH_COUNT_L),
-    formula: (c) => `F ≈ mₚ · max(−a·v/|v|) while the hand slows; mₚ = ${c.PUNCH_MASS_PCT} % `
-      + 'of m (forearm + hand, de Leva). The force that stops the arm, not an impact force',
+    formula: (c) => `F ≈ ${c.STROKE_FORCE} · mₚ · v̂² / d, d the length of the stroke: the peak `
+      + 'deceleration of a smooth (minimum-jerk) stroke of that speed and length; mₚ = '
+      + `${c.PUNCH_MASS_PCT} % of m (forearm + hand, de Leva). The force that stops the arm, not `
+      + 'an impact force',
   }),
   kernel({
     id: 'punchPower', group: 'punch', symbol: 'P', name: 'Punch power', label: 'výkon',
     unit: 'W', digits: 0, estimate: 'estimate', sided: true, joints: [...LIMBS.wrist, 13, 14],
     anchor: 'joint', context: 'standing', hud: false, slot: at(S.PUNCH_POWER_L),
     after: at(S.PUNCH_COUNT_L),
-    formula: () => 'P ≈ max(mₚ · a·v), the peak rate of change of the forearm and hand\'s '
-      + 'kinetic energy',
+    formula: (c) => `P ≈ ${c.STROKE_POWER} · mₚ · v̂³ / d, the peak power of the same `
+      + 'smooth stroke',
   }),
   kernel({
     id: 'punchEnergy', group: 'punch', symbol: 'Eₚ', name: 'Punch energy (work per punch)',
     label: 'energie úderu', unit: 'J', digits: 1, estimate: 'estimate', sided: true,
     joints: [...LIMBS.wrist, 13, 14], anchor: 'none', context: 'standing', hud: false,
     slot: at(S.PUNCH_ENERGY_L), after: at(S.PUNCH_COUNT_L),
-    formula: () => 'Eₚ ≈ ½ · mₚ · v̂²',
+    formula: () => 'Eₚ ≈ ½ · m(hand) · v̂² + ½ · m(forearm) · v_c², v_c the speed of the '
+      + 'forearm\'s centre at the same moment',
   }),
   kernel({
     id: 'punchReach', group: 'punch', symbol: 'r', name: 'Punch reach', label: 'dosah',
@@ -273,36 +270,8 @@ export const METRICS: readonly Metric[] = [
     formula: (c) => `t from the furthest reach until r falls below ${c.REACH_BACK}`,
   }),
   kernel({
-    id: 'chainShoulder', group: 'punch', symbol: 'Δt_sh', name: 'Kinetic chain: shoulder lead',
-    label: 'řetězec rameno', unit: 'ms', digits: 0, estimate: false, sided: false,
-    joints: [11, 12], anchor: 'none', context: 'standing', hud: false,
-    slot: at(S.CHAIN_SHOULDER_MS), after: EITHER_HAND,
-    formula: (c) => 't(wrist peak) − t(shoulder-line yaw-rate peak), searched from '
-      + `${c.CHAIN_WINDOW_MS} ms before the punch starts`,
-  }),
-  kernel({
-    id: 'chainHip', group: 'punch', symbol: 'Δt_hip', name: 'Kinetic chain: hip lead',
-    label: 'řetězec kyčel', unit: 'ms', digits: 0, estimate: false, sided: false,
-    joints: [23, 24], anchor: 'none', context: 'standing', hud: false,
-    slot: at(S.CHAIN_HIP_MS), after: EITHER_HAND,
-    formula: () => 't(wrist peak) − t(hip-line yaw-rate peak); 0 while the hips are hidden',
-  }),
-  kernel({
-    id: 'chainElbow', group: 'punch', symbol: 'Δt_el', name: 'Kinetic chain: elbow lead',
-    label: 'řetězec loket', unit: 'ms', digits: 0, estimate: false, sided: false,
-    joints: [13, 14], anchor: 'none', context: 'standing', hud: false,
-    slot: at(S.CHAIN_ELBOW_MS), after: EITHER_HAND,
-    formula: () => 't(wrist peak) − t(elbow |ω| peak)',
-  }),
-  kernel({
-    id: 'chainOrdered', group: 'punch', symbol: 'chain', name: 'Kinetic chain in order',
-    label: 'řetězec v pořadí', unit: '', digits: 0, estimate: false, sided: false,
-    joints: [11, 12, 13, 14, 15, 16, 23, 24], anchor: 'panel', context: 'standing', hud: false,
-    slot: at(S.CHAIN_ORDERED), after: EITHER_HAND,
-    formula: () => '1 when hip ≤ shoulder ≤ elbow ≤ wrist peaked in that order, else 0',
-  }),
-  kernel({
-    id: 'punches', group: 'punch', symbol: 'n', name: 'Strikes the kernel measured', label: 'změřené údery (jádro)',
+    id: 'punches', group: 'punch', symbol: 'n', name: 'Strikes the kernel measured',
+    label: 'změřené údery (jádro)',
     unit: '', digits: 0, estimate: false, sided: true, joints: ARMS, anchor: 'none',
     context: 'standing', hud: false, slot: at(S.PUNCH_COUNT_L),
     formula: (c) => `counts every rise of v above ${c.PUNCH_ON} m/s away from the shoulder, while `
@@ -331,13 +300,6 @@ export const METRICS: readonly Metric[] = [
     formula: () => 'h = ȳ(wrists) − y(CoM); CoM = Σ mᵢ·rᵢ / Σ mᵢ over de Leva\'s segments',
   }),
   kernel({
-    id: 'sway', group: 'body', symbol: 'σ', name: 'Centre-of-mass sway', label: 'kolébání',
-    unit: 'm', digits: 3, estimate: 'estimate', sided: false, joints: [11, 12, 23, 24],
-    anchor: 'panel', context: 'standing', hud: false, slot: at(S.SWAY),
-    formula: (c) => 'σ = √(var x + var z) of the CoM in the horizontal plane, averaged with '
-      + `a ${c.SWAY_TAU_S} s time constant`,
-  }),
-  kernel({
     id: 'mass', group: 'body', symbol: 'm', name: 'Body mass', label: 'hmotnost', unit: 'kg',
     digits: 0, estimate: 'estimate', sided: false, joints: [], anchor: 'panel',
     context: 'any', hud: 'wide', slot: at(S.MASS),
@@ -356,8 +318,9 @@ export const METRICS: readonly Metric[] = [
     label: 'změřené kliky (jádro)', unit: '', digits: 0, estimate: false, sided: false,
     joints: [11, 12, 15, 16, 27, 28], anchor: 'none', context: 'plank', hud: false,
     slot: at(S.REP_COUNT),
-    formula: (c) => `counts falls and rises of h by at least ${c.REP_RISE_M} m while the body `
-      + `is a plank (shoulder-to-ankle line ${c.PLANK_RATIO}× longer across than down)`,
+    formula: (c) => `counts falls and rises of h by at least ${c.REP_RISE_M} m while the body is a `
+      + `plank (shoulder-to-ankle line ${c.PLANK_RATIO}× longer across than down, an ankle seen); `
+      + `a rise ends within ${c.REP_NEAR_TOP_M} m of the top, or when the body sinks again`,
   }),
   kernel({
     id: 'repWork', group: 'rep', symbol: 'W', name: 'Work per push-up rep', label: 'práce',
@@ -369,8 +332,8 @@ export const METRICS: readonly Metric[] = [
     id: 'repPower', group: 'rep', symbol: 'P̄', name: 'Mean power of the rise', label: 'výkon',
     unit: 'W', digits: 0, estimate: 'estimate', sided: false, joints: [11, 12, 15, 16],
     anchor: 'com', context: 'plank', hud: true, slot: at(S.REP_POWER), after: at(S.REP_COUNT),
-    formula: (c) => `P̄ ≈ W / t, t from the lowest point until h climbs slower than `
-      + `${c.REP_TOP_SPEED} m/s`,
+    formula: (c) => `P̄ ≈ m · g · Δh′ / t over the rise without its first ${c.TOP_BAND_M} m and `
+      + `last ${c.REP_NEAR_TOP_M} m, which are too slow to time; pauses in between are included`,
   }),
   kernel({
     id: 'repTempo', group: 'rep', symbol: 't_rep', name: 'Rep tempo', label: 'trvání kliku',
@@ -404,7 +367,8 @@ export const METRICS: readonly Metric[] = [
   }),
   ...segmentMetrics(),
   kernel({
-    id: 'mechWork', group: 'energy', symbol: 'W_mech', name: 'Mechanical work, session',
+    id: 'mechWork', group: 'energy', symbol: 'W_mech',
+    name: 'Mechanical work since the source started',
     label: 'práce celkem', unit: 'J', digits: 0, estimate: 'estimate', sided: false,
     joints: [], anchor: 'none', context: 'any', hud: false, slot: at(S.MECH_WORK),
     formula: () => 'Σ max(0, ΔEₖ) + Σ W over push-up reps',
@@ -443,7 +407,7 @@ export const METRICS: readonly Metric[] = [
     unit: '', digits: 0, estimate: false, sided: false, joints: [...K.BODY_JOINTS],
     anchor: 'none', context: 'any', hud: false, slot: at(S.JUMPS),
     formula: (c) => `frames where a seen body joint moved faster than ${c.JUMP_SPEED} m/s: a `
-      + 'misdetection, not motion; the derivatives restart',
+      + `misdetection, not motion; that joint is then not measured for ${c.SETTLE_MS} ms`,
   }),
   kernel({
     id: 'gaps', group: 'detection', symbol: 'n_gap', name: 'Gaps', label: 'mezery',
@@ -511,8 +475,8 @@ export const GROUP_NOTES: Record<Group, { title: string; assumes: string; limits
   motion: {
     title: 'Motion',
     assumes: 'world landmarks in metres around the hips, at 15 to 60 frames per second.',
-    limits: 'speed is relative to the hips, so a step forward adds nothing; the low-pass takes '
-      + 'the top off a fast punch, so peaks read low, more so at a low frame rate.',
+    limits: 'speed is relative to the hips, so a step forward adds nothing. A hidden joint is a '
+      + 'guess, so it has no speed, and none for 0.25 s after it returns.',
   },
   joint: {
     title: 'Joints',
@@ -522,18 +486,25 @@ export const GROUP_NOTES: Record<Group, { title: string; assumes: string; limits
   },
   punch: {
     title: 'Punches',
-    assumes: 'only the forearm and hand are accelerated; the body behind a punch is left out.',
-    limits: 'force is what stops the arm in the air, many times below the impact on a bag. '
-      + 'Hooks are found by the wrist leaving the shoulder, so a tight one can be missed. Arm '
-      + 'circles move as fast, so these are shown only while the analyser sees shadowboxing. The '
-      + 'count of strikes measured is the kernel\'s own; the diary and the big number are the '
-      + 'analyser\'s.',
+    assumes: 'only the forearm and hand are accelerated, and the stroke speeds up and slows down '
+      + 'smoothly (minimum jerk).',
+    limits: 'a fast punch lasts three frames at 30 fps. On synthetic smooth strokes of 0.445 m the '
+      + 'speed reads 3.5 for 3.3 m/s, 5.3 for 5.2, 6.5 to 7.3 for 7.6 and 7.0 to 8.5 for 9.3; '
+      + 'force doubles that error and power triples it. A punch that brakes late reads up to 30 % '
+      + 'slower than it is, and its force about half. Frame times that wander by 15 ms move the '
+      + 'speed by up to half. The force stops the arm in the air, many times below the impact on '
+      + 'a bag. Arm circles move as fast, so punches are read only while the analyser sees '
+      + 'shadowboxing. The count of strikes measured is the kernel\'s own; the diary and the big '
+      + 'number are the analyser\'s.',
   },
   rep: {
     title: 'Push-ups',
     assumes: 'the hands stay on the floor and the camera is level.',
     limits: 'a tilted camera tilts gravity; lowering the body costs effort but counts no work. '
-      + 'The diary counts with the push-up analyser, by the elbow.',
+      + 'Power leaves out the slow ends of the rise, so it is above work over the whole '
+      + 'time. '
+      + 'A rep that stops short of the top is counted only when the body sinks again. The diary '
+      + 'counts with the push-up analyser, by the elbow.',
   },
   body: {
     title: 'Body',
@@ -544,7 +515,8 @@ export const GROUP_NOTES: Record<Group, { title: string; assumes: string; limits
     title: 'Energy',
     assumes: 'segments move as points; a quarter of metabolic energy becomes motion.',
     limits: 'rotation, holding a position and muscles working against each other are not '
-      + 'counted, and jitter counts as motion. MET and kcal are orders of magnitude, not a diary.',
+      + 'counted; jitter counts as motion, hidden limbs as still, and fast motion is smoothed '
+      + 'low. MET and kcal are orders of magnitude, not a diary.',
   },
   detection: {
     title: 'Detection',
@@ -558,6 +530,27 @@ export const GROUP_NOTES: Record<Group, { title: string; assumes: string; limits
       + 'microseconds read as 0 here; the benchmark test measures them in nanoseconds.',
   },
 };
+
+/** Quantities that were tried and are not shown, because the number would mislead. */
+export const NOT_SHOWN: ReadonlyArray<{ name: string; why: string }> = [
+  {
+    name: 'Kinetic chain (hip, shoulder, elbow, wrist timing)',
+    why: 'the leads are 10 to 60 ms and a frame at 30 fps is 33 ms; and in a straight punch the '
+      + 'elbow opens fastest after the wrist peaks, so "elbow before wrist" rejects good punches',
+  },
+  {
+    name: 'Sway of the centre of mass',
+    why: 'the landmarks are centred on the hips, which sway with the body: 5 cm read as 2 mm',
+  },
+  {
+    name: 'Jerk of the wrist',
+    why: 'the third derivative of three frames is mostly filter and noise',
+  },
+  {
+    name: 'Force at each instant',
+    why: 'needs the acceleration inside a stroke, which 30 fps cannot sample',
+  },
+];
 
 export const metric = (id: string): Metric => {
   const m = METRICS.find((x) => x.id === id);

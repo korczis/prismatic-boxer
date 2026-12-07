@@ -61,11 +61,11 @@ export class Recorder {
   }
 
   /** Offers a frame's output at time t (ms); true when it was sampled. Punches are recorded on
-   *  every frame, so none is lost to the decimation; a fast hand outside boxing is no punch. */
-  push(tMs: number, out: ArrayLike<number>, boxing = true): boolean {
+   *  every frame, so none is lost to the decimation. */
+  push(tMs: number, out: ArrayLike<number>): boolean {
     for (let side = 0; side < 2; side++) {
       const n = out[at(S.PUNCH_COUNT_L + side)];
-      if (boxing && n > this.counts[side]) {
+      if (n > this.counts[side]) {
         this.punches.push({
           t: tMs,
           side,

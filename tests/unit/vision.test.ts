@@ -115,6 +115,20 @@ function rig(opts: RigOptions) {
 }
 
 describe('camera source', () => {
+  it('analyses a picture once when the screen asks for it twice', async () => {
+    const r = rig({ vfc: false });
+    let shown = 0;
+    Object.assign(r.video, { getVideoPlaybackQuality: () => ({ totalVideoFrames: shown }) });
+    const cam = r.make();
+    await cam.start(() => {});
+    for (let i = 0; i < 10; i++) {
+      shown = 1 + Math.floor(i / 2);
+      r.step(17);
+    }
+    expect(r.times).toHaveLength(5);
+    cam.stop();
+  });
+
   it('opens the camera, loads the model and detects once per video frame', async () => {
     const r = rig({ vfc: true, detect: (t) => ({ ...pose('idle', 0)!, t }) });
     const cam = r.make();

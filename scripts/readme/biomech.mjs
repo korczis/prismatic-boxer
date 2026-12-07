@@ -104,6 +104,8 @@ export function biomechRegions({ bio, metrics, diagnose }) {
   ].join('\n')).join('\n\n');
   return {
     metrics: byGroup,
+    'not-shown': table(['Quantity', 'Why it is not shown'], metrics.NOT_SHOWN.map((x) =>
+      [x.name, cell(x.why)])),
     segments: table(['Segment', 'Share of body mass', 'Centre of mass from the proximal end',
       'From → to (landmarks)'], bio.SEGMENTS.map((s) => [s.name, `${s.massPct} %`,
       `${s.comPct} %`, `${[...new Set(s.from)].join('+')} → ${[...new Set(s.to)].join('+')}`])),
