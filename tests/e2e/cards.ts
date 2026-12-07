@@ -61,6 +61,15 @@ export async function cardFindings(page: Page): Promise<CardReport> {
   const findings = [...seen.out];
   const here = new URL(seen.here);
   const served = new Map<string, boolean>();
+  // A server with a fallback (vite preview, an SPA host) answers a missing page with 200 and
+  // its root page; such an answer is a dead link too. Pages answers 404.
+  const missing = await page.request.get(new URL('/__boxer-no-such-page__/', here).href);
+  const fallback = missing.ok() ? await missing.text() : null;
+  const alive = async (doc: string) => {
+    const res = await page.request.get(doc);
+    return res.ok() && (fallback === null || new URL(doc).pathname === '/'
+      || (await res.text()) !== fallback);
+  };
   for (const [who, href] of seen.links) {
     const url = new URL(href);
     if (url.origin === here.origin && url.pathname === here.pathname) {
@@ -69,7 +78,7 @@ export async function cardFindings(page: Page): Promise<CardReport> {
     }
     if (url.origin !== here.origin) continue;
     const doc = url.href.replace(/#.*$/, '');
-    if (!served.has(doc)) served.set(doc, (await page.request.get(doc)).ok());
+    if (!served.has(doc)) served.set(doc, await alive(doc));
     if (!served.get(doc)) findings.push(`a dead link ${url.pathname}: ${who}`);
   }
   return { cards: seen.cards, findings: [...new Set(findings)] };
