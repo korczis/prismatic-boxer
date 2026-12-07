@@ -181,6 +181,16 @@ fn alpha(cutoff: f64, dt: f64) -> f64 {
     1.0 / (1.0 + tau / dt)
 }
 
+/// A joint's confidence in 0..=1: 0 for a joint without a finite position, or with a
+/// confidence that is missing (NaN) or not finite. Unknown is not seen.
+fn confidence(placed: bool, v: f64) -> f64 {
+    if placed && v.is_finite() {
+        v.clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
 /// Weight of a new sample in an exponential average with time constant `tau_s`.
 fn decay(dt: f64, tau_s: f64) -> f64 {
     1.0 - (-dt / tau_s).exp()
@@ -741,7 +751,8 @@ impl Biomech {
     /// One frame at `t_ms`: 99 world coordinates then 33 visibilities. The first frame (or the
     /// first after a gap) primes the state with zero motion; a frame that does not move time
     /// forward changes nothing; a coordinate that is not finite repeats its last value and hides
-    /// its joint, and a visibility that is not finite reads as 1.
+    /// its joint, and a visibility that is missing or not finite reads as 0: an unknown
+    /// confidence is never evidence that a joint is seen (the analysers' `visibility()`).
     pub fn step(&mut self, t_ms: f64, input: &[f32]) {
         let mut p = [0.0f64; 99];
         for (i, slot) in p.iter_mut().enumerate() {
@@ -751,13 +762,7 @@ impl Biomech {
         for k in 0..JOINTS {
             let v = input.get(99 + k).copied().unwrap_or(f32::NAN) as f64;
             let placed = (k * 3..k * 3 + 3).all(|i| input.get(i).is_some_and(|c| c.is_finite()));
-            self.vis_raw[k] = if !placed {
-                0.0
-            } else if v.is_finite() {
-                v.clamp(0.0, 1.0)
-            } else {
-                1.0
-            };
+            self.vis_raw[k] = confidence(placed, v);
         }
         if !self.primed {
             self.seen_step(t_ms);
@@ -1597,6 +1602,47 @@ mod tests {
         assert_eq!(scalar(&b, S_SESSION_PEAK), 0.0, "a guess sets no record");
         assert_eq!(scalar(&b, S_KE_TOTAL), 0.0);
         assert_eq!(scalar(&b, S_MET), 1.0, "a guessed leg burns nothing");
+    }
+
+    /// Parity with tests/unit/biomech.test.ts ("an unknown confidence is not seen"): the same
+    /// frames give the same numbers in the TypeScript twin.
+    #[test]
+    fn an_unknown_confidence_is_not_seen() {
+        let vis = |b: &Biomech, k: usize| b.out[OUT_VIS + k];
+        let mut lm = standing();
+        lm[99] = f32::NEG_INFINITY;
+        lm[99 + 13] = 2.0;
+        lm[99 + 14] = -0.5;
+        lm[99 + 15] = f32::NAN;
+        lm[99 + 16] = f32::INFINITY;
+        let mut b = Biomech::new();
+        b.step(0.0, &lm);
+        assert_eq!(vis(&b, 0), 0.0, "-inf");
+        assert_eq!(vis(&b, 13), 1.0, "clamped to 1");
+        assert_eq!(vis(&b, 14), 0.0, "clamped to 0");
+        assert_eq!(vis(&b, 15), 0.0, "NaN");
+        assert_eq!(vis(&b, 16), 0.0, "+inf");
+        assert_eq!(vis(&b, 11), 0.95);
+
+        // Positions without any confidence (a short input): nothing is seen.
+        let mut bare = Biomech::new();
+        bare.step(0.0, &standing()[..99]);
+        assert!((0..JOINTS).all(|k| vis(&bare, k) == 0.0));
+
+        // A wrist of unknown confidence drifting away at 3 m/s moves nothing and sets no record.
+        let mut b = Biomech::new();
+        let mut t = 0.0;
+        for i in 0..30 {
+            let mut lm = guard();
+            lm[99 + 15] = f32::NAN;
+            lm[15 * 3 + 2] = if i < 10 { -0.1 * i as f32 } else { -0.9 };
+            b.step(t, &lm);
+            t += FPS30;
+        }
+        assert_eq!(vis(&b, 15), 0.0);
+        assert_eq!(scalar(&b, S_PUNCH_COUNT_L), 0.0);
+        assert_eq!(scalar(&b, S_SESSION_PEAK), 0.0);
+        assert_eq!(scalar(&b, S_KE_TOTAL), 0.0);
     }
 
     #[test]

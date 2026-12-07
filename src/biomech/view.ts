@@ -108,6 +108,12 @@ export function mountBiomech(o: ViewOptions): BiomechView {
   let refreshed = -Infinity;
   let jumps = 0;
   let jumpAt = -Infinity;
+  /**
+   * When the previous frame arrived on the page's clock (performance.now()), pose or not: the
+   * gap the low-frame-rate hint reads. Never the frame's own time, which is the athlete's: the
+   * demo at ?speed=8 moves 267 ms of motion per 33 ms tick and is no slow device.
+   */
+  let lastAt: number | null = null;
   let disposed = false;
 
   o.host.innerHTML = markup(on);
@@ -214,10 +220,12 @@ export function mountBiomech(o: ViewOptions): BiomechView {
         jumps = out[at(S.JUMPS)];
       }
       rec.timed('draw', () => paint(frame, info));
+      const gapMs = lastAt === null ? 0 : info.began - lastAt;
+      lastAt = info.began;
       if (bio) {
         const why = info.explain ? diagnose({
           frame, out: bio.out, state: rec, detected: info.coach?.detectedExercise ?? null,
-          jumpy: info.t - jumpAt < JUMP_MS,
+          jumpy: info.t - jumpAt < JUMP_MS, gapMs,
         }) : null;
         if (hint.update(why, info.t)) {
           hintEl.textContent = why?.text ?? '';
@@ -237,6 +245,7 @@ export function mountBiomech(o: ViewOptions): BiomechView {
       hintEl.textContent = '';
       hintEl.dataset.reason = '';
       refreshed = jumpAt = -Infinity;
+      lastAt = null;
       jumps = 0;
       // The last pose of the source that ended does not stay on the screen. Setting the size
       // wipes a canvas without drawing: when drawing is what failed, the error still shows.
