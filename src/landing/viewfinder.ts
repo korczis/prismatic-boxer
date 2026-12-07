@@ -14,19 +14,22 @@ import { type ViewMotion, type ViewParams } from './controls';
 /** The camera's picture shape: a phone or laptop camera in landscape. */
 export const ASPECT = 4 / 3;
 
-/** The programme a view's motion plays (the hero's own). */
-export const viewProgramme = (m: ViewMotion): Segment[] => programmeOf(m);
+/** What a view's motion plays: the hero's own programme without its standing start, so that
+ *  push-ups are lying in every frame the check judges. */
+export const viewProgramme = (m: ViewMotion): Segment[] =>
+  programmeOf(m).filter((s) => s.motion !== 'idle');
 
 /**
  * The frame the virtual camera sees: the demo's image coordinates scaled about the athlete's
- * box (its centre at the picture's centre at zoom 1) and panned sideways. Joints leaving the
- * picture stay where they are; the framing check finds them outside, as it would a real one.
+ * box (its centre at the picture's centre) and panned sideways; the picture is shown mirrored, so
+ * a positive shift, right on the screen, is left in the image. Joints leaving the picture stay
+ * where they are; the framing check finds them outside, as it would a real one.
  */
 export function virtualFrame(f: PoseFrame, box: Framing, p: ViewParams): PoseFrame {
   const k = p.zoom / ASPECT;
   const move = (l: Landmark): Landmark => ({
     ...l,
-    x: 0.5 + p.shift + (l.x - box.cx) * k,
+    x: 0.5 - p.shift + (l.x - box.cx) * k,
     y: 0.5 + (l.y - box.cy) * p.zoom,
   });
   return { ...f, image: f.image.map(move) };
@@ -46,11 +49,11 @@ export function skeletonSvg(f: PoseFrame | null): string {
   }).join('');
 }
 
-/** Programme time a still (reduced-motion) view shows: arms up, mid-movement. */
+/** Programme time the view starts at, and holds under reduced motion: mid-movement. */
 export const STILL_AT = 2250;
 
 /**
- * The live view: steps the athlete while on screen, redraws the skeleton every frame and the
+ * The live view: steps the athlete while on screen and not paused, redraws the skeleton every frame and the
  * framing overlay at its own pace. `set` changes the camera at once (the overlay repaints now).
  */
 export class Viewfinder {
@@ -63,12 +66,14 @@ export class Viewfinder {
   private readonly overlay;
   private readonly bones: SVGGElement;
 
-  constructor(private readonly host: HTMLElement, private params: ViewParams,
-    private readonly reduced: boolean) {
+  /** `details` is where the overlay lists the joints: below the picture, never over it. */
+  constructor(private readonly host: HTMLElement, details: HTMLElement,
+    private params: ViewParams, private paused: boolean) {
     this.programme = viewProgramme(params.motion);
     this.box = boxOf(this.programme);
     this.bones = host.querySelector<SVGGElement>('[data-vf-bones]')!;
-    this.overlay = framingOverlay(host.querySelector<HTMLElement>('[data-vf-overlay]')!);
+    this.overlay = framingOverlay(host.querySelector<HTMLElement>('[data-vf-overlay]')!,
+      undefined, details);
     this.draw();
     new IntersectionObserver(([e]) => {
       this.visible = e.isIntersecting;
@@ -83,18 +88,23 @@ export class Viewfinder {
       this.clock = STILL_AT;
     }
     this.params = p;
-    this.overlay.clear();
+    this.overlay.repaint();
     this.draw();
   }
 
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    this.sync();
+  }
+
   private sync(): void {
-    if (this.reduced || !this.visible || this.raf) return;
+    if (this.paused || !this.visible || this.raf) return;
     this.last = performance.now();
     const tick = (now: number) => {
       this.clock += Math.min(now - this.last, 100);
       this.last = now;
       this.draw();
-      this.raf = this.visible ? requestAnimationFrame(tick) : 0;
+      this.raf = this.visible && !this.paused ? requestAnimationFrame(tick) : 0;
     };
     this.raf = requestAnimationFrame(tick);
   }

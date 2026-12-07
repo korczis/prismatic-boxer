@@ -2,6 +2,7 @@
 // into index.html), so the page is complete before any script runs. Alpine directives in the
 // markup are bound by src/landing/main.ts. Class lists are adapted from the Flowbite Pro
 // marketing blocks (header, hero, feature, FAQ, footer).
+import { DEMO_FPS } from '../replay/demo';
 import { byRole, ROLE_NAME } from './ecosystem';
 import { pipelines } from './pipeline';
 import { MOTIONS } from './motions';
@@ -11,10 +12,11 @@ import {
   SHARED,
 } from './family';
 import {
-  PRESETS, REPLAY_NOISE_MAX, REPLAY_NOISE_STEP, SHIFT, VIEW_MOTIONS, ZOOM,
+  PRESETS, REPLAY_NOISE_MAX, REPLAY_NOISE_STEP, SHIFT, VIEW_DEFAULTS, VIEW_MOTIONS, ZOOM,
 } from './controls';
 import {
-  GLOSSARY_COUNT, glossarySamples, PLAN_COUNT, partsOf, REAL, STAGE_B, SYNTHETIC,
+  GLOSSARY_COUNT, glossarySamples, mayClaimAccuracy, partsOf, pendingHtml, PLAN_COUNT, REAL,
+  STAGE_B, SYNTHETIC, type Real,
 } from './evidence';
 import { figure } from './figures';
 import { LAB_CHARTS, NOISE_MAX, NOISE_STEP, SPEEDS } from './lab';
@@ -228,7 +230,7 @@ export function hero(base: string): string {
     + '<p class="mt-4 text-sm font-semibold text-gray-900 dark:text-white" '
     + `data-testid="hero-promise">${esc(h.promise)}</p>`
     + '<p class="mt-2 max-w-xl text-sm text-gray-600 dark:text-gray-400" data-testid="hero-method">'
-    + `${esc(h.method(SYNTHETIC.events, REAL.reps))} <a href="#metoda" class="${INLINE}">`
+    + `${esc(h.method(SYNTHETIC.events, REAL.reps, !mayClaimAccuracy()))} <a href="#metoda" class="${INLINE}">`
     + `${esc(h.methodLink)}</a></p></div>`
     + `<div class="lg:col-span-6">${simulator(base)}</div></div></section>`;
 }
@@ -418,8 +420,8 @@ export function cardLink(href: string, testid: string, count: number, mark: stri
   return `<a href="${esc(href)}" data-card data-testid="${esc(testid)}" data-count="${count}" `
     + 'class="group flex min-h-12 flex-col rounded-xl border border-gray-200 bg-white p-6 '
     + 'hover:border-primary-400 hover:bg-gray-50 focus:outline-none focus:ring-4 '
-    + 'focus:ring-primary-300 active:scale-[0.99] dark:border-gray-800 dark:bg-gray-900 '
-    + 'dark:hover:bg-gray-800 dark:focus:ring-primary-800 motion-reduce:transform-none">'
+    + 'focus:ring-primary-700 active:scale-[0.99] dark:border-gray-800 dark:bg-gray-900 '
+    + 'dark:hover:bg-gray-800 dark:focus:ring-primary-400 motion-reduce:transform-none">'
     + '<span class="mb-2 inline-flex items-center gap-2 text-xl font-bold text-primary-800 '
     + `dark:text-primary-400">${mark}${esc(title)}<span class="transition-transform `
     + 'group-hover:translate-x-1 motion-reduce:transition-none">'
@@ -443,6 +445,8 @@ export function framingCheck(base: string): string {
     + 'dark:hover:bg-gray-700\'" class="min-h-12 min-w-12 flex-1 rounded-lg px-3 text-sm '
     + `font-semibold focus:ring-4 focus:ring-primary-300">${esc(m.label)}</button>`);
   const presets = PRESETS.map((x) => `<button type="button" data-testid="vf-preset-${x.id}" `
+    + `x-show="[${x.motions.map((m) => `'${m}'`).join(',')}].includes(view.motion)" `
+    + `${x.motions.includes(VIEW_DEFAULTS.motion) ? '' : 'x-cloak style="display: none" '}`
     + `@click="viewSet({ zoom: ${x.params.zoom}, shift: ${x.params.shift} })" `
     + `class="${BTN_SECONDARY} px-3 text-sm">${esc(x.label)}</button>`);
   const range = (id: string, label: string, r: { min: number; max: number; step: number },
@@ -453,21 +457,50 @@ export function framingCheck(base: string): string {
     + `step="${r.step}" :value="view.${key}" `
     + `@input="viewSet({ ${key}: Number($event.target.value) })" `
     + 'class="h-12 w-full cursor-pointer accent-primary-500"></div>';
+  const label = 'mb-1 text-sm font-medium text-gray-900 dark:text-white';
   return '<section id="zaber" class="border-t border-gray-200 bg-gray-50 dark:border-gray-800 '
-    + 'dark:bg-gray-900/40"><div class="mx-auto grid max-w-screen-xl grid-cols-1 gap-8 px-4 py-12 '
-    + 'lg:grid-cols-12 lg:items-center lg:py-20">'
+    + 'dark:bg-gray-900/40"><div class="mx-auto grid max-w-screen-xl grid-cols-1 gap-x-8 gap-y-6 '
+    + 'px-4 py-12 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:py-20">'
     + `<div class="lg:col-span-5"><h2 class="${H2}">${esc(f.title)}</h2>`
-    + `<p class="mb-6 ${LEAD}">${esc(f.lead)}</p>`
-    + `<p class="mb-1 text-sm font-medium text-gray-900 dark:text-white">${esc(f.presets)}</p>`
+    + `<p class="${LEAD}">${esc(f.lead)}</p></div>`
+    // The picture and everything that drives it are one box, so full screen keeps the controls.
+    + '<div class="lg:col-span-7 lg:row-span-2"><div data-testid="viewfinder-box" '
+    + ':class="viewMax && \'sim-max\'" class="vf-box dark flex flex-col gap-4 rounded-2xl border '
+    + 'border-gray-800 bg-gray-950 p-3 shadow-xl sm:p-4"><div class="flex flex-col gap-3">'
+    // data-skeleton-slot: where the shared 3D skeleton component (feat/biomech-3d) may take
+    // over the drawing; src/landing/viewfinder.ts exports the frames it would be fed.
+    + '<div id="viewfinder" data-testid="viewfinder" data-skeleton-slot="viewfinder" '
+    + 'class="relative aspect-[4/3] w-full shrink-0 overflow-hidden '
+    + 'rounded-xl bg-gradient-to-b from-gray-800 to-gray-900">'
+    + '<svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 75" role="img" '
+    + `aria-label="${esc(f.label)}">`
+    + '<g data-vf-bones fill="none" stroke="#d9f63f" stroke-width="1.2" '
+    + 'stroke-linecap="round"></g></svg>'
+    + '<div data-vf-overlay data-testid="framing" class="absolute inset-0"></div></div>'
+    + '<div data-vf-details data-testid="vf-details" class="flex min-h-36 flex-col gap-2 '
+    + 'sm:min-h-16"></div>'
+    + '<div class="flex items-start justify-between gap-3">'
+    + `<p class="flex flex-wrap items-center gap-x-2 text-xs text-gray-400">${esc(f.reads)}`
+    + `${sourceChip(f.source)}</p><div class="flex shrink-0 gap-2">`
+    + `<button type="button" data-testid="vf-pause" @click="toggleViewPause()" `
+    + `class="${ICON_BTN} bg-gray-800 text-white hover:bg-gray-700" `
+    + `:aria-label="viewPaused ? '${esc(f.play)}' : '${esc(f.pause)}'">`
+    + `<span x-show="!viewPaused">${icon('pause')}</span>`
+    + `<span x-show="viewPaused" x-cloak>${icon('play')}</span></button>`
+    + `<button type="button" data-testid="vf-fullscreen" @click="toggleViewMax()" `
+    + `class="${ICON_BTN} bg-gray-800 text-white hover:bg-gray-700" `
+    + `:aria-label="viewMax ? '${esc(f.exitFullscreen)}' : '${esc(f.fullscreen)}'">`
+    + `${icon('expand')}</button></div></div></div>`
+    + `<div data-testid="vf-controls"><p class="${label}">${esc(f.presets)}</p>`
     + `<div class="mb-4 grid grid-cols-2 gap-2">${presets.join('')}</div>`
-    + `<p class="mb-1 text-sm font-medium text-gray-900 dark:text-white">${esc(f.motion)}</p>`
+    + `<p class="${label}">${esc(f.motion)}</p>`
     + `<div role="group" aria-label="${esc(f.motion)}" class="mb-4 flex flex-wrap gap-2">`
     + `${picker.join('')}</div>`
     + range('vf-zoom', f.zoom, ZOOM, 'zoom', "view.zoom.toLocaleString('cs-CZ') + '×'")
     + range('vf-shift', f.shift, SHIFT, 'shift',
       "Math.round(view.shift * 100).toLocaleString('cs-CZ') + ' % šířky'")
-    + `<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">${esc(f.units)}</p>`
-    + '<div class="mt-4 flex flex-col gap-2">'
+    + `<p class="mt-2 text-sm text-gray-400">${esc(f.units)}</p></div></div></div>`
+    + '<div class="lg:col-span-5"><div class="flex flex-col gap-2">'
     + more(f.howTitle, `<ol class="list-decimal space-y-2 pl-5">${f.how.map((x) =>
       `<li>${esc(x)}</li>`).join('')}</ol>`, 'framing-how')
     + more(f.adviceTitle, '<dl class="space-y-3">' + f.advice.map((a) => '<div>'
@@ -479,26 +512,7 @@ export function framingCheck(base: string): string {
     + `<a href="${esc(appHref(base, 'framing'))}" data-testid="framing-cta" `
     + `class="${BTN_PRIMARY} mt-6 w-full sm:w-auto">${icon('camera')}${esc(f.cta)}</a>`
     + `<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">${esc(f.ctaNote)}</p></div>`
-    + '<div class="lg:col-span-7"><div data-testid="viewfinder-box" '
-    + ':class="viewMax && \'sim-max\'" class="dark flex flex-col gap-3 rounded-2xl border '
-    + 'border-gray-800 bg-gray-950 p-3 shadow-xl sm:p-4">'
-    // data-skeleton-slot: where the shared 3D skeleton component (feat/biomech-3d) may take
-    // over the drawing; src/landing/viewfinder.ts exports the frames it would be fed.
-    + '<div id="viewfinder" data-testid="viewfinder" data-skeleton-slot="viewfinder" '
-    + 'class="relative aspect-[4/3] w-full overflow-hidden '
-    + 'rounded-xl bg-gradient-to-b from-gray-800 to-gray-900">'
-    + '<svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 75" role="img" '
-    + `aria-label="${esc(f.label)}">`
-    + '<g data-vf-bones fill="none" stroke="#d9f63f" stroke-width="1.2" '
-    + 'stroke-linecap="round"></g></svg>'
-    + '<div data-vf-overlay data-testid="framing" class="absolute inset-0"></div></div>'
-    + '<div class="flex items-start justify-between gap-3">'
-    + `<p class="flex flex-wrap items-center gap-x-2 text-xs text-gray-400">${esc(f.reads)}`
-    + `${sourceChip(f.source)}</p>`
-    + `<button type="button" data-testid="vf-fullscreen" @click="toggleViewMax()" `
-    + `class="${ICON_BTN} shrink-0 bg-gray-800 text-white hover:bg-gray-700" `
-    + `:aria-label="viewMax ? '${esc(f.exitFullscreen)}' : '${esc(f.fullscreen)}'">`
-    + `${icon('expand')}</button></div></div></div></div></section>`;
+    + '</div></section>';
 }
 
 /**
@@ -506,7 +520,7 @@ export function framingCheck(base: string): string {
  * number, no accuracy figure before the pilot's stage B, the replay the visitor runs with their
  * own camera noise, and the plans and glossary the app holds (plan issue I025).
  */
-export function method(base: string): string {
+export function method(base: string, real: Real = REAL): string {
   const m = STORY.method;
   const card = 'flex flex-col rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 '
     + 'dark:bg-gray-900';
@@ -533,14 +547,14 @@ export function method(base: string): string {
     + `data-events="${SYNTHETIC.events}">${esc(m.syntheticBody({ ...SYNTHETIC,
       parts: partsOf(SYNTHETIC) }))}</dd>`
     + `<dt class="${dt}">${esc(m.real)}</dt><dd class="${dd}" data-testid="sample-real" `
-    + `data-reps="${REAL.reps}">${esc(m.realBody(REAL))}</dd>`
+    + `data-reps="${real.reps}">${esc(m.realBody(real))}</dd>`
     + `<dt class="${dt}">${esc(m.accuracy)}</dt><dd class="${dd}" data-testid="sample-accuracy">`
-    + `${esc(m.accuracyBody)}</dd></dl>`
+    + `${esc(mayClaimAccuracy(real) ? m.accuracyBody(real) : m.accuracyHeld)}</dd></dl>`
     + '<p class="mb-4 border-l-2 border-primary-400 pl-3 text-sm text-gray-700 dark:text-gray-300" '
     + `data-testid="sample-stage-b">${esc(m.stageB(STAGE_B))}</p>`
     + `<div class="mt-auto">${sourceChip(m.roadmap)}</div></article>`
     + `<article class="${card}" data-testid="replay-card"><h3 class="${h3}">${esc(m.replay)}</h3>`
-    + `<p class="mb-4 text-gray-600 dark:text-gray-300">${esc(m.replayLead)}</p>`
+    + `<p class="mb-4 text-gray-600 dark:text-gray-300">${esc(m.replayLead(DEMO_FPS))}</p>`
     + '<div class="mb-2"><label for="replay-noise" class="mb-1 flex justify-between text-sm '
     + `font-medium text-gray-900 dark:text-white"><span>${esc(m.noise)}</span>`
     + `<span class="tabular-nums" x-text="rnoise.toLocaleString('cs-CZ') + ' ${m.noiseUnit}'">`
@@ -548,8 +562,8 @@ export function method(base: string): string {
     + `max="${REPLAY_NOISE_MAX}" step="${REPLAY_NOISE_STEP}" :value="rnoise" `
     + '@change="replaySet(Number($event.target.value))" '
     + 'class="h-12 w-full cursor-pointer accent-primary-500"></div>'
-    + '<div id="replay" data-testid="landing-replay" aria-live="polite" class="min-h-48">'
-    + `<p class="text-sm text-gray-600 dark:text-gray-400">${esc(m.running)}</p></div>`
+    + '<div id="replay" data-testid="landing-replay" aria-live="polite">'
+    + `${pendingHtml()}</div>`
     + `<p class="mt-3 text-sm text-gray-600 dark:text-gray-400">${esc(m.tableNote)}</p>`
     + `<div class="mt-auto pt-2">${sourceChip(m.replaySource)}</div></article></div>`
     + '<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">'

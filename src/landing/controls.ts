@@ -13,9 +13,9 @@ export type ViewMotion = (typeof VIEW_MOTIONS)[number]['id'];
 
 export interface ViewParams {
   motion: ViewMotion;
-  /** Picture scale: 1 fills the picture's height with the athlete, more is a camera closer up. */
+  /** Magnification: 1 is the demo athlete's own camera, 2 shows the athlete twice as large. */
   zoom: number;
-  /** Camera pan: how far the athlete stands off the picture's centre, in picture widths. */
+  /** How far right of the centre the athlete stands on the (mirrored) screen, in its widths. */
   shift: number;
 }
 
@@ -23,14 +23,35 @@ export const ZOOM = { min: 0.4, max: 2.4, step: 0.1 } as const;
 export const SHIFT = { min: -0.45, max: 0.45, step: 0.05 } as const;
 export const VIEW_DEFAULTS: ViewParams = { motion: 'circles', zoom: 0.8, shift: 0 };
 
-/** One-click situations, each a camera the framing check has a different answer for. */
-export const PRESETS: ReadonlyArray<{ id: string; label: string; expect: Advice;
-  params: Omit<ViewParams, 'motion'> }> = [
-  { id: 'ok', label: 'Dobře', expect: 'ok', params: { zoom: 0.8, shift: 0 } },
-  { id: 'close', label: 'Moc blízko', expect: 'back', params: { zoom: 1.6, shift: 0 } },
-  { id: 'far', label: 'Moc daleko', expect: 'closer', params: { zoom: 0.5, shift: 0 } },
-  { id: 'aside', label: 'Mimo střed', expect: 'left', params: { zoom: 0.7, shift: -0.3 } },
+/**
+ * One-click situations, each a camera the framing check has a known answer for. Lying down the
+ * check asks only for the head and the ankles, never for size or centre, so push-ups have their
+ * own situations and none for "too far".
+ */
+export interface Preset {
+  id: string;
+  label: string;
+  expect: Advice;
+  motions: readonly ViewMotion[];
+  params: Omit<ViewParams, 'motion'>;
+}
+const STANDING = ['circles', 'shadowbox'] as const;
+export const PRESETS: readonly Preset[] = [
+  { id: 'ok', label: 'Dobře', expect: 'ok', motions: [...STANDING, 'pushups'],
+    params: { zoom: 0.8, shift: 0 } },
+  { id: 'close', label: 'Moc blízko', expect: 'back', motions: STANDING,
+    params: { zoom: 1.6, shift: 0 } },
+  { id: 'far', label: 'Moc daleko', expect: 'closer', motions: STANDING,
+    params: { zoom: 0.5, shift: 0 } },
+  { id: 'aside', label: 'Mimo střed', expect: 'left', motions: STANDING,
+    params: { zoom: 0.7, shift: 0.3 } },
+  { id: 'lying-close', label: 'Moc blízko', expect: 'back', motions: ['pushups'],
+    params: { zoom: 1.8, shift: 0 } },
+  { id: 'lying-cut', label: 'Kotníky mimo', expect: 'back', motions: ['pushups'],
+    params: { zoom: 0.8, shift: -0.3 } },
 ];
+/** The situations that apply to a motion. */
+export const presetsOf = (m: ViewMotion): Preset[] => PRESETS.filter((p) => p.motions.includes(m));
 
 const isViewMotion = (x: unknown): x is ViewMotion => VIEW_MOTIONS.some((m) => m.id === x);
 const clamp = (v: number, r: { min: number; max: number; step: number }) =>
@@ -58,9 +79,10 @@ export function writeView(search: string, p: ViewParams): string {
   return `?${q.toString()}`;
 }
 
-/** Camera noise (cm) the visitor may add to the replay, and its step. */
-export const REPLAY_NOISE_MAX = 3;
-export const REPLAY_NOISE_STEP = 0.5;
+/** Camera noise (cm, peak to peak on each axis) the visitor may add to the replay, and its step:
+ *  far enough that counts change (tests/unit/landing-honest.test.ts holds them). */
+export const REPLAY_NOISE_MAX = 10;
+export const REPLAY_NOISE_STEP = 1;
 
 /** The replay's noise from `?rnoise=`, clamped to the slider; 0 when absent or invalid. */
 export function readReplayNoise(search: string): number {

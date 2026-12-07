@@ -34,10 +34,13 @@ projects BoxER is built on, from `src/landing/ecosystem.ts`.
 - "Metoda a vzorek" (`#metoda`) shows the labelled synthetic sample (events per exercise and
   negative stretches, summed from the same truth the replay harness scores), the real-person
   sample (`REAL`, which a unit test checks against `tests/fixtures/traces/`), and the pilot's
-  stage B (`STAGE_B`, which a unit test reads back out of `docs/roadmap.md`). No accuracy figure
-  is shown until stage B data exists (`mayClaimAccuracy`).
-- The visitor replays the labelled synthetic trace through the app's coach in the page and adds
-  camera noise (`?rnoise=`); each exercise shows its counts against the labelled n, never a
+  stage B (`STAGE_B`, which a unit test reads back out of `docs/roadmap.md`). The page asks
+  `mayClaimAccuracy` before it shows an accuracy figure: reps, people, phones and negative
+  segments must all reach stage B.
+- The visitor replays the labelled synthetic trace through the app's jitter filter (the kernel's
+  TypeScript twin) and coach in the page and adds camera noise (`?rnoise=`). The result is shown
+  as it is, a punch lost to the filter at the trace's frame rate included; a unit test holds the
+  counts of every slider position. Each exercise shows its counts against the labelled n, never a
   ratio, stacked so they fit on the narrowest phone width the mobile-first gate
   ([`tests/e2e/mobile-first.spec.ts`](../../../tests/e2e/mobile-first.spec.ts)) checks.
 - The hero athlete and the virtual camera read a joint's confidence by the app's one rule
@@ -47,17 +50,23 @@ projects BoxER is built on, from `src/landing/ecosystem.ts`.
   (`data-card`) into the app, derived from `PLANS` and `GLOSSARY`.
 - The gate `scripts/gates/claims.mjs` (run by `scripts/gates/run.mjs`, so by gate `gates`)
   refuses a typed percentage or an accuracy figure in the landing source, `index.html` or the
-  built pages without a stated sample size; `tests/unit/gates.test.ts` proves it refuses.
+  built pages without a stated sample size (for an accuracy word only `n = …` counts as one). It
+  reads whole string expressions, text nodes with their neighbours, and `content`, `alt`, `title`
+  and `aria-label`; `tests/unit/gates.test.ts` proves it refuses.
 
 ### The framing check, on a virtual camera and then on the visitor's own
 
 - "Zkontroluj záběr" (`#zaber`) moves a virtual camera over the synthetic athlete (presets,
-  distance and pan sliders, motion picker, full screen with Escape; state in `?vf=&vz=&vx=`,
-  `?max=zaber`). The app's own `assessFraming` and `framingOverlay` judge every frame.
+  zoom and pan sliders, motion picker, pause, full screen with its controls and Escape; state in
+  `?vf=&vz=&vx=`, `?max=zaber`). The app's own `assessFraming` and `framingOverlay` judge every
+  frame; the joints seen are listed below the picture. Push-ups have their own presets, because
+  lying down the check judges neither size nor centre.
 - Expandable sections explain how to use it, what each advice means with its thresholds read
   from `src/vision/framing.ts`, what to do about it, and what the check cannot tell.
-- "Zkontrolovat záběr" in the hero and the section's call to action open the app's camera with
-  the framing overlay (`APP_ROUTES.framing`); `tests/e2e/landing-framing.spec.ts` runs it from
+- "Trénovat s kamerou" opens the training, where the person starts the camera. "Zkontrolovat
+  záběr" in the hero and the section's call to action open the app's camera with
+  the framing overlay at once (`APP_ROUTES.framing`), and say that the training records what it
+  recognises; `tests/e2e/landing-framing.spec.ts` runs it from
   the landing to an `ok` verdict on Chromium's fake camera.
 - `data-skeleton-slot` marks the hero, each technique figure and the virtual camera: the places
   where the shared 3D skeleton component (branch `feat/biomech-3d`) is meant to take over.

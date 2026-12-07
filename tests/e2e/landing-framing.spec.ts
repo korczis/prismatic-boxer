@@ -22,7 +22,8 @@ test('the landing\'s framing check runs on the visitor\'s camera', async ({
   await expect(cta).toHaveAttribute('href', appHref('/', 'framing'));
   await flushCoverage();
   await cta.click();
-  await expect(page).toHaveURL(/app\/#\/trenink\?mode=auto&src=camera&go=1$/);
+  // The app takes go=1 out of the address once the camera starts.
+  await expect(page).toHaveURL(/app\/#\/trenink\?mode=auto&src=camera/);
   await expect(page.getByTestId('model-status')).toHaveAttribute('data-state', 'ready', {
     timeout: 60_000,
   });

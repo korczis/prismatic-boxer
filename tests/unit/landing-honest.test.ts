@@ -2,14 +2,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { scan } from '../../scripts/gates/claims.mjs';
 import { GLOSSARY } from '../../src/analysis/glossary';
-import { DEMO, programmeAt } from '../../src/demo/synth';
+import { DEMO, programmeAt, programmeLength } from '../../src/demo/synth';
 import {
-  PRESETS, readReplayNoise, readView, REPLAY_NOISE_MAX, SHIFT, VIEW_DEFAULTS, VIEW_MOTIONS,
+  PRESETS, presetsOf, readReplayNoise, readView, REPLAY_NOISE_MAX, REPLAY_NOISE_STEP, SHIFT, VIEW_DEFAULTS, VIEW_MOTIONS,
   writeReplayNoise, writeView, ZOOM,
 } from '../../src/landing/controls';
 import {
-  GLOSSARY_COUNT, GLOSSARY_SHOWN, glossarySamples, mayClaimAccuracy, noisyTrace, partsOf,
-  PLAN_COUNT, REAL, replayHtml, replayView, runReplay, sampleOf, STAGE_B, SYNTHETIC,
+  cameraTrace, GLOSSARY_COUNT, GLOSSARY_SHOWN, glossarySamples, mayClaimAccuracy, partsOf,
+  pendingHtml, PLAN_COUNT, REAL, replayHtml, replayView, runReplay, sampleOf, STAGE_B, SYNTHETIC,
 } from '../../src/landing/evidence';
 import { framing } from '../../src/landing/live';
 import { appHref, esc, method, renderPage, termHref } from '../../src/landing/render';
@@ -20,7 +20,8 @@ import {
 import { demoTrace } from '../../src/replay/demo';
 import { score } from '../../src/replay/score';
 import type { Trace } from '../../src/replay/trace';
-import { assessFraming } from '../../src/vision/framing';
+import { JOINT_TEXT } from '../../src/ui/labels';
+import { assessFraming, GROUPS } from '../../src/vision/framing';
 import { BONES, EXERCISES } from '../../src/vision/types';
 import { PLANS } from '../../src/workout/plans';
 
@@ -31,6 +32,8 @@ import { PLANS } from '../../src/workout/plans';
 const TRACES = 'tests/fixtures/traces/';
 const traces = readdirSync(TRACES).filter((f) => f.endsWith('.trace.json'))
   .map((f) => JSON.parse(readFileSync(TRACES + f, 'utf8')) as Trace);
+
+const page = renderPage('/b/');
 
 describe('the evidence the page states', () => {
   it('derives the synthetic sample from the labels the replay is scored on', () => {
@@ -52,7 +55,9 @@ describe('the evidence the page states', () => {
     expect(REAL.traces).toBe(real.length);
     expect(REAL.reps).toBe(real.reduce((n, t) => n + t.labels
       .reduce((m, l) => m + l.count, 0), 0));
-    expect(REAL.people).toBe(0);
+    expect(REAL.negatives).toBe(real.flatMap((t) => t.labels)
+      .filter((l) => l.exercise === null).length);
+    expect([REAL.people, REAL.phones, REAL.matched]).toEqual([0, 0, 0]);
   });
 
   it('reads stage B out of the roadmap and claims no accuracy before it', () => {
@@ -61,35 +66,58 @@ describe('the evidence the page states', () => {
       + `${STAGE_B.people} people on at least ${STAGE_B.phones} phones, and at least `
       + `${STAGE_B.negatives} negative segments`);
     expect(mayClaimAccuracy()).toBe(false);
-    expect(mayClaimAccuracy({ reps: 300, people: 5 })).toBe(false);
-    expect(mayClaimAccuracy({ reps: 300, people: 6 })).toBe(true);
+    const enough = { ...REAL, ...STAGE_B, matched: 290 };
+    expect(mayClaimAccuracy(enough)).toBe(true);
+    for (const k of ['reps', 'people', 'phones', 'negatives'] as const) {
+      expect(mayClaimAccuracy({ ...enough, [k]: STAGE_B[k] - 1 }), k).toBe(false);
+    }
+    // The page itself asks: the figure appears with its n once stage B is met, not before.
+    const figure = STORY.method.accuracyBody(enough);
+    expect(figure).toContain(`290 z n = ${STAGE_B.reps}`);
+    expect(method('/', enough)).toContain(figure);
+    expect(method('/', { ...enough, phones: 1 })).toContain(STORY.method.accuracyHeld);
+    expect(STORY.hero.method(1, 1, true)).toContain('neuvádíme');
+    expect(STORY.hero.method(1, 1, false)).not.toContain('neuvádíme');
   });
 
   it('replays the synthetic trace through the coach, with and without camera noise', () => {
     const clean = runReplay(0);
     expect(clean.events).toBe(SYNTHETIC.events);
     expect(clean.negatives).toBe(SYNTHETIC.negatives);
-    for (const r of clean.rows) {
-      expect(r.labelled).toBe(SYNTHETIC.byExercise[r.exercise]);
-      expect(r.matched).toBe(r.labelled);
+    // What every slider position counts (circles, push-ups, punches): the filter costs a punch
+    // at 30 frames a second with no noise at all, and noise changes the counts further.
+    const at = Array.from({ length: REPLAY_NOISE_MAX / REPLAY_NOISE_STEP + 1 },
+      (_, i) => runReplay(i * REPLAY_NOISE_STEP));
+    expect(at.map((v) => v.rows.map((r) => r.counted).join(' '))).toEqual([
+      '16 6 19', '16 6 19', '16 6 19', '16 6 18', '16 6 18', '16 6 19', '16 6 19',
+      '16 5 19', '16 5 19', '16 5 19', '16 5 19',
+    ]);
+    for (const v of at) {
+      expect(v.falseStarts).toBe(0);
+      for (const r of v.rows) {
+        expect(r.labelled).toBe(SYNTHETIC.byExercise[r.exercise]);
+        expect(r.matched).toBeLessThanOrEqual(r.counted);
+      }
     }
-    expect(clean.falseStarts).toBe(0);
-    const shaky = runReplay(REPLAY_NOISE_MAX);
-    expect(shaky.noise).toBe(REPLAY_NOISE_MAX);
-    expect(shaky.rows.map((r) => r.labelled)).toEqual(clean.rows.map((r) => r.labelled));
+    expect(at.at(-1)!.noise).toBe(REPLAY_NOISE_MAX);
     const html = replayHtml(clean);
     expect(html).toContain('data-exercise="pushups" data-labelled="6"');
     expect(html).toContain('data-false-starts="0"');
-    expect(html).toContain(STORY.method.falseStarts(0, SYNTHETIC.negatives));
+    expect(html).toContain(STORY.method.falseStarts(0));
+    // Before it ran the same rows stand in the page, with no result claimed.
+    const rows = (x: string) => x.match(/data-exercise="\w+" data-labelled="\d+"/g);
+    expect(rows(pendingHtml())).toEqual(rows(html));
+    expect(pendingHtml()).not.toMatch(/data-(counted|false-starts)="\d/);
+    expect(page).toContain(pendingHtml());
     expect(html).not.toMatch(/\d\s?%/);
   });
 
-  it('adds noise to the frames a person is in, and keeps the empty ones', () => {
+  it('filters and shakes the frames a person is in, and keeps the empty ones', () => {
     const base = demoTrace([{ motion: 'absent', ms: 100 }, { motion: 'idle', ms: 100 }]);
-    expect(noisyTrace(0, base)).toBe(base);
-    const noisy = noisyTrace(2, base);
+    expect(cameraTrace(0, base).frames[0]).toEqual(base.frames[0]);
+    const noisy = cameraTrace(2, base);
     expect(noisy.frames[0]).toEqual(base.frames[0]);
-    expect(noisy.frames.at(-1)).not.toEqual(base.frames.at(-1));
+    expect(noisy.frames.at(-1)).not.toEqual(cameraTrace(0, base).frames.at(-1));
     expect(replayView(score(base), 0, sampleOf([{ motion: 'idle', ms: 100 }])).negatives).toBe(1);
   });
 
@@ -114,7 +142,7 @@ describe('the address keeps the interactive models', () => {
     expect(readReplayNoise('')).toBe(0);
     expect(readReplayNoise('?rnoise=-1')).toBe(0);
     expect(readReplayNoise('?rnoise=x')).toBe(0);
-    expect(readReplayNoise('?rnoise=1.3')).toBe(1.5);
+    expect(readReplayNoise('?rnoise=1.3')).toBe(1);
     expect(readReplayNoise('?rnoise=99')).toBe(REPLAY_NOISE_MAX);
     expect(writeReplayNoise('?a=1', 2)).toBe('?a=1&rnoise=2');
     expect(writeReplayNoise('?rnoise=2', 0)).toBe('');
@@ -129,23 +157,36 @@ describe('the virtual camera', () => {
     const f = programmeAt(prog, STILL_AT)!;
     const centre = { ...f, image: f.image.map((l) => ({ ...l, x: box.cx, y: box.cy })) };
     const v = virtualFrame(centre, box, { motion: 'circles', zoom: 2, shift: 0.1 });
-    expect(v.image[0].x).toBeCloseTo(0.6);
+    // Right on the mirrored screen is left in the image.
+    expect(1 - v.image[0].x).toBeCloseTo(0.6);
     expect(v.image[0].y).toBeCloseTo(0.5);
     expect(ASPECT).toBe(4 / 3);
   });
 
-  it('gives each situation the answer it names, for a standing athlete', () => {
-    for (const motion of ['circles', 'shadowbox'] as const) {
+  it('gives each situation the answer it names, in every frame of every motion', () => {
+    for (const { id: motion } of VIEW_MOTIONS) {
       const prog = viewProgramme(motion);
       const box = framing(prog);
-      for (const p of PRESETS) {
-        for (let t = 0; t < 21000; t += 500) {
+      expect(presetsOf(motion).length, motion).toBeGreaterThan(2);
+      for (const p of presetsOf(motion)) {
+        for (let t = 0; t < programmeLength(prog); t += 100) {
           const f = virtualFrame(programmeAt(prog, t)!, box, { motion, ...p.params });
           expect(assessFraming(f, ASPECT, true).advice, `${motion} ${p.id} ${t}`).toBe(p.expect);
         }
       }
     }
     expect(VIEW_MOTIONS.map((m) => m.id)).toContain(VIEW_DEFAULTS.motion);
+    // "Ankles out" means the ankles, with the head still seen.
+    const cut = PRESETS.find((p) => p.id === 'lying-cut')!;
+    const lying = viewProgramme('pushups');
+    const { seen } = assessFraming(virtualFrame(programmeAt(lying, STILL_AT)!, framing(lying),
+      { motion: 'pushups', ...cut.params }), ASPECT, true);
+    expect([seen.ankles, seen.head]).toEqual([0, 1]);
+  });
+
+  it('names every joint group the check reads, the head included', () => {
+    for (const g of GROUPS) expect(STORY.framing.reads).toContain(JOINT_TEXT[g].toLowerCase());
+    expect(STORY.framing.reads).not.toContain('obličej');
   });
 
   it('draws the skeleton mirrored, one line per bone', () => {
@@ -166,8 +207,6 @@ describe('the virtual camera', () => {
 });
 
 describe('the honest landing markup', () => {
-  const page = renderPage('/b/');
-
   it('states the method and the sample in the hero and in its own section', () => {
     expect(page).toContain('data-testid="hero-method"');
     expect(page).toContain(`n = ${SYNTHETIC.events} označených opakování`);
@@ -176,7 +215,7 @@ describe('the honest landing markup', () => {
       expect(page, id).toContain(`data-testid="${id}"`);
     }
     expect(page).toContain(`data-reps="${REAL.reps}"`);
-    expect(page).toContain(`aspoň ${STAGE_B.reps} označených opakování`);
+    expect(page).toContain(`aspoň n = ${STAGE_B.reps} označených opakování`);
   });
 
   it('carries no figure the claims gate refuses', () => {
@@ -188,7 +227,7 @@ describe('the honest landing markup', () => {
     expect(APP_ROUTES.framing).toContain('src=camera');
     expect(APP_ROUTES.framing).toContain('go=1');
     for (const id of ['landing-framing-check', 'framing-cta', 'viewfinder', 'vf-zoom', 'vf-shift',
-      'vf-fullscreen', ...PRESETS.map((p) => `vf-preset-${p.id}`),
+      'vf-fullscreen', 'vf-pause', 'vf-details', ...PRESETS.map((p) => `vf-preset-${p.id}`),
       ...VIEW_MOTIONS.map((m) => `vf-motion-${m.id}`)]) {
       expect(page, id).toContain(`data-testid="${id}"`);
     }

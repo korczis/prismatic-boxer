@@ -21,6 +21,9 @@ let hero: Hero | null = null;
 let refreshCharts: (() => void) | null = null;
 let bio: LiveBio | null = null;
 let viewfinder: import('./viewfinder').Viewfinder | null = null;
+let viewUrl = 0;
+/** How long a slider rests before its value goes to the address: Safari refuses a burst. */
+const URL_MS = 250;
 
 /** Runs `then` once `el` comes near the screen. */
 const whenNear = (el: Element, then: () => void, margin = '200px') => {
@@ -54,6 +57,7 @@ Alpine.data('landing', () => ({
   held: false,
   // The virtual camera of the framing check, and the replay's camera noise: both in the address.
   view: readView(location.search) as ViewParams,
+  viewPaused: reducedMotion,
   viewMax: new URLSearchParams(location.search).get('max') === 'zaber',
   rnoise: readReplayNoise(location.search),
 
@@ -79,7 +83,8 @@ Alpine.data('landing', () => ({
     const vf = document.getElementById('viewfinder')!;
     if (this.viewMax) document.body.style.overflow = 'hidden';
     whenNear(vf, () => void import('./viewfinder').then(({ Viewfinder }) => {
-      viewfinder = new Viewfinder(vf, { ...this.view }, reducedMotion);
+      viewfinder = new Viewfinder(vf, document.querySelector('[data-vf-details]')!,
+        { ...this.view }, this.viewPaused);
     }));
     whenNear(document.getElementById('replay')!, () => this.replaySet(this.rnoise));
     this.slideCount = document.querySelectorAll('[aria-roledescription="slide"]').length;
@@ -153,8 +158,14 @@ Alpine.data('landing', () => ({
 
   viewSet(change: Partial<ViewParams>) {
     this.view = { ...this.view, ...change };
-    replaceQuery(writeView(location.search, this.view));
     viewfinder?.set({ ...this.view });
+    clearTimeout(viewUrl);
+    viewUrl = window.setTimeout(() => replaceQuery(writeView(location.search, this.view)), URL_MS);
+  },
+
+  toggleViewPause() {
+    this.viewPaused = !this.viewPaused;
+    viewfinder?.setPaused(this.viewPaused);
   },
 
   toggleViewMax() {

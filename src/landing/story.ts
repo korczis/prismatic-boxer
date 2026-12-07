@@ -9,9 +9,10 @@ import {
 } from '../analysis/pushups';
 import { GUARD_GRACE, STRAIGHT_ELBOW } from '../analysis/shadowbox';
 import { CHANNELS, ANGLES } from '../kernel/index';
-import { ADVICE_TEXT } from '../ui/labels';
+import { ADVICE_TEXT, JOINT_TEXT } from '../ui/labels';
 import {
-  ARM_TO_SHOULDERS, CENTRE_BAND, EDGE, LYING_TILT, MIN_SHOULDERS, REACH_SLACK, SEEN_VISIBILITY,
+  ARM_TO_SHOULDERS, CENTRE_BAND, EDGE, GROUPS, LYING_TILT, MIN_SHOULDERS, REACH_SLACK,
+  SEEN_VISIBILITY,
 } from '../vision/framing';
 import { EXERCISES, LANDMARK_COUNT } from '../vision/types';
 
@@ -110,64 +111,71 @@ export const STORY = {
       'Telefon opřený o láhev, rukavice na rukou. Zapni kameru. BoxER pozná, co děláš, '
       + 'spočítá to a řekne, kde ti povoluje forma. Nic nevyplňuješ.',
     promise: 'Zkus to hned: bez instalace, bez účtu, nic neopustí tvoje zařízení.',
-    camera: 'Zapnout kameru',
+    /** Opens the training, where the app explains and the person starts the camera. */
+    camera: 'Trénovat s kamerou',
     framing: 'Zkontrolovat záběr',
     demo: 'Ukázka bez kamery',
     routine: 'Spustit sestavu',
     /** The method and its sample in one line, under the calls to action. */
-    method: (events: number, real: number) => 'Metoda: MediaPipe Pose v prohlížeči a pravidla '
-      + `s prahy. Ověřeno na syntetickém sportovci (n = ${events} označených opakování), `
-      + `na lidech zatím ${real} označených opakování: přesnost proto neuvádíme.`,
+    method: (events: number, real: number, held: boolean) =>
+      'Metoda: MediaPipe Pose v prohlížeči a pravidla '
+      + `s prahy. Zkoušeno na syntetickém sportovci (n = ${events} označených opakování), `
+      + `na lidech n = ${real} označených opakování${held ? ': přesnost proto neuvádíme' : ''}.`,
     methodLink: 'Metoda a vzorek',
   },
   /** The framing check: a virtual camera on the synthetic athlete, then the visitor's own. */
   framing: {
     title: 'Zkontroluj záběr dřív, než začneš',
-    lead: 'Většina chyb rozpoznávání začíná špatným záběrem: ruce mimo obraz, postava moc '
+    lead: 'Špatný záběr kazí rozpoznávání: ruce mimo obraz, postava moc '
       + 'malá, kamera bokem. Posuň virtuální kameru a sleduj, co řekne kontrola záběru. Je to '
       + 'tentýž kód, který aplikace pouští nad tvou kamerou.',
     motion: 'Pohyb',
-    zoom: 'Vzdálenost kamery',
-    near: 'blíž',
-    far: 'dál',
+    zoom: 'Přiblížení kamery',
     shift: 'Posun do strany',
     presets: 'Zkus situaci',
     label: 'Virtuální kamera: syntetický sportovec a kontrola záběru aplikace',
     fullscreen: 'Kontrola záběru přes celou obrazovku',
     exitFullscreen: 'Zavřít celou obrazovku',
+    pause: 'Zastavit virtuálního sportovce',
+    play: 'Spustit virtuálního sportovce',
     cta: 'Zkontrolovat záběr na mé kameře',
-    ctaNote: 'Otevře aplikaci s kamerou a překryvem záběru; snímky zůstanou v tvém prohlížeči. '
+    ctaNote: 'Otevře automatický trénink, hned zapne kameru (prohlížeč se zeptá na svolení) a '
+      + 'ukáže překryv záběru; snímky zůstanou v tvém prohlížeči. Když přitom začneš cvičit, '
+      + 'trénink to pozná a zapíše do deníku; záznam jde smazat. '
       + 'Bez kamery, nebo když přístup zamítneš, ti zůstane virtuální kamera tady.',
-    units: 'Vzdálenost 1× znamená, že postava vyplní výšku obrazu; víc je kamera blíž. Posun '
-      + 'říká, o kolik šířky obrazu stojí postava mimo střed. Odkaz si pamatuje obě nastavení.',
-    reads: 'Kontrola čte jen body těla z jednoho snímku: vidí ramena, lokty, zápěstí, boky a '
-      + 'kotníky, ne obličej. Kruhy kolem ramen ukazují dosah paží.',
+    units: 'Přiblížení 2× ukáže postavu dvakrát větší než 1×, jako kamera v poloviční '
+      + 'vzdálenosti. Posun říká, o kolik šířky obrazu stojí postava od středu; doprava je '
+      + 'doprava i na obrazovce. Odkaz si pamatuje obě nastavení.',
+    reads: 'Kontrola čte body těla z jednoho snímku: '
+      + `${GROUPS.map((g) => JOINT_TEXT[g].toLowerCase()).join(', ')}. Hlavu zastupuje bod na `
+      + 'nose. Kruhy kolem ramen ukazují dosah paží.',
     source: { label: 'src/vision/framing.ts', path: 'src/vision/framing.ts' },
     howTitle: 'Jak na to',
     how: [
-      'Klepni na situaci, nebo posuň vzdálenost a posun kamery.',
-      'Nahoře nad obrazem se objeví hláška kontroly záběru; dole, pro které cviky obraz stačí, '
+      'Klepni na situaci, nebo nastav přiblížení a posun do strany.',
+      'V obraze nahoře se objeví hláška kontroly záběru; pod ním, pro které cviky obraz stačí, '
         + 'a které části těla kamera vidí.',
       'Až víš, jak má záběr vypadat, otevři kontrolu na své kameře a postav se stejně.',
     ],
     adviceTitle: 'Co znamená každá hláška a co s ní',
     advice: [
       { text: ADVICE_TEXT.ok, why: 'Všechny podmínky níže platí: ramena v obraze, dosah paží '
-        + 'se vejde, postava je dost velká a blízko středu.', fix: 'Můžeš začít.' },
+        + 'se vejde, postava je dost velká a blízko středu. Vleže (kliky) stačí, že je v obraze '
+        + 'hlava a kotník; velikost ani střed kontrola vleže nehodnotí.', fix: 'Můžeš začít.' },
       { text: ADVICE_TEXT.nobody, why: 'Kamera nevidí ani jedno rameno s jistotou aspoň '
         + `${num(SEEN_VISIBILITY)} a dál než ${num(EDGE * 100)} % šířky od okraje obrazu.`,
         fix: 'Postav se před kameru a dej světlo za kameru, ne za sebe.' },
       { text: ADVICE_TEXT.back, why: 'Kruh dosahu paže (rameno a délka paže, aspoň '
         + `${num(ARM_TO_SHOULDERS)}× šířka ramen) přečnívá nahoře nebo do strany o víc než `
         + `${num(REACH_SLACK * 100)} % svého poloměru. Vleže (trup víc než ${LYING_TILT}° od `
-        + 'svislice) chybí v obraze hlava nebo kotníky.',
+        + 'svislice) chybí v obraze hlava nebo oba kotníky; dosah paží se vleže nehodnotí.',
         fix: 'Ustup od kamery nebo ji postav výš a dál; na kliky celé tělo z boku.' },
       { text: ADVICE_TEXT.closer, why: 'Ramena zabírají méně než '
-        + `${num(MIN_SHOULDERS * 100)} % šířky obrazu: body těla jsou pak nepřesné.`,
+        + `${num(MIN_SHOULDERS * 100)} % šířky obrazu: body těla jsou pak nepřesné. Platí jen vestoje.`,
         fix: 'Pojď blíž, nebo kameru přibliž.' },
       { text: `${ADVICE_TEXT.left} / ${ADVICE_TEXT.right}`, why: 'Střed mezi rameny je víc než '
         + `${num(CENTRE_BAND * 100)} % šířky obrazu od středu. Obraz je zrcadlený jako v selfie, `
-        + 'takže směr je tvůj vlastní.', fix: 'Posuň se, nebo otoč kameru.' },
+        + 'takže směr je tvůj vlastní. Platí jen vestoje.', fix: 'Posuň se, nebo otoč kameru.' },
     ],
     limitsTitle: 'Co kontrola neumí',
     limits: [
@@ -201,25 +209,31 @@ export const STORY = {
     realBody: (r: { traces: number; reps: number; people: number }) =>
       `Záznamů: ${r.traces}. Označených opakování: ${r.reps}. Lidí: ${r.people}.`,
     accuracy: 'Přesnost na lidech',
-    accuracyBody: 'Neuvádíme. Nejdřív ji musí změřit pilot.',
+    accuracyHeld: 'Neuvádíme. Nejdřív ji musí změřit pilot.',
+    accuracyBody: (r: { reps: number; matched: number; people: number }) =>
+      `Kamera uznala ${r.matched} z n = ${r.reps} označených opakování (lidí: ${r.people}).`,
     stageB: (b: { reps: number; people: number; phones: number; negatives: number }) =>
-      `Pilot, fáze B: aspoň ${b.reps} označených opakování od ${b.people} lidí na ${b.phones} `
+      `Pilot, fáze B: aspoň n = ${b.reps} označených opakování od ${b.people} lidí na ${b.phones} `
       + `telefonech a ${b.negatives} úseků bez cviku. Teprve potom číslo přesnosti.`,
     roadmap: { label: 'Plán pilotu', path: 'docs/roadmap.md' },
     replay: 'Přehraj si to',
-    replayLead: 'Označený syntetický záznam projde trenérem aplikace přímo v tvém prohlížeči. '
-      + 'Přidej třes kamery (náhodný posun každého bodu těla) a sleduj, co se z počtů ztratí. '
-      + 'Syntetický sportovec cvičí bez chyb měření; na lidech budou počty jiné.',
+    replayLead: (fps: number) => 'Označený syntetický záznam projde filtrem třesu a trenérem '
+      + 'aplikace přímo v tvém prohlížeči. Přidej třes kamery a sleduj, jak se počty změní. '
+      + `Chybět může i něco bez třesu: záznam má ${fps} snímků za sekundu a filtr při tom `
+      + 'uhlazuje i rychlé údery. Na lidech budou počty jiné.',
     useTitle: 'Jak číst vzorek a přehrání',
     use: [
       'Vzorek říká, z kolika označených opakování pochází každé číslo na stránce. n je jejich '
         + 'počet: kolik kliků, kruhů a úderů člověk (u syntetického sportovce samotný pohyb) '
         + 'spočítal ručně.',
-      'Přehrání pustí ten záznam snímek po snímku trenérem aplikace, stejně jako kamera. '
-        + 'Napočítáno je, co trenér uznal; ve správném úseku je to, co padlo do úseku stejného '
+      'Přehrání pustí ten záznam snímek po snímku stejnou cestou jako kamera: filtr třesu, '
+        + 'potom trenér. Napočítáno je, co trenér uznal; ve správném úseku je to, co padlo '
+        + 'do úseku stejného '
         + 'cviku.',
-      'Třes kamery přidá ke každému bodu těla náhodný posun v centimetrech. Ukáže, jak citlivé '
-        + 'jsou prahy na neklidný obraz, ne jak přesné je rozpoznávání na lidech.',
+      'Třes kamery je celý rozkmit v centimetrech: v každé ose se bod těla náhodně posune '
+        + 'nejvýš o polovinu na každou stranu. Počty neklesají plynule, některý úder se při '
+        + 'větším třesu zase vejde přes práh. Ukazuje to, jak citlivé jsou prahy na neklidný '
+        + 'obraz, ne jak dobře kamera počítá lidi.',
     ],
     limitsTitle: 'Omezení a častá nedorozumění',
     limits: [
@@ -231,13 +245,13 @@ export const STORY = {
         + 'zveřejníme až z dat pilotu.',
     ],
     tableNote: 'Ve správném úseku: napočítáno uvnitř označeného úseku stejného cviku, nejvýš '
-      + 'tolik, kolik úsek obsahuje. Falešný start je záznam otevřený tam, kde nikdo necvičil.',
+      + 'tolik, kolik úsek obsahuje. Falešný start je záznam cviku, který se nepotkává s žádným '
+      + 'označeným úsekem téhož cviku: otevřený v klidu, nebo během jiného cviku.',
     noise: 'Třes kamery',
     noiseUnit: 'cm',
-    running: 'Přehrávám…',
     table: { exercise: 'Přehrání po cvicích', labelled: 'Označeno', counted: 'Napočítáno',
       matched: 'Ve správném úseku' },
-    falseStarts: (n: number, of: number) => `Falešné starty: ${n} v ${of} úsecích bez cviku.`,
+    falseStarts: (n: number | string) => `Falešné starty: ${n}`,
     replaySource: { label: 'src/replay/score.ts', path: 'src/replay/score.ts' },
     app: 'V aplikaci',
     plans: (n: number) => `${n} tréninkových plánů`,
@@ -591,7 +605,7 @@ export const STORY = {
   },
   teaser: {
     title: 'Jak to počítá',
-    lead: 'Každé číslo na téhle stránce spočítal stejný kód, který běží v aplikaci; odhady '
+    lead: 'Grafy a přehrání na téhle stránce počítá stejný kód, který běží v aplikaci; odhady '
       + 'jsou označené ≈.',
     stats: [
       { value: String(LANDMARK_COUNT), label: 'bodů těla v každém snímku' },
@@ -675,7 +689,7 @@ export const STORY = {
     lead: 'Co v aplikaci přibylo. Všechno jde hned vyzkoušet a všechno má dokumentaci.',
     doc: 'Dokumentace',
     open: {
-      camera: 'Zapnout kameru',
+      camera: 'Trénovat s kamerou',
       glossary: 'Otevřít slovník',
       guides: 'Otevřít návody',
       plans: 'Otevřít plány',

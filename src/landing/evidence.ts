@@ -3,6 +3,7 @@
 // visitor runs in the page. No accuracy figure is shown until the pilot's stage B data exists;
 // the gate scripts/gates/claims.mjs refuses one typed without its sample size.
 import { GLOSSARY, type GlossaryGroup } from '../analysis/glossary';
+import { createTsKernel } from '../kernel/index';
 import { DEMO, programmeLength, truthCount, type Segment } from '../demo/synth';
 import { demoTrace } from '../replay/demo';
 import { score, type Report } from '../replay/score';
@@ -51,15 +52,25 @@ export function sampleOf(programme: Segment[] = DEMO): Sample {
 /** The synthetic trace the replay harness holds the coach to (tests/fixtures/traces/demo). */
 export const SYNTHETIC = sampleOf();
 
-/** "6 kliků, 16 kruhů, 20 úderů": a sample's events by exercise, in Czech. */
-export const partsOf = (s: Sample): string => EXERCISES
+/** "16 kruhů, 6 kliků, 20 úderů": the events of each exercise the sample holds, in Czech. */
+export const partsOf = (s: Sample): string => EXERCISES.filter((e) => s.byExercise[e] > 0)
   .map((e) => `${s.byExercise[e]} ${countWord(e, s.byExercise[e])}`).join(', ');
 
 /**
  * Labelled recordings of real people committed under tests/fixtures/traces/ (source "pilot").
  * None yet: a unit test counts the fixtures and fails when this stops being true.
  */
-export const REAL = { traces: 0, reps: 0, people: 0 } as const;
+export const REAL: Real = { traces: 0, reps: 0, matched: 0, people: 0, phones: 0, negatives: 0 };
+
+/** What recordings of real people amount to; `matched` are the labelled reps the coach counted. */
+export interface Real {
+  traces: number;
+  reps: number;
+  matched: number;
+  people: number;
+  phones: number;
+  negatives: number;
+}
 
 /**
  * The pilot's stage B (docs/roadmap.md, R01): the evidence required before any public accuracy
@@ -67,20 +78,24 @@ export const REAL = { traces: 0, reps: 0, people: 0 } as const;
  */
 export const STAGE_B = { reps: 300, people: 6, phones: 2, negatives: 60 } as const;
 
-/** Whether the page may show an accuracy figure at all. */
-export const mayClaimAccuracy = (real: { reps: number; people: number } = REAL): boolean =>
-  real.reps >= STAGE_B.reps && real.people >= STAGE_B.people;
+/** Whether the page may show an accuracy figure at all: every criterion of stage B is met. */
+export const mayClaimAccuracy = (real: Real = REAL): boolean =>
+  (Object.keys(STAGE_B) as Array<keyof typeof STAGE_B>).every((k) => real[k] >= STAGE_B[k]);
 
 let clean: Trace | null = null;
 
-/** The demo trace with camera-like jitter of `cm` centimetres on every frame. */
-export function noisyTrace(cm: number, base: Trace = (clean ??= demoTrace())): Trace {
-  if (cm <= 0) return base;
+/**
+ * The demo trace as the camera path delivers it: every frame a person is in gets jitter (`cm`
+ * centimetres from peak to peak on each axis) and then the One Euro filter that stands between
+ * the model and the coach in the app (src/vision/camera.ts), here the kernel's TypeScript twin.
+ */
+export function cameraTrace(cm: number, base: Trace = (clean ??= demoTrace())): Trace {
+  const kernel = createTsKernel();
   return {
     ...base,
     frames: base.frames.map((row) => {
       const f = decodeFrame(row);
-      return f ? encodeFrame(shake(f, row[0], cm), row[0]) : row;
+      return f ? encodeFrame(kernel.smooth(shake(f, row[0], cm)), row[0]) : row;
     }),
   };
 }
@@ -95,6 +110,7 @@ export interface ReplayRow {
 
 export interface ReplayView {
   noise: number;
+  /** The exercises the sample holds, and any other one the coach counted by mistake. */
   rows: ReplayRow[];
   falseStarts: number;
   negatives: number;
@@ -106,7 +122,8 @@ export function replayView(r: Report, noise: number, sample: Sample = SYNTHETIC)
   return {
     noise,
     rows: EXERCISES.map((exercise) => ({ exercise, labelled: r.byExercise[exercise].labelled,
-      counted: r.byExercise[exercise].counted, matched: r.byExercise[exercise].matched })),
+      counted: r.byExercise[exercise].counted, matched: r.byExercise[exercise].matched }))
+      .filter((row) => row.labelled > 0 || row.counted > 0),
     falseStarts: r.falseStarts,
     negatives: sample.negatives,
     events: sample.events,
@@ -117,14 +134,17 @@ export function replayView(r: Report, noise: number, sample: Sample = SYNTHETIC)
  * The replay's result, one row per exercise (counts only, never a ratio), and its false starts.
  * A stacked list rather than a table: the name above, the three counts side by side below, so a
  * row fits the narrowest phone and the narrow third column of the method row alike, with no
- * fixed width that could push past its card. Every number comes from the scorer; labels come from the story.
+ * fixed width that could push past its card. Every number comes from the scorer; labels come
+ * from the story.
  */
-export function replayHtml(v: ReplayView): string {
+export function replayHtml(v: ReplayView, pending = false): string {
   const t = STORY.method.table;
+  const got = (n: number) => (pending ? '–' : n);
   const rows = v.rows.map((r) => `<li data-exercise="${r.exercise}" data-labelled="${r.labelled}" `
-    + `data-counted="${r.counted}" class="py-3"><p class="mb-1 font-medium text-gray-900 `
+    + `data-counted="${got(r.counted)}" class="py-3"><p class="mb-1 font-medium text-gray-900 `
     + `dark:text-white">${EXERCISE_LABEL[r.exercise]}</p><dl class="grid grid-cols-3 gap-2">`
-    + ([[t.labelled, r.labelled], [t.counted, r.counted], [t.matched, r.matched]] as const)
+    + ([[t.labelled, r.labelled], [t.counted, got(r.counted)],
+      [t.matched, got(r.matched)]] as const)
       .map(([h, n]) => '<div class="min-w-0"><dt class="break-words text-xs text-gray-600 '
         + `dark:text-gray-400">${h}</dt><dd class="text-lg font-semibold tabular-nums `
         + `text-gray-900 dark:text-white">${n}</dd></div>`).join('')
@@ -132,12 +152,19 @@ export function replayHtml(v: ReplayView): string {
   return '<ul class="divide-y divide-gray-200 text-sm dark:divide-gray-700" '
     + `aria-label="${t.exercise}">${rows}</ul>`
     + '<p class="mt-3 text-sm text-gray-600 dark:text-gray-400" data-testid="replay-false-starts" '
-    + `data-false-starts="${v.falseStarts}">${STORY.method.falseStarts(v.falseStarts,
-      v.negatives)}</p>`;
+    + `data-false-starts="${got(v.falseStarts)}">`
+    + `${STORY.method.falseStarts(got(v.falseStarts))}</p>`;
 }
 
-/** Replays the labelled synthetic trace through the app's coach, with the visitor's noise. */
-export const runReplay = (noise: number): ReplayView => replayView(score(noisyTrace(noise)), noise);
+/** The result's rows before the replay ran, built into the page so nothing moves when it does. */
+export const pendingHtml = (): string => replayHtml({ noise: 0, falseStarts: 0,
+  negatives: SYNTHETIC.negatives, events: SYNTHETIC.events,
+  rows: EXERCISES.filter((e) => SYNTHETIC.byExercise[e] > 0).map((exercise) => ({ exercise,
+    labelled: SYNTHETIC.byExercise[exercise], counted: 0, matched: 0 })) }, true);
+
+/** Replays the labelled synthetic trace through the app's filter and coach, with the noise. */
+export const runReplay = (noise: number): ReplayView =>
+  replayView(score(cameraTrace(noise)), noise);
 
 /** The training plans the app ships, for the count the page links. */
 export const PLAN_COUNT = PLANS.length;

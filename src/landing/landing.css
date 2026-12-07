@@ -138,10 +138,24 @@
   height: min(78vh, 100vw);
 }
 
-/* The framing check's virtual camera, maximised: the whole picture, as large as fits. */
+/* The framing check's virtual camera, maximised: the picture leaves room for its controls, which
+   stand below it on a phone and beside it on a wide screen. */
 .sim-max #viewfinder {
-  width: min(100%, calc(82vh * 4 / 3));
+  width: min(100%, calc(45vh * 4 / 3));
   margin-inline: auto;
+}
+
+@media (min-width: 64rem) {
+  .sim-max.vf-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .sim-max #viewfinder {
+    width: min(100%, calc(70vh * 4 / 3));
+  }
 }
 
 /* The biomechanics charts, maximised (src/biomech/charts.ts; the app has the same class). */
