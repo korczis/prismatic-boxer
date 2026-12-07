@@ -18,12 +18,14 @@ a real browser after every deploy.
 | [`tests/unit/biomech.test.ts`](../tests/unit/biomech.test.ts) | biomechanics (mirrors the Rust module) · biomechanics (TypeScript reference) |
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
+| [`tests/unit/figures.test.ts`](../tests/unit/figures.test.ts) | figure helpers · site text files · README link check · algoglyph snapshot |
 | [`tests/unit/framing.test.ts`](../tests/unit/framing.test.ts) | framing · the synthetic athlete at a desk, too close to the camera |
-| [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · gate command lines · gate plumbing |
+| [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · mobile-first gate (styles) · the full Flowbite Pro verifier · head gate · gate command lines · gate plumbing |
 | [`tests/unit/grading.test.ts`](../tests/unit/grading.test.ts) | technique score · rank · glossary |
 | [`tests/unit/guides.test.ts`](../tests/unit/guides.test.ts) | the guides |
 | [`tests/unit/kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) | kernel (Rust compiled to WebAssembly) |
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
+| [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner\ |
 | [`tests/unit/library.test.ts`](../tests/unit/library.test.ts) | library |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
@@ -47,12 +49,15 @@ a real browser after every deploy.
 | [`tests/e2e/landing.spec.ts`](../tests/e2e/landing.spec.ts) | — |
 | [`tests/e2e/library.spec.ts`](../tests/e2e/library.spec.ts) | — |
 | [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | — |
+| [`tests/e2e/mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts) | mobile first |
 | [`tests/e2e/overview.spec.ts`](../tests/e2e/overview.spec.ts) | — |
 | [`tests/e2e/plans.spec.ts`](../tests/e2e/plans.spec.ts) | — |
 | [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | — |
 | [`tests/e2e/real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts) | — |
 | [`tests/e2e/routine.spec.ts`](../tests/e2e/routine.spec.ts) | — |
+| [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | — |
 | [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | — |
+| [`tests/e2e/shell.spec.ts`](../tests/e2e/shell.spec.ts) | — |
 <!-- boxer:derived:end suites -->
 
 No test count is written here: it moves with every change. The suites report their own.
@@ -127,7 +132,7 @@ README and these pages; `--check` refuses a stale one, and
 
 | Job | Needs | Steps |
 | --- | --- | --- |
-| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → Offline gates → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → Offline gates → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
 

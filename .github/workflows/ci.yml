@@ -75,6 +75,9 @@ jobs:
         run: node scripts/gates/run.mjs --ci
         env:
           NDA_DENYLIST: ${{ secrets.NDA_DENYLIST }}
+      # 12: algoglyph's site could not be read, which says nothing about our links.
+      - name: Linked algoglyph plates are live
+        run: node scripts/algoglyph.mjs --check || test $? -eq 12
       - name: Build the Pages artefact
         run: yarn build
       - name: The artefact names its commit

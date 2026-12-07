@@ -182,10 +182,11 @@ export function renderOverview(root: HTMLElement): () => void {
       <div class="mb-3 flex items-center justify-between">
         <h2 class="text-xl font-bold text-gray-900 dark:text-white">Rychlý start</h2>
         <a href="${href('/trenink', { mode: 'auto', src: 'demo', demo: 'demo', go: '1' })}"
-          data-testid="start-demo" role="button" class="${BTN.ghost}">
+          data-testid="start-demo" class="${BTN.ghost}">
           ${icon('user', 'mr-2 h-5 w-5')}Ukázka bez kamery</a>
       </div>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">${quick}</div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">${quick}
+      </div>
     </section>
 
     <section class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">

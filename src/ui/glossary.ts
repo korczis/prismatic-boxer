@@ -169,7 +169,9 @@ export function renderGlossary(root: HTMLElement, route: Route): () => void {
   root.innerHTML = `${pageHeader('Slovník', [['Slovník', '#/slovnik']])}
     <p class="mb-4 max-w-2xl text-sm text-gray-600 dark:text-gray-300">Každá technika, chyba,
       měření a známka, kterou aplikace pozná nebo počítá. Názvy, prahy i obrázky se berou přímo
-      z kódu rozpoznávání, takže slovník vždy říká, s čím aplikace opravdu běží.</p>
+      z kódu rozpoznávání, takže slovník vždy říká, s čím aplikace opravdu běží. Jak cvik
+      provést, ukazují <a href="#/navody" data-testid="glossary-guides" class="font-medium
+      text-primary-800 underline dark:text-primary-400">návody</a>.</p>
     <form role="search" class="mb-3" data-testid="glossary-form">
       <label for="glossary-q" class="sr-only">Hledat ve slovníku</label>
       <div class="relative">

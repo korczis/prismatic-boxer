@@ -1,11 +1,16 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { check as flowbite, main as flowbiteMain } from '../../scripts/gates/flowbite.mjs';
+import { check as flowbite, full, main as flowbiteMain } from '../../scripts/gates/flowbite.mjs';
+import {
+  check as headCheck, checkFiles, checkHead, main as headMain, pngSize, RENDERED, STATIC,
+} from '../../scripts/gates/head.mjs';
+import { fillLanding } from '../../src/landing/html';
 import { report, shell, walk } from '../../scripts/gates/lib.mjs';
 import { check as localOnly, main as localMain } from '../../scripts/gates/local-only.mjs';
+import { check as mobileFirst, main as mobileMain } from '../../scripts/gates/mobile-first.mjs';
 import { check as nda, main as ndaMain, names } from '../../scripts/gates/nda.mjs';
 import { judge, main as publishedMain } from '../../scripts/gates/published.mjs';
 import { main as runAll } from '../../scripts/gates/run.mjs';
@@ -201,6 +206,122 @@ describe('published gate (at-finish)', () => {
   });
 });
 
+/** A PNG header of the given size: the signature and an IHDR chunk, enough for pngSize. */
+function png(width: number, height: number): Buffer {
+  const b = Buffer.alloc(33);
+  Buffer.from('89504e470d0a1a0a', 'hex').copy(b, 0);
+  b.writeUInt32BE(13, 8);
+  b.write('IHDR', 12, 'latin1');
+  b.writeUInt32BE(width, 16);
+  b.writeUInt32BE(height, 20);
+  return b;
+}
+
+describe('mobile-first gate (styles)', () => {
+  it('refuses styling downwards from a desktop, and holds on this repository', () => {
+    const bad = tree({
+      'src/a.css': '@media (max-width: 600px) {}\n@media (width < 40rem) {}\n',
+      'src/b.ts': "const c = 'flex max-md:hidden';\n",
+      'app/index.html': '<p class="max-[500px]:hidden"></p>',
+      'src/ok.css': '@media (min-width: 600px) { p { max-width: 3ch } }\n',
+      'src/ok.ts': "const c = 'max-w-full max-h-screen min-[360px]:flex';\n",
+      // The e2e suite's own report is generated, not the site's styles.
+      'playwright-report/index.html': '<style>@media (max-width: 600px) {}</style>',
+    });
+    expect(mobileFirst(bad).map((f) => `${f.path}:${f.line}`)).toEqual([
+      'app/index.html:1', 'src/a.css:1', 'src/a.css:2', 'src/b.ts:1',
+    ]);
+    quiet();
+    expect(mobileMain(['--root', bad])).toBe(1);
+    expect(mobileMain([])).toBe(0);
+  });
+});
+
+describe('the full Flowbite Pro verifier', () => {
+  const run = (status: number, stdout = '') => () => ({ status, stdout });
+
+  it('is not judged where it is absent, and passes its findings on where it is', () => {
+    expect(full('.', 'no/such/verify.mjs')).toBeNull();
+    expect(full('.', 'package.json', run(0))).toEqual([]);
+    expect(full('.', 'package.json', run(10, '  S0  a UI\n  S5  x.html: no aside\n')))
+      .toEqual([{ path: 'package.json', message: 'S5  x.html: no aside' }]);
+    expect(full('.', 'package.json', run(2))![0].message).toBe('verify.mjs exited 2');
+  });
+});
+
+describe('head gate', () => {
+  const site = (over: Record<string, string | Buffer> = {}) => {
+    const root = tree({});
+    const files: Record<string, string | Buffer> = {
+      'index.html': readFileSync('index.html', 'utf8'),
+      'public/og/og.png': png(1200, 630),
+      'public/icons/apple-touch-icon.png': png(180, 180),
+      'public/icons/icon-192.png': png(192, 192),
+      'public/icons/icon.svg': '<svg/>',
+      'public/robots.txt': 'User-agent: *\nSitemap: https://x.test/sitemap.xml\n',
+      'public/sitemap.xml': '<urlset/>',
+      'public/humans.txt': 'x',
+      'public/site.webmanifest': JSON.stringify({
+        name: 'n', short_name: 's', start_url: './', display: 'standalone',
+        icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+      }),
+      ...over,
+    };
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    return root;
+  };
+
+  it('finds every tag in the head the landing renders', () => {
+    const html = fillLanding(readFileSync('index.html', 'utf8'), '/');
+    expect(checkHead(html, [...STATIC, ...RENDERED])).toEqual([]);
+    expect(checkHead('<head></head>', RENDERED).map((f) => f.message))
+      .toContain('the head has no og:image');
+  });
+
+  it('reads a PNG\'s size and refuses what is not one', () => {
+    expect(pngSize(png(1200, 630))).toEqual({ width: 1200, height: 630 });
+    expect(pngSize(Buffer.from('nope'))).toBeNull();
+  });
+
+  it('holds on a complete site and on this repository', () => {
+    expect(checkFiles(site())).toEqual([]);
+    expect(checkFiles(process.cwd())).toEqual([]);
+  });
+
+  it('refuses a wrong social card, a missing file, a broken manifest', () => {
+    const msgs = (root: string) => checkFiles(root).map((f) => `${f.path}: ${f.message}`);
+    expect(msgs(site({ 'public/og/og.png': png(800, 600) })))
+      .toContain('public/og/og.png: must be a 1200x630 PNG');
+    expect(msgs(site({ 'public/robots.txt': 'User-agent: *\n' })))
+      .toContain('public/robots.txt: names no absolute Sitemap');
+    expect(msgs(site({ 'public/site.webmanifest': '{' })))
+      .toContain('public/site.webmanifest: is not JSON');
+    const noIcon = JSON.stringify({ icons: [{ src: 'icons/gone.png' }] });
+    const bad = msgs(site({ 'public/site.webmanifest': noIcon }));
+    expect(bad).toContain('public/site.webmanifest: icon icons/gone.png is missing');
+    expect(bad).toContain('public/site.webmanifest: has no name');
+    const root = site();
+    rmSync(join(root, 'public/site.webmanifest'));
+    rmSync(join(root, 'public/humans.txt'));
+    rmSync(join(root, 'public/og/og.png'));
+    expect(msgs(root)).toEqual(expect.arrayContaining([
+      'public/site.webmanifest: missing', 'public/humans.txt: missing', 'public/og/og.png: missing',
+    ]));
+  });
+
+  it('judges the built head when there is a build', () => {
+    const root = site({ 'dist/index.html': '<head><meta charset="utf-8"></head>' });
+    const found = headCheck(root).map((f) => `${f.path}: ${f.message}`);
+    expect(found).toContain('dist/index.html: the head has no og:title');
+    quiet();
+    expect(headMain(['--root', root])).toBe(1);
+    expect(headMain(['--root', site()])).toBe(0);
+  });
+});
+
 describe('gate command lines', () => {
   const cli = (script: string, args: string[], env: Record<string, string> = {}) => {
     try {
@@ -243,15 +364,16 @@ describe('gate plumbing', () => {
 
   it('runs every offline gate and returns the first failure', () => {
     const ok = () => 0;
+    const rest = { flowbite: ok, head: ok, mobileFirst: ok };
     const seen: string[][] = [];
     const nd = (argv: string[]) => {
       seen.push(argv);
       return 12;
     };
     const record = (a: string[]) => (seen.push(a), 0);
-    expect(runAll(['--ci'], { flowbite: ok, localOnly: ok, nda: record })).toBe(0);
+    expect(runAll(['--ci'], { ...rest, localOnly: ok, nda: record })).toBe(0);
     expect(seen[0]).toEqual(['--optional']);
-    expect(runAll([], { flowbite: ok, localOnly: () => 1, nda: nd })).toBe(1);
+    expect(runAll([], { ...rest, localOnly: () => 1, nda: nd })).toBe(1);
     expect(seen[1]).toEqual([]);
   });
 });

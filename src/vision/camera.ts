@@ -92,6 +92,8 @@ export class CameraSource implements FrameSource {
   /** Bumped by every start and stop: a start that finds it changed after an await gives up. */
   private gen = 0;
   private busy = false;
+  /** The video's frame count at the last detection: a picture seen twice is not analysed twice. */
+  private shown = 0;
   /** Frames in a row that threw. */
   private failures = 0;
   private lastT = 0;
@@ -191,6 +193,7 @@ export class CameraSource implements FrameSource {
     this.detector = null;
     this.stamps = [];
     this.fps = 0;
+    this.shown = 0;
   }
 
   private schedule(): void {
@@ -206,7 +209,12 @@ export class CameraSource implements FrameSource {
   private tick(mediaTime?: number): void {
     if (!this.running || !this.detector) return;
     // HAVE_CURRENT_DATA: a frame to read. Skip while a detection is still running.
-    if (!this.busy && this.video.readyState >= 2) {
+    // Without requestVideoFrameCallback the screen's rate drives this, often twice the camera's.
+    const shown = this.handle?.vfc ? 0
+      : this.video.getVideoPlaybackQuality?.().totalVideoFrames ?? 0;
+    const repeated = shown > 0 && shown === this.shown;
+    if (!this.busy && !repeated && this.video.readyState >= 2) {
+      this.shown = shown;
       this.busy = true;
       try {
         // MediaPipe's VIDEO mode needs strictly increasing timestamps.

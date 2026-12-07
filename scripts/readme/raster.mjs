@@ -150,3 +150,31 @@ export async function renderChartJs(summary, { root, file }) {
     await browser.close();
   }
 }
+
+/**
+ * Rasterises SVG files in Chromium: [{svg, png, width, height}] (paths absolute). The social
+ * card (public/og/og.png) and the app icons are PNGs because the crawlers and iOS that read them
+ * take no SVG; each is drawn from its committed SVG, never by hand.
+ */
+export async function renderSvgs(jobs) {
+  const { chromium } = await import('@playwright/test');
+  const { readFileSync } = await import('node:fs');
+  const browser = await chromium.launch();
+  try {
+    const written = [];
+    for (const j of jobs) {
+      const page = await browser.newPage({ viewport: { width: j.width, height: j.height } });
+      const svg = readFileSync(j.svg, 'utf8')
+        .replace(/<svg([^>]*?) width="[^"]*" height="[^"]*"/, '<svg$1')
+        .replace('<svg', `<svg width="${j.width}" height="${j.height}"`);
+      await page.setContent('<html><body style="margin:0;background:transparent">'
+        + `${svg}</body></html>`);
+      await page.locator('svg').first().screenshot({ path: j.png, omitBackground: true });
+      await page.close();
+      written.push(j.png);
+    }
+    return written;
+  } finally {
+    await browser.close();
+  }
+}

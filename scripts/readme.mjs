@@ -19,7 +19,6 @@ import { fileURLToPath } from 'node:url';
 import {
   adrs, knowledgeNotes, ownerDecisions, policySummary, productFeatures, rules, workflows,
 } from './readme/ai.mjs';
-import { bannerSvg } from './readme/banner.mjs';
 import { biomechRegions, punchSeries, punchSvg, repSeries, repSvg } from './readme/biomech.mjs';
 import { bodyMapSvg, helperJoints, jointLabel, jointsRead } from './readme/bodymap.mjs';
 import {
@@ -32,14 +31,17 @@ import {
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
 import { constantSources, guideFigures } from './readme/guides.mjs';
+import { cards, FIGURES, figPath, illustrations } from './readme/illustrations.mjs';
+import { checkLinks } from './readme/links.mjs';
 import { openLoader } from './readme/load.mjs';
-import { renderChartJs, renderMotions } from './readme/raster.mjs';
+import { renderChartJs, renderMotions, renderSvgs } from './readme/raster.mjs';
 import {
   decisionsRegion, ecosystemRegion, featuresRegion, knowledgeRegion,
 } from './readme/records.mjs';
 import { replaceRegions, table } from './readme/regions.mjs';
 import { fitter, project } from './readme/skeleton.mjs';
 import { stackTable } from './readme/stack.mjs';
+import { humansTxt, robotsTxt, sitemapXml } from './readme/site.mjs';
 import { r } from './readme/svg.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -117,11 +119,119 @@ const link = (path, line, base = '') =>
   `[\`${path.replace(/^src\//, '')}:${line}\`](${base}${path}#L${line})`;
 const secs = (ms) => `${r(ms / 1000)} s`;
 
+const file = (path, label = path) => `[\`${label}\`](${path})`;
+
+/** How one frame becomes a count, station by station, with every number read from the code. */
+export function journeyRegion({ m, kern, analysers }) {
+  const p = m.kernel.DEFAULT_PARAMS;
+  const joints = analysers.map((a) => `${a.title} ${a.readNames.length}`).join(', ');
+  return [
+    `1. **Camera.** ${file('src/vision/camera.ts')} asks the browser for the camera with `
+      + '`getUserMedia` and hands each video frame to the pose model. The frame stays in memory; '
+      + 'nothing is recorded or uploaded.',
+    `2. **Landmarks.** ${file('src/vision/pose.ts')} runs MediaPipe Pose Landmarker in `
+      + `WebAssembly (GPU first, CPU as fallback) and returns ${m.types.LANDMARK_COUNT} `
+      + 'landmarks twice: in image coordinates and in metres around the hips '
+      + `(${file('src/vision/types.ts')}).`,
+    `3. **Kernel.** ${file('crates/kernel/src/lib.rs', 'crates/kernel')} (Rust, compiled to `
+      + `WebAssembly) runs a One Euro filter over all ${m.kernel.CHANNELS} coordinates `
+      + `(\`minCutoff\` ${p.minCutoff} Hz, \`beta\` ${p.beta}, \`dCutoff\` ${p.dCutoff} Hz) and `
+      + `measures ${m.kernel.ANGLES.length} joint angles. On a still pose it cuts frame-to-frame `
+      + `jitter ${kern.factor}×. Its TypeScript twin ${file('src/kernel/index.ts')} is the `
+      + 'fallback and the test oracle ([docs/wasm.md](docs/wasm.md)).',
+    `4. **Analysers.** ${analysers.length} pure functions, one per exercise, read only the `
+      + `landmarks they need (${joints}) and report counts and faults: `
+      + analysers.map((a) => file(a.file)).join(', ') + '.',
+    `5. **Coach.** ${file('src/analysis/coach.ts')} feeds every frame to every analyser, `
+      + `accepts an exercise once its evidence has held for ${r(m.coach.DETECT_HOLD / 1000, 1)} s `
+      + `and closes the session after ${r(m.coach.END_IDLE / 1000, 1)} s without it.`,
+    `6. **Routine and journal.** ${file('src/workout/runner.ts')} runs a routine phase by `
+      + `phase with sound cues (${file('src/device/audio.ts')}); ${file('src/store/journal.ts')} `
+      + 'saves one record per training under the run\'s id, so a retry never writes a second.',
+  ].join('\n');
+}
+
+/** Per exercise: its analyser, the landmarks it reads and the constants that decide. */
+export function exercisesRegion({ analysers, constants, m }) {
+  return table(['Exercise', 'Analyser', 'Landmarks it reads', 'Thresholds (defined at)'],
+    analysers.map((a) => [
+      a.title,
+      file(a.file, a.file.replace(/^src\/analysis\//, '')),
+      a.readNames.map((n) => `${n} (${m.types.LM[n]})`).join(', '),
+      constants.filter((c) => c.path === a.file).map((c) =>
+        `[\`${c.name}\` ${c.value}](${c.path}#L${c.line})`).join(', ') || '—',
+    ]));
+}
+
+/** What landed lately, illustrated, each with its documentation and its pages of the app. */
+export function newsRegion(family, story) {
+  return family.NEWS.map((x) => {
+    const image = x.figure
+      ? { path: figPath(x.figure.name, 'en'), alt: x.figure.alt.en } : x.image;
+    const open = (x.routes ?? []).map((k) => `<${story.SITE_URL}app/${story.APP_ROUTES[k]}>`);
+    return [
+      `### ${x.title.en}`,
+      '',
+      `${x.body.en} How it works: [${x.doc.split('#')[0]}](${x.doc}).`
+        + (open.length ? ` In the app: ${open.join(', ')}.` : ''),
+      '',
+      `![${image.alt}](${image.path})`,
+    ].join('\n');
+  }).join('\n\n');
+}
+
+/** The Prismatic family, with the public site and source of each sibling. */
+export function familyRegion(family) {
+  const byId = Object.fromEntries(family.FAMILY.map((f) => [f.id, f]));
+  return [
+    table(['Project', 'What it is', 'Live', 'Source'], family.FAMILY.map((f) => [
+      `**${f.name}**`, `${f.role.en}. ${f.body.en}`, `[site](${f.url})`, `[code](${f.source})`,
+    ])),
+    '',
+    'What BoxER shares with them, and the file of this repository that holds it:',
+    '',
+    ...family.SHARED.map((x) => `- **${x.title.en}** (from [${byId[x.from].name}]`
+      + `(${byId[x.from].url})). ${x.body.en} ${file(x.path)}`),
+  ].join('\n');
+}
+
+/** The algoglyph plates that explain BoxER's mechanics. */
+export function algoglyphRegion(family) {
+  return [
+    `algoglyph's [catalogue](${family.ALGOGLYPH_URL}catalogue.json) held `
+      + `${family.ALGOGLYPH_LIVE} live plates when this page was generated; the plates below `
+      + 'are checked against it by `node scripts/algoglyph.mjs --check`.',
+    '',
+    table(['algoglyph plate', 'BoxER code', 'Why it belongs here'], family.PLATES.map((p) => [
+      `[${family.plateTitle(p.id)}](${family.plateUrl(p.id)})`, file(p.path), p.body.en,
+    ])),
+  ].join('\n');
+}
+
+/** The landing page's head as it is rendered: every social and search tag. */
+export function headRegion(head) {
+  const rows = [];
+  for (const m of head.matchAll(/<meta (name|property)="([^"]+)" content="([^"]*)">/g)) {
+    rows.push([`\`${m[2]}\``, m[3].replace(/\|/g, '\\|')]);
+  }
+  for (const m of head.matchAll(/<link rel="([^"]+)" href="([^"]*)"[^>]*>/g)) {
+    rows.push([`\`link rel=${m[1]}\``, m[2]]);
+  }
+  return table(['Tag', 'Content'], rows);
+}
+
+/** Every illustrated figure, linked, in both languages. */
+export function figuresRegion() {
+  return table(['Figure', 'English', 'Czech (landing)'], FIGURES.map((f) => [
+    f, `[svg](${figPath(f, 'en')})`, `[svg](${figPath(f, 'cs')})`,
+  ]));
+}
+
 /** The derived regions of every Markdown page, by path. */
 function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, analysers, groups,
-    m, pkg, tests, docsIndex, kern, ffi, synthetic, features, root, adrList, notes, products,
-    owner } = d;
+    m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
+    notes, products, owner } = d;
   const registers = (b) => ({
     decisions: decisionsRegion(adrList, owner, b),
     features: featuresRegion(products, adrList, b),
@@ -166,6 +276,13 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const kit = policy.kit ? `\`${policy.kit}\`` : '(none)';
   return {
     'README.md': {
+      journey: journeyRegion(d),
+      exercises: exercisesRegion(d),
+      news: newsRegion(family, story),
+      family: familyRegion(family),
+      algoglyph: algoglyphRegion(family),
+      head: headRegion(head),
+      figures: figuresRegion(),
       accounting: accountingRegion(base('README.md')),
       stack: stackTable(pkg),
       ...registers(''),
@@ -333,19 +450,6 @@ export async function build(root = ROOT) {
     const VIEW = { pushups: [25, 12], circlesForward: [62, 8], shadowbox: [48, 8] };
     const seen = (motion, from, to, step) =>
       trail(m, motion, from, to, step).map((f) => project(f, ...VIEW[motion]));
-    out[`${IMG}/banner.svg`] = bannerSvg({
-      panels: [
-        { label: 'KLIKY', frames: seen('pushups', 0, 1000, 125) },
-        { label: 'TOČENÍ', frames: seen('circlesForward', 0, 960, 40) },
-        { label: 'SHADOWBOX', frames: seen('shadowbox', 0, 150, 25) },
-      ],
-      bones,
-      facts: [
-        `${m.types.LANDMARK_COUNT} landmarks per frame · MediaPipe Pose in your browser`,
-        'no frame leaves the device · one record per training',
-      ],
-    });
-
     // The glossary's figures: the app's own drawing of each technique (src/ui/figure.ts).
     m.glossary = analysisModules['src/analysis/glossary.ts'];
     Object.assign(out, techniqueFigures(m.glossary, await loader.load('/src/ui/figure.ts'), IMG));
@@ -369,14 +473,41 @@ export async function build(root = ROOT) {
     const text = (p) => files.find((f) => f.path === p).text;
     const helpers = helperJoints(text('src/analysis/body.ts'));
     const analysers = [
-      { title: NAMES.pushups, file: 'src/analysis/pushups.ts', motion: 'pushups', at: 0 },
-      { title: NAMES.armCircles, file: 'src/analysis/armCircles.ts', motion: 'circlesForward',
+      { exercise: 'pushups', file: 'src/analysis/pushups.ts', motion: 'pushups', at: 0 },
+      { exercise: 'armCircles', file: 'src/analysis/armCircles.ts', motion: 'circlesForward',
         at: 125 },
-      { title: NAMES.shadowbox, file: 'src/analysis/shadowbox.ts', motion: 'shadowbox', at: 150 },
+      { exercise: 'shadowbox', file: 'src/analysis/shadowbox.ts', motion: 'shadowbox', at: 150 },
     ].map((a) => {
       const names = jointsRead(text(a.file), helpers).filter((n) => n in m.types.LM);
-      return { ...a, readNames: names, read: names.map((n) => m.types.LM[n]) };
+      return {
+        ...a, title: NAMES[a.exercise], readNames: names, read: names.map((n) => m.types.LM[n]),
+      };
     });
+    // The landing's own modules: its copy, its labels, and the family it belongs to.
+    const story = await loader.load('/src/landing/story.ts');
+    const live = await loader.load('/src/landing/live.ts');
+    const family = await loader.load('/src/landing/family.ts');
+    const { renderHead } = await loader.load('/src/landing/html.ts');
+    const summary = coachSummary(m);
+    const phases = programPhases(m);
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+    Object.assign(out, cards({
+      m, kern, story, live, names: NAMES,
+      trailOf: [
+        { exercise: 'pushups', frames: seen('pushups', 0, 1000, 125) },
+        { exercise: 'armCircles', frames: seen('circlesForward', 0, 960, 40) },
+        { exercise: 'shadowbox', frames: seen('shadowbox', 0, 150, 25) },
+      ],
+    }));
+    const ill = illustrations({
+      m, kern, analysers, sessions: summary.sessions, acc, phases, family, live, story,
+      names: NAMES, secs,
+    });
+    Object.assign(out, ill.files);
+    out['public/robots.txt'] = robotsTxt(story.SITE_URL);
+    out['public/sitemap.xml'] = sitemapXml(story.SITE_URL, ['', 'app/', 'projekt/']);
+    out['public/humans.txt'] = humansTxt(pkg, { repo: story.REPO_URL, site: story.SITE_URL });
+
     out[`${IMG}/body-map.svg`] = bodyMapSvg({
       bones,
       panels: analysers.map((a) => ({
@@ -417,6 +548,10 @@ export async function build(root = ROOT) {
       docsIndex,
       kern,
       ffi,
+      family,
+      story,
+      head: renderHead(),
+      constants: constantRows(files, analysisModules),
       synthetic: corpus(m),
       features: featureLayout(m, analysers),
       root,
@@ -453,6 +588,16 @@ export async function build(root = ROOT) {
 export const rasters = (motion) => [
   ...motion.map((f) => `${IMG}/motion-${f.name}.png`),
   `${IMG}/coach-summary.png`,
+  ...SVG_RASTERS.map((j) => j.png),
+];
+
+/** PNGs drawn from committed SVGs: the social card and the icons (see renderSvgs). */
+export const SVG_RASTERS = [
+  { svg: 'public/og/og.svg', png: 'public/og/og.png', width: 1200, height: 630 },
+  { svg: 'public/icons/icon.svg', png: 'public/icons/apple-touch-icon.png', width: 180,
+    height: 180 },
+  { svg: 'public/icons/icon.svg', png: 'public/icons/icon-192.png', width: 192, height: 192 },
+  { svg: 'public/icons/icon.svg', png: 'public/icons/icon-512.png', width: 512, height: 512 },
 ];
 
 async function main() {
@@ -473,16 +618,18 @@ async function main() {
     }
   }
   const pngs = rasters(motion);
+  const broken = checkLinks(ROOT);
+  for (const b of broken) console.error(`readme: ${b.page} links to ${b.target}, which is missing`);
   if (check) {
     const missing = pngs.filter((p) => !existsSync(join(ROOT, p)));
-    if (stale.length || missing.length) {
+    if (stale.length || missing.length || broken.length) {
       for (const p of stale) console.error(`readme: stale ${p}`);
       for (const p of missing) console.error(`readme: missing ${p} (run with --with-raster)`);
       console.error('readme: run `node scripts/readme.mjs --with-raster` and commit the result');
       process.exit(1);
     }
     console.log(`readme: ${Object.keys(files).length} derived files current, ${pngs.length} `
-      + 'rasters present');
+      + 'rasters present, every relative link resolves');
     return;
   }
   if (args.includes('--with-raster')) {
@@ -491,6 +638,9 @@ async function main() {
       root: ROOT,
       file: join(ROOT, IMG, 'coach-summary.png'),
     }));
+    written.push(...await renderSvgs(SVG_RASTERS.map((j) => ({
+      ...j, svg: join(ROOT, j.svg), png: join(ROOT, j.png),
+    }))));
     for (const w of written) console.log(`readme: rendered ${w.replace(`${ROOT}/`, '')}`);
   }
 }

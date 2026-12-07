@@ -122,7 +122,7 @@ function dayItem(plan: Plan, d: DayProgress, next: number | null): string {
       aria-hidden="true">${d.met ? icon('check', 'h-3.5 w-3.5') : `<span
       class="text-xs font-semibold">${d.day + 1}</span>`}</span>
     <div class="flex flex-wrap items-center gap-2">
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Trénink ${d.day + 1}</h3>
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Trénink ${d.day + 1}</h2>
       <span class="rounded-md px-2.5 py-0.5 text-xs font-medium ${tone}">${label}</span>
       ${d.session ? `<a href="${href('/historie', { day: d.session.day,
         session: d.session.id })}" class="text-sm text-gray-600 underline underline-offset-2
