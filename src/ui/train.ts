@@ -1028,7 +1028,7 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
   const guide = href('/navody', ex && EXERCISES.includes(ex) ? { ex } : {});
   return `
   <h1 class="sr-only">Trénink: ${esc(title)}</h1>
-  <div id="stage" class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm
+  <div id="stage" class="overflow-hidden rounded-lg border border-gray-200 bg-white
     dark:border-gray-700 dark:bg-gray-800" data-testid="stage" data-mode="${mode}">
     <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 p-3
       dark:border-gray-700">

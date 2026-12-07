@@ -19,6 +19,31 @@ export function keepSidebarHonest(sidebar: HTMLElement, pinned = 768): void {
   sync();
 }
 
+/**
+ * The phone's drawer is a dialog (Flowbite marks it aria-modal while open): opening it takes
+ * focus to the current place in it, closing it gives focus back to the menu button unless the
+ * page has already put focus elsewhere (a chosen place focuses the content), and the button says
+ * whether the drawer is open.
+ */
+export function focusDrawer(sidebar: HTMLElement, toggle: HTMLElement): void {
+  let open = false;
+  const sync = () => {
+    const now = sidebar.getAttribute('aria-modal') === 'true';
+    if (now === open) return;
+    open = now;
+    toggle.setAttribute('aria-expanded', String(open));
+    const at = document.activeElement;
+    if (open) {
+      (sidebar.querySelector<HTMLElement>('[aria-current="page"]')
+        ?? sidebar.querySelector<HTMLElement>('a[href]'))?.focus();
+    } else if (sidebar.contains(at) || at === document.body) {
+      toggle.focus();
+    }
+  };
+  new MutationObserver(sync).observe(sidebar, { attributeFilter: ['aria-modal'] });
+  toggle.setAttribute('aria-expanded', 'false');
+}
+
 /** The skip link moves focus itself: following #main would be a route and leave the page. */
 export function skipTo(link: HTMLElement, target: HTMLElement): void {
   link.addEventListener('click', (e) => {

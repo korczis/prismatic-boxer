@@ -2,7 +2,7 @@ import { GLOSSARY, GROUP_NAME, type GlossaryGroup } from '../analysis/glossary';
 import { faultsOf, GUIDES } from '../guides/catalogue';
 import { EXERCISES } from '../vision/types';
 import { planCamera, PLANS } from '../workout/plans';
-import { CARD, esc, icon, INPUT, pageHeader } from './dom';
+import { CARD_LINK, esc, icon, INPUT, pageHeader } from './dom';
 import { FIGURE_AT, figureSvg, type FigureSpec } from './figure';
 import { matches } from './format';
 import {
@@ -77,8 +77,7 @@ function card(i: LibraryItem): string {
         [&>svg]:h-auto [&>svg]:w-full" aria-hidden="true">${figureSvg(i.figure,
         { at: FIGURE_AT })}</span>` : '';
   return `<li><a href="${esc(i.href)}" data-testid="library-item" data-kind="${i.kind}"
-    data-id="${esc(i.id)}" class="${CARD} flex h-full flex-col gap-2 hover:border-primary-400
-    dark:hover:border-primary-400">${art}
+    data-id="${esc(i.id)}" data-card class="${CARD_LINK} flex h-full flex-col gap-2">${art}
     <span class="text-xs font-semibold text-primary-800 dark:text-primary-400">${esc(i.tag)}</span>
     <span class="text-lg font-bold text-gray-900 dark:text-white">${esc(i.name)}</span>
     <span class="text-sm text-gray-600 dark:text-gray-300">${esc(i.text)}</span></a></li>`;

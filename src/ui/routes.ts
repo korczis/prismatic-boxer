@@ -1,0 +1,63 @@
+/**
+ * The route table: every address of the app, read by the navigation, the page titles, the
+ * breadcrumb, the 404 page, the card gate (tests/e2e/cards.spec.ts) and the mobile-first gate.
+ * A new view is one entry here plus its view in src/ui/places.ts (the compiler refuses a route
+ * without a view); nothing else names it. No DOM here, so the tests import it too.
+ */
+export const ROUTES = [
+  {
+    path: '/', label: 'Přehled', icon: 'home', tab: true, group: 0,
+    blurb: 'Dnešní den, týdenní cíl, rychlý start a poslední tréninky.',
+  },
+  {
+    path: '/trenink', label: 'Trénink', icon: 'camera', tab: true, group: 0,
+    blurb: 'Kamera nebo ukázka bez kamery: počítá opakování a hlídá techniku.',
+  },
+  {
+    path: '/plany', label: 'Plány', icon: 'routine', tab: true, group: 0,
+    blurb: 'Vícedenní tréninkové plány, každý den s vlastním zaměřením.',
+  },
+  {
+    path: '/historie', label: 'Historie', icon: 'history', tab: true, group: 0,
+    blurb: 'Deník tréninků: kalendář, zápisy jednotlivých dnů a záloha deníku do souboru.',
+  },
+  {
+    path: '/knihovna', label: 'Knihovna', icon: 'library', tab: false, group: 1,
+    blurb: 'Všechny cviky a boxerské techniky na jednom místě.',
+  },
+  {
+    path: '/navody', label: 'Návody', icon: 'book', tab: false, group: 1,
+    blurb: 'Jak cvik provést, kam postavit kameru a jaké chyby aplikace pozná.',
+  },
+  {
+    path: '/slovnik', label: 'Slovník', icon: 'glossary', tab: false, group: 1,
+    blurb: 'Pojmy tréninku a měření, každý s vysvětlením a odkazy.',
+  },
+  {
+    path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true, group: 2,
+    blurb: 'Série a opakování cviků, sestava, týdenní cíl, údaje o těle, zvuk a vzhled.',
+  },
+] as const satisfies readonly RouteInfo[];
+
+/** One place: its address and name (title, breadcrumb, navigation, announcement), one sentence
+ *  of what it is for, its icon, the phone's bottom bar (`tab`) and the sidebar list (`group`,
+ *  null keeps it out of the menu: an embed, a deep tool). */
+export interface RouteInfo {
+  path: string;
+  label: string;
+  blurb: string;
+  icon: string;
+  tab: boolean;
+  group: number | null;
+}
+
+export type RoutePath = (typeof ROUTES)[number]['path'];
+
+/** The sidebar's lists, in order: training, knowledge, the app itself. */
+export const GROUPS = 1 + Math.max(...ROUTES.map((r) => r.group ?? 0));
+
+/** The route of a hash address (`#/plany?plan=x` -> `/plany`), or undefined when none. */
+export function routeOf(hash: string): RouteInfo | undefined {
+  const path = hash.replace(/^#/, '').replace(/\?.*$/, '') || '/';
+  return ROUTES.find((r) => r.path === path);
+}

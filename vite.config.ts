@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import { landingHtml } from './src/landing/html';
+import { serviceWorker } from './src/pwa/plugin';
 
 // GitHub Pages serves the project under /prismatic-boxer/; BASE overrides it (e2e uses /).
 const base = process.env.BASE ?? '/prismatic-boxer/';
@@ -13,7 +14,8 @@ if (existsSync('projekt/index.html')) input.projekt = 'projekt/index.html';
 
 export default defineConfig({
   base,
-  plugins: [landingHtml(), tailwindcss()],
+  // serviceWorker() writes dist/sw.js: the installable, offline app (src/pwa).
+  plugins: [landingHtml(), tailwindcss(), serviceWorker()],
   build: {
     target: 'es2022',
     rollupOptions: { input },

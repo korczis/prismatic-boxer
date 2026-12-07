@@ -29,9 +29,11 @@ a real browser after every deploy.
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner\ |
 | [`tests/unit/library.test.ts`](../tests/unit/library.test.ts) | library |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
+| [`tests/unit/pwa.test.ts`](../tests/unit/pwa.test.ts) | precache list · build plugin · service worker · page side |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) |
+| [`tests/unit/routes.test.ts`](../tests/unit/routes.test.ts) | route table |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
 | [`tests/unit/strokes.test.ts`](../tests/unit/strokes.test.ts) | punches of a known speed · the kinetic chain · what the camera only guesses · sway · push-ups of a known work |
 | [`tests/unit/techniques.test.ts`](../tests/unit/techniques.test.ts) | boxing techniques · combinations and stance · signal quality (R09) |
@@ -41,6 +43,7 @@ a real browser after every deploy.
 | [`tests/e2e/biomech-camera.spec.ts`](../tests/e2e/biomech-camera.spec.ts) | — |
 | [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | — |
 | [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | — |
+| [`tests/e2e/cards.spec.ts`](../tests/e2e/cards.spec.ts) | cards |
 | [`tests/e2e/demo.spec.ts`](../tests/e2e/demo.spec.ts) | — |
 | [`tests/e2e/framing-close.spec.ts`](../tests/e2e/framing-close.spec.ts) | a person too close to the camera |
 | [`tests/e2e/framing.spec.ts`](../tests/e2e/framing.spec.ts) | a person at a desk, framed well, circling the arms |
@@ -51,6 +54,7 @@ a real browser after every deploy.
 | [`tests/e2e/library.spec.ts`](../tests/e2e/library.spec.ts) | — |
 | [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | — |
 | [`tests/e2e/mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts) | mobile first |
+| [`tests/e2e/offline.spec.ts`](../tests/e2e/offline.spec.ts) | — |
 | [`tests/e2e/overview.spec.ts`](../tests/e2e/overview.spec.ts) | — |
 | [`tests/e2e/plans.spec.ts`](../tests/e2e/plans.spec.ts) | — |
 | [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | — |
@@ -133,6 +137,45 @@ projects and one production project:
 Every view is checked with axe ([`a11y.ts`](../tests/e2e/a11y.ts)), and the controls used while
 training must take a thumb (at least 48 CSS px). How to run them in a worktree:
 [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running-the-suites-locally.md).
+
+## Cards
+
+A card is a promise that it leads somewhere. The card gate,
+[`cards.spec.ts`](../tests/e2e/cards.spec.ts) with its judge [`cards.ts`](../tests/e2e/cards.ts),
+visits every route of the route table ([`src/ui/routes.ts`](../src/ui/routes.ts)) and the states
+the navigation cannot list (a plan, a guide, a glossary term, a history day and session, a
+running training, a 404), at 375 and 1280 px, over a seeded journal. It is blocking.
+
+The selector contract, for every view and every branch:
+
+- **What a card is.** An element in `#main` that carries `data-card`, or wears the Pro card's
+  elevation: `rounded-lg` and `border` together with a `shadow` class. Elevation means
+  clickable; a surface that holds controls, a chart or a form is a flat section, built with
+  `PANEL` (`CARD` is the same flat surface, kept for the views that already use it).
+- **What a card must be.** One `<a href>` or `<button>` itself, built with `CARD_LINK` from
+  [`dom.ts`](../src/ui/dom.ts) and marked `data-card`; named by its text or `aria-label`; with
+  no other control inside (no link, button, input, `summary` or `tabindex`); ringed on keyboard
+  focus (`focus-visible:ring-*`, which `CARD_LINK` carries along with the hover and pressed
+  states); at least 44 × 44 CSS px; and leading somewhere: a hash address must name a route of
+  the route table, any other address on the site must be served.
+- **The proof.** The same spec injects one bad card of each kind into a real page and asserts
+  each finding by name, so a judge that stopped matching would fail.
+
+A new route is one entry in `ROUTES` (and its view in [`places.ts`](../src/ui/places.ts)): the
+gate, the navigation, the titles, the breadcrumb and the 404 page's list of places follow it.
+
+## The installable app
+
+The service worker ([`src/pwa`](../src/pwa)) is tested in three places.
+[`pwa.test.ts`](../tests/unit/pwa.test.ts) runs every line of the worker against an in-memory
+Cache Storage, the precache list against a fake build and the build plugin into a temporary
+directory. [`offline.spec.ts`](../tests/e2e/offline.spec.ts) is plan issue I014's acceptance: it
+lets the worker install, cuts the network, reloads and runs a demo training session from the
+cache. The rest of the suite runs with service workers blocked (`serviceWorkers: 'block'` in
+[`playwright.config.ts`](../playwright.config.ts)), because a worker answers requests that
+`page.route` then never sees. [`prod.spec.ts`](../tests/e2e/prod.spec.ts) reads the facts from
+production after every deploy: the worker's scope is the Pages subpath, its one cache is named
+after the deployed commit, and the app trains offline.
 
 ## The offline gates
 

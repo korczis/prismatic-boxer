@@ -1,3 +1,4 @@
+import { expectUsable } from './a11y';
 import { expect, test } from './fixtures';
 
 test('the skip link stays on the page and moves focus to the content', async ({ page }) => {
@@ -19,4 +20,82 @@ test('the sidebar is in the accessibility tree exactly when it is on screen', as
   await link.click();
   await expect(page.locator('#announce')).toHaveText('Historie');
   await expect(link).toHaveCount(0);
+});
+
+test('an address no view answers is a 404 inside the shell, with its own title', async ({
+  page,
+}) => {
+  await page.goto('/app/#/neexistuje?x=1');
+  await expect(page.getByTestId('not-found')).toBeVisible();
+  await expect(page.getByTestId('not-found-path')).toHaveText('#/neexistuje');
+  await expect(page).toHaveTitle('Stránka nenalezena · Prismatic BoxER');
+  await expect(page.getByTestId('breadcrumb')).toContainText('Stránka nenalezena');
+  // The overview does not pass for it: no place in the navigation is the current one.
+  await expect(page.locator('[data-nav] [aria-current="page"]')).toHaveCount(0);
+  await expectUsable(page);
+  await page.getByTestId('not-found-home').click();
+  await expect(page).toHaveTitle('Přehled · Prismatic BoxER');
+  await expect(page.getByTestId('not-found')).toHaveCount(0);
+  await expect(page.locator('#announce')).toHaveText('Přehled');
+});
+
+test('the sidebar groups training, knowledge and the app, each place with its own icon', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/app/#/knihovna');
+  const groups = page.locator('[data-nav="sidebar"] ul');
+  await expect(groups).toHaveCount(3);
+  await expect(groups.nth(0).getByRole('link')).toHaveText(['Přehled', 'Trénink', 'Plány',
+    'Historie']);
+  await expect(groups.nth(1).getByRole('link')).toHaveText(['Knihovna', 'Návody', 'Slovník']);
+  await expect(groups.nth(2).getByRole('link')).toHaveText(['Nastavení']);
+  await expect(page.getByTestId('side-knihovna')).toHaveAttribute('aria-current', 'page');
+  const icons = await page.locator('[data-nav="sidebar"] a svg path')
+    .evaluateAll((ps) => ps.map((p) => p.getAttribute('d')));
+  expect(new Set(icons).size).toBe(icons.length);
+});
+
+test('the phone drawer takes focus in, gives it back, and hands it to a chosen place', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/app/#/plany');
+  const menu = page.getByTestId('menu');
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await menu.click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('side-plany')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await page.getByTestId('side-slovnik').click();
+  await expect(page).toHaveTitle('Slovník · Prismatic BoxER');
+  await expect(page.locator('#main')).toBeFocused();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('the browser\'s install offer shows the install buttons, used once', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/app/');
+  const header = page.getByTestId('install');
+  const side = page.getByTestId('install-side');
+  await expect(header).toBeHidden();
+  await expect(side).toBeHidden();
+  await page.evaluate(() => {
+    const offer = Object.assign(new Event('beforeinstallprompt'), {
+      prompt: async () => {
+        document.documentElement.dataset.prompted = 'true';
+      },
+    });
+    window.dispatchEvent(offer);
+  });
+  await expect(header).toBeVisible();
+  await expect(side).toBeVisible();
+  await expectUsable(page);
+  await header.click();
+  await expect(page.locator('html')).toHaveAttribute('data-prompted', 'true');
+  await expect(header).toBeHidden();
+  await expect(side).toBeHidden();
 });

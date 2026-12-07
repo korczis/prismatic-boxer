@@ -2,69 +2,34 @@ import 'flowbite';
 import './styles.css';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
-import { renderGuides } from './ui/guides';
-import { renderLibrary } from './ui/library';
-import { renderOverview } from './ui/overview';
-import { renderPlans } from './ui/plans';
-import { parse, type Route } from './ui/router';
-import { renderSettings } from './ui/settings';
-import { keepSidebarHonest, skipTo } from './ui/shell';
+import { NOT_FOUND, renderNotFound } from './ui/notfound';
+import { type Place, PLACES, placeOf } from './ui/places';
+import { GROUPS } from './ui/routes';
+import { parse } from './ui/router';
+import { focusDrawer, keepSidebarHonest, skipTo } from './ui/shell';
 import { startAlpine } from './ui/stores';
-import { renderGlossary } from './ui/glossary';
-import { renderTraining } from './ui/train';
-
-/**
- * The app's places, in the order the navigation shows them. The phone's bottom bar holds the
- * five a training needs at hand (`tab`); the library, the guides and the glossary are in the
- * drawer, linked too.
- */
-export const NAV = [
-  { path: '/', label: 'Přehled', icon: 'home', tab: true },
-  { path: '/trenink', label: 'Trénink', icon: 'camera', tab: true },
-  { path: '/plany', label: 'Plány', icon: 'routine', tab: true },
-  { path: '/knihovna', label: 'Knihovna', icon: 'book', tab: false },
-  { path: '/navody', label: 'Návody', icon: 'book', tab: false },
-  { path: '/historie', label: 'Historie', icon: 'history', tab: true },
-  { path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true },
-  { path: '/slovnik', label: 'Slovník', icon: 'book', tab: false },
-] as const;
-
-const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
-  '/': (root) => renderOverview(root),
-  '/trenink': renderTraining,
-  '/plany': renderPlans,
-  '/knihovna': renderLibrary,
-  '/navody': renderGuides,
-  // The history pulls in ECharts; it loads when first opened, not with the app.
-  '/historie': (root, r) => {
-    let off: (() => void) | null = null;
-    let gone = false;
-    void import('./ui/history').then(({ renderHistory }) => {
-      if (!gone) off = renderHistory(root, r);
-    });
-    return () => {
-      gone = true;
-      off?.();
-    };
-  },
-  '/nastaveni': (root) => renderSettings(root),
-  '/slovnik': renderGlossary,
-};
+import { offerInstall, registerServiceWorker, watchConnection } from './pwa/register';
 
 function paintNav(active: string): void {
   const side = document.querySelector('[data-nav="sidebar"]');
   const bottom = document.querySelector('[data-nav="bottom"]');
   if (side) {
-    side.innerHTML = NAV.map((n) => `<li><a href="#${n.path}" data-testid="side-${n.path
-      .slice(1) || 'home'}" class="group flex min-h-11 items-center rounded-lg p-2 text-base font-medium
-      text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700 ${active === n.path
+    const item = (n: Place) => `<li><a href="#${n.path}" data-testid="side-${n.path
+      .slice(1) || 'home'}" class="group flex min-h-11 items-center rounded-lg p-2 text-base
+      font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700 ${active === n.path
       ? 'bg-gray-100 dark:bg-gray-700' : ''}" ${active === n.path ? 'aria-current="page"' : ''}>
-      ${icon(n.icon, 'h-6 w-6 text-gray-500 group-hover:text-gray-900 dark:text-gray-400 '
-        + 'dark:group-hover:text-white')}<span class="ml-3">${esc(n.label)}</span></a></li>`)
-      .join('');
+      ${icon(n.icon, `h-6 w-6 ${active === n.path ? 'text-gray-900 dark:text-white'
+        : 'text-gray-500 group-hover:text-gray-900 dark:text-gray-400 '
+        + 'dark:group-hover:text-white'}`)}<span
+        class="ml-3">${esc(n.label)}</span></a></li>`;
+    const list = (g: number) => `<ul data-group="${g}" class="space-y-2${g ? ' mt-5 border-t '
+      + 'border-gray-200 pt-5 dark:border-gray-700' : ''}">${PLACES.filter((n) => n.group === g)
+      .map(item).join('')}</ul>`;
+    side.innerHTML = Array.from({ length: GROUPS }, (_, g) => list(g)).join('');
   }
   if (bottom) {
-    bottom.innerHTML = NAV.filter((n) => n.tab).map((n) => `<a href="#${n.path}" data-testid="tab-${n.path
+    bottom.innerHTML = PLACES.filter((n) => n.tab).map((n) => `<a href="#${n.path}"
+      data-testid="tab-${n.path
       .slice(1) || 'home'}" class="group inline-flex flex-col items-center justify-center px-2
       hover:bg-gray-50 dark:hover:bg-gray-700 ${active === n.path
       ? 'text-primary-800 dark:text-primary-400' : 'text-gray-500 dark:text-gray-400'}"
@@ -78,7 +43,8 @@ let shownPath = '';
 
 function route(): void {
   const r = parse();
-  const view = VIEWS[r.path] ?? VIEWS['/'];
+  const here = placeOf(r.path);
+  const view = here?.view ?? ((root: HTMLElement) => renderNotFound(root, r.path));
   const root = document.getElementById('app')!;
   cleanup?.();
   cleanup = null;
@@ -87,16 +53,20 @@ function route(): void {
   const first = shownPath === '';
   if (moved) window.scrollTo(0, 0);
   shownPath = r.path;
-  paintNav(VIEWS[r.path] ? r.path : '/');
+  paintNav(here ? r.path : '');
   // On a phone the sidebar is a Flowbite drawer: a chosen place closes it.
   const fb = (window as unknown as { FlowbiteInstances?: { getInstance(t: string, id: string):
     { hide(): void; isVisible(): boolean } | undefined } }).FlowbiteInstances;
   const drawer = fb?.getInstance('Drawer', 'sidebar');
-  if (drawer?.isVisible()) drawer.hide();
-  const here = NAV.find((n) => n.path === r.path);
-  setCrumbs(here && here.path !== '/' ? [[here.label, `#${here.path}`]] : []);
+  if (drawer?.isVisible()) {
+    drawer.hide();
+    // The drawer took the focus with it: the chosen place has it now.
+    document.getElementById('main')!.focus({ preventScroll: true });
+  }
+  setCrumbs(!here ? [[NOT_FOUND, '']]
+    : here.path === '/' ? [] : [[here.label, `#${here.path}`]]);
   cleanup = view(root, r);
-  const label = here?.label ?? 'Přehled';
+  const label = here?.label ?? NOT_FOUND;
   document.title = `${label} · Prismatic BoxER`;
   // A hash route loads no document, so a screen reader is told where it went.
   if (moved && !first) document.getElementById('announce')!.textContent = label;
@@ -105,6 +75,7 @@ function route(): void {
 
 startAlpine();
 keepSidebarHonest(document.getElementById('sidebar')!);
+focusDrawer(document.getElementById('sidebar')!, document.querySelector('[data-testid="menu"]')!);
 skipTo(document.querySelector('[data-testid="skip"]')!, document.getElementById('main')!);
 cues().muted = soundPrefs().muted;
 window.addEventListener('hashchange', route);
@@ -113,4 +84,14 @@ window.addEventListener('pointerdown', () => void cues().unlock().catch(() => un
   once: true,
 });
 route();
+watchConnection(document.getElementById('offline')!, window);
+const install = offerInstall([...document.querySelectorAll<HTMLElement>('[data-install-offer]')],
+  window);
+for (const b of document.querySelectorAll('[data-install]')) b.addEventListener('click', install);
+// Installable and offline (src/pwa): only a build has a worker to register.
+if (import.meta.env.PROD) {
+  void registerServiceWorker(navigator.serviceWorker, import.meta.env.BASE_URL).then((scope) => {
+    if (scope) document.documentElement.dataset.sw = scope;
+  });
+}
 document.documentElement.dataset.ready = 'true';

@@ -60,6 +60,8 @@ export const FOLDERS = {
   kernel: 'The pose kernel: One Euro filter, joint angles and biomechanics, Rust→WASM with a '
     + 'TypeScript twin',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
+  pwa: 'The installable, offline app: the service worker, its build-derived precache list and '
+    + 'the build plugin that writes sw.js',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
   ui: 'The app\'s views on Flowbite Pro: overview, training, plans, library, guides, glossary, '
     + 'history, settings',

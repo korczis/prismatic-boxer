@@ -67,3 +67,28 @@ test('the social card, the figures and the project page are served', async ({ pa
   await page.goto('./projekt/');
   await expect(page.getByTestId('knowledge-recognition-tuned-on-a-model')).toBeVisible();
 });
+
+test('the installed app serves a training offline, scoped to the site, cached per build', async ({
+  page, context, baseURL,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto('./app/');
+  const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+  // Scope is the Pages subpath (/prismatic-boxer/), read from production, not assumed.
+  expect(scope).toBe(new URL('./', baseURL).href);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const names = await page.evaluate(async () => (await caches.keys())
+    .filter((k) => k.startsWith('boxer-')));
+  expect(names).toHaveLength(1);
+  const sha = process.env.EXPECTED_SHA;
+  if (sha) expect(names[0].startsWith(`boxer-${sha.slice(0, 12)}-`)).toBe(true);
+  await context.setOffline(true);
+  const res = await page.goto('./app/?offline=1#/trenink?mode=auto&src=demo&demo=demo&speed=3');
+  expect(res?.fromServiceWorker()).toBe(true);
+  await expect(page.getByTestId('offline')).toBeVisible();
+  const count = page.getByTestId('rep-count');
+  await expect.poll(async () => Number(await count.getAttribute('data-count')), {
+    timeout: 45_000,
+  }).toBeGreaterThan(0);
+  await context.setOffline(false);
+});
