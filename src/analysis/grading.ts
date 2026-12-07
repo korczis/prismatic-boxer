@@ -9,7 +9,7 @@ import type { PunchKind } from './techniques';
 /** Elbow angle (degrees) at full reach of a straight punch: none below MIN, full from FULL. */
 export const EXTENSION_MIN = 120;
 export const EXTENSION_FULL = 165;
-/** A bent-arm punch (hook, uppercut, body shot) is best with the elbow in this range. */
+/** A bent-arm punch (hook, uppercut, body shot) is best with the elbow in this range (degrees). */
 export const BENT_BEST_MIN = 70;
 export const BENT_BEST_MAX = 115;
 /** How far (degrees) outside that range the bent-arm score falls to zero. */

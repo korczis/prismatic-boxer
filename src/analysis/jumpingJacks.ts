@@ -25,15 +25,15 @@ export interface JackSnapshot {
 }
 
 /** Arm elevation (degrees from hanging) at or above which the arms are up: hands over the head. */
-export const JACK_ARMS_UP = 140;
+export const JACK_ARMS_UP = 140; // degrees
 /** Arm elevation at or below which the arms are down again, by the sides. */
-export const JACK_ARMS_DOWN = 50;
+export const JACK_ARMS_DOWN = 50; // degrees
 /** Arm elevation past which a jack was attempted, even when the arms never got up. */
-export const JACK_ARMS_HALF = 90;
+export const JACK_ARMS_HALF = 90; // degrees
 /** Ankles apart, in hip widths, at or above which the feet are out. */
-export const JACK_FEET_OPEN = 2;
+export const JACK_FEET_OPEN = 2; // hip widths
 /** Ankles apart, in hip widths, at or below which the feet are together. */
-export const JACK_FEET_CLOSED = 1.5;
+export const JACK_FEET_CLOSED = 1.5; // hip widths
 
 /** The longest jack (ms), closed to closed: arms and feet open and close together. Feet that stay
  *  apart for longer are a stance (boxing, arm circles), not a jack. */

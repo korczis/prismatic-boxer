@@ -10,7 +10,7 @@ import {
 } from '../analysis/jumpingJacks';
 import {
   LUNGE_DOWN, LUNGE_KNEE_AHEAD, LUNGE_KNEE_DROP, LUNGE_LEAN, LUNGE_MAX_MS,
-  LUNGE_SHALLOW, LUNGE_UP, LUNGE_VALGUS,
+  LUNGE_SHALLOW, LUNGE_SPLIT, LUNGE_UP, LUNGE_VALGUS,
 } from '../analysis/lunges';
 import {
   PLANK_GRACE, PLANK_LINE, PLANK_PROOF, PLANK_STILL_MS, PLANK_STILL_RANGE,
@@ -31,8 +31,7 @@ import {
   GUARD_GRACE, GUARD_REACH, OVERHAND_RISE, PUNCH_WINDOW, REFRACTORY, RETRACTED, STRAIGHT_ELBOW,
   STRAIGHT_LEVEL, SWING, UPPERCUT_TOP,
 } from '../analysis/shadowbox';
-import { LEG_VISIBILITY, LUNGE_SPLIT, SQUAT_DOWN, SQUAT_SHALLOW, SQUAT_UP } from
-  '../analysis/squats';
+import { LEG_VISIBILITY, SQUAT_DOWN, SQUAT_SHALLOW, SQUAT_UP } from '../analysis/squats';
 import { STANCE_MARGIN, STANCE_SMOOTH } from '../analysis/stance';
 import { pose, type Motion } from '../demo/synth';
 import {
@@ -664,7 +663,8 @@ export const FAULT_GUIDES: Record<Fault, FaultGuide> = {
       + 'bérce: krok byl krátký a váha šla do kolene.',
     fix: 'Udělej delší krok a klesej dolů, ne dopředu; bérec přední nohy svisle.',
     motion: 'lungesKneeForward',
-    joints: ['lHip', 'lKnee', 'lAnkle'],
+    // Not the knee's angle: where the knee is, against its ankle.
+    joints: ['lKnee', 'lAnkle'],
   },
   kneeValgus: {
     why: 'Přední koleno uhnulo dovnitř od spojnice kyčle a kotníku o víc než {LUNGE_VALGUS} '
@@ -672,19 +672,19 @@ export const FAULT_GUIDES: Record<Fault, FaultGuide> = {
     fix: 'Tlač koleno ven nad malíček, chodidlo celou plochou na zemi; zkrať rozsah, dokud '
       + 'koleno nedrží v ose.',
     motion: 'lungesValgus',
-    joints: ['lHip', 'lKnee', 'lAnkle'],
+    joints: ['lKnee', 'lAnkle'],
   },
   torsoLean: {
     why: 'Trup se ve spodní pozici výpadu odklonil od svislice o víc než {LUNGE_LEAN}.',
     fix: 'Hrudník nahoru, ramena nad boky; pomůže ruce v bok a pohled vpřed.',
     motion: 'lungesLean',
-    joints: ['lShoulder', 'lHip', 'lKnee'],
+    joints: ['lShoulder', 'lHip'],
   },
   armsLow: {
     why: 'Paže se zvedly nad {JACK_ARMS_HALF}, ale ne nad {JACK_ARMS_UP}: panák se nepočítá.',
     fix: 'Natažené ruce veď bokem až nad hlavu, dlaně se skoro dotknou.',
     motion: 'jacksLowArms',
-    joints: ['lShoulder', 'lElbow', 'lWrist'],
+    joints: ['lHip', 'lShoulder', 'lElbow'],
   },
   feetNarrow: {
     why: 'Kotníky se rozjely, ale ne na {JACK_FEET_OPEN}: panák se nepočítá.',

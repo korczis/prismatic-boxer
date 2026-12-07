@@ -495,7 +495,7 @@ Boky jsou nad linií ramena–kotníky.
 
 Kolena se v dolní fázi dřepu neohnula, až by stehna byla zhruba vodorovně.
 
-[`SQUAT_SHALLOW` = 135](../src/analysis/squats.ts#L26), [`SQUAT_DOWN` = 100](../src/analysis/squats.ts#L24) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts)
+[`SQUAT_SHALLOW` = 135](../src/analysis/squats.ts#L27), [`SQUAT_DOWN` = 100](../src/analysis/squats.ts#L25) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts)
 
 ### <a id="bentArms"></a>Pokrčené paže
 
@@ -531,19 +531,19 @@ Přední koleno se ve výpadu neohnulo až k pravému úhlu, nebo zadní koleno 
 
 Ve spodní pozici výpadu je přední koleno daleko před kotníkem: krok byl krátký a váha jde na koleno.
 
-[`LUNGE_KNEE_AHEAD` = 0.3](../src/analysis/lunges.ts#L39) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_KNEE_AHEAD` = 0.3](../src/analysis/lunges.ts#L44) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="kneeValgus"></a>Koleno padá dovnitř
 
 Přední koleno uhýbá ve spodní pozici dovnitř od spojnice kyčle a kotníku (valgozita). Posuzuje se jen čelem ke kameře.
 
-[`LUNGE_VALGUS` = 0.15](../src/analysis/lunges.ts#L41) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_VALGUS` = 0.15](../src/analysis/lunges.ts#L46) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="torsoLean"></a>Náklon trupu ve výpadu
 
 Trup se ve spodní pozici výpadu odklání od svislice, kterýmkoli směrem, víc, než je tolerance.
 
-[`LUNGE_LEAN` = 25](../src/analysis/lunges.ts#L43) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_LEAN` = 25](../src/analysis/lunges.ts#L48) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="armsLow"></a>Ruce nedošly nad hlavu
 

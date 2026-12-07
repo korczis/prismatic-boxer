@@ -1,6 +1,7 @@
 import { LM, type PoseFrame } from '../vision/types';
 import { footSplit, present, torsoTilt } from './body';
 import { angleDeg, Ema, visibility } from './geometry';
+import { LUNGE_SPLIT } from './lunges';
 import { PLANK_TILT } from './pushups';
 
 export type SquatFault = 'shallowSquat';
@@ -26,11 +27,6 @@ export const SQUAT_DOWN = 100;
 export const SQUAT_SHALLOW = 135;
 /** Landmark confidence below which a leg is not judged at all. */
 export const LEG_VISIBILITY = 0.5;
-/**
- * How far one foot must be ahead of the other, across the hip line, as a share of the shin: the
- * split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level.
- */
-export const LUNGE_SPLIT = 0.7;
 
 /**
  * The knee angle of the leg the camera sees better, or null when neither hip, knee and ankle is

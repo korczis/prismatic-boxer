@@ -4,7 +4,7 @@ import {
   angleDeg, dist, dot, mid, norm, quantile, scale, sub, TimedEma, unit, visibility, type Vec,
 } from './geometry';
 import { PLANK_TILT } from './pushups';
-import { LEG_VISIBILITY, LUNGE_SPLIT } from './squats';
+import { LEG_VISIBILITY } from './squats';
 
 export type LungeFault = 'lungeShallow' | 'kneeForward' | 'kneeValgus' | 'torsoLean';
 
@@ -32,9 +32,14 @@ export const LUNGE_UP = 160;
 /** Front knee angle at or below which the lunge is deep enough (about a right angle). */
 export const LUNGE_DOWN = 105;
 /** A descent that bent the front knee past this but not to LUNGE_DOWN is a shallow lunge. */
-export const LUNGE_SHALLOW = 135;
+export const LUNGE_SHALLOW = 135; // degrees
 /** Rear knee height above the floor, as a share of its shin, at or below which it is down. */
 export const LUNGE_KNEE_DROP = 0.5;
+/**
+ * How far one foot must be ahead of the other, across the hip line, as a share of the shin: the
+ * split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level.
+ */
+export const LUNGE_SPLIT = 0.7;
 /** How far the front knee may travel ahead of its ankle, as a share of the shin. */
 export const LUNGE_KNEE_AHEAD = 0.3;
 /** How far the front knee may cave inside the hip-ankle line, as a share of the thigh. */
@@ -50,7 +55,7 @@ export const LUNGE_LOW_MS = 120;
 export const LUNGE_MAX_MS = 6000;
 /** How much of the hip line must lie across the picture for the knee's caving in to be judged:
  *  side on it would be read from depth, which the pose model guesses worst. */
-export const LUNGE_FACING = 0.6;
+export const LUNGE_FACING = 0.6; // share
 
 interface Leg {
   side: Side;

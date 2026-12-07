@@ -6,7 +6,7 @@ import * as framing from '../vision/framing';
 import { sourceUrl } from '../landing/story';
 import { BTN, CARD, esc, icon, INPUT, onAction, pageHeader } from './dom';
 import { explainer } from './explain';
-import { FIGURE_AT, figureSvg } from './figure';
+import { FIGURE_AT, figureSlotClass, figureSvg } from './figure';
 import { glossaryExplanation } from './glossary-explain';
 import { matches } from './format';
 import { href, setParams, type Route } from './router';
@@ -95,8 +95,7 @@ export function detail(e: GlossaryEntry, at: number, max: boolean): string {
     <figure data-bind="figure-wrap" data-testid="figure-wrap" data-max="${max}" class="${max
       ? 'fixed inset-0 z-[80] flex flex-col bg-white p-4 dark:bg-gray-900'
       : 'mt-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700'}">
-      <div data-bind="figure" data-testid="figure" class="mx-auto w-full max-w-sm flex-1
-        text-gray-900 dark:text-white ${max ? 'max-w-3xl' : ''} [&>svg]:h-auto [&>svg]:w-full">
+      <div data-bind="figure" data-testid="figure" class="${figureSlotClass(max)}">
         ${figureSvg(e.figure, { at, title: e.name })}</div>
       <figcaption class="mt-2 text-xs text-gray-500 dark:text-gray-400">Syntetický sportovec
         z <code>src/demo/synth.ts</code>, cvik <code>${esc(e.figure.motion)}</code>: kostra

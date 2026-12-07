@@ -107,20 +107,23 @@ export const INPUT = 'block w-full rounded-lg border border-gray-300 bg-gray-50 
 
 export const LABEL = 'mb-2 block text-sm font-medium text-gray-900 dark:text-white';
 
-/** Writes the Pro breadcrumb of the shell: Aplikace, then the given trail. */
+/** Writes the Pro breadcrumb of the shell: Aplikace, then the given trail. On a phone a long
+ *  trail keeps only the parent and the page (the crumbs between show from `sm` up), the trail
+ *  wraps rather than scrolling sideways, and a long name breaks anywhere. */
 export function setCrumbs(crumbs: Array<[string, string]>): void {
   const ol = document.getElementById('crumbs');
   if (!ol) return;
   const items = crumbs.map(([label, href], i) => {
     const last = i === crumbs.length - 1;
+    const middle = i < crumbs.length - 2;
     const inner = last
-      ? `<span class="ml-1 text-sm font-medium text-gray-500 md:ml-2 dark:text-gray-400"
-          aria-current="page">${esc(label)}</span>`
+      ? `<span class="ml-1 min-w-0 text-sm font-medium text-gray-500 [overflow-wrap:anywhere]
+          md:ml-2 dark:text-gray-400" aria-current="page">${esc(label)}</span>`
       : `<a href="${esc(href)}" class="ml-1 inline-flex min-h-11 min-w-11 items-center text-sm
           font-medium text-gray-700 hover:text-gray-900 md:ml-2 dark:text-gray-300
           dark:hover:text-white">${esc(label)}</a>`;
-    return `<li><div class="flex items-center">${icon('chevron', 'h-4 w-4 text-gray-400')}
-      ${inner}</div></li>`;
+    return `<li class="${middle ? 'hidden sm:block ' : ''}min-w-0"><div class="flex min-w-0
+      items-center">${icon('chevron', 'h-4 w-4 shrink-0 text-gray-400')}${inner}</div></li>`;
   }).join('');
   ol.innerHTML = `<li class="inline-flex items-center"><a href="#/" class="inline-flex min-h-11
     items-center text-sm text-gray-700 hover:text-gray-900 dark:text-gray-300
