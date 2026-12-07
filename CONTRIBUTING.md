@@ -33,3 +33,10 @@ everything CI runs.
    A lesson nobody else wrote down is a curated note under
    [`.ai/repo/knowledge/curated/`](.ai/repo/knowledge/curated). Both registers are listed in
    [docs/ai.md](docs/ai.md).
+8. Versions are derived, never typed
+   ([ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md)).
+   A release is a pull request of its own: `node scripts/release/release.mjs prepare` raises
+   `package.json` and writes the CHANGELOG section from the commits since the last tag; commit
+   it as `chore(release): vX.Y.Z`. The Release job tags it once production serves it. Mark a
+   breaking change with `type!:` or a `BREAKING CHANGE:` footer: the semver gate refuses a
+   release that raises less than its commits demand.

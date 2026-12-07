@@ -70,6 +70,7 @@ does.
 - [Run it locally](#run-it-locally)
 - [Quality and gates](#quality-and-gates)
 - [Deployment](#deployment)
+- [Releases](#releases)
 - [What it does](#what-it-does)
 - [Decisions](#decisions)
 - [Built on the owner's projects](#built-on-the-owners-projects)
@@ -507,9 +508,9 @@ Running the suites in a worktree, beside another checkout, or against production
   a stale copy and any relative link that leads nowhere. No test count is written down: it moves
   with every change.
 - **Offline gates.** [`scripts/gates/run.mjs`](scripts/gates/run.mjs) runs the Flowbite signals,
-  the local-only rule, the head and social card check, mobile-first styles and the NDA scan. The
-  browser half of the last but one measures every page at six widths in both themes
-  ([`project.mobile-first`](.ai/repo/rules/project/mobile-first.v1.md)).
+  the local-only rule, the head and social card check, mobile-first styles, the NDA scan and
+  semantic versioning. The browser half of mobile-first measures every page at six widths in
+  both themes ([`project.mobile-first`](.ai/repo/rules/project/mobile-first.v1.md)).
 
 Suites, gates and the production check: [docs/testing.md](docs/testing.md).
 
@@ -522,6 +523,31 @@ coverage, the coverage gate, the gates), then the deploy to GitHub Pages, then a
 ([`tests/e2e/prod.spec.ts`](tests/e2e/prod.spec.ts)). A change is done when it is on `main`,
 production serves it, and that check passed; [`scripts/gates/published.mjs`](scripts/gates/published.mjs)
 answers that question (`yarn published`).
+
+## Releases
+
+The version follows the commits
+([ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md)).
+The conventional commits since the last tag decide the next one: a breaking change (`type!:` or
+a `BREAKING CHANGE:` footer) raises the major, `feat` the minor, anything else the patch.
+
+1. **Due.** After every verified deploy the Release job of
+   [`pages.yml`](.github/workflows/pages.yml) names the version that is due in its summary
+   (`node scripts/release/release.mjs plan` says the same locally).
+2. **Declared.** A release pull request runs `node scripts/release/release.mjs prepare`: it
+   raises [`package.json`](package.json) and prepends the [CHANGELOG](CHANGELOG.md) section
+   generated from the commits ([`scripts/release/changelog.mjs`](scripts/release/changelog.mjs)).
+3. **Published.** Once it is on `main` and production was verified to serve it, the Release job
+   tags that commit and publishes the [GitHub release](https://github.com/korczis/prismatic-boxer/releases)
+   with the CHANGELOG section as its notes and the deployed site as its asset.
+
+[`scripts/gates/semver.mjs`](scripts/gates/semver.mjs) refuses, each by name, a version that is
+not semver, a CHANGELOG that does not match it, a tag that is not vX.Y.Z, tags out of order, a
+skipped version and a bump smaller than the commits demand
+([`project.semver-enforced`](.ai/repo/rules/project/semver-enforced.v1.md)). The app's sidebar
+and the landing's footer show the version, the commit and the build date
+([`src/ui/version.ts`](src/ui/version.ts)), and the production check compares them with
+`package.json` and `revision.txt`.
 
 ## What it does
 
@@ -536,6 +562,7 @@ rests on:
 | [Biomechanics HUD](.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Guided routine](.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [README figures](.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [Release train](.ai/repo/features/release-train.md) | The version follows the conventional commits under a blocking semver gate, every release is tagged on the commit production was verified to serve, and the app and landing show the version and commit they run. | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | `stable` |
 | [Training plans](.ai/repo/features/training-plans.md) | Plans from a morning warm-up and a desk break to boxing rounds, each day with its own focus, run as guided routines and tick themselves off from the journal. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [Guides and framing](.ai/repo/features/exercise-guides.md) | A guide for each exercise quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move. | [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Library](.ai/repo/features/library.md) | Knihovna - every exercise, plan and glossary entry on one shelf, searched without accents, each card leading to its own page. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
@@ -563,8 +590,9 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 | [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | The product speaks Czech; code, documents and records are English | `accepted` | 2026-12-07 |
 | [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | One metric table declares every biomechanical measure, and every surface is generated from it | `accepted` | 2026-12-07 |
 | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | Documentation is derived from the repository and refused in CI when stale | `accepted` | 2026-12-07 |
+| [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, declared by a release pull request | `proposed` | 2026-12-07 |
 
-10 decisions (10 accepted), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
+11 decisions (10 accepted, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
 <!-- boxer:derived:end decisions -->
 
 ## Built on the owner's projects
@@ -583,7 +611,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 76 rules in force (project: 12, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 77 rules in force (project: 13, vendor/fleet: 3, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->
