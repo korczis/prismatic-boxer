@@ -1,26 +1,15 @@
 import { Coach, type Fault } from '../analysis/coach';
 import { programmeAt, programmeLength, type Segment } from '../demo/synth';
+import { EXERCISE_NAME, FAULT_TEXT } from '../ui/labels';
 import { BONES, type Exercise, type Landmark, type PoseFrame } from '../vision/types';
 
-/** Czech names of the exercises, as the page shows them. */
-export const EXERCISE_LABEL: Record<Exercise, string> = {
-  armCircles: 'Točení rukama',
-  pushups: 'Kliky',
-  shadowbox: 'Shadowboxing',
-  squats: 'Dřepy',
-};
-
-/** One-line diagnoses, the same sentences the app speaks. */
-export const FAULT_LABEL: Record<Fault, string> = {
-  shallow: 'Mělký klik: jdi níž, loket pod 90°',
-  hipsSag: 'Propadlá záda: zpevni střed',
-  hipsPike: 'Zadek nahoru: tělo v jedné linii',
-  bentArms: 'Pokrčené ruce: natáhni je',
-  smallCircles: 'Malé kruhy: větší rozsah',
-  guardDown: 'Spadlý kryt: ruce k bradě',
-  bentPunch: 'Nedopnutý úder: dopni loket',
-  shallowSquat: 'Mělký dřep: jdi níž, stehna vodorovně',
-};
+/**
+ * Czech names of the exercises and the one-line diagnoses, exactly as the app shows and speaks
+ * them: read from the app's own tables (src/ui/labels.ts), so a new exercise or fault reaches the
+ * landing with no edit here.
+ */
+export const EXERCISE_LABEL: Readonly<Record<Exercise, string>> = EXERCISE_NAME;
+export const FAULT_LABEL: Readonly<Record<Fault, string>> = FAULT_TEXT;
 
 /** What the simulator shows next to the skeleton. */
 export interface Diagnosis {

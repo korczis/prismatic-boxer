@@ -9,7 +9,8 @@ import {
 import {
   EXERCISE_LABEL, FACE, FAULT_LABEL, framing, LiveDiagnosis, place,
 } from '../../src/landing/live';
-import { BONES } from '../../src/vision/types';
+import { BONES, EXERCISES } from '../../src/vision/types';
+import { EXERCISE_NAME, FAULT_TEXT } from '../../src/ui/labels';
 import {
   DEFAULT_MOTION, isMotion, MOTIONS, programmeOf, readMaximised, readMotion, writeMaximised,
   writeMotion,
@@ -87,11 +88,15 @@ describe('story', () => {
     expect(sourceUrl('a.ts')).toBe(`${REPO_URL}/blob/main/a.ts`);
   });
 
-  it('names every fault the coach can report and every exercise', () => {
-    for (const f of ['shallow', 'hipsSag', 'hipsPike', 'bentArms', 'smallCircles', 'guardDown',
-      'bentPunch', 'shallowSquat'] as const) expect(FAULT_LABEL[f]).toMatch(/: /);
-    expect(Object.keys(EXERCISE_LABEL).sort()).toEqual(['armCircles', 'pushups', 'shadowbox',
-      'squats']);
+  it('names every fault and every exercise from the app\'s own tables', () => {
+    // Derived, never typed: a new exercise or fault in src/ui/labels.ts reaches the landing.
+    expect(EXERCISE_LABEL).toBe(EXERCISE_NAME);
+    expect(FAULT_LABEL).toBe(FAULT_TEXT);
+    expect(Object.keys(EXERCISE_LABEL).sort()).toEqual([...EXERCISES].sort());
+    for (const ex of EXERCISES) expect(EXERCISE_LABEL[ex].length).toBeGreaterThan(0);
+    for (const [f, text] of Object.entries(FAULT_TEXT)) {
+      expect(FAULT_LABEL[f as keyof typeof FAULT_LABEL]).toBe(text);
+    }
   });
 
   it('explains all three movements with technique cues and analyser-linked thresholds', () => {

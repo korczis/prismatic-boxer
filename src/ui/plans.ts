@@ -34,7 +34,8 @@ export function resultText(r: StepResult): string {
     : `${sets} · ${r.reps ?? 0}/${countOf(r.exercise, r.plannedReps)}`;
 }
 
-const start = (plan: Plan, day: number) =>
+/** The address that starts a day (0-based) of a plan as a guided routine. */
+export const planStartHref = (plan: Plan, day: number): string =>
   href('/trenink', { mode: 'routine', plan: plan.id, day: String(day + 1) });
 
 function badges(plan: Plan): string {
@@ -86,7 +87,7 @@ function planCard(plan: Plan, sessions: Session[]): string {
       ${next === null
         ? `<span class="${BTN.secondary} pointer-events-none opacity-70 sm:flex-1"
             data-testid="plan-done-${plan.id}">${icon('check', 'mr-2 h-5 w-5')}Hotovo</span>`
-        : `<a href="${start(plan, next)}" role="button" class="${BTN.primary} sm:flex-1"
+        : `<a href="${planStartHref(plan, next)}" role="button" class="${BTN.primary} sm:flex-1"
             data-testid="plan-start-${plan.id}">${icon('play', 'mr-2 h-5 w-5')}Trénink
             ${next + 1}</a>`}
     </div>
@@ -137,7 +138,7 @@ function dayItem(plan: Plan, d: DayProgress, next: number | null): string {
       ? ` · ${esc(countOf('pushups', t.reps))}` : ''}${t.squats
       ? ` · ${esc(countOf('squats', t.squats))}` : ''}</p>
     <ul class="mt-2 divide-y divide-gray-200 dark:divide-gray-700">${steps}</ul>
-    <a href="${start(plan, d.day)}" role="button" class="${primary ? BTN.primary
+    <a href="${planStartHref(plan, d.day)}" role="button" class="${primary ? BTN.primary
       : BTN.secondary} mt-3 w-full sm:w-auto" data-testid="plan-day-start"
       >${icon('play', 'mr-2 h-5 w-5')}${d.session ? 'Znovu' : 'Začít'}</a>
   </li>`;
