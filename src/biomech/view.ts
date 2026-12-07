@@ -96,7 +96,6 @@ export function mountBiomech(o: ViewOptions): BiomechView {
   const hud = new Hud();
   const rec = new Recorder();
   const twin = createTsBiomech(massOf(prefs));
-  const asked = o.params.get('panel');
   let on = o.params.has('hud') ? o.params.get('hud') !== '0' : prefs.hud;
   let panel: PanelId | null = null;
   let bio: Biomech | null = null;
@@ -157,9 +156,8 @@ export function mountBiomech(o: ViewOptions): BiomechView {
   };
   toggle.addEventListener('change', onToggle);
   o.host.addEventListener('click', onTab);
-  // Mobile first: on a phone nothing opens by itself; a wide screen has room for the charts.
-  const wide = matchMedia('(min-width: 1024px)').matches;
-  const first = asked ?? prefs.panel ?? (wide ? 'charts' : 'none');
+  // Nothing opens by itself: drawing charts competes with the pose model for the main thread.
+  const first = o.params.get('panel') ?? prefs.panel;
   show(isPanel(first) ? first : null);
 
   function refresh(now: number): void {
@@ -251,8 +249,9 @@ export function mountBiomech(o: ViewOptions): BiomechView {
       hintEl.dataset.reason = '';
       refreshed = jumpAt = -Infinity;
       jumps = 0;
-      // The last pose of the source that ended does not stay on the screen.
-      ctx?.clearRect(0, 0, o.canvas.width, o.canvas.height);
+      // The last pose of the source that ended does not stay on the screen. Setting the size
+      // wipes a canvas without drawing: when drawing is what failed, the error still shows.
+      o.canvas.width = Math.max(1, o.canvas.width);
     },
     dispose() {
       disposed = true;

@@ -64,6 +64,8 @@ const BY_ANCHOR = (a: Metric['anchor']) => METRICS.filter((m) => m.hud && m.anch
 /** Under this width (CSS px) the overlay is compact. */
 export const COMPACT_PX = 480;
 const shown = (m: Metric, c: Ctx) => applies(m, c.plank) && !(c.compact && m.hud === 'wide');
+/** The elbow's values are read at the wrist: in a guard two labels would cover each other. */
+const READ_AT: Record<number, number> = { 13: 15, 14: 16 };
 const AT_JOINTS = BY_ANCHOR('joint');
 const AT_COM = BY_ANCHOR('com');
 const METERS = BY_ANCHOR('meter');
@@ -222,10 +224,12 @@ export const LAYERS: readonly Layer[] = [
     motion: false,
     draw(h, c) {
       const p = h.pose;
-      const cx = (p.x[11] + p.x[12] + p.x[23] + p.x[24]) / 4;
       for (const joint of h.jointLines(c)) {
         if (p.vis[joint.j] < DRAWN) continue;
-        const right = p.x[joint.j] < cx;
+        // Outwards from the body by the shoulders, not by the hand: a hook crosses the body, and
+        // the label must not jump to the other side with it. Side-on in a plank it stays put.
+        const side = joint.j % 2 ? 0 : 1;
+        const right = c.plank ? side === 0 : p.x[11 + side] < p.x[12 - side];
         const x = p.x[joint.j] + (right ? -14 : 14) * c.s;
         pill(c, x, p.y[joint.j] - 8 * c.s, joint.lines, p.vis[joint.j] < SEEN, right);
       }
@@ -402,7 +406,7 @@ export class Hud {
     for (const m of AT_JOINTS) {
       if (!shown(m, c)) continue;
       for (let side = 0; side < 2; side++) {
-        const j = m.joints[side];
+        const j = READ_AT[m.joints[side]] ?? m.joints[side];
         const t = this.text(m, side, c);
         if (t === null) continue;
         const lines = by.get(j) ?? [];

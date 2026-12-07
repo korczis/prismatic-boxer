@@ -45,12 +45,12 @@ export function devPanelHtml(): string {
       <div class="flex min-w-0 items-baseline justify-between gap-2 border-b border-gray-100 py-1
         dark:border-gray-700">
         <dt class="min-w-0 truncate text-gray-600 dark:text-gray-400" title="${esc(m.name)}">
-          ${esc(m.label)} <span class="text-gray-400 dark:text-gray-500">${esc(m.symbol)}</span>
+          ${esc(m.label)} <span class="text-gray-600 dark:text-gray-400">${esc(m.symbol)}</span>
         </dt>
         <dd class="digits shrink-0 font-medium text-gray-900 dark:text-white"
           data-m="${m.id}">–</dd></div>`).join('');
-    return `<section><h4 class="mb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase
-      dark:text-gray-400">${esc(title)}</h4>
+    return `<section><h3 class="mb-1 text-xs font-semibold tracking-wide text-gray-600 uppercase
+      dark:text-gray-400">${esc(title)}</h3>
       <dl class="grid grid-cols-1 gap-x-6 text-sm sm:grid-cols-2">${rows}</dl></section>`;
   }).join('');
 }
@@ -69,7 +69,7 @@ export function updateDevPanel(el: HTMLElement, out: ArrayLike<number>, tel: Tel
  *  segment table. All of it generated from the same tables the code runs on. */
 export function helpHtml(): string {
   const layers = LAYERS.map((l) => `<li>${esc(l.label)}${l.motion
-    ? ' <span class="text-gray-500 dark:text-gray-400">(vypnuto při omezení pohybu)</span>'
+    ? ' <span class="text-gray-600 dark:text-gray-400">(vypnuto při omezení pohybu)</span>'
     : ''}</li>`).join('');
   const metrics = GROUPS.map(([g, title]) => {
     const items = METRICS.filter((m) => m.group === g && !m.id.startsWith('ke_')).map((m) => `
@@ -77,7 +77,7 @@ export function helpHtml(): string {
         (${esc(m.symbol)}${m.unit ? `, ${esc(m.unit)}` : ''})</span> ${badge(m)}
         <span class="block text-gray-600 dark:text-gray-400">${esc(m.formula(K))}</span></li>`)
       .join('');
-    return `<h5 class="mt-3 font-semibold text-gray-900 dark:text-white">${esc(title)}</h5>
+    return `<h3 class="mt-3 font-semibold text-gray-900 dark:text-white">${esc(title)}</h3>
       <ul class="divide-y divide-gray-100 dark:divide-gray-700">${items}</ul>`;
   }).join('');
   const hints = DIAGNOSES.map((d) => `<li>${esc(d.text)}</li>`).join('');
@@ -89,13 +89,13 @@ export function helpHtml(): string {
       jsou měření z pozice. <strong>Hmotnosti, síly, energie, práce a kalorie jsou odhady</strong>
       (≈): hmotnost segmentů je z tabulky de Leva (1996) podle tvé hmotnosti v Nastavení
       (${K.DEFAULT_MASS_KG} kg, dokud ji nezadáš), a kamera sílu nevidí.</p>
-    <h5 class="font-semibold text-gray-900 dark:text-white">Co HUD kreslí</h5>
+    <h3 class="font-semibold text-gray-900 dark:text-white">Co HUD kreslí</h3>
     <ul class="list-disc space-y-1 ps-5">${layers}</ul>
-    <h5 class="font-semibold text-gray-900 dark:text-white">Proč se nic nepočítá</h5>
+    <h3 class="font-semibold text-gray-900 dark:text-white">Proč se nic nepočítá</h3>
     <ul class="list-disc space-y-1 ps-5">${hints}</ul>
     ${metrics}
-    <h5 class="mt-3 font-semibold text-gray-900 dark:text-white">Segmenty těla (de Leva)</h5>
-    <table class="w-full text-left text-sm"><thead class="text-xs text-gray-500 uppercase
+    <h3 class="mt-3 font-semibold text-gray-900 dark:text-white">Segmenty těla (de Leva)</h3>
+    <table class="w-full text-left text-sm"><thead class="text-xs text-gray-600 uppercase
       dark:text-gray-400"><tr><th scope="col" class="py-1 pr-2">Segment</th>
       <th scope="col" class="px-2 text-right">Hmotnost</th>
       <th scope="col" class="pl-2 text-right">Těžiště od začátku</th></tr></thead>

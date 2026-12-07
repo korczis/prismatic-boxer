@@ -85,6 +85,7 @@ test('the charts draw, pause, go on and maximise', async ({ page }) => {
   await open(page, '&demo=shadowbox&panel=charts');
   const charts = page.getByTestId('bio-charts');
   await expect(charts).toBeVisible();
+  await charts.scrollIntoViewIfNeeded();
   await page.clock.runFor(4000);
   await expect(charts).toHaveAttribute('data-charts', '4');
   for (const id of ['bio-speed', 'bio-angle', 'bio-energy', 'bio-phase']) {
@@ -110,6 +111,14 @@ test('the charts draw, pause, go on and maximise', async ({ page }) => {
   await page.getByTestId('bio-pause').click();
   await page.clock.runFor(500);
   expect(await updates()).toBeGreaterThan(frozen);
+  // Scrolled out of view the charts record without drawing.
+  if (await page.evaluate(() => document.documentElement.scrollHeight > innerHeight * 1.8)) {
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(charts).not.toBeInViewport();
+    const away = await updates();
+    await page.clock.runFor(1000);
+    expect(await updates()).toBeLessThanOrEqual(away + 1);
+  }
   await page.getByTestId('bio-max').click();
   await expect(charts).toHaveClass(/viz-max/);
   await page.clock.runFor(100);
@@ -210,4 +219,27 @@ test('a frame is drawn well inside 60 fps', async ({ page }) => {
   const hud = await measure(1);
   console.info(`frame p95 (kernel, analysers, overlay): skeleton ${plain} ms, HUD ${hud} ms`);
   expect(hud).toBeLessThan(1000 / 60);
+});
+
+test('the live charts leave the main thread mostly idle', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Performance.enable');
+  const busy = async () => (await cdp.send('Performance.getMetrics')).metrics
+    .find((m) => m.name === 'TaskDuration')!.value;
+  const share = async (panel: string) => {
+    await page.goto('app/#/');
+    await page.goto(train(`&demo=shadowbox&panel=${panel}`));
+    await expect(page.getByTestId('overlay')).toHaveAttribute('data-kernel', 'wasm');
+    await page.getByTestId('bio-tab-charts').scrollIntoViewIfNeeded();
+    if (panel === 'charts') await page.getByTestId('bio-charts').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(2000);
+    const a = await busy();
+    await page.waitForTimeout(3000);
+    return (await busy() - a) / 3;
+  };
+  const none = await share('none');
+  const charts = await share('charts');
+  console.info(`main thread busy: HUD ${(none * 100).toFixed(0)} %, with charts `
+    + `${(charts * 100).toFixed(0)} %`);
+  expect(charts).toBeLessThan(0.8);
 });

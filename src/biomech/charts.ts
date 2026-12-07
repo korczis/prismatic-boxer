@@ -38,8 +38,10 @@ type Tokens = ReturnType<typeof themeTokens>;
 
 const axis = (t: Tokens, name: string, extra: Record<string, unknown> = {}) => ({
   name,
+  nameLocation: 'middle',
+  nameGap: 22,
   nameTextStyle: { color: t.muted },
-  axisLabel: { color: t.muted },
+  axisLabel: { color: t.muted, hideOverlap: true },
   axisLine: { lineStyle: { color: t.grid } },
   splitLine: { lineStyle: { color: t.grid, type: 'dashed' } },
   ...extra,
@@ -67,7 +69,7 @@ export function optionFor(spec: ChartSpec, rec: Recorder, t: Tokens): EChartsOpt
   const common = {
     backgroundColor: 'transparent',
     textStyle: { color: t.ink },
-    grid: { left: 44, right: 12, top: 28, bottom: 28, containLabel: false },
+    grid: { left: 44, right: 12, top: 28, bottom: 36 },
     tooltip: {
       trigger: spec.role === 'phase' ? 'item' : 'axis',
       confine: true,
@@ -81,7 +83,7 @@ export function optionFor(spec: ChartSpec, rec: Recorder, t: Tokens): EChartsOpt
     return {
       ...common,
       xAxis: axis(t, `${angle.label} (${angle.unit})`, { type: 'value', scale: true }),
-      yAxis: axis(t, `ω (${spec.unit})`, { type: 'value', scale: true }),
+      yAxis: axis(t, '', { type: 'value', scale: true }),
       series: data.map((d, side) => ({
         ...d,
         name: `loket ${side ? 'P' : 'L'}`,
@@ -120,8 +122,10 @@ export function optionFor(spec: ChartSpec, rec: Recorder, t: Tokens): EChartsOpt
   });
   return {
     ...common,
-    xAxis: axis(t, 's', { type: 'value', min: 'dataMin', max: 'dataMax' }),
-    yAxis: axis(t, spec.unit, { type: 'value', scale: !spec.stacked }),
+    // The window's ends are not round seconds, so they carry no label.
+    xAxis: axis(t, '', { type: 'value', min: 'dataMin', max: 'dataMax', axisLabel: {
+      color: t.muted, formatter: '{value} s', showMinLabel: false, showMaxLabel: false } }),
+    yAxis: axis(t, '', { type: 'value', scale: !spec.stacked }),
     dataZoom: [{ type: 'inside', xAxisIndex: 0, zoomOnMouseWheel: 'ctrl',
       moveOnMouseWheel: false, filterMode: 'none' }],
     series,
@@ -156,19 +160,19 @@ export function mountBiomechCharts(
     data-testid="bio-charts" data-paused="false" data-updates="0">
     <div class="mb-3 flex flex-wrap items-center gap-2">
       <h2 class="text-base font-semibold text-gray-900 dark:text-white">Biomechanika živě</h2>
-      <span class="text-xs text-gray-500 dark:text-gray-400">${rec.hz} Hz · posledních
+      <span class="text-xs text-gray-600 dark:text-gray-400">${rec.hz} Hz · posledních
         ${rec.windowS} s · ≈ odhad</span>
       <div class="ms-auto flex gap-2">
         <button type="button" class="${BTN}" data-bio="pause" data-testid="bio-pause"
           aria-pressed="false">Pozastavit</button>
         <button type="button" class="${BTN}" data-bio="max" data-testid="bio-max"
-          aria-pressed="false" aria-label="Grafy na celou obrazovku (Esc zavře)">Zvětšit</button>
+          aria-pressed="false" title="Na celou obrazovku (Esc zavře)">Zvětšit</button>
       </div>
     </div>
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
       ${CHARTS.map((c) => `<figure class="min-w-0">
-        <figcaption class="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">${c.title}
-        </figcaption>
+        <figcaption class="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">${c.title},
+          ${c.unit}</figcaption>
         <div class="h-48 w-full" data-chart="${c.id}" data-testid="chart-${c.id}" role="img"
           aria-label="${c.title}"></div></figure>`).join('')}
     </div></section>`;
@@ -179,6 +183,12 @@ export function mountBiomechCharts(
   let paused = false;
   let updates = 0;
   let disposed = false;
+  // Scrolled out of view the charts only record: drawing them would cost a phone its battery.
+  let seen = true;
+  const watch = new IntersectionObserver((es) => {
+    seen = es[es.length - 1].isIntersecting;
+    if (seen && !paused) redraw();
+  });
 
   const init = () => {
     if (disposed) return;
@@ -212,7 +222,7 @@ export function mountBiomechCharts(
       return paused;
     },
     push(tMs, out) {
-      if (rec.push(tMs, out) && !paused) redraw();
+      if (rec.push(tMs, out) && !paused && seen) redraw();
     },
     pause(on = !paused) {
       paused = on;
@@ -234,6 +244,7 @@ export function mountBiomechCharts(
     },
     dispose() {
       disposed = true;
+      watch.disconnect();
       clearTimeout(t1);
       clearTimeout(t2);
       document.removeEventListener('keydown', onKey);
@@ -253,6 +264,7 @@ export function mountBiomechCharts(
       maxBtn.focus();
     }
   };
+  watch.observe(frame);
   frame.addEventListener('click', onClick);
   document.addEventListener('keydown', onKey);
   return handle;
