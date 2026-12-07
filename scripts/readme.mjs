@@ -77,9 +77,14 @@ export const KEYS = {
 };
 
 /** Exported numeric constants of the analysers, with the line that defines each. */
+/** The files whose exported numbers are the recognition thresholds: the analysers, and the
+ *  framing check that runs before them. */
+export const isThresholdFile = (path) => path.startsWith('src/analysis/')
+  || path === 'src/vision/framing.ts';
+
 export function constantRows(files, modules) {
   const rows = [];
-  for (const f of files.filter((x) => x.path.startsWith('src/analysis/'))) {
+  for (const f of files.filter((x) => isThresholdFile(x.path))) {
     const mod = modules[f.path];
     f.text.split('\n').forEach((line, i) => {
       const m = /^export const ([A-Z][A-Z_]+) = /.exec(line);
@@ -436,7 +441,7 @@ export async function build(root = ROOT) {
     const m = await loadModules(loader.load);
     const files = sourceFiles(root);
     const analysisModules = {};
-    for (const f of files.filter((x) => x.path.startsWith('src/analysis/'))) {
+    for (const f of files.filter((x) => isThresholdFile(x.path))) {
       analysisModules[f.path] = await loader.load(`/${f.path}`);
     }
     const bones = m.types.BONES;

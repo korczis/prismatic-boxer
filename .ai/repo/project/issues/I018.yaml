@@ -5,7 +5,7 @@ slug: "r13-an-axon/nx-classifier-as-a-gated-second-opinion"
 priority: "p3"
 profile: "implementation"
 objective: "A classifier trained locally on R01 stage B landmark features; the rules stay the oracle and the fallback, and disagreements are logged on the device (ADR 0004)."
-why: "A learned model may generalise where rules do not, but only data can show it."
+why: "A learned model may succeed where rules fail, but only data can show it."
 scope:
   - "docs"
   - "src/analysis"

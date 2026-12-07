@@ -31,6 +31,11 @@ describe('framing', () => {
     const f = assessFraming(hidden);
     expect(f.advice).toBe('nobody');
     expect(f.missing.armCircles).toContain('shoulders');
+
+    const unknownConfidence = structuredClone(windmill);
+    delete unknownConfidence.image[LM.lShoulder].visibility;
+    delete unknownConfidence.image[LM.rShoulder].visibility;
+    expect(assessFraming(unknownConfidence).advice).toBe('nobody');
   });
 
   it('frames the upper body at a desk, and asks to step back or come closer', () => {
