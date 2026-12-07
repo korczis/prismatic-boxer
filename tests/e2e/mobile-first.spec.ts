@@ -14,6 +14,7 @@ const STATES = [
   'app/#/navody?ex=armCircles',
   'app/#/navody?t=1-2-3',
   'app/#/navody?t=leadPivot',
+  'app/#/trenink?mode=auto&src=demo&demo=footwork&go=1',
   'app/#/slovnik?term=jab',
   'app/#/plany?plan=boxerska-kondice',
 ];

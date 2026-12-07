@@ -8,7 +8,9 @@ import {
   buildGuide, GROUP_ORDER, GROUP_TITLE, guideOf, guideTexts, stepTechnique, TECHNIQUE_GUIDES,
   validateTechniqueGuides,
 } from '../../src/guides/techniques';
+import { inSpan, marks, TIMELINE_SPAN } from '../../src/ui/footwork-timeline';
 import { LIBRARY } from '../../src/ui/library';
+import { numbering } from '../../src/ui/technique-guides';
 
 describe('the technique guides', () => {
   it('give every technique and every combination its own guide, in the table\'s order', () => {
@@ -54,23 +56,26 @@ describe('the technique guides', () => {
     expect(validateTechniqueGuides(broken).sort()).toEqual([
       'jab: unknown threshold NO_SUCH', 'jab: variant leads to nowhere',
     ]);
+    const { FOOT_STILL: _gone, ...rest } = THRESHOLDS;
+    expect(validateTechniqueGuides(COACHING, rest))
+      .toContain('leadPivot: constant FOOT_STILL is no threshold');
   });
 
   it('name the hand of each punch in both stances, by its boxing number', () => {
     const jab = guideOf('jab')!;
     expect(jab.numbers).toEqual({ lead: 1 });
-    expect(jab.sides[0].text).toContain('levá');
-    expect(jab.sides[1].text).toContain('pravá');
+    expect(jab.sides[0].text).toContain('přední levou rukou (1)');
+    expect(jab.sides[1].text).toContain('přední pravou rukou (1)');
     expect(guideOf('hook')!.sides[0].text)
-      .toMatch(/přední levá rukou \(3\), zadní pravá rukou \(4\)/);
-    expect(guideOf('overhand')!.sides[0].text).toContain('zadní pravá');
+      .toMatch(/přední levou rukou \(3\), zadní pravou rukou \(4\)/);
+    expect(guideOf('overhand')!.sides[0].text).toContain('zadní pravou rukou');
     expect(guideOf('leadPivot')!.sides[1].text).toContain('osou je přední, pravá noha');
     expect(guideOf('rearPivot')!.sides[0].text).toContain('osou je zadní, pravá noha');
     expect(guideOf('stepForward')!.sides[0].text).toContain('přední, levá');
     expect(guideOf('stepBack')!.sides[1].text).toContain('zadní, levá');
     expect(guideOf('stepLeft')!.sides[0].text).toContain('levá noha');
     expect(guideOf('stepRight')!.sides[0].text).toContain('pravá noha');
-    expect(guideOf('checkHook')!.sides[0].text).toContain('hák levá');
+    expect(guideOf('checkHook')!.sides[0].text).toContain('hák levou rukou');
     expect(guideOf('switchStance')!.sides[1].text).toContain('southpaw do ortodoxního');
     expect(guideOf('southpaw')!.sides[1].text).toContain('tvůj postoj');
     expect(guideOf('southpaw')!.sides[0].text).toContain('zrcadlový');
@@ -111,10 +116,26 @@ describe('the technique guides', () => {
   it('carry what a skeleton needs to play the drill, and a demo that runs it', () => {
     const g = guideOf('leadPivot')!;
     expect(g.motion).toMatchObject({ motion: 'pivots', foot: 'right', feet: true });
-    expect(guideOf('jab')!.motion).toMatchObject({ hand: 'left', foot: null, feet: false });
+    expect(guideOf('southpaw')!.motion.stance).toBe('southpaw');
+    expect(guideOf('jab')!.motion).toMatchObject({ stance: 'orthodox', hand: 'left', foot: null, feet: false });
     expect(programmeOf('pivots')).toEqual([{ motion: 'pivots', ms: DRILLS.pivots.cycle * 4 }]);
     expect(programmeOf('footwork')).toBe(PROGRAMMES.footwork);
     expect(programmeOf('nothing')).toBe(PROGRAMMES.demo);
+  });
+
+  it('explain the boxing numbers from the table', () => {
+    expect(numbering()).toBe('1 direkt přední rukou, 2 direkt zadní rukou, 3 přední hák, '
+      + '4 zadní hák, 5 přední zvedák, 6 zadní zvedák');
+  });
+
+  it('a move drifts along the live timeline and drops off after its span', () => {
+    const moves = [{ t: 1000, move: 'stepLeft' as const }, { t: 9000, move: 'leadPivot' as const }];
+    expect(marks(moves, 11_000, ['a', 'b'])).toMatchObject([
+      { value: [-10, 0], itemStyle: { color: 'a' } }, { value: [-2, 1], itemStyle: { color: 'b' } },
+    ]);
+    expect(inSpan(moves, 1000 + TIMELINE_SPAN)).toHaveLength(2);
+    expect(inSpan(moves, 1001 + TIMELINE_SPAN)).toEqual([moves[1]]);
+    expect(inSpan(moves, 9001 + TIMELINE_SPAN)).toEqual([]);
   });
 
   it('are where the library sends a technique', () => {

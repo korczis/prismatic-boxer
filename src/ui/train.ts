@@ -213,6 +213,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const signal = meter.push(frameT, srcKind === 'camera' ? performance.now() - t : lag);
     scoring = signal.scoreable === true;
     technique.signal(signal.scoreable);
+    footwork.tick(frameT);
     if (srcKind !== 'none') framing.update(frame, aspect(), srcKind === 'camera', fit());
     if (mode === 'auto') feedAuto(frame);
     else feedRun(frame);
@@ -333,6 +334,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   function feedAuto(frame: PoseFrame | null) {
     if (!coach) return;
     coach.shadowbox.scoring = scoring;
+    coach.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
     for (const e of coach.update(frame, frameT)) handleAuto(e);
     paint();
   }
@@ -402,6 +404,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     }
     const working = phase.kind === 'work' && runner.state.status === 'running';
     coach!.shadowbox.scoring = scoring;
+    coach!.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
     for (const e of coach!.update(frame, frameT)) {
       if (e.type === 'presence') setPresence(e.present);
       else if (e.type === 'detected') setDetected(e.exercise);

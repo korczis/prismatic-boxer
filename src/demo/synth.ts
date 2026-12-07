@@ -51,7 +51,10 @@ export type Drill =
   | 'pendulums'
   | 'switches'
   | 'angles'
-  | 'circling';
+  | 'circling'
+  | 'pivotsSouthpaw'
+  | 'stepCombos'
+  | 'pendulumCross';
 
 export interface Segment {
   motion: Motion;
@@ -516,6 +519,39 @@ export const DRILLS: Record<Drill, DrillSpec> = {
       { at: 3000, move: 'rearPivot', dur: 500 },
     ],
   },
+  pivotsSouthpaw: {
+    stance: 'southpaw',
+    cycle: 4000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'leadPivot', dur: 500 },
+      { at: 1000, move: 'leadPivot', dur: 500 },
+      { at: 2000, move: 'rearPivot', dur: 500 },
+      { at: 3000, move: 'rearPivot', dur: 500 },
+    ],
+  },
+  stepCombos: {
+    // A step in between the punches of a 1-2, and a step back out once it is over.
+    stance: 'orthodox',
+    cycle: 4000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'jab', dur: 300 },
+      { at: 100, move: 'stepForward', dur: 300 },
+      { at: 750, move: 'cross', dur: 300 },
+      { at: 2400, move: 'stepBack', dur: 300 },
+    ],
+  },
+  pendulumCross: {
+    // A pendulum step and a rear straight right after it: the shoulders turn, the stance stays.
+    stance: 'orthodox',
+    cycle: 3000,
+    feet: true,
+    moves: [
+      { at: 0, move: 'pendulum', dur: 500 },
+      { at: 650, move: 'cross', dur: 300 },
+    ],
+  },
   steps: {
     stance: 'orthodox',
     cycle: 3000,
@@ -752,6 +788,9 @@ const FOOT_MOVES: readonly Move[] = [
 ];
 /** A pivot's turn (degrees), a pendulum's reach (m) and the feet's travel in a switch (m). */
 const PIVOT_DEG = 45;
+/** A pivot turns on the ball of the planted foot, this far (m) ahead of its ankle: the heel and
+ *  the ankle of the planted foot swing round too, as they do in a real pivot. */
+const PIVOT_BALL = 0.1;
 const PENDULUM_REACH = 0.25;
 const SWITCH_DEPTH = 0.24;
 
@@ -820,19 +859,23 @@ function footStep(st: Stand, move: FootMove, p: number): Stand {
     const lw = lead === 'left' ? 0 : 1;
     return { ...st, lw: st.lw + (lw - st.lw) * smooth(p), feet };
   }
-  // A pivot: the body and the swinging foot turn about the planted foot, off the line or back.
+  // A pivot: the body and both feet turn about the ball of the planted foot, off the line or
+  // back; the swinging foot sweeps round, the planted one only turns on its ball.
   const planted: Side = move === 'rearPivot' ? other(lead) : lead;
   const swing = other(planted);
   const target = Math.abs(st.psi) < 1 ? (lead === 'left' ? 1 : -1) * PIVOT_DEG : -st.psi;
   const a = target * smooth(p);
-  const c = st.feet[planted];
+  const pf = st.feet[planted];
+  const ball = spin(0, -PIVOT_BALL, pf.h);
+  const c = { x: pf.x + ball.x, z: pf.z + ball.z };
   const about = (x: number, z: number) => {
     const o = spin(x - c.x, z - c.z, a);
     return { x: c.x + o.x, z: c.z + o.z };
   };
   const body = about(st.x, st.z);
   const f = st.feet[swing];
-  const feet = { ...st.feet, [swing]: { ...about(f.x, f.z), h: f.h + a } } as Record<Side, Foot>;
+  const feet = { [planted]: { ...about(pf.x, pf.z), h: pf.h + a },
+    [swing]: { ...about(f.x, f.z), h: f.h + a } } as Record<Side, Foot>;
   return { ...st, ...body, psi: st.psi + a, feet };
 }
 

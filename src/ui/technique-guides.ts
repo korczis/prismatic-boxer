@@ -1,6 +1,5 @@
-import { THRESHOLDS } from '../guides/catalogue';
 import {
-  GROUP_ORDER, GROUP_TITLE, guideOf, TECHNIQUE_GUIDES, type TechniqueGuide,
+  GROUP_ORDER, GROUP_TITLE, guideOf, stepName, TECHNIQUE_GUIDES, type TechniqueGuide,
 } from '../guides/techniques';
 import { sourceUrl } from '../landing/story';
 import { BTN, CARD, esc, icon } from './dom';
@@ -61,6 +60,11 @@ export function techniqueCard(g: TechniqueGuide): string {
     <span class="text-sm text-gray-600 dark:text-gray-300">${esc(g.summary)}</span></a></li>`;
 }
 
+/** The boxing numbers as the table gives them: each number with the first punch it names. */
+export const numbering = (): string => [...new Set(TECHNIQUE_GUIDES
+  .flatMap((g) => Object.values(g.numbers ?? {})))].sort()
+  .map((n) => `${n} ${stepName(n)}`).join(', ');
+
 /** The guides of every technique, grouped as the table groups them. */
 export function techniqueIndex(): string {
   const groups = GROUP_ORDER.map((group) => {
@@ -79,8 +83,8 @@ export function techniqueIndex(): string {
     <p class="mb-4 max-w-3xl text-base text-gray-700 dark:text-gray-300">Ke každé technice,
       kterou aplikace z kamery pozná, je tu návod: co to je, jak ji udělat krok za krokem, kudy
       jde síla, nejčastější chyby s opravou, cvičení, varianty, cesta od začátečníka k mistrovi
-      a poctivě i to, jak spolehlivě ji kamera posoudí. Čísla úderů jsou boxerská (1 direkt,
-      2 zadní direkt, 3 hák, 4 zadní hák, 5 a 6 zvedáky); kombinace se zapisují jejich řadou.
+      a poctivě i to, jak spolehlivě ji kamera posoudí. Čísla úderů jsou boxerská
+      (${esc(numbering())}); kombinace se zapisují jejich řadou.
       Klepni na kartu.</p>
     ${groups}</section>`;
 }
@@ -148,7 +152,7 @@ function body(g: TechniqueGuide, at: number): string {
       text-primary-800 dark:text-primary-400">${i + 1}. ${esc(p.name)}</p>
       <p class="mt-1 text-base text-gray-700 dark:text-gray-300">${richText(p.criteria)}</p></li>`)
     .join('')}</ol>`;
-  const constants = g.reliability.constants.filter((c) => THRESHOLDS[c]);
+  const { constants } = g.reliability;
   const reliability = `<div class="flex flex-wrap items-center gap-2">${reliabilityBadge(g,
       'tg-reliability')}<span class="text-sm text-gray-600 dark:text-gray-300">${g.reliability
       .level === 'stable' ? 'Na zkušebních záznamech ji aplikace pozná pokaždé.'
@@ -212,7 +216,7 @@ function body(g: TechniqueGuide, at: number): string {
             at * 100)}" data-testid="tg-at" class="h-11 w-full cursor-pointer
             accent-primary-400" />
           <figcaption class="mt-2 text-xs text-gray-500 dark:text-gray-400">Syntetický boxer
-            (${esc(STANCE_TEXT.orthodox)} postoj) z <code>src/demo/synth.ts</code>, cvik
+            (${esc(STANCE_TEXT[g.motion.stance])} postoj) z <code>src/demo/synth.ts</code>, cvik
             <code>${esc(g.motion.motion)}</code>: šedě celý pohyb, zeleně dráha ${g.motion.foot
             ? 'kotníku' : g.motion.hand ? 'zápěstí' : 'hlavy'}. Posuvníkem projdeš pohyb
             snímek po snímku.</figcaption>

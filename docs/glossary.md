@@ -313,7 +313,7 @@ Direkt a direkt zadní rukou, pak otočka na přední noze mimo soupeřovu linii
 
 **Co nerozliší (experimentální):** Otočka se čte z hloubky boků a ramen; bez kamery, která vidí chodidla, se kombinace nepozná a zůstane 1-2.
 
-[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L83), [`PIVOT_TURN` = 30](../src/analysis/footwork.ts#L31), [`PLANT_STILL` = 0.08](../src/analysis/footwork.ts#L22) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross) · [Otočka na přední noze](#leadPivot)
+[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L83), [`PIVOT_TURN` = 30](../src/analysis/footwork.ts#L32), [`PLANT_STILL` = 0.08](../src/analysis/footwork.ts#L23) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross) · [Otočka na přední noze](#leadPivot)
 
 ### <a id="1-back"></a>Direkt a krok vzad (jab, step back)
 
@@ -325,7 +325,7 @@ Direkt a hned krok vzad z dosahu: zadní noha jde první, přední ji následuje
 
 **Co nerozliší (experimentální):** Krok vzad se čte ze zmenšení postavy v obraze; bez chodidel v záběru zůstane jen direkt.
 
-[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L83), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L27) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Krok vzad](#stepBack)
+[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L83), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L28) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Krok vzad](#stepBack)
 
 ### <a id="stepForward"></a>Krok vpřed (step forward, push step)
 
@@ -337,7 +337,7 @@ Odraz ze zadní nohy, přední noha jde vpřed a zadní ji hned následuje o ste
 
 **Co nerozliší (experimentální):** Ke kameře se čte ze zvětšení postavy, ne z hloubky: předklon trupu ji také změní, proto se musí pohnout obě chodidla. Kamera musí vidět chodidla.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L27) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L28) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
 
 ### <a id="stepBack"></a>Krok vzad (step back, push away)
 
@@ -349,7 +349,7 @@ Odraz z přední nohy, zadní noha jde vzad první a přední ji následuje; cho
 
 **Co nerozliší (experimentální):** Stejně jako u kroku vpřed: záklon trupu zmenší postavu také, proto se musí pohnout obě chodidla.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L27) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt a krok vzad](#1-back)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L28) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt a krok vzad](#1-back)
 
 ### <a id="stepLeft"></a>Úkrok vlevo (side step left)
 
@@ -361,7 +361,7 @@ Odraz z pravé nohy, levá noha jde vlevo první a pravá ji následuje: nohy se
 
 **Co nerozliší:** Posun se měří v délkách trupu, takže nezávisí na vzdálenosti od kamery; kamera, která se otočí, ale vypadá stejně.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SHIFT` = 0.25](../src/analysis/footwork.ts#L24) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SHIFT` = 0.25](../src/analysis/footwork.ts#L25) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
 
 ### <a id="stepRight"></a>Úkrok vpravo (side step right)
 
@@ -373,7 +373,7 @@ Odraz z levé nohy, pravá noha jde vpravo první a levá ji následuje.
 
 **Co nerozliší:** Stejně jako u úkroku vlevo: měří se v délkách trupu, a otočení kamery vypadá stejně jako krok.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SHIFT` = 0.25](../src/analysis/footwork.ts#L24) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SHIFT` = 0.25](../src/analysis/footwork.ts#L25) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
 
 ### <a id="shuffle"></a>Přísunový poskok (shuffle)
 
@@ -385,7 +385,7 @@ Krátký rychlý posun oběma chodidly naráz, po špičkách, se stejnou šíř
 
 **Co nerozliší (experimentální):** Rozdíl mezi poskokem a krokem je pár snímků: při nízké snímkové frekvenci se krok může číst jako poskok a obráceně.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`SHUFFLE_LAG` = 100](../src/analysis/footwork.ts#L29) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`SHUFFLE_LAG` = 100](../src/analysis/footwork.ts#L30) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
 
 ### <a id="pendulum"></a>Kyvadlový krok (pendulum step)
 
@@ -397,7 +397,7 @@ Poskok oběma chodidly vpřed a hned zpět: měří vzdálenost a láká soupeř
 
 **Co nerozliší (experimentální):** Je to pohyb ke kameře a zpět, čtený ze změny velikosti postavy; poskoky na místě s malým pohybem vypadají stejně.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`SHUFFLE_LAG` = 100](../src/analysis/footwork.ts#L29), [`STEP_SHIFT` = 0.25](../src/analysis/footwork.ts#L24), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L27) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`SHUFFLE_LAG` = 100](../src/analysis/footwork.ts#L30), [`STEP_SHIFT` = 0.25](../src/analysis/footwork.ts#L25), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L28) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
 
 ### <a id="switchStance"></a>Změna postoje (switch stance)
 
@@ -409,7 +409,7 @@ Přední a zadní noha si vymění místo a s nimi ruce: z ortodoxního postoje 
 
 **Co nerozliší (experimentální):** Otočení ramen se čte z hloubky, nejslabší osy modelu; čelem ke kameře, se čtvercovým postojem, se změna nepozná.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`SWITCH_YAW` = 8](../src/analysis/footwork.ts#L36), [`STANCE_MARGIN` = 0.08](../src/analysis/stance.ts#L9) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Ortodoxní postoj](#orthodox) · [Postoj southpaw](#southpaw)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`SWITCH_YAW` = 8](../src/analysis/footwork.ts#L37), [`STANCE_MARGIN` = 0.08](../src/analysis/stance.ts#L9) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Ortodoxní postoj](#orthodox) · [Postoj southpaw](#southpaw)
 
 ### <a id="angleStep"></a>Krok do úhlu (angle step)
 
@@ -421,7 +421,7 @@ Krok šikmo vpřed do strany: dostaneš se mimo soupeřovu linii a on tě musí 
 
 **Co nerozliší (experimentální):** Složka ke kameře se čte ze změny velikosti postavy; když je malá, krok se počítá jako úkrok.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SHIFT` = 0.25](../src/analysis/footwork.ts#L24), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L27) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SHIFT` = 0.25](../src/analysis/footwork.ts#L25), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L28) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
 
 ### <a id="circling"></a>Obcházení (circling)
 
@@ -433,7 +433,7 @@ Krok šikmo vpřed do strany: dostaneš se mimo soupeřovu linii a on tě musí 
 
 **Co nerozliší (experimentální):** Natočení boků se čte z hloubky; bez něj se obcházení počítá jako úkrok.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SHIFT` = 0.25](../src/analysis/footwork.ts#L24), [`CIRCLE_TURN` = 12](../src/analysis/footwork.ts#L33) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`STEP_SHIFT` = 0.25](../src/analysis/footwork.ts#L25), [`CIRCLE_TURN` = 12](../src/analysis/footwork.ts#L34) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
 
 ### <a id="leadPivot"></a>Otočka na přední noze (lead-foot pivot)
 
@@ -445,7 +445,7 @@ Přední noha zůstane na místě (na bříšku chodidla), zadní noha opíše o
 
 **Co nerozliší (experimentální):** Otočení se čte z hloubky boků a ramen, nejslabší osy modelu; přední a zadní nohu určuje postoj, takže dokud se nepozná, bere se levá noha jako přední.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`PLANT_STILL` = 0.08](../src/analysis/footwork.ts#L22), [`PIVOT_TURN` = 30](../src/analysis/footwork.ts#L31) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Kombinace 1-2 a otočka](#1-2-pivot)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`PLANT_STILL` = 0.08](../src/analysis/footwork.ts#L23), [`PIVOT_TURN` = 30](../src/analysis/footwork.ts#L32) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Kombinace 1-2 a otočka](#1-2-pivot)
 
 ### <a id="rearPivot"></a>Otočka na zadní noze (rear-foot pivot)
 
@@ -457,7 +457,7 @@ Zadní noha zůstane na místě a přední opíše oblouk: tělo se otočí a zm
 
 **Co nerozliší (experimentální):** Stejně jako u otočky na přední noze: otočení se čte z hloubky boků a ramen a přední nohu určuje postoj.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`PLANT_STILL` = 0.08](../src/analysis/footwork.ts#L22), [`PIVOT_TURN` = 30](../src/analysis/footwork.ts#L31) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`PLANT_STILL` = 0.08](../src/analysis/footwork.ts#L23), [`PIVOT_TURN` = 30](../src/analysis/footwork.ts#L32) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts)
 
 ### <a id="checkHook"></a>Hák s otočkou (check hook)
 
@@ -469,7 +469,7 @@ Přední hák a hned otočka na přední noze: soupeř, který se na tebe řít�
 
 **Co nerozliší (experimentální):** Stejně jako u otočky na přední noze; hák, který se nepočítá, z ní udělá obyčejnou otočku.
 
-[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`PLANT_STILL` = 0.08](../src/analysis/footwork.ts#L22), [`PIVOT_TURN` = 30](../src/analysis/footwork.ts#L31), [`CHECK_HOOK_GAP` = 600](../src/analysis/footwork.ts#L38) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Hák](#hook) · [Otočka na přední noze](#leadPivot)
+[`FOOT_MOVE` = 0.1](../src/analysis/footwork.ts#L15), [`FOOT_STILL` = 0.05](../src/analysis/footwork.ts#L17), [`FOOT_SETTLE` = 300](../src/analysis/footwork.ts#L18), [`FOOTWORK_WINDOW` = 2000](../src/analysis/footwork.ts#L20), [`PLANT_STILL` = 0.08](../src/analysis/footwork.ts#L23), [`PIVOT_TURN` = 30](../src/analysis/footwork.ts#L32), [`CHECK_HOOK_GAP` = 600](../src/analysis/footwork.ts#L39) · [`src/analysis/footwork.ts`](../src/analysis/footwork.ts) · [footwork-and-pivots-footworkts](recognition.md#footwork-and-pivots-footworkts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Hák](#hook) · [Otočka na přední noze](#leadPivot)
 
 ## Chyby
 

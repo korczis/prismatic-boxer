@@ -785,7 +785,7 @@ export const COACHING: Record<string, Coaching> = {
     ],
     drills: [
       { name: 'Kruh kolem kužele', how: 'Obcházej kužel, direkt při každém třetím kroku.' },
-      { name: 'Obcházení s partnerem', how: 'Partner stojí uprostřed a otáčí se, ty krouží.' },
+      { name: 'Obcházení s partnerem', how: 'Partner stojí uprostřed a otáčí se, ty kroužíš.' },
     ],
   },
   leadPivot: {

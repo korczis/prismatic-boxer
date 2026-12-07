@@ -131,7 +131,8 @@ cannot be told apart from, and the drill that shows it. The analyser, the app an
   combination it opens with (1-2, 1-1-2, 1-2-3, 1-2-3-2, 1-6-3-2). A footwork move whose feet
   set off within `COMBO_GAP` of the last punch joins the run, and while those feet are still
   moving the run stays open, so 1-2 followed by a lead-foot pivot is **1-2-pivot** and a jab
-  followed by a step back is **1-back**. *Cannot tell apart:* two single punches thrown quickly;
+  followed by a step back is **1-back**. Footwork between two punches is left out of the name:
+  jab, step in, cross is still a 1-2. *Cannot tell apart:* two single punches thrown quickly;
   a missed punch changes the name; without the feet in view the footwork is missing and the run
   is named by its punches only.
 - **Facing the lens** (a laptop on a desk): the punch runs along the camera's axis, where the pose
@@ -163,10 +164,12 @@ jab and cross for a left-hander.
 ## Footwork and pivots (`footwork.ts`)
 
 Read only while both hips and both feet are in view (visibility at least `FOOT_VISIBILITY`): a
-camera at a desk never sees the feet, so it reads no footwork. A foot is the mean of its ankle,
+camera at a desk never sees the feet, so it reads no footwork. A gap of at most `FOOT_GAP` is
+held over, so one frame of a hidden ankle does not lose a step. A foot is the mean of its ankle,
 heel and toe (foot index) in the image. Every distance is in the person's own **torso lengths**
 in the picture (shoulder midpoint to hip midpoint), which, unlike the shoulder width, does not
-shrink when the body turns, and does not depend on the distance to the camera.
+shrink when the body turns, and does not depend on the distance to the camera. Distances across
+the picture are scaled by its aspect, so a step measures the same on a wide and a tall camera.
 
 - **A stretch of footwork** opens when a foot leaves where it rested by `FOOT_MOVE`, and closes
   when neither foot moved more than `FOOT_STILL` in the last `FOOT_SETTLE`; the move is named
@@ -175,13 +178,16 @@ shrink when the body turns, and does not depend on the distance to the camera.
   slow step is measured from where it began.
 - **Pivot** (lead-foot pivot, rear-foot pivot): one foot stays within `PLANT_STILL`, the other
   moves, and both the hips and the shoulders turn at least `PIVOT_TURN` the same way (world
-  depth, as `shoulderYaw` in `stance.ts`). The planted foot is the lead one by the recognised
+  depth, as `shoulderYaw` in `stance.ts`). The turn is on
+  the ball of the foot, so the planted foot is judged by its stillest point while its heel
+  swings. The planted foot is the lead one by the recognised
   stance (the left one while it is unknown). A lead-foot pivot that sets off within
   `CHECK_HOOK_GAP` of a lead hook is a **check hook** (`shadowbox.ts`). Experimental: depth is
   the pose model's weakest axis.
 - **Switch stance**: both feet move, the body does not travel, and the shoulder line turns from
   at least `SWITCH_YAW` on one side to as far on the other; the stance reader then follows.
-  Experimental, for the same reason. Not two steps: the feet go opposite ways and the body stays.
+  Experimental, for the same reason. Not two steps: the feet go opposite ways and the body stays,
+  which also tells it from a pendulum step with a punch.
 - **Steps**: both feet move and the body travels. Sideways, the feet's midpoint (measured from
   the picture's centre, in torso lengths) moves at least `STEP_SHIFT`: **side step left or
   right**, in the person's own directions; the foot nearer the way they go should set off first
@@ -199,7 +205,7 @@ shrink when the body turns, and does not depend on the distance to the camera.
   (`defence.ts`).
 - Footwork is never graded: it has no technique score, only counts and combinations.
 - **Live timeline** (`src/ui/footwork-timeline.ts`): while training, every step and pivot of the
-  last `TIMELINE_SPAN` appears on a two-row chart (steps, pivots), newest on the right, with the
+  last `TIMELINE_SPAN` appears on a two-row chart (steps, pivots), now at the right edge, with the
   latest `TIMELINE_CHIPS` moves listed under it as links to their guides. The chart stays hidden
   until the feet make a first move, so a desk camera shows nothing.
 
@@ -289,8 +295,8 @@ page can read (`TECHNIQUE_GUIDES`, `guideOf`):
   by joining a combination within `COMBO_GAP`.
 
 Numbers are `{CONSTANT}` placeholders, as in the exercise guides. `validateTechniqueGuides`
-refuses a row without coaching, coaching of no row, a variant leading nowhere, an unknown constant
-and a drill that does not exist; a new row therefore needs its coaching before the unit suite
+refuses a row without coaching, coaching of no row, a variant leading nowhere, a quoted
+or listed constant that is no threshold; a new row therefore needs its coaching before the unit suite
 passes, and gets its guide, its card in `#/navody` and its library link without other code. Each
 guide's demo button runs its drill alone (`programmeOf` in `src/demo/synth.ts` loops a drill
 named in the address). The library sends a technique to its guide; the glossary entry links to
@@ -330,15 +336,16 @@ it.
 | `FOOT_STILL` | `0.05` | [`analysis/footwork.ts:17`](../src/analysis/footwork.ts#L17) |
 | `FOOT_SETTLE` | `300` | [`analysis/footwork.ts:18`](../src/analysis/footwork.ts#L18) |
 | `FOOTWORK_WINDOW` | `2000` | [`analysis/footwork.ts:20`](../src/analysis/footwork.ts#L20) |
-| `PLANT_STILL` | `0.08` | [`analysis/footwork.ts:22`](../src/analysis/footwork.ts#L22) |
-| `STEP_SHIFT` | `0.25` | [`analysis/footwork.ts:24`](../src/analysis/footwork.ts#L24) |
-| `STEP_SCALE` | `0.05` | [`analysis/footwork.ts:27`](../src/analysis/footwork.ts#L27) |
-| `SHUFFLE_LAG` | `100` | [`analysis/footwork.ts:29`](../src/analysis/footwork.ts#L29) |
-| `PIVOT_TURN` | `30` | [`analysis/footwork.ts:31`](../src/analysis/footwork.ts#L31) |
-| `CIRCLE_TURN` | `12` | [`analysis/footwork.ts:33`](../src/analysis/footwork.ts#L33) |
-| `SWITCH_YAW` | `8` | [`analysis/footwork.ts:36`](../src/analysis/footwork.ts#L36) |
-| `CHECK_HOOK_GAP` | `600` | [`analysis/footwork.ts:38`](../src/analysis/footwork.ts#L38) |
-| `FOOT_VISIBILITY` | `0.5` | [`analysis/footwork.ts:40`](../src/analysis/footwork.ts#L40) |
+| `PLANT_STILL` | `0.08` | [`analysis/footwork.ts:23`](../src/analysis/footwork.ts#L23) |
+| `STEP_SHIFT` | `0.25` | [`analysis/footwork.ts:25`](../src/analysis/footwork.ts#L25) |
+| `STEP_SCALE` | `0.05` | [`analysis/footwork.ts:28`](../src/analysis/footwork.ts#L28) |
+| `SHUFFLE_LAG` | `100` | [`analysis/footwork.ts:30`](../src/analysis/footwork.ts#L30) |
+| `PIVOT_TURN` | `30` | [`analysis/footwork.ts:32`](../src/analysis/footwork.ts#L32) |
+| `CIRCLE_TURN` | `12` | [`analysis/footwork.ts:34`](../src/analysis/footwork.ts#L34) |
+| `SWITCH_YAW` | `8` | [`analysis/footwork.ts:37`](../src/analysis/footwork.ts#L37) |
+| `CHECK_HOOK_GAP` | `600` | [`analysis/footwork.ts:39`](../src/analysis/footwork.ts#L39) |
+| `FOOT_VISIBILITY` | `0.5` | [`analysis/footwork.ts:41`](../src/analysis/footwork.ts#L41) |
+| `FOOT_GAP` | `150` | [`analysis/footwork.ts:44`](../src/analysis/footwork.ts#L44) |
 | `EXTENSION_MIN` | `120` | [`analysis/grading.ts:10`](../src/analysis/grading.ts#L10) |
 | `EXTENSION_FULL` | `165` | [`analysis/grading.ts:11`](../src/analysis/grading.ts#L11) |
 | `BENT_BEST_MIN` | `70` | [`analysis/grading.ts:13`](../src/analysis/grading.ts#L13) |

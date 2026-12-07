@@ -52,11 +52,12 @@ interface Excursion {
   maxX: number;
   frames: number;
   guarded: number;
-  /** Where the hips were when it began (image x), and the farthest they went from there. */
-  hips: number;
+  /** Where the hips were when first seen in it (image x), and the farthest they went from
+   *  there; null until seen. */
+  hips: number | null;
   hipShift: number;
-  /** The hips' turn (degrees) when it began, and the farthest it went from there. */
-  yaw: number;
+  /** The hips' turn (degrees) when first seen in it, and the farthest it went from there. */
+  yaw: number | null;
   turned: number;
 }
 
@@ -71,7 +72,7 @@ export class DefenceReader {
   private trip: Excursion | null = null;
   private blockSince: number | null = null;
   private blocked = false;
-  private wrists: Record<Side, Array<{ t: number; x: number; yaw: number }>> = {
+  private wrists: Record<Side, Array<{ t: number; x: number; yaw: number | null }>> = {
     left: [], right: [] };
   private parried: Record<Side, number> = { left: -Infinity, right: -Infinity };
 
@@ -95,9 +96,11 @@ export class DefenceReader {
     const sh = mid(i[LM.lShoulder], i[LM.rShoulder]);
     const width = Math.abs(i[LM.lShoulder].x - i[LM.rShoulder].x);
     const neck = sh.y - nose.y;
-    // Hips out of view (a desk) are only guessed: they never make a head movement a step.
-    const hips = hipsSeen(f) ? (i[LM.lHip].x + i[LM.rHip].x) / 2 : 0;
-    const yaw = hipsSeen(f) ? hipYaw(f) : 0;
+    // Hips out of view (a desk, or a frame where they flicker) are not read: only frames that
+    // see them are compared, so they never make a head movement a step.
+    const seen = hipsSeen(f);
+    const hips = seen ? (i[LM.lHip].x + i[LM.rHip].x) / 2 : null;
+    const yaw = seen ? hipYaw(f) : null;
     if (!this.base || width <= 0 || neck <= 0) {
       if (width > 0 && neck > 0) this.base = { x: nose.x, y: nose.y, width, neck };
       return [];
@@ -117,8 +120,10 @@ export class DefenceReader {
         hips, hipShift: 0, yaw, turned: 0 };
     }
     const e = this.trip;
-    e.hipShift = Math.max(e.hipShift, Math.abs(hips - e.hips) / b.width);
-    e.turned = Math.max(e.turned, turnBetween(yaw, e.yaw));
+    e.hips ??= hips;
+    e.yaw ??= yaw;
+    if (hips !== null) e.hipShift = Math.max(e.hipShift, Math.abs(hips - e.hips!) / b.width);
+    if (yaw !== null) e.turned = Math.max(e.turned, turnBetween(yaw, e.yaw!));
     e.maxDip = Math.max(e.maxDip, dy);
     e.maxShift = Math.max(e.maxShift, Math.abs(dx));
     e.minX = Math.min(e.minX, dx);
@@ -175,14 +180,16 @@ export class DefenceReader {
     // Signed so that positive is the hand's own side of the body (left is +x in the world).
     const sign = side === 'left' ? 1 : -1;
     const x = sign * (a.wrist.x - cx);
-    const yaw = hipsSeen(f) ? hipYaw(f) : 0;
+    const yaw = hipsSeen(f) ? hipYaw(f) : null;
     trail.push({ t: f.t, x, yaw });
     while (trail.length && f.t - trail[0].t > PARRY_WINDOW) trail.shift();
     const face = a.wrist.y >= w[LM.nose].y - 0.1 && a.wrist.y <= a.shoulder.y;
     const reach = dist(a.wrist, a.shoulder) / (a.length || 1);
     const from = Math.max(...trail.map((p) => p.x));
     if (!face || reach >= 0.85 || x > -PARRY_CROSS || from - x < PARRY_SWEEP) return [];
-    if (trail.some((p) => turnBetween(p.yaw, yaw) >= HIPS_TURN)) return [];
+    if (yaw !== null && trail.some((p) => p.yaw !== null && turnBetween(p.yaw, yaw) >= HIPS_TURN)) {
+      return [];
+    }
     if (f.t - this.parried[side] < PARRY_WINDOW * 2) return [];
     this.parried[side] = f.t;
     trail.length = 0;

@@ -69,7 +69,7 @@
   },
   "CHECK_HOOK_GAP": {
     "path": "src/analysis/footwork.ts",
-    "line": 38
+    "line": 39
   },
   "CIRCLE_RADIUS": {
     "path": "src/analysis/armCircles.ts",
@@ -81,7 +81,7 @@
   },
   "CIRCLE_TURN": {
     "path": "src/analysis/footwork.ts",
-    "line": 33
+    "line": 34
   },
   "CIRCLING_SPEED": {
     "path": "src/analysis/armCircles.ts",
@@ -123,6 +123,10 @@
     "path": "src/analysis/grading.ts",
     "line": 10
   },
+  "FOOT_GAP": {
+    "path": "src/analysis/footwork.ts",
+    "line": 44
+  },
   "FOOT_MOVE": {
     "path": "src/analysis/footwork.ts",
     "line": 15
@@ -137,7 +141,7 @@
   },
   "FOOT_VISIBILITY": {
     "path": "src/analysis/footwork.ts",
-    "line": 40
+    "line": 41
   },
   "FOOTWORK_WINDOW": {
     "path": "src/analysis/footwork.ts",
@@ -201,7 +205,7 @@
   },
   "PIVOT_TURN": {
     "path": "src/analysis/footwork.ts",
-    "line": 31
+    "line": 32
   },
   "PLANE_REACH": {
     "path": "src/analysis/armCircles.ts",
@@ -213,7 +217,7 @@
   },
   "PLANT_STILL": {
     "path": "src/analysis/footwork.ts",
-    "line": 22
+    "line": 23
   },
   "PUNCH_WINDOW": {
     "path": "src/analysis/shadowbox.ts",
@@ -289,7 +293,7 @@
   },
   "SHUFFLE_LAG": {
     "path": "src/analysis/footwork.ts",
-    "line": 29
+    "line": 30
   },
   "SIGNAL_FRAMES": {
     "path": "src/analysis/quality.ts",
@@ -325,11 +329,11 @@
   },
   "STEP_SCALE": {
     "path": "src/analysis/footwork.ts",
-    "line": 27
+    "line": 28
   },
   "STEP_SHIFT": {
     "path": "src/analysis/footwork.ts",
-    "line": 24
+    "line": 25
   },
   "STRAIGHT_ELBOW": {
     "path": "src/analysis/shadowbox.ts",
@@ -345,7 +349,7 @@
   },
   "SWITCH_YAW": {
     "path": "src/analysis/footwork.ts",
-    "line": 36
+    "line": 37
   },
   "TURN_BACK": {
     "path": "src/analysis/armCircles.ts",

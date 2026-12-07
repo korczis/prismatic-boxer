@@ -39,7 +39,7 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 
       await expect(guide).toHaveAttribute('data-group', 'punch');
       await expect(page.getByTestId('tg-number')).toHaveText('číslo 3 / 4');
       await expect(page.getByTestId('tg-sides').locator('li')).toHaveCount(2);
-      await expect(page.getByTestId('tg-sides')).toContainText('přední levá rukou (3)');
+      await expect(page.getByTestId('tg-sides')).toContainText('přední levou rukou (3)');
       await expect(page.getByTestId('tg-step')).toHaveCount(7);
       await expect(page.getByTestId('tg-fault').first()).toBeVisible();
       // The folded sections open on a tap: progressive disclosure on a phone.

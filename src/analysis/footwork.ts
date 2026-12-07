@@ -18,7 +18,8 @@ export const FOOT_STILL = 0.05;
 export const FOOT_SETTLE = 300;
 /** Feet moving longer than this (ms) are walking about, not one step: nothing is read. */
 export const FOOTWORK_WINDOW = 2000;
-/** A planted foot (a pivot's axis) moves less than this (torso lengths). */
+/** A planted foot (a pivot's axis) moves less than this (torso lengths) at its stillest point:
+ *  a pivot turns on the ball of the foot, so its heel and ankle swing while its toe stays. */
 export const PLANT_STILL = 0.08;
 /** A sideways step moves the feet' midpoint at least this far (torso lengths). */
 export const STEP_SHIFT = 0.25;
@@ -38,6 +39,9 @@ export const SWITCH_YAW = 8;
 export const CHECK_HOOK_GAP = 600;
 /** The joints of a foot count from this visibility up. */
 export const FOOT_VISIBILITY = 0.5;
+/** A gap this long (ms) in the view of the hips or feet is held over, not a reset: a single
+ *  frame of a hidden ankle does not lose the step it falls in. */
+export const FOOT_GAP = 150;
 
 export interface FootworkEvent {
   type: 'footwork';
@@ -54,8 +58,13 @@ interface P {
   y: number;
 }
 
+/** A foot: the mean of its points, and each point (ankle, heel, toe) where it is seen. */
+interface Foot extends P {
+  points: ReadonlyArray<P | null>;
+}
+
 interface Rest {
-  feet: Record<Side, P>;
+  feet: Record<Side, Foot>;
   scale: number;
   hipYaw: number;
   shoulderYaw: number;
@@ -74,7 +83,7 @@ const turn = (a: number, b: number): number => {
   return d > 180 ? d - 360 : d;
 };
 const gap = (a: P, b: P): number => Math.hypot(a.x - b.x, a.y - b.y);
-const half = (a: Landmark, b: Landmark): P => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const half = (a: P, b: P): P => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 /** The hip line's turn about the vertical (degrees), as shoulderYaw for the shoulders. */
 export function hipYaw(f: PoseFrame): number {
@@ -83,34 +92,50 @@ export function hipYaw(f: PoseFrame): number {
   return deg(Math.atan2(r.z - l.z, l.x - r.x));
 }
 
+/** A point of the picture in units of its height: x is scaled by the aspect (width / height),
+ *  so a distance means the same across and down whatever the camera's shape. */
+const at = (l: Landmark, aspect: number): P => ({ x: l.x * aspect, y: l.y });
+
 /** A foot in the picture: the mean of its ankle, heel and toe, those seen; null without the
  *  ankle. */
-function footAt(f: PoseFrame, side: Side): P | null {
-  const seen = FOOT[side].map((k) => f.image[k]).filter((l) => visibility(l) >= FOOT_VISIBILITY);
-  if (!seen.length || visibility(f.image[FOOT[side][0]]) < FOOT_VISIBILITY) return null;
+function footAt(f: PoseFrame, side: Side, aspect: number): Foot | null {
+  const points = FOOT[side].map((k) => (visibility(f.image[k]) >= FOOT_VISIBILITY
+    ? at(f.image[k], aspect) : null));
+  const seen = points.filter((p): p is P => p !== null);
+  if (!points[0]) return null;
   return {
-    x: seen.reduce((s, l) => s + l.x, 0) / seen.length,
-    y: seen.reduce((s, l) => s + l.y, 0) / seen.length,
+    x: seen.reduce((s, p) => s + p.x, 0) / seen.length,
+    y: seen.reduce((s, p) => s + p.y, 0) / seen.length,
+    points,
   };
 }
 
 /** What the reader needs of a frame, or null when the hips or a foot are out of view. */
-function measure(f: PoseFrame): (Rest & { centre: number }) | null {
+function measure(f: PoseFrame, aspect: number): (Rest & { centre: number }) | null {
   const i = f.image;
   if (Math.min(visibility(i[LM.lHip]), visibility(i[LM.rHip])) < FOOT_VISIBILITY) return null;
-  const left = footAt(f, 'left');
-  const right = footAt(f, 'right');
+  const left = footAt(f, 'left', aspect);
+  const right = footAt(f, 'right', aspect);
   if (!left || !right) return null;
-  const scale = gap(half(i[LM.lShoulder], i[LM.rShoulder]), half(i[LM.lHip], i[LM.rHip]));
+  const mid = (a: number, b: number) => half(at(i[a], aspect), at(i[b], aspect));
+  const scale = gap(mid(LM.lShoulder, LM.rShoulder), mid(LM.lHip, LM.rHip));
   if (scale <= 0) return null;
   return {
     feet: { left, right },
     scale,
     hipYaw: hipYaw(f),
     shoulderYaw: shoulderYaw(f),
-    centre: ((left.x + right.x) / 2 - 0.5) / scale,
+    centre: ((left.x + right.x) / 2 - 0.5 * aspect) / scale,
   };
 }
+
+type Trip = {
+  t0: number;
+  start: Record<Side, number | null>;
+  max: Record<Side, number>;
+  /** How far each point of each foot went at most (torso lengths); Infinity until seen. */
+  points: Record<Side, number[]>;
+};
 
 /**
  * Reads one footwork move per stretch of moving feet: it opens when a foot leaves where it
@@ -120,14 +145,15 @@ function measure(f: PoseFrame): (Rest & { centre: number }) | null {
  */
 export class FootworkReader {
   private rest: (Rest & { centre: number }) | null = null;
-  private trip: { t0: number; start: Record<Side, number | null>; max: Record<Side, number> }
-    | null = null;
+  private trip: Trip | null = null;
   private recent: Array<{ t: number; feet: Record<Side, P> }> = [];
+  private seenAt: number | null = null;
 
   reset(): void {
     this.rest = null;
     this.trip = null;
     this.recent = [];
+    this.seenAt = null;
   }
 
   /** When the feet in motion now started moving, or null while they rest. */
@@ -135,12 +161,15 @@ export class FootworkReader {
     return this.trip?.t0 ?? null;
   }
 
-  update(f: PoseFrame, stance: Stance | null): FootworkEvent[] {
-    const m = measure(f);
+  /** One frame; `aspect` is the picture's width over its height (the synthetic athlete's: 1). */
+  update(f: PoseFrame, stance: Stance | null, aspect = 1): FootworkEvent[] {
+    const m = measure(f, aspect);
     if (!m) {
-      this.reset();
+      // A short gap (a flickering ankle) is held over; a long one starts afresh.
+      if (this.seenAt === null || f.t - this.seenAt > FOOT_GAP) this.reset();
       return [];
     }
+    this.seenAt = f.t;
     this.recent.push({ t: f.t, feet: m.feet });
     // Keep just over FOOT_SETTLE of history: the oldest frame at least that long ago.
     while (this.recent.length > 1 && f.t - this.recent[1].t >= FOOT_SETTLE) this.recent.shift();
@@ -160,20 +189,27 @@ export class FootworkReader {
         if (!still) return [];
         const k = 0.2;
         const ease = (a: number, b: number) => a + k * (b - a);
-        const foot = (s: Side) => ({ x: ease(rest.feet[s].x, m.feet[s].x),
-          y: ease(rest.feet[s].y, m.feet[s].y) });
+        const foot = (s: Side): Foot => ({ x: ease(rest.feet[s].x, m.feet[s].x),
+          y: ease(rest.feet[s].y, m.feet[s].y), points: m.feet[s].points });
         this.rest = { feet: { left: foot('left'), right: foot('right') },
           scale: ease(rest.scale, m.scale), hipYaw: rest.hipYaw + k * turn(m.hipYaw, rest.hipYaw),
           shoulderYaw: rest.shoulderYaw + k * turn(m.shoulderYaw, rest.shoulderYaw),
           centre: ease(rest.centre, m.centre) };
         return [];
       }
-      this.trip = { t0: f.t, start: { left: null, right: null }, max: { left: 0, right: 0 } };
+      this.trip = { t0: f.t, start: { left: null, right: null }, max: { left: 0, right: 0 },
+        points: { left: [Infinity, Infinity, Infinity], right: [Infinity, Infinity, Infinity] } };
     }
     const trip = this.trip;
     for (const s of SIDES) {
       trip.max[s] = Math.max(trip.max[s], away(s));
       if (trip.start[s] === null && away(s) >= FOOT_MOVE) trip.start[s] = f.t;
+      m.feet[s].points.forEach((p, k) => {
+        const r = rest.feet[s].points[k];
+        if (!p || !r) return;
+        const d = gap(p, r) / rest.scale;
+        trip.points[s][k] = trip.points[s][k] === Infinity ? d : Math.max(trip.points[s][k], d);
+      });
     }
     if (f.t - trip.t0 > FOOTWORK_WINDOW) {
       this.anchor(m);
@@ -193,7 +229,7 @@ export class FootworkReader {
   private name(
     rest: Rest & { centre: number },
     now: Rest & { centre: number },
-    trip: { start: Record<Side, number | null>; max: Record<Side, number> },
+    trip: Trip,
     stance: Stance | null,
   ): { move: FootworkKind; first: Side } | null {
     const { left, right } = trip.start;
@@ -203,22 +239,30 @@ export class FootworkReader {
     const sideways = now.centre - rest.centre;
     const hips = turn(now.hipYaw, rest.hipYaw);
     const shoulders = turn(now.shoulderYaw, rest.shoulderYaw);
-    if (left === null || right === null) {
-      // One foot moved (the trip opened on it): a pivot about the other one, if it stayed
-      // planted and the body turned.
-      const swung: Side = left === null ? 'right' : 'left';
-      const planted: Side = swung === 'left' ? 'right' : 'left';
-      const turned = Math.abs(hips) >= PIVOT_TURN && Math.abs(shoulders) >= PIVOT_TURN
-        && Math.sign(hips) === Math.sign(shoulders);
-      if (trip.max[planted] >= PLANT_STILL || !turned) return null;
+    // A pivot first: the body turned about one foot whose stillest point (on a real pivot, the
+    // ball of the foot) stayed planted, while the other foot swung round.
+    const turned = Math.abs(hips) >= PIVOT_TURN && Math.abs(shoulders) >= PIVOT_TURN
+      && Math.sign(hips) === Math.sign(shoulders);
+    const plant = (s: Side) => Math.min(...trip.points[s]);
+    const planted: Side = plant('left') <= plant('right') ? 'left' : 'right';
+    const swung: Side = planted === 'left' ? 'right' : 'left';
+    if (turned && plant(planted) < PLANT_STILL && trip.start[swung] !== null) {
       const lead = leadHand(stance ?? STANCE_DEFAULT);
       return { move: planted === lead ? 'leadPivot' : 'rearPivot', first: swung };
     }
+    if (left === null || right === null) return null;
     const first: Side = left <= right ? 'left' : 'right';
     const together = Math.abs(left - right) <= SHUFFLE_LAG;
     const across = Math.abs(sideways) >= STEP_SHIFT;
     const depth = Math.abs(grow) >= STEP_SCALE && Math.sign(drop) === Math.sign(grow);
-    const switched = Math.sign(rest.shoulderYaw) !== Math.sign(now.shoulderYaw)
+    // A switch: the feet trade places, each going its own way (a pendulum moves them together
+    // and back), and the shoulder line ends turned the other way.
+    const moved = (s: Side) => ({ x: (now.feet[s].x - rest.feet[s].x) / rest.scale,
+      y: (now.feet[s].y - rest.feet[s].y) / rest.scale });
+    const [dl, dr] = [moved('left'), moved('right')];
+    const opposite = Math.hypot(dl.x, dl.y) >= FOOT_MOVE && Math.hypot(dr.x, dr.y) >= FOOT_MOVE
+      && dl.x * dr.x + dl.y * dr.y < 0;
+    const switched = opposite && Math.sign(rest.shoulderYaw) !== Math.sign(now.shoulderYaw)
       && Math.abs(rest.shoulderYaw) >= SWITCH_YAW && Math.abs(now.shoulderYaw) >= SWITCH_YAW;
     if (switched && !across && Math.abs(grow) < STEP_SCALE) return { move: 'switchStance', first };
     if (!across && !depth) return together ? { move: 'pendulum', first } : null;

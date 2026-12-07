@@ -145,6 +145,9 @@ const zeros = <K extends string>(keys: readonly K[]): Record<K, number> =>
 export class ShadowboxAnalyzer {
   /** Whether punches are graded now: the caller clears it when the signal is too poor (R09). */
   scoring = true;
+  /** The picture's width over its height, for distances across it (footwork); the synthetic
+   *  athlete's picture is square in its units. */
+  aspect = 1;
   private hands: Record<Side, HandState> = { left: hand(), right: hand() };
   private byHand: Record<Side, number> = { left: 0, right: 0 };
   private byKind = zeros(PUNCH_KINDS);
@@ -343,6 +346,9 @@ export class ShadowboxAnalyzer {
     if (kind === 'hook' && role === 'lead') this.lastLeadHook = t;
     const closed = this.closeRun(t);
     this.run ??= { numbers: [], last: t };
+    // Footwork between punches (a step in, then the cross) belongs to no combination: only a
+    // move that ends the run is part of its name.
+    this.run.numbers = this.run.numbers.filter((n) => typeof n === 'number');
     this.run.numbers.push(number);
     this.run.last = t;
     return [...closed, { type: 'punch', t, hand: side, kind, role, number }];
@@ -353,7 +359,7 @@ export class ShadowboxAnalyzer {
    * that sets off within COMBO_GAP of the last punch closes that punch's run.
    */
   private steps(f: PoseFrame): ShadowboxEvent[] {
-    return this.feet.update(f, this.stance.stance).map((e) => {
+    return this.feet.update(f, this.stance.stance, this.aspect).map((e) => {
       const move = e.move === 'leadPivot' && e.since - this.lastLeadHook <= CHECK_HOOK_GAP
         ? 'checkHook' : e.move;
       this.footwork[move]++;

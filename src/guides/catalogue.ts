@@ -4,12 +4,12 @@ import { Coach, DETECT_HOLD, END_IDLE, type Fault } from '../analysis/coach';
 import { PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW, PUSHUP_UP } from
   '../analysis/pushups';
 import {
-  BLOCK_HOLD, DEFENCE_WINDOW, HIPS_TURN, PARRY_SWEEP, PARRY_WINDOW, ROLL_DIP, ROLL_SHIFT,
-  SLIP_SHIFT, STEP_HIPS,
+  BLOCK_ELBOW, BLOCK_HOLD, BLOCK_REACH, BLOCK_RISE, DEFENCE_GUARD, DEFENCE_WINDOW, HIPS_TURN,
+  PARRY_CROSS, PARRY_SWEEP, PARRY_WINDOW, ROLL_DIP, ROLL_SHIFT, SLIP_SHIFT, STEP_HIPS,
 } from '../analysis/defence';
 import {
-  CHECK_HOOK_GAP, CIRCLE_TURN, FOOT_MOVE, FOOT_SETTLE, PIVOT_TURN, PLANT_STILL, SHUFFLE_LAG,
-  STEP_SCALE, STEP_SHIFT, SWITCH_YAW,
+  CHECK_HOOK_GAP, CIRCLE_TURN, FOOT_MOVE, FOOT_SETTLE, FOOT_STILL, FOOTWORK_WINDOW, PIVOT_TURN,
+  PLANT_STILL, SHUFFLE_LAG, STEP_SCALE, STEP_SHIFT, SWITCH_YAW,
 } from '../analysis/footwork';
 import { RETURN_FAST, RETURN_SLOW, ROTATION_FULL, SPEED_FAST } from '../analysis/grading';
 import {
@@ -17,7 +17,7 @@ import {
   GUARD_GRACE, GUARD_REACH, OVERHAND_RISE, PUNCH_WINDOW, REFRACTORY, RETRACTED, STRAIGHT_ELBOW,
   STRAIGHT_LEVEL, SWING, UPPERCUT_TOP,
 } from '../analysis/shadowbox';
-import { STANCE_MARGIN } from '../analysis/stance';
+import { STANCE_MARGIN, STANCE_SMOOTH } from '../analysis/stance';
 import { pose, type Motion } from '../demo/synth';
 import {
   ARM_TO_SHOULDERS, assessFraming, MIN_SHOULDERS, NEEDS, REACH_SLACK, SEEN_VISIBILITY,
@@ -77,12 +77,20 @@ export const THRESHOLDS: Record<string, { value: number; unit: Unit }> = {
   DEFENCE_WINDOW: { value: DEFENCE_WINDOW, unit: 'ms' },
   STEP_HIPS: { value: STEP_HIPS, unit: 'share' },
   HIPS_TURN: { value: HIPS_TURN, unit: 'deg' },
+  DEFENCE_GUARD: { value: DEFENCE_GUARD, unit: 'share' },
   BLOCK_HOLD: { value: BLOCK_HOLD, unit: 'ms' },
+  BLOCK_RISE: { value: BLOCK_RISE, unit: 'm' },
+  BLOCK_REACH: { value: BLOCK_REACH, unit: 'm' },
+  BLOCK_ELBOW: { value: BLOCK_ELBOW, unit: 'deg' },
+  PARRY_CROSS: { value: PARRY_CROSS, unit: 'm' },
   PARRY_SWEEP: { value: PARRY_SWEEP, unit: 'm' },
   PARRY_WINDOW: { value: PARRY_WINDOW, unit: 'ms' },
   STANCE_MARGIN: { value: STANCE_MARGIN, unit: 'm' },
+  STANCE_SMOOTH: { value: STANCE_SMOOTH, unit: 'share' },
   FOOT_MOVE: { value: FOOT_MOVE, unit: 'share' },
+  FOOT_STILL: { value: FOOT_STILL, unit: 'share' },
   FOOT_SETTLE: { value: FOOT_SETTLE, unit: 'ms' },
+  FOOTWORK_WINDOW: { value: FOOTWORK_WINDOW, unit: 'ms' },
   PLANT_STILL: { value: PLANT_STILL, unit: 'share' },
   STEP_SHIFT: { value: STEP_SHIFT, unit: 'share' },
   STEP_SCALE: { value: STEP_SCALE, unit: 'share' },

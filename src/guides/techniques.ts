@@ -73,12 +73,14 @@ export interface TechniqueGuide {
   graded: boolean;
   /** The synthetic athlete's drill that shows it: the figure, the demo and the 3D view. */
   motion: { motion: Motion; from: number; to: number; hand: 'left' | 'right' | null;
-    foot: 'left' | 'right' | null; feet: boolean };
+    foot: 'left' | 'right' | null; feet: boolean; stance: Stance };
   /** The demo programme to run for it (#/trenink?src=demo&demo=<demo>). */
   demo: string;
 }
 
 const HAND = { left: 'levá', right: 'pravá' } as const;
+/** The same with a hand as the tool: "levou rukou". */
+const WITH = { left: 'levou', right: 'pravou' } as const;
 const STANCES: readonly Stance[] = ['orthodox', 'southpaw'];
 const STANCE_NAME: Record<Stance, string> = { orthodox: 'Ortodoxní postoj',
   southpaw: 'Postoj southpaw' };
@@ -102,6 +104,14 @@ export function stepTechnique(n: ComboStep): Technique {
 const roleOfNumber = (t: Technique, n: number): Role =>
   (Object.entries(t.numbers!) as Array<[Role, number]>).find(([, v]) => v === n)![0];
 
+/** A combination's step in words; a punch either hand throws says which: "přední hák". */
+export function stepName(n: ComboStep): string {
+  const x = stepTechnique(n);
+  const role = typeof n === 'number' && Object.keys(x.numbers!).length > 1
+    ? `${ROLE_NAME[roleOfNumber(x, n)]} ` : '';
+  return `${role}${x.name.toLowerCase()}`;
+}
+
 /** What each foot does in each stance, for the moves where it differs. */
 const FOOT_SIDES: Partial<Record<FootworkKind, (s: Stance) => string>> = {
   stepForward: (s) => `první jde přední, ${HAND[leadHand(s)]} noha`,
@@ -110,7 +120,7 @@ const FOOT_SIDES: Partial<Record<FootworkKind, (s: Stance) => string>> = {
   stepRight: () => 'první jde pravá noha, levá ji následuje',
   leadPivot: (s) => `osou je přední, ${HAND[leadHand(s)]} noha; ${HAND[sideOf('rear', s)]} opíše `
     + 'oblouk',
-  checkHook: (s) => `hák ${HAND[leadHand(s)]} rukou, osou je ${HAND[leadHand(s)]} noha`,
+  checkHook: (s) => `hák ${WITH[leadHand(s)]} rukou, osou je ${HAND[leadHand(s)]} noha`,
   rearPivot: (s) => `osou je zadní, ${HAND[sideOf('rear', s)]} noha; ${HAND[leadHand(s)]} opíše `
     + 'oblouk',
   switchStance: (s) => `z ${s === 'orthodox' ? 'ortodoxního do southpaw' : 'southpaw do '
@@ -123,7 +133,7 @@ function sides(t: Technique): TechniqueGuide['sides'] {
     if (t.group === 'punch') {
       text = rolesOf(t).map((role) => {
         const n = t.numbers?.[role];
-        return `${ROLE_NAME[role]} ${HAND[sideOf(role, stance)]} rukou${n ? ` (${n})` : ''}`;
+        return `${ROLE_NAME[role]} ${WITH[sideOf(role, stance)]} rukou${n ? ` (${n})` : ''}`;
       }).join(', ');
     } else if (t.seq) {
       text = t.seq.map((n) => {
@@ -147,17 +157,11 @@ function sides(t: Technique): TechniqueGuide['sides'] {
 
 function steps(t: Technique, c: Coaching): GuideStep[] {
   if (t.seq) {
-    return t.seq.map((n, i) => {
-      const x = stepTechnique(n);
-      const role = typeof n === 'number' ? roleOfNumber(x, n) : null;
-      return {
-        label: `${i + 1}. ${typeof n === 'number' ? `${n}: ` : ''}${role && x.numbers
-          && Object.keys(x.numbers).length > 1 ? `${ROLE_NAME[role]} ` : ''}${x.name
-          .toLowerCase()}`,
-        text: x.text,
-        see: x.id,
-      };
-    });
+    return t.seq.map((n, i) => ({
+      label: `${i + 1}. ${typeof n === 'number' ? `${n}: ` : ''}${stepName(n)}`,
+      text: stepTechnique(n).text,
+      see: stepTechnique(n).id,
+    }));
   }
   const parts = c.steps ?? {};
   return (Object.keys(STEP_PART_NAME) as StepPart[]).filter((p) => parts[p])
@@ -221,6 +225,7 @@ export function buildGuide(t: Technique, coaching: Record<string, Coaching> = CO
 ): TechniqueGuide {
   const c = coaching[t.id];
   const graded = t.group === 'punch';
+  const drill = DRILLS[t.figure.motion as Drill];
   return {
     id: t.id,
     group: t.group,
@@ -242,7 +247,7 @@ export function buildGuide(t: Technique, coaching: Record<string, Coaching> = CO
     answers: c.answers ?? null,
     graded,
     motion: { ...t.figure, foot: t.figure.foot ?? null,
-      feet: Boolean(DRILLS[t.figure.motion as Drill]?.feet) },
+      feet: Boolean(drill.feet), stance: drill.stance },
     demo: demoOf(t),
   };
 }
@@ -262,10 +267,10 @@ export const guideTexts = (g: TechniqueGuide): string[] => [
 
 /**
  * Why the technique guides do not match the table: a row without coaching, coaching of no row,
- * a variant leading nowhere, a threshold that is no constant, a drill that does not exist.
+ * a variant leading nowhere, a quoted or listed constant that is no threshold.
  */
 export function validateTechniqueGuides(
-  coaching: Record<string, Coaching> = COACHING,
+  coaching: Record<string, Coaching> = COACHING, thresholds: object = THRESHOLDS,
 ): string[] {
   const errors: string[] = [];
   const ids = new Set(TECHNIQUES.map((t) => t.id));
@@ -277,9 +282,11 @@ export function validateTechniqueGuides(
       if (v.see && !ids.has(v.see)) errors.push(`${g.id}: variant leads to ${v.see}`);
     }
     for (const n of guideTexts(g).flatMap(quoted)) {
-      if (!THRESHOLDS[n]) errors.push(`${g.id}: unknown threshold ${n}`);
+      if (!(n in thresholds)) errors.push(`${g.id}: unknown threshold ${n}`);
     }
-    if (!(g.demo in DRILLS)) errors.push(`${g.id}: no drill ${g.demo}`);
+    for (const n of g.reliability.constants) {
+      if (!(n in thresholds)) errors.push(`${g.id}: constant ${n} is no threshold`);
+    }
   }
   return errors;
 }
