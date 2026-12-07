@@ -1,0 +1,15 @@
+id: "M001"
+title: "Nothing leaves the device, and a test proves it"
+slug: "nothing-leaves-the-device-and-a-test-proves-it"
+order: 1
+priority: "p1"
+problem: "BoxER promises that camera frames and landmarks never leave the phone, but only a static gate reads the source for network calls; no browser test watches the requests of a real session, and no consent exists because nothing is recorded yet. The pilot (R01) adds the first data kept beyond one session."
+outcome: "A Playwright run of a whole session, trace capture included, records zero requests that are not same-origin assets; the CSP limits connect-src to 'self'; recording asks for consent first and delete-all leaves nothing behind."
+acceptance_criteria:
+  - "I001 is done: the request audit, the CSP, consent and delete-all are on main and deployed"
+validation:
+  - "majordomus plan status --milestone M001"
+evidence_required:
+  - "milestone_verified"
+depends_on: []
+created_at: "2026-12-07"

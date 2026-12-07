@@ -1,0 +1,26 @@
+id: "I006"
+milestone: "M003"
+title: "R03: A guard before a session opens"
+slug: "r03-a-guard-before-a-session-opens"
+priority: "p1"
+profile: "implementation"
+objective: "The push-up analyser arms only when hands and feet are visible, the body line is stable and the person moved from standing into a plank; a session below 3 reps or 20 s is not journalled."
+why: "Today any lying posture with a torso tilt of PLANK_TILT opens a push-up session and writes a journal record."
+scope:
+  - "src/analysis"
+  - "src/workout"
+  - "src/store/journal.ts"
+  - "tests/unit"
+  - "tests/e2e"
+depends_on:
+  - "I002"
+acceptance_criteria:
+  - "Vitest fixtures of a sofa, a bed and a desk open 0 sessions"
+  - "At least 9 of 10 valid push-up starts open a session within 3 reps"
+  - "Playwright asserts that a session below the minimum adds no record to localStorage"
+  - "Replaying the R01 negative clips opens 0 sessions"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

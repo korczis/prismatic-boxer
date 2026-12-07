@@ -1,0 +1,24 @@
+id: "I013"
+milestone: "M005"
+title: "R11: The summary after a set, and progression"
+slug: "r11-the-summary-after-a-set-and-progression"
+priority: "p2"
+profile: "implementation"
+objective: "After each set: the most important fix, the trend against the last session, and a next target from the last clean set. The training plans part of R11 is already merged."
+why: "A set ends without guidance on what to change or aim for next."
+scope:
+  - "src/workout"
+  - "src/ui"
+  - "tests/unit"
+  - "tests/e2e"
+depends_on:
+  - "I002"
+acceptance_criteria:
+  - "With 10 replayed sessions Vitest shows exactly 1 fix per summary, the trend equal to an independently computed difference, and the next target equal to the last clean set plus 1"
+  - "With low confidence no trend is shown"
+  - "Playwright shows the summary within 1 s of the end of the set"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
