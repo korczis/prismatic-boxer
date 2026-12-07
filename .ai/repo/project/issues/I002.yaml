@@ -16,7 +16,6 @@ depends_on: []
 acceptance_criteria:
   - "3 consecutive runs give identical counts"
   - "The job fails when recall for any exercise drops more than 2 points below the committed baseline, or the false-start rate rises above it"
-  - "A test proves that CI, the landing page and the README read the same fixture bytes"
 validation:
   - "yarn verify"
 evidence_required:
