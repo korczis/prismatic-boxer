@@ -362,7 +362,7 @@ const OPTIONS: Record<FrameId, (m: Model, t: Tokens) => EChartsOption> = {
     t, t.palette[2]),
   faults: (m, t) => barOption(m.faults.map((f) => faultName(f.id)), m.faults.map((f) => f.count),
     t, t.palette[3], true),
-  biomech: (m, t) => lineOption(m.bioTrend, t, m.bioMetric!.unit, m.bioMetric!.digits),
+  biomech: (m, t) => lineOption(m.bioTrend, t, m.bioMetric?.unit ?? '', m.bioMetric?.digits ?? 0),
 };
 
 /** The training nearest in time to `t` (ms) among the plotted points. */
@@ -438,9 +438,11 @@ function filters(s: AnalysisState, range: { from: string; to: string }): string 
 }
 
 /** A whole card that is one control: hover, pressed and focus states, a thumb-sized target. */
-const TILE = `${CARD} glove block w-full text-left transition hover:border-primary-400
+// Only the press scale animates: a colour transition would fade the theme switch, and the text
+// would read low contrast while it does.
+const TILE = `${CARD} glove block w-full text-left transition-transform hover:border-primary-400
   hover:bg-gray-50 focus:ring-4 focus:ring-primary-300 focus:outline-none active:scale-[0.99]
-  dark:hover:bg-gray-700 dark:focus:ring-primary-800`;
+  motion-reduce:transition-none dark:hover:bg-gray-700 dark:focus:ring-primary-800`;
 
 function kpis(m: Model): string {
   const work = m.rows.reduce((a, r) => a + (r.workMs ?? 0), 0);

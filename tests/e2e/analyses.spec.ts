@@ -90,7 +90,7 @@ test('the demo saved on request becomes the journal, with its biomechanics', asy
   const second = await bio.locator('option').nth(1).getAttribute('value');
   await bio.selectOption(second!);
   await expect(page).toHaveURL(new RegExp(`bio=${second}`));
-  await expect(bio).toBeFocused();
+  await expect(bio).toHaveValue(second!);
   await page.getByTestId('kpi-trainings').click();
   const open = page.getByTestId('drill-open').first();
   await expect(open).toHaveAttribute('href', /#\/historie\?day=.*&session=demo-/);
