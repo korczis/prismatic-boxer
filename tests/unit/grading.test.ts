@@ -10,7 +10,7 @@ import { DEFENCE_KINDS, PUNCH_KINDS, TECHNIQUES } from '../../src/analysis/techn
 import type { Drill } from '../../src/demo/synth';
 import type { Session } from '../../src/store/types';
 import { figureSvg } from '../../src/ui/figure';
-import { CONSTANTS, docUrl, search } from '../../src/ui/glossary';
+import { CONSTANTS, detail, docUrl, search } from '../../src/ui/glossary';
 import { FAULT_TEXT, PUNCH_TEXT } from '../../src/ui/labels';
 import { rankCard } from '../../src/ui/rank';
 import { journalRank } from '../../src/ui/stats';
@@ -115,6 +115,16 @@ describe('glossary', () => {
 
   it('says what every technique cannot tell apart', () => {
     for (const t of TECHNIQUES) expect(t.limits.length, t.id).toBeGreaterThan(40);
+  });
+
+  it('renders every entry with its limits, thresholds and related entries', () => {
+    for (const e of GLOSSARY) {
+      const html = detail(e, 0.5, false);
+      expect(html).toContain(`data-term="${e.id}"`);
+      expect(html.includes('term-limits'), e.id).toBe(Boolean(e.limits));
+      for (const r of e.related) expect(html).toContain(`#/slovnik?term=${r}"`);
+      expect(html).not.toContain('undefined');
+    }
   });
 
   it('searches without accents, in every word, inside a group', () => {

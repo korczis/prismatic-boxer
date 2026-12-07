@@ -336,6 +336,3 @@ export function matchCombo(run: readonly number[]): ComboId | null {
   fits.sort((a, b) => b.seq.length - a.seq.length);
   return fits[0]?.id ?? null;
 }
-
-export const techniqueById = (id: string): Technique | undefined =>
-  TECHNIQUES.find((x) => x.id === id);

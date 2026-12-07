@@ -67,7 +67,8 @@ function card(e: GlossaryEntry, active: boolean, group: GlossaryGroup | null): s
   </a></li>`;
 }
 
-function detail(e: GlossaryEntry, at: number, max: boolean): string {
+/** One entry in full: figure, signal, limits, thresholds and links. */
+export function detail(e: GlossaryEntry, at: number, max: boolean): string {
   const rows = e.constants.map((c) => `<tr class="border-b border-gray-200 dark:border-gray-700">
       <th scope="row" class="py-2 pr-3 text-left font-mono text-xs font-medium text-gray-900
         dark:text-white">${esc(c)}</th>
