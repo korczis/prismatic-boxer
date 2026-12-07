@@ -121,6 +121,14 @@ Every plan in the catalogue, with its first and last day run through the real pr
 | **Boxerská kola** (`boxerska-kola`) | `advanced` | 4 | whole body, in a room | 12 min work, 3.5 min rest, 22 reps | 21 min work, 7.5 min rest, 37 reps |
 <!-- boxer:derived:end plans -->
 
+The plans page and each plan's page open with an explainer
+([`src/ui/explain.ts`](../src/ui/explain.ts), filled by
+[`plans-explain.ts`](../src/ui/plans-explain.ts)): what the page is for, how to use it, what every
+badge and number means, how progress is read from the journal and where that stops, the usual
+mistakes with their fixes, links on, and a button that runs the first training on the demo
+athlete. Only the lead is open; each section unfolds on its own. Every number in it (plans,
+trainings, work minutes, desk plans, exercises used) is computed from the catalogue, never typed.
+
 Nothing but the journal stores progress. The record of a plan's training carries
 `plan:<id>:<day>` as its routine id, and a day is met when a record reached every planned set and
 rep. The app shows the plans under [`#/plany`](../src/ui/plans.ts).

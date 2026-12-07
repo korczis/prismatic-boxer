@@ -1,0 +1,51 @@
+import { readFileSync } from 'node:fs';
+import { SECTIONS } from '../../src/ui/explain';
+import { expectUsable, WIDTHS } from './a11y';
+import { expect, test } from './fixtures';
+
+const APP = 'app/';
+const PLANS = (JSON.parse(readFileSync(new URL('../../src/workout/plans.json', import.meta.url),
+  'utf8')) as { plans: Array<{ id: string; name: string }> }).plans;
+
+// The owner's quality bar: every page says what it is for, how to use it, what each element
+// means, how it is worked out and its limits, the usual mistakes, where to go on, and an
+// example to run, folded so that the page itself stays first.
+
+test('the plans page explains itself, section by section, and runs its example', async ({
+  page,
+}) => {
+  await page.goto(`${APP}#/plany`);
+  const box = page.getByTestId('explain-plans');
+  await expect(page.getByTestId('explain-plans-intro')).toContainText(`${PLANS.length} plán`);
+  for (const s of SECTIONS) {
+    const d = page.getByTestId(`explain-plans-${s}`);
+    await expect(d).not.toHaveAttribute('open', '');
+    await d.locator('summary').click();
+    await expect(d).toHaveAttribute('open', '');
+  }
+  await expect(box).toContainText('Oprava:');
+  await page.getByTestId('explain-plans-run').click();
+  await expect(page).toHaveURL(new RegExp(`plan=${PLANS[0].id}.*src=demo|src=demo.*plan=${PLANS[0].id}`));
+  await expect(page.getByTestId('stage')).toHaveAttribute('data-mode', 'routine');
+});
+
+test('a plan explains itself with its own numbers', async ({ page }) => {
+  const plan = PLANS[PLANS.length - 1];
+  await page.goto(`${APP}#/plany?plan=${plan.id}`);
+  await expect(page.getByTestId('explain-plan-intro')).toContainText(plan.name);
+  await page.getByTestId('explain-plan-links').locator('summary').click();
+  await page.getByTestId('explain-plan-links').getByText('Návody ke cvikům').click();
+  await expect(page).toHaveURL(/#\/navody/);
+});
+
+for (const w of WIDTHS) {
+  test(`the explainer opened at ${w.name}: axe, thumb-sized, no sideways scroll`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the widths are set here, not by the project');
+    await page.setViewportSize({ width: w.width, height: w.height });
+    await page.goto(`${APP}#/plany`);
+    for (const s of SECTIONS) await page.getByTestId(`explain-plans-${s}`).locator('summary').click();
+    await expectUsable(page);
+  });
+}

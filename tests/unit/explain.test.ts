@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { explainer, SECTION_TITLE, SECTIONS, type PageExplanation } from '../../src/ui/explain';
+import { exercisesUsed, plansExplanation, workMinutes } from '../../src/ui/plans-explain';
+import { dayTotals, PLANS, planCamera } from '../../src/workout/plans';
+
+const page: PageExplanation = {
+  id: 'x',
+  intro: 'Úvod <b>',
+  howTo: ['krok'],
+  elements: [{ term: 'Číslo', meaning: 'význam' }],
+  method: 'metoda',
+  limits: ['mez'],
+  mistakes: [{ mistake: 'chyba', fix: 'oprava' }],
+  links: [{ label: 'Odkaz', href: '#/a?b=1&c=2' }],
+  example: { text: 'zkus', label: 'Spustit', href: '#/trenink' },
+};
+
+describe('the page explainer', () => {
+  it('shows the lead and folds every section, escaped', () => {
+    const html = explainer(page);
+    expect(html).toContain('Úvod &lt;b&gt;');
+    expect(html).toContain('#/a?b=1&amp;c=2');
+    for (const s of SECTIONS) {
+      expect(html).toContain(`data-testid="explain-x-${s}"`);
+      expect(html).toContain(SECTION_TITLE[s]);
+    }
+    expect(html.match(/<details/g)).toHaveLength(SECTIONS.length);
+    expect(html).not.toMatch(/<details[^>]*open/);
+    expect(html).toContain('Oprava: oprava');
+    expect(html).toContain('data-testid="explain-x-run"');
+  });
+});
+
+describe('the plans explained', () => {
+  it('counts what the catalogue holds, not what a sentence says', () => {
+    const e = plansExplanation();
+    const days = PLANS.reduce((s, p) => s + p.days.length, 0);
+    expect(e.intro).toContain(`${days} tréninků`);
+    const mins = PLANS.flatMap((p) => p.days.map((_, d) => Math.round(dayTotals(p, d).workS
+      / 60)));
+    expect(workMinutes(PLANS)).toEqual({ lo: Math.min(...mins), hi: Math.max(...mins) });
+    const desk = PLANS.filter((p) => planCamera(p) === 'desk').length;
+    expect(e.elements.find((x) => x.term.startsWith('Stůl'))!.meaning)
+      .toContain(`${desk} z ${PLANS.length}`);
+    expect(exercisesUsed(PLANS).length).toBeGreaterThan(1);
+    expect(e.example.href).toContain(`plan=${PLANS[0].id}`);
+    expect(e.example.href).toContain('src=demo');
+  });
+
+  it('explains one plan with its own numbers', () => {
+    const plan = PLANS[PLANS.length - 1];
+    const e = plansExplanation(plan);
+    expect(e.id).toBe('plan');
+    expect(e.intro.startsWith(`${plan.name}:`)).toBe(true);
+    expect(e.example.href).toContain(`plan=${plan.id}`);
+    const one = { ...plan, days: [plan.days[0]] };
+    const m = Math.round(dayTotals(one, 0).workS / 60);
+    expect(plansExplanation(one).intro).toContain(`práce ${m} min`);
+  });
+});
