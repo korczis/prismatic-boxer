@@ -1,4 +1,5 @@
 import type { Fault } from '../analysis/coach';
+import { LUNGE_DOWN } from '../analysis/lunges';
 import { PUSHUP_DOWN } from '../analysis/pushups';
 import { TECHNIQUES } from '../analysis/techniques';
 import type { Exercise } from '../vision/types';
@@ -8,6 +9,9 @@ export const EXERCISE_NAME: Record<Exercise, string> = {
   armCircles: 'Točení rukama',
   pushups: 'Kliky',
   shadowbox: 'Shadowboxing',
+  lunges: 'Výpady',
+  jumpingJacks: 'Panáky',
+  plank: 'Plank',
 };
 
 /** What an exercise counts, in the three Czech number forms: 1 klik, 2 kliky, 5 kliků. */
@@ -15,6 +19,10 @@ export const COUNT_WORDS: Record<Exercise, readonly [string, string, string]> = 
   pushups: ['klik', 'kliky', 'kliků'],
   armCircles: ['kruh', 'kruhy', 'kruhů'],
   shadowbox: ['úder', 'údery', 'úderů'],
+  lunges: ['výpad', 'výpady', 'výpadů'],
+  jumpingJacks: ['panák', 'panáky', 'panáků'],
+  /** A plank counts the seconds it was held with the body in line. */
+  plank: ['sekunda', 'sekundy', 'sekund'],
 };
 
 /** The counted word that agrees with n (Czech: 1, 2-4, everything else including 0). */
@@ -27,6 +35,9 @@ export const EXERCISE_TAG: Record<Exercise, string> = {
   armCircles: 'Mobilita',
   pushups: 'Síla',
   shadowbox: 'Box',
+  lunges: 'Nohy',
+  jumpingJacks: 'Kondice',
+  plank: 'Střed těla',
 };
 
 /** Form corrections, short enough to read mid-set and to speak. */
@@ -38,6 +49,14 @@ export const FAULT_TEXT: Record<Fault, string> = {
   smallCircles: 'Větší kruhy',
   guardDown: 'Kryt nahoru — ruce k bradě',
   bentPunch: 'Dopnout úder',
+  lungeShallow: `Jdi níž — přední koleno k ${LUNGE_DOWN}°`,
+  kneeForward: 'Koleno nad kotník, ne před špičku',
+  kneeValgus: 'Koleno ven — nepadat dovnitř',
+  torsoLean: 'Trup zpříma',
+  armsLow: 'Ruce až nad hlavu',
+  feetNarrow: 'Nohy víc od sebe',
+  plankSag: 'Boky nahoru — zpevni břicho',
+  plankPike: 'Boky dolů — tělo v jedné linii',
 };
 
 export const CUE_TEXT: Record<Cue, string> = {
@@ -72,6 +91,8 @@ export const PUNCH_TEXT: Record<string, string> = {
   backward: 'Dozadu',
   reps: 'Opakování',
   partials: 'Neúplné',
+  heldS: 'Výdrž (s)',
+  bestS: 'Nejdelší výdrž (s)',
 };
 
 export const SOURCE_TEXT: Record<string, string> = {

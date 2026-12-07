@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pose, truthCount } from '../../src/demo/synth';
-import { demoTrace } from '../../src/replay/demo';
+import { DEMO_FPS, DEMO_TRACES, demoTrace } from '../../src/replay/demo';
 import {
   baselineOf, RECALL_SLACK, regressions, replay, score, type Baseline,
 } from '../../src/replay/score';
@@ -65,8 +65,10 @@ describe('labelled truth of the demo athlete', () => {
 
 describe('replay harness (R02)', () => {
   it('the committed demo recording is what the demo athlete records today', () => {
-    expect(read('demo.trace.json'), 'run node scripts/replay.mjs --record')
-      .toBe(serialise(demoTrace()));
+    for (const [name, programme] of Object.entries(DEMO_TRACES)) {
+      expect(read(`${name}.trace.json`), 'run node scripts/replay.mjs --record')
+        .toBe(serialise(demoTrace(programme, DEMO_FPS, name)));
+    }
   });
 
   for (const file of TRACES) {
@@ -91,6 +93,9 @@ describe('replay harness (R02)', () => {
       armCircles: { labelled: 16, counted: 16, matched: 16, precision: 1, recall: 1 },
       pushups: { labelled: 6, counted: 6, matched: 6, precision: 1, recall: 1 },
       shadowbox: { labelled: 20, counted: 20, matched: 20, precision: 1, recall: 1 },
+      lunges: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
+      jumpingJacks: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
+      plank: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
     });
     expect(r.falseStarts).toBe(0);
     expect(r.negativeMinutes).toBe(0.43);
@@ -126,5 +131,17 @@ describe('replay harness (R02)', () => {
       .toEqual([expect.stringMatching(/demo: pushups recall 1 is more than 0.02 below/)]);
     expect(regressions(r, { ...held, falseStarts: -1 }))
       .toEqual(['demo: 0 false starts, the baseline allows -1']);
+  });
+});
+
+describe('replay harness: lunges, jumping jacks and plank', () => {
+  it('scores the body trace: every lunge and jack, nine of ten plank seconds, no false start', () => {
+    const r = score(readTrace(JSON.parse(read('body.trace.json'))));
+    expect(r.byExercise.lunges).toMatchObject({ labelled: 4, counted: 4, recall: 1 });
+    expect(r.byExercise.jumpingJacks).toMatchObject({ labelled: 8, counted: 8, recall: 1 });
+    // The first picture of a hold credits no time: 9.97 s held is nine whole seconds.
+    expect(r.byExercise.plank).toMatchObject({ labelled: 10, counted: 9, precision: 1 });
+    expect(r.falseStarts).toBe(0);
+    expect(r.sessions.map((s) => s.exercise)).toEqual(['lunges', 'jumpingJacks', 'plank']);
   });
 });

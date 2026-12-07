@@ -2,7 +2,9 @@ import { EXERCISES } from '../vision/types';
 import type { KeyValue } from '../workout/draft';
 import type { Runner } from '../workout/runner';
 import { totalsOf } from '../workout/totals';
-import { DEFAULT_SETTINGS, type ExerciseSettings, type Routine } from '../workout/types';
+import {
+  DEFAULT_SETTINGS, withDefaults, type ExerciseSettings, type Routine,
+} from '../workout/types';
 import type { SaveResult, Session, WeekGoal } from './types';
 
 export const JOURNAL_KEY = 'boxer.journal.v1';
@@ -144,7 +146,11 @@ export class Journal {
       const d = JSON.parse(raw) as Partial<Data>;
       if (d.version !== 1) return empty;
       const sessions = (d.sessions ?? []).filter((s) => !validateSession(s).length);
-      return { ...empty, ...d, sessions };
+      // Settings saved before an exercise existed get its defaults, so every routine can run.
+      const settings = withDefaults(d.settings);
+      const routines = (d.routines ?? [])
+        .map((r) => ({ ...r, settings: withDefaults(r.settings) }));
+      return { ...empty, ...d, sessions, settings, routines };
     } catch {
       return empty;
     }

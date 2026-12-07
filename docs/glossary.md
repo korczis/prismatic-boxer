@@ -263,6 +263,54 @@ Přímý úder na plném dosahu s lokty pod hranicí propnutí.
 
 [`STRAIGHT_ELBOW` = 150](../src/analysis/shadowbox.ts#L50) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
 
+### <a id="lungeShallow"></a>Mělký výpad
+
+Přední koleno se ve výpadu neohnulo až k pravému úhlu, nebo zadní koleno nesjelo k zemi.
+
+[`LUNGE_SHALLOW` = 135](../src/analysis/lunges.ts#L33), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L31), [`LUNGE_KNEE_DROP` = 0.5](../src/analysis/lunges.ts#L35) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+
+### <a id="kneeForward"></a>Koleno před špičkou
+
+Ve spodní pozici výpadu je přední koleno daleko před kotníkem: krok byl krátký a váha jde na koleno.
+
+[`LUNGE_KNEE_AHEAD` = 0.3](../src/analysis/lunges.ts#L37) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+
+### <a id="kneeValgus"></a>Koleno padá dovnitř
+
+Přední koleno uhýbá ve spodní pozici dovnitř od spojnice kyčle a kotníku (valgozita).
+
+[`LUNGE_VALGUS` = 0.15](../src/analysis/lunges.ts#L39) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+
+### <a id="torsoLean"></a>Předklon ve výpadu
+
+Trup se ve spodní pozici výpadu naklání dopředu víc, než je tolerance.
+
+[`LUNGE_LEAN` = 25](../src/analysis/lunges.ts#L41) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+
+### <a id="armsLow"></a>Ruce nedošly nad hlavu
+
+Panák, při kterém se ruce zvedly, ale nedostaly se nad hlavu: nepočítá se.
+
+[`JACK_ARMS_UP` = 140](../src/analysis/jumpingJacks.ts#L28), [`JACK_ARMS_HALF` = 90](../src/analysis/jumpingJacks.ts#L32) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
+
+### <a id="feetNarrow"></a>Nohy zůstaly u sebe
+
+Panák, při kterém se chodidla nerozjela do stran dost daleko: nepočítá se.
+
+[`JACK_FEET_OPEN` = 2](../src/analysis/jumpingJacks.ts#L34), [`JACK_FEET_CLOSED` = 1.5](../src/analysis/jumpingJacks.ts#L36) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
+
+### <a id="plankSag"></a>Propadlé boky v planku
+
+Boky klesly pod linii ramena–kotníky na déle, než je tolerance; výdrž se mezitím nepočítá.
+
+[`PLANK_LINE` = 160](../src/analysis/plank.ts#L30), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L32) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
+
+### <a id="plankPike"></a>Zvednuté boky v planku
+
+Boky jsou nad linií ramena–kotníky déle, než je tolerance; výdrž se mezitím nepočítá.
+
+[`PLANK_LINE` = 160](../src/analysis/plank.ts#L30), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L32) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
+
 ## Měření
 
 ### <a id="score"></a>Technické skóre (technique score)
@@ -330,6 +378,16 @@ Tempo z posledních deseti úderů.
 Podíl času mezi údery, kdy jsou obě ruce u brady.
 
 [`GUARD_REACH` = 0.45](../src/analysis/shadowbox.ts#L59), [`GUARD_GRACE` = 1500](../src/analysis/shadowbox.ts#L57) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Spadlý kryt](#guardDown) · [Kryt druhé ruky](#cover)
+
+### <a id="heldS"></a>Výdrž v planku (plank hold time)
+
+Sekundy, kdy ramena, boky a kotníky drží jednu linii. Když se linie zlomí, čas stojí a po toleranci padne chyba; s rovnou linií čas zase běží.
+
+**Jak se pozná:** Úhel rameno–bok–kotník na straně, kterou kamera vidí lépe.
+
+**Co nerozliší:** Mezera mezi snímky se započítá nejvýš do limitu; zaseklá kamera plank nedrží.
+
+[`PLANK_LINE` = 160](../src/analysis/plank.ts#L30), [`PLANK_GAP` = 250](../src/analysis/plank.ts#L34) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike)
 
 ## Známky
 

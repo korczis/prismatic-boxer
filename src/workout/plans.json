@@ -110,6 +110,37 @@
           ]
         }
       ]
+    },
+    {
+      "id": "cele-telo",
+      "name": "Celé tělo",
+      "level": "beginner",
+      "summary": "Nohy, střed těla a kondice bez vybavení: panáky na zahřátí, výpady na obě nohy a plank na závěr.",
+      "confirmBetween": false,
+      "days": [
+        {
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 2, "workS": 30, "restS": 20 },
+            { "exercise": "lunges", "sets": 2, "workS": 30, "restS": 30 },
+            { "exercise": "plank", "sets": 2, "workS": 20, "restS": 30 }
+          ]
+        },
+        {
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 3, "workS": 30, "restS": 20 },
+            { "exercise": "lunges", "sets": 3, "workS": 40, "restS": 30 },
+            { "exercise": "plank", "sets": 3, "workS": 25, "restS": 30 }
+          ]
+        },
+        {
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 3, "workS": 40, "restS": 20 },
+            { "exercise": "lunges", "sets": 3, "workS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [8, 8], "restS": 60 },
+            { "exercise": "plank", "sets": 3, "workS": 30, "restS": 30 }
+          ]
+        }
+      ]
     }
   ]
 }

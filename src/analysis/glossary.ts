@@ -50,6 +50,9 @@ const DOC = {
   grading: `${REC}#grading-gradingts`,
   pushups: `${REC}#push-ups-pushupsts`,
   circles: `${REC}#arm-circles-armcirclests`,
+  lunges: `${REC}#lunges-lungests`,
+  jacks: `${REC}#jumping-jacks-jumpingjacksts`,
+  plank: `${REC}#plank-plankts`,
 } as const;
 
 /** Form faults: what each one means, and where it is decided. */
@@ -75,6 +78,33 @@ export const FAULTS: ReadonlyArray<{ id: Fault; name: string; text: string; sour
   { id: 'bentPunch', name: 'Nedopnutý úder', text: 'Přímý úder na plném dosahu s lokty pod '
       + 'hranicí propnutí.',
     source: 'src/analysis/shadowbox.ts', constants: ['STRAIGHT_ELBOW'], doc: DOC.shadowbox },
+  { id: 'lungeShallow', name: 'Mělký výpad', text: 'Přední koleno se ve výpadu neohnulo až '
+      + 'k pravému úhlu, nebo zadní koleno nesjelo k zemi.',
+    source: 'src/analysis/lunges.ts',
+    constants: ['LUNGE_SHALLOW', 'LUNGE_DOWN', 'LUNGE_KNEE_DROP'], doc: DOC.lunges },
+  { id: 'kneeForward', name: 'Koleno před špičkou', text: 'Ve spodní pozici výpadu je přední '
+      + 'koleno daleko před kotníkem: krok byl krátký a váha jde na koleno.',
+    source: 'src/analysis/lunges.ts', constants: ['LUNGE_KNEE_AHEAD'], doc: DOC.lunges },
+  { id: 'kneeValgus', name: 'Koleno padá dovnitř', text: 'Přední koleno uhýbá ve spodní pozici '
+      + 'dovnitř od spojnice kyčle a kotníku (valgozita).',
+    source: 'src/analysis/lunges.ts', constants: ['LUNGE_VALGUS'], doc: DOC.lunges },
+  { id: 'torsoLean', name: 'Předklon ve výpadu', text: 'Trup se ve spodní pozici výpadu '
+      + 'naklání dopředu víc, než je tolerance.',
+    source: 'src/analysis/lunges.ts', constants: ['LUNGE_LEAN'], doc: DOC.lunges },
+  { id: 'armsLow', name: 'Ruce nedošly nad hlavu', text: 'Panák, při kterém se ruce zvedly, '
+      + 'ale nedostaly se nad hlavu: nepočítá se.',
+    source: 'src/analysis/jumpingJacks.ts', constants: ['JACK_ARMS_UP', 'JACK_ARMS_HALF'],
+    doc: DOC.jacks },
+  { id: 'feetNarrow', name: 'Nohy zůstaly u sebe', text: 'Panák, při kterém se chodidla '
+      + 'nerozjela do stran dost daleko: nepočítá se.',
+    source: 'src/analysis/jumpingJacks.ts', constants: ['JACK_FEET_OPEN', 'JACK_FEET_CLOSED'],
+    doc: DOC.jacks },
+  { id: 'plankSag', name: 'Propadlé boky v planku', text: 'Boky klesly pod linii ramena–kotníky '
+      + 'na déle, než je tolerance; výdrž se mezitím nepočítá.',
+    source: 'src/analysis/plank.ts', constants: ['PLANK_LINE', 'PLANK_GRACE'], doc: DOC.plank },
+  { id: 'plankPike', name: 'Zvednuté boky v planku', text: 'Boky jsou nad linií ramena–kotníky '
+      + 'déle, než je tolerance; výdrž se mezitím nepočítá.',
+    source: 'src/analysis/plank.ts', constants: ['PLANK_LINE', 'PLANK_GRACE'], doc: DOC.plank },
 ];
 
 const sourceOf = (t: Technique): string => (t.group === 'defence'
@@ -118,7 +148,8 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     constants: f.constants,
     source: f.source,
     docs: [f.doc],
-    related: f.source.endsWith('shadowbox.ts') ? ['score'] : [],
+    related: f.source.endsWith('shadowbox.ts') ? ['score']
+      : f.source.endsWith('plank.ts') ? ['heldS'] : [],
   })),
   {
     id: 'score',
@@ -169,6 +200,20 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     source: 'src/analysis/shadowbox.ts',
     docs: [DOC.shadowbox],
     related: ['guardDown', 'cover'],
+  },
+  {
+    id: 'heldS',
+    group: 'metric',
+    name: 'Výdrž v planku',
+    en: 'plank hold time',
+    text: 'Sekundy, kdy ramena, boky a kotníky drží jednu linii. Když se linie zlomí, čas stojí '
+      + 'a po toleranci padne chyba; s rovnou linií čas zase běží.',
+    signal: 'Úhel rameno–bok–kotník na straně, kterou kamera vidí lépe.',
+    limits: 'Mezera mezi snímky se započítá nejvýš do limitu; zaseklá kamera plank nedrží.',
+    constants: ['PLANK_LINE', 'PLANK_GAP'],
+    source: 'src/analysis/plank.ts',
+    docs: [DOC.plank],
+    related: ['plankSag', 'plankPike'],
   },
   ...GRADES.map((g, i): GlossaryEntry => ({
     id: `grade-${g.grade}`,

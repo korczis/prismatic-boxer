@@ -11,10 +11,10 @@ import { coverFit, FULL } from '../vision/fit';
 import { FrameSourceError, type FrameSource } from '../vision/source';
 import { EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
 import { clearDraft, loadDraft, saveDraft } from '../workout/draft';
-import { parsePlanRoutineId, planById, planRoutine } from '../workout/plans';
+import { fullBody, parsePlanRoutineId, planById, planRoutine } from '../workout/plans';
 import type { Runner } from '../workout/runner';
 import { Runner as RunnerClass, restoreState } from '../workout/runner';
-import type { Cue, Phase } from '../workout/types';
+import { COUNTS_REPS, type Cue, type Phase } from '../workout/types';
 import {
   cameraSource, clearMeta, cues, currentRoutine, demoSource, journal, loadMeta, newRunner,
   poseKernel, saveMeta, sessionFromSummary, soundPrefs, type UiMeta,
@@ -28,6 +28,7 @@ import {
 } from './labels';
 import { go, href, setParams, type Route } from './router';
 import { toast } from './stores';
+import { liveExerciseChart } from './exerciseChart';
 import { detailChips, techniquePanel } from './technique';
 
 type Mode = 'auto' | 'routine' | 'single';
@@ -126,6 +127,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   const biomech = mountBiomech({ canvas, host: bind('biomech'), accent: ACCENT, params,
     setParams });
   const technique = techniquePanel(bind('technique'));
+  const exerciseLive = liveExerciseChart(bind('exercise-live'));
   const meter = new SignalMeter();
   /** `?lag=` says how late (ms) the demo athlete's poses pretend to come. */
   const lag = Number(params.get('lag') ?? '0') || 0;
@@ -214,6 +216,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (srcKind !== 'none') framing.update(frame, aspect(), srcKind === 'camera', fit());
     if (mode === 'auto') feedAuto(frame);
     else feedRun(frame);
+    const shown = mode === 'auto' ? coach?.exercise ?? coach?.detectedExercise ?? null
+      : runner && !runner.done ? runner.current().phase.exercise : null;
+    exerciseLive.update(coach, shown, frameT);
     const working = runner && !runner.done && runner.state.status === 'running'
       && runner.current().phase.kind === 'work';
     biomech.frame(frame, {
@@ -432,7 +437,10 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       paint();
       return;
     }
-    bump(detail, ex, label);
+    // Lunges and jumping jacks are reps of a timed set: the camera counts them into the set.
+    if (COUNTS_REPS.includes(ex)) runner.addRep(1);
+    // A lunge says its front leg; a jack is a plain rep, already in the set's count.
+    if (label !== 'rep') bump(detail, ex, label);
     runner.annotate(ex, note(ex));
     if (ex === 'armCircles' && phase.direction && label !== phase.direction) {
       say('direction', `Teď ${DIRECTION_TEXT[phase.direction]}`, 'info');
@@ -538,7 +546,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const ex = coach?.exercise ?? coach?.detectedExercise ?? null;
     bind('eyebrow').textContent = srcKind === 'none' ? 'Automatický režim'
       : ex ? 'Cvičíš' : 'Čekám, až začneš';
-    bind('exercise').textContent = ex ? EXERCISE_NAME[ex] : 'Kliky, kruhy nebo box';
+    bind('exercise').textContent = ex ? EXERCISE_NAME[ex] : 'Kterýkoli cvik';
     setBig(String(sessionCount), ex ? countWord(ex, sessionCount) : 'opakování', sessionCount);
     bind('set').textContent = '';
     bind('next').textContent = srcKind === 'none'
@@ -950,6 +958,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     unbind();
     stopSource();
     biomech.dispose();
+    exerciseLive.dispose();
     void awake?.then((rel) => rel());
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', resize);
@@ -963,7 +972,7 @@ function bump(m: Partial<Record<Exercise, Record<string, number>>>, ex: Exercise
 }
 
 const sumDetail = (d?: Record<string, number>) =>
-  d ? [...PUNCH_KINDS, 'forward', 'backward'].reduce((n, k) => n + (d[k] ?? 0), 0) : 0;
+  d ? [...PUNCH_KINDS, 'forward', 'backward', 'heldS'].reduce((n, k) => n + (d[k] ?? 0), 0) : 0;
 
 function countText(ex: Exercise, n: number): string {
   return `${n} ${countWord(ex, n)}`;
@@ -1023,6 +1032,13 @@ function planLink(s: Session): string {
     : '';
 }
 
+/** Which exercises a desk camera suffices for and which need the whole body, from the tables. */
+export function cameraHint(): string {
+  const names = (full: boolean) => EXERCISES.filter((ex) => fullBody(ex) === full)
+    .map((ex) => EXERCISE_NAME[ex].toLowerCase()).join(', ');
+  return `Horní polovina těla stačí na: ${names(false)}. Celé tělo potřebují: ${names(true)}.`;
+}
+
 function skeleton(mode: Mode, ex: Exercise | null): string {
   const title = mode === 'auto' ? 'Kamera' : mode === 'routine' ? 'Sestava' : 'Cvik';
   const guide = href('/navody', ex && EXERCISES.includes(ex) ? { ex } : {});
@@ -1073,8 +1089,7 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
         <div data-bind="placeholder" class="absolute inset-0 flex flex-col items-center
           justify-center gap-3 p-6 text-center text-gray-300">
           ${icon('camera', 'h-10 w-10 text-primary-400')}
-          <p class="max-w-xs text-sm">Na kruhy a box stačí horní polovina těla, na kliky celé
-            tělo z boku. Obraz zůstává v tomto zařízení.</p>
+          <p class="max-w-xs text-sm">${esc(cameraHint())} Obraz zůstává v tomto zařízení.</p>
           <a href="${guide}" class="glove inline-flex items-center justify-center rounded-lg
             px-3 text-sm font-semibold text-primary-400 underline hover:bg-gray-800"
             data-testid="stage-guide">Kam s kamerou: návod</a>
@@ -1099,6 +1114,7 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
         <div data-bind="alerts" class="flex flex-col gap-2" aria-live="assertive"></div>
         <div data-bind="technique" data-testid="technique" class="flex flex-wrap gap-2" hidden>
         </div>
+        <div data-bind="exercise-live" data-testid="exercise-live" hidden></div>
         <div data-bind="controls" class="mt-auto flex flex-col gap-3"></div>
         <div data-bind="extra"></div>
       </div>

@@ -27,7 +27,7 @@ Everything persistent is in `localStorage`, under these keys:
 | Key | Holds | Defined at |
 | --- | --- | --- |
 | `boxer.hud.v1` | The overlay switch, the open panel and the body mass, if the person set one | [`biomech/prefs.ts:4`](../src/biomech/prefs.ts#L4) |
-| `boxer.journal.v1` | The journal: records, weekly goal, settings and routines | [`store/journal.ts:8`](../src/store/journal.ts#L8) |
+| `boxer.journal.v1` | The journal: records, weekly goal, settings and routines | [`store/journal.ts:10`](../src/store/journal.ts#L10) |
 | `boxer.draft.v1` | The training in progress, so a reload resumes it | [`workout/draft.ts:11`](../src/workout/draft.ts#L11) |
 <!-- boxer:derived:end storage -->
 

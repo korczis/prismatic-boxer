@@ -1,4 +1,5 @@
 import type { Session } from '../store/types';
+import { NEEDS } from '../vision/framing';
 import { EXERCISES, type Exercise } from '../vision/types';
 import catalogue from './plans.json';
 import { buildProgram } from './program';
@@ -54,9 +55,16 @@ function stepErrors(s: Record<string, unknown>, where: string): string[] {
       && sets.every((n) => posInt(n, 500));
     return [...(ok ? [] : [bad('sets')]), ...(seconds(s.restS) ? [] : [bad('restS')])];
   }
+  if (s.exercise === 'shadowbox') {
+    return [
+      ...(posInt(s.rounds, 20) ? [] : [bad('rounds')]),
+      ...(['roundS', 'restS'] as const).filter((k) => !seconds(s[k])).map(bad),
+    ];
+  }
+  // Timed sets: lunges, jumping jacks, plank holds.
   return [
-    ...(posInt(s.rounds, 20) ? [] : [bad('rounds')]),
-    ...(['roundS', 'restS'] as const).filter((k) => !seconds(s[k])).map(bad),
+    ...(posInt(s.sets, 20) ? [] : [bad('sets')]),
+    ...(['workS', 'restS'] as const).filter((k) => !seconds(s[k])).map(bad),
   ];
 }
 
@@ -140,14 +148,17 @@ export function planRoutine(plan: Plan, day: number): Routine {
   };
 }
 
+/** Whether an exercise needs the whole body in the picture: its ankles (framing.ts NEEDS). */
+export const fullBody = (ex: Exercise): boolean => NEEDS[ex].some(([g]) => g === 'ankles');
+
 /** Where a plan needs the camera: the upper body at a desk, or the whole body in a room. */
 export const planCamera = (plan: Plan): 'desk' | 'room' =>
-  plan.days.some((d) => d.steps.some((s) => s.exercise === 'pushups')) ? 'room' : 'desk';
+  plan.days.some((d) => d.steps.some((s) => fullBody(s.exercise))) ? 'room' : 'desk';
 
 /** Planned sets (or rounds) and reps of one step. */
 export function stepTarget(s: PlanStep): { sets: number; reps: number | null } {
   if (s.exercise === 'pushups') return { sets: s.sets.length, reps: s.sets.reduce((a, b) => a + b) };
-  return { sets: s.exercise === 'armCircles' ? s.sets : s.rounds, reps: null };
+  return { sets: s.exercise === 'shadowbox' ? s.rounds : s.sets, reps: null };
 }
 
 /** What a day of a plan amounts to, run through the real programme builder. */

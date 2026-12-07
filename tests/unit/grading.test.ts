@@ -94,7 +94,7 @@ describe('glossary', () => {
       expect(PUNCH_TEXT[k], k).toBeTruthy();
     }
     expect(ids.length).toBe(TECHNIQUES.length + Object.keys(FAULT_TEXT).length
-      + SCORE_PARTS.length + 3 + GRADES.length + RANKS.length);
+      + SCORE_PARTS.length + 4 + GRADES.length + RANKS.length);
     expect(termOf('nothing')).toBeUndefined();
   });
 

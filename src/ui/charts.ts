@@ -62,6 +62,14 @@ export const REGISTRY = [
     params: ['charts'],
   },
   {
+    id: 'exercise-live',
+    page: '/trenink',
+    kind: 'line',
+    hierarchy: 'time → signal of the exercise in progress (src/ui/exerciseChart.ts LIVE)',
+    drill: 'none: a live stream; hover reads the values, the legend toggles a line',
+    params: [],
+  },
+  {
     id: 'bio-phase',
     page: '/trenink',
     kind: 'scatter',

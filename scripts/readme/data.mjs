@@ -124,7 +124,8 @@ export function shadowSeries(m, ms = 3000) {
   };
 }
 
-export const NAMES = { armCircles: 'Arm circles', pushups: 'Push-ups', shadowbox: 'Shadowboxing' };
+export const NAMES = { armCircles: 'Arm circles', pushups: 'Push-ups', shadowbox: 'Shadowboxing',
+  lunges: 'Lunges', jumpingJacks: 'Jumping jacks', plank: 'Plank (s held)' };
 
 /**
  * The owner's control routine (the default routine with the default settings) run through the

@@ -1,7 +1,7 @@
 import { rankOf, type RankState } from '../analysis/grading';
 import { PUNCH_KINDS } from '../analysis/techniques';
 import type { Session } from '../store/types';
-import type { Exercise } from '../vision/types';
+import { EXERCISES, type Exercise } from '../vision/types';
 import { addDays, dayOf, weekStart } from './format';
 
 export interface WeekStats {
@@ -69,11 +69,8 @@ export function weeklyByExercise(sessions: Session[], today: Date, weeks = 6) {
     addDays(weekStart(today), -7 * (weeks - 1 - i)));
   const keys = starts.map(dayOf);
   const ends = starts.map((d) => dayOf(addDays(d, 6)));
-  const series: Record<Exercise, number[]> = {
-    armCircles: Array(weeks).fill(0),
-    pushups: Array(weeks).fill(0),
-    shadowbox: Array(weeks).fill(0),
-  };
+  const series = Object.fromEntries(EXERCISES.map((ex) => [ex, Array(weeks).fill(0)])) as
+    Record<Exercise, number[]>;
   for (const s of sessions) {
     const w = keys.findIndex((k, i) => s.day >= k && s.day <= ends[i]);
     if (w < 0) continue;

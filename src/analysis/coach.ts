@@ -1,6 +1,9 @@
 import type { Exercise, PoseFrame } from '../vision/types';
 import { ArmCircleAnalyzer, CIRCLING_SPEED } from './armCircles';
 import { present, torsoTilt } from './body';
+import { JumpingJackAnalyzer } from './jumpingJacks';
+import { LungeAnalyzer } from './lunges';
+import { PlankAnalyzer } from './plank';
 import { PLANK_TILT, PushupAnalyzer } from './pushups';
 import { ShadowboxAnalyzer } from './shadowbox';
 import { techniqueOf, type PunchKind, type Stance } from './techniques';
@@ -9,17 +12,22 @@ import { techniqueOf, type PunchKind, type Stance } from './techniques';
 export const DETECT_HOLD = 800;
 /** How long without the exercise ends an automatic session (ms). */
 export const END_IDLE = 6000;
+/** How recent (ms) a lunge or a jumping jack must be to keep its exercise detected. */
+export const REP_RECENT = 3000;
 
 export type Fault =
   | 'shallow' | 'hipsSag' | 'hipsPike'
   | 'bentArms' | 'smallCircles'
-  | 'guardDown' | 'bentPunch';
+  | 'guardDown' | 'bentPunch'
+  | 'lungeShallow' | 'kneeForward' | 'kneeValgus' | 'torsoLean'
+  | 'armsLow' | 'feetNarrow'
+  | 'plankSag' | 'plankPike';
 
 export interface SessionSummary {
   exercise: Exercise;
   startT: number;
   durationMs: number;
-  /** Reps, circles or punches. */
+  /** Reps, circles or punches; seconds held for a plank. */
   count: number;
   detail: Record<string, number>;
   faults: Partial<Record<Fault, number>>;
@@ -53,6 +61,9 @@ export class Coach {
   readonly pushups = new PushupAnalyzer();
   readonly armCircles = new ArmCircleAnalyzer();
   readonly shadowbox = new ShadowboxAnalyzer();
+  readonly lunges = new LungeAnalyzer();
+  readonly jumpingJacks = new JumpingJackAnalyzer();
+  readonly plank = new PlankAnalyzer();
   private seen = false;
   private candidate: {
     exercise: Exercise | null;
@@ -62,6 +73,8 @@ export class Coach {
   private detected: Exercise | null = null;
   private lastPunch = -Infinity;
   private lastCircle = -Infinity;
+  private lastLunge = -Infinity;
+  private lastJack = -Infinity;
   private session: {
     exercise: Exercise;
     startT: number;
@@ -100,10 +113,16 @@ export class Coach {
       ...this.pushups.update(f).map((e) => ({ exercise: 'pushups' as const, e })),
       ...this.armCircles.update(f).map((e) => ({ exercise: 'armCircles' as const, e })),
       ...this.shadowbox.update(f).map((e) => ({ exercise: 'shadowbox' as const, e })),
+      ...this.lunges.update(f).map((e) => ({ exercise: 'lunges' as const, e })),
+      ...this.jumpingJacks.update(f).map((e) => ({ exercise: 'jumpingJacks' as const, e })),
+      ...this.plank.update(f).map((e) => ({ exercise: 'plank' as const, e })),
     ];
-    for (const { e } of raw) {
+    for (const { exercise, e } of raw) {
       if (e.type === 'punch') this.lastPunch = e.t;
       if (e.type === 'circle') this.lastCircle = e.t;
+      // An incomplete lunge or jack (a fault) is evidence too: it is the exercise, done badly.
+      if (exercise === 'lunges') this.lastLunge = e.t;
+      if (exercise === 'jumpingJacks') this.lastJack = e.t;
     }
 
     const evidence = isHere ? this.evidence(f, t) : null;
@@ -152,7 +171,8 @@ export class Coach {
         events.push({ type: 'grade', t: e.t, exercise, kind: e.kind, score: e.score });
         continue;
       }
-      const label = e.type === 'punch' ? e.kind : e.type === 'circle' ? e.direction : 'rep';
+      const label = e.type === 'punch' ? e.kind : e.type === 'circle' ? e.direction
+        : e.type === 'second' ? 'heldS' : 'side' in e ? e.side : 'rep';
       events.push({
         type: 'action', t: e.t, exercise, label,
         ...(e.type === 'punch' ? { technique: techniqueOf(e.kind, e.role).id } : {}),
@@ -201,7 +221,16 @@ export class Coach {
   }
 
   private evidence(f: PoseFrame, t: number): Exercise | null {
-    if (torsoTilt(f) >= PLANK_TILT) return 'pushups';
+    // Lying: elbows that bend and straighten are push-ups; elbows held still are a plank, on
+    // the forearms or at the top of a push-up alike.
+    if (torsoTilt(f) >= PLANK_TILT) return this.plank.snapshot().moving ? 'pushups' : 'plank';
+    // The legs first: a lunge or a jack moves the arms too, never the other way round.
+    if (t - this.lastLunge <= REP_RECENT || this.lunges.snapshot().phase === 'down') {
+      return 'lunges';
+    }
+    if (t - this.lastJack <= REP_RECENT || this.jumpingJacks.snapshot().phase === 'out') {
+      return 'jumpingJacks';
+    }
     // Punches swing the arms fast too; only whole circles, still turning, are arm circles.
     const turning = Math.abs(this.armCircles.snapshot().speed) >= CIRCLING_SPEED;
     if (turning && t - this.lastCircle <= 2000) return 'armCircles';
@@ -214,6 +243,9 @@ export class Coach {
       pushups: this.counts('pushups'),
       armCircles: this.counts('armCircles'),
       shadowbox: this.counts('shadowbox'),
+      lunges: this.counts('lunges'),
+      jumpingJacks: this.counts('jumpingJacks'),
+      plank: this.counts('plank'),
     };
   }
 
@@ -226,6 +258,21 @@ export class Coach {
       const s = this.armCircles.snapshot();
       const detail = { forward: s.forward, backward: s.backward };
       return { count: s.forward + s.backward, detail, faults: s.faults };
+    }
+    if (exercise === 'lunges') {
+      const s = this.lunges.snapshot();
+      const detail = { left: s.left, right: s.right, partials: s.partials };
+      return { count: s.reps, detail, faults: s.faults };
+    }
+    if (exercise === 'jumpingJacks') {
+      const s = this.jumpingJacks.snapshot();
+      return { count: s.reps, detail: { reps: s.reps, partials: s.partials }, faults: s.faults };
+    }
+    if (exercise === 'plank') {
+      const s = this.plank.snapshot();
+      const heldS = Math.floor(s.heldMs / 1000);
+      return { count: heldS, detail: { heldS, bestS: Math.floor(s.bestMs / 1000) },
+        faults: s.faults };
     }
     const s = this.shadowbox.snapshot();
     return {

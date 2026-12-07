@@ -161,15 +161,84 @@ jab and cross for a left-hander.
 - The score says how the app reads your form. It does not measure power, accuracy or skill in the
   ring, and no score has been compared with a coach's judgement yet.
 
+## Lunges (`lunges.ts`)
+
+Camera side on, whole body in view. Both legs must be seen (hip, knee and ankle at
+`LEG_VISIBILITY` or better) and the torso upright (tilt below `PLANK_TILT`); otherwise the lunge
+in progress is dropped and counting restarts from standing.
+
+- The knee angles of both legs, smoothed, drive a state machine. Both knees at `LUNGE_UP` or
+  straighter is standing.
+- The **rear leg** is the one whose knee is lower (nearer the floor); the other is the **front
+  leg**. The floor is the lower ankle.
+- A lunge is deep when the front knee is at `LUNGE_DOWN` or less and the rear knee is at most
+  `LUNGE_KNEE_DROP` of its shin above the floor. It counts when both legs straighten again, and
+  it is credited to the front leg (`left` or `right` in the detail).
+- A descent that bent the front knee past `LUNGE_SHALLOW` but never got deep is **shallow**: not
+  counted, a partial and the fault.
+- Form is judged at the bottom only, while the front knee is at `LUNGE_DOWN` or less, and each
+  fault is named at most once per rep:
+  - **knee forward**: the front knee ahead of its ankle along the stride (rear ankle to front
+    ankle) by more than `LUNGE_KNEE_AHEAD` of the shin;
+  - **knee valgus**: the front knee inside its hip-ankle line, towards the hip line's midpoint,
+    by more than `LUNGE_VALGUS` of the thigh. Side on, this reads depth, which the pose model
+    guesses worst: treat it as a hint;
+  - **torso lean**: the shoulder-hip line more than `LUNGE_LEAN` from vertical.
+- A squat (both knees forward, neither low) never lowers a knee to the floor, so it is not a
+  lunge; a boxing duck bends both knees a little and never reaches `LUNGE_DOWN`.
+
+## Jumping jacks (`jumpingJacks.ts`)
+
+Camera face on, whole body in view, arms up included. The torso must be upright and both hips
+and ankles seen; otherwise the jack in progress is forgotten.
+
+- **Arm elevation** is the angle between the shoulder-wrist line and straight down: 0 hanging,
+  180 overhead. The lower of the visible arms counts.
+- **Feet apart** is the ankles' distance along the hip line, divided by the hip width, so it does
+  not depend on the distance from the camera, and a forward stride (a lunge) does not open it.
+- Closed is arms at `JACK_ARMS_DOWN` or lower with feet at `JACK_FEET_CLOSED` or narrower. Out is
+  arms at `JACK_ARMS_UP` or higher with feet at `JACK_FEET_OPEN` or wider, at the same time. A
+  jack is closed, out, closed again.
+- A return to closed without reaching out, after the arms rose past `JACK_ARMS_HALF` while the
+  feet left the closed stance, is **incomplete**: a partial, and the fault that says what was
+  missing (**arms low**, **feet narrow**, or both). Arms raised with the feet together (arm
+  circles, a stretch) are no attempt at a jack.
+- An incomplete lunge or jack is evidence of its exercise for the coach too, so a set done badly
+  is still recognised and its faults are said.
+- The tempo is jacks per minute over the last five.
+- Arm circles never open the feet, and their arms turn through a full circle, which a jack never
+  does; a jack's arms never complete a circle, so the arm-circle analyser counts nothing.
+
+## Plank (`plank.ts`)
+
+Camera side on. A plank is a hold, so the count is **seconds held with the body in line**, not
+reps.
+
+- Analysed only while lying (torso tilt at least `PLANK_TILT`).
+- The body line is the push-up analyser's `bodyLine`: the shoulder-hip-ankle angle of the side the
+  camera sees best, with its sign (hips below or above the line). With neither side seen well
+  enough, the time stands and no fault is named.
+- Time accumulates frame by frame only while the line is at `PLANK_LINE` or straighter. One gap
+  between frames credits at most `PLANK_GAP`, so a stalled camera holds nothing.
+- A line broken for longer than `PLANK_GRACE` is a fault, named once per break: **plank sag**
+  (hips below the line) or **plank pike** (hips above). The hold time stops meanwhile and
+  continues once the line holds again; the longest unbroken hold is kept as `bestS`.
+- Losing the person, or standing up, stops the hold; no gap is credited.
+
 ## Which exercise (`coach.ts`)
 
 Every analyser sees every frame. Evidence is taken from the first rule that matches:
 
-1. Torso tilt at least `PLANK_TILT`: push-ups.
-2. Arms still turning at `CIRCLING_SPEED`, with a whole circle in the last 2 s: arm circles.
+1. Torso tilt at least `PLANK_TILT`: lying. Elbows whose angle moved by more than
+   `PLANK_STILL_RANGE` within the last `PLANK_STILL_MS` are push-ups; elbows held still are a
+   plank, on the forearms or at the top of a push-up alike.
+2. A lunge in the last `REP_RECENT`, or a lunge at its bottom: lunges.
+3. A jumping jack in the last `REP_RECENT`, or the arms up with the feet apart: jumping jacks.
+   The legs come before the arms: a lunge or a jack moves the arms too, never the other way.
+4. Arms still turning at `CIRCLING_SPEED`, with a whole circle in the last 2 s: arm circles.
    Punches swing the arms fast too, but never through a full turn.
-3. A punch in the last 2.5 s, or the guard up: shadowboxing.
-4. Otherwise nothing.
+5. A punch in the last 2.5 s, or the guard up: shadowboxing.
+6. Otherwise nothing.
 
 Evidence must hold for `DETECT_HOLD` before it counts as detected. In automatic mode, a
 detection opens a session. Counts are measured from where the previous stretch began, so the
@@ -183,6 +252,13 @@ detected, or after `END_IDLE` without it, and it ends at its last counted action
 clean motions, and variants with each fault (sagging hips, shallow reps, bent arms, dropped
 guard), plus hand-edited poses (piked hips, small circles, a bent straight punch, a person
 facing away). The expected counts are written into the tests.
+
+Lunges, jumping jacks and planks have their own motions: clean, and one per fault (a shallow
+lunge, a short step that pushes the knee forward, a caving knee, a leaning torso; jacks with low
+arms or narrow feet; a hold that sags or pikes for half of every cycle). The confusion pairs are
+tested both ways through the coach: a plank held on straight arms is not push-ups and push-ups
+are not a plank, jumping jacks are not arm circles or shadowboxing and arm circles are not jacks,
+lunges are not jacks, and none of the older programmes opens a session of a new exercise.
 
 Every boxing technique has a drill with a known list of moves. The analyser must read exactly that
 list, also with the hips out of view, and read nothing in arm circles, push-ups or the same head
@@ -219,8 +295,9 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 | `BRIDGE_MS` | `400` | [`analysis/armCircles.ts:65`](../src/analysis/armCircles.ts#L65) |
 | `BRIDGE_TURN` | `2.5` | [`analysis/armCircles.ts:67`](../src/analysis/armCircles.ts#L67) |
 | `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
-| `DETECT_HOLD` | `800` | [`analysis/coach.ts:9`](../src/analysis/coach.ts#L9) |
-| `END_IDLE` | `6000` | [`analysis/coach.ts:11`](../src/analysis/coach.ts#L11) |
+| `DETECT_HOLD` | `800` | [`analysis/coach.ts:12`](../src/analysis/coach.ts#L12) |
+| `END_IDLE` | `6000` | [`analysis/coach.ts:14`](../src/analysis/coach.ts#L14) |
+| `REP_RECENT` | `3000` | [`analysis/coach.ts:16`](../src/analysis/coach.ts#L16) |
 | `SLIP_SHIFT` | `0.3` | [`analysis/defence.ts:7`](../src/analysis/defence.ts#L7) |
 | `ROLL_DIP` | `0.5` | [`analysis/defence.ts:9`](../src/analysis/defence.ts#L9) |
 | `ROLL_SHIFT` | `0.4` | [`analysis/defence.ts:11`](../src/analysis/defence.ts#L11) |
@@ -245,6 +322,24 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 | `SPEED_SLOW` | `1.5` | [`analysis/grading.ts:24`](../src/analysis/grading.ts#L24) |
 | `SPEED_FAST` | `4` | [`analysis/grading.ts:25`](../src/analysis/grading.ts#L25) |
 | `RANK_RECENT` | `5` | [`analysis/grading.ts:140`](../src/analysis/grading.ts#L140) |
+| `JACK_ARMS_UP` | `140` | [`analysis/jumpingJacks.ts:28`](../src/analysis/jumpingJacks.ts#L28) |
+| `JACK_ARMS_DOWN` | `50` | [`analysis/jumpingJacks.ts:30`](../src/analysis/jumpingJacks.ts#L30) |
+| `JACK_ARMS_HALF` | `90` | [`analysis/jumpingJacks.ts:32`](../src/analysis/jumpingJacks.ts#L32) |
+| `JACK_FEET_OPEN` | `2` | [`analysis/jumpingJacks.ts:34`](../src/analysis/jumpingJacks.ts#L34) |
+| `JACK_FEET_CLOSED` | `1.5` | [`analysis/jumpingJacks.ts:36`](../src/analysis/jumpingJacks.ts#L36) |
+| `LUNGE_UP` | `160` | [`analysis/lunges.ts:29`](../src/analysis/lunges.ts#L29) |
+| `LUNGE_DOWN` | `105` | [`analysis/lunges.ts:31`](../src/analysis/lunges.ts#L31) |
+| `LUNGE_SHALLOW` | `135` | [`analysis/lunges.ts:33`](../src/analysis/lunges.ts#L33) |
+| `LUNGE_KNEE_DROP` | `0.5` | [`analysis/lunges.ts:35`](../src/analysis/lunges.ts#L35) |
+| `LUNGE_KNEE_AHEAD` | `0.3` | [`analysis/lunges.ts:37`](../src/analysis/lunges.ts#L37) |
+| `LUNGE_VALGUS` | `0.15` | [`analysis/lunges.ts:39`](../src/analysis/lunges.ts#L39) |
+| `LUNGE_LEAN` | `25` | [`analysis/lunges.ts:41`](../src/analysis/lunges.ts#L41) |
+| `LEG_VISIBILITY` | `0.5` | [`analysis/lunges.ts:43`](../src/analysis/lunges.ts#L43) |
+| `PLANK_LINE` | `160` | [`analysis/plank.ts:30`](../src/analysis/plank.ts#L30) |
+| `PLANK_GRACE` | `600` | [`analysis/plank.ts:32`](../src/analysis/plank.ts#L32) |
+| `PLANK_GAP` | `250` | [`analysis/plank.ts:34`](../src/analysis/plank.ts#L34) |
+| `PLANK_STILL_MS` | `2500` | [`analysis/plank.ts:36`](../src/analysis/plank.ts#L36) |
+| `PLANK_STILL_RANGE` | `15` | [`analysis/plank.ts:38`](../src/analysis/plank.ts#L38) |
 | `PUSHUP_UP` | `150` | [`analysis/pushups.ts:22`](../src/analysis/pushups.ts#L22) |
 | `PUSHUP_DOWN` | `100` | [`analysis/pushups.ts:23`](../src/analysis/pushups.ts#L23) |
 | `PUSHUP_SHALLOW` | `130` | [`analysis/pushups.ts:25`](../src/analysis/pushups.ts#L25) |

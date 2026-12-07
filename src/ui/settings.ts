@@ -11,6 +11,9 @@ import { toast, type theme as themeStore } from './stores';
 
 const CUES = Object.keys(CUE_PATTERNS) as Cue[];
 
+/** The exercises of timed sets and the prefix of their form fields. */
+const TIMED = [['lunges', 'lu'], ['jumpingJacks', 'jj'], ['plank', 'pl']] as const;
+
 /** Reads the form back into settings; returns the first problem in Czech, if any. */
 export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettings;
   order?: Exercise[]; confirmBetween?: boolean; goal?: number;
@@ -32,7 +35,19 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
     sbRest: n('sbRest', 0, 600, 'Shadowboxing, pauza'),
     goal: n('goal', 1, 7, 'Týdenní cíl'),
   };
+  const timed = TIMED.map(([ex, p]) => ({
+    ex,
+    sets: n(`${p}Sets`, 1, 10, `${EXERCISE_NAME[ex]}, série`),
+    workS: n(`${p}Work`, 5, 600, `${EXERCISE_NAME[ex]}, délka série`),
+    restS: n(`${p}Rest`, 0, 600, `${EXERCISE_NAME[ex]}, pauza`),
+  }));
+  for (const t of timed) {
+    for (const v of [t.sets, t.workS, t.restS]) if (typeof v === 'string') return { error: v };
+  }
   for (const v of Object.values(fields)) if (typeof v === 'string') return { error: v };
+  const timedSettings = Object.fromEntries(timed.map((t) => [t.ex,
+    { sets: t.sets, workS: t.workS, restS: t.restS }])) as Pick<ExerciseSettings,
+    (typeof TIMED)[number][0]>;
   const sets = String(f.get('puSets') ?? '').split(/[,;\s+]+/).filter(Boolean).map(Number);
   if (!sets.length || sets.length > 10 || sets.some((x) => !Number.isInteger(x) || x < 1
     || x > 200)) {
@@ -54,6 +69,7 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
       armCircles: { sets: v.acSets, forwardS: v.acFwd, backwardS: v.acBwd, restS: v.acRest },
       pushups: { sets, restS: v.puRest },
       shadowbox: { rounds: v.sbRounds, roundS: v.sbRound, restS: v.sbRest },
+      ...timedSettings,
     },
     order,
     confirmBetween: f.get('confirmBetween') === 'on',
@@ -110,6 +126,14 @@ export function renderSettings(root: HTMLElement): () => void {
           ${num('sbRound', 'Délka kola', s.shadowbox.roundS, 's')}
           ${num('sbRest', 'Pauza mezi koly', s.shadowbox.restS, 's')}
         </div>
+        ${TIMED.map(([ex, p]) => `
+        <h3 class="mt-6 mb-2 font-semibold text-gray-900 dark:text-white"
+          >${esc(EXERCISE_NAME[ex])}</h3>
+        <div class="grid grid-cols-2 gap-4">
+          ${num(`${p}Sets`, 'Série', s[ex].sets)}
+          ${num(`${p}Work`, ex === 'plank' ? 'Výdrž' : 'Délka série', s[ex].workS, 's')}
+          ${num(`${p}Rest`, 'Pauza mezi sériemi', s[ex].restS, 's')}
+        </div>`).join('')}
       </section>
       <div class="flex flex-col gap-4">
         <section class="${CARD}">

@@ -27,7 +27,8 @@ const clone = () => structuredClone(catalogue) as { plans: Array<Record<string, 
 describe('the plan catalogue', () => {
   it('is valid, and every plan names only recognised exercises', () => {
     expect(validatePlans(catalogue)).toEqual([]);
-    expect(PLANS.map((p) => p.level)).toEqual(['beginner', 'intermediate', 'advanced', 'break']);
+    expect(PLANS.map((p) => p.level)).toEqual(['beginner', 'intermediate', 'advanced', 'break',
+      'beginner']);
     for (const p of PLANS) {
       for (const d of p.days) for (const s of d.steps) expect(EXERCISES).toContain(s.exercise);
     }

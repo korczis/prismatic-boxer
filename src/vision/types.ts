@@ -40,6 +40,19 @@ export const BONES: ReadonlyArray<readonly [number, number]> = [
   [0, 11], [0, 12],
 ];
 
-export type Exercise = 'armCircles' | 'pushups' | 'shadowbox';
+export type Exercise =
+  | 'armCircles'
+  | 'pushups'
+  | 'shadowbox'
+  | 'lunges'
+  | 'jumpingJacks'
+  | 'plank';
 
-export const EXERCISES: readonly Exercise[] = ['armCircles', 'pushups', 'shadowbox'];
+export const EXERCISES: readonly Exercise[] = [
+  'armCircles',
+  'pushups',
+  'shadowbox',
+  'lunges',
+  'jumpingJacks',
+  'plank',
+];
