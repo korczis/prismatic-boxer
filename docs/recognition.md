@@ -210,12 +210,12 @@ Every analyser sees every frame. Evidence is taken from the first rule that matc
 4. A punch in the last 2.5 s, or the guard up: shadowboxing.
 5. Otherwise nothing.
 
-Evidence must hold for `DETECT_HOLD` before it counts as detected. In automatic mode, a
-detection opens a session. Counts are measured from where the previous stretch began, so the
-reps that proved the exercise are not lost, and no action counts in two sessions: new reps, circles
-or punches after a pause shorter than `END_IDLE` continue the open session. The session closes when a different exercise is
-detected, or after `END_IDLE` without it, and it ends at its last counted action. In fixed mode
-(a routine step), the caller opens and closes the session.
+Evidence must hold for `DETECT_HOLD` before it counts as detected. In automatic mode, a detection
+opens a session. Counts are measured from where the previous stretch began, so the reps that proved
+the exercise are not lost, and no action counts in two sessions: new reps, circles or punches after
+a pause shorter than `END_IDLE` continue the open session. The session closes when a different
+exercise is detected, or after `END_IDLE` without it, and it ends at its last counted action. In
+fixed mode (a routine step), the caller opens and closes the session.
 
 ## How the rules are tested
 
