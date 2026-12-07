@@ -39,7 +39,7 @@ describe('metric table', () => {
   });
 
   it('labels what the camera cannot see as an estimate', () => {
-    for (const id of ['punchForce', 'punchPower', 'punchEnergy', 'repWork', 'repPower',
+    for (const id of ['punchForce', 'punchEnergy', 'chainShoulder', 'sway', 'repWork', 'repPower',
       'kineticEnergy', 'mass', 'mechWork']) {
       expect(metric(id).estimate, id).toBe('estimate');
     }
@@ -58,14 +58,19 @@ describe('metric table', () => {
     expect([applies(si, true), applies(si, false)]).toEqual([false, true]);
   });
 
-  it('shows the kinetic chain after a punch by either hand', () => {
+  it('shows a punch, a lead and the sway only once they were measured', () => {
     const out = new Float32Array(OUT_LEN);
     const chain = metric('chainShoulder');
     expect(chain.value(out, 0, BOXING)).toBeNull();
     out[at(S.PUNCH_COUNT_L + 1)] = 1;
+    expect(chain.value(out, 0, BOXING)).toBeNull();
+    out[at(S.CHAIN_SHOULDER_OK)] = 1;
     expect(chain.value(out, 0, BOXING)).toBe(0);
     expect(metric('punchForce').value(out, 0, BOXING)).toBeNull();
     expect(metric('punchForce').value(out, 1, BOXING)).toBe(0);
+    expect(metric('sway').value(out, 0, BOXING)).toBeNull();
+    out[at(S.FEET_SEEN)] = 1;
+    expect(metric('sway').value(out, 0, BOXING)).toBe(0);
   });
 
   it('generates the panel and the help from the tables', () => {
@@ -394,11 +399,11 @@ describe('biomechanics with the hips or the reach out of sight', () => {
     };
     let i = 0;
     step(i++, 0);
-    for (; i < 6; i++) step(i, i * 0.08);
+    for (; i < 6; i++) step(i, i * 0.09);
     let o = b.out;
-    while (o[at(S.PUNCH_COUNT_L)] === 0 && i < 60) o = step(i++, 0.4);
+    while (o[at(S.PUNCH_COUNT_L)] === 0 && i < 60) o = step(i++, 0.45);
     const ended = o[at(S.PUNCH_REACH_L)];
-    for (let k = 1; k < 6; k++) o = step(i++, 0.4 + k * 0.01);
+    for (let k = 1; k < 6; k++) o = step(i++, 0.45 + k * 0.01);
     expect(o[at(S.PUNCH_COUNT_L)]).toBe(1);
     expect(o[at(S.PUNCH_REACH_L)]).toBeGreaterThan(ended);
   });

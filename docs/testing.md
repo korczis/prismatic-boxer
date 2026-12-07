@@ -29,9 +29,10 @@ a real browser after every deploy.
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
+| [`tests/unit/strokes.test.ts`](../tests/unit/strokes.test.ts) | punches of a known speed · the kinetic chain · what the camera only guesses · sway · push-ups of a known work |
 | [`tests/unit/techniques.test.ts`](../tests/unit/techniques.test.ts) | boxing techniques · combinations and stance · signal quality (R09) |
 | [`tests/unit/ui.test.ts`](../tests/unit/ui.test.ts) | frame clock · Czech plurals · days in the address · counted words |
-| [`tests/unit/vision.test.ts`](../tests/unit/vision.test.ts) | pose detector · camera errors · camera source · demo source · drawing |
+| [`tests/unit/vision.test.ts`](../tests/unit/vision.test.ts) | pose detector · camera errors · frame clock · camera source · demo source · drawing |
 | [`tests/unit/workout.test.ts`](../tests/unit/workout.test.ts) | buildProgram · Runner: the whole routine, accounted · Runner: restore and double confirmation · totals and cues |
 | [`tests/e2e/biomech-camera.spec.ts`](../tests/e2e/biomech-camera.spec.ts) | — |
 | [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | — |

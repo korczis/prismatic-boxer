@@ -65,7 +65,7 @@ export function punchSvg(d) {
   return renderSvg(figure({
     title: 'Four punches: wrist speed and the estimated force',
     sub: `Synthetic athlete, ${d.mass} kg · marks at the end of each punch: its peak speed and `
-      + 'the force that stops the forearm and hand, not an impact force',
+      + 'the mean force that moves the forearm and hand, not an impact force',
     y: 'm/s',
     series: [line('Left wrist', d.speed[0], left), line('Right wrist', d.speed[1], right),
       mark('Left punch', d.marks[0], left, 'N'), mark('Right punch', d.marks[1], right, 'N')],

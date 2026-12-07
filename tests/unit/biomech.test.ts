@@ -109,7 +109,7 @@ describe('biomechanics (TypeScript reference)', () => {
     expect(last[at(S.SESSION_PEAK)]).toBeGreaterThanOrEqual(v);
     console.info(`demo shadowbox: ${punches} punches, last left ${v.toFixed(2)} m/s, `
       + `${last[at(S.PUNCH_FORCE_L)].toFixed(0)} N, `
-      + `${last[at(S.PUNCH_POWER_L)].toFixed(0)} W, cadence `
+      + `${last[at(S.PUNCH_ENERGY_L)].toFixed(1)} J, cadence `
       + `${last[at(S.PUNCH_CADENCE)].toFixed(0)}/min, MET ${last[at(S.MET)].toFixed(2)}`);
   });
 

@@ -23,16 +23,20 @@ export const JERK_CUTOFF_HZ = 2.0;
 export const VIS_CUTOFF_HZ = 2.0;
 export const MAX_GAP_MS = 250.0;
 export const SEEN = 0.5;
-export const PUNCH_ON = 2.0;
+export const PUNCH_ON = 2.5;
 export const PUNCH_OFF = 0.8;
-export const PUNCH_REFRACTORY_MS = 300.0;
+export const PUNCH_REFRACTORY_MS = 200.0;
 export const JUMP_SPEED = 12.0;
+export const SETTLE_MS = 60.0;
+export const SPAN_MS = 25.0;
 export const REACH_BACK = 0.6;
 export const CHAIN_WINDOW_MS = 400.0;
+export const CHAIN_MIN_RATE = 100.0;
 export const PEAK_HOLD_MS = 1500.0;
 export const PEAK_DECAY = 2.0;
 export const REP_RISE_M = 0.08;
-export const REP_TOP_SPEED = 0.05;
+export const REP_DROP_M = 0.03;
+export const REP_SETTLE_MS = 1000.0;
 export const TOP_BAND_M = 0.01;
 export const PLANK_RATIO = 1.5;
 export const SET_GAP_MS = 6000.0;
@@ -43,6 +47,7 @@ export const EFFICIENCY = 0.25;
 export const MET_W_PER_KG = 1.163;
 export const J_PER_KCAL = 4184.0;
 export const CHAIN_RING = 64;
+export const RING_COLS = 34;
 
 /** One body segment: from the midpoint of `from` to the midpoint of `to`. */
 export interface Segment {
@@ -59,12 +64,13 @@ export interface Segment {
 
 /**
  * de Leva (1996), Zatsiorsky-Seluyanov parameters adjusted, male. The pose model has no
- * cervicale, vertex or third metacarpal, so the trunk runs from the shoulders' midpoint, the
- * head sits at the nose, and the hands and feet at the wrists and ankles. Mirrors SEGMENT_TABLE.
+ * cervicale, vertex or third metacarpal, so the trunk is his mid-shoulder to mid-hip row (Table
+ * 4, alternative endpoints), the head sits at the nose, and the hands and feet at the wrists and
+ * ankles. Mirrors SEGMENT_TABLE.
  */
 export const SEGMENTS: readonly Segment[] = [
   { name: 'head', label: 'hlava', from: [0, 0], to: [0, 0], massPct: 6.94, comPct: 0 },
-  { name: 'trunk', label: 'trup', from: [11, 12], to: [23, 24], massPct: 43.46, comPct: 44.86 },
+  { name: 'trunk', label: 'trup', from: [11, 12], to: [23, 24], massPct: 43.46, comPct: 43.1 },
   { name: 'upperArmLeft', label: 'paže L', from: [11, 11], to: [13, 13], massPct: 2.71,
     comPct: 57.72 },
   { name: 'upperArmRight', label: 'paže P', from: [12, 12], to: [14, 14], massPct: 2.71,
@@ -90,8 +96,10 @@ export const SEGMENTS: readonly Segment[] = [
 ];
 
 const segment = (name: string) => SEGMENTS.find((s) => s.name === name)!;
+const FOREARM = segment('forearmLeft');
+const HAND = segment('handLeft');
 /** The punching mass, forearm plus hand of one side, % of body mass. */
-export const PUNCH_MASS_PCT = segment('forearmLeft').massPct + segment('handLeft').massPct;
+export const PUNCH_MASS_PCT = FOREARM.massPct + HAND.massPct;
 
 /** The body joints whose confidence is averaged into VIS_MEAN. */
 export const BODY_JOINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28] as const;
@@ -120,49 +128,47 @@ export const S = {
   PUNCH_COUNT_L: 8,
   PUNCH_SPEED_L: 10,
   PUNCH_FORCE_L: 12,
-  PUNCH_POWER_L: 14,
-  PUNCH_ENERGY_L: 16,
-  PUNCH_REACH_L: 18,
-  RETRACT_MS_L: 20,
-  FORCE_NOW_L: 22,
-  COM_X: 24,
-  COM_Y: 25,
-  COM_Z: 26,
-  COM_HEIGHT: 27,
-  COM_VUP: 28,
-  SWAY: 29,
-  TRUNK_ROTATION: 30,
-  TRUNK_ROTATION_VEL: 31,
-  HIPS_SEEN: 32,
-  CHAIN_HIP_MS: 33,
-  CHAIN_SHOULDER_MS: 34,
-  CHAIN_ELBOW_MS: 35,
-  CHAIN_ORDERED: 36,
-  PUNCH_CADENCE: 37,
-  PUNCH_FATIGUE: 38,
-  REP_COUNT: 39,
-  REP_WORK: 40,
-  REP_POWER: 41,
-  REP_TEMPO_MS: 42,
-  REP_CADENCE: 43,
-  REP_FATIGUE: 44,
-  PLANK: 45,
-  MASS: 46,
-  PUNCH_MASS: 47,
-  SESSION_PEAK: 48,
-  KE_TOTAL: 49,
-  MECH_WORK: 50,
-  MET: 51,
-  KCAL: 52,
-  SYM_SPEED: 53,
-  SYM_ELBOW_ROM: 54,
-  VIS_MEAN: 55,
-  STEPS: 56,
-  RESETS: 57,
-  SESSION_MS: 58,
-  JUMPS: 59,
+  PUNCH_ENERGY_L: 14,
+  PUNCH_REACH_L: 16,
+  RETRACT_MS_L: 18,
+  COM_X: 20,
+  COM_Y: 21,
+  COM_Z: 22,
+  COM_HEIGHT: 23,
+  SWAY: 24,
+  FEET_SEEN: 25,
+  TRUNK_ROTATION: 26,
+  TRUNK_ROTATION_VEL: 27,
+  HIPS_SEEN: 28,
+  CHAIN_HIP_MS: 29,
+  CHAIN_HIP_OK: 30,
+  CHAIN_SHOULDER_MS: 31,
+  CHAIN_SHOULDER_OK: 32,
+  PUNCH_CADENCE: 33,
+  PUNCH_FATIGUE: 34,
+  REP_COUNT: 35,
+  REP_WORK: 36,
+  REP_POWER: 37,
+  REP_TEMPO_MS: 38,
+  REP_CADENCE: 39,
+  REP_FATIGUE: 40,
+  PLANK: 41,
+  MASS: 42,
+  PUNCH_MASS: 43,
+  SESSION_PEAK: 44,
+  KE_TOTAL: 45,
+  MECH_WORK: 46,
+  MET: 47,
+  KCAL: 48,
+  SYM_SPEED: 49,
+  SYM_ELBOW_ROM: 50,
+  VIS_MEAN: 51,
+  STEPS: 52,
+  RESETS: 53,
+  SESSION_MS: 54,
+  JUMPS: 55,
 } as const;
-export const SCALARS = 60;
+export const SCALARS = 56;
 export const OUT_LEN = OUT.SCALARS + SCALARS;
 /** The absolute offset of a named scalar. */
 export const at = (s: number): number => OUT.SCALARS + s;
@@ -274,6 +280,11 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
   const out = new Float32Array(OUT_LEN);
   const p = new Float64Array(99);
   const x = new Float64Array(99);
+  const xSeen = new Float64Array(99);
+  const tSeen = new Float64Array(JOINTS);
+  const live = new Uint8Array(JOINTS);
+  const hiddenT = new Float64Array(JOINTS).fill(-Infinity);
+  const ok = new Uint8Array(JOINTS);
   const v = new Float64Array(99);
   const a = new Float64Array(99);
   const vis = new Float64Array(JOINTS);
@@ -283,28 +294,35 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
   const angNow = new Float64Array(ANGLE_COUNT);
   const omega = new Float64Array(ANGLE_COUNT);
   const alph = new Float64Array(ANGLE_COUNT);
+  const angSeen = new Float64Array(ANGLE_COUNT);
+  const angT = new Float64Array(ANGLE_COUNT);
+  const angLive = new Uint8Array(ANGLE_COUNT);
+  const romSeen = new Uint8Array(ANGLE_COUNT);
   const romMin = new Float64Array(ANGLE_COUNT);
   const romMax = new Float64Array(ANGLE_COUNT);
   const com = new Float64Array(3);
   const comMean = new Float64Array(2);
-  const ring = new Float64Array(CHAIN_RING * 7);
+  const ring = new Float64Array(CHAIN_RING * RING_COLS);
   const chain = new Float64Array(4);
+  const speed = new Float64Array(2);
+  const move = new Float64Array(3);
   const peak = new Float64Array(2);
   const peakT = new Float64Array(2);
   const sidePeak = new Float64Array(2);
   const active = [false, false];
   const retracting = [false, false];
+  const blocked = [false, false];
   const onset = new Float64Array(2);
   const ended = new Float64Array(2).fill(-Infinity);
   const curSpeed = new Float64Array(2);
-  const curDecel = new Float64Array(2);
-  const curPower = new Float64Array(2);
+  const fastT = new Float64Array(2);
+  const curEnergy = new Float64Array(2);
+  const stroke = new Float64Array(2);
   const curReach = new Float64Array(2);
   const reachT = new Float64Array(2);
   const punches = new Float64Array(2);
   const lastSpeed = new Float64Array(2);
   const lastForce = new Float64Array(2);
-  const lastPower = new Float64Array(2);
   const lastEnergy = new Float64Array(2);
   const lastReach = new Float64Array(2);
   const retractMs = new Float64Array(2);
@@ -315,13 +333,12 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
   const repCadence = new Cadence();
   const repTrend = new Trend();
   const st = {
-    mass: DEFAULT_MASS_KG, primed: false, tPrev: 0, romSeen: false, comVar: 0, height: 0,
-    vup: 0, plank: false, trunk: 0, trunkVel: 0, hipYaw: 0, shoulderYaw: 0, hipRate: 0,
-    shoulderRate: 0, hipsSeen: false, ringHead: 0, ringLen: 0, sessionPeak: 0, repState: 0,
-    repTop: 0, repLo: 0, repLoT: 0, repHi: 0, repHiT: 0, repDescT: 0, reps: 0, repWork: 0,
-    repGain: 0,
-    repPower: 0, repTempo: 0, keTotal: 0, mechWork: 0, mechPower: 0, kcal: 0, steps: 0,
-    resets: 0, jumps: 0, sessionMs: 0,
+    mass: DEFAULT_MASS_KG, primed: false, tPrev: 0, comVar: 0, height: 0, feet: false,
+    plank: false, trunk: 0, trunkVel: 0, hipsSeen: false, ringHead: 0, ringLen: 0,
+    sessionPeak: 0, repState: 0, repTop: 0, repTopT: 0, repLo: 0, repLoH: 0, repLoT: 0,
+    repHi: 0, repEnd: 0, repEndT: 0, repDescT: 0, reps: 0, repWork: 0, repGain: 0, repPower: 0,
+    repTempo: 0, keTotal: 0, mechWork: 0, mechPower: 0, kcal: 0, steps: 0, resets: 0, jumps: 0,
+    sessionMs: 0,
   };
   const fresh = { ...st };
 
@@ -390,8 +407,21 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
     return armLen > 0 ? dist(15 + side, 11 + side) / armLen : 0;
   }
 
+  const seen = (k: number) => ok[k] === 1;
+
+  /** Which joints to believe: visible, and for SETTLE_MS, because the smoothing before this kernel
+   *  still drags a joint back from where it was guessed while hidden. */
+  function seenStep(t: number): void {
+    for (let k = 0; k < JOINTS; k++) {
+      if (visRaw[k] < SEEN) hiddenT[k] = t;
+      ok[k] = t - hiddenT[k] > SETTLE_MS ? 1 : 0;
+    }
+  }
+
+  /** A segment moves only while the model sees both its ends: a guessed leg burns nothing. */
   function kinetic(row: number): number {
     const seg = SEGMENTS[row];
+    if (!(live[seg.from[0]] && live[seg.from[1]] && live[seg.to[0]] && live[seg.to[1]])) return 0;
     let v2 = 0;
     for (let ax = 0; ax < 3; ax++) {
       const p0 = (v[seg.from[0] * 3 + ax] + v[seg.from[1] * 3 + ax]) / 2;
@@ -404,34 +434,30 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
 
   function prime(t: number): void {
     x.set(p);
+    xSeen.set(p);
+    tSeen.fill(t);
+    for (let k = 0; k < JOINTS; k++) live[k] = seen(k) ? 1 : 0;
     v.fill(0);
     a.fill(0);
     vis.set(visRaw);
     jerk.fill(0);
-    anglesNow();
-    ang.set(angNow);
+    angLive.fill(0);
     omega.fill(0);
     alph.fill(0);
-    if (!st.romSeen) {
-      romMin.set(ang);
-      romMax.set(ang);
-      st.romSeen = true;
-    }
+    anglesStep(t);
     comNow();
-    comMean[0] = com[0];
-    comMean[1] = com[2];
-    st.comVar = 0;
+    st.feet = false;
+    swayStep(0);
     st.height = heightOf();
-    st.vup = 0;
     st.plank = plankNow();
-    st.hipsSeen = Math.min(visRaw[23], visRaw[24]) >= SEEN;
-    st.hipYaw = yaw(23, 24);
-    st.shoulderYaw = yaw(11, 12);
-    st.trunk = st.hipsSeen ? wrap180(st.shoulderYaw - st.hipYaw) : 0;
-    st.trunkVel = st.hipRate = st.shoulderRate = 0;
+    st.hipsSeen = false;
+    st.trunk = 0;
+    trunkStep(1, 1);
     st.ringLen = 0;
+    ringPush(t);
+    speed.fill(0);
     active[0] = active[1] = false;
-    retracting[0] = retracting[1] = false;
+    retracting[0] = retracting[1] = blocked[0] = blocked[1] = false;
     st.repState = 0;
     st.repTop = st.height;
     st.repDescT = t;
@@ -441,62 +467,180 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
     st.primed = true;
   }
 
-  function trunkStep(dt: number, av: number): void {
-    const hy = yaw(23, 24);
-    const sy = yaw(11, 12);
-    st.hipRate += av * (wrap180(hy - st.hipYaw) / dt - st.hipRate);
-    st.shoulderRate += av * (wrap180(sy - st.shoulderYaw) / dt - st.shoulderRate);
-    st.hipYaw = hy;
-    st.shoulderYaw = sy;
-    st.hipsSeen = Math.min(visRaw[23], visRaw[24]) >= SEEN;
-    if (st.hipsSeen) {
-      const r = wrap180(sy - hy);
-      st.trunkVel += av * (wrap180(r - st.trunk) / dt - st.trunkVel);
-      st.trunk = r;
-    } else {
-      st.trunkVel += av * (0 - st.trunkVel);
+  /** Velocity, acceleration and jerk of joint k. They come from the frames that see the joint: a
+   *  hidden one keeps its motion for MAX_GAP_MS, then stands still until it is seen again. */
+  function jointStep(k: number, t: number): void {
+    const gap = t - tSeen[k];
+    if (live[k] && gap > MAX_GAP_MS) {
+      live[k] = 0;
+      for (let i = k * 3; i < k * 3 + 3; i++) v[i] = a[i] = 0;
+      if (k === 15 || k === 16) jerk.fill(0, (k - 15) * 3, (k - 15) * 3 + 3);
+    }
+    if (seen(k)) {
+      if (live[k]) {
+        const dt = gap / 1000;
+        const av = alpha(VEL_CUTOFF_HZ, dt);
+        const aa = alpha(ACC_CUTOFF_HZ, dt);
+        const aj = alpha(JERK_CUTOFF_HZ, dt);
+        for (let i = k * 3; i < k * 3 + 3; i++) {
+          const vn = v[i] + av * ((p[i] - xSeen[i]) / dt - v[i]);
+          const an = a[i] + aa * ((vn - v[i]) / dt - a[i]);
+          if (k === 15 || k === 16) jerk[i - 45] += aj * ((an - a[i]) / dt - jerk[i - 45]);
+          a[i] = an;
+          v[i] = vn;
+        }
+      }
+      live[k] = 1;
+      tSeen[k] = t;
+      for (let i = k * 3; i < k * 3 + 3; i++) xSeen[i] = p[i];
+    }
+    for (let i = k * 3; i < k * 3 + 3; i++) x[i] = p[i];
+  }
+
+  /** Every angle; its rates and its range only from frames that see all three joints. */
+  function anglesStep(t: number): void {
+    anglesNow();
+    ang.set(angNow);
+    for (let k = 0; k < ANGLE_COUNT; k++) {
+      const gap = t - angT[k];
+      if (angLive[k] && gap > MAX_GAP_MS) angLive[k] = omega[k] = alph[k] = 0;
+      const r = ANGLE_ROWS[k];
+      if (!(seen(r[0]) && seen(r[1]) && seen(r[2]))) continue;
+      if (angLive[k]) {
+        const dt = gap / 1000;
+        const wn = omega[k] + alpha(VEL_CUTOFF_HZ, dt) * ((ang[k] - angSeen[k]) / dt - omega[k]);
+        alph[k] += alpha(ACC_CUTOFF_HZ, dt) * ((wn - omega[k]) / dt - alph[k]);
+        omega[k] = wn;
+      }
+      angLive[k] = 1;
+      angSeen[k] = ang[k];
+      angT[k] = t;
+      if (!romSeen[k] || ang[k] < romMin[k]) romMin[k] = ang[k];
+      if (!romSeen[k] || ang[k] > romMax[k]) romMax[k] = ang[k];
+      romSeen[k] = 1;
     }
   }
 
-  function chainPush(t: number): void {
-    const o = st.ringHead * 7;
+  /** Sway of the centre of mass over the feet: the world frame rides on the hips, so the ankles
+   *  are the only still point in it. */
+  function swayStep(dt: number): void {
+    if (!(live[23] && live[24] && live[27] && live[28])) {
+      st.feet = false;
+      st.comVar = 0;
+      return;
+    }
+    if (!(seen(23) && seen(24) && seen(27) && seen(28))) return;
+    const cx = com[0] - midAx(27, 28, 0);
+    const cz = com[2] - midAx(27, 28, 2);
+    if (!st.feet) {
+      st.feet = true;
+      comMean[0] = cx;
+      comMean[1] = cz;
+      st.comVar = 0;
+      return;
+    }
+    const ks = decay(dt, SWAY_TAU_S);
+    const dx = cx - comMean[0];
+    const dz = cz - comMean[1];
+    comMean[0] += ks * dx;
+    comMean[1] += ks * dz;
+    st.comVar += ks * (dx * dx + dz * dz - st.comVar);
+  }
+
+  function trunkStep(dt: number, av: number): void {
+    const was = st.hipsSeen;
+    st.hipsSeen = seen(23) && seen(24);
+    if (!st.hipsSeen) {
+      st.trunkVel = 0;
+      return;
+    }
+    const r = wrap180(yaw(11, 12) - yaw(23, 24));
+    // What turned while the hips were hidden did not turn in this frame.
+    st.trunkVel = was ? st.trunkVel + av * (wrap180(r - st.trunk) / dt - st.trunkVel) : 0;
+    st.trunk = r;
+  }
+
+  /** Adds this frame to the ring: time; hip and shoulder turn rate; wrist speeds; wrists and hips
+   *  seen; hip and shoulder heading; landmarks 11 to 16 (from 10); wrist moves (from 28). */
+  function ringPush(t: number): void {
+    const o = st.ringHead * RING_COLS;
+    ring.fill(0, o, o + RING_COLS);
     ring[o] = t;
-    ring[o + 1] = Math.abs(st.hipRate);
-    ring[o + 2] = Math.abs(st.shoulderRate);
-    ring[o + 3] = Math.abs(omega[0]);
-    ring[o + 4] = Math.abs(omega[1]);
-    ring[o + 5] = len3(v, 15);
-    ring[o + 6] = len3(v, 16);
+    ring[o + 5] = seen(15) ? 1 : 0;
+    ring[o + 6] = seen(16) ? 1 : 0;
+    ring[o + 7] = st.hipsSeen ? 1 : 0;
+    ring[o + 8] = yaw(23, 24);
+    ring[o + 9] = yaw(11, 12);
+    for (let i = 0; i < 18; i++) ring[o + 10 + i] = x[33 + i];
     st.ringHead = (st.ringHead + 1) % CHAIN_RING;
     if (st.ringLen < CHAIN_RING) st.ringLen += 1;
   }
 
+  /** Where the row `n` frames back starts in the ring (0: this frame). */
+  const rowAt = (n: number) => ((st.ringHead + 2 * CHAIN_RING - 1 - n) % CHAIN_RING) * RING_COLS;
+
+  /** The newest row at least `ms` back whose column `col` is set, or -1. */
+  function rowBefore(t: number, ms: number, col: number): number {
+    for (let n = 1; n < st.ringLen; n++) {
+      const o = rowAt(n);
+      if (t - ring[o] > MAX_GAP_MS) return -1;
+      if (t - ring[o] >= ms && ring[o + col] > 0) return o;
+    }
+    return -1;
+  }
+
+  /** How fast the hips and the shoulders turn, over the same span as the wrists' speed. */
+  function turnRates(t: number): void {
+    const o = rowAt(0);
+    const b = rowBefore(t, SPAN_MS, 7);
+    if (b >= 0 && ring[o + 7] > 0) {
+      ring[o + 1] = Math.abs(wrap180(ring[o + 8] - ring[b + 8])) / ((t - ring[b]) / 1000);
+    }
+    const s = rowBefore(t, SPAN_MS, 0);
+    if (s >= 0) {
+      ring[o + 2] = Math.abs(wrap180(ring[o + 9] - ring[s + 9])) / ((t - ring[s]) / 1000);
+    }
+  }
+
+  /** Distance from the shoulder to the wrist of a side in a ring row. */
+  function armOf(o: number, side: number): number {
+    const s = o + 10 + side * 3;
+    const w = s + 12;
+    return Math.sqrt((ring[w] - ring[s]) ** 2 + (ring[w + 1] - ring[s + 1]) ** 2
+      + (ring[w + 2] - ring[s + 2]) ** 2);
+  }
+
+  /** Distance a wrist moved between two ring rows. */
+  function pathOf(o: number, b: number, side: number): number {
+    const w = 22 + side * 3;
+    return Math.sqrt((ring[o + w] - ring[b + w]) ** 2 + (ring[o + w + 1] - ring[b + w + 1]) ** 2
+      + (ring[o + w + 2] - ring[b + w + 2]) ** 2);
+  }
+
+  /** When the hips and the shoulders turned fastest before the wrist did, over this punch. */
   function chainOf(side: number): void {
-    const from = onset[side] - CHAIN_WINDOW_MS;
-    const cols = [1, 2, 3 + side, 5 + side];
-    const best = [-Infinity, -Infinity, -Infinity, -Infinity];
-    const when = [0, 0, 0, 0];
-    for (let n = 0; n < st.ringLen; n++) {
-      const o = ((st.ringHead + CHAIN_RING - st.ringLen + n) % CHAIN_RING) * 7;
-      if (ring[o] < from) continue;
-      for (let c = 0; c < 4; c++) {
-        if (ring[o + cols[c]] > best[c]) {
-          best[c] = ring[o + cols[c]];
-          when[c] = ring[o];
+    let from = onset[side] - CHAIN_WINDOW_MS;
+    for (let h = 0; h < 2; h++) {
+      if (ended[h] > from && ended[h] <= onset[side]) from = ended[h];
+    }
+    for (let c = 0; c < 2; c++) {
+      let best = 0;
+      let when = 0;
+      for (let n = st.ringLen - 1; n >= 0; n--) {
+        const o = rowAt(n);
+        if (ring[o] >= from && ring[o + 1 + c] > best) {
+          best = ring[o + 1 + c];
+          when = ring[o];
         }
       }
+      const ok = best >= CHAIN_MIN_RATE;
+      chain[c * 2] = ok ? fastT[side] - when : 0;
+      chain[c * 2 + 1] = ok ? 1 : 0;
     }
-    const wrist = when[3];
-    chain[0] = st.hipsSeen ? wrist - when[0] : 0;
-    chain[1] = wrist - when[1];
-    chain[2] = wrist - when[2];
-    const ordered = (!st.hipsSeen || when[0] <= when[1]) && when[1] <= when[2]
-      && when[2] <= wrist;
-    chain[3] = ordered ? 1 : 0;
   }
 
   function peaks(side: number, t: number, dt: number): void {
-    const sp = len3(v, 15 + side);
+    const sp = speed[side];
     if (sp >= peak[side]) {
       peak[side] = sp;
       peakT[side] = t;
@@ -507,19 +651,47 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
     if (sp > st.sessionPeak) st.sessionPeak = sp;
   }
 
-  function punch(side: number, t: number): void {
-    const w = (15 + side) * 3;
-    const s = (11 + side) * 3;
-    const sp = len3(v, 15 + side);
-    const rx = x[w] - x[s];
-    const ry = x[w + 1] - x[s + 1];
-    const rz = x[w + 2] - x[s + 2];
-    const rn = Math.sqrt(rx * rx + ry * ry + rz * rz);
-    const radial = rn > 0
-      ? ((v[w] - v[s]) * rx + (v[w + 1] - v[s + 1]) * ry + (v[w + 2] - v[s + 2]) * rz) / rn
-      : 0;
-    const av = a[w] * v[w] + a[w + 1] * v[w + 1] + a[w + 2] * v[w + 2];
-    const power = punchMass() * av;
+  /** The path of the stroke up to this frame: back while the hand was fast and going out. */
+  function strokeSoFar(side: number): number {
+    let path = 0;
+    for (let n = 0; n + 1 < st.ringLen; n++) {
+      const o = rowAt(n);
+      const b = rowAt(n + 1);
+      if (ring[o + 3 + side] < PUNCH_OFF || armOf(b, side) >= armOf(o, side)) break;
+      path += pathOf(o, b, side);
+    }
+    return path;
+  }
+
+  /** A wrist's mean speed over the last SPAN_MS or more, and the punch it belongs to. Nothing is
+   *  low-passed: a filter slow enough to calm a derivative is slower than a punch. */
+  function punch(side: number, t: number, dt: number): void {
+    const o = rowAt(0);
+    const b = ring[o + 5 + side] > 0 ? rowBefore(t, SPAN_MS, 5 + side) : -1;
+    speed[side] = 0;
+    if (b < 0) {
+      if (t - tSeen[15 + side] > MAX_GAP_MS) active[side] = retracting[side] = false;
+      peaks(side, t, dt);
+      return;
+    }
+    const span = (t - ring[b]) / 1000;
+    const w = 22 + side * 3;
+    const e = w - 6;
+    let energy = 0;
+    let along = 0;
+    for (let ax = 0; ax < 3; ax++) {
+      move[ax] = ring[o + w + ax] - ring[b + w + ax];
+      const ve = (ring[o + e + ax] - ring[b + e + ax]) / span;
+      const vw = move[ax] / span;
+      const vf = ve + ((vw - ve) * FOREARM.comPct) / 100;
+      energy += ((0.5 * st.mass) / 100) * (FOREARM.massPct * vf * vf + HAND.massPct * vw * vw);
+      along += move[ax] * ring[b + 28 + side * 3 + ax];
+      ring[o + 28 + side * 3 + ax] = move[ax];
+    }
+    const sp = pathOf(o, b, side) / span;
+    speed[side] = sp;
+    ring[o + 3 + side] = sp;
+    peaks(side, t, dt);
     const reach = reachOf(side);
     if (retracting[side]) {
       if (reach > curReach[side]) {
@@ -532,49 +704,72 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
       }
     }
     if (!active[side]) {
-      const rested = t - ended[side] >= PUNCH_REFRACTORY_MS;
-      if (sp > PUNCH_ON && radial > 0 && rested && visRaw[15 + side] >= SEEN) {
+      const out = sp > PUNCH_ON && armOf(o, side) > armOf(b, side);
+      // A stroke already under way when the rest ends is not half a punch.
+      blocked[side] = out && (blocked[side] || t - ended[side] < PUNCH_REFRACTORY_MS);
+      if (out && !blocked[side]) {
         active[side] = true;
         retracting[side] = false;
         onset[side] = t;
         curSpeed[side] = sp;
-        curDecel[side] = 0;
-        curPower[side] = Math.max(power, 0);
+        fastT[side] = t;
+        curEnergy[side] = energy;
+        stroke[side] = strokeSoFar(side);
         curReach[side] = reach;
         reachT[side] = t;
       }
       return;
     }
-    if (sp > curSpeed[side]) curSpeed[side] = sp;
-    else {
-      const decel = -av / sp;
-      if (decel > curDecel[side]) curDecel[side] = decel;
-    }
-    if (power > curPower[side]) curPower[side] = power;
     if (reach > curReach[side]) {
       curReach[side] = reach;
       reachT[side] = t;
     }
-    if (sp < PUNCH_OFF) {
-      const pm = punchMass();
-      active[side] = false;
-      retracting[side] = true;
-      ended[side] = t;
-      punches[side] += 1;
-      lastSpeed[side] = curSpeed[side];
-      lastForce[side] = pm * curDecel[side];
-      lastPower[side] = curPower[side];
-      lastEnergy[side] = 0.5 * pm * curSpeed[side] * curSpeed[side];
-      lastReach[side] = curReach[side];
-      punchCadence.add(t);
-      punchTrend.add(t, curSpeed[side]);
-      chainOf(side);
+    // The stroke is over when the hand slows down or turns back on its last move; a fast return
+    // turns between two frames, so waiting for a slow frame would join it to the punch. A circling
+    // hand does neither: it bends its way a little every frame.
+    if (along >= 0 && sp >= PUNCH_OFF) {
+      stroke[side] += pathOf(o, rowBefore(t, 0, 5 + side), side);
+      if (energy > curEnergy[side]) curEnergy[side] = energy;
+      if (sp > curSpeed[side]) {
+        curSpeed[side] = sp;
+        fastT[side] = t;
+      }
+      return;
     }
+    active[side] = false;
+    retracting[side] = true;
+    punches[side] += 1;
+    lastSpeed[side] = curSpeed[side];
+    lastEnergy[side] = curEnergy[side];
+    // The energy goes into the arm and out of it again along the stroke.
+    lastForce[side] = stroke[side] > 0 ? (2 * curEnergy[side]) / stroke[side] : 0;
+    lastReach[side] = curReach[side];
+    punchCadence.add(t);
+    punchTrend.add(t, curSpeed[side]);
+    chainOf(side);
+    ended[side] = t;
+  }
+
+  /** Closes the rep whose rise ended at repEndT. Its power is the mean between the last moment
+   *  at the bottom and that end, so a pause at either end is no part of it. */
+  function repDone(): void {
+    st.reps += 1;
+    st.repWork = st.mass * GRAVITY * (st.repHi - st.repLo);
+    const rise = (st.repEndT - st.repLoT) / 1000;
+    st.repPower = (st.mass * GRAVITY * (st.repEnd - st.repLoH)) / rise;
+    st.repTempo = st.repEndT - st.repDescT;
+    st.repGain = st.repWork;
+    repCadence.add(st.repEndT);
+    repTrend.add(st.repEndT, st.repPower);
+    st.repState = 0;
+    st.repTop = st.repHi;
+    st.repDescT = st.repTopT;
   }
 
   function rep(t: number): void {
     const h = st.height;
     if (!st.plank) {
+      if (st.repState === 2) repDone();
       st.repState = 0;
       st.repTop = h;
       return;
@@ -585,36 +780,28 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
       if (h < st.repTop - REP_RISE_M) {
         st.repState = 1;
         st.repLo = h;
+        st.repLoH = h;
         st.repLoT = t;
       }
     } else if (st.repState === 1) {
-      if (h < st.repLo) {
-        st.repLo = h;
+      if (h < st.repLo) st.repLo = h;
+      if (h <= st.repLo + TOP_BAND_M) {
+        st.repLoH = h;
         st.repLoT = t;
       }
       if (h > st.repLo + REP_RISE_M) {
         st.repState = 2;
-        st.repHi = h;
-        st.repHiT = t;
+        st.repHi = st.repEnd = h;
+        st.repTopT = st.repEndT = t;
       }
     } else {
-      if (h > st.repHi) {
-        st.repHi = h;
-        st.repHiT = t;
+      if (h > st.repHi) st.repHi = h;
+      if (h >= st.repHi - TOP_BAND_M) st.repTopT = t;
+      if (h > st.repEnd + TOP_BAND_M) {
+        st.repEnd = h;
+        st.repEndT = t;
       }
-      if (st.vup < REP_TOP_SPEED) {
-        st.reps += 1;
-        st.repWork = st.mass * GRAVITY * (st.repHi - st.repLo);
-        const rise = (st.repHiT - st.repLoT) / 1000;
-        st.repPower = rise > 0 ? st.repWork / rise : 0;
-        st.repTempo = t - st.repDescT;
-        st.repGain = st.repWork;
-        repCadence.add(t);
-        repTrend.add(t, st.repPower);
-        st.repState = 0;
-        st.repTop = st.repHi;
-        st.repDescT = t;
-      }
+      if (h < st.repHi - REP_DROP_M || t - st.repEndT > REP_SETTLE_MS) repDone();
     }
   }
 
@@ -652,7 +839,7 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
     const pm = punchMass();
     sc.fill(0);
     for (let side = 0; side < 2; side++) {
-      sc[S.WRIST_SPEED_L + side] = len3(v, 15 + side);
+      sc[S.WRIST_SPEED_L + side] = speed[side];
       sc[S.PEAK_SPEED_L + side] = peak[side];
       sc[S.SESSION_PEAK_L + side] = sidePeak[side];
       const j = side * 3;
@@ -661,25 +848,23 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
       sc[S.PUNCH_COUNT_L + side] = punches[side];
       sc[S.PUNCH_SPEED_L + side] = lastSpeed[side];
       sc[S.PUNCH_FORCE_L + side] = lastForce[side];
-      sc[S.PUNCH_POWER_L + side] = lastPower[side];
       sc[S.PUNCH_ENERGY_L + side] = lastEnergy[side];
       sc[S.PUNCH_REACH_L + side] = lastReach[side];
       sc[S.RETRACT_MS_L + side] = retractMs[side];
-      sc[S.FORCE_NOW_L + side] = pm * len3(a, 15 + side);
     }
     sc[S.COM_X] = com[0];
     sc[S.COM_Y] = com[1];
     sc[S.COM_Z] = com[2];
     sc[S.COM_HEIGHT] = st.height;
-    sc[S.COM_VUP] = st.vup;
-    sc[S.SWAY] = Math.sqrt(Math.max(st.comVar, 0));
+    sc[S.SWAY] = Math.sqrt(st.comVar);
+    sc[S.FEET_SEEN] = st.feet ? 1 : 0;
     sc[S.TRUNK_ROTATION] = st.trunk;
     sc[S.TRUNK_ROTATION_VEL] = st.trunkVel;
     sc[S.HIPS_SEEN] = st.hipsSeen ? 1 : 0;
     sc[S.CHAIN_HIP_MS] = chain[0];
-    sc[S.CHAIN_SHOULDER_MS] = chain[1];
-    sc[S.CHAIN_ELBOW_MS] = chain[2];
-    sc[S.CHAIN_ORDERED] = chain[3];
+    sc[S.CHAIN_HIP_OK] = chain[1];
+    sc[S.CHAIN_SHOULDER_MS] = chain[2];
+    sc[S.CHAIN_SHOULDER_OK] = chain[3];
     sc[S.PUNCH_CADENCE] = punchCadence.perMinute();
     sc[S.PUNCH_FATIGUE] = punchTrend.percent();
     sc[S.REP_COUNT] = st.reps;
@@ -723,17 +908,23 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
     }
     for (let k = 0; k < JOINTS; k++) {
       const val = input[99 + k];
-      visRaw[k] = Number.isFinite(val) ? Math.min(1, Math.max(0, val)) : 1;
+      const placed = Number.isFinite(input[k * 3]) && Number.isFinite(input[k * 3 + 1])
+        && Number.isFinite(input[k * 3 + 2]);
+      // A joint without a position is not seen, whatever its visibility says.
+      visRaw[k] = !placed ? 0 : Number.isFinite(val) ? Math.min(1, Math.max(0, val)) : 1;
     }
     if (!st.primed) {
+      seenStep(t);
       prime(t);
       write();
       return;
     }
     const gap = t - st.tPrev;
     if (!(gap > 0)) return;
+    seenStep(t);
     if (gap > MAX_GAP_MS) {
       st.resets += 1;
+      st.mechPower *= Math.exp(-gap / 1000 / MET_TAU_S);
       prime(t);
       write();
       return;
@@ -741,12 +932,14 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
     const dt = gap / 1000;
     let jump = 0;
     for (const k of BODY_JOINTS) {
-      // A hidden joint is the model's guess (legs under a desk): its leaps restart nothing.
-      if (visRaw[k] < SEEN) continue;
-      const dx = p[k * 3] - x[k * 3];
-      const dy = p[k * 3 + 1] - x[k * 3 + 1];
-      const dz = p[k * 3 + 2] - x[k * 3 + 2];
-      jump = Math.max(jump, Math.sqrt(dx * dx + dy * dy + dz * dz) / dt);
+      // A hidden joint is the model's guess (legs under a desk): its leaps restart nothing, and
+      // a joint seen again after a while may be anywhere.
+      if (!seen(k) || !live[k] || t - tSeen[k] > MAX_GAP_MS) continue;
+      const dx = p[k * 3] - xSeen[k * 3];
+      const dy = p[k * 3 + 1] - xSeen[k * 3 + 1];
+      const dz = p[k * 3 + 2] - xSeen[k * 3 + 2];
+      const ms = Math.max(t - tSeen[k], SPAN_MS);
+      jump = Math.max(jump, Math.sqrt(dx * dx + dy * dy + dz * dz) / (ms / 1000));
     }
     if (jump > JUMP_SPEED) {
       st.jumps += 1;
@@ -757,49 +950,20 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
     st.tPrev = t;
     st.steps += 1;
     st.sessionMs += gap;
-    const av = alpha(VEL_CUTOFF_HZ, dt);
-    const aa = alpha(ACC_CUTOFF_HZ, dt);
-    const aj = alpha(JERK_CUTOFF_HZ, dt);
     const avis = alpha(VIS_CUTOFF_HZ, dt);
-    for (let i = 0; i < 99; i++) {
-      const vn = v[i] + av * ((p[i] - x[i]) / dt - v[i]);
-      const an = a[i] + aa * ((vn - v[i]) / dt - a[i]);
-      const w = Math.floor(i / 3);
-      if (w === 15 || w === 16) {
-        const j = (w - 15) * 3 + (i % 3);
-        jerk[j] += aj * ((an - a[i]) / dt - jerk[j]);
-      }
-      a[i] = an;
-      v[i] = vn;
-      x[i] = p[i];
+    for (let k = 0; k < JOINTS; k++) {
+      jointStep(k, t);
+      vis[k] += avis * (visRaw[k] - vis[k]);
     }
-    for (let k = 0; k < JOINTS; k++) vis[k] += avis * (visRaw[k] - vis[k]);
-    anglesNow();
-    for (let k = 0; k < ANGLE_COUNT; k++) {
-      const wn = omega[k] + av * ((angNow[k] - ang[k]) / dt - omega[k]);
-      alph[k] += aa * ((wn - omega[k]) / dt - alph[k]);
-      omega[k] = wn;
-      ang[k] = angNow[k];
-      if (angNow[k] < romMin[k]) romMin[k] = angNow[k];
-      if (angNow[k] > romMax[k]) romMax[k] = angNow[k];
-    }
+    anglesStep(t);
     comNow();
-    const ks = decay(dt, SWAY_TAU_S);
-    const dx = com[0] - comMean[0];
-    const dz = com[2] - comMean[1];
-    comMean[0] += ks * dx;
-    comMean[1] += ks * dz;
-    st.comVar += ks * (dx * dx + dz * dz - st.comVar);
-    const h = heightOf();
-    st.vup += av * ((h - st.height) / dt - st.vup);
-    st.height = h;
+    swayStep(dt);
+    st.height = heightOf();
     st.plank = plankNow();
-    trunkStep(dt, av);
-    chainPush(t);
-    for (let side = 0; side < 2; side++) {
-      peaks(side, t, dt);
-      punch(side, t);
-    }
+    trunkStep(dt, alpha(VEL_CUTOFF_HZ, dt));
+    ringPush(t);
+    turnRates(t);
+    for (let side = 0; side < 2; side++) punch(side, t, dt);
     rep(t);
     energy(dt);
     write();
@@ -818,14 +982,15 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
     reset() {
       const kg = st.mass;
       Object.assign(st, fresh);
-      for (const b of [x, v, a, vis, visRaw, jerk, ang, omega, alph, romMin, romMax, com,
-        comMean, ring, chain, peak, peakT, sidePeak, onset, curSpeed, curDecel, curPower,
-        curReach, reachT, punches, lastSpeed, lastForce, lastPower, lastEnergy, lastReach,
-        retractMs, ke]) {
+      for (const b of [x, xSeen, tSeen, live, v, a, vis, visRaw, jerk, ang, angSeen, angT,
+        angLive, omega, alph, romSeen, romMin, romMax, com, comMean, ring, chain, speed, peak,
+        peakT, sidePeak, onset, curSpeed, fastT, curEnergy, stroke, curReach, reachT,
+        punches, lastSpeed, lastForce, lastEnergy, lastReach, retractMs, ke]) {
         b.fill(0);
       }
       ended.fill(-Infinity);
-      active[0] = active[1] = retracting[0] = retracting[1] = false;
+      hiddenT.fill(-Infinity);
+      active[0] = active[1] = retracting[0] = retracting[1] = blocked[0] = blocked[1] = false;
       for (const c of [punchCadence, repCadence, punchTrend, repTrend]) c.clear();
       out.fill(0);
       setMass(kg);
