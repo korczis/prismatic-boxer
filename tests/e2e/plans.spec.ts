@@ -8,7 +8,7 @@ const S = 1000;
 /** The plan catalogue the app is built from. */
 const catalogue = JSON.parse(readFileSync(new URL('../../src/workout/plans.json',
   import.meta.url), 'utf8')) as { plans: Array<{ id: string; name: string;
-  days: Array<{ steps: Array<{ exercise: string }> }> }> };
+  days: Array<{ focus: string; steps: Array<{ exercise: string }> }> }> };
 
 async function freeze(page: Page) {
   await page.clock.install({ time: new Date('2026-12-07T07:00:00') });
@@ -42,6 +42,11 @@ test('every plan of the catalogue is listed with its derived camera and progress
   const days = page.getByTestId('plan-day');
   await expect(days).toHaveCount(3);
   await expect(days.first()).toHaveAttribute('data-status', 'todo');
+  // Every day says what to concentrate on, in the catalogue's own words.
+  const plan = catalogue.plans.find((p) => p.id === 'zacatecnik')!;
+  for (const [i, d] of plan.days.entries()) {
+    await expect(days.nth(i).getByTestId('plan-day-focus')).toHaveText(`Dnes: ${d.focus}`);
+  }
   await expect(days.first().getByTestId('plan-step').nth(1)).toContainText('5 + 5 kliků');
   await expect(days.first().getByTestId('plan-step').first()).toContainText('2 série');
   await expect(days.first().getByTestId('plan-step').last()).toContainText('2 kola po 1:00');
@@ -148,3 +153,12 @@ for (const w of WIDTHS) {
     await expect(page.getByTestId('plan-list')).toBeVisible();
   });
 }
+
+test('the longest plan opens with its six days, each with its focus', async ({ page }) => {
+  await page.goto(`${APP}#/plany?plan=kliky-zebricek`);
+  await expect(page.getByTestId('plan-detail')).toHaveAttribute('data-plan', 'kliky-zebricek');
+  await expect(page.getByTestId('plan-day')).toHaveCount(6);
+  await expect(page.getByTestId('plan-day-focus')).toHaveCount(6);
+  await expect(page.getByTestId('plan-day').first().getByTestId('plan-step').nth(1))
+    .toContainText('4 + 5 + 6 + 7 kliků');
+});
