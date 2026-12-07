@@ -51,6 +51,18 @@ test('the replay runs in the page and follows the camera noise', async ({ page }
   await expect(replay.locator('li[data-exercise="pushups"]'))
     .toHaveAttribute('data-labelled', String(SYNTHETIC.byExercise.pushups));
   await expect(page.getByTestId('replay-false-starts')).toHaveAttribute('data-false-starts', '0');
+  // Every row stays inside its card at every width the method row lays out, the narrow third
+  // column at 1024 px included (a fixed-width row once pushed the page 125 px sideways there).
+  for (const width of [320, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const spill = await page.getByTestId('replay-card').evaluate((card) => {
+      const edge = card.getBoundingClientRect().right;
+      return [...card.querySelectorAll('li[data-exercise] *')]
+        .map((e) => Math.round(e.getBoundingClientRect().right - edge))
+        .filter((d) => d > 0);
+    });
+    expect(spill, `${width} px`).toEqual([]);
+  }
   await page.getByTestId('replay-noise').fill(String(REPLAY_NOISE_MAX));
   await expect(replay).toHaveAttribute('data-noise', String(REPLAY_NOISE_MAX),
     { timeout: 20_000 });

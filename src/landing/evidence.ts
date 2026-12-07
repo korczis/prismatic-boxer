@@ -115,15 +115,15 @@ export function replayView(r: Report, noise: number, sample: Sample = SYNTHETIC)
 
 /**
  * The replay's result, one row per exercise (counts only, never a ratio), and its false starts.
- * A stacked list rather than a table, so the three counts fit side by side from 320 px with no
- * sideways scroll. Every number comes from the scorer; labels come from the story.
+ * A stacked list rather than a table: the name above, the three counts side by side below, so a
+ * row fits the narrowest phone and the narrow third column of the method row alike, with no
+ * fixed width that could push past its card. Every number comes from the scorer; labels come from the story.
  */
 export function replayHtml(v: ReplayView): string {
   const t = STORY.method.table;
   const rows = v.rows.map((r) => `<li data-exercise="${r.exercise}" data-labelled="${r.labelled}" `
-    + `data-counted="${r.counted}" class="py-3 sm:flex sm:items-center sm:justify-between `
-    + 'sm:gap-4"><p class="mb-1 font-medium text-gray-900 sm:mb-0 dark:text-white">'
-    + `${EXERCISE_LABEL[r.exercise]}</p><dl class="grid grid-cols-3 gap-2 sm:w-80 sm:shrink-0">`
+    + `data-counted="${r.counted}" class="py-3"><p class="mb-1 font-medium text-gray-900 `
+    + `dark:text-white">${EXERCISE_LABEL[r.exercise]}</p><dl class="grid grid-cols-3 gap-2">`
     + ([[t.labelled, r.labelled], [t.counted, r.counted], [t.matched, r.matched]] as const)
       .map(([h, n]) => '<div class="min-w-0"><dt class="break-words text-xs text-gray-600 '
         + `dark:text-gray-400">${h}</dt><dd class="text-lg font-semibold tabular-nums `
