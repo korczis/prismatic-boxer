@@ -58,9 +58,11 @@ test('every kind has pages, and a page draws its live chart and leads on', async
   await expect(page.getByTestId('entity-title')).toBeVisible();
   const chart = page.getByTestId('chart-demo').first();
   await chart.scrollIntoViewIfNeeded();
+  // The window is drawn full at once; a growing count is the stream running.
+  const drawn = Number(await chart.getAttribute('data-points'));
   await expect.poll(async () => Number(await chart.getAttribute('data-points')), {
     timeout: 20_000,
-  }).toBeGreaterThan(9);
+  }).toBeGreaterThan(drawn);
   const related = page.getByTestId('entity-related').locator('[data-card]').first();
   await related.click();
   await expect(page).toHaveURL(/#\/k\/\w+\/./);

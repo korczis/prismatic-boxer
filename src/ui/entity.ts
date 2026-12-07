@@ -108,8 +108,8 @@ function mountDemo(box: HTMLElement, c: ChartSpec & { type: 'demo' }, s: PageSta
     chart.set({
       animation: false,
       grid: { left: 56, right: 16, top: 28, bottom: 32 },
-      tooltip: { trigger: 'axis', valueFormatter: (v: number | null) => (v === null ? '–'
-        : `${decimal(v, m.digits)} ${m.unit}`) },
+      tooltip: { trigger: 'axis', valueFormatter: (v: unknown) => (Number.isFinite(v)
+        ? `${decimal(v as number, m.digits)} ${m.unit}` : '–') },
       xAxis: { type: 'value', name: 's', min: 'dataMin', max: 'dataMax',
         axisLabel: { color: t.muted, formatter: (v: number) => decimal(v, 0),
           showMinLabel: false, showMaxLabel: false },
