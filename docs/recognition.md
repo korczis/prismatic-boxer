@@ -198,6 +198,10 @@ shrink when the body turns, and does not depend on the distance to the camera.
   face while the hips turn `HIPS_TURN` is the guard turning with the body, not a parry
   (`defence.ts`).
 - Footwork is never graded: it has no technique score, only counts and combinations.
+- **Live timeline** (`src/ui/footwork-timeline.ts`): while training, every step and pivot of the
+  last `TIMELINE_SPAN` appears on a two-row chart (steps, pivots), newest on the right, with the
+  latest `TIMELINE_CHIPS` moves listed under it as links to their guides. The chart stays hidden
+  until the feet make a first move, so a desk camera shows nothing.
 
 ## Grading (`grading.ts`)
 

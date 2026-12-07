@@ -26,6 +26,14 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 
     }
     expect([...seen].sort()).toEqual(expect.arrayContaining([...MOVES].sort()));
     expect([...combos]).toEqual(expect.arrayContaining(['1-2-pivot', '1-back']));
+    // The live step and pivot timeline: a chart of the last moves and the newest as chips.
+    await expect(page.getByTestId('footwork-timeline')).toBeVisible();
+    await expect(page.getByTestId('footwork-chart').locator('canvas')).toBeVisible();
+    await expect(page.getByTestId('footwork-chart')).toHaveAttribute('aria-label',
+      /Kroky a otočky: \d+, naposledy /);
+    const chips = page.getByTestId('footwork-chip');
+    expect(await chips.count()).toBeGreaterThan(0);
+    expect(await chips.count()).toBeLessThanOrEqual(6);
     await expectUsable(page);
 
     await page.getByTestId('stop').click();
@@ -43,6 +51,14 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 
       return sum;
     });
     for (const m of ['stepLeft', 'leadPivot', 'switchStance']) expect(detail[m], m).toBeGreaterThan(0);
+
+    // A move on the timeline leads to its guide.
+    await page.goto(FOOTWORK);
+    await page.clock.runFor(8000);
+    const chip = page.getByTestId('footwork-chip').first();
+    const move = await chip.getAttribute('data-move');
+    await chip.click();
+    await expect(page.getByTestId('technique-guide')).toHaveAttribute('data-id', move!);
 
     // A move leads to its glossary entry, which says how reliable its reading is.
     await page.goto(`${APP}#/slovnik?term=leadPivot`);
