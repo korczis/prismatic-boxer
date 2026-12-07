@@ -91,6 +91,7 @@ export const UNIT_WORDS = {
   trainingOf: ['tréninku', 'tréninků', 'tréninků'],
   minute: ['minuta', 'minuty', 'minut'],
   plan: ['plán', 'plány', 'plánů'],
+  day: ['den', 'dny', 'dní'],
   /** Accusative: "hlídá 1 chybu, 2 chyby, 5 chyb". */
   fault: ['chybu', 'chyby', 'chyb'],
 } as const satisfies Record<string, readonly [string, string, string]>;
