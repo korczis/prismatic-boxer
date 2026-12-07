@@ -21,7 +21,8 @@ top notch / over v browser pomoci playwright njinak neni done"
 ## Decision
 
 - ADR 0001 to 0010 under [`.ai/repo/adrs/`](../../.ai/repo/adrs/) carry `status: accepted`; this
-  record is the evidence of the owner's acceptance. Each describes what `main` serves.
+  record is the evidence of the owner's acceptance. ADR 0004 is the accepted direction for
+  learned recognition and nothing of it runs yet; every other one describes what `main` serves.
 - `majordomus init --extend` found the skeleton complete and refreshed the vendored fleet pack.
 - The register of decisions, curated knowledge, product features and the owner's standard layers
   is derived into [`docs/ai.md`](../ai.md) and the README by `scripts/readme.mjs`, so it

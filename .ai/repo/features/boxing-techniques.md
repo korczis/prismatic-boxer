@@ -4,7 +4,7 @@ id: boxing-techniques
 kind: feature
 title: Punches, defence, combinations and stance, recognised and graded
 short_title: Boxing techniques
-headline: Six punches, five defences and three combinations recognised in shadowboxing, each punch graded, the session marked and a rank earned.
+headline: Punches, defences, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned.
 summary: src/analysis/techniques.ts reads straight punches, hooks, uppercuts, body hooks, body uppercuts and overhands, the slip, roll, duck, block and parry, the 1-2, 1-2-3 and 1-1-2 combinations and the stance; src/analysis/grading.ts scores each punch, grades the session and ranks the journal.
 status: stable
 weight: 30
@@ -19,7 +19,7 @@ tags: [boxing, recognition, grading]
 ## What it does
 
 While shadowboxing, every punch is named by kind and hand (lead or rear, from the stance), scored
-on extension and guard, and counted into combinations. The session gets a school grade from the
+on its extension, retraction, rotation, cover and speed, and counted into combinations. The session gets a school grade from the
 mean score of its punches; the overview shows the rank the journal has earned and what the next
 one needs.
 

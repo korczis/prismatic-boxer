@@ -47,12 +47,14 @@ const IMG = 'docs/img';
 
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
-  analysis: 'Geometry, the three analysers, and the coach that recognises the exercise',
+  analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
+    + 'recognises the exercise',
   biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',
   demo: 'The kinematic athlete that drives the demo and the tests',
   device: 'Sound cues, wake lock, full screen',
   guides: 'In-app guides: camera, form, faults, overlay tips; every number from the code',
-  kernel: 'The pose kernel: One Euro filter and joint angles, Rust→WASM with a TypeScript twin',
+  kernel: 'The pose kernel: One Euro filter, joint angles and biomechanics, Rust→WASM with a '
+    + 'TypeScript twin',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
   ui: 'The app\'s views on Flowbite Pro: overview, training, plans, guides, history, settings',

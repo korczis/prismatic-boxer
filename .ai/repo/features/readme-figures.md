@@ -10,7 +10,7 @@ status: stable
 weight: 20
 domain: project
 rules: [project.readme-derived, project.everything-interlinked]
-docs: [README.md]
+docs: [docs/testing.md, README.md]
 adrs: [adr-0010]
 related: [landing]
 tags: [readme, docs, echarts, cytoscape, d3, p5, chartjs, mermaid]

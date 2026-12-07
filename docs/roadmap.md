@@ -21,7 +21,7 @@ this page, never a quiet edit to a test.
 
 | Reviewer | How it was reached | Rounds answered |
 | --- | --- | --- |
-| Codex | `scripts/advisor-consult` (Majordomus reasoning, its ADR 0098), read-only sandbox in this repository | 1, 2, 3 |
+| Codex | `scripts/advisor-consult` of Majordomus (its reasoning layer, its ADR 0098), read-only sandbox in this repository | 1, 2, 3 |
 | Claude Sonnet | independent subagent with a fresh context, read-only | 1, 2, 3 |
 | Claude Haiku | independent subagent with a fresh context, read-only | 1, 2, 3 |
 | algoglyph session | mesh peer (Claude session on the algoglyph repository), one question | the algoglyph items only |
@@ -32,8 +32,26 @@ A mesh review request was sent, and no mesh runtime answered.
 
 ## The roadmap
 
-Each item names the branch already in flight that it belongs to, or *new*. "Backed by" lists
-the reviewers whose final round kept the item, with the rank each gave it.
+Each item names the branch that was in flight when the consultation ran (2026-12-06), or
+*new*. "Backed by" lists the reviewers whose final round kept the item, with the rank each gave
+it.
+
+### Where it stands on 2026-12-07
+
+`feat/plans-guides`, `feat/boxing-techniques`, `docs/axon-nx-plan` and the arm-circle fixes are
+merged to `main`; the biomechanics HUD is on `main` too. So:
+
+- **R05** is in: the framing check runs on every frame ([`src/vision/framing.ts`](../src/vision/framing.ts),
+  [`framing.spec.ts`](../tests/e2e/framing.spec.ts)). Its acceptance numbers are still to be
+  measured as written.
+- **R09** is in: [`src/analysis/quality.ts`](../src/analysis/quality.ts) hides the score below
+  `SCORE_MIN_FPS` or above `SCORE_MAX_LATENCY`, and the "signal quality (R09)" tests replay
+  punches at several frame rates.
+- **R11** is in part: the training plans are merged; the rest of R11 is open.
+- **R13** is the accepted direction of
+  [ADR 0004](../.ai/repo/adrs/0004-learned-recognition-trained-with-axon-on-nx-run-in-the-depen.md);
+  nothing of it runs yet.
+- Everything else is open; **R14** is the only branch still in flight (`feat/landing-v2`).
 
 ### 1. R07: Local-only you can verify, and consent before any recording (new)
 
@@ -235,8 +253,10 @@ simulations of algorithms and physics, in which every number is measured from th
   exists would fix the wrong one.
 - Symmetry, fatigue drift and confidence intervals: shown only as observations, never as
   diagnoses, and only after R01 shows that the landmarks support them.
-- The kinetic-energy HUD (`feat/biomechanics-hud`): an optional view, not the default training
-  screen, and its cost is measured in R08.
+- The kinetic-energy HUD (`feat/biomechanics-hud`): recommended as an optional view, not the
+  default training screen, with its cost measured in R08. On `main` the overlay is on by default
+  (`?hud=0` or the switch turns it off) and the charts are opt-in; R08 decides whether the
+  default stays.
 
 ## See also
 

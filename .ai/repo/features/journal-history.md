@@ -10,7 +10,7 @@ status: stable
 weight: 30
 domain: training
 rules: [project.user-data-stays-local, project.viz-ergonomics]
-docs: [README.md]
+docs: [docs/routine.md, docs/privacy.md]
 adrs: [adr-0001, adr-0002]
 related: [guided-routine]
 tags: [journal, history, echarts, local-first]

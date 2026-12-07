@@ -11,7 +11,10 @@ storage. The site is static: GitHub Pages serves files and receives nothing back
 - **Camera frames** go from `getUserMedia` straight into MediaPipe Pose Landmarker running in
   WebAssembly (GPU when available). The model file and the runtime are served from this site
   ([`scripts/assets.mjs`](../scripts/assets.mjs) pins the model by its SHA-256).
-- **Landmarks** are read by the analysers in memory and dropped with the frame.
+- **Landmarks** are read by the analysers in memory and dropped with the frame. The one
+  exception is opt-in: `?record=1` in the address keeps the poses (landmarks only, never a
+  picture) on `window.boxerFrames` in that tab, for replaying a training through the analysers;
+  closing the tab drops them, and nothing sends them anywhere.
 - **Sound cues** are synthesised locally (Web Audio); spoken corrections use the browser's own
   speech synthesis.
 - **No analytics, no accounts, no third-party scripts.**

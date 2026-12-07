@@ -1,6 +1,8 @@
 # Glossary
 
-Every technique, fault, metric, grade and rank the app recognises, with what it cannot tell apart.
+Every technique, fault, score, grade and rank the app recognises, with what it cannot tell apart.
+The body's measurements (speeds, angles, energy) have their own page,
+[Biomechanics](biomechanics.md).
 The entries are in Czech, as the app shows them; the app's own view is
 [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik).
 
@@ -399,3 +401,4 @@ Osm tisíc úderů s formou, která se dá ukazovat. Aspoň 8000 hodnocených ú
 - [Recognition rules](recognition.md): how each signal is read, and how the rules are tested.
 - [The routine and its accounting](routine.md): where the counted punches go.
 - [Testing](testing.md): the suites that hold these rules.
+- [Biomechanics](biomechanics.md): every metric with its formula, unit and limits.

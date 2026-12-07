@@ -10,7 +10,7 @@ status: stable
 weight: 10
 domain: training
 rules: [project.user-data-stays-local, project.new-code-tested, project.e2e-covers-ui]
-docs: [README.md]
+docs: [docs/recognition.md, README.md]
 adrs: [adr-0001, adr-0005]
 related: [guided-routine]
 tags: [recognition, mediapipe, wasm, privacy]
@@ -19,7 +19,8 @@ tags: [recognition, mediapipe, wasm, privacy]
 ## What it does
 
 `Coach` (`src/analysis/coach.ts`) runs every analyser on every frame, recognises the exercise
-after its evidence holds, and saves each automatic session to the journal.
+after its evidence holds, and opens and closes a session around it; the training view
+(`src/ui/train.ts`) saves each closed session to the journal.
 
 ## What it does not do
 

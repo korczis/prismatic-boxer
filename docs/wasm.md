@@ -4,8 +4,8 @@
      scripts/readme.mjs. Edit the prose outside them. -->
 
 A camera trembles; the analysers should not. Between the pose model and the analysers sits a
-small kernel: a One Euro filter over every landmark coordinate, and the joint angles the
-analysers reason about. It is written in Rust with no dependencies, compiled to WebAssembly,
+small kernel: a One Euro filter over every landmark coordinate, the joint angles the
+analysers reason about, and the [biomechanics](biomechanics.md) the HUD draws. It is written in Rust with no dependencies, compiled to WebAssembly,
 and talks to the page through a C ABI over shared linear memory. A TypeScript twin with the
 same maths is the fallback when WebAssembly is unavailable and the oracle the tests hold the
 Rust build to.
@@ -61,8 +61,8 @@ of MediaPipe's BlazePose model). The table mirrors `ANGLE_TABLE` in
 
 ## The ABI
 
-The page writes a frame's coordinates into the kernel's input buffer, calls `kernel_filter`,
-and reads the output buffer in place; no copy through a serialiser, no generated glue. Read
+The page writes a frame's coordinates into the kernel's input buffer, calls `kernel_filter`
+(and the `kernel_bio_*` functions for the biomechanics), and reads the output buffer in place; no copy through a serialiser, no generated glue. Read
 from the crate:
 
 <!-- boxer:derived:begin abi -->
@@ -89,16 +89,22 @@ from the crate:
 - **Rust**: [`crates/kernel/src/lib.rs`](../crates/kernel/src/lib.rs), tested with
   `cargo test` in CI, built by [`scripts/wasm.mjs`](../scripts/wasm.mjs) to
   `public/wasm/boxer_kernel.wasm` (not committed; CI builds it before the tests).
-- **TypeScript**: [`src/kernel/index.ts`](../src/kernel/index.ts), the same maths in f64 with
-  f32 input and output. [`kernel.test.ts`](../tests/unit/kernel.test.ts) holds both to the same
-  result within 1e-4.
+- **TypeScript**: [`src/kernel/index.ts`](../src/kernel/index.ts) and
+  [`src/kernel/biomech.ts`](../src/kernel/biomech.ts), the same maths in f64 with f32 input and
+  output. [`kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) runs the built WebAssembly
+  against them on the demo athlete: filter output within 1e-4, angles within 1e-3, biomechanics
+  within 1e-3 relative. [`kernel.test.ts`](../tests/unit/kernel.test.ts) holds the TypeScript
+  reference and the wrapper's protocol.
 - **Choice at run time**: [`bestKernel`](../src/kernel/index.ts) loads the WebAssembly build
   and falls back to the TypeScript twin.
 
-## Measured on 2026-12-06
+## Measured on 2026-12-06, before the biomechanics
 
 These numbers are a measurement, not a derivation; they are dated so nobody mistakes them for a
-property of the code.
+property of the code. They were taken on the filter-and-angles crate (commit `8d25067`); the
+`kernel_bio_*` functions came later the same day, so the binary is larger now and the per-frame
+cost below covers the filter only. `kernel-wasm.test.ts` prints a fresh per-function
+measurement on every run.
 
 | What | Value | How |
 |---|---|---|
@@ -113,8 +119,11 @@ yarn wasm            # node scripts/wasm.mjs: cargo build --release --target was
 cargo test --manifest-path crates/kernel/Cargo.toml
 ```
 
-On the owner's machine the build starts only with 38 GiB free and stops below 35 GiB (the
-owner's disk floor, enforced in [`scripts/wasm.mjs`](../scripts/wasm.mjs)); CI is exempt.
+On the owner's machine the build starts only above the owner's disk floor and stops 3 GiB
+below it ([`scripts/wasm.mjs`](../scripts/wasm.mjs), `BOXER_DISK_FLOOR_GIB` overrides it; CI is
+exempt). Why the floor exists: [`disk-floors`](../.ai/repo/knowledge/curated/disk-floors.md).
+Why a dependency-free crate with a TypeScript oracle:
+[ADR 0003](../.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md).
 
 ## See also
 
