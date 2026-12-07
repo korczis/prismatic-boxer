@@ -1,0 +1,28 @@
+---
+schema: feature/v1
+id: content-per-file
+kind: feature
+title: Exercises are scripts and thresholds are files, one per definition
+short_title: Content per file
+headline: One file per threshold and per exercise; push-ups are a Rhai script the WebAssembly kernel runs, and the analyser laboratory turns its thresholds.
+summary: content/ holds the definitions, scripts/content.mjs checks them and derives the kernel's and the app's tables, and the kernel runs each exercise script in a sandbox once per frame. Push-ups are the first domain; ADR 0012 plans the rest.
+status: stable
+weight: 35
+domain: project
+rules: [project.content-per-file, project.wasm-kernel-tested]
+docs: [docs/content.md, docs/wasm.md]
+adrs: [adr-0012]
+related: [wasm-kernel, analyser-lab]
+tags: [content, rhai, wasm]
+---
+
+## What it does
+
+A threshold is changed in one JSON file, an exercise's logic in one script. The app, the kernel,
+the guides and the documentation follow. In the analyser laboratory (`#/analyzator?ex=pushups`)
+each push-up slider is a parameter of the script and links to its threshold's file.
+
+## What it does not do
+
+It has no fallback: without the kernel the app says so and counts nothing. Arm circles,
+shadowboxing and squats are still TypeScript (I038).

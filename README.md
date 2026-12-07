@@ -186,12 +186,14 @@ chin, or the guard is called down.
 
 ## The kernel: Rust, compiled to WebAssembly
 
-Between the pose model and the analysers runs a Rust kernel with no dependencies
+Between the pose model and the analysers runs a Rust kernel
 ([`crates/kernel/src/lib.rs`](crates/kernel/src/lib.rs)), compiled to WebAssembly and driven over
 shared memory, with a TypeScript twin ([`src/kernel/index.ts`](src/kernel/index.ts)) as fallback
-and test oracle. A camera trembles; the filter keeps a still pose still and still lets a fast
+and test oracle of its maths. A camera trembles; the filter keeps a still pose still and still lets a fast
 punch through, because its cutoff rises with speed. It also measures the joint angles and
-computes the biomechanics the HUD draws. How it filters, the angle table, the ABI and
+computes the biomechanics the HUD draws. Push-ups are counted by a script it runs,
+[`pushups.rhai`](content/exercises/pushups.rhai), with every threshold in a file of its own
+([docs/content.md](docs/content.md)). How it filters, the angle table, the ABI and
 the dated benchmark: [docs/wasm.md](docs/wasm.md); the decision:
 [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md).
 
@@ -455,7 +457,7 @@ a social card that is not a 1200 × 630 PNG, an icon or manifest entry that does
 
 You need Node 22 or newer and Yarn 1. `yarn dev` builds the Rust kernel and `yarn build` checks
 that it is current, so both also need Rust with the `wasm32-unknown-unknown` target; without
-Rust, `yarn assets && yarn vite` serves the app on the kernel's TypeScript twin. The whole path,
+Rust, `yarn wasm --fetch` downloads the kernel CI built (it needs `gh`). The whole path,
 step by step: [docs/getting-started.md](docs/getting-started.md).
 
 ```sh

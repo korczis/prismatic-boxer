@@ -71,8 +71,10 @@ What the app does at the edges, each with the code or test that holds it:
   ([`camera.spec.ts`](../tests/e2e/camera.spec.ts)).
 - **No GPU.** The pose model starts on the GPU and falls back to the CPU
   ([`detectorFrom`](../src/vision/pose.ts)); it is slower, which the signal check below notices.
-- **No WebAssembly kernel.** The TypeScript twin computes the same numbers
-  ([`bestKernel`](../src/kernel/index.ts), [the pose kernel](wasm.md)).
+- **No WebAssembly kernel.** Exercises are not counted: training, the analyser laboratory and the
+  landing say that the kernel did not load, and training offers a reload
+  ([`kernel-failed.spec.ts`](../tests/e2e/kernel-failed.spec.ts),
+  [the exercise scripts](wasm.md#the-exercise-scripts)).
 - **A slow device or a starved camera.** Punches are still counted, but no technique score, grade
   or rank progress is given while the signal is too poor
   ([`quality.ts`](../src/analysis/quality.ts)):

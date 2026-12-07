@@ -33,6 +33,10 @@ gates:
     job: verify
     runs: cargo test --locked --manifest-path crates/kernel/Cargo.toml && node scripts/wasm.mjs
     summary: the Rust pose kernel's tests, and its WebAssembly build (rule project.wasm-kernel-tested)
+  - id: content
+    job: verify
+    runs: node scripts/content.mjs --check
+    summary: one file per definition under content/, and the kernel's and the app's tables derived from it (rule project.content-per-file)
   - id: readme
     job: verify
     runs: yarn readme:check

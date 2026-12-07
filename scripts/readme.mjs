@@ -31,6 +31,7 @@ import {
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
 import { loadContent, usedBy } from './content.mjs';
+import { contentRegions, scriptsRegion } from './readme/content.mjs';
 import { ensureKernel } from './wasm.mjs';
 import { constantSources, guideFigures } from './readme/guides.mjs';
 import { cards, FIGURES, figPath, illustrations } from './readme/illustrations.mjs';
@@ -382,7 +383,9 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       measure: `Still pose, ${kern.factor}× less frame-to-frame movement after the filter. A jab: `
         + `peak reach ${kern.peaks.clean} clean, ${kern.peaks.raw} with jitter, `
         + `${kern.peaks.smooth} smoothed, against \`EXTENDED\` ${kern.extended}.`,
+      scripts: scriptsRegion(d.measured),
     },
+    'docs/content.md': contentRegions(d.tree),
     'docs/recognition.md': {
       constants: table(['Constant', 'Value', 'Defined at'],
         constantRows(files, analysisModules, thresholds).map((c) =>
@@ -684,6 +687,8 @@ export async function build(root = ROOT) {
       story,
       head: renderHead(),
       thresholds,
+      tree: { ...tree, thresholds },
+      measured: JSON.parse(readFileSync(join(root, 'crates/kernel/measured.json'), 'utf8')),
       constants: constantRows(files, analysisModules, thresholds),
       synthetic: corpus(m),
       features: featureLayout(m, analysers),

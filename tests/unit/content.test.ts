@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain ESM script, no type declarations
 import * as gate from '../../scripts/content.mjs';
+// @ts-expect-error -- see above
+import { contentRegions, REPORTS, scriptsRegion } from '../../scripts/readme/content.mjs';
 import {
   EXERCISE_FILES, exercise, THRESHOLD_FILES, threshold, thresholds,
 } from '../../src/content';
@@ -130,5 +132,23 @@ describe('definitions in the app', () => {
     expect(exercise('pushups')).toBe(EXERCISE_FILES.pushups);
     expect(() => threshold('NOPE')).toThrow('content/thresholds/NOPE.json');
     expect(() => exercise('nope')).toThrow('content/exercises/nope.json');
+  });
+});
+
+describe('definitions in the docs', () => {
+  it('lists every definition with its file, and the measured kernel', () => {
+    const { thresholds: all, exercises } = gate.loadContent();
+    const regions = contentRegions({ exercises,
+      thresholds: [{ ...all[0], usedBy: ['pushups'] }, { ...all[1], usedBy: [] }] });
+    expect(regions.exercises).toContain('(../content/exercises/pushups.rhai)');
+    expect(regions.thresholds).toContain(`(../${all[0].path}#L4)`);
+    expect(regions.thresholds).toContain('| — |');
+    expect(Object.keys(REPORTS)).toEqual(gate.HOST_FUNCTIONS);
+    const { show, ...rest } = REPORTS;
+    delete REPORTS.show;
+    expect(() => contentRegions({ exercises, thresholds: [] })).toThrow('host function show');
+    Object.assign(REPORTS, rest, { show });
+    expect(scriptsRegion({ date: '2026-12-07', run: 7, raw: 1234567, gzip: 10, brotli: 9,
+      compileMs: 3, frames: 45000, p50: 1, p95: 2, p99: 3 })).toContain('1 234 567 bytes');
   });
 });

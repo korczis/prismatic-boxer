@@ -1,7 +1,7 @@
 //! Prismatic BoxER pose kernel, compiled to WebAssembly.
 //!
-//! Two jobs on every camera frame, over linear memory shared with JavaScript (no wasm-bindgen,
-//! no dependencies):
+//! Two jobs on every camera frame, over linear memory shared with JavaScript (no wasm-bindgen; the
+//! one dependency is Rhai, built lean, for the exercise scripts of ADR 0012):
 //!
 //! * a One Euro filter (Casiraghi, Roussel, Vogel, CHI 2012) over every landmark coordinate:
 //!   steady when the body is still, quick when it moves, so the analysers read less jitter;
@@ -11,14 +11,12 @@
 //! `kernel_filter` or `kernel_angles`, and reads the output buffer. The same maths lives in
 //! TypeScript (`createTsKernel`) as the fallback and as the test oracle.
 //!
-//! Since ADR 0012 the kernel has one dependency, Rhai, built lean (Cargo.toml).
-//!
 //! A third job, `biomech`, reads the world landmarks over time: velocities, accelerations,
 //! punch speed and force, the centre of mass and the work of a push-up (docs/biomechanics.md).
 //!
 //! A fourth, `scripts`, runs the exercise definitions of `content/` (ADR 0012): one Rhai script
 //! per exercise, embedded at build time, evaluated per frame over the signals its analyser reads.
-//! The scripts run only here; the TypeScript kernel below has no twin of them.
+//! The scripts run only here; the TypeScript kernel has no twin of them.
 
 pub mod biomech;
 pub mod content;

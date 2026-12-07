@@ -55,9 +55,9 @@ yarn install
 yarn dev                  # pose model and runtime, the Rust kernel, then the Vite dev server
 ```
 
-Without Rust, `yarn assets && yarn vite` serves the app without the WebAssembly kernel: it
-falls back to the TypeScript twin with the same maths ([`bestKernel`](../src/kernel/index.ts),
-[the pose kernel](wasm.md)).
+Without Rust, run `yarn wasm --fetch` first: it downloads the kernel CI built from the same
+sources (it needs `gh`, logged in), and `yarn dev` then uses it. `yarn test` and
+`node scripts/readme.mjs` fetch it by themselves ([building the kernel](wasm.md#building-it)).
 
 Before a pull request, the checks that need no build:
 
