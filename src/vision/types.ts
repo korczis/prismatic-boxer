@@ -44,6 +44,10 @@ export const BONES: ReadonlyArray<readonly [number, number]> = [
   [0, 11], [0, 12],
 ];
 
-export type Exercise = 'armCircles' | 'pushups' | 'shadowbox';
+export type Exercise = 'armCircles' | 'pushups' | 'shadowbox' | 'squats';
 
-export const EXERCISES: readonly Exercise[] = ['armCircles', 'pushups', 'shadowbox'];
+export const EXERCISES: readonly Exercise[] = ['armCircles', 'pushups', 'shadowbox', 'squats'];
+
+/** The exercises counted in reps, set by set to a target, with the work not timed. */
+export type RepExercise = 'pushups' | 'squats';
+export const countsReps = (e: Exercise): e is RepExercise => e === 'pushups' || e === 'squats';

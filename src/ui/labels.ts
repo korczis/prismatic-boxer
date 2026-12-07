@@ -1,5 +1,6 @@
 import type { Fault } from '../analysis/coach';
 import { PUSHUP_DOWN } from '../analysis/pushups';
+import { SQUAT_DOWN } from '../analysis/squats';
 import { TECHNIQUES } from '../analysis/techniques';
 import type { Exercise } from '../vision/types';
 import type { Cue, PhaseKind } from '../workout/types';
@@ -8,6 +9,7 @@ export const EXERCISE_NAME: Record<Exercise, string> = {
   armCircles: 'Točení rukama',
   pushups: 'Kliky',
   shadowbox: 'Shadowboxing',
+  squats: 'Dřepy',
 };
 
 /** What an exercise counts, in the three Czech number forms: 1 klik, 2 kliky, 5 kliků. */
@@ -15,6 +17,7 @@ export const COUNT_WORDS: Record<Exercise, readonly [string, string, string]> = 
   pushups: ['klik', 'kliky', 'kliků'],
   armCircles: ['kruh', 'kruhy', 'kruhů'],
   shadowbox: ['úder', 'údery', 'úderů'],
+  squats: ['dřep', 'dřepy', 'dřepů'],
 };
 
 /** The counted word that agrees with n (Czech: 1, 2-4, everything else including 0). */
@@ -27,6 +30,7 @@ export const EXERCISE_TAG: Record<Exercise, string> = {
   armCircles: 'Mobilita',
   pushups: 'Síla',
   shadowbox: 'Box',
+  squats: 'Nohy',
 };
 
 /** Form corrections, short enough to read mid-set and to speak. */
@@ -38,6 +42,7 @@ export const FAULT_TEXT: Record<Fault, string> = {
   smallCircles: 'Větší kruhy',
   guardDown: 'Kryt nahoru — ruce k bradě',
   bentPunch: 'Dopnout úder',
+  shallowSquat: `Níž do dřepu — koleno pod ${SQUAT_DOWN}°`,
 };
 
 export const CUE_TEXT: Record<Cue, string> = {

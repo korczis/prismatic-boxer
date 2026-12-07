@@ -30,18 +30,26 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
     acBwd: n('acBwd', 5, 600, 'Točení rukama, dozadu'),
     acRest: n('acRest', 0, 600, 'Točení rukama, pauza'),
     puRest: n('puRest', 0, 600, 'Kliky, pauza'),
+    sqRest: n('sqRest', 0, 600, 'Dřepy, pauza'),
     sbRounds: n('sbRounds', 1, 12, 'Shadowboxing, kola'),
     sbRound: n('sbRound', 5, 600, 'Shadowboxing, délka kola'),
     sbRest: n('sbRest', 0, 600, 'Shadowboxing, pauza'),
     goal: n('goal', GOAL_DAYS.min, GOAL_DAYS.max, 'Týdenní cíl'),
   };
   for (const v of Object.values(fields)) if (typeof v === 'string') return { error: v };
-  const sets = String(f.get('puSets') ?? '').split(/[,;\s+]+/).filter(Boolean).map(Number);
-  if (!sets.length || sets.length > 10 || sets.some((x) => !Number.isInteger(x) || x < 1
-    || x > 200)) {
+  const repSets = (name: string) => String(f.get(name) ?? '').split(/[,;\s+]+/)
+    .filter(Boolean).map(Number);
+  const badSets = (x: number[]) => !x.length || x.length > 10
+    || x.some((r) => !Number.isInteger(r) || r < 1 || r > 200);
+  const sets = repSets('puSets');
+  if (badSets(sets)) {
     return { error: 'Kliky, série: napiš počty kliků oddělené čárkou, třeba 12, 8.' };
   }
-  const order = [f.get('order0'), f.get('order1'), f.get('order2')]
+  const sqSets = repSets('sqSets');
+  if (badSets(sqSets)) {
+    return { error: 'Dřepy, série: napiš počty dřepů oddělené čárkou, třeba 15, 12.' };
+  }
+  const order = EXERCISES.map((_, i) => f.get(`order${i}`))
     .filter((x): x is Exercise => EXERCISES.includes(x as Exercise));
   if (new Set(order).size !== order.length || order.length === 0) {
     return { error: 'Pořadí sestavy: každý cvik nejvýš jednou.' };
@@ -56,6 +64,7 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
     settings: {
       armCircles: { sets: v.acSets, forwardS: v.acFwd, backwardS: v.acBwd, restS: v.acRest },
       pushups: { sets, restS: v.puRest },
+      squats: { sets: sqSets, restS: v.sqRest },
       shadowbox: { rounds: v.sbRounds, roundS: v.sbRound, restS: v.sbRest },
     },
     order,
@@ -108,6 +117,14 @@ export function renderSettings(root: HTMLElement): () => void {
               data-testid="f-puSets" /></div>
           ${num('puRest', 'Pauza mezi sériemi', s.pushups.restS, 's')}
         </div>
+        <h3 class="mt-6 mb-2 font-semibold text-gray-900 dark:text-white">Dřepy</h3>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label for="f-sqSets" class="${LABEL}">Série (počty dřepů)</label>
+            <input id="f-sqSets" name="sqSets" type="text" inputmode="numeric"
+              value="${esc(s.squats.sets.join(', '))}" class="${INPUT} glove"
+              data-testid="f-sqSets" /></div>
+          ${num('sqRest', 'Pauza mezi sériemi', s.squats.restS, 's')}
+        </div>
         <h3 class="mt-6 mb-2 font-semibold text-gray-900 dark:text-white">Shadowboxing</h3>
         <div class="grid grid-cols-2 gap-4">
           ${num('sbRounds', 'Kola', s.shadowbox.rounds)}
@@ -118,7 +135,7 @@ export function renderSettings(root: HTMLElement): () => void {
       <div class="flex flex-col gap-4">
         <section class="${CARD}">
           <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">Sestava</h2>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">${[0, 1, 2].map(select).join('')}
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">${EXERCISES.map((_, i) => select(i)).join('')}
           </div>
           <label class="mt-4 flex min-h-12 items-center gap-3">
             <input type="checkbox" name="confirmBetween" ${routine.confirmBetween

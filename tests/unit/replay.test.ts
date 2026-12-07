@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pose, truthCount } from '../../src/demo/synth';
-import { demoTrace } from '../../src/replay/demo';
+import { demoTrace, RECORDINGS } from '../../src/replay/demo';
 import {
   baselineOf, RECALL_SLACK, regressions, replay, score, type Baseline,
 } from '../../src/replay/score';
@@ -28,6 +28,12 @@ describe('trace format', () => {
     }
     expect(back.world[LM.nose + 1], 'a landmark the trace does not keep is unseen')
       .toEqual({ x: 0, y: 0, z: 0, visibility: 0 });
+    const unknown = structuredClone(f);
+    delete unknown.world[LM.lWrist].visibility;
+    unknown.image[LM.rWrist].visibility = Number.NaN;
+    const kept = decodeFrame(encodeFrame(unknown, 700))!;
+    expect([kept.world[LM.lWrist].visibility, kept.image[LM.rWrist].visibility],
+      'an unknown confidence is recorded as unseen (#19)').toEqual([0, 0]);
     expect(encodeFrame(null, 33.4)).toEqual([33]);
     expect(decodeFrame([33])).toBeNull();
     expect(() => decodeFrame([1, 2, 3])).toThrow(/1 or 120 values, not 3/);
@@ -39,6 +45,21 @@ describe('trace format', () => {
     expect(() => readTrace({ ...t, format: 'x' })).toThrow(`not a ${TRACE_FORMAT} trace`);
     expect(() => readTrace(null)).toThrow(/not a/);
     expect(() => readTrace({ ...t, joints: [0, 11] })).toThrow(/keeps joints 0,11/);
+  });
+
+  it('replays a trace recorded before the feet were kept, with the feet unseen', () => {
+    const t = demoTrace([{ motion: 'idle', ms: 100 }, { motion: 'absent', ms: 100 }]);
+    const kept = TRACE_JOINTS.indexOf(LM.rAnkle) + 1;
+    const per = (t.frames[0].length - 1) / TRACE_JOINTS.length;
+    const old = { ...t, joints: t.joints.slice(0, kept),
+      frames: t.frames.map((r) => r.slice(0, 1 + kept * per)) };
+    const back = readTrace(old);
+    expect(back.joints).toEqual(TRACE_JOINTS);
+    expect(back.frames.at(-1), 'nobody in view stays nobody').toEqual(t.frames.at(-1));
+    const f = decodeFrame(back.frames[0])!;
+    expect(f.world[LM.rAnkle]).toEqual(decodeFrame(t.frames[0])!.world[LM.rAnkle]);
+    expect([LM.lHeel, LM.rHeel, LM.lFootIndex, LM.rFootIndex].map((j) => f.image[j].visibility))
+      .toEqual([0, 0, 0, 0]);
   });
 
   it('serialises one frame per line and parses back to the same trace', () => {
@@ -64,9 +85,22 @@ describe('labelled truth of the demo athlete', () => {
 });
 
 describe('replay harness (R02)', () => {
-  it('the committed demo recording is what the demo athlete records today', () => {
+  it('the committed recordings are what the demo athlete records today', () => {
     expect(read('demo.trace.json'), 'run node scripts/replay.mjs --record')
       .toBe(serialise(demoTrace()));
+    for (const [name, programme] of Object.entries(RECORDINGS)) {
+      expect(read(`${name}.trace.json`), 'run node scripts/replay.mjs --record')
+        .toBe(serialise(demoTrace(programme, undefined, name)));
+    }
+  });
+
+  it('scores the squats trace: every full squat, no shallow one, no squat in a plank (I022)', () => {
+    const r = score(readTrace(JSON.parse(read('squats.trace.json'))));
+    expect(r.byExercise.squats).toEqual({ labelled: 6, counted: 6, matched: 6, precision: 1,
+      recall: 1 });
+    expect(r.byExercise.pushups).toMatchObject({ precision: 1, recall: 1 });
+    expect(r.falseStarts).toBe(0);
+    expect(r.sessions.map((s) => s.exercise)).toEqual(['squats', 'pushups']);
   });
 
   for (const file of TRACES) {
@@ -91,6 +125,8 @@ describe('replay harness (R02)', () => {
       armCircles: { labelled: 16, counted: 16, matched: 16, precision: 1, recall: 1 },
       pushups: { labelled: 6, counted: 6, matched: 6, precision: 1, recall: 1 },
       shadowbox: { labelled: 20, counted: 20, matched: 20, precision: 1, recall: 1 },
+      // The demo has no squats: none counted is no false squat during the other three.
+      squats: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
     });
     expect(r.falseStarts).toBe(0);
     expect(r.negativeMinutes).toBe(0.43);

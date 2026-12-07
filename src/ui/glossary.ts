@@ -9,6 +9,7 @@ import * as grading from '../analysis/grading';
 import * as pushups from '../analysis/pushups';
 import * as quality from '../analysis/quality';
 import * as shadowbox from '../analysis/shadowbox';
+import * as squats from '../analysis/squats';
 import * as stance from '../analysis/stance';
 import { guideOf } from '../guides/techniques';
 import * as framing from '../vision/framing';
@@ -22,7 +23,8 @@ import { href, setParams, type Route } from './router';
 
 /** Every exported number of the analysers by name: the glossary shows the value it runs with. */
 export const CONSTANTS: Record<string, number> = Object.fromEntries(
-  [armCircles, coach, defence, footwork, grading, pushups, quality, shadowbox, stance, framing]
+  [armCircles, coach, defence, footwork, grading, pushups, quality, shadowbox, squats, stance,
+    framing]
     .flatMap((m) => Object.entries(m))
     .filter(([k, v]) => /^[A-Z][A-Z_]+$/.test(k) && typeof v === 'number') as Array<
       [string, number]>,

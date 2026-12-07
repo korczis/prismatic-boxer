@@ -63,7 +63,8 @@ describe('boxing techniques', () => {
   });
 
   it.each(['idle', 'circlesForward', 'circlesBackward', 'circlesBent', 'circlesSide',
-    'circlesAlternate', 'circlesFlat', 'pushups'] as Motion[])('%s is no technique', (m) => {
+    'circlesAlternate', 'circlesFlat', 'pushups', 'squats',
+    'squatsShallow'] as Motion[])('%s is no technique', (m) => {
     const { a, ev } = run(frames(m, 10000));
     expect(read(ev)).toEqual([]);
     expect(a.snapshot().graded).toBe(0);

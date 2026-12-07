@@ -1,3 +1,4 @@
+import { visibility } from '../analysis/geometry';
 import { LANDMARK_COUNT, LM, type Exercise, type Landmark, type PoseFrame } from '../vision/types';
 
 /**
@@ -10,6 +11,10 @@ export const TRACE_FORMAT = 'boxer.trace/v1';
 
 /** The landmarks a trace keeps: exactly the ones the analysers read (`LM`). */
 export const TRACE_JOINTS: readonly number[] = Object.values(LM);
+
+/** What a trace kept before the analysers read heels and toes: a recording cannot be made again,
+ *  so it still replays, with those joints unseen. */
+const BEFORE_FEET: readonly number[] = TRACE_JOINTS.slice(0, TRACE_JOINTS.indexOf(LM.rAnkle) + 1);
 
 /** World metres are kept to the millimetre, image coordinates to 1/10000, visibility to 1 %. */
 const WORLD = 1000;
@@ -50,8 +55,9 @@ export function encodeFrame(f: PoseFrame | null, t: number): number[] {
   for (const j of TRACE_JOINTS) {
     const w = f.world[j];
     const i = f.image[j];
-    row.push(q(w.x, WORLD), q(w.y, WORLD), q(w.z, WORLD), q(w.visibility ?? 1, VIS),
-      q(i.x, IMAGE), q(i.y, IMAGE), q(i.visibility ?? 1, VIS));
+    // An unknown confidence is recorded as unseen, as the analysers read it.
+    row.push(q(w.x, WORLD), q(w.y, WORLD), q(w.z, WORLD), q(visibility(w), VIS),
+      q(i.x, IMAGE), q(i.y, IMAGE), q(visibility(i), VIS));
   }
   return row;
 }
@@ -89,10 +95,16 @@ export function record(
   };
 }
 
-/** Reads a parsed trace, refusing one of another format or another set of joints. */
+/** Reads a parsed trace, refusing one of another format or another set of joints; one recorded
+ *  before the feet were kept gains them as unseen. */
 export function readTrace(data: unknown): Trace {
   const t = data as Trace;
   if (t?.format !== TRACE_FORMAT) throw new Error(`not a ${TRACE_FORMAT} trace`);
+  if (t.joints.join() === BEFORE_FEET.join()) {
+    const feet = Array<number>((TRACE_JOINTS.length - BEFORE_FEET.length) * PER_JOINT).fill(0);
+    return { ...t, joints: [...TRACE_JOINTS],
+      frames: t.frames.map((r) => (r.length === 1 ? r : [...r, ...feet])) };
+  }
   if (t.joints.join() !== TRACE_JOINTS.join()) {
     throw new Error(`the trace keeps joints ${t.joints.join()}, the analysers read `
       + TRACE_JOINTS.join());

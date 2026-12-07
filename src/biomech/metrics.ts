@@ -414,8 +414,9 @@ export const METRICS: readonly Metric[] = [
     unit: '', digits: 2, estimate: false, sided: true, joints: LIMBS.wrist, anchor: 'none',
     context: 'any', hud: false, source: 'kernel', slot: OUT.VIS + 15,
     value: (o, side) => o[OUT.VIS + 15 + side],
-    formula: (c) => `the pose model's visibility, low-passed at ${c.VIS_CUTOFF_HZ} Hz; drawn as `
-      + `a ring at every joint, dashed below ${c.SEEN}`,
+    formula: (c) => `the pose model's visibility, low-passed at ${c.VIS_CUTOFF_HZ} Hz; a `
+      + 'missing or non-finite one reads as 0 (unknown is not seen); drawn as a ring at every '
+      + `joint, dashed below ${c.SEEN}`,
   },
   kernel({
     id: 'visMean', group: 'detection', symbol: 'c̄', name: 'Mean body confidence',

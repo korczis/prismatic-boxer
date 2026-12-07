@@ -18,6 +18,7 @@ a real browser after every deploy.
 | [`tests/unit/biomech.test.ts`](../tests/unit/biomech.test.ts) | biomechanics (mirrors the Rust module) · biomechanics (TypeScript reference) |
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
+| [`tests/unit/exercise-overlay.test.ts`](../tests/unit/exercise-overlay.test.ts) | the exercise overlay · the mark renderer |
 | [`tests/unit/explain.test.ts`](../tests/unit/explain.test.ts) | the page explainer · the plans explained · the glossary explained · the home page explained · the settings explained |
 | [`tests/unit/figures.test.ts`](../tests/unit/figures.test.ts) | figure helpers · site text files · README link check · algoglyph snapshot |
 | [`tests/unit/framing.test.ts`](../tests/unit/framing.test.ts) | framing · the synthetic athlete at a desk, too close to the camera |
@@ -29,11 +30,13 @@ a real browser after every deploy.
 | [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner's projects BoxER is built on |
 | [`tests/unit/library.test.ts`](../tests/unit/library.test.ts) | library |
+| [`tests/unit/low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) | a slow device: poses far apart (#18) |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
 | [`tests/unit/readme-pages.test.ts`](../tests/unit/readme-pages.test.ts) | the suites table of docs/testing.md · the views of docs/app.md · the catalogues of docs/routine.md and docs/getting-started.md · the edge cases of docs/app.md · the replay report of docs/replay.md · counts typed into a feature record · the index of the docs · the privacy page · the gates and browser projects of docs/testing.md · the glossary index · the storage keys of docs/privacy.md |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) |
+| [`tests/unit/squats.test.ts`](../tests/unit/squats.test.ts) | squats |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
 | [`tests/unit/strokes.test.ts`](../tests/unit/strokes.test.ts) | punches of a known speed · the kinetic chain · what the camera only guesses · sway · push-ups of a known work |
 | [`tests/unit/technique-guides.test.ts`](../tests/unit/technique-guides.test.ts) | the technique guides |
@@ -42,9 +45,10 @@ a real browser after every deploy.
 | [`tests/unit/vision.test.ts`](../tests/unit/vision.test.ts) | pose detector · camera errors · frame clock · camera source · demo source · drawing |
 | [`tests/unit/workout.test.ts`](../tests/unit/workout.test.ts) | buildProgram · Runner: the whole routine, accounted · Runner: restore and double confirmation · totals and cues |
 | [`tests/e2e/biomech-camera.spec.ts`](../tests/e2e/biomech-camera.spec.ts) | <details><summary>its tests</summary>the HUD lies on the body the camera shows, crop included</details> |
-| [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | <details><summary>its tests</summary>the HUD draws from the kernel and switches off and on, across a reload · a push-up shows its work at the centre of mass · arm circles show no punch force · nothing flashes: the overlay never jumps in brightness · reduced motion leaves the trails out · the charts draw, pause, go on and maximise · panels switch, close and survive leaving the training and coming back · someone out of sight is told why nothing counts · the body mass is set in settings, checked, and used · … at … px: axe, no sideways scroll, thumb-sized · a frame is drawn well inside 60 fps · the live charts leave the main thread mostly idle</details> |
+| [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | <details><summary>its tests</summary>the HUD draws from the kernel and switches off and on, across a reload · a push-up shows its work at the centre of mass · arm circles show no punch force · nothing flashes: the overlay never jumps in brightness · reduced motion leaves the trails out · the charts draw, pause, go on and maximise · panels switch, close and survive leaving the training and coming back · someone out of sight is told why nothing counts · the demo played fast is no slow device: its rests read as still, not as few frames · the body mass is set in settings, checked, and used · … at … px: axe, no sideways scroll, thumb-sized · a frame is drawn well inside 60 fps · the live charts leave the main thread mostly idle</details> |
 | [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | <details><summary>its tests</summary>the camera starts, the model loads, nobody is in view, and it stops · a refused camera is explained in Czech and the demo takes over · a deep link without go waits for a tap · the camera counts push-ups into the set and ends it at the target · a sagging plank is diagnosed during the set, and a miscount can be taken back · arm circles the wrong way round are corrected · the stage goes full screen and Escape brings it back</details> |
 | [`tests/e2e/demo.spec.ts`](../tests/e2e/demo.spec.ts) | <details><summary>its tests</summary>the demo athlete is recognised, counted and saved by itself · a saved session can be taken back from the toast · form faults are shown and spoken in Czech</details> |
+| [`tests/e2e/exercise-overlay.spec.ts`](../tests/e2e/exercise-overlay.spec.ts) | <details><summary>its tests</summary>the … analyser draws its own layer over the picture · a sagging plank turns the body line red · the help explains the exercise layer of every exercise and its colours · the overlay switched off draws no exercise layer</details> |
 | [`tests/e2e/explain.spec.ts`](../tests/e2e/explain.spec.ts) | <details><summary>its tests</summary>the plans page explains itself, section by section, and runs its example · a plan explains itself with its own numbers · the explainer opened at …: axe, thumb-sized, no sideways scroll · the glossary explains itself and opens its example full screen · the home page explains itself below the page, with the goal from the journal · the settings explain themselves and a wrong goal is refused with the range they quote</details> |
 | [`tests/e2e/footwork.spec.ts`](../tests/e2e/footwork.spec.ts) | <details><summary>its tests</summary>the training view names the demo athlete's footwork at … px</details> |
 | [`tests/e2e/framing-close.spec.ts`](../tests/e2e/framing-close.spec.ts) | a person too close to the camera |
@@ -64,6 +68,7 @@ a real browser after every deploy.
 | [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | <details><summary>its tests</summary>the laboratory draws four charts and follows its controls · the laboratory maximises, deep-links, follows the theme and Escape restores it · the laboratory runs the live biomechanics with the same athlete · the glossary and the guides lead to each other · the carousel moves by buttons, dots and keys, and pauses · the carousel plays by itself, and never under reduced motion · news, family and algoglyph show their figures and link out · the head carries the card a link preview reads, and its files exist · under the hood lists features, decisions, rules and lessons</details> |
 | [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | <details><summary>its tests</summary>settings change the exercises, the routine and the goal · a wrong value is refused with a Czech explanation · every cue can be heard before training, sound and speech are switchable · the theme can be chosen in settings · damaged saved preferences fall back to the defaults instead of breaking the app</details> |
 | [`tests/e2e/shell.spec.ts`](../tests/e2e/shell.spec.ts) | <details><summary>its tests</summary>the skip link stays on the page and moves focus to the content · the sidebar is in the accessibility tree exactly when it is on screen</details> |
+| [`tests/e2e/squats.spec.ts`](../tests/e2e/squats.spec.ts) | <details><summary>its tests</summary>the camera counts squats into the set, and a miscount can be taken back · the automatic mode recognises squats and the journal keeps them as squats · settings carry the squat sets, and refuse a wrong one in Czech · a journal from before squats still opens, and squats count apart from push-ups · the squat guide quotes the depth threshold and starts the demo · a recognised squat session is saved to the journal as squats (I022)</details> |
 | [`tests/e2e/technique-guides.spec.ts`](../tests/e2e/technique-guides.spec.ts) | <details><summary>its tests</summary>the guides list a card for every technique, each a link to its guide · a punch guide: number, both stances, steps, faults, ladder, camera and a demo · a combo guide spells out its punches and runs its drill · a footwork guide is honest about the camera, and the glossary leads to it</details> |
 <!-- boxer:derived:end suites -->
 
@@ -93,6 +98,26 @@ scored and today's numbers: [the replay harness](replay.md); `yarn replay` print
 [`framing.spec.ts`](../tests/e2e/framing.spec.ts) renders the synthetic athlete into a video at run
 time ([`synthetic-video.ts`](../tests/e2e/synthetic-video.ts)), plays it through Chromium's fake
 camera and lets the real pose model find and count it. Nobody was filmed for it.
+
+### Why the desk windmill circles once every two seconds (#18)
+
+The desk-windmill spec failed on loaded CI runners now and then, the exercise read as nothing
+or as shadowboxing. The spec keeps what the analysers were fed as a replay trace in its output
+folder (`desk-windmill.trace.json`, uploaded with the CI evidence), and four repeats on CI showed
+why: there the pose model runs on a software GPU and returns a pose every 370 to 600 ms, about
+2 a second, while the synthetic athlete circled once a second. Two poses per circle is the
+sampling limit: each pose finds the arms half a turn on, which has no direction, so the turns
+cancel and no circle is recognised until the runner speeds up (in the slowest repeat after 23 s).
+No timeout fixes that, and no algorithm can read it. The video now circles once every two
+seconds (`pace: 0.5` in [`synthetic-video.ts`](../tests/e2e/synthetic-video.ts)), which
+[`low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) shows is read down to 1.2 poses
+a second; that test also replays the CI runner's trace
+([`tests/fixtures/ci/`](../tests/fixtures/ci/)) and holds the app to say the device is too slow
+rather than "you are standing still". Before it judges recognition the spec measures the pose
+rate the page received (the median gap between poses) and refuses a runner under 1.5 poses a
+second as too slow, so such a runner fails as one, with its rate in the message; every run logs
+its rate (`framing: the runner delivered N poses/s`). A pose spec that fails on CI: read its
+`*.trace.json` in the evidence first; the frame times say how fast the runner was.
 
 A check on a real person is opt-in and local. `BOXER_REAL_VIDEO` names a recording for
 [`real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts), and `BOXER_REAL_LANDMARKS` a landmark

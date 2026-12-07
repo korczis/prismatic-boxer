@@ -101,7 +101,7 @@
   },
   "DETECT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 9
+    "line": 10
   },
   "EDGE": {
     "path": "src/vision/framing.ts",
@@ -109,7 +109,7 @@
   },
   "END_IDLE": {
     "path": "src/analysis/coach.ts",
-    "line": 11
+    "line": 14
   },
   "EXTENDED": {
     "path": "src/analysis/shadowbox.ts",
@@ -174,6 +174,10 @@
   "HOME_SPEED": {
     "path": "src/analysis/shadowbox.ts",
     "line": 81
+  },
+  "LEG_VISIBILITY": {
+    "path": "src/analysis/squats.ts",
+    "line": 28
   },
   "LINE_VISIBILITY": {
     "path": "src/analysis/pushups.ts",
@@ -314,6 +318,22 @@
   "SPEED_SLOW": {
     "path": "src/analysis/grading.ts",
     "line": 24
+  },
+  "SQUAT_DOWN": {
+    "path": "src/analysis/squats.ts",
+    "line": 24
+  },
+  "SQUAT_HOLD": {
+    "path": "src/analysis/coach.ts",
+    "line": 12
+  },
+  "SQUAT_SHALLOW": {
+    "path": "src/analysis/squats.ts",
+    "line": 26
+  },
+  "SQUAT_UP": {
+    "path": "src/analysis/squats.ts",
+    "line": 23
   },
   "STANCE_MARGIN": {
     "path": "src/analysis/stance.ts",
