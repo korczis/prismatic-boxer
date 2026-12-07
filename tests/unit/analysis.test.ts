@@ -103,6 +103,18 @@ describe('push-ups', () => {
     feed(a, [...frames('shadowbox', 3000), null]);
     expect(a.snapshot().phase).toBe('unknown');
   });
+
+  it('does not complete a repetition across a lost-pose interval', () => {
+    const a = new PushupAnalyzer();
+    feed(a, frames('pushups', 1000));
+    a.update(pose('pushups', 1000, 1000));
+    expect(a.snapshot().phase).toBe('down');
+    a.update(null);
+    for (let t = 2000; t <= 2200; t += 1000 / 30) {
+      a.update(pose('pushups', t, t));
+    }
+    expect(a.snapshot().reps).toBe(0);
+  });
 });
 
 describe('arm circles', () => {

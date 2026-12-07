@@ -16,7 +16,13 @@
 | Production publication | Prior recorded Pages run `47710223401`; `node scripts/gates/published.mjs` passed on baseline revision. | CI, Deploy and Verify production succeeded; live revision matched `06962a44`. | Applies only to baseline `main` commit; this feature branch has not been published. |
 | Full project verification | `yarn verify` | Passed on the clean baseline revision in the isolated worktree: typecheck, unit coverage, production build, desktop/mobile browser tests, changed-line coverage, static gates and derived docs. The browser runner printed repeated Monocart “added coverage data” warnings; it still produced coverage and the gate passed. | This validates software integration at the baseline revision; it does not establish human recognition accuracy. |
 
-The recognized synthetic expectations in [`tests/unit/analysis.test.ts`](../../tests/unit/analysis.test.ts) include ten continuous push-ups in 20 s, circle direction/count cases, and a four-punch synthetic sequence (`left:straight`, `right:straight`, `left:hook`, `right:uppercut`). [`tests/unit/coach.test.ts`](../../tests/unit/coach.test.ts) checks generated sessions and counts. These are deterministic regression examples, **not** precision/recall, false-positive rates, confidence calibration, or generalization estimates. No confusion matrix or statistically meaningful interval can be computed without independently labelled cases.
+## First before/after regression
+
+| Case | Before | After | Scope of conclusion |
+| --- | --- | --- | --- |
+| Continuous push-up descent to bottom, one missing-pose interval, then return to top | Regression failed: a complete repetition was emitted despite no observed ascent through the gap. | The same regression passes: the active phase resets at the gap and no complete repetition is emitted. Existing continuous synthetic analysis and Coach tests pass. | One deterministic synthetic counterexample is fixed. This is not a measured real-world false-positive reduction; a brief loss can now conservatively discard a rep in progress. |
+
+The recognized synthetic expectations in [`tests/unit/analysis.test.ts`](../../tests/unit/analysis.test.ts) include ten continuous push-ups in 20 s, circle direction/count cases, and a four-punch synthetic sequence (`left:straight`, `right:straight`, `left:hook`, `right:uppercut`). [`tests/unit/coach.test.ts`](../../tests/unit/coach.test.ts) checks generated sessions and counts. These are deterministic regression examples, **not** precision/recall, false-positive rates, confidence calibration, or human-performance estimates. No confusion matrix or statistically meaningful interval can be computed without independently labelled cases.
 
 ## 0–10 assessment
 

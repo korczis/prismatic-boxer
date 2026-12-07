@@ -45,7 +45,10 @@ export class PushupAnalyzer {
   private line: number | null = null;
 
   update(f: PoseFrame | null): PushupEvent[] {
-    if (!present(f) || torsoTilt(f) < PLANK_TILT) return [];
+    if (!present(f) || torsoTilt(f) < PLANK_TILT) {
+      this.resetTracking();
+      return [];
+    }
     const events: PushupEvent[] = [];
     const a = this.elbow.next(arm(f, bestSide(f)).elbowAngle);
     const line = bodyLine(f);
@@ -85,6 +88,17 @@ export class PushupAnalyzer {
       this.repStart = f.t;
     }
     return events;
+  }
+
+  /** A repetition cannot be completed from phases separated by an unobserved interval. */
+  private resetTracking(): void {
+    this.elbow.reset();
+    this.phase = 'unknown';
+    this.minElbow = 180;
+    this.minLine = 180;
+    this.lineSign = 0;
+    this.repStart = 0;
+    this.line = null;
   }
 
   snapshot(): PushupSnapshot {

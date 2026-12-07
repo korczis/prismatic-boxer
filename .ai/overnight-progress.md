@@ -15,6 +15,9 @@
 - Checked disk floor: 37 GiB available; repository says Rust tests need 45 GiB and WASM build must start at 38 GiB. Local Rust build/test was not attempted.
 - Ran full `yarn verify` on the clean baseline: typecheck, unit tests, instrumented production build, desktop/mobile browser tests, changed-line coverage, offline gates and derived docs passed. Browser coverage tooling emitted repeated non-fatal Monocart input warnings but generated coverage and passed the gate.
 - Identified confirmed code-path gaps and separated hypotheses in `docs/audit/`.
+- M1 committed as `2047f72` (`docs(audit): record forensic baseline`).
+- M2 reproduced a false push-up completion across a missing-pose interval: the new regression failed before the fix with one phantom repetition and passed after transient phase/filter reset was added.
+- After M2, the full unit suite, TypeScript typecheck, changed-line coverage, offline privacy/product gates and derived documentation passed.
 
 ## Commits
 
@@ -22,24 +25,23 @@
 
 ## Known failures and limits
 
-- No human-labelled pose/video dataset or subject-disjoint evaluation is present; recognition accuracy/generalization remain unverified.
+- No human-labelled pose/video dataset or subject-disjoint evaluation is present; recognition accuracy outside synthetic data remains unverified.
 - Rust `cargo test` and local WASM rebuild are blocked by the repository's local disk floors; CI evidence exists for the unchanged baseline only.
-- The full `yarn verify` chain has not yet been rerun on this audit branch.
+- A post-M2 `yarn verify` attempt stopped at the NDA gate because three report sentences matched the private denylist. The prose was rewritten without revealing the match; a direct offline gate run now passes. Full build/E2E stages remain pending because available disk is 30 GiB, below the repository's 35 GiB build floor.
 - Product validation currently reports a pre-existing schema warning for `.ai/repo/features/wasm-kernel.md` status `beta`; do not silently modify unrelated feature metadata.
 
 ## Current objective
 
-M1 audit reports and baseline verification are complete. Next implement the smallest high-impact confirmed defect with a regression test. Highest-priority candidate: prevent push-up repetitions from completing across invalid/lost-pose intervals. Preserve the existing synthetic contract and require evidence before any broader change.
+M1 audit and the M2 push-up dropout correction are implemented. Commit M2 after review, then request branch CI and continue with explicit missing-confidence handling as the next smallest verified defect.
 
 ## Remaining work
 
-1. Commit M1 audit documentation after recording baseline gate results.
-2. Run the exact push-up dropout reproducer, add a regression, implement bounded reset/recovery, and re-run analysis/coach suites.
-3. Address missing-confidence semantics only with explicit compatibility tests.
-4. Add deterministic adversarial replay and metric tooling; keep synthetic and human results separate.
-5. Inspect current diagnostics/UI and improve “person present / pose insufficient” messaging if the signal supports it.
-6. Re-run applicable full verification, inspect diff/secrets, commit coherent milestones, run Majordomus check/use-case obligations, and push only if the existing workflow permits.
+1. Commit M2 push-up reset and regression; post the feature branch for CI because the local build floor is blocked.
+2. Address missing-confidence semantics only with explicit compatibility tests and rerun `majordomus usecase impact`.
+3. Add deterministic adversarial replay and metric tooling; keep synthetic and human results separate.
+4. Inspect current diagnostics/UI and improve “person present / pose insufficient” messaging if the signal supports it.
+5. Re-run applicable full verification, inspect diff/secrets, commit coherent milestones, run Majordomus check/use-case obligations, and push only if the existing workflow permits.
 
 ## Resume instructions
 
-Read this file, then run `majordomus context`, `majordomus worktree`, and `git status --short` in this worktree. Read `docs/audit/technical-assessment.md`, `docs/audit/risk-register.md`, and `docs/audit/quality-baseline.md`. Continue at “Validate audit docs” above; do not repeat already recorded baseline commands unless needed to diagnose a later change.
+Read this file, then run `majordomus context`, `majordomus worktree`, and `git status --short` in this worktree. Read `docs/audit/technical-assessment.md`, `docs/audit/risk-register.md`, `docs/audit/quality-baseline.md`, and `docs/audits/baseline.md`. Continue with M2 review/commit and branch CI; do not repeat already recorded baseline commands unless needed to diagnose a later change.
