@@ -72,6 +72,11 @@ export const PUNCH_TEXT: Record<string, string> = {
   backward: 'Dozadu',
   reps: 'Opakování',
   partials: 'Neúplné',
+  padTargets: 'AR lapy',
+  padHits: 'Zásahy lap',
+  padMisses: 'Minuté lapy',
+  padReactionMs: 'Reakce (ms)',
+  padAccuracy: 'Přesnost (%)',
 };
 
 export const SOURCE_TEXT: Record<string, string> = {

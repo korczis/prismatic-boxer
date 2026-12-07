@@ -69,6 +69,22 @@ export const REGISTRY = [
     drill: 'none: a live stream',
     params: ['charts'],
   },
+  {
+    id: 'ar-reaction',
+    page: '/ar',
+    kind: 'bar',
+    hierarchy: 'pad → reaction time (hit) or miss, against the pad\'s time',
+    drill: 'a bar opens its pad: punch, reaction, speed, force estimate (?pad=)',
+    params: ['pad'],
+  },
+  {
+    id: 'ar-accuracy',
+    page: '/ar',
+    kind: 'bar',
+    hierarchy: 'pad type → hit rate',
+    drill: 'a bar opens the type\'s technique in the glossary (#/slovnik?term=)',
+    params: ['pad'],
+  },
 ] as const;
 
 /** The validated 8-slot palette (dark, light). */

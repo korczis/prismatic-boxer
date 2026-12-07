@@ -49,6 +49,7 @@ const IMG = 'docs/img';
 
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
+  ar: 'AR pads: targets placed from the body, the hit judge, the sparring demo, WebXR',
   analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
     + 'recognises the exercise',
   biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',

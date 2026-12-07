@@ -1,6 +1,7 @@
 import 'flowbite';
 import './styles.css';
 import { cues, soundPrefs } from './ui/adapters';
+import { renderAr } from './ui/ar';
 import { esc, icon, setCrumbs } from './ui/dom';
 import { renderGuides } from './ui/guides';
 import { renderLibrary } from './ui/library';
@@ -22,6 +23,7 @@ export const NAV = [
   { path: '/', label: 'Přehled', icon: 'home', tab: true },
   { path: '/trenink', label: 'Trénink', icon: 'camera', tab: true },
   { path: '/plany', label: 'Plány', icon: 'routine', tab: true },
+  { path: '/ar', label: 'AR lapy', icon: 'target', tab: false },
   { path: '/knihovna', label: 'Knihovna', icon: 'book', tab: false },
   { path: '/navody', label: 'Návody', icon: 'book', tab: false },
   { path: '/historie', label: 'Historie', icon: 'history', tab: true },
@@ -33,6 +35,7 @@ const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
   '/': (root) => renderOverview(root),
   '/trenink': renderTraining,
   '/plany': renderPlans,
+  '/ar': renderAr,
   '/knihovna': renderLibrary,
   '/navody': renderGuides,
   // The history pulls in ECharts; it loads when first opened, not with the app.
