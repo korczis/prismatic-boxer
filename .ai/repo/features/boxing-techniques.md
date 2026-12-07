@@ -29,7 +29,7 @@ body growing or shrinking in the picture, pivots and switches of stance from the
 and shoulders with one foot planted. A move that follows a punch within the combination gap closes
 the combination (1-2 and a pivot, a jab and a step back).
 
-The punch list follows the England Boxing Coaching Handbook Part 1 (v8, 2022): stance, guard and
+The punch list follows the `England Boxing Coaching Handbook Part 1 (v8, 2022)`: stance, guard and
 footwork (pp. 66-69), straight lead and rear hand to the head and the body (pp. 72-75), bent-arm
 punches (pp. 76-79), the push away (step back) and the side step, where the foot nearer the
 direction moves first (pp. 86-87). Pivots, the shuffle, the pendulum step, the switch of stance

@@ -2,9 +2,9 @@
 schema: feature/v1
 id: journal-history
 kind: feature
-title: A journal of what was measured, and six weeks of history
+title: A journal of what was measured, and the history drawn from it
 short_title: Journal and history
-headline: Every training is one record on this device; the weekly goal and the six-week history are derived from those records alone.
+headline: Every training is one record on this device; the weekly goal and the history are derived from those records alone.
 summary: The journal keeps sessions in localStorage, validated and idempotent by id; the history is an ECharts calendar and weekly bars with a drill-down from the day to the session; export and import are JSON files the person moves.
 status: stable
 weight: 30

@@ -3,10 +3,11 @@ import { ArmCircleAnalyzer } from '../../src/analysis/armCircles';
 import { Coach } from '../../src/analysis/coach';
 import { SCORE_MIN_FPS, SIGNAL_WARMUP, SignalMeter } from '../../src/analysis/quality';
 import { ShadowboxAnalyzer, type ShadowboxEvent } from '../../src/analysis/shadowbox';
+import { FOOTWORK_WINDOW, FootworkReader } from '../../src/analysis/footwork';
 import { turnBetween } from '../../src/analysis/stance';
 import { matchCombo, punchNumber, roleOf } from '../../src/analysis/techniques';
 import { drillMoves, DRILLS, type Drill, type Motion, type Move } from '../../src/demo/synth';
-import type { PoseFrame } from '../../src/vision/types';
+import { LM, type PoseFrame } from '../../src/vision/types';
 import { coach, feed, frames, upperBody } from './helpers';
 
 /** What each move of a drill is to the analyser: written by hand, the tests' truth. */
@@ -143,6 +144,21 @@ describe('combinations and stance', () => {
       'without the feet the footwork that closes them is missing')
       .toMatchObject({ '1-2': 2, '1-2-pivot': 0, '1-back': 0 });
     expect(run(frames('overhand', 9000)).a.snapshot().combos).toEqual(none);
+  });
+
+  it('names no footwork for feet that never settle, and drops the trip after its window', () => {
+    // A foot that keeps fidgeting is no step: the trip is dropped once it outlasts its window.
+    const still = frames('lateral', 400)[0]!;
+    const foot: number[] = [LM.lAnkle, LM.lHeel, LM.lFootIndex];
+    const reader = new FootworkReader();
+    const out = [];
+    for (let t = 0; t < FOOTWORK_WINDOW + 1500; t += 1000 / 30) {
+      const dx = 0.06 * Math.sin((2 * Math.PI * t) / 400);
+      const image = still.image.map((p, i) => (foot.includes(i) ? { ...p, x: p.x + dx } : p));
+      out.push(...reader.update({ ...still, t, image }, 'orthodox'));
+      if (t > 600 && t < FOOTWORK_WINDOW) expect(reader.movingSince).not.toBeNull();
+    }
+    expect(out).toEqual([]);
   });
 
   it('reads the stance from depth, and a square stance as unknown (left hand leads)', () => {

@@ -23,10 +23,10 @@ picture and `src/ui/framing.ts` draws the answer (`tests/e2e/framing.spec.ts`).
 
 `src/guides/techniques.ts` builds a guide for every row of `TECHNIQUES` and every combination
 (`#/navody?t=<id>`): what it is, both stances, step-by-step mechanics, the kinetic chain, faults
-and fixes, drills with a runnable demo, variants, a three-level progression tied to `grading.ts`,
+and fixes, drills with a runnable demo, variants, a progression ladder tied to `grading.ts`,
 how the camera judges it and how reliably, and links. The coaching lives in
 `src/guides/coaching.ts`; everything else is derived. `tests/unit/technique-guides.test.ts` and
-`tests/e2e/technique-guides.spec.ts` (375 and 1280 px) cover it.
+`tests/e2e/technique-guides.spec.ts` (a phone and a desktop width) cover it.
 
 ## What it does not do
 

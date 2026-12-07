@@ -98,19 +98,29 @@ from the crate:
 - **Choice at run time**: [`bestKernel`](../src/kernel/index.ts) loads the WebAssembly build
   and falls back to the TypeScript twin.
 
-## Measured on 2026-12-06, before the biomechanics
+## Measured in CI on 2026-12-07
 
-These numbers are a measurement, not a derivation; they are dated so nobody mistakes them for a
-property of the code. They were taken on the filter-and-angles crate (commit `8d25067`); the
-`kernel_bio_*` functions came later the same day, so the binary is larger now and the per-frame
-cost below covers the filter only. `kernel-wasm.test.ts` prints a fresh per-function
-measurement on every run.
+These numbers are a measurement, not a derivation, so they are dated and name the run that took
+them; nobody should mistake them for a property of the code. They come from the log of the
+`Verify` job of [Pages run 47896126495](https://github.com/korczis/prismatic-boxer/actions/runs/47896126495)
+on commit [`195bd0a`](https://github.com/korczis/prismatic-boxer/commit/195bd0af655f5ce03847388bb309a437dadcc19a),
+a GitHub-hosted Linux runner: the kernel with the biomechanics. Every CI run prints them again
+(`wasm:` lines of the kernel build, `kernel per function` and `kernel ns/frame` lines of
+[`kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts)), so a newer figure is one log away.
 
-| What | Value | How |
-|---|---|---|
-| `boxer_kernel.wasm` | 25 226 bytes | `node scripts/wasm.mjs`, release build |
-| Per frame, WebAssembly | 4.7 µs | 10 000 frames in Node |
-| Per frame, TypeScript | 5.3 µs | the same frames; most of the cost is packing JS objects |
+| What | WebAssembly | TypeScript | How |
+| --- | --- | --- | --- |
+| `boxer_kernel.wasm` | 75 632 bytes | — | `node scripts/wasm.mjs`, release build |
+| Filter (`smooth`), per call | p50 25.7 µs, p95 30.8 µs | p50 38.1 µs, p95 44.8 µs | 6 000 calls on jittered poses, each timed, the first tenth dropped |
+| Angles, per call | p50 13.7 µs, p95 16.2 µs | p50 16.5 µs, p95 21.2 µs | the same |
+| Biomechanics, per call | p50 10.0 µs, p95 14.3 µs | p50 36.7 µs, p95 61.7 µs | the same |
+| Filter and biomechanics, mean per frame | 21.1 µs | 61.0 µs | one loop of 10 000 frames, timed as a whole |
+
+A call timed on its own carries the timer's own cost, so the per-call rows are not meant to be
+added up; the last row is the one to compare with a frame budget (33 ms at 30 frames a second).
+An earlier measurement (2026-12-06, commit `8d25067`, the filter and angles only: 25 226 bytes,
+4.7 µs against 5.3 µs per frame) was taken with another harness, so it is not comparable with
+the table above.
 
 ## Building it
 
