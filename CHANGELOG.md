@@ -7,6 +7,8 @@ Generated from the conventional commits since the previous release
 
 ### Features
 
+- **glossary** Pojmy, the words of training and of measuring it
+- **plans** nine plans, each day with its focus; milestone M008 for the owner's requests
 - **replay** landmark traces and a replay harness, the demo athlete as the first trace
 - **library** one searchable shelf over exercises, plans, techniques and faults
 - **landing** the owner's projects in the footer; decisions, features and knowledge derived
@@ -79,6 +81,7 @@ Generated from the conventional commits since the previous release
 
 ### Maintenance
 
+- **mesh** enrol this machine
 - **ai** refresh the vendored fleet pack (v3) via majordomus init --extend
 - **biomech** one timed() helper; drop a camera test no portrait can pass
 
