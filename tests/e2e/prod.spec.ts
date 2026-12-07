@@ -69,7 +69,7 @@ test('the social card, the figures and the project page are served', async ({ pa
   await expect(page.getByTestId('knowledge-recognition-tuned-on-a-model')).toBeVisible();
 });
 
-test('production shows the version it was released as, and the commit it serves',
+test('production shows the version package.json declares and the commit it serves',
   async ({ page }) => {
     const sha = process.env.EXPECTED_SHA;
     await page.goto('./');

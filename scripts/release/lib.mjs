@@ -2,8 +2,9 @@
 // the release scripts (scripts/release/*.mjs) and the semver gate (scripts/gates/semver.mjs).
 // ADR 0013: the version follows the commits since the last tag. A breaking change (`type!:` or a
 // `BREAKING CHANGE:` footer) raises the major, `feat` the minor, `fix` and `perf` the patch, and
-// any other landed commit at least the patch. Merges and release commits (`chore(release)`) ship
-// nothing of their own.
+// any other landed commit at least the patch. Merges and release declarations (`chore(release):`
+// that touches no code) ship nothing of their own, and neither does a change reverted within its
+// range. A squash merge counts by its subject and by each `* type: ...` line of its body.
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,56 +61,120 @@ export function bumpBetween(from, to) {
   return ['patch', 'minor', 'major'].find((b) => raise(from, b) === t) ?? null;
 }
 
+/** What a release declaration may touch; a `chore(release)` commit beyond it ships code. */
+const DECLARES = /^(package\.json$|CHANGELOG\.md$|README\.md$|docs\/|\.ai\/)/;
+
 /** A commit: its conventional type, scope and whether it breaks; null type when unconventional. */
-export function classify({ subject, body = '' }) {
+export function classify({ subject, body = '', files = [] }) {
   const m = HEADER.exec(subject);
+  const breaking = !!m?.[3] || BREAKING_FOOTER.test(body);
   return {
     type: m?.[1] ?? null,
     scope: m?.[2] || null,
     description: m?.[4] ?? subject,
-    breaking: !!m?.[3] || BREAKING_FOOTER.test(body),
-    release: /^chore\(release\)/.test(subject),
+    breaking,
+    release: /^chore\(release\): /.test(subject) && !breaking
+      && files.every((f) => DECLARES.test(f)),
   };
 }
 
-/** The bump one commit asks for. */
-export function bumpOf(commit) {
-  const c = classify(commit);
+/** The changes of one commit: itself, then each conventional `* ` line of a squash merge. */
+export const changes = (commit) => [classify(commit),
+  ...[...(commit.body ?? '').matchAll(/^\*\s+(.+)$/gm)].filter((m) => HEADER.test(m[1]))
+    .map((m) => classify({ subject: m[1] }))];
+
+const bumpFor = (c) => {
   if (c.release) return 'none';
   if (c.breaking) return 'major';
-  if (c.type === 'feat') return 'minor';
   // fix and perf ask for the patch by name; docs, tests, CI and the rest ship as one too.
-  return 'patch';
-}
+  return c.type === 'feat' ? 'minor' : 'patch';
+};
 
-/** Commits a release would ship: every one but release commits (merges are never listed). */
-export const releasable = (commits) => commits.filter((c) => !classify(c).release);
+/** The bump one commit asks for: the largest of its changes. */
+export const bumpOf = (commit) => changes(commit).map(bumpFor).reduce(larger, 'none');
+
+/** Commits a release would ship: every one but release declarations (merges are not listed). */
+export const releasable = (commits) => commits.filter((c) => bumpOf(c) !== 'none');
 
 /** The smallest bump the commits of a range demand ('none' when nothing would ship). */
 export const required = (commits) => commits.map(bumpOf).reduce(larger, 'none');
 
-/** Runs `cmd` in `root`; the stdout, or null when it fails. Tests pass their own runner. */
-export const runner = (cmd, root = ROOT) => (args) => {
-  const r = spawnSync(cmd, args, { cwd: root, encoding: 'utf8' });
-  return r.status === 0 ? r.stdout : null;
+/**
+ * Runs `cmd` in `root`; the stdout, or null when it fails, with the reason left in the runner's
+ * `stderr`. Tests pass their own runner.
+ */
+export const runner = (cmd, root = ROOT) => {
+  const call = (args) => {
+    const r = spawnSync(cmd, args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    call.stderr = (r.error?.message ?? r.stderr ?? '').trim();
+    return r.status === 0 ? r.stdout : null;
+  };
+  return call;
 };
+
+/** `message`, with what the failed command said. */
+export const failed = (message, run) => new Error(run.stderr ? `${message}: ${run.stderr}`
+  : message);
 
 /** Runs git in `root`. */
 export const git = (root = ROOT) => runner('git', root);
 
-/** The non-merge commits of `range` (`a..b`, or a ref for its whole history), oldest first. */
-export function commitsIn(range, run = git()) {
-  const out = run(['log', '--no-merges', '--reverse', '--format=%H%x1f%s%x1f%b%x1e', range]);
-  if (out === null) throw new Error(`git log ${range} failed`);
-  return out.split('\x1e').map((r) => r.replace(/^\n/, '')).filter(Boolean).map((r) => {
-    const [sha, subject, body] = r.split('\x1f');
-    return { sha, subject, body: (body ?? '').trim() };
-  });
+const REVERTS = new RegExp('This reverts commit ([0-9a-f]{7,40})'
+  + '(?:,\\s+reversing\\s+changes\\s+made\\s+to\\s+([0-9a-f]{7,40}))?', 'g');
+
+/**
+ * `commits` (oldest first) without what was undone among them: a commit reverted within the
+ * range and its revert, or every commit of a reverted merge. Read newest first, so reverting a
+ * revert brings the change back. A revert with a subject of its own (`fix: ...`) stays listed.
+ */
+export function standing(commits, run) {
+  const gone = new Set();
+  for (const c of [...commits].reverse()) {
+    if (gone.has(c.sha)) continue;
+    for (const [, target, parent] of c.body.matchAll(REVERTS)) {
+      const undone = parent
+        ? new Set((run(['rev-list', `${parent}..${target}`]) ?? '').split('\n')) : null;
+      const hit = commits.filter((x) => x !== c && (undone ? undone.has(x.sha)
+        : x.sha.startsWith(target)));
+      for (const x of hit) gone.add(x.sha);
+      if (hit.length && /^revert\b/i.test(c.subject)) gone.add(c.sha);
+    }
+  }
+  return commits.filter((c) => !gone.has(c.sha));
 }
 
-/** Every tag of the repository. */
-export function tags(run = git()) {
-  return (run(['tag', '--list']) ?? '').split('\n').map((t) => t.trim()).filter(Boolean);
+/**
+ * The non-merge commits of `range` (`a..b`, or a ref for its whole history) that still stand,
+ * oldest first, each with the files it touched.
+ */
+export function commitsIn(range, run = git()) {
+  const out = run(['log', '--no-merges', '--reverse', '--name-only',
+    '--format=%x1e%H%x1f%s%x1f%b%x1f', range, '--']);
+  if (out === null) throw failed(`git log ${range} failed`, run);
+  return standing(out.split('\x1e').filter((r) => r.trim()).map((r) => {
+    const [sha, subject, body, files] = r.split('\x1f');
+    return { sha, subject, body: body.trim(), files: files.split('\n').filter(Boolean) };
+  }), run);
+}
+
+const lines = (out, run, what) => {
+  if (out === null) throw failed(`${what} failed`, run);
+  return out.split('\n').map((t) => t.trim()).filter(Boolean);
+};
+
+/** Every version tag (v*) of the repository; other tags (backup/x) are not releases. */
+export const tags = (run = git()) => lines(run(['tag', '--list', 'v*']), run, 'git tag');
+
+/** The release tags of origin and the commit each resolves to, read from origin itself. */
+export function remoteTags(run = git()) {
+  const found = new Map();
+  for (const l of lines(run(['ls-remote', '--tags', 'origin']), run, 'git ls-remote origin')) {
+    const [sha, ref] = l.split(/\s+/);
+    // An annotated tag is listed twice; the peeled line (^{}) comes second and names the commit.
+    const tag = ref.replace('refs/tags/', '').replace('^{}', '');
+    if (TAG.test(tag)) found.set(tag, sha);
+  }
+  return found;
 }
 
 /** The release tags (vX.Y.Z), lowest version first. */
@@ -119,8 +184,8 @@ export const releaseTags = (all) => all.filter((t) => TAG.test(t)).sort((a, b) =
  * The release tags HEAD contains, lowest first. The last release is read from these: a branch
  * that has not merged the newest release yet is behind, not wrong.
  */
-export const merged = (run = git()) => releaseTags((run(['tag', '--merged', 'HEAD']) ?? '')
-  .split('\n').map((t) => t.trim()));
+export const merged = (run = git()) => releaseTags(
+  lines(run(['tag', '--merged', 'HEAD']), run, 'git tag --merged HEAD'));
 
 /** The newest release tag, or null. */
 export const lastTag = (all) => releaseTags(all).at(-1) ?? null;

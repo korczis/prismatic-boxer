@@ -3,18 +3,21 @@
 // the tags it was released under follow Semantic Versioning and the conventional commits.
 // Every finding names its fault:
 //
-//   version-not-semver   package.json's version is not a semantic version
+//   version-not-semver   package.json's version is not a plain X.Y.Z, the only thing a tag may be
 //   changelog-mismatch   CHANGELOG.md's top section is not `## v<package.json version> — <date>`
-//   tag-not-semver       a tag is not vX.Y.Z
+//   tag-not-semver       a v* tag is not vX.Y.Z (other tags are not releases)
 //   tags-not-monotonic   a higher version is tagged on a commit that does not contain the lower
 //   version-skips        a version is not the next major, minor or patch of the one before
 //   bump-too-small       a version raises less than the commits of its range demand
 //   version-behind-tag   package.json declares less than the newest tag HEAD contains
 //
 // The pending release (package.json above the newest tag) is judged against the commits since
-// that tag; each tag against the commits since the tag before it.
+// that tag; each tag against the commits since the tag before it. A pending bump that is too
+// small refuses the pull request that declares it (its version is not origin/main's) and the
+// Release job (--release). Anywhere else it is work that landed after the declaration: a notice,
+// so one stale declaration does not stop main and every other pull request.
 //
-// usage: node scripts/gates/semver.mjs [--root <dir>]   0 holds, 1 refused
+// usage: node scripts/gates/semver.mjs [--root <dir>] [--release]   0 holds, 1 refused
 //        node scripts/gates/semver.mjs --self-test       proves every fault above is refused,
 //                                                        on fixture repositories; 0 proved
 import { spawnSync } from 'node:child_process';
@@ -23,7 +26,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  bumpBetween, commitsIn, compare, git, merged, parse, rank, releaseTags, required, tags, TAG,
+  bumpBetween, commitsIn, compare, git, merged, rank, releaseTags, required, tags, TAG,
 } from '../release/lib.mjs';
 import { read, report, ROOT } from './lib.mjs';
 
@@ -38,12 +41,19 @@ export function topSection(text) {
   return { line, version: m?.[1] ?? null };
 }
 
-export function check(root, run = git(root)) {
+/** The version origin/main declares, or null when it cannot be read. */
+function trunkVersion(run) {
+  const pkg = run(['show', 'origin/main:package.json']);
+  return pkg === null ? null : JSON.parse(pkg).version;
+}
+
+/** Every finding; one with `notice` is reported and does not refuse. */
+export function check(root, run = git(root), release = false) {
   const findings = [];
   const refuse = (fault, path, message) => findings.push({ fault, path,
     message: `${fault}: ${message}` });
   const declared = JSON.parse(read(root, 'package.json')).version;
-  const valid = !!parse(declared ?? '') && !String(declared).startsWith('v');
+  const valid = TAG.test(`v${declared}`);
   if (!valid) refuse('version-not-semver', 'package.json', `"${declared}" is not X.Y.Z`);
 
   const log = join(root, 'CHANGELOG.md');
@@ -82,7 +92,11 @@ export function check(root, run = git(root)) {
   if (valid && last) {
     const order = compare(declared, last);
     if (order < 0) refuse('version-behind-tag', 'package.json', `${declared} is below ${last}`);
-    if (order > 0) judge(last, declared, 'HEAD', 'package.json');
+    if (order > 0) {
+      judge(last, declared, 'HEAD', 'package.json');
+      const small = findings.find((f) => f.fault === 'bump-too-small' && f.path === 'package.json');
+      if (small && !release && trunkVersion(run) === declared) small.notice = true;
+    }
   }
   return findings;
 }
@@ -100,13 +114,18 @@ export const fixtureGit = (root) => (...args) => {
 /**
  * A fixture repository: `commits` in order, each optionally tagged, then package.json and
  * CHANGELOG.md declaring `version` (CHANGELOG's top section `changelog`, default the version).
+ * A body may be a function of the shas so far. The repository is its own `origin`.
  */
 export function fixture({ commits, version, changelog = version }) {
   const root = mkdtempSync(join(tmpdir(), 'boxer-semver-'));
   const g = fixtureGit(root);
   g('init', '-q');
+  g('remote', 'add', 'origin', root);
+  const shas = [];
   for (const c of commits) {
-    g('commit', '-q', '--allow-empty', '-m', c.subject, ...(c.body ? ['-m', c.body] : []));
+    const body = typeof c.body === 'function' ? c.body(shas) : c.body;
+    g('commit', '-q', '--allow-empty', '-m', c.subject, ...(body ? ['-m', body] : []));
+    shas.push(g('rev-parse', 'HEAD').trim());
     for (const t of [c.tag ?? []].flat()) g('tag', t);
   }
   writeFileSync(join(root, 'package.json'), JSON.stringify({ version }));
@@ -123,12 +142,22 @@ const HISTORY = [
 /** Each fault, a repository that commits it, and the faults it must be refused with. */
 export const CASES = [
   { name: 'holds', faults: [], repo: { commits: HISTORY, version: '1.1.0' } },
+  { name: 'holds (a tag that is no release)', faults: [],
+    repo: { commits: [{ ...HISTORY[0], tag: ['v1.0.0', 'backup/x'] }, ...HISTORY.slice(1)],
+      version: '1.1.0' } },
+  { name: 'holds (a reverted breaking change)', faults: [],
+    repo: { commits: [...HISTORY, { subject: 'feat!: oops' }, { subject: 'Revert "feat!: oops"',
+      body: (shas) => `This reverts commit ${shas.at(-1)}.` }], version: '1.1.0' } },
   { name: 'version-not-semver', faults: ['version-not-semver'],
     repo: { commits: HISTORY, version: '1.1' } },
+  { name: 'version-not-semver (pre-release)', faults: ['version-not-semver'],
+    repo: { commits: HISTORY, version: '1.1.0-rc.1' } },
+  { name: 'version-not-semver (build metadata)', faults: ['version-not-semver'],
+    repo: { commits: HISTORY, version: '1.1.0+5' } },
   { name: 'changelog-mismatch', faults: ['changelog-mismatch'],
     repo: { commits: HISTORY, version: '1.1.0', changelog: '1.0.1' } },
   { name: 'tag-not-semver', faults: ['tag-not-semver', 'tag-not-semver'],
-    repo: { commits: [{ ...HISTORY[0], tag: ['v1.0.0', 'release-1', 'v1.0'] },
+    repo: { commits: [{ ...HISTORY[0], tag: ['v1.0.0', 'v1.0.0-rc.1', 'v1.0'] },
       ...HISTORY.slice(1)], version: '1.1.0' } },
   { name: 'tags-not-monotonic', faults: ['tags-not-monotonic'],
     repo: { commits: [{ subject: 'feat: a', tag: 'v1.1.0' },
@@ -143,6 +172,9 @@ export const CASES = [
   { name: 'bump-too-small (BREAKING CHANGE footer)', faults: ['bump-too-small'],
     repo: { commits: [...HISTORY.slice(0, 2), { subject: 'refactor: storage',
       body: 'BREAKING CHANGE: old journals are not read' }], version: '1.0.2' } },
+  { name: 'bump-too-small (breaking line of a squash merge)', faults: ['bump-too-small'],
+    repo: { commits: [...HISTORY, { subject: 'feat: storage (#9)',
+      body: '* feat!: drop the old journal\n\n* test: it' }], version: '1.1.0' } },
   { name: 'version-behind-tag', faults: ['version-behind-tag'],
     repo: { commits: HISTORY, version: '1.0.0' } },
 ];
@@ -172,13 +204,20 @@ export function main(argv) {
       console.error('semver --self-test: the gate does not refuse what it must');
       return 1;
     }
-    console.log(`semver --self-test: ${CASES.length - 1} faulty repositories refused by name, `
-      + 'a clean one holds');
+    const clean = CASES.filter((c) => !c.faults.length).length;
+    console.log(`semver --self-test: ${CASES.length - clean} faulty repositories refused by `
+      + `name, ${clean} clean ones hold`);
     return 0;
   }
   const at = argv.indexOf('--root');
   const root = at >= 0 ? argv[at + 1] : ROOT;
-  return report('semver', check(root), 'the version and the tags follow the commits');
+  const findings = check(root, git(root), argv.includes('--release'));
+  for (const f of findings.filter((x) => x.notice)) {
+    console.log(`::notice title=Release declaration is stale::${f.message}; run `
+      + '`node scripts/release/release.mjs prepare` in a release pull request');
+  }
+  return report('semver', findings.filter((f) => !f.notice),
+    'the version and the tags follow the commits');
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

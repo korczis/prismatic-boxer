@@ -58,7 +58,7 @@ release pull request; the Majordomus release record.
   running `prepare` after merging main.
 - **Semantic versioning, enforced.** `scripts/gates/semver.mjs` (in `scripts/gates/run.mjs`, so
   gate `gates`, and again in the Release job) refuses by name: a package.json version that is
-  not semver, a CHANGELOG top section that does not match it, a tag that is not vX.Y.Z, tags
+  not a plain X.Y.Z, a CHANGELOG top section that does not match it, a tag that is not vX.Y.Z, tags
   that are not monotonic along the history, a version that skips, a bump smaller than the
   commits of its range demand (breaking -> major, `feat` -> minor, anything else -> patch), and
   package.json below the last tag. `--self-test` proves each refusal on fixture repositories in
@@ -67,9 +67,10 @@ release pull request; the Majordomus release record.
   (`release/v1`) for the last release when that release carries its site asset, from the digest
   read off the downloaded file, so the record lands with the next release pull request.
 - **The version is derived in the UI.** `vite.config.ts` injects package.json's version, the
-  commit (`GITHUB_SHA`, the same one `revision.txt` names) and the build time
+  commit (`GITHUB_SHA`, the same one `revision.txt` names) and that commit's date
   (`scripts/release/build-info.mjs`); `src/ui/version.ts` shows them in the app's sidebar and
-  the landing's footer, linked to the release and the commit.
+  the landing's footer, linked to the release search (a tag's own page is a
+  404 until the release exists) and the commit.
 
 ## Alternatives rejected
 
@@ -86,7 +87,14 @@ release pull request; the Majordomus release record.
 - Between releases production shows the last released version and the commit it serves; the
   commit link says how far past the release it is.
 - After a patch release lands and before it is tagged, a `feat` on main makes the declared
-  version too small: the gate refuses main until `prepare` runs again.
+  version too small. That refuses only where a release is made: the pull request that declares
+  the version, and the Release job. Main and every other pull request get a notice, so deploys
+  go on; the release waits for a new `prepare`.
+- The Release job publishes nothing when the tag already exists, when a higher version is
+  released, or when a draft of the release was left behind; it reads the tag back from origin
+  and fails when it is not on the verified commit. It deletes nothing; a person clears a draft.
+- What a range ships is read from its history: a change reverted within the range is dropped
+  with its revert, and each `* type: ...` line of a squash merge counts.
 - A release needs one human or agent step, the merge of the release pull request; publishing is
   automatic and only happens on a commit production was verified to serve.
 - v1.0.0 and v1.1.0 have no site asset, so they get no release record; the first release

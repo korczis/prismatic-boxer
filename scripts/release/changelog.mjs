@@ -7,7 +7,7 @@
 // usage: node scripts/release/changelog.mjs <version> <date> <range>
 //        e.g. node scripts/release/changelog.mjs v1.2.0 2026-12-08 v1.1.0..HEAD
 import { pathToFileURL } from 'node:url';
-import { classify, commitsIn, git } from './lib.mjs';
+import { changes, commitsIn, git } from './lib.mjs';
 
 export const SECTIONS = [
   ['feat', 'Features'],
@@ -32,12 +32,10 @@ const entry = (c) => (c.scope ? `- **${c.scope}** ${c.description}` : `- ${c.des
 export function section(version, date, range, commits) {
   const groups = new Map();
   const put = (title, line) => groups.set(title, [...(groups.get(title) ?? []), line]);
-  for (const commit of commits) {
-    const c = classify(commit);
+  for (const c of commits.flatMap(changes)) {
     const title = SECTIONS.find(([type]) => type === c.type)?.[1];
-    if (!title || c.release) continue;
     if (c.breaking) put(BREAKING, entry(c));
-    put(title, entry(c));
+    if (title && !c.release) put(title, entry(c));
   }
   const out = [`## ${version} — ${date}`, '',
     'Generated from the conventional commits since the previous release',

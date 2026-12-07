@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -93,7 +93,7 @@ describe('semantic versions', () => {
     const root = repo({ commits: [...HISTORY, { subject: 'x', tag: ['nightly', 'v0.9.0'] }],
       version: '1.1.0' });
     const run = git(root);
-    expect(tags(run).sort()).toEqual(['nightly', 'v0.9.0', 'v1.0.0', 'v1.0.1']);
+    expect(tags(run).sort()).toEqual(['v0.9.0', 'v1.0.0', 'v1.0.1']);
     expect(releaseTags(tags(run))).toEqual(['v0.9.0', 'v1.0.0', 'v1.0.1']);
     expect(lastTag(['nightly'])).toBeNull();
     const commits = commitsIn('v1.0.1..HEAD', run);
@@ -101,8 +101,68 @@ describe('semantic versions', () => {
       'x']);
     expect(commits[0].sha).toMatch(/^[0-9a-f]{40}$/);
     expect(() => commitsIn('nope..HEAD', run)).toThrow(/git log nope..HEAD failed/);
-    expect(tags(() => null)).toEqual([]);
+    // A git that fails is not a repository without tags.
+    expect(() => tags(() => null)).toThrow(/git tag failed/);
+    expect(() => plan(root, (a) => (a[0] === 'tag' ? null : ''))).toThrow(/git tag --merged/);
     expect(runner('node', root)(['-e', 'process.stdout.write("ok")'])).toBe('ok');
+  });
+});
+
+describe('what a range ships', () => {
+  const subjects = (root: string) => commitsIn('v1.0.1..HEAD', git(root)).map((c) => c.subject);
+  const base = HISTORY.slice(0, 2);
+  const undo = (subject: string, back = 1) => ({ subject,
+    body: (shas: string[]) => `This reverts commit ${shas.at(-back)}.` });
+
+  it('drops a change and its revert, and brings back what a second revert restores', () => {
+    const oops = { subject: 'feat!: oops' };
+    const revert = undo('Revert "feat!: oops"');
+    expect(subjects(repo({ commits: [...base, oops, revert], version: '1.0.1' }))).toEqual([]);
+    expect(subjects(repo({ commits: [...base, oops, revert, undo('Reapply "feat!: oops"')],
+      version: '1.0.1' }))).toEqual(['feat!: oops', 'Reapply "feat!: oops"']);
+    // A revert with a subject of its own ships as what it says.
+    expect(subjects(repo({ commits: [...base, oops, undo('fix: take it back')],
+      version: '1.0.1' }))).toEqual(['fix: take it back']);
+    // The reverted commit was released: the revert is the change.
+    expect(subjects(repo({ commits: [...base, undo('Revert "a fix"')], version: '1.0.1' })))
+      .toEqual(['Revert "a fix"']);
+  });
+
+  it('drops every commit of a reverted pull request merge', () => {
+    const root = repo({ commits: base, version: '1.0.1' });
+    const g = fixtureGit(root);
+    const main = g('rev-parse', 'HEAD').trim();
+    g('checkout', '-q', '-b', 'topic');
+    g('commit', '-q', '--allow-empty', '-m', 'feat!: one');
+    g('commit', '-q', '--allow-empty', '-m', 'fix: two');
+    g('checkout', '-q', '--detach', main);
+    g('merge', '-q', '--no-ff', '-m', 'Merge pull request #1', 'topic');
+    const merge = g('rev-parse', 'HEAD').trim();
+    expect(subjects(root)).toHaveLength(2);
+    g('commit', '-q', '--allow-empty', '-m', 'Revert "Merge pull request #1"', '-m',
+      `This reverts commit ${merge}, reversing\nchanges made to ${main}.`);
+    expect(subjects(root)).toEqual([]);
+  });
+
+  it('counts and lists the conventional lines of a squash merge', () => {
+    const squash = { subject: 'Storage (#9)', body: '* feat(store)!: drop it\n\n* see: the docs' };
+    expect(bumpOf(squash)).toBe('major');
+    expect(section('v2.0.0', 'd', 'r', [squash])).toContain(
+      '### Breaking changes\n\n- **store** drop it\n');
+    expect(bumpOf({ subject: 'chore(release): v1.2.0', body: '* feat: more' })).toBe('minor');
+  });
+
+  it('a release commit that breaks or touches code ships', () => {
+    expect(bumpOf({ subject: 'chore(release)!: drop it' })).toBe('major');
+    expect(bumpOf({ subject: 'chore(release): v1', files: ['package.json', 'src/a.ts'] }))
+      .toBe('patch');
+    expect(bumpOf({ subject: 'chore(release): v1', files: ['package.json', 'CHANGELOG.md',
+      '.ai/repo/releases/v1.0.0.yaml', 'docs/ai.md'] })).toBe('none');
+    const root = repo({ commits: base, version: '1.0.1' });
+    const g = fixtureGit(root);
+    g('add', '-A');
+    g('commit', '-q', '-m', 'chore(release): v1.0.1');
+    expect(commitsIn('v1.0.1..HEAD', git(root))[0].files).toEqual(['CHANGELOG.md', 'package.json']);
   });
 });
 
@@ -121,6 +181,29 @@ describe('the semver gate', () => {
     fixtureGit(root)('checkout', '-q', '--detach', 'v1.0.1');
     expect(check(root)).toEqual([]);
     expect(plan(root)).toMatchObject({ action: 'none', last: 'v1.0.1' });
+  });
+
+  it('a landed declaration made stale by later work is a notice, except where it is made', () => {
+    const root = repo({ commits: HISTORY, version: '1.0.2' });
+    const g = fixtureGit(root);
+    g('add', '-A');
+    g('commit', '-q', '-m', 'chore(release): v1.0.2');
+    const landed = () => g('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    landed();
+    expect(check(root)).toMatchObject([{ fault: 'bump-too-small', notice: true }]);
+    expect(check(root, git(root), true)[0].notice).toBeUndefined();
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(semverMain(['--root', root])).toBe(0);
+    expect(log.mock.calls[0][0]).toContain('::notice title=Release declaration is stale::');
+    expect(semverMain(['--root', root, '--release'])).toBe(1);
+    // The pull request that declares it: main says another version.
+    g('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    writeFileSync(join(root, 'package.json'), '{"version":"1.0.1"}');
+    g('commit', '-q', '-am', 'x');
+    landed();
+    g('checkout', '-q', 'HEAD~1');
+    expect(semverMain(['--root', root])).toBe(1);
   });
 
   it('says why in every finding', () => {
@@ -267,6 +350,26 @@ describe('the release train', () => {
       expect(check(root)).toEqual([]);
     });
 
+  it('refuses to prepare from a release this branch does not hold', () => {
+    const root = repo({ commits: [...HISTORY, { subject: 'fix: z', tag: 'v1.1.0' }],
+      version: '1.0.1' });
+    const g = fixtureGit(root);
+    const behind = g('rev-parse', 'HEAD~1').trim();
+    // The tag is known here, and the branch is behind it.
+    g('checkout', '-q', '--detach', behind);
+    expect(() => prepare({ root, gh: fakeGh({}) }))
+      .toThrow(/origin has v1\.1\.0.*git fetch --tags/);
+    // The tag is on origin only.
+    const stale = (a: string[]) => (a[0] === 'tag' ? 'v1.0.0\nv1.0.1\n' : git(root)(a));
+    expect(() => prepare({ root, run: stale, gh: fakeGh({}) })).toThrow(/origin has v1\.1\.0/);
+    g('remote', 'remove', 'origin');
+    expect(() => prepare({ root, gh: fakeGh({}) })).toThrow(/git ls-remote origin failed: ./);
+    expect(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version).toBe('1.0.1');
+    const gh = fakeGh({ 'v7.0.0': { assets: [asset('v7.0.0')] } });
+    expect(() => record('v7.0.0', { root, gh }))
+      .toThrow(/no local tag v7\.0\.0/);
+  });
+
   it('settles the last section with work that landed before its tag', () => {
     const root = repo({ commits: HISTORY, version: '1.0.1' });
     const log = '# Changelog\n\n## v1.0.1 — 2026-12-07\n\nstale\n\n## v1.0.0 — d\n\nold\n';
@@ -301,43 +404,112 @@ describe('the release train', () => {
       sha256: 'b'.repeat(64), size: 3 })).toContain('schema: release/v1\nversion: "1.2.0"\n');
   });
 
-  it('the Release job publishes the declared release once, at the verified commit', () => {
-    const root = repo({ commits: HISTORY, version: '1.1.0' });
-    const site = join(root, 'site');
-    mkdirSync(site);
-    writeFileSync(join(site, 'revision.txt'), 'x');
-    const summary = join(root, 'summary.md');
-    process.env.GITHUB_STEP_SUMMARY = summary;
+  /** A repository declaring 1.1.0 on its verified HEAD, and a `gh` whose create tags --target. */
+  function verified() {
+    const root = repo({ commits: [...HISTORY, { subject: 'fix: thank @someone' }],
+      version: '1.1.0' });
+    const g = fixtureGit(root);
+    const sha = g('rev-parse', 'HEAD').trim();
     const calls: string[][] = [];
     const said: string[] = [];
-    const say = (s: string) => said.push(s);
-    let packed: string[] = [];
     let body = '';
-    const tar = (args: string[]) => {
-      packed = args;
-      body = readFileSync(join(args[1], '..', 'notes.md'), 'utf8');
+    const opts = { root, sha, site: 'site', pause: () => {}, say: (s: string) => said.push(s),
+      tar: (args: string[]) => {
+        body = readFileSync(join(args[1], '..', 'notes.md'), 'utf8');
+        return '';
+      },
+      gh: (args: string[]) => {
+        calls.push(args);
+        if (args[1] !== 'create') return null;
+        g('tag', args[2], args[args.indexOf('--target') + 1]);
+        return 'created';
+      } };
+    return { root, g, sha, calls, said, opts, body: () => body };
+  }
+  const view = (isDraft: boolean) => () => JSON.stringify({ tagName: 'v1.1.0', isDraft });
+  const failing = (stderr: string) => Object.assign((): string | null => null, { stderr });
+
+  it('the Release job publishes the declared release on the verified commit', () => {
+    const v = verified();
+    const summary = join(v.root, 'summary.md');
+    process.env.GITHUB_STEP_SUMMARY = summary;
+    expect(ci(v.opts).action).toBe('publish');
+    const create = v.calls.find((c) => c[1] === 'create')!;
+    expect(create.slice(0, 7)).toEqual(['release', 'create', 'v1.1.0', '--repo',
+      'korczis/prismatic-boxer', '--target', v.sha]);
+    expect(create.at(-1)).toMatch(/site-v1\.1\.0\.tar\.gz$/);
+    expect(v.body()).toContain('### Features\n\n- **y** a feature\n');
+    // A commit subject mentions nobody.
+    expect(v.body()).toContain('thank @\u200bsomeone');
+    expect(v.said.at(-1)).toContain('Published [v1.1.0]');
+    expect(readFileSync(summary, 'utf8')).toContain('## Release');
+    // The same job run again finds its own tag and has nothing to do.
+    expect(ci(v.opts).action).toBe('none');
+  });
+
+  it('the Release job refuses a tag that exists elsewhere, and a version below a release', () => {
+    const off = verified();
+    off.g('checkout', '-q', '--detach', 'v1.0.1');
+    off.g('commit', '-q', '--allow-empty', '-m', 'feat: off the trunk');
+    off.g('tag', 'v1.1.0');
+    off.g('checkout', '-q', off.sha);
+    expect(() => ci(off.opts)).toThrow(/tag v1\.1\.0 already exists/);
+    expect(() => ci({ ...off.opts, gh: view(false) })).toThrow(/does not contain/);
+    off.g('tag', '-d', 'v1.1.0');
+    expect(() => ci({ ...off.opts, gh: view(false) })).toThrow(/published on no tag/);
+
+    const old = verified();
+    old.g('commit', '-q', '--allow-empty', '-m', 'feat: later');
+    old.g('tag', 'v1.2.0');
+    old.g('checkout', '-q', old.sha);
+    expect(() => ci(old.opts)).toThrow(/v1\.2\.0 is already released, above v1\.1\.0/);
+    expect([...off.calls, ...old.calls].some((c) => c[1] === 'create')).toBe(false);
+  });
+
+  it('the Release job proves where the tag landed', () => {
+    const v = verified();
+    const elsewhere = (args: string[]) => {
+      if (args[1] !== 'create') return null;
+      v.g('tag', '-a', '-m', 'x', args[2], 'v1.0.1');
       return '';
     };
-    const sha = 'c'.repeat(40);
-    expect(ci({ root, sha, site, gh: fakeGh({}, calls), tar, say }).action).toBe('publish');
-    const create = calls.find((c) => c[1] === 'create')!;
-    expect(create.slice(0, 7)).toEqual(['release', 'create', 'v1.1.0', '--repo',
-      'korczis/prismatic-boxer', '--target', sha]);
-    expect(create.at(-1)).toMatch(/site-v1\.1\.0\.tar\.gz$/);
-    expect(body).toContain('### Features\n\n- **y** a feature\n');
-    expect(packed.slice(2)).toEqual(['-C', site, '.']);
-    expect(said.at(-1)).toContain('Published [v1.1.0]');
-    expect(readFileSync(summary, 'utf8')).toContain('## Release');
+    expect(() => ci({ ...v.opts, gh: elsewhere })).toThrow(/was published on [0-9a-f]{40}, not on/);
+    const late = verified();
+    let waited = 0;
+    expect(ci({ ...late.opts, gh: (a) => (a[1] === 'create' ? '' : null), pause: () => {
+      if (++waited === 2) late.g('tag', 'v1.1.0', late.sha);
+    } }).action).toBe('publish');
+    expect(waited).toBe(2);
+    const never = verified();
+    expect(() => ci({ ...never.opts, gh: (a) => (a[1] === 'create' ? '' : null) }))
+      .toThrow(/published on no commit/);
+  });
 
-    const again: string[][] = [];
-    ci({ root, sha, site, gh: fakeGh({ 'v1.1.0': { assets: [] } }, again), tar, say });
-    expect(again.some((c) => c[1] === 'create')).toBe(false);
-    expect(said.at(-1)).toBe('v1.1.0 is already published.');
+  it('the Release job counts a release it can already see, and no draft', () => {
+    const v = verified();
+    expect(() => ci({ ...v.opts, gh: view(true) }))
+      .toThrow(/leftover draft.*gh release delete v1\.1\.0 --repo korczis\/prismatic-boxer --yes/);
+    // The tag arrived on origin after this checkout was made.
+    const origin = verified();
+    origin.g('tag', 'v1.1.0');
+    const run = (args: string[]) => (args[0] === 'tag' ? 'v1.0.0\nv1.0.1\n'
+      : git(origin.root)(args));
+    ci({ ...origin.opts, run, gh: view(false) });
+    expect(origin.said.at(-1)).toBe('v1.1.0 is already published.');
+  });
 
-    expect(() => ci({ root, sha, site, gh: () => null, tar: () => null, say }))
-      .toThrow(/could not pack/);
-    expect(() => ci({ root, sha, site, gh: () => null, tar, say }))
-      .toThrow(/release create v1.1.0 failed/);
+  it('the Release job says why a command failed', () => {
+    const v = verified();
+    expect(() => ci({ ...v.opts, gh: failing('HTTP 502') }))
+      .toThrow('could not ask GitHub about v1.1.0: HTTP 502');
+    expect(() => ci({ ...v.opts, gh: failing('release not found') }))
+      .toThrow('gh release create v1.1.0 failed: release not found');
+    expect(() => ci({ ...v.opts, tar: failing('no space') }))
+      .toThrow('could not pack site: no space');
+    const node = runner('node');
+    expect(node(['-e', 'console.error("why"); process.exit(3)'])).toBeNull();
+    expect(node.stderr).toBe('why');
+    expect(runner('no-such-command')([])).toBeNull();
   });
 
   it('the Release job says what is due, or that nothing is', () => {
@@ -363,8 +535,8 @@ describe('the release train', () => {
     expect(out).toHaveBeenCalled();
     expect(releaseMain(['record', 'v1.0.1'], { root, gh: fakeGh({ 'v1.0.1': { assets: [] } }) }))
       .toBe(0);
-    expect(releaseMain(['ci', '--sha', 'x', '--site', 'x'], { root, gh: () => 'published' }))
-      .toBe(0);
+    expect(releaseMain(['ci', '--sha', 'x', '--site', 'x'], { root,
+      gh: () => '{"isDraft":true}' })).toBe(1);
     expect(releaseMain(['ci'], { root })).toBe(2);
     expect(releaseMain([], { root })).toBe(2);
     const plain = repo({ commits: HISTORY.slice(0, 2), version: '1.0.1' });
@@ -380,28 +552,33 @@ describe('the version in the UI', () => {
   it('is read from package.json and the commit at build time', () => {
     const root = repo({ commits: HISTORY, version: '1.1.0' });
     const head = git(root)(['rev-parse', 'HEAD'])!.trim();
-    const now = new Date('2026-12-08T00:00:00Z');
-    expect(buildInfo(root, {}, git(root), now))
-      .toEqual({ version: '1.1.0', sha: head, date: '2026-12-08T00:00:00.000Z' });
-    expect(buildInfo(root, { GITHUB_SHA: info.sha }, git(root), now).sha).toBe(info.sha);
-    expect(() => buildInfo(root, {}, () => null)).toThrow(/not a commit sha/);
+    const at = Number(git(root)(['show', '-s', '--format=%ct', 'HEAD']));
+    const built = { version: '1.1.0', sha: head, date: new Date(at * 1000).toISOString() };
+    expect(buildInfo(root, {}, git(root))).toEqual(built);
+    expect(buildInfo(root, { GITHUB_SHA: head }, git(root))).toEqual(built);
+    expect(() => buildInfo(root, { GITHUB_SHA: 'main' })).toThrow(/not a commit sha/);
+    // A ZIP download has no git: the build still starts, and shows the version alone.
+    const zip = buildInfo(root, {}, () => null);
+    expect(zip).toEqual({ version: '1.1.0', sha: '', date: '' });
+    expect(versionHtml(zip)).toContain('>1.1.0</a></p>');
   });
 
   it('links the release notes and the commit', () => {
-    expect(releaseUrl(info)).toBe('https://github.com/korczis/prismatic-boxer/releases/tag/v1.2.0');
+    expect(releaseUrl(info)).toBe(
+      'https://github.com/korczis/prismatic-boxer/releases?q=v1.2.0&expanded=true');
     expect(commitUrl(info)).toBe(`https://github.com/korczis/prismatic-boxer/commit/${info.sha}`);
     expect(buildDay(info)).toBe('8. 12. 2026');
     const html = versionHtml(info);
     expect(html).toContain('data-version="1.2.0"');
     expect(html).toContain('>abcdef0</a>');
-    expect(html).toContain('sestaveno <time datetime="2026-12-08T23:30:00.000Z">8. 12. 2026');
+    expect(html).toContain('ze dne <time datetime="2026-12-08T23:30:00.000Z">8. 12. 2026');
     expect(versionHtml(info, FOOTER_STYLE)).toContain('mt-8 text-gray-400"');
   });
 
   it('is this build: vite.config injects it into every test run too', () => {
     const b = build();
     expect(b.version).toBe(JSON.parse(readFileSync('package.json', 'utf8')).version);
-    expect(b.sha).toMatch(/^[0-9a-f]{40}$/);
+    expect(b.sha).toMatch(/^([0-9a-f]{40})?$/);
     expect(versionHtml()).toContain(`data-sha="${b.sha}"`);
   });
 });

@@ -25,7 +25,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { section } from './changelog.mjs';
 import {
-  commitsIn, compare, git, merged, raise, releasable, required, ROOT, runner,
+  commitsIn, compare, failed, git, merged, raise, releasable, releaseTags, remoteTags, required,
+  ROOT, runner,
 } from './lib.mjs';
 
 export const REPO = 'korczis/prismatic-boxer';
@@ -96,16 +97,17 @@ export function recordYaml({ version, tag, commit, publishedAt, url, file, sha25
  */
 export function record(tag, { root = ROOT, run = git(root), gh = runner('gh', root) } = {}) {
   const view = gh(['release', 'view', tag, '--repo', REPO, '--json', 'publishedAt,url,assets']);
-  if (view === null) throw new Error(`no GitHub release ${tag}`);
+  if (view === null) throw failed(`no GitHub release ${tag}`, gh);
   const release = JSON.parse(view);
   const file = asset(tag);
   if (!release.assets.some((a) => a.name === file)) return null;
   const dir = mkdtempSync(join(tmpdir(), 'boxer-release-'));
   try {
     const got = gh(['release', 'download', tag, '--repo', REPO, '--pattern', file, '--dir', dir]);
-    if (got === null) throw new Error(`could not download ${file}`);
+    if (got === null) throw failed(`could not download ${file}`, gh);
     const bytes = readFileSync(join(dir, file));
-    const commit = (run(['rev-list', '-n', '1', tag]) ?? '').trim();
+    const commit = run(['rev-list', '-n', '1', tag])?.trim();
+    if (!commit) throw failed(`no local tag ${tag}`, run);
     const path = join('.ai/repo/releases', `${tag}.yaml`);
     mkdirSync(join(root, '.ai/repo/releases'), { recursive: true });
     writeFileSync(join(root, path), recordYaml({ version: tag.slice(1), tag, commit,
@@ -146,6 +148,13 @@ export function settle(changelog, last, run) {
  */
 export function prepare({ root = ROOT, run = git(root), gh = runner('gh', root), date = today() }
   = {}) {
+  // Measured from a release this branch does not hold, a published version would be declared again.
+  const held = new Set(merged(run));
+  const unknown = releaseTags([...remoteTags(run).keys()]).filter((t) => !held.has(t));
+  if (unknown.length) {
+    throw new Error(`origin has ${unknown.join(', ')}, which this branch does not contain; run `
+      + '`git fetch --tags origin && git merge origin/main` first');
+  }
   const p = plan(root, run);
   // Nothing shipped since the tag (or no tag to measure from): nothing to declare.
   if (!p.last || p.next === p.last.slice(1)) {
@@ -176,28 +185,74 @@ export function prepare({ root = ROOT, run = git(root), gh = runner('gh', root),
   return { ...p, version, wrote, unrecorded };
 }
 
+/** Text whose @names notify nobody: a zero-width space follows every @. */
+export const unmention = (text) => text.replaceAll('@', '@\u200b');
+
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** Whether `tag` is published; throws on a draft, and when GitHub could not be asked. */
+function published(tag, gh) {
+  const view = gh(['release', 'view', tag, '--repo', REPO, '--json', 'tagName,isDraft']);
+  if (view === null) {
+    if (gh.stderr && !/release not found/i.test(gh.stderr)) {
+      throw failed(`could not ask GitHub about ${tag}`, gh);
+    }
+    return false;
+  }
+  if (JSON.parse(view).isDraft) {
+    throw new Error(`${tag} is a leftover draft, not a release. Look at it, delete it with `
+      + `\`gh release delete ${tag} --repo ${REPO} --yes\`, then run this job again`);
+  }
+  return true;
+}
+
+/** Publishes `tag` on `sha`, and proves the tag landed there. */
+function publish({ tag, sha, site, body, run, gh, tar, pause }) {
+  const there = remoteTags(run);
+  // GitHub ignores --target when the tag exists, so the release would sit on another commit.
+  if (there.has(tag)) {
+    throw new Error(`the tag ${tag} already exists, on ${there.get(tag)}, without a release`);
+  }
+  const higher = releaseTags([...there.keys()]).filter((t) => compare(t, tag) > 0);
+  if (higher.length) throw new Error(`${higher.at(-1)} is already released, above ${tag}`);
+  const dir = mkdtempSync(join(tmpdir(), 'boxer-release-'));
+  try {
+    const file = join(dir, asset(tag));
+    writeFileSync(join(dir, 'notes.md'), unmention(body));
+    if (tar(['-czf', file, '-C', site, '.']) === null) throw failed(`could not pack ${site}`, tar);
+    const made = gh(['release', 'create', tag, '--repo', REPO, '--target', sha, '--title', tag,
+      '--notes-file', join(dir, 'notes.md'), file]);
+    if (made === null) throw failed(`gh release create ${tag} failed`, gh);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  let at = remoteTags(run).get(tag);
+  for (let i = 0; !at && i < 5; i++) {
+    pause(2000);
+    at = remoteTags(run).get(tag);
+  }
+  if (at !== sha) throw new Error(`${tag} was published on ${at ?? 'no commit'}, not on ${sha}`);
+}
+
 /** The Release job: publish what the trunk declares, or say what is due. */
 export function ci({ sha, site, root = ROOT, run = git(root), gh = runner('gh', root),
-  tar = runner('tar', root), say = console.log } = {}) {
+  tar = runner('tar', root), say = console.log, pause = sleep } = {}) {
   const p = plan(root, run);
   const tag = `v${p.version}`;
   const lines = [];
   if (p.action === 'publish') {
-    if (gh(['release', 'view', tag, '--repo', REPO, '--json', 'tagName']) !== null) {
+    if (published(tag, gh)) {
+      const at = remoteTags(run).get(tag);
+      if (!at || run(['merge-base', '--is-ancestor', at, 'HEAD']) === null) {
+        throw new Error(`${tag} is published on ${at ?? 'no tag'}, which ${sha} does not contain`);
+      }
       lines.push(`${tag} is already published.`);
     } else {
       // From the commits the tag will hold, not from CHANGELOG.md: main may have moved on since
       // the release pull request. The next `prepare` settles the CHANGELOG section the same way.
       const body = notes(p.version, section(tag, today(), p.last ? `${p.last}..${tag}` : tag,
         commitsIn(p.range, run).reverse()));
-      const dir = mkdtempSync(join(tmpdir(), 'boxer-release-'));
-      const file = join(dir, asset(tag));
-      writeFileSync(join(dir, 'notes.md'), body);
-      if (tar(['-czf', file, '-C', site, '.']) === null) throw new Error(`could not pack ${site}`);
-      const made = gh(['release', 'create', tag, '--repo', REPO, '--target', sha, '--title', tag,
-        '--notes-file', join(dir, 'notes.md'), file]);
-      rmSync(dir, { recursive: true, force: true });
-      if (made === null) throw new Error(`gh release create ${tag} failed`);
+      publish({ tag, sha, site, body, run, gh, tar, pause });
       lines.push(`Published [${tag}](https://github.com/${REPO}/releases/tag/${tag}) at ${sha}, `
         + 'the commit production was verified to serve.');
     }

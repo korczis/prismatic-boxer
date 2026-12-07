@@ -4,7 +4,7 @@ version: 1
 kind: rule
 title: The version follows Semantic Versioning and the conventional commits since the last tag
 description: package.json's version, the CHANGELOG's top section and every release tag follow Semantic Versioning, and each version raises at least as much as the conventional commits of its range demand; scripts/gates/semver.mjs refuses each fault by name.
-statement: Declare a release only with `node scripts/release/release.mjs prepare` in a release pull request, never by typing a version; keep package.json a semantic version equal to CHANGELOG.md's top section `## vX.Y.Z — YYYY-MM-DD`; tag only vX.Y.Z, only through the Release job of .github/workflows/pages.yml, on the commit production was verified to serve; a breaking change (`type!:` or a `BREAKING CHANGE:` footer) raises the major, `feat` the minor, anything else the patch.
+statement: Declare a release only with `node scripts/release/release.mjs prepare` in a release pull request, never by typing a version; keep package.json a plain X.Y.Z equal to CHANGELOG.md's top section `## vX.Y.Z — YYYY-MM-DD`; tag only vX.Y.Z, only through the Release job of .github/workflows/pages.yml, on the commit production was verified to serve; a breaking change (`type!:` or a `BREAKING CHANGE:` footer) raises the major, `feat` the minor, anything else the patch.
 status: active
 class: blocking
 depends_on: [project.production-verified@1]
@@ -28,7 +28,9 @@ commit nobody verified.
 
 The gate exits 1 and names each fault: `version-not-semver`, `changelog-mismatch`,
 `tag-not-semver`, `tags-not-monotonic`, `version-skips`, `bump-too-small`,
-`version-behind-tag`. CI fails, and the Release job does not publish.
+`version-behind-tag`. CI fails, and the Release job does not publish. A
+pending `bump-too-small` refuses the pull request that declares the version and the Release job
+(`--release`); elsewhere it is a notice, because later work made a landed declaration stale.
 
 # Verification
 

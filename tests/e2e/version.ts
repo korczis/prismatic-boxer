@@ -23,7 +23,7 @@ export async function expectVersion(page: Page, scope: Locator, sha?: string): P
   const release = line.getByTestId('version-release');
   await expect(release).toHaveText(version);
   await expect(release).toHaveAttribute('href',
-    `https://github.com/korczis/prismatic-boxer/releases/tag/v${version}`);
+    `https://github.com/korczis/prismatic-boxer/releases?q=v${version}&expanded=true`);
   const commit = line.getByTestId('version-commit');
   await expect(commit).toHaveText(revision.slice(0, 7));
   await expect(commit).toHaveAttribute('href',
