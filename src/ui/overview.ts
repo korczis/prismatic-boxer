@@ -185,7 +185,8 @@ export function renderOverview(root: HTMLElement): () => void {
           data-testid="start-demo" class="${BTN.ghost}">
           ${icon('user', 'mr-2 h-5 w-5')}Ukázka bez kamery</a>
       </div>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">${quick}</div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">${quick}
+      </div>
     </section>
 
     <section class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
