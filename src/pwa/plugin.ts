@@ -1,8 +1,8 @@
-// Vite plugin: writes dist/sw.js, the service worker of this build. It bundles src/pwa/sw-entry.ts
-// as a classic script and defines its manifest: the cache version (the commit the build is made
-// from, as scripts/revision.mjs reads it, plus a digest of the list and of the public files'
-// bytes) and the files to precache (src/pwa/precache.ts). The worker lives at the site's base, so
-// its scope is the whole site: /prismatic-boxer/ on Pages, / in the e2e build.
+// Vite plugin: writes dist/sw.js, the service worker of this build: one line that holds its
+// manifest as JSON (src/pwa/precache.ts: the cache version, named after the commit the build is
+// made from as scripts/revision.mjs reads it, and every file with the hash of its bytes), then
+// src/pwa/sw-entry.ts bundled as a classic script. The worker lives at the site's base, so its
+// scope is the whole site: /prismatic-boxer/ on Pages, / in the e2e build.
 // Wire it in vite.config.ts: `plugins: [..., serviceWorker()]`.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,7 +10,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin, type ResolvedConfig } from 'vite';
-import { publicPrecache, type BundleInfo, type SwManifest, swManifest } from './precache';
+import { type BundleInfo, type SwManifest, swManifest } from './precache';
 
 export const SW_ENTRY = fileURLToPath(new URL('./sw-entry.ts', import.meta.url));
 export const SW_FILE = 'sw.js';
@@ -39,22 +39,14 @@ export function listFiles(dir: string): string[] {
   return out.sort();
 }
 
-/** sha256 of the precache list and of the bytes of its files from public/. */
-export function digest(
-  files: readonly string[], fromPublic: readonly string[], publicDir: string,
-): string {
-  const h = createHash('sha256').update(files.join('\n'));
-  for (const f of fromPublic) h.update(readFileSync(join(publicDir, f)));
-  return h.digest('hex');
-}
+export const sha256 = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
 
-/** The worker's code for a manifest: src/pwa/sw-entry.ts bundled into one classic script. */
+/** The worker's code: its manifest on the first line, then src/pwa/sw-entry.ts in one script. */
 export async function bundleWorker(manifest: SwManifest, minify: boolean): Promise<string> {
   const out = await build({
     configFile: false,
     logLevel: 'silent',
     publicDir: false,
-    define: { __SW_MANIFEST__: JSON.stringify(manifest) },
     build: {
       write: false,
       minify,
@@ -66,7 +58,8 @@ export async function bundleWorker(manifest: SwManifest, minify: boolean): Promi
       },
     },
   });
-  return codeOf(out as BuildOutput | BuildOutput[]);
+  return `const __SW_MANIFEST__ = ${JSON.stringify(manifest)};\n`
+    + codeOf(out as BuildOutput | BuildOutput[]);
 }
 
 type BuildOutput = { output: Array<{ code?: string }> };
@@ -89,15 +82,14 @@ export function serviceWorker(): Plugin {
     },
     async writeBundle(options, bundle) {
       const pub = config.publicDir ? listFiles(config.publicDir) : [];
-      const info = bundle as unknown as BundleInfo;
-      const rev = revision();
-      const { files } = swManifest(info, config.root, pub, rev, '');
-      const manifest = swManifest(info, config.root, pub, rev,
-        digest(files, publicPrecache(pub), config.publicDir));
+      const out = options.dir ?? config.build.outDir;
+      const manifest = swManifest(bundle as unknown as BundleInfo, config.root, pub, revision(),
+        (f, fromPublic) => sha256(readFileSync(join(fromPublic ? config.publicDir : out, f))),
+        sha256);
       const code = await bundleWorker(manifest, config.build.minify !== false);
-      writeFileSync(join(options.dir ?? config.build.outDir, SW_FILE), code);
-      config.logger.info(`service worker: ${SW_FILE} precaches ${manifest.files.length} files, `
-        + `cache ${manifest.version}`);
+      writeFileSync(join(out, SW_FILE), code);
+      config.logger.info(`service worker: ${SW_FILE} stores ${manifest.files.length} files on `
+        + `install, ${manifest.lazy.length} on first use, cache ${manifest.version}`);
     },
   };
 }

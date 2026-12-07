@@ -67,6 +67,7 @@ a real browser after every deploy.
 | [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | <details><summary>its tests</summary>the laboratory draws four charts and follows its controls · the laboratory maximises, deep-links, follows the theme and Escape restores it · the laboratory runs the live biomechanics with the same athlete · the glossary and the guides lead to each other · the carousel moves by buttons, dots and keys, and pauses · the carousel plays by itself, and never under reduced motion · news, family and algoglyph show their figures and link out · the head carries the card a link preview reads, and its files exist · under the hood lists features, decisions, rules and lessons</details> |
 | [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | <details><summary>its tests</summary>settings change the exercises, the routine and the goal · a wrong value is refused with a Czech explanation · every cue can be heard before training, sound and speech are switchable · the theme can be chosen in settings · damaged saved preferences fall back to the defaults instead of breaking the app</details> |
 | [`tests/e2e/shell.spec.ts`](../tests/e2e/shell.spec.ts) | <details><summary>its tests</summary>the skip link stays on the page and moves focus to the content · the sidebar is in the accessibility tree exactly when it is on screen · an address no view answers is a 404 inside the shell, with its own title · the sidebar groups training, knowledge and the app, each place with its own icon · the phone drawer takes focus in, gives it back, and hands it to a chosen place · the browser's install offer shows the install buttons, used once</details> |
+| [`tests/e2e/update.spec.ts`](../tests/e2e/update.spec.ts) | <details><summary>its tests</summary>after a deploy the open pages keep their build: history and camera still open · a chunk the server lost reloads the page once, then the view says so</details> |
 <!-- boxer:derived:end suites -->
 
 No test count is written here: it moves with every change. The suites report their own.
@@ -159,36 +160,48 @@ visits every route of the route table ([`src/ui/routes.ts`](../src/ui/routes.ts)
 the navigation cannot list (a plan, a guide, a glossary term, a history day and session, a
 running training, a 404), at 375 and 1280 px, over a seeded journal. It is blocking.
 
-The selector contract, for every view and every branch:
+The contract, for every view of the app and every branch (the landing and `projekt/` are not
+judged by it). The judge reads what the browser computed, not class names, after it unfolded
+every `<details>` and waited for late content:
 
-- **What a card is.** An element in `#main` that carries `data-card`, or wears the Pro card's
-  elevation: `rounded-lg` and `border` together with a `shadow` class. Elevation means
-  clickable; a surface that holds controls, a chart or a form is a flat section, built with
-  `PANEL` (`CARD` is the same flat surface, kept for the views that already use it).
+- **What a card is.** An element in `#main` that carries `data-card`, or looks raised: a surface
+  of at least 64 × 64 px with rounded corners, a border or a background, and a shadow or a ring,
+  whatever class or stylesheet gave it. Elevation means clickable; a surface that holds
+  controls, a chart or a form is a flat section, built with `PANEL` (`CARD` is the same flat
+  surface, kept for the views that already use it).
 - **What a card must be.** One `<a href>` or `<button>` itself, built with `CARD_LINK` from
-  [`dom.ts`](../src/ui/dom.ts) and marked `data-card`; named by its text or `aria-label`; with
-  no other control inside (no link, button, input, `summary` or `tabindex`); ringed on keyboard
-  focus (`focus-visible:ring-*`, which `CARD_LINK` carries along with the hover and pressed
-  states); at least 44 × 44 CSS px; and leading somewhere: a hash address must name a route of
-  the route table, any other address on the site must be served.
-- **The proof.** The same spec injects one bad card of each kind into a real page and asserts
-  each finding by name, so a judge that stopped matching would fail.
+  [`dom.ts`](../src/ui/dom.ts) and marked `data-card`; named (`aria-labelledby`, `aria-label`,
+  text, `alt` or `title`); with no other control inside (links, buttons, fields, labels,
+  `summary`, players, frames, editable text, `tabindex` or an interactive `role`); visibly
+  changed by keyboard focus, which the judge measures by focusing it; at least 44 × 44 CSS px.
+- **Where it leads.** A hash address names a route of the route table, and its `ex`, `plan` and
+  `term` exist; any other address on the site is served; `#`, an empty address and `javascript:`
+  are refused; a button card is pressed and must change the address to such a place.
+- **The proof.** The same spec injects bad cards of each kind into a real page and asserts each
+  finding by name, so a judge that stopped matching would fail.
 
 A new route is one entry in `ROUTES` (and its view in [`places.ts`](../src/ui/places.ts)): the
 gate, the navigation, the titles, the breadcrumb and the 404 page's list of places follow it.
 
 ## The installable app
 
-The service worker ([`src/pwa`](../src/pwa)) is tested in three places.
+The service worker ([`src/pwa`](../src/pwa)) is tested at each level.
 [`pwa.test.ts`](../tests/unit/pwa.test.ts) runs every line of the worker against an in-memory
-Cache Storage, the precache list against a fake build and the build plugin into a temporary
-directory. [`offline.spec.ts`](../tests/e2e/offline.spec.ts) is plan issue I014's acceptance: it
-lets the worker install, cuts the network, reloads and runs a demo training session from the
-cache. The rest of the suite runs with service workers blocked (`serviceWorkers: 'block'` in
+browser that lives through a deploy, the precache list against a fake build and the build plugin
+into a temporary directory. [`offline.spec.ts`](../tests/e2e/offline.spec.ts) is plan issue
+I014's acceptance: it lets the worker install, installs the app, cuts the network, reloads and
+trains from the cache, with the demo and with the camera.
+[`update.spec.ts`](../tests/e2e/update.spec.ts) deploys a next build under open pages whose lazy
+chunks the server then no longer has: the new version waits and is offered, one tab accepts it,
+and the others still open the history and start the camera.
+
+The rest of the suite runs with service workers blocked (`serviceWorkers: 'block'` in
 [`playwright.config.ts`](../playwright.config.ts)), because a worker answers requests that
-`page.route` then never sees. [`prod.spec.ts`](../tests/e2e/prod.spec.ts) reads the facts from
-production after every deploy: the worker's scope is the Pages subpath, its one cache is named
-after the deployed commit, and the app trains offline.
+`page.route` then never sees. On `localhost` and `127.0.0.1` the app registers its worker only
+when `localStorage['boxer.sw']` is `on`, so a preview never leaves a worker behind for whatever
+the port serves next. [`prod.spec.ts`](../tests/e2e/prod.spec.ts) reads the facts from production
+after every deploy: the worker's scope is the Pages subpath, its one cache is named after the
+deployed commit, and the app trains offline.
 
 ## The offline gates
 

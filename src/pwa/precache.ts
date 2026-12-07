@@ -1,32 +1,50 @@
 /**
- * What the service worker stores on install, derived from the build and never typed by hand:
- * every HTML page of the build (the app, the landing, under the hood, and any page a later
- * change adds) with every chunk, stylesheet and asset it loads, dynamic imports included (the
- * history's charts, the MediaPipe library, any lazy 3D chunk), plus every file of public/ but
- * the few no page ever asks for. Paths are relative to the site's base, so one list serves under
- * / (the e2e build) and under /prismatic-boxer/ (Pages).
+ * What the service worker stores, derived from the build and never typed by hand: every HTML
+ * page of the build (the app, the landing, under the hood, and any page a later change adds)
+ * with every chunk, stylesheet and asset it loads, dynamic imports included (the history's
+ * charts, the MediaPipe library, any lazy 3D chunk), plus every file of public/ but the few no
+ * page ever asks for. Paths are relative to the site's base, so one list serves under / (the e2e
+ * build) and under /prismatic-boxer/ (Pages).
  */
 
-/** The SW's build-time manifest: the cache's version and the paths it precaches. */
+/** A file of the build: its path and the sha256 (hex) of its bytes. */
+export interface SwFile {
+  /** Relative to the base; a page is its directory (`app/`), as a browser asks for it. */
+  url: string;
+  hash: string;
+}
+
+/** The SW's build-time manifest: the cache's version and the files it holds. */
 export interface SwManifest {
   /** `<revision 12>-<digest 8>`: a new commit or new content is a new cache. */
   version: string;
-  /** Paths relative to the base; a page is its directory (`app/`), as a browser asks for it. */
-  files: string[];
+  /** Stored on install. */
+  files: SwFile[];
+  /** Too big for every visitor: stored on first use, or all at once when the app is installed. */
+  lazy: SwFile[];
   /** The page a navigation under `app/` falls back to offline. */
   shell: string;
 }
 
 /**
- * Files of public/ no page loads, kept out of the install download: the ES-module twin of the
- * MediaPipe runtime (FilesetResolver loads the classic one; the twin is another 15 MB) and the
- * files only crawlers read.
+ * Files of public/ no page loads, never stored: the ES-module twin of the MediaPipe runtime
+ * (FilesetResolver loads the classic one; the twin is another 15 MB) and the files only crawlers
+ * read.
  */
 export const PUBLIC_SKIP: readonly RegExp[] = [
   /^mediapipe\/wasm\/vision_wasm_module_internal\./,
   /^(?:robots\.txt|sitemap\.xml|humans\.txt)$/,
   /(?:^|\/)\.[^/]+$/,
 ];
+
+/** The pose model and its runtime: only the camera needs them. */
+export const LAZY = /^(?:mediapipe|models)\//;
+
+/** What the camera loads besides the app; with both stored it starts offline. */
+export const CAMERA_FILES = [
+  'models/pose_landmarker_full.task', 'mediapipe/wasm/vision_wasm_internal.wasm',
+] as const;
+
 /** The part of a Rollup/Vite output chunk the list needs. */
 export interface ChunkInfo {
   type: 'chunk';
@@ -91,18 +109,29 @@ export function pageUrl(page: string): string {
 }
 
 /**
- * The manifest: every page, its graph and the public files; `digest` hashes the list and the
- * public files' bytes (the caller computes it), `revision` is the commit the build is made from.
- * Throws when the build has no app page: a renamed page fails the build.
+ * The manifest: every page, its graph and the public files, each with the hash `hashOf` reads
+ * from its bytes (a page by its file, `app/index.html`). The version's digest covers them all,
+ * so a page whose HTML alone changed is a new version too. Throws when the build has no app
+ * page: a renamed page fails the build.
  */
 export function swManifest(
   bundle: BundleInfo, root: string, publicFiles: readonly string[], revision: string,
-  digest: string,
+  hashOf: (file: string, fromPublic: boolean) => string, digest: (text: string) => string,
 ): SwManifest {
-  const shell = pageUrl(APP_PAGE);
   const all = pages(bundle, root);
   const graph = new Set(pageGraph(bundle, root, APP_PAGE));
   for (const p of all) for (const f of pageGraph(bundle, root, p)) graph.add(f);
-  const files = [...all.map(pageUrl), ...[...graph].sort(), ...publicPrecache(publicFiles)];
-  return { version: `${revision.slice(0, 12)}-${digest.slice(0, 8)}`, files, shell };
+  const entry = (fromPublic: boolean) => (f: string): SwFile => ({
+    url: pageUrl(f), hash: hashOf(f, fromPublic),
+  });
+  const pub = publicPrecache(publicFiles);
+  const files = [
+    ...[...all, ...[...graph].sort()].map(entry(false)),
+    ...pub.filter((f) => !LAZY.test(f)).map(entry(true)),
+  ];
+  const lazy = pub.filter((f) => LAZY.test(f)).map(entry(true));
+  const sum = digest([...files, ...lazy].map((f) => `${f.hash} ${f.url}`).join('\n'));
+  return {
+    version: `${revision.slice(0, 12)}-${sum.slice(0, 8)}`, files, lazy, shell: pageUrl(APP_PAGE),
+  };
 }

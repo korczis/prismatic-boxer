@@ -7,8 +7,11 @@ import { type Place, PLACES, placeOf } from './ui/places';
 import { GROUPS } from './ui/routes';
 import { parse } from './ui/router';
 import { focusDrawer, keepSidebarHonest, skipTo } from './ui/shell';
-import { startAlpine } from './ui/stores';
-import { offerInstall, registerServiceWorker, watchConnection } from './pwa/register';
+import { startAlpine, toast } from './ui/stores';
+import {
+  cameraStored, offerInstall, registerServiceWorker, reloadOnLostChunk, shouldRegister,
+  watchConnection, watchUpdates,
+} from './pwa/register';
 
 function paintNav(active: string): void {
   const side = document.querySelector('[data-nav="sidebar"]');
@@ -60,8 +63,9 @@ function route(): void {
   const drawer = fb?.getInstance('Drawer', 'sidebar');
   if (drawer?.isVisible()) {
     drawer.hide();
-    // The drawer took the focus with it: the chosen place has it now.
-    document.getElementById('main')!.focus({ preventScroll: true });
+    // The drawer took the focus with it: the chosen place has it now, once focusDrawer has seen
+    // the drawer close and made the page reachable again.
+    queueMicrotask(() => document.getElementById('main')!.focus({ preventScroll: true }));
   }
   setCrumbs(!here ? [[NOT_FOUND, '']]
     : here.path === '/' ? [] : [[here.label, `#${here.path}`]]);
@@ -73,9 +77,10 @@ function route(): void {
   document.documentElement.dataset.route = r.path;
 }
 
-startAlpine();
+const { toasts } = startAlpine();
 keepSidebarHonest(document.getElementById('sidebar')!);
-focusDrawer(document.getElementById('sidebar')!, document.querySelector('[data-testid="menu"]')!);
+focusDrawer(document.getElementById('sidebar')!, document.querySelector('[data-testid="menu"]')!,
+  document.querySelectorAll<HTMLElement>('[data-behind-drawer]'));
 skipTo(document.querySelector('[data-testid="skip"]')!, document.getElementById('main')!);
 cues().muted = soundPrefs().muted;
 window.addEventListener('hashchange', route);
@@ -84,14 +89,40 @@ window.addEventListener('pointerdown', () => void cues().unlock().catch(() => un
   once: true,
 });
 route();
-watchConnection(document.getElementById('offline')!, window);
+// Installable and offline (src/pwa).
+const BASE = import.meta.env.BASE_URL;
+/** Tells the worker, once there is one; without one nothing is listening. */
+const tell = (type: 'hello' | 'warm') => void navigator.serviceWorker?.ready
+  .then((reg) => reg.active?.postMessage({ type }));
+const reload = () => location.reload();
+reloadOnLostChunk(window, sessionStorage, reload);
+watchConnection(document.getElementById('offline')!, window, () => {
+  void cameraStored(window.caches, BASE).then((stored) => {
+    for (const e of document.querySelectorAll<HTMLElement>('[data-offline-camera]')) {
+      e.hidden = e.dataset.offlineCamera !== (stored ? 'stored' : 'missing');
+    }
+  });
+});
+// Who installs the app wants the camera offline: the model and its runtime are stored at once.
 const install = offerInstall([...document.querySelectorAll<HTMLElement>('[data-install-offer]')],
-  window);
+  window, () => tell('warm'));
 for (const b of document.querySelectorAll('[data-install]')) b.addEventListener('click', install);
-// Installable and offline (src/pwa): only a build has a worker to register.
-if (import.meta.env.PROD) {
-  void registerServiceWorker(navigator.serviceWorker, import.meta.env.BASE_URL).then((scope) => {
-    if (scope) document.documentElement.dataset.sw = scope;
+let offered = 0;
+// Only a build has a worker to register.
+if (import.meta.env.PROD && shouldRegister(location.hostname, localStorage)) {
+  void registerServiceWorker(navigator.serviceWorker, BASE).then((reg) => {
+    if (!reg) return;
+    document.documentElement.dataset.sw = reg.scope;
+    watchUpdates(reg, {
+      container: navigator.serviceWorker, win: window, doc: document, reload,
+    }, (accept) => {
+      toasts.dismiss(offered);
+      offered = toast('Nová verze aplikace je připravená. Běžící trénink nejdřív dokonči.', {
+        action: 'Načíst znovu', run: accept, ms: 0,
+      });
+    });
+    tell('hello');
+    if (window.matchMedia('(display-mode: standalone)').matches) tell('warm');
   });
 }
 document.documentElement.dataset.ready = 'true';

@@ -44,7 +44,8 @@ export const toasts = {
   show(text: string, opts: { action?: string; run?: () => void; ms?: number } = {}): number {
     const id = ++seq;
     this.items.push({ id, text, action: opts.action, run: opts.run });
-    setTimeout(() => this.dismiss(id), opts.ms ?? 6000);
+    // 0 stays until it is answered or closed.
+    if (opts.ms !== 0) setTimeout(() => this.dismiss(id), opts.ms ?? 6000);
     return id;
   },
   dismiss(id: number): void {

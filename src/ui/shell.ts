@@ -23,16 +23,22 @@ export function keepSidebarHonest(sidebar: HTMLElement, pinned = 768): void {
  * The phone's drawer is a dialog (Flowbite marks it aria-modal while open): opening it takes
  * focus to the current place in it, closing it gives focus back to the menu button unless the
  * page has already put focus elsewhere (a chosen place focuses the content), and the button says
- * whether the drawer is open.
+ * whether the drawer is open. While it is open, what lies `behind` it is inert, as aria-modal
+ * promises: Tab stays in the drawer.
  */
-export function focusDrawer(sidebar: HTMLElement, toggle: HTMLElement): void {
+export function focusDrawer(
+  sidebar: HTMLElement, toggle: HTMLElement, behind: Iterable<HTMLElement>,
+): void {
+  const rest = [...behind];
   let open = false;
   const sync = () => {
     const now = sidebar.getAttribute('aria-modal') === 'true';
     if (now === open) return;
     open = now;
     toggle.setAttribute('aria-expanded', String(open));
+    // Read first: making the page inert takes the focus off it.
     const at = document.activeElement;
+    for (const e of rest) e.inert = open;
     if (open) {
       (sidebar.querySelector<HTMLElement>('[aria-current="page"]')
         ?? sidebar.querySelector<HTMLElement>('a[href]'))?.focus();

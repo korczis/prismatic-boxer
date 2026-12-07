@@ -66,6 +66,22 @@ test('the phone drawer takes focus in, gives it back, and hands it to a chosen p
   await menu.click();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByTestId('side-plany')).toBeFocused();
+  // Modal means modal: Tab never reaches the page behind the drawer (body: the browser's own).
+  const stops = new Set<string>();
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab');
+    stops.add(await page.evaluate(() => {
+      const at = document.activeElement!;
+      return at === document.body ? 'body' : at.closest('#sidebar') ? 'drawer' : at.outerHTML;
+    }));
+  }
+  expect([...stops].filter((s) => s !== 'body' && s !== 'drawer')).toEqual([]);
+  expect(stops.has('drawer')).toBe(true);
+  // The header's button is behind the drawer now; the drawer has its own way out.
+  await page.getByTestId('menu-close').click();
+  await expect(menu).toBeFocused();
+  await expect(page.locator('[data-behind-drawer][inert]')).toHaveCount(0);
+  await menu.click();
   await page.keyboard.press('Escape');
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(menu).toBeFocused();

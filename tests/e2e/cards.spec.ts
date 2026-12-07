@@ -53,7 +53,6 @@ test.describe('cards', () => {
         await page.goto('about:blank');
         await page.goto(`${APP}${hash}`);
         await page.locator('main h1').first().waitFor();
-        await page.waitForTimeout(400);
         const r = await cardFindings(page);
         cards += r.cards;
         if (r.findings.length) report[hash] = r.findings;
@@ -64,36 +63,96 @@ test.describe('cards', () => {
     });
   }
 
-  // The proof that the gate refuses: a real page with one bad card of each kind.
+  // The proof that the gate refuses: a real page with one bad card of each kind, and good ones
+  // it must leave alone. Every style is inline or a class the app uses, so the build has it.
   test('a card that is not one working link is refused, each fault by name', async ({ page }) => {
+    test.setTimeout(60_000);
     await page.setViewportSize({ width: 375, height: 900 });
     await page.goto(`${APP}#/knihovna`);
     await page.locator('main h1').first().waitFor();
-    await page.evaluate(() => {
-      document.getElementById('app')!.insertAdjacentHTML('beforeend', `
-        <div class="rounded-lg border shadow-sm p-6" data-testid="bad-plain">a plain box</div>
-        <div data-card class="p-6" data-testid="bad-div">a div card</div>
-        <a data-card href="#/nikam" class="block p-6 focus-visible:ring-4"
-          data-testid="bad-route">dead</a>
-        <a data-card href="#/plany" class="block p-6" data-testid="bad-nested">plans
-          <button type="button">start</button></a>
-        <a data-card href="#/plany" class="inline-block focus:ring-2" data-testid="bad-small"
-          >x</a>
-        <a data-card href="#/plany" class="block p-6 focus:ring-2" data-testid="bad-name"
-          ><svg aria-hidden="true" width="40" height="40"></svg></a>
-        <a data-card href="../no-such-page/" class="block p-6 focus:ring-2"
-          data-testid="bad-link">gone</a>`);
-    });
-    const bad = (await cardFindings(page)).findings.join('\n');
-    expect(bad).toContain('an elevated surface without data-card: div "bad-plain"');
-    expect(bad).toContain('not one link or button: div "bad-plain"');
-    expect(bad).toContain('not one link or button: div "bad-div"');
-    expect(bad).toContain('a dead route #/nikam: a "bad-route"');
-    expect(bad).toContain('a control inside the card: a "bad-nested"');
-    expect(bad).toContain('no focus-visible style: a "bad-nested"');
-    expect(bad).toMatch(/small target: a "bad-small" \d+x\d+/);
-    expect(bad).toContain('no accessible name: a "bad-name"');
-    expect(bad).toContain('a dead link /no-such-page/: a "bad-link"');
-    expect(bad).not.toContain('library-item');
+    const raised: Record<string, string> = {
+      'bad-plain': 'border: 1px solid gray; border-radius: 8px; box-shadow: 0 1px 2px #0003',
+      'bad-xl': 'background: white; border-radius: 16px; box-shadow: 0 4px 6px rgb(0 0 0 / 0.1)',
+      'bad-border-2': 'border: 2px solid gray; border-radius: 12px; box-shadow: 0 1px 3px #000',
+      'bad-ring': 'background: white; border-radius: 8px; box-shadow: 0 0 0 1px gray',
+    };
+    const nested = {
+      a: '<a href="#/plany">x</a>', button: '<button type="button">x</button>',
+      label: '<label>x</label>', iframe: '<iframe title="x"></iframe>',
+      video: '<video controls></video>', edit: '<span contenteditable="true">x</span>',
+      checkbox: '<span role="checkbox">x</span>', switch: '<span role="switch">x</span>',
+      tab: '<span role="tab">x</span>', menuitem: '<span role="menuitem">x</span>',
+    };
+    const links: Record<string, string> = {
+      'bad-route': '#/nikam', 'bad-ex': '#/navody?ex=nikdo', 'bad-plan': '#/plany?plan=nic',
+      'bad-term': '#/slovnik?term=nic', 'bad-hash': '#', 'bad-empty': '',
+      'bad-script': 'javascript:void 0', 'bad-link': '../no-such-page/',
+      'ok-route': '#/plany?plan=boxerska-kondice',
+    };
+    await page.evaluate(({ raised: r, nested: n, links: l }) => {
+      const pad = 'display: block; padding: 24px';
+      const app = document.getElementById('app')!;
+      const add = (html: string) => app.insertAdjacentHTML('beforeend', html);
+      for (const [id, css] of Object.entries(r)) {
+        add(`<div data-testid="${id}" style="padding: 24px; ${css}">a box</div>`);
+      }
+      add(`<div data-testid="ok-flat" style="padding: 24px; border: 1px solid gray;
+        border-radius: 8px; box-shadow: 0 0 0 0 rgba(0, 0, 0, 0)">a flat section</div>`);
+      for (const [id, inner] of Object.entries(n)) {
+        // Built by hand: the parser would close the outer link before an inner one.
+        add(`<a data-card href="#/plany" data-testid="bad-nested-${id}" style="${pad}">plans</a>`);
+        const box = document.createElement('span');
+        box.innerHTML = inner;
+        app.lastElementChild!.append(box);
+      }
+      for (const [id, to] of Object.entries(l)) {
+        add(`<a data-card href="${to}" data-testid="${id}" style="${pad}">there</a>`);
+      }
+      add(`<div data-card data-testid="bad-div" style="${pad}">a div card</div>
+        <a data-card href="#/plany" data-testid="bad-small" style="display: inline-block">x</a>
+        <a data-card href="#/plany" data-testid="bad-name" style="${pad}"
+          ><span aria-hidden="true">x</span></a>
+        <a data-card href="#/plany" data-testid="ok-title" title="Plány" style="${pad}"></a>
+        <span id="card-name">Plány</span>
+        <a data-card href="#/plany" data-testid="ok-labelled" aria-labelledby="card-name"
+          style="${pad}"></a>
+        <a data-card href="#/plany" data-testid="bad-focus"
+          style="${pad}; outline: none; box-shadow: none">no ring</a>
+        <button type="button" data-card data-testid="bad-button" style="${pad}">nothing</button>
+        <button type="button" data-card data-testid="bad-button-route" style="${pad}"
+          onclick="location.hash = '#/nikam'">dead</button>
+        <details><summary>more</summary><div data-card data-testid="bad-folded"
+          style="${pad}">folded</div></details>`);
+      // A card drawn late, as a lazy chart or a list would be.
+      setTimeout(() => add(`<div data-card data-testid="bad-late" style="${pad}">late</div>`), 250);
+    }, { raised, nested, links });
+    const bad = (await cardFindings(page)).findings;
+    const all = bad.join('\n');
+    for (const id of Object.keys(raised)) {
+      expect(bad).toContain(`a raised surface without data-card: div "${id}"`);
+      expect(bad).toContain(`not one link or button: div "${id}"`);
+    }
+    for (const id of Object.keys(nested)) {
+      expect(bad).toContain(`a control inside the card: a "bad-nested-${id}"`);
+    }
+    for (const line of [
+      'not one link or button: div "bad-div"',
+      'not one link or button: div "bad-folded"',
+      'not one link or button: div "bad-late"',
+      'a dead route #/nikam: a "bad-route"',
+      'a dead target ex=nikdo: a "bad-ex"',
+      'a dead target plan=nic: a "bad-plan"',
+      'a dead target term=nic: a "bad-term"',
+      'leads nowhere ("#"): a "bad-hash"',
+      'leads nowhere (""): a "bad-empty"',
+      'leads nowhere ("javascript:void 0"): a "bad-script"',
+      'a dead link /no-such-page/: a "bad-link"',
+      'no accessible name: a "bad-name"',
+      'no visible focus: a "bad-focus"',
+      'leads nowhere (pressed): button "bad-button"',
+      'a dead route #/nikam: button "bad-button-route"',
+    ]) expect(bad).toContain(line);
+    expect(all).toMatch(/small target: a "bad-small" \d+x\d+/);
+    expect(all).not.toMatch(/"ok-|library-item/);
   });
 });

@@ -4,6 +4,18 @@ import { ROUTES } from './routes';
 /** The title and the breadcrumb of an address that leads nowhere. */
 export const NOT_FOUND = 'Stránka nenalezena';
 
+/** A view whose code did not load: no network and not stored, or a deploy replaced it. */
+export function renderLost(root: HTMLElement): void {
+  root.innerHTML = `<section data-testid="view-lost" class="${PANEL} mx-auto max-w-2xl">
+    <h1 class="mb-3 text-2xl font-bold text-gray-900 dark:text-white">Stránka se nenačetla</h1>
+    <p class="mb-4 text-base text-gray-700 dark:text-gray-300">Část aplikace, kterou tahle stránka
+      potřebuje, se nepodařilo stáhnout. Buď vypadlo připojení, nebo mezitím vyšla nová verze.
+      Deník je uložený v tomto zařízení a nic se s ním nestalo.</p>
+    <button type="button" data-testid="view-lost-reload" class="${BTN.primary}">Načíst
+      znovu</button></section>`;
+  root.querySelector('button')!.addEventListener('click', () => location.reload());
+}
+
 /**
  * An address no view answers (an old link, a typo): the Pro 404 page inside the shell. It says
  * which address it was and why it leads nowhere, what to do, that nothing was lost, and offers

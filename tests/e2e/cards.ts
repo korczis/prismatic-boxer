@@ -1,65 +1,174 @@
 import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { entryById } from '../../src/analysis/glossary';
 import { routeOf } from '../../src/ui/routes';
+import { EXERCISES } from '../../src/vision/types';
 
-// The card contract (docs/testing.md "Cards"), judged on a page as it stands. Shared by the gate
-// that visits every route (cards.spec.ts) and the test that proves a bad card is refused.
+// The card contract (docs/testing.md "Cards"), judged on a page of the app as it stands. Shared
+// by the gate that visits every route (cards.spec.ts) and the test that proves a bad card is
+// refused. It judges what the browser computed, not class names.
 //
-// A card is an element in #main that carries `data-card`, or wears the Pro card's elevation: a
-// rounded, bordered surface with a shadow. Every card must be
+// A card is an element in #main that carries `data-card`, or looks raised: a surface of at least
+// 64 x 64 px with rounded corners, a border or a background, and a shadow or a ring. Every card
+// must be
 //   1. one `<a href>` or `<button>` itself (data-card on that element),
-//   2. named (its text or aria-label),
+//   2. named (aria-labelledby, aria-label, its text, an image's alt or its title),
 //   3. free of other controls inside (a link in a link is no link),
-//   4. ringed on keyboard focus (a focus or focus-visible ring or outline class),
+//   4. visibly changed by keyboard focus (an outline or a ring the browser draws),
 //   5. at least 44 x 44 CSS px,
-//   6. leading somewhere: a hash address to a route of src/ui/routes.ts, any other address to
-//      a file the site serves.
+//   6. leading somewhere: a hash address to a route of src/ui/routes.ts whose exercise, plan or
+//      term exists, any other address to a file the site serves; a button, when pressed, to
+//      such an address.
 // A surface that holds controls, a chart or a form is no card: it is a flat section (PANEL).
 
 export const MIN_TARGET = 44;
+/** Smaller raised things are chips and markers. */
+const MIN_SURFACE = 64;
+
+const CONTROLS = ['a', 'button', 'input', 'select', 'textarea', 'summary', 'label', 'iframe',
+  'video[controls]', 'audio[controls]', '[contenteditable]:not([contenteditable="false"])',
+  '[tabindex]', ...['button', 'link', 'checkbox', 'switch', 'radio', 'tab', 'menuitem', 'option',
+    'slider', 'textbox', 'combobox'].map((r) => `[role="${r}"]`)].join(', ');
+
+const PLANS = (JSON.parse(readFileSync(new URL('../../src/workout/plans.json', import.meta.url),
+  'utf8')) as { plans: Array<{ id: string }> }).plans.map((p) => p.id);
+
+/** What an address may name, by its query key: the tables the views look it up in. */
+const NAMES: Record<string, (id: string) => boolean> = {
+  ex: (id) => (EXERCISES as readonly string[]).includes(id),
+  plan: (id) => PLANS.includes(id),
+  term: (id) => entryById(id) !== undefined,
+};
+
+/** What is wrong with a hash address, or null: its route and everything it names exist. */
+export function deadHash(hash: string): string | null {
+  if (!hash.startsWith('#/') || !routeOf(hash)) return `a dead route ${hash || '(none)'}`;
+  for (const [key, id] of new URLSearchParams(hash.split('?')[1] ?? '')) {
+    if (NAMES[key] && !NAMES[key](id)) return `a dead target ${key}=${id}`;
+  }
+  return null;
+}
 
 export interface CardReport {
   cards: number;
   findings: string[];
 }
 
+/** Unfolds every disclosure and waits (at most 3 s) until nothing more is drawn into #main. */
+async function settle(page: Page): Promise<void> {
+  let last = -1;
+  for (let same = 0, i = 0; same < 4 && i < 30; i++) {
+    const n = await page.evaluate(() => {
+      const main = document.getElementById('main')!;
+      for (const d of main.querySelectorAll('details')) d.open = true;
+      return main.querySelectorAll('*').length;
+    });
+    same = n === last ? same + 1 : 0;
+    last = n;
+    await page.waitForTimeout(100);
+  }
+}
+
 export async function cardFindings(page: Page): Promise<CardReport> {
-  const seen = await page.evaluate((min) => {
+  await settle(page);
+  // The last input is the keyboard's, so focus() below shows what a keyboard user sees.
+  await page.keyboard.press('Tab');
+  const seen = await page.evaluate(({ min, surface, controls }) => {
     const out: string[] = [];
     const links: Array<[string, string]> = [];
-    const root = document.getElementById('main') ?? document.body;
-    const elevated = (e: Element) => e.classList.contains('rounded-lg')
-      && e.classList.contains('border') && [...e.classList].some((c) => /^shadow(?:-\w+)?$/.test(c)
-        && c !== 'shadow-none');
-    const name = (e: Element) => (e.getAttribute('aria-label') ?? e.textContent ?? '')
-      .replace(/\s+/g, ' ').trim();
+    const buttons: string[] = [];
+    const root = document.getElementById('main')!;
+    (document.activeElement as HTMLElement | null)?.blur();
+    // A transition would show the style a moment later than it is read.
+    const still = document.createElement('style');
+    still.textContent = '*, *::before, *::after { transition: none !important; }';
+    document.head.append(still);
+
+    /** The shadows that are drawn: Tailwind also lists empty, fully transparent ones. */
+    const shadows = (s: CSSStyleDeclaration) => s.boxShadow.split(/,(?![^(]*\))/)
+      .map((x) => x.trim())
+      .filter((x) => x !== 'none' && !/inset/.test(x) && /[1-9]/.test(x.replace(/^[^)]*\)/, ''))
+        && !/rgba\([^)]*, 0\)|\/ 0\)|^transparent/.test(x));
+    const raised = (e: Element) => {
+      const r = e.getBoundingClientRect();
+      if (r.width < surface || r.height < surface) return false;
+      const s = getComputedStyle(e);
+      const filled = !/^(?:rgba\(.*, 0\)|transparent)$/.test(s.backgroundColor);
+      return parseFloat(s.borderTopLeftRadius) >= 6 && shadows(s).length > 0
+        && (filled || parseFloat(s.borderTopWidth) > 0);
+    };
+    const text = (e: Element | null): string => {
+      if (!e) return '';
+      const own = [...e.childNodes].map((n) => {
+        if (n.nodeType === Node.TEXT_NODE) return n.textContent ?? '';
+        if (!(n instanceof Element) || n.getAttribute('aria-hidden') === 'true') return '';
+        return n.getAttribute('aria-label') ?? n.getAttribute('alt') ?? text(n);
+      });
+      return own.join(' ').replace(/\s+/g, ' ').trim();
+    };
+    const name = (e: Element) => (e.getAttribute('aria-labelledby') ?? '').split(/\s+/)
+      .filter(Boolean).map((id) => text(document.getElementById(id))).join(' ').trim()
+      || e.getAttribute('aria-label')?.trim() || text(e) || e.getAttribute('title')?.trim() || '';
     const who = (e: Element) => `${e.tagName.toLowerCase()} "${(e as HTMLElement).dataset.testid
       ?? name(e).slice(0, 40)}"`;
-    const cards = [...root.querySelectorAll('*')]
-      .filter((e) => (e.hasAttribute('data-card') || elevated(e)) && e.checkVisibility());
+    const look = (e: Element) => {
+      const s = getComputedStyle(e);
+      const outline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0
+        && !/rgba\(.*, 0\)|transparent/.test(s.outlineColor);
+      return { outline: outline ? `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}` : '',
+        shadow: shadows(s).join(', ') };
+    };
+
+    // A big button or field with a shadow is a control and says so; only a surface can pretend.
+    const cards = [...root.querySelectorAll('*')].filter((e) => e.checkVisibility()
+      && (e.hasAttribute('data-card') || (!e.matches('button, input, select, textarea')
+        && raised(e))));
     for (const c of cards) {
       const tag = c.tagName.toLowerCase();
-      if (!c.hasAttribute('data-card')) out.push(`an elevated surface without data-card: ${who(c)}`);
+      if (!c.hasAttribute('data-card')) out.push(`a raised surface without data-card: ${who(c)}`);
       const link = tag === 'a' && c.hasAttribute('href');
       if (!link && tag !== 'button') {
         out.push(`not one link or button: ${who(c)}`);
         continue;
       }
       if (!name(c)) out.push(`no accessible name: ${who(c)}`);
-      if (c.querySelector('a, button, input, select, textarea, summary, [tabindex], '
-        + '[role="button"], [role="link"]')) out.push(`a control inside the card: ${who(c)}`);
-      if (![...c.classList].some((k) => /(?:^|:)focus(?:-visible)?:(?:ring|outline)/.test(k))) {
-        out.push(`no focus-visible style: ${who(c)}`);
+      if (c.querySelector(controls)) out.push(`a control inside the card: ${who(c)}`);
+      const before = look(c);
+      (c as HTMLElement).focus({ preventScroll: true });
+      const after = look(c);
+      (c as HTMLElement).blur();
+      if (!(after.outline && after.outline !== before.outline)
+        && !(after.shadow && after.shadow !== before.shadow)) {
+        out.push(`no visible focus: ${who(c)}`);
       }
       const r = c.getBoundingClientRect();
       if (r.width < min || r.height < min) {
         out.push(`small target: ${who(c)} ${Math.round(r.width)}x${Math.round(r.height)}`);
       }
-      if (link) links.push([who(c), (c as HTMLAnchorElement).href]);
+      const raw = c.getAttribute('href')?.trim() ?? '';
+      if (!link) buttons.push(who(c));
+      else if (/^(?:#?|javascript:.*)$/i.test(raw)) out.push(`leads nowhere ("${raw}"): ${who(c)}`);
+      else links.push([who(c), (c as HTMLAnchorElement).href]);
     }
-    return { cards: cards.length, out, links, here: location.href };
-  }, MIN_TARGET);
+    still.remove();
+    return { cards: cards.length, out, links, buttons, here: location.href };
+  }, { min: MIN_TARGET, surface: MIN_SURFACE, controls: CONTROLS });
   const findings = [...seen.out];
   const here = new URL(seen.here);
+  // A button's destination is where the page is after pressing it.
+  for (const [i, who] of seen.buttons.entries()) {
+    await page.locator('#main button[data-card]:visible').nth(i).evaluate((b) => {
+      (b as HTMLElement).click();
+    });
+    await page.waitForURL((u) => u.href !== here.href, { timeout: 1000 }).catch(() => undefined);
+    if (page.url() === here.href) {
+      findings.push(`leads nowhere (pressed): ${who}`);
+      continue;
+    }
+    seen.links.push([who, page.url()]);
+    await page.goBack();
+    await settle(page);
+  }
   const served = new Map<string, boolean>();
   // A server with a fallback (vite preview, an SPA host) answers a missing page with 200 and
   // its root page; such an answer is a dead link too. Pages answers 404.
@@ -72,11 +181,12 @@ export async function cardFindings(page: Page): Promise<CardReport> {
   };
   for (const [who, href] of seen.links) {
     const url = new URL(href);
-    if (url.origin === here.origin && url.pathname === here.pathname) {
-      if (!routeOf(url.hash)) findings.push(`a dead route ${url.hash || '(none)'}: ${who}`);
+    if (url.origin !== here.origin) continue;
+    if (url.pathname === here.pathname) {
+      const dead = deadHash(url.hash);
+      if (dead) findings.push(`${dead}: ${who}`);
       continue;
     }
-    if (url.origin !== here.origin) continue;
     const doc = url.href.replace(/#.*$/, '');
     if (!served.has(doc)) served.set(doc, await alive(doc));
     if (!served.get(doc)) findings.push(`a dead link ${url.pathname}: ${who}`);

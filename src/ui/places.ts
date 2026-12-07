@@ -3,6 +3,7 @@ import { renderGuides } from './guides';
 import { renderLibrary } from './library';
 import { renderOverview } from './overview';
 import { renderPlans } from './plans';
+import { renderLost } from './notfound';
 import type { Route } from './router';
 import { ROUTES, type RouteInfo, type RoutePath } from './routes';
 import { renderSettings } from './settings';
@@ -22,6 +23,8 @@ const VIEWS: Record<RoutePath, View> = {
     let gone = false;
     void import('./history').then(({ renderHistory }) => {
       if (!gone) off = renderHistory(root, r);
+    }).catch(() => {
+      if (!gone) renderLost(root);
     });
     return () => {
       gone = true;
