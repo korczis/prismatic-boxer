@@ -1,0 +1,25 @@
+---
+schema: feature/v1
+id: exercise-guides
+kind: feature
+title: Guides and a framing overlay that say where to stand
+short_title: Guides and framing
+headline: A guide for each exercise quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move.
+summary: Guides list the faults the analysers report, with numbers filled from their constants and figures drawn from the demo athlete; the overlay shows the joints seen and the reach of each arm.
+status: stable
+weight: 26
+domain: training
+rules: [project.user-data-stays-local, project.new-code-tested, project.e2e-covers-ui]
+docs: [docs/recognition.md]
+related: [camera-recognition]
+tags: [guides, framing, overlay]
+---
+
+## What it does
+
+`src/guides/catalogue.ts` is validated against the analysers; `src/vision/framing.ts` judges each
+picture and `src/ui/framing.ts` draws the answer (`tests/e2e/framing.spec.ts`).
+
+## What it does not do
+
+It does not count circles whose wrists leave the picture; it asks the person to step back.

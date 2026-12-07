@@ -27,6 +27,7 @@ import {
   loadModules, NAMES, networkLayers, programPhases, pushupSeries, shadowSeries, trail,
 } from './readme/data.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
+import { constantSources, guideFigures } from './readme/guides.mjs';
 import { openLoader } from './readme/load.mjs';
 import { renderChartJs, renderMotions } from './readme/raster.mjs';
 import { replaceRegions, table } from './readme/regions.mjs';
@@ -42,12 +43,13 @@ export const FOLDERS = {
   analysis: 'Geometry, the three analysers, and the coach that recognises the exercise',
   demo: 'The kinematic athlete that drives the demo and the tests',
   device: 'Sound cues, wake lock, full screen',
+  guides: 'In-app guides: camera, form, faults, overlay tips; every number from the code',
   kernel: 'The pose kernel: One Euro filter and joint angles, Rust→WASM with a TypeScript twin',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
-  ui: 'The app\'s views on Flowbite Pro: overview, training, history, settings',
-  vision: 'Landmark types, the camera with the pose model, the demo source, drawing',
-  workout: 'Routine programme, phase runner, draft restore, accounting',
+  ui: 'The app\'s views on Flowbite Pro: overview, training, plans, guides, history, settings',
+  vision: 'Landmark types, the camera with the pose model, the demo source, drawing, framing',
+  workout: 'Routine programme, phase runner, draft restore, accounting, training plans',
 };
 
 /** What each storage key holds; a key missing here stops the build. */
@@ -295,6 +297,13 @@ export async function build(root = ROOT) {
     }
     const bones = m.types.BONES;
     const out = {};
+
+    // The guides: where each constant they quote is defined, and their figures.
+    out['src/guides/sources.json'] = `${JSON.stringify(constantSources(files), null, 2)}\n`;
+    m.framing = await loader.load('/src/vision/framing.ts');
+    m.guides = await loader.load('/src/guides/catalogue.ts');
+    m.labels = await loader.load('/src/ui/labels.ts');
+    Object.assign(out, guideFigures(m));
 
     // How each motion is looked at: turned so the movement is visible, not foreshortened.
     const VIEW = { pushups: [25, 12], circlesForward: [62, 8], shadowbox: [48, 8] };

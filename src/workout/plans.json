@@ -1,0 +1,115 @@
+{
+  "plans": [
+    {
+      "id": "zacatecnik",
+      "name": "Začátečník",
+      "level": "beginner",
+      "summary": "Tři tréninky na rozjezd: krátké série, delší pauzy, technika před objemem.",
+      "confirmBetween": true,
+      "days": [
+        {
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 30, "backwardS": 30, "restS": 30 },
+            { "exercise": "pushups", "sets": [5, 5], "restS": 60 },
+            { "exercise": "shadowbox", "rounds": 2, "roundS": 60, "restS": 45 }
+          ]
+        },
+        {
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [6, 6, 5], "restS": 60 },
+            { "exercise": "shadowbox", "rounds": 2, "roundS": 90, "restS": 45 }
+          ]
+        },
+        {
+          "steps": [
+            { "exercise": "armCircles", "sets": 3, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [8, 6, 6], "restS": 60 },
+            { "exercise": "shadowbox", "rounds": 3, "roundS": 90, "restS": 45 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pokrocily",
+      "name": "Pokročilý",
+      "level": "intermediate",
+      "summary": "Objem a tempo: víc sérií, kratší pauzy, delší kola.",
+      "confirmBetween": true,
+      "days": [
+        {
+          "steps": [
+            { "exercise": "armCircles", "sets": 3, "forwardS": 60, "backwardS": 60, "restS": 30 },
+            { "exercise": "pushups", "sets": [15, 12, 10], "restS": 60 },
+            { "exercise": "shadowbox", "rounds": 3, "roundS": 180, "restS": 60 }
+          ]
+        },
+        {
+          "steps": [
+            { "exercise": "armCircles", "sets": 3, "forwardS": 60, "backwardS": 60, "restS": 30 },
+            { "exercise": "pushups", "sets": [15, 15, 12, 10], "restS": 45 },
+            { "exercise": "shadowbox", "rounds": 4, "roundS": 180, "restS": 60 }
+          ]
+        },
+        {
+          "steps": [
+            { "exercise": "armCircles", "sets": 3, "forwardS": 90, "backwardS": 90, "restS": 30 },
+            { "exercise": "pushups", "sets": [20, 15, 15, 12], "restS": 45 },
+            { "exercise": "shadowbox", "rounds": 5, "roundS": 180, "restS": 60 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boxerska-kondice",
+      "name": "Boxerská kondice",
+      "level": "advanced",
+      "summary": "Kola jako v ringu: tři minuty práce, minuta pauza. Kliky na konec pro sílu úderu.",
+      "confirmBetween": true,
+      "days": [
+        {
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 60, "backwardS": 60, "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 4, "roundS": 180, "restS": 60 },
+            { "exercise": "pushups", "sets": [10, 10, 10], "restS": 30 }
+          ]
+        },
+        {
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 60, "backwardS": 60, "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 6, "roundS": 180, "restS": 60 },
+            { "exercise": "pushups", "sets": [12, 12, 12], "restS": 30 }
+          ]
+        },
+        {
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 60, "backwardS": 60, "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 8, "roundS": 180, "restS": 60 },
+            { "exercise": "pushups", "sets": [15, 15, 15], "restS": 30 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "prestavka-u-stolu",
+      "name": "Přestávka u stolu",
+      "level": "break",
+      "summary": "Pár minut od počítače: rozhýbat ramena a krátké kolo bez rukavic.",
+      "confirmBetween": false,
+      "days": [
+        {
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 45, "backwardS": 45, "restS": 15 },
+            { "exercise": "shadowbox", "rounds": 1, "roundS": 60, "restS": 15 }
+          ]
+        },
+        {
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 30, "backwardS": 30, "restS": 15 },
+            { "exercise": "shadowbox", "rounds": 2, "roundS": 45, "restS": 15 }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { drawPose } from '../vision/draw';
 import { FrameSourceError, type FrameSource } from '../vision/source';
 import { EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
 import { clearDraft, loadDraft, saveDraft } from '../workout/draft';
+import { parsePlanRoutineId, planById, planRoutine } from '../workout/plans';
 import type { Runner } from '../workout/runner';
 import { Runner as RunnerClass, restoreState } from '../workout/runner';
 import type { Cue, Phase } from '../workout/types';
@@ -17,8 +18,9 @@ import {
 import { createFrameClock } from './clock';
 import { $, BTN, esc, icon, onAction } from './dom';
 import { clock, countdown, duration } from './format';
+import { framingOverlay } from './framing';
 import {
-  countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT, PUNCH_TEXT,
+  countOf, countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT, PUNCH_TEXT,
 } from './labels';
 import { go, href, setParams, type Route } from './router';
 import { toast } from './stores';
@@ -62,7 +64,7 @@ export function describePhase(p: Phase | undefined): string {
   }
   if (p.kind === 'rest') return `Pauza ${clock((p.durationS ?? 0) * 1000)}`;
   if (p.kind === 'countdown') return `Odpočet ${p.durationS} s`;
-  if (p.exercise === 'pushups') return `${name}: ${p.targetReps ?? ''} kliků`;
+  if (p.exercise === 'pushups') return `${name}: ${countOf('pushups', p.targetReps ?? 0)}`;
   if (p.exercise === 'armCircles') {
     return `${name} ${DIRECTION_TEXT[p.direction ?? 'forward']} · ${p.durationS} s`;
   }
@@ -79,6 +81,10 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     ? params.get('mode') : 'auto') as Mode;
   const exParam = params.get('ex') as Exercise | null;
   const speed = Number(params.get('speed') ?? '1') || 1;
+  /** `?record=1` keeps every pose the source delivers (landmarks only, never a picture) on
+   *  `window.boxerFrames`, so a recording can be replayed through the analysers offline. */
+  const recorded: PoseFrame[] | null = params.get('record') === '1' ? [] : null;
+  if (recorded) (globalThis as { boxerFrames?: PoseFrame[] }).boxerFrames = recorded;
 
   let source: FrameSource | null = null;
   let srcKind: UiMeta['src'] = 'none';
@@ -105,12 +111,19 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   const alerts = new Map<string, { text: string; at: number; tone: 'warn' | 'info' }>();
   const savedAuto: Session[] = [];
 
-  root.innerHTML = skeleton(mode);
+  root.innerHTML = skeleton(mode, exParam);
   const stage = $('#stage', root);
   const video = $<HTMLVideoElement>('video', stage);
   const canvas = $<HTMLCanvasElement>('canvas', stage);
   const ctx = canvas.getContext('2d');
   const bind = (k: string) => $(`[data-bind="${k}"]`, stage);
+  /** The framing guide over the picture; `?overlay=0` keeps it off. */
+  let overlayOn = params.get('overlay') !== '0';
+  const framing = framingOverlay(bind('framing'));
+  bind('framing-toggle').setAttribute('aria-pressed', String(overlayOn));
+  /** The camera's own picture shape; the demo athlete is framed in 4:3. */
+  const aspect = () => (srcKind === 'camera' && video.videoWidth && video.videoHeight
+    ? video.videoWidth / video.videoHeight : 4 / 3);
 
   let cueCount = 0;
   let controlsAt = 0;
@@ -177,6 +190,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   function onFrame(frame: PoseFrame | null, t: number) {
     if (disposed) return;
     frameT = frames.seen(frame?.t ?? t);
+    if (frame && recorded) recorded.push(frame);
     if (ctx) {
       if (canvas.width < 2) resize();
       drawPose(ctx, frame, {
@@ -186,6 +200,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
         accent: ACCENT,
       });
     }
+    if (srcKind !== 'none') framing.update(frame, aspect(), srcKind === 'camera');
     if (mode === 'auto') feedAuto(frame);
     else feedRun(frame);
   }
@@ -199,6 +214,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     srcKind = kind;
     bind('error').innerHTML = '';
     bind('placeholder').hidden = true;
+    bind('framing').hidden = !overlayOn;
     video.hidden = kind !== 'camera';
     if (mode === 'auto') {
       coach = new Coach();
@@ -269,6 +285,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     startGen++;
     source?.stop();
     source = null;
+    framing.clear();
+    bind('framing').hidden = true;
     const stream = video.srcObject as MediaStream | null;
     stream?.getTracks?.().forEach((t) => t.stop());
     video.srcObject = null;
@@ -416,6 +434,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   function startRun(r: Runner) {
     runner = r;
+    // A plan's training says which plan and which day, also when it comes back from a draft.
+    const ref = parsePlanRoutineId(r.state.routineId);
+    if (ref) bind('title').textContent = `${ref.plan.name} · trénink ${ref.day + 1}`;
     // A reload of this address continues the run instead of asking.
     setParams({ resume: '1' });
     for (const ex of EXERCISES) {
@@ -534,7 +555,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
         ? `${EXERCISE_NAME.armCircles} ${DIRECTION_TEXT[phase.direction ?? 'forward']}`
         : EXERCISE_NAME[phase.exercise];
     bind('set').textContent = phase.kind === 'work' && phase.exercise === 'pushups'
-      ? `Cíl ${phase.targetReps ?? '–'} kliků` : '';
+      ? `Cíl ${countOf('pushups', phase.targetReps ?? 0)}` : '';
     if (phase.kind === 'work' && phase.exercise === 'pushups') {
       const reps = st.reps[phase.index] ?? 0;
       setBig(String(reps), `z ${phase.targetReps ?? '–'} · ${clock(elapsedMs)}`, reps);
@@ -597,7 +618,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const empty = t.sets === 0 && t.reps === 0 && t.workMs === 0;
     bind('end-wrap').hidden = true;
     bind('panel').innerHTML = `<div data-testid="final">
-      <p class="text-xs font-semibold tracking-widest text-primary-700 uppercase
+      <p class="text-xs font-semibold tracking-widest text-primary-800 uppercase
         dark:text-primary-400">Uzávěrka tréninku</p>
       <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">${empty
         ? 'Nic k zápisu' : 'Hotovo. Sedí čísla?'}</h2>
@@ -647,6 +668,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       data-testid="saved-ok">Uloženo do deníku jako jeden zápis.</div>
       <a href="${href('/historie', { day: s.day, session: s.id })}" class="${BTN.primary}
       w-full" data-testid="open-entry">Otevřít v historii</a>
+      ${planLink(s)}
       <a href="#/" class="${BTN.secondary} w-full">Přehled</a>`;
   }
 
@@ -755,6 +777,13 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       const s = pendingConflict && journal.get(pendingConflict.id);
       if (s) saved(s);
     },
+    framing: (el) => {
+      overlayOn = !overlayOn;
+      el.setAttribute('aria-pressed', String(overlayOn));
+      setParams({ overlay: overlayOn ? null : '0' });
+      bind('framing').hidden = !overlayOn || srcKind === 'none';
+      if (!overlayOn) framing.clear();
+    },
     fullscreen: async () => {
       const on = await toggleFullscreen(stage).catch(() => false);
       if (!on && !isFullscreen()) stage.classList.toggle('stage-max');
@@ -847,8 +876,11 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
             data-testid="draft-discard">Zahodit a začít nový</button></div>`;
       return;
     }
+    // A plan's day (?plan=<id>&day=<n>, 1-based), else the person's own routine.
+    const plan = planById(params.get('plan'));
+    const day = Number(params.get('day') ?? '1') - 1;
     const r = mode === 'routine'
-      ? newRunner({ routine: currentRoutine() })
+      ? newRunner({ routine: plan?.days[day] ? planRoutine(plan, day) : currentRoutine() })
       : newRunner({ exercise: exParam && EXERCISES.includes(exParam) ? exParam : 'pushups' });
     startRun(r);
     play('countdown');
@@ -938,15 +970,27 @@ function finalTable(blocks: ReturnType<Runner['blocks']>, t: ReturnType<Runner['
       práce u kliků se neměří; čas práce je součet odměřených úseků.</p>` : ''}`;
 }
 
-function skeleton(mode: Mode): string {
+/** The way back to a plan from the saved record of one of its trainings. */
+function planLink(s: Session): string {
+  const ref = parsePlanRoutineId(s.routineId);
+  return ref
+    ? `<a href="${href('/plany', { plan: ref.plan.id })}" class="${BTN.secondary} w-full"
+        data-testid="back-to-plan">${icon('routine', 'mr-2 h-5 w-5')}Zpět na plán
+        ${esc(ref.plan.name)}</a>`
+    : '';
+}
+
+function skeleton(mode: Mode, ex: Exercise | null): string {
   const title = mode === 'auto' ? 'Kamera' : mode === 'routine' ? 'Sestava' : 'Cvik';
+  const guide = href('/navody', ex && EXERCISES.includes(ex) ? { ex } : {});
   return `
   <h1 class="sr-only">Trénink: ${esc(title)}</h1>
   <div id="stage" class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm
     dark:border-gray-700 dark:bg-gray-800" data-testid="stage" data-mode="${mode}">
     <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 p-3
       dark:border-gray-700">
-      <span class="text-sm font-semibold text-gray-900 dark:text-white">${esc(title)}</span>
+      <span class="text-sm font-semibold text-gray-900 dark:text-white" data-bind="title"
+        data-testid="stage-title">${esc(title)}</span>
       <span data-bind="detected" data-testid="detected-exercise" data-exercise=""
         class="${badge('gray')}">Čekám na cvik</span>
       <span data-bind="presence" data-testid="presence" data-present="" hidden></span>
@@ -957,6 +1001,12 @@ function skeleton(mode: Mode): string {
           text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
           data-action="mute" data-testid="mute" aria-pressed="false" title="Zvuk zapnutý"
           aria-label="Ztlumit zvuk">${icon('sound', 'h-6 w-6')}</button>
+        <button type="button" class="glove inline-flex items-center justify-center rounded-lg
+          text-gray-500 hover:bg-gray-100 aria-pressed:text-primary-800 dark:text-gray-400
+          dark:hover:bg-gray-700 dark:aria-pressed:text-primary-400" data-action="framing"
+          data-bind="framing-toggle" data-testid="framing-toggle" aria-pressed="true"
+          aria-label="Rámeček záběru" title="Rámeček záběru: kam se postavit a co kamera vidí"
+          >${icon('target', 'h-6 w-6')}</button>
         <button type="button" class="glove inline-flex items-center justify-center rounded-lg
           text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
           data-action="fullscreen" data-testid="fullscreen" aria-label="Celá obrazovka"
@@ -975,17 +1025,22 @@ function skeleton(mode: Mode): string {
           autoplay hidden data-testid="video"></video>
         <canvas class="absolute inset-0 h-full w-full" data-testid="overlay"
           aria-label="Kostra rozpoznané postavy" role="img"></canvas>
+        <div data-bind="framing" data-testid="framing" class="pointer-events-none absolute
+          inset-0" hidden></div>
         <div data-bind="placeholder" class="absolute inset-0 flex flex-col items-center
           justify-center gap-3 p-6 text-center text-gray-300">
           ${icon('camera', 'h-10 w-10 text-primary-400')}
-          <p class="max-w-xs text-sm">Postav telefon tak, aby tě kamera viděla celého.
-            Obraz zůstává v tomto zařízení.</p>
+          <p class="max-w-xs text-sm">Na kruhy a box stačí horní polovina těla, na kliky celé
+            tělo z boku. Obraz zůstává v tomto zařízení.</p>
+          <a href="${guide}" class="glove inline-flex items-center justify-center rounded-lg
+            px-3 text-sm font-semibold text-primary-400 underline hover:bg-gray-800"
+            data-testid="stage-guide">Kam s kamerou: návod</a>
         </div>
         <div data-bind="error" class="absolute inset-x-3 bottom-3"></div>
       </div>
       <div class="flex flex-col gap-4 p-4 sm:p-6 lg:col-span-2" data-bind="panel">
         <div>
-          <p data-bind="eyebrow" class="text-xs font-semibold tracking-widest text-primary-700
+          <p data-bind="eyebrow" class="text-xs font-semibold tracking-widest text-primary-800
             uppercase dark:text-primary-400"></p>
           <h2 data-bind="exercise" data-testid="current-exercise" class="mt-1 text-2xl
             font-bold text-gray-900 sm:text-3xl dark:text-white"></h2>

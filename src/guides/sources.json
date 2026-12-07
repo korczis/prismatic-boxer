@@ -1,0 +1,114 @@
+{
+  "ARM_TO_SHOULDERS": {
+    "path": "src/vision/framing.ts",
+    "line": 18
+  },
+  "ARMS_STRAIGHT": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 25
+  },
+  "CENTRE_BAND": {
+    "path": "src/vision/framing.ts",
+    "line": 24
+  },
+  "CIRCLE_RADIUS": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 27
+  },
+  "CIRCLING_SPEED": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 31
+  },
+  "DETECT_HOLD": {
+    "path": "src/analysis/coach.ts",
+    "line": 8
+  },
+  "EDGE": {
+    "path": "src/vision/framing.ts",
+    "line": 12
+  },
+  "END_IDLE": {
+    "path": "src/analysis/coach.ts",
+    "line": 10
+  },
+  "EXTENDED": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 27
+  },
+  "GROUPS": {
+    "path": "src/vision/framing.ts",
+    "line": 40
+  },
+  "GUARD_GRACE": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 36
+  },
+  "LINE_VISIBILITY": {
+    "path": "src/analysis/pushups.ts",
+    "line": 29
+  },
+  "LYING_TILT": {
+    "path": "src/vision/framing.ts",
+    "line": 26
+  },
+  "MIN_SHOULDERS": {
+    "path": "src/vision/framing.ts",
+    "line": 22
+  },
+  "PLANE_REACH": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 36
+  },
+  "PLANK_TILT": {
+    "path": "src/analysis/pushups.ts",
+    "line": 31
+  },
+  "PUNCH_WINDOW": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 32
+  },
+  "PUSHUP_DOWN": {
+    "path": "src/analysis/pushups.ts",
+    "line": 23
+  },
+  "PUSHUP_LINE": {
+    "path": "src/analysis/pushups.ts",
+    "line": 27
+  },
+  "PUSHUP_SHALLOW": {
+    "path": "src/analysis/pushups.ts",
+    "line": 25
+  },
+  "PUSHUP_UP": {
+    "path": "src/analysis/pushups.ts",
+    "line": 22
+  },
+  "REACH_SLACK": {
+    "path": "src/vision/framing.ts",
+    "line": 20
+  },
+  "REFRACTORY": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 34
+  },
+  "RETRACTED": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 26
+  },
+  "SEEN_VISIBILITY": {
+    "path": "src/vision/framing.ts",
+    "line": 10
+  },
+  "STRAIGHT_ELBOW": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 29
+  },
+  "SWING": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 31
+  },
+  "UPRIGHT_TILT": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 29
+  }
+}

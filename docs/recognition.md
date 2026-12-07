@@ -122,6 +122,21 @@ clean motions, and variants with each fault (sagging hips, shallow reps, bent ar
 guard), plus hand-edited poses (piked hips, small circles, a bent straight punch, a person
 facing away). The expected counts are written into the tests.
 
+## Framing (`src/vision/framing.ts`)
+
+While a camera runs, [`assessFraming`](../src/vision/framing.ts) judges each picture: which joints
+are seen, whether the circle each arm can sweep fits, and what to do about it (step back, come
+closer, move sideways). Directions are the person's own, as in a mirror. The
+[overlay](../src/ui/framing.ts) draws the answer over the video; `?overlay=0` keeps it off.
+
+## Guides (`src/guides/catalogue.ts`)
+
+The in-app guides (`#/navody`) quote each threshold as a `{CONSTANT}` placeholder, filled from the
+constant the analyser uses and linked to its line. The faults listed are the ones the analysers
+report. [`validateGuides`](../src/guides/catalogue.ts) refuses an unknown exercise, fault, joint or
+constant, in the unit suite and in `scripts/readme.mjs`, which also draws the figures in
+`public/guides/` from the demo athlete.
+
 ## Constants
 
 <!-- boxer:derived:begin constants -->
