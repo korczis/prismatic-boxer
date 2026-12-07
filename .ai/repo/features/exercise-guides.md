@@ -4,7 +4,7 @@ id: exercise-guides
 kind: feature
 title: Guides and a framing overlay that say where to stand
 short_title: Guides and framing
-headline: A guide for each exercise quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move.
+headline: A guide for each exercise and each boxing technique quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move.
 summary: Guides list the faults the analysers report, with numbers filled from their constants and figures drawn from the demo athlete; the overlay shows the joints seen and the reach of each arm.
 status: stable
 weight: 26
@@ -20,6 +20,13 @@ tags: [guides, framing, overlay]
 
 `src/guides/catalogue.ts` is validated against the analysers; `src/vision/framing.ts` judges each
 picture and `src/ui/framing.ts` draws the answer (`tests/e2e/framing.spec.ts`).
+
+`src/guides/techniques.ts` builds a guide for every row of `TECHNIQUES` and every combination
+(`#/navody?t=<id>`): what it is, both stances, step-by-step mechanics, the kinetic chain, faults
+and fixes, drills with a runnable demo, variants, a progression ladder tied to `grading.ts`,
+how the camera judges it and how reliably, and links. The coaching lives in
+`src/guides/coaching.ts`; everything else is derived. `tests/unit/technique-guides.test.ts` and
+`tests/e2e/technique-guides.spec.ts` (a phone and a desktop width) cover it.
 
 ## What it does not do
 

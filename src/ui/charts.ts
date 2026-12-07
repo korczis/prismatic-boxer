@@ -82,7 +82,7 @@ export const REGISTRY = [
     page: '/ar',
     kind: 'bar',
     hierarchy: 'pad → reaction time (hit) or miss, against the pad\'s time',
-    drill: 'a bar opens its pad: punch, reaction, speed, force estimate (?pad=)',
+    drill: 'a bar opens its pad: punch, reaction, speed (?pad=)',
     params: ['pad'],
   },
   {
@@ -92,6 +92,14 @@ export const REGISTRY = [
     hierarchy: 'pad type → hit rate',
     drill: 'a bar opens the type\'s technique in the glossary (#/slovnik?term=)',
     params: ['pad'],
+  },
+  {
+    id: 'footwork',
+    page: '/trenink',
+    kind: 'scatter',
+    hierarchy: 'time → group (steps, pivots) → move',
+    drill: 'the chips under it open each move\'s guide (#/navody?t=)',
+    params: [],
   },
 ] as const;
 

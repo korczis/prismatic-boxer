@@ -19,7 +19,7 @@ test('the overview leads to the library, and its cards to their own pages', asyn
   await page.goto(APP);
   await page.getByTestId('overview-library').click();
   for (const [kind, target] of [['exercise', 'guide'], ['plan', 'plan-detail'],
-    ['technique', 'term-detail'], ['fault', 'term-detail']]) {
+    ['technique', 'technique-guide'], ['fault', 'term-detail']]) {
     await page.locator(`[data-testid="library-item"][data-kind="${kind}"]`).first().click();
     await expect(page.getByTestId(target)).toBeVisible();
     await page.goBack();

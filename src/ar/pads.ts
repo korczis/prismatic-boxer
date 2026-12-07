@@ -114,8 +114,14 @@ export function patternsFor(n: number): PadKind[][] {
   const byNumber = [...PAD_KINDS].sort((a, b) => PADS[a].number - PADS[b].number);
   const out = new Map<string, PadKind[]>();
   for (const c of COMBOS) {
-    const seq = c.seq.map(padOfNumber).filter((k): k is PadKind => k !== undefined);
-    const last = PADS[seq.at(-1)!].number;
+    // Up to the first step no pad takes: footwork, or a punch without a pad.
+    const seq: PadKind[] = [];
+    for (const step of c.seq) {
+      const k = typeof step === 'number' ? padOfNumber(step) : undefined;
+      if (!k) break;
+      seq.push(k);
+    }
+    const last = seq.length ? PADS[seq.at(-1)!].number : Infinity;
     const more = byNumber.filter((k) => PADS[k].number > last);
     const p = [...seq, ...more].slice(0, n);
     if (p.length === n) out.set(p.join(), p);
