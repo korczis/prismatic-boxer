@@ -2,6 +2,8 @@ import * as K from '../kernel/biomech';
 import { SEGMENTS } from '../kernel/biomech';
 import { esc } from '../ui/dom';
 import { DIAGNOSES } from './diagnose';
+import { TONE_CLASS } from './exercise/draw';
+import { OVERLAY_LIST } from './exercise/index';
 import { LAYERS } from './hud';
 import { format, METRICS, type Group, type Metric } from './metrics';
 import type { Telemetry } from './telemetry';
@@ -80,6 +82,12 @@ export function helpHtml(): string {
     return `<h3 class="mt-3 font-semibold text-gray-900 dark:text-white">${esc(title)}</h3>
       <ul class="divide-y divide-gray-100 dark:divide-gray-700">${items}</ul>`;
   }).join('');
+  const exercises = OVERLAY_LIST.map((o) => `<li data-testid="overlay-help-${o.exercise}">
+    ${esc(o.help)}</li>`).join('');
+  const tones = ([['ok', 'správně, v cíli'], ['warn', 'na hraně: mělce, malý kruh, napůl'],
+    ['bad', 'chyba, kterou analyzátor počítá'], ['info', 'propnuto, nahoře, směr']] as const)
+    .map(([t, text]) => `<li><span class="me-2 inline-block h-3 w-3 rounded-full align-middle
+      ${TONE_CLASS[t]}"></span>${esc(text)}</li>`).join('');
   const hints = DIAGNOSES.map((d) => `<li>${esc(d.text)}</li>`).join('');
   const segs = SEGMENTS.map((s) => `<tr class="border-b border-gray-100 dark:border-gray-700">
     <td class="py-1 pr-2">${esc(s.label)}</td><td class="digits px-2 text-right">${s.massPct} %
@@ -91,6 +99,12 @@ export function helpHtml(): string {
       (${K.DEFAULT_MASS_KG} kg, dokud ji nezadáš), a kamera sílu nevidí.</p>
     <h3 class="font-semibold text-gray-900 dark:text-white">Co HUD kreslí</h3>
     <ul class="list-disc space-y-1 ps-5">${layers}</ul>
+    <h3 class="font-semibold text-gray-900 dark:text-white">Analyzátor cviku</h3>
+    <p>Nahoře nad obrazem je měřítko signálu, podle kterého analyzátor počítá: ryska na každém
+      prahu z kódu, pásma v barvě závěru a jezdec s aktuální hodnotou. Na těle kreslí, co právě
+      posuzuje:</p>
+    <ul class="list-disc space-y-1 ps-5" data-testid="overlay-help-exercises">${exercises}</ul>
+    <ul class="space-y-1" data-testid="overlay-help-tones">${tones}</ul>
     <h3 class="font-semibold text-gray-900 dark:text-white">Proč se nic nepočítá</h3>
     <ul class="list-disc space-y-1 ps-5">${hints}</ul>
     ${metrics}
