@@ -282,6 +282,7 @@ after it has held for 0.8 s.
 | --- | --- |
 | Nikoho nevidím. Postav se celý do záběru. | the pose model found nobody in the frame |
 | Ramena nevidím dost jistě. Ustup dál a rozsviť, ať je vidět trup. | present() fails: neither shoulder has visibility 0.5 |
+| Zařízení stíhá méně než 4 snímky za sekundu, a tak pohyb mezi snímky nezměřím: rychlé kroužení nebo úder se mezi nimi ztratí. Zavři ostatní karty a aplikace, nech zařízení vychladnout, nebo cvič pomaleji. | poses arrive more than MAX_GAP_MS (250 ms) apart, under 4 per second: the kernel restarts on every frame and fast motion aliases between frames |
 | Zápěstí vidím nejistě, kamera je jen odhaduje. Dej ruce do záběru a přidej světlo. | both wrists' confidence is below 0.5: their positions are guesses |
 | Body kostry přeskakují: detekce je nestabilní. Pomůže světlo a klidné pozadí. | the kernel saw tracking jumps in the last second |
 | Ruce jsou u těla. Kruh se čte, až zápěstí odejdou od ramene. | no arm reaches 0.25 of its length out in either circling plane |

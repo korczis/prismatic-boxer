@@ -28,6 +28,7 @@ a real browser after every deploy.
 | [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner\ |
 | [`tests/unit/library.test.ts`](../tests/unit/library.test.ts) | library |
+| [`tests/unit/low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) | a slow device: poses far apart (#18) |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
@@ -103,6 +104,23 @@ yarn replay --baseline    # write the baseline: a reviewed commit, never a quiet
 [`framing.spec.ts`](../tests/e2e/framing.spec.ts) renders the synthetic athlete into a video at run
 time ([`synthetic-video.ts`](../tests/e2e/synthetic-video.ts)), plays it through Chromium's fake
 camera and lets the real pose model find and count it. Nobody was filmed for it.
+
+### Why the desk windmill circles once every two seconds (#18)
+
+The desk-windmill spec failed on loaded CI runners now and then, the exercise read as nothing
+or as shadowboxing. The spec keeps what the analysers were fed as a replay trace in its output
+folder (`desk-windmill.trace.json`, uploaded with the CI evidence), and four repeats on CI showed
+why: there the pose model runs on a software GPU and returns a pose every 370 to 600 ms, about
+2 a second, while the synthetic athlete circled once a second. Two poses per circle is the
+sampling limit: each pose finds the arms half a turn on, which has no direction, so the turns
+cancel and no circle is recognised until the runner speeds up (in the slowest repeat after 23 s).
+No timeout fixes that, and no algorithm can read it. The video now circles once every two
+seconds (`pace: 0.5` in [`synthetic-video.ts`](../tests/e2e/synthetic-video.ts)), which
+[`low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) shows is read down to 1.2 poses
+a second; that test also replays the CI runner's trace
+([`tests/fixtures/ci/`](../tests/fixtures/ci/)) and holds the app to say the device is too slow
+rather than "you are standing still". A pose spec that fails on CI: read its
+`*.trace.json` in the evidence first; the frame times say how fast the runner was.
 
 A check on a real person is opt-in and local. `BOXER_REAL_VIDEO` names a recording for
 [`real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts), and `BOXER_REAL_LANDMARKS` a landmark

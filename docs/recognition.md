@@ -70,8 +70,22 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
   A positive sign is **forward** (in the frontal plane: rising on the outside), a negative sign
   **backward**. When the arms turn back by more than `TURN_BACK`, the accumulator restarts, so
   half a turn the other way is never credited; a smaller step back is the model's noise.
-- A circle needs more than two pictures. Below about 8 pictures a second fast circles are
-  undercounted or read in the wrong direction.
+- **A circle needs more than two poses.** Between two poses the analyser sees only where the
+  wrist went, not the way it took: a step of half a turn could be either direction. With the
+  arms circling once a second (the demo athlete's `CIRCLE_MS`), poses at 3 a second read 19 of 20
+  circles; at 2 a second each step is half a turn, the turns cancel and nothing is recognised;
+  at 1.5 a second the circles read *backwards*. Half as fast, one circle in 2 s, is read down to
+  1.2 poses a second
+  ([`low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts), with the landmarks a slow
+  CI runner returned, [`desk-windmill-ci-2fps.trace.json`](../tests/fixtures/ci/desk-windmill-ci-2fps.trace.json)).
+  The roadmap's target for a device is 24 poses a second (R08 in [`roadmap.md`](roadmap.md));
+  a pose model in software (no WebGL, a busy or hot CPU) may return 2.
+- **The page says when the device is too slow.** When poses arrive more than the kernel's
+  `MAX_GAP_MS` apart (under `MIN_FPS` a second,
+  [`diagnose.ts`](../src/biomech/diagnose.ts)), the hint under the camera says so (`fewFrames`)
+  and advises closing other tabs or circling slower. Before #18 it said "Stojíš v klidu": every
+  such gap restarts the kernel's derivatives, so a moving body read as still. Counting is not
+  switched off: slow circles are still read correctly.
 - Faults are judged per circle, from the frames turning at `CIRCLING_SPEED` or faster in the
   plane turning fastest. When most of them have an elbow angle below `ARMS_STRAIGHT`, the fault
   is **bent arms**. When most have an in-plane reach below `CIRCLE_RADIUS` of the arm's length,

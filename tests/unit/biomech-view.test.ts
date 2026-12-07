@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { optionFor, CHARTS, seriesFor } from '../../src/biomech/charts';
-import { diagnose, DIAGNOSES, Hint, HINT_HOLD_MS, type Evidence } from '../../src/biomech/diagnose';
+import {
+  diagnose, DIAGNOSES, Hint, HINT_HOLD_MS, MIN_FPS, type Evidence,
+} from '../../src/biomech/diagnose';
 import { Hud, LAYERS } from '../../src/biomech/hud';
 import { applies, format, metric, METRICS } from '../../src/biomech/metrics';
 import { devPanelHtml, GROUPS, helpHtml, panelValue } from '../../src/biomech/panel';
@@ -11,7 +13,9 @@ import { EMPTY, Recorder, Ring, WINDOW } from '../../src/biomech/telemetry';
 import { Coach } from '../../src/analysis/coach';
 import { modelWindmill } from './helpers';
 import { pose, programmeAt, PROGRAMMES } from '../../src/demo/synth';
-import { at, createTsBiomech, OUT, OUT_LEN, S, SEGMENTS } from '../../src/kernel/biomech';
+import {
+  at, createTsBiomech, MAX_GAP_MS, OUT, OUT_LEN, S, SEGMENTS,
+} from '../../src/kernel/biomech';
 import * as K from '../../src/kernel/biomech';
 import { drawPose } from '../../src/vision/draw';
 import { coverFit, FULL, place } from '../../src/vision/fit';
@@ -90,7 +94,7 @@ describe('why nothing is counted', () => {
     out[at(S.KE_TOTAL)] = 5;
     return {
       frame: pose('idle', 0), out, state: { present: 1, circling: 0, reach: 1 }, detected: null,
-      jumpy: false,
+      jumpy: false, gapMs: 33,
     };
   };
   const id = (e: Evidence) => diagnose(e)?.id ?? null;
@@ -101,6 +105,12 @@ describe('why nothing is counted', () => {
     expect(id({ ...base(), frame: null, detected: 'pushups' })).toBeNull();
     expect(id({ ...base(), state: { present: 0, circling: 0, reach: 0 } })).toBe('hidden');
     expect(id({ ...base(), jumpy: true })).toBe('jumpy');
+    expect(id({ ...base(), gapMs: MAX_GAP_MS + 1 }), 'under MIN_FPS poses a second')
+      .toBe('fewFrames');
+    expect(id({ ...base(), gapMs: MAX_GAP_MS })).toBeNull();
+    expect(id({ ...base(), gapMs: 400, state: { present: 0, circling: 0, reach: 0 } }),
+      'nobody to measure: that comes first').toBe('hidden');
+    expect(MIN_FPS).toBe(4);
     expect(id({ ...base(), state: { present: 1, circling: 1, reach: 0.1 } })).toBe('smallReach');
     expect(id({ ...base(), state: { present: 1, circling: -1, reach: 1 } })).toBe('slowCircles');
     const set = (slot: number, v: number) => {
@@ -141,7 +151,7 @@ describe('arm circles as the real pose model reads them', () => {
       chart.push(f.t, out, rec.boxing === 1);
       expect(force.value(out, 0, rec.snapshot())).toBeNull();
       hint.update(diagnose({
-        frame: f, out, state: rec, detected: coach.detectedExercise, jumpy: false,
+        frame: f, out, state: rec, detected: coach.detectedExercise, jumpy: false, gapMs: 33,
       }), f.t);
       expect(hint.shown).toBeNull();
     }
