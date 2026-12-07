@@ -82,6 +82,11 @@ test('the installed app serves a training offline, scoped to the site, cached pe
   expect(names).toHaveLength(1);
   const sha = process.env.EXPECTED_SHA;
   if (sha) expect(names[0].startsWith(`boxer-${sha.slice(0, 12)}-`)).toBe(true);
+  // A missing page stays a 404 while the worker controls the site.
+  const dead = await page.goto('./no-such-page/');
+  expect(dead?.status()).toBe(404);
+  await page.goto('./app/');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
   const res = await page.goto('./app/?offline=1#/trenink?mode=auto&src=demo&demo=demo&speed=3');
   expect(res?.fromServiceWorker()).toBe(true);

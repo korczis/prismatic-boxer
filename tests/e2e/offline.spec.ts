@@ -27,6 +27,14 @@ test('with the network cut, the installed app still serves a training session', 
     expect(cached.paths).toContain(p);
   }
 
+  // Online, the worker passes what it has not cached through untouched: a missing page gets
+  // the server's own answer (404 on Pages; vite preview answers its fallback), never the shell.
+  const direct = await page.request.get(`${scope}no-such-page/`);
+  const viaWorker = await page.goto('no-such-page/');
+  expect(viaWorker?.status()).toBe(direct.status());
+  expect(await viaWorker?.text()).toBe(await direct.text());
+  await page.goto('app/');
+
   await context.setOffline(true);
   await expect(page.getByTestId('offline')).toBeVisible();
   // A new document, not a hash change: the page itself comes from the worker.
