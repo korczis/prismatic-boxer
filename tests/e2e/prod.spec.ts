@@ -57,3 +57,13 @@ test('the camera starts and the pose model loads', async ({ page }) => {
   });
   await expect(page.getByTestId('camera-error')).toHaveCount(0);
 });
+
+test('the social card, the figures and the project page are served', async ({ page, request }) => {
+  await page.goto('./');
+  const card = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect((await request.get(card!)).headers()['content-type']).toBe('image/png');
+  const figure = await page.locator('[data-figure] img').first().getAttribute('src');
+  expect((await request.get(figure!)).ok()).toBe(true);
+  await page.goto('./projekt/');
+  await expect(page.getByTestId('knowledge-recognition-tuned-on-a-model')).toBeVisible();
+});

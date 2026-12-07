@@ -1,7 +1,9 @@
 @import 'tailwindcss' source(none);
 
 @source '../../index.html';
+@source '../../projekt/index.html';
 @source './**/*.ts';
+@source '../biomech/charts.ts';
 @source '../../node_modules/flowbite/lib/esm/components';
 
 @plugin 'flowbite/plugin';
@@ -34,6 +36,11 @@
 
 /* Flowbite Pro theme: one primary accent (BoxER lime) on neutral near-black surfaces */
 @theme {
+  /* Mobile first: the smallest type on any screen is 14 px (rule project.mobile-first), so
+     Tailwind's text-xs is held at text-sm's size instead of 12 px. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: calc(1.25 / 0.875);
+
   --color-primary-50: #fbffe6;
   --color-primary-100: #f4fdc4;
   --color-primary-200: #ebfb90;
@@ -41,9 +48,9 @@
   --color-primary-400: #d9f63f;
   --color-primary-500: #c2e021;
   --color-primary-600: #9cb515;
-  --color-primary-700: #768a13;
-  --color-primary-800: #5d6c16;
-  --color-primary-900: #4e5b17;
+  --color-primary-700: #5f6e10;
+  --color-primary-800: #515e12;
+  --color-primary-900: #4b5718;
   --color-primary-950: #2a3307;
 
   /* neutral greys: the owner's design is black and white, not blue-grey */
@@ -129,6 +136,14 @@
   height: min(78vh, 100vw);
 }
 
+/* The biomechanics charts, maximised (src/biomech/charts.ts; the app has the same class). */
+.viz-max {
+  position: fixed;
+  inset: 0.5rem;
+  z-index: 60;
+  overflow: auto;
+}
+
 .chart-box {
   height: 18rem;
 }
@@ -158,7 +173,7 @@
 }
 
 .pipeline .pl-index {
-  font: 600 12px var(--font-mono);
+  font: 600 14px var(--font-mono);
   fill: var(--color-primary-800);
 }
 
@@ -176,7 +191,7 @@
 }
 
 .pipeline .pl-detail {
-  font: 400 12px var(--font-sans);
+  font: 400 14px var(--font-sans);
   fill: var(--color-gray-600);
 }
 

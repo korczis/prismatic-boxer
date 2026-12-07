@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
-import { bannerSvg } from '../../scripts/readme/banner.mjs';
+import { cardSvg } from '../../scripts/readme/figures.mjs';
 // @ts-expect-error -- see above
 import * as charts from '../../scripts/readme/charts.mjs';
 // @ts-expect-error -- see above
@@ -155,11 +155,18 @@ describe('skeleton figures', () => {
     expect(skeleton.glowFilter('g', 2)).toContain('stdDeviation="2"');
   });
 
-  it('composes the banner from panels', () => {
-    const svg = bannerSvg({ panels: [{ label: 'A', frames }], bones: BONES, facts: ['fact'] });
-    expect(svg).toContain('Box<tspan');
-    expect(svg).toContain('>fact</text>');
-    expect(svg.startsWith('<svg')).toBe(true);
+  it('composes the banner and the social card from panels', () => {
+    const panels = [{ label: 'A', frames }];
+    const banner = cardSvg({ width: 1280, height: 480, panels, bones: BONES, kicker: 'K',
+      tagline: 'T', sub: 'S', facts: ['fact'], strip: ['a', 'b', 'c'], label: 'L' });
+    expect(banner).toContain('Box<tspan');
+    expect(banner).toContain('>fact</text>');
+    expect(banner).toContain('marker-end="url(#arrow)"');
+    expect(banner.startsWith('<svg')).toBe(true);
+    const card = cardSvg({ width: 1200, height: 630, panels, bones: BONES, kicker: 'K',
+      tagline: 'T', facts: [], url: 'x.test', label: 'L' });
+    expect(card).toContain('width="1200" height="630"');
+    expect(card).toContain('>x.test</text>');
   });
 });
 
@@ -238,7 +245,9 @@ describe('the generator', () => {
     });
     expect(pageSummary('')).toEqual({ title: '', first: '' });
     expect(rasters([{ name: 'x' }])).toEqual([
-      'docs/img/motion-x.png', 'docs/img/coach-summary.png',
+      'docs/img/motion-x.png', 'docs/img/coach-summary.png', 'public/og/og.png',
+      'public/icons/apple-touch-icon.png', 'public/icons/icon-192.png',
+      'public/icons/icon-512.png',
     ]);
   });
 });

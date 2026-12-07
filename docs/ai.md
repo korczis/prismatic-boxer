@@ -103,6 +103,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 | [`project.e2e-covers-ui`](../.ai/repo/rules/project/e2e-covers-ui.v1.md) | Every page and view is exercised in a real browser, and again in production | blocking | project |
 | [`project.everything-interlinked`](../.ai/repo/rules/project/everything-interlinked.v1.md) | Every rule, term, chart and claim links to where it is defined | blocking | project |
 | [`project.flowbite-gate`](../.ai/repo/rules/project/flowbite-gate.v1.md) | The Flowbite Pro rule is checked in CI from the tree alone | blocking | project |
+| [`project.mobile-first`](../.ai/repo/rules/project/mobile-first.v1.md) | Every page works from a 320 px phone up, in both themes, and a browser measures it | blocking | project |
 | [`project.nda-never-named`](../.ai/repo/rules/project/nda-never-named.v1.md) | No client or person under NDA is named in this public repository | blocking | project |
 | [`project.new-code-tested`](../.ai/repo/rules/project/new-code-tested.v1.md) | Every line a change adds runs under the tests, the UI in a real browser | blocking | project |
 | [`project.production-verified`](../.ai/repo/rules/project/production-verified.v1.md) | Done means on main, served by korczis.github.io/prismatic-boxer and verified there | blocking | project |
@@ -186,7 +187,7 @@ What a change has to pass before it reaches production, read from the workflows:
 
 | Job | Needs | Steps |
 | --- | --- | --- |
-| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → Offline gates → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → Offline gates → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
 

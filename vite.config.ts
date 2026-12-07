@@ -6,9 +6,10 @@ import { landingHtml } from './src/landing/html';
 // GitHub Pages serves the project under /prismatic-boxer/; BASE overrides it (e2e uses /).
 const base = process.env.BASE ?? '/prismatic-boxer/';
 
-// Two pages: the landing at the root, the app under app/.
+// Three pages: the landing at the root, the app under app/, under the hood at projekt/.
 const input: Record<string, string> = { main: 'index.html' };
 if (existsSync('app/index.html')) input.app = 'app/index.html';
+if (existsSync('projekt/index.html')) input.projekt = 'projekt/index.html';
 
 export default defineConfig({
   base,
