@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PUSHUP_DOWN, PUSHUP_SHALLOW, PUSHUP_UP } from '../../src/analysis/pushups';
+import { ARMS_STRAIGHT } from '../../src/analysis/armCircles';
 import {
   BODY_MARK, fillLanding, FOOTER_MARK, HEAD_MARK, landingHtml, NAV_MARK, renderHead,
 } from '../../src/landing/html';
@@ -69,6 +70,7 @@ describe('story', () => {
       ...STORY.pipeline.prose.flat().flatMap((r) => (typeof r === 'string' ? [] : [
         { label: r.text, path: r.path }])),
       ...STORY.tech.items.map((t) => ({ label: t.name, path: t.path })),
+      ...STORY.techniques.items.map((t) => t.source),
       ...STORY.faq.flatMap((f) => ('link' in f && f.link ? [f.link] : [])),
     ];
     expect(links.length).toBeGreaterThan(25);
@@ -87,6 +89,18 @@ describe('story', () => {
     for (const f of ['shallow', 'hipsSag', 'hipsPike', 'bentArms', 'smallCircles', 'guardDown',
       'bentPunch'] as const) expect(FAULT_LABEL[f]).toMatch(/: /);
     expect(Object.keys(EXERCISE_LABEL).sort()).toEqual(['armCircles', 'pushups', 'shadowbox']);
+  });
+
+  it('explains all three movements with technique cues and analyser-linked thresholds', () => {
+    expect(STORY.techniques.items.map((x) => x.id)).toEqual(['pushups', 'circles', 'shadowbox']);
+    for (const x of STORY.techniques.items) {
+      expect(x.summary.length).toBeGreaterThan(80);
+      expect(x.phases).toHaveLength(3);
+      expect(x.source.path).toMatch(/^src\/analysis\//);
+    }
+    expect(STORY.techniques.items[0].phases.join(' ')).toContain(`${PUSHUP_DOWN}°`);
+    expect(STORY.techniques.items[1].phases.join(' ')).toContain(`${ARMS_STRAIGHT}°`);
+    expect(STORY.techniques.items[2].phases.join(' ')).toContain(`${num(GUARD_GRACE / 1000)} s`);
   });
 });
 
@@ -238,6 +252,11 @@ describe('page markup', () => {
       expect(page).toContain(`data-testid="${id}"`);
     }
     for (const f of STORY.faq) expect(page).toContain(esc(f.q));
+    for (const x of STORY.techniques.items) {
+      expect(page).toContain(`data-testid="technique-${x.id}"`);
+      expect(page).toContain(`data-testid="technique-try-${x.id}"`);
+      expect(page).toContain(`aria-labelledby="${x.id}-title ${x.id}-desc"`);
+    }
     for (const l of STORY.nav.links) expect(page).toContain(`href="${l.href}"`);
   });
 
