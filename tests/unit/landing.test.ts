@@ -15,9 +15,11 @@ import {
   writeMotion,
 } from '../../src/landing/motions';
 import { P5_VERSION, preventTranslationFetch, translationKey } from '../../src/landing/p5-offline';
+import { byRole, ECOSYSTEM, ROLE_NAME, ROLE_ORDER } from '../../src/landing/ecosystem';
 import { pipelines, pipelineSvg } from '../../src/landing/pipeline';
 import {
-  appHref, esc, FOOTER_CLOSE, FOOTER_OPEN, NAV_CLOSE, NAV_OPEN, prose, renderPage, sourceChip,
+  appHref, ecosystem, esc, FOOTER_CLOSE, FOOTER_OPEN, footer, NAV_CLOSE, NAV_OPEN, prose,
+  renderPage, sourceChip,
 } from '../../src/landing/render';
 import {
   APP_ROUTES, num, REPO_URL, SITE_URL, sourceUrl, STORY, STORY_STATUS, type SourceLink,
@@ -354,5 +356,37 @@ describe('index.html shell', () => {
       expect(out).not.toContain(mark);
     }
     expect(out.replace(/>\s+</g, '><')).toContain(page.replace(/>\s+</g, '><'));
+  });
+});
+
+describe('the owner\'s projects BoxER is built on', () => {
+  it('names each project once, over https, with every claimed use present in the tree', () => {
+    const ids = ECOSYSTEM.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const e of ECOSYSTEM) {
+      expect(e.url).toMatch(/^https:\/\//);
+      expect(ROLE_ORDER).toContain(e.role);
+      expect(e.en.length).toBeGreaterThan(0);
+      expect(e.cs.length).toBeGreaterThan(0);
+      for (const p of e.evidence) expect(existsSync(join(process.cwd(), p)), p).toBe(true);
+      if (e.role !== 'sibling') expect(e.evidence.length, e.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('orders them by role, keeping the listed order within a role', () => {
+    const roles = byRole().map((e) => ROLE_ORDER.indexOf(e.role));
+    expect(roles).toEqual([...roles].sort((a, b) => a - b));
+    const mixed = [ECOSYSTEM[4], ECOSYSTEM[0], ECOSYSTEM[5]];
+    expect(byRole(mixed).map((e) => e.id)).toEqual(['majordomus', 'oscilla', 'algoglyph']);
+  });
+
+  it('links every project from the footer, under its Czech role', () => {
+    const nav = ecosystem();
+    expect(footer('/')).toContain(nav);
+    expect(nav).toContain(`aria-label="${STORY.footer.ecosystem}"`);
+    for (const e of ECOSYSTEM) {
+      expect(nav).toContain(`href="${esc(e.url)}" data-testid="eco-${e.id}"`);
+      expect(nav).toContain(esc(ROLE_NAME[e.role].cs));
+    }
   });
 });

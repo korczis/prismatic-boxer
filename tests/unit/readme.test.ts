@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
@@ -16,6 +18,8 @@ import { stackRows, stackTable } from '../../scripts/readme/stack.mjs';
 import { esc, pathOf, r, roundSvg } from '../../scripts/readme/svg.mjs';
 // @ts-expect-error -- see above
 import * as ai from '../../scripts/readme/ai.mjs';
+// @ts-expect-error -- see above
+import * as records from '../../scripts/readme/records.mjs';
 // @ts-expect-error -- see above
 import * as bodymap from '../../scripts/readme/bodymap.mjs';
 // @ts-expect-error -- see above
@@ -270,6 +274,86 @@ describe('the .ai layer and the workflows', () => {
       { id: 'b', name: 'b', needs: ['a', 'c'], steps: [] },
     ]);
     expect(ai.workflows(process.cwd()).map((w: { name: string }) => w.name)).toContain('Pages');
+  });
+});
+
+describe('the registers of the .ai layer', () => {
+  const root = process.cwd();
+
+  it('reads decisions, knowledge, features and the owner\'s records from the tree', () => {
+    expect(ai.inlineList('[adr-0001, adr-0005]')).toEqual(['adr-0001', 'adr-0005']);
+    expect(ai.inlineList('[]')).toEqual([]);
+    expect(ai.inlineList('adr-0001')).toEqual([]);
+    expect(ai.inlineList(undefined)).toEqual([]);
+
+    const list = ai.adrs(root);
+    expect(list.length).toBeGreaterThanOrEqual(10);
+    expect(list.map((a: { id: string }) => a.id)).toEqual(
+      [...list.map((a: { id: string }) => a.id)].sort());
+    for (const a of list) {
+      expect(a.id).toMatch(/^adr-\d{4}$/);
+      expect(['proposed', 'accepted', 'superseded', 'rejected']).toContain(a.status);
+      expect(existsSync(join(root, a.path))).toBe(true);
+    }
+
+    const notes = ai.knowledgeNotes(root);
+    expect(notes.map((n: { id: string }) => n.id)).toContain('frame-times-from-the-stream');
+    expect(notes.some((n: { path: string }) => n.path.endsWith('README.md'))).toBe(false);
+    const dates = notes.map((n: { date: string }) => n.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+
+    const features = ai.productFeatures(root);
+    expect(features.map((f: { id: string }) => f.id)).toContain('boxing-techniques');
+    const weights = features.map((f: { weight: number }) => f.weight);
+    expect(weights).toEqual([...weights].sort((a, b) => a - b));
+
+    const owner = ai.ownerDecisions(root);
+    expect(owner.map((d: { date: string }) => d.date)).toContain('2026-12-07');
+    expect(ai.adrs('/nonexistent')).toEqual([]);
+    expect(ai.knowledgeNotes('/nonexistent')).toEqual([]);
+    expect(ai.productFeatures('/nonexistent')).toEqual([]);
+    expect(ai.ownerDecisions('/nonexistent')).toEqual([]);
+  });
+
+  const adr = { id: 'adr-0001', title: 'A | B', status: 'accepted', date: '2026-12-06',
+    path: '.ai/repo/adrs/0001-a.md' };
+
+  it('links every decision and counts them by status', () => {
+    const out = records.decisionsRegion([adr, { ...adr, id: 'adr-0002', status: 'proposed' }],
+      [{ title: 'Owner', path: 'docs/decisions/0001.md' }], '../');
+    expect(out).toContain('[ADR 0001](../.ai/repo/adrs/0001-a.md)');
+    expect(out).toContain('A \\| B');
+    expect(out).toContain('2 decisions (1 accepted, 1 proposed)');
+    expect(out).toContain('[Owner](../docs/decisions/0001.md)');
+  });
+
+  it('refuses a feature that names a decision which does not exist', () => {
+    const feature = { name: 'F', headline: 'H', status: 'stable', path: 'f.md', adrs: ['adr-0001'] };
+    expect(records.featuresRegion([feature], [adr], '')).toContain('[ADR 0001](.ai/repo/adrs/');
+    expect(records.featuresRegion([{ ...feature, adrs: [] }], [adr], '')).toContain('| — |');
+    expect(() => records.featuresRegion([{ ...feature, adrs: ['adr-0099'] }], [adr], ''))
+      .toThrow(/adr-0099/);
+  });
+
+  it('lists the knowledge with when to read it', () => {
+    const out = records.knowledgeRegion([{ title: 'T', class: 'lesson', when: 'Before X.',
+      date: '2026-12-07', path: 'k.md' }], '');
+    expect(out).toContain('| [T](k.md) | `lesson` | Before X. | 2026-12-07 |');
+  });
+
+  it('shows each project with the paths that prove its use, and refuses a missing one', () => {
+    const eco = {
+      ROLE_NAME: { ui: { en: 'UI layer' }, sibling: { en: 'Sibling' } },
+      byRole: () => [
+        { id: 'a', name: 'A', url: 'https://a/', role: 'ui', en: 'x', evidence: ['package.json'] },
+        { id: 'b', name: 'B', url: 'https://b/', role: 'sibling', en: 'y', evidence: [] },
+      ],
+    };
+    const out = records.ecosystemRegion(eco, root, '../');
+    expect(out).toContain('[`package.json`](../package.json)');
+    expect(out).toContain('a shared stance, no code');
+    const broken = { ...eco, byRole: () => [{ ...eco.byRole()[0], evidence: ['nope.txt'] }] };
+    expect(() => records.ecosystemRegion(broken, root, '')).toThrow(/nope\.txt/);
   });
 });
 
