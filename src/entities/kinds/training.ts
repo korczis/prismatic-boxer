@@ -1,29 +1,31 @@
 import { FAULTS } from '../../analysis/glossary';
 import { TECHNIQUES } from '../../analysis/techniques';
 import { METRICS } from '../../biomech/metrics';
-import { CIRCLE_MS, COMBO_MS, PUSHUP_MS, PROGRAMMES, type Motion } from '../../demo/synth';
+import { CIRCLE_MS, COMBO_MS, PUSHUP_MS, PROGRAMMES, SQUAT_MS } from '../../demo/synth';
 import { FAULT_GUIDES, GUIDES } from '../../guides/catalogue';
 import {
   BODY_TEXT, COUNT_WORDS, counted, EXERCISE_NAME, EXERCISE_TAG, FACING_TEXT, FAULT_TEXT,
   JOINT_TEXT,
 } from '../../ui/labels';
+import { plural } from '../../ui/format';
 import { href } from '../../ui/router';
 import { JOINT_GROUPS, NEEDS, type JointGroup } from '../../vision/framing';
 import { EXERCISES, type Exercise } from '../../vision/types';
 import {
-  constantPiece, exerciseOfMotion, faultConstants, isConstant, faultExercises, faultMetric, groupsOf, isPlank, landmarksOf,
-  linesFor, metricFits, quotedPieces, refsOf,
+  constantPiece, exerciseOfMotion, faultConstants, faultExercises, faultMetric, groupsOf,
+  isConstant, isPlank, landmarksOf, metricFits, quotedPieces, refsOf,
 } from '../derive';
 import { exerciseCount, faultCount, series } from '../journal';
-import type { ChartSpec, Entity, Kind, Link, Rel } from '../types';
+import { chartMetrics, demoChart, metricChart } from '../live';
+import type { Entity, Kind, Link, Rel } from '../types';
 import { commas, entity } from './make';
 import { techniqueKindOf } from './refs';
 
 /** The trainer's demo programmes that play a motion: the reader runs the row's own movement. */
-export function demoOf(motion: string): Link | undefined {
+export function demoOf(motion: string, label = 'Spustit ukázku v tréninku'): Link | undefined {
   const name = Object.entries(PROGRAMMES).find(([, p]) => p.some((s) => s.motion === motion))?.[0];
   return name ? {
-    label: 'Spustit ukázku v tréninku',
+    label,
     href: href('/trenink', { mode: 'auto', src: 'demo', demo: name, go: '1' }),
   } : undefined;
 }
@@ -31,36 +33,13 @@ export function demoOf(motion: string): Link | undefined {
 /** One cycle of an exercise's movement (ms): the figure's window; the synthetic athlete's own
  *  periods, two seconds for an exercise it has none for. */
 const CYCLE: Partial<Record<Exercise, number>> = {
-  pushups: PUSHUP_MS, armCircles: CIRCLE_MS, shadowbox: COMBO_MS,
+  pushups: PUSHUP_MS, armCircles: CIRCLE_MS, shadowbox: COMBO_MS, squats: SQUAT_MS,
 };
 export const cycleOf = (ex: Exercise): number => CYCLE[ex] ?? PUSHUP_MS;
 
-/** The metrics an exercise's charts can switch between: angles, wrist speed and arm force. */
-export const chartMetrics = (ex: Exercise): string[] => METRICS
-  .filter((m) => m.source === 'kernel' && metricFits(m, ex)
-    && (/Angle$/.test(m.id) || m.chart === 'speed' || m.chart === 'force')
-    && (m.group !== 'punch' || boxingExercises().includes(ex)))
-  .map((m) => m.id);
-
-/** Exercises some technique belongs to: only there does a fast hand count as a punch. */
-export const boxingExercises = (): Exercise[] => [...new Set(TECHNIQUES
-  .map((t) => exerciseOfMotion(t.figure.motion)).filter((e): e is Exercise => e !== null))];
-
-/** A demo chart of a motion with every switchable metric and its threshold lines. */
-export function demoChart(title: string, motion: Motion, metrics: string[],
-  among?: readonly string[]):
-  ChartSpec | null {
-  if (!metrics.length) return null;
-  const ex = exerciseOfMotion(motion);
-  return {
-    type: 'demo',
-    title,
-    motion,
-    metrics,
-    lines: Object.fromEntries(metrics.map((m) => [m, linesFor(m, among)])),
-    boxing: ex !== null && boxingExercises().includes(ex),
-  };
-}
+/** The page where the exercise's thresholds can be turned and the analyser watched. */
+export const laboratory = (ex: Exercise): Link =>
+  ({ label: 'Laboratoř analyzátoru', href: href('/analyzator', { ex }) });
 
 const GROUP_OF_NEED = (ex: Exercise): JointGroup[] => NEEDS[ex].map(([g]) => g);
 
@@ -74,7 +53,7 @@ export const exerciseKind: Kind = {
     + 'daří podle deníku.',
   howTo: [
     'Přečti si shrnutí a podívej se na živý graf: ukázkový sportovec cvik právě dělá.',
-    'Přepni v grafu veličinu (úhel lokte, rychlost zápěstí …) a sleduj, kde leží prahy chyb.',
+    'Přepni v grafu veličinu (úhel, rychlost zápěstí …) a sleduj, kde leží prahy chyb.',
     'Rozbal oddíly Kamera, Provedení a Rozpoznání, až budeš cvik zkoušet.',
     'Spusť ukázku v tréninku, nebo otevři celý návod a zapni kameru.',
   ],
@@ -107,14 +86,13 @@ export const exerciseKind: Kind = {
       ...refsOf('constant', quoted, 'návod cituje práh'),
     ];
     const word = COUNT_WORDS[ex][2];
-    const chart = demoChart(`${EXERCISE_NAME[ex]}: ukázkový sportovec živě`, g.motion,
-      chartMetrics(ex));
     return entity({
       kind: 'exercise',
       id: ex,
       title: EXERCISE_NAME[ex],
       summary: `${BODY_TEXT[g.camera.body]}, ${FACING_TEXT[g.camera.facing]}. Aplikace hlídá `
-        + `${counted('fault', mine.length)} a pozná ${techniques.length} technik.`,
+        + `${counted('fault', mine.length)}${techniques.length ? ` a pozná ${plural(
+          techniques.length, 'techniku', 'techniky', 'technik')}` : ''}.`,
       badges: [{ text: EXERCISE_TAG[ex], tone: 'lime' }],
       facet: EXERCISE_TAG[ex],
       sections: [
@@ -136,12 +114,12 @@ export const exerciseKind: Kind = {
           { t: 'list', items: g.ar.map(quotedPieces) }] },
         { id: 'faults', title: 'Chyby a jejich oprava', blocks: [
           { t: 'list', items: mine.map((f) => [{ ref: { kind: 'fault', id: f },
-            text: FAULTS.find((x) => x.id === f)?.name ?? f }, `: ${FAULT_GUIDES[f as keyof
-            typeof FAULT_GUIDES]?.fix ?? ''}`]) }] },
+            text: FAULTS.find((x) => x.id === f)?.name ?? f }, ': ',
+          ...quotedPieces(FAULT_GUIDES[f as keyof typeof FAULT_GUIDES]?.fix ?? '')]) }] },
       ],
       rels,
-      charts: [
-        ...(chart ? [chart] : []),
+      charts: () => [
+        ...demoChart(`${EXERCISE_NAME[ex]}: ukázkový sportovec živě`, g.motion, chartMetrics(ex)),
         { type: 'journal', title: `${EXERCISE_NAME[ex]} v deníku`, unit: word,
           points: (s) => series(s, (x) => exerciseCount(x, ex)) },
       ],
@@ -150,7 +128,8 @@ export const exerciseKind: Kind = {
         joints: GROUP_OF_NEED(ex).flatMap((j) => JOINT_GROUPS[j]) },
       image: `guides/${ex}.svg`,
       pages: [{ label: 'Celý návod', href: href('/navody', { ex }) },
-        { label: 'Trénink s kamerou', href: href('/trenink', { mode: 'single', ex }) }],
+        { label: 'Trénink s kamerou', href: href('/trenink', { mode: 'single', ex }) },
+        laboratory(ex)],
       demo: demoOf(g.motion),
       keywords: [ex, EXERCISE_TAG[ex], word],
     });
@@ -163,12 +142,12 @@ export const faultKind: Kind = {
   one: 'Chyba',
   source: 'src/analysis/glossary.ts',
   intro: 'Chyby formy, které analyzátory hlásí během cviku. Stránka chyby říká, co přesně ji '
-    + 'spustí, s jakým prahem, jak ji opravit, jak vypadá na ukázkovém sportovci a kdy se ti '
-    + 'naposledy stala.',
+    + 'spustí, s jakým prahem, jak ji opravit, jak vypadá pohyb na ukázkovém sportovci a kdy se '
+    + 'ti naposledy stala.',
   howTo: [
     'Přečti si, proč aplikace chybu hlásí: pravidlo a práh s hodnotou z kódu.',
-    'Na živém grafu sleduj veličinu, která chybu prozradí, a čáru prahu.',
-    'Pusť si obrázek s chybou a porovnej ho se správným provedením cviku.',
+    { needs: 'demo', text: 'Na živém grafu sleduj veličinu, která chybu prozradí, a čáru prahu.' },
+    'Pusť si obrázek; popisek říká, jestli ukazuje chybu, nebo správné provedení.',
     'Podívej se do grafu z deníku, jestli chyby ubývá, a zkus opravu v dalším tréninku.',
   ],
   method: 'Seznam chyb je tabulka FAULTS a návody FAULT_GUIDES; ke kterému cviku chyba patří, '
@@ -190,8 +169,6 @@ export const faultKind: Kind = {
       const constants = faultConstants(id).filter(isConstant);
       const motion = guide?.motion ?? GUIDES[exs[0]].motion;
       const joints = guide ? landmarksOf(guide.joints) : [];
-      const chart = metric ? demoChart(`${row?.name ?? id}: ${metric.label} na ukázce`, motion,
-        [metric.id], constants) : null;
       return entity({
         kind: 'fault',
         id,
@@ -225,22 +202,36 @@ export const faultKind: Kind = {
           ...refsOf('constant', constants, 'rozhoduje práh'),
           ...refsOf('joint', groupsOf(joints), 'týká se kloubu'),
         ],
-        charts: [
-          ...(chart ? [chart] : []),
+        charts: () => [
+          ...demoChart(`${guide?.motion ? row?.name ?? id : 'Správné provedení'}: ${
+            metric?.label} na ukázce`, motion, metric ? [metric.id] : [], constants),
           { type: 'journal', title: 'Kolikrát se ti stala', unit: 'krát',
             points: (s) => series(s, (x) => faultCount(x, id)) },
         ],
-        ...(guide?.motion ? { figure: { motion: guide.motion, from: 0, to: cycleOf(exs[0]),
-          hand: null } } : {}),
+        figure: { motion, from: 0, to: cycleOf(exs[0]), hand: null },
+        ...(guide?.motion ? {} : { figureNote: 'Tuhle chybu ukázkový sportovec nehraje: obrázek '
+          + 'ukazuje správné provedení, se kterým se porovnej.' }),
         hook: { key: `fault:${id}`, motion, joints },
         pages: [{ label: 'Chyba v návodu', href: `${href('/navody', { ex: exs[0] })}` },
-          { label: 'Heslo ve slovníku', href: href('/slovnik', { term: id }) }],
-        demo: demoOf(motion),
+          { label: 'Heslo ve slovníku', href: href('/slovnik', { term: id }) },
+          laboratory(exs[0])],
+        demo: demoOf(motion, guide?.motion ? 'Spustit ukázku chyby v tréninku'
+          : 'Spustit správné provedení v tréninku'),
         keywords: [id, FAULT_TEXT[id as keyof typeof FAULT_TEXT] ?? ''],
       });
     });
   },
 };
+
+/** The angles, speeds, forces and energies the kernel reads at a joint group, those measured at
+ *  the joint itself before those it only takes part in. */
+function jointMetrics(j: JointGroup): string[] {
+  const at = (joints: readonly number[]) => joints.some((i) => JOINT_GROUPS[j].includes(i));
+  return METRICS.filter((m) => m.source === 'kernel' && at(m.joints)
+    && (/Angle$/.test(m.id) || ['speed', 'force', 'energy'].includes(m.chart ?? '')))
+    .sort((a, b) => Number(at(b.joints.slice(0, 2))) - Number(at(a.joints.slice(0, 2))))
+    .map((m) => m.id);
+}
 
 export const jointKind: Kind = {
   id: 'joint',
@@ -251,6 +242,7 @@ export const jointKind: Kind = {
     + 'cviky ji potřebují v záběru, které veličiny z ní počítají a kterých chyb se týká.',
   howTo: [
     'Zjisti, které cviky tento kloub potřebují v záběru kamery.',
+    { needs: 'demo', text: 'Na živém grafu sleduj, co z něj jádro měří; veličinu můžeš přepnout.' },
     'Projdi veličiny, které z něj jádro počítá, a otevři tu, která tě zajímá.',
     'Když aplikace kloub nevidí, posuň kameru tak, aby byl v obraze celý pohyb.',
   ],
@@ -267,6 +259,7 @@ export const jointKind: Kind = {
     facet: JOINT_GROUPS[j].length === 2 ? 'Párové' : 'Jednotlivé',
     sections: [{ id: 'landmarks', title: 'Body modelu', blocks: [{ t: 'facts', rows:
       [['Indexy MediaPipe', [JOINT_GROUPS[j].join(', ')]]] }] }],
+    charts: () => metricChart(JOINT_TEXT[j], jointMetrics(j)),
     hook: { key: `joint:${j}`, joints: JOINT_GROUPS[j] },
     keywords: [j],
   })),

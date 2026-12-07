@@ -10,9 +10,31 @@ import {
   // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
 } from '../../scripts/readme/pages.mjs';
 // @ts-expect-error -- see above
+import { constantSources } from '../../scripts/readme/guides.mjs';
+// @ts-expect-error -- see above
 import { docPages, docsTable, KEYS, storageKeys } from '../../scripts/readme.mjs';
 
 const SITE = 'https://example.org/boxer/';
+
+describe('the unit of a constant', () => {
+  const unit = (text: string) =>
+    constantSources([{ path: 'src/analysis/x.ts', text }]).PROBE?.unit;
+
+  it('is the one its line ends with, else the one its comment names or describes', () => {
+    expect(unit('/** Height (m) and hold (ms). */\nexport const PROBE = 110; // degrees'))
+      .toBe('degrees');
+    expect(unit('/** How long (ms) it lasts. */\nexport const PROBE = 2;')).toBe('ms');
+    expect(unit('/** Elbow angle of a punch. */\nexport const PROBE = 2;')).toBe('degrees');
+    expect(unit('/** Frames to wait. */\nexport const PROBE = 2;')).toBe('frames');
+    expect(unit('/** A table. */\nexport const PROBE = {};')).toBeUndefined();
+  });
+
+  it('refuses a shared comment with two units, and a number without any', () => {
+    expect(() => unit('/** Height (m) and hold (ms). */\nexport const PROBE = 110;'))
+      .toThrow('names m and ms');
+    expect(() => unit('/** Something. */\nexport const PROBE = 110;')).toThrow('no unit');
+  });
+});
 
 describe('the suites table of docs/testing.md', () => {
   it('reads the groups that open a line, escapes and all, and no describe inside a string', () => {

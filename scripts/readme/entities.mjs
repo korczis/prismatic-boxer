@@ -4,6 +4,12 @@ import { table } from './regions.mjs';
 
 const APP = 'https://korczis.github.io/prismatic-boxer/app/';
 
+/** How many pages have a chart of a type. */
+const charted = (type) => (world) => world.kinds.flatMap((k) => world.rows(k.id))
+  .filter((e) => e.charts.some((c) => c.type === type)).length;
+const live = charted('demo');
+const journal = charted('journal');
+
 /** The kinds table and the kind-to-kind graph (Mermaid), from a world built without a journal. */
 export function entitiesRegion(world) {
   const rows = world.kinds.map((k) => {
@@ -24,9 +30,12 @@ export function entitiesRegion(world) {
     table(['Kind', 'Czech', 'Source table', 'Pages', 'Relations out', 'Relations in', 'Index'],
       rows),
     '',
-    `**${pages} pages** without a journal, joined by **${world.edges.length} relations**, `
-      + `${world.broken.length} of them unresolved. Every relation is walkable both ways: a page `
-      + 'lists what it leads to and what leads to it.',
+    `**${pages} pages** without a journal, joined by **${world.links} links** (distinct pairs of `
+      + `pages). The tables declare them in ${world.edges.length} relations, `
+      + `${world.broken.length} unresolved: some links are declared from both ends. Every link is `
+      + 'walkable both ways and is one card on either page. '
+      + `**${live(world)} pages** draw a live chart of the synthetic athlete, ${journal(world)} a `
+      + 'chart of the journal; the rest have nothing that moves to draw.',
     '',
     '```mermaid',
     'graph LR',

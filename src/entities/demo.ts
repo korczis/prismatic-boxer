@@ -1,4 +1,4 @@
-import { metric } from '../biomech/metrics';
+import { metric, METRICS } from '../biomech/metrics';
 import { EMPTY } from '../biomech/telemetry';
 import { pose, type Motion } from '../demo/synth';
 import { createTsBiomech } from '../kernel/biomech';
@@ -47,4 +47,51 @@ export function demoSeries(motion: Motion, boxing: boolean, id: string, side: nu
     out.push([s.t, s.value(id, side)]);
   }
   return out;
+}
+
+/** How long a motion is watched to see which metrics it moves (s): past the first punches. */
+const WATCH_S = 12;
+const spanCache = new Map<Motion, Map<string, number>>();
+
+/**
+ * How far a motion moves each kernel metric within the last window of a longer run, rounded as
+ * the metric is shown; a sided metric by its stiller side. Zero: the chart would be a flat line
+ * or empty.
+ */
+export function spans(motion: Motion, boxing: boolean): Map<string, number> {
+  const known = spanCache.get(motion);
+  if (known) return known;
+  const rows = METRICS.filter((m) => m.source === 'kernel')
+    .flatMap((m) => (m.sided ? [0, 1] : [0]).map((side) => ({ m, side, lo: Infinity,
+      hi: -Infinity })));
+  const s = new DemoStream(motion, boxing);
+  for (let i = 0; i < WATCH_S * DEMO_FPS; i++) {
+    s.step();
+    if (i < (WATCH_S - DEMO_WINDOW_S) * DEMO_FPS) continue;
+    for (const r of rows) {
+      const v = s.value(r.m.id, r.side);
+      if (v === null) continue;
+      r.lo = Math.min(r.lo, v);
+      r.hi = Math.max(r.hi, v);
+    }
+  }
+  const out = new Map<string, number>();
+  for (const { m, lo, hi } of rows) {
+    const span = Number(Math.max(0, hi - lo).toFixed(m.digits));
+    out.set(m.id, Math.min(span, out.get(m.id) ?? span));
+  }
+  spanCache.set(motion, out);
+  return out;
+}
+
+/** The y axis around a chart's data and its threshold lines, ends rounded to a fifth of the
+ *  range's power of ten: ECharts fits an axis to the data only and would leave a line outside. */
+export function axisOf(values: readonly number[]): { min: number; max: number } | null {
+  const seen = values.filter(Number.isFinite);
+  if (!seen.length) return null;
+  const [lo, hi] = [Math.min(...seen), Math.max(...seen)];
+  if (lo === hi) return { min: lo - 1, max: hi + 1 };
+  const step = 10 ** Math.floor(Math.log10(hi - lo)) / 5;
+  const round = (v: number) => Number(v.toFixed(6));
+  return { min: round(Math.floor(lo / step) * step), max: round(Math.ceil(hi / step) * step) };
 }

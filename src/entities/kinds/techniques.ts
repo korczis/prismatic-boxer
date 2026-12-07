@@ -2,17 +2,20 @@ import { entryById } from '../../analysis/glossary';
 import { TECHNIQUES, type Technique } from '../../analysis/techniques';
 import { METRICS } from '../../biomech/metrics';
 import { DRILLS, type Drill } from '../../demo/synth';
-import { EXERCISE_NAME } from '../../ui/labels';
+import { EXERCISE_NAME, PUNCH_TEXT } from '../../ui/labels';
 import { href } from '../../ui/router';
+import { JOINT_GROUPS } from '../../vision/framing';
 import { LM } from '../../vision/types';
 import {
-  constantPiece, exerciseOfMotion, isConstant, faultConstants, faultExercises, groupsOf, namedPieces, refsOf,
+  constantMetric, constantPiece, decimal, exerciseOfMotion, faultConstants, faultExercises, groupsOf, isConstant,
+  namedPieces, refsOf,
 } from '../derive';
-import { series, techniqueCount } from '../journal';
-import type { Entity, Kind, Rel } from '../types';
+import { series, techniqueCount, techniquesOf } from '../journal';
+import { chartMetrics, demoChart } from '../live';
+import type { ChartSpec, Entity, Kind, Rel, Step } from '../types';
 import { commas, entity } from './make';
 import { glossaryRef, techniqueKindOf } from './refs';
-import { chartMetrics, demoChart, demoOf } from './training';
+import { demoOf } from './training';
 
 /**
  * The technique kinds, all from TECHNIQUES: a combination, a defence and a stance have a kind of
@@ -32,6 +35,22 @@ const partsOf = (t: Technique): Technique[] => [...new Set((t.seq ?? []).map((n)
 const tipOf = (t: Technique): number => (t.figure.hand === 'left' ? LM.lWrist
   : t.figure.hand === 'right' ? LM.rWrist : LM.nose);
 
+/** How often the journal saw a technique. A stance is not stored; a straight punch is stored
+ *  without its hand, so the jab and the cross share one series and say so. */
+function journalOf(t: Technique): ChartSpec[] {
+  if (t.group === 'stance') return [];
+  const same = techniquesOf(t.kind ?? t.id);
+  const shared = same.length > 1;
+  return [{
+    type: 'journal',
+    title: shared ? `${PUNCH_TEXT[t.kind!]} údery v deníku` : `${t.name} v deníku`,
+    unit: 'krát',
+    points: (s) => series(s, (x) => techniqueCount(x, t)),
+    ...(shared ? { note: `Deník je ukládá dohromady a nerozliší: ${same.map((x) => x.name)
+      .join(', ')}.` } : {}),
+  }];
+}
+
 function techniqueEntity(t: Technique): Entity {
   const kind = techniqueKindOf(t);
   const ex = exerciseOfMotion(t.figure.motion);
@@ -42,11 +61,12 @@ function techniqueEntity(t: Technique): Entity {
     .filter((r): r is NonNullable<typeof r> => r !== null)
     .map((r): Rel => ({ ...r, via: r.kind === 'fault' ? 'hlídá chybu' : 'souvisí' }));
   const tip = tipOf(t);
-  const metrics = METRICS.filter((m) => m.source === 'kernel' && m.joints.includes(tip)
+  // A sided metric's row names the left joints; its value covers the right hand too.
+  const pair = Object.values(JOINT_GROUPS).find((g) => g.includes(tip))!;
+  const metrics = METRICS.filter((m) => m.source === 'kernel'
+    && m.joints.some((i) => (m.sided ? pair.includes(i) : i === tip))
     && (t.group === 'punch' || m.group !== 'punch'));
   const drill = (DRILLS as Record<string, { cycle: number }>)[t.figure.motion as Drill];
-  const chart = ex ? demoChart(`${t.name}: ukázkový sportovec živě`, t.figure.motion,
-    chartMetrics(ex).filter((m) => metrics.some((x) => x.id === m)), t.constants) : null;
   const numbers = Object.entries(t.numbers ?? {}) as Array<[keyof typeof ROLE, number]>;
   return entity({
     kind,
@@ -69,7 +89,8 @@ function techniqueEntity(t: Technique): Entity {
             : []),
           ['Cvik', ex ? [{ ref: { kind: 'exercise', id: ex }, text: EXERCISE_NAME[ex] }]
             : ['žádný']],
-          ...(drill ? [['Ukázkový dril', [`${t.figure.motion}, opakuje se po ${drill.cycle} ms`]
+          ...(drill ? [['Ukázkový dril', [`${t.figure.motion}, opakuje se po ${
+            decimal(drill.cycle / 1000)} s`]
           ] as [string, string[]]] : []),
         ] },
       ] },
@@ -85,10 +106,12 @@ function techniqueEntity(t: Technique): Entity {
       ...refsOf('metric', metrics.map((m) => m.id), 'měří'),
       ...related.filter((r) => !(r.kind === 'fault' && faults.includes(r.id))),
     ],
-    charts: [
-      ...(chart ? [chart] : []),
-      { type: 'journal', title: `${t.name} v deníku`, unit: 'krát',
-        points: (s) => series(s, (x) => techniqueCount(x, t.id)) },
+    charts: () => [
+      ...(ex ? demoChart(`${t.name}: ukázkový sportovec živě`, t.figure.motion,
+        chartMetrics(ex).filter((m) => t.group === 'combo' || t.group === 'stance'
+          || metrics.some((x) => x.id === m) || t.constants.some((c) => constantMetric(c) === m)),
+        t.constants, t.figure.hand === 'right' ? 1 : 0) : []),
+      ...journalOf(t),
     ],
     figure: t.figure,
     hook: { key: `${kind}:${t.id}`, motion: t.figure.motion, joints: [tip] },
@@ -111,11 +134,12 @@ const KIND_TEXT: Record<string, Pick<Kind, 'title' | 'one' | 'intro'>> = {
     + 'určí, která ruka je přední a která zadní.' },
 };
 
-const HOW_TO = [
+const HOW_TO: Step[] = [
   'Pusť si obrázek: šedě celý pohyb, zeleně dráha ruky nebo hlavy, posuvníkem projdeš okamžik.',
-  'Na živém grafu sleduj, jak se techniku čte jádro (rychlost zápěstí, úhel lokte …).',
+  { needs: 'demo', text: 'Na živém grafu sleduj, jak techniku čte jádro (rychlost zápěstí, úhel '
+    + 'lokte …).' },
   'Rozbal „Jak to aplikace pozná“: pravidlo s prahy, na které klepnutím otevřeš jejich stránku.',
-  'Spusť ukázku v tréninku a pak to zkus sám před kamerou.',
+  { needs: 'run', text: 'Spusť ukázku v tréninku a pak to zkus sám před kamerou.' },
 ];
 
 /** One kind per technique group the table holds, in the table's order. */

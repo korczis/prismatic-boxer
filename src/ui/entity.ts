@@ -1,13 +1,17 @@
 import { metric } from '../biomech/metrics';
-import { DEMO_FPS, DEMO_WINDOW_S, DemoStream } from '../entities/demo';
+import { axisOf, DEMO_FPS, DEMO_WINDOW_S, DemoStream } from '../entities/demo';
+import { constantText, decimal } from '../entities/derive';
 import { buildWorld, search, type World } from '../entities/registry';
 import { entityHref, kindHref, parseEntityPath } from '../entities/route';
 import type { ChartSpec, Entity, Kind } from '../entities/types';
 import { journal } from './adapters';
 import { ecInit, themeTokens } from './charts';
-import { onAction, pageHeader, setCrumbs } from './dom';
-import { entityCard, hubHtml, indexHtml, pageHtml, type PageState } from './entity-html';
-import { FIGURE_AT, figureSvg } from './figure';
+import { esc, icon, onAction, pageHeader, setCrumbs } from './dom';
+import {
+  chartBoxClass, chartText, chosenMetric, chosenSide, entityCard, facetsHtml, frameClass, hubHtml, indexHtml,
+  maxIcon, maxLabel, missingHtml, pageHtml, sideClass, type PageState,
+} from './entity-html';
+import { FIGURE_AT, figureSlotClass, figureSvg } from './figure';
 import { go, setParams, type Route } from './router';
 
 /**
@@ -34,14 +38,8 @@ function renderHub(root: HTMLElement, w: World): () => void {
   return () => undefined;
 }
 
-function renderMissing(root: HTMLElement, k: Kind | undefined, id: string | undefined):
-  () => void {
-  root.innerHTML = `${pageHeader('Stránka neexistuje', [LIBRARY, HUB])}
-    <p class="text-base text-gray-700 dark:text-gray-300" data-testid="entity-missing">${k
-      ? `${k.one} „${id}“ v tabulce není: možná byl přejmenován.` : 'Takový druh stránek '
-        + 'neznáme.'} Pokračuj <a href="${k ? kindHref(k.id) : '#/k'}" class="font-medium
-      text-primary-800 underline dark:text-primary-400">${k ? `na seznam: ${k.title}`
-        : 'do rejstříku'}</a>.</p>`;
+function renderMissing(root: HTMLElement, k?: Kind, id?: string): () => void {
+  root.innerHTML = `${pageHeader('Stránka neexistuje', [LIBRARY, HUB])}${missingHtml(k, id)}`;
   titled(root, 'Stránka neexistuje');
   return () => undefined;
 }
@@ -51,16 +49,18 @@ function renderIndex(root: HTMLElement, w: World, k: Kind, route: Route): () => 
   const facet = asked && w.rows(k.id).some((e) => e.facet === asked) ? asked : null;
   let q = route.params.get('q') ?? '';
   root.innerHTML = `${pageHeader(`Všechny: ${k.title}`, [LIBRARY, HUB, [k.title,
-    kindHref(k.id)]])}${indexHtml(w, k, q, facet)}`;
+    kindHref(k.id)]])}${indexHtml(w, k, q)}`;
   titled(root, k.title);
   const list = root.querySelector<HTMLElement>('[data-testid="entity-list"]')!;
   const count = root.querySelector<HTMLElement>('[data-testid="entity-count"]')!;
+  const groups = root.querySelector<HTMLElement>('[data-bind="facets"]')!;
   const paint = () => {
     const found = search(w, k.id, q, facet);
     count.textContent = found.length ? `${found.length} z ${w.rows(k.id).length}`
       : k.personal && !w.rows(k.id).length ? 'Deník je zatím prázdný: zatrénuj si a tvé '
         + 'tréninky se tu objeví.' : 'Nic takového tu není. Zkus jiné slovo.';
     list.innerHTML = found.map((e) => entityCard(e, w)).join('');
+    groups.innerHTML = facetsHtml(w, k, q, facet);
   };
   paint();
   const input = root.querySelector<HTMLInputElement>('#entity-q')!;
@@ -73,50 +73,80 @@ function renderIndex(root: HTMLElement, w: World, k: Kind, route: Route): () => 
   return () => undefined;
 }
 
+/** A mounted chart: redrawn in the page's colours, and for a live one its metric and stream. */
+interface Mounted {
+  /** Draws the chart again in the current theme. */
+  paint(): void;
+  /** Shows the metric and the side the page's state names; the stream goes on as it was. */
+  choose?(): void;
+  /** Starts or pauses the stream; whether it now runs. */
+  toggle?(): boolean;
+  dispose(): void;
+}
+
 /** A demo chart: the stream, its window, the chosen metric and side, paused off screen. */
-function mountDemo(box: HTMLElement, c: ChartSpec & { type: 'demo' }, s: PageState,
-  dispose: Array<() => void>): { toggle(): boolean } {
+function mountDemo(box: HTMLElement, c: ChartSpec & { type: 'demo' }, s: PageState): Mounted {
   const chart = ecInit(box)!;
-  const id = c.metrics.includes(s.metric ?? '') ? s.metric! : c.metrics[0];
-  const m = metric(id);
-  const side = m.sided ? s.side : 0;
   const stream = new DemoStream(c.motion, c.boxing);
   const data: Array<[number, number | null]> = [];
   const keep = DEMO_WINDOW_S * DEMO_FPS;
-  const t = themeTokens();
+  let m = metric(chosenMetric(c, s));
+  let side = 0;
   const advance = (frames: number) => {
     for (let i = 0; i < frames; i++) {
       stream.step();
-      data.push([Math.round(stream.t) / 1000, stream.value(id, side)]);
+      data.push([Math.round(stream.t) / 1000, stream.value(m.id, side)]);
     }
     data.splice(0, Math.max(0, data.length - keep));
     box.dataset.points = String(Number(box.dataset.points) + frames);
   };
-  chart.set({
-    grid: { left: 48, right: 16, top: 24, bottom: 32 },
-    tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${v?.toFixed?.(m.digits) ?? '–'} `
-      + `${m.unit}` },
-    xAxis: { type: 'value', name: 's', min: 'dataMin', max: 'dataMax',
-      axisLabel: { color: t.muted }, splitLine: { lineStyle: { color: t.grid } } },
-    yAxis: { type: 'value', name: m.unit, scale: true, axisLabel: { color: t.muted },
-      splitLine: { lineStyle: { color: t.grid } } },
-    series: [{
-      type: 'line', name: m.label, showSymbol: false, data: [], connectNulls: false,
-      lineStyle: { width: 2, color: t.palette[side] }, itemStyle: { color: t.palette[side] },
-      markLine: { symbol: 'none', silent: true, lineStyle: { type: 'dashed', color: t.muted },
-        label: { color: t.ink, formatter: '{b}' },
-        data: (c.lines[id] ?? []).map((l) => ({ name: `${l.name} ${l.value}`, yAxis: l.value })) },
-    }],
-  });
-  const draw = () => chart.live({ series: [{ data: [...data] }] });
+  const paint = () => {
+    const t = themeTokens();
+    const lines = c.lines[m.id];
+    const axis = (v: { min: number; max: number }) =>
+      axisOf([v.min, v.max, ...lines.map((l) => l.value)]);
+    chart.set({
+      animation: false,
+      grid: { left: 56, right: 16, top: 28, bottom: 32 },
+      tooltip: { trigger: 'axis', valueFormatter: (v: number | null) => (v === null ? '–'
+        : `${decimal(v, m.digits)} ${m.unit}`) },
+      xAxis: { type: 'value', name: 's', min: 'dataMin', max: 'dataMax',
+        axisLabel: { color: t.muted, formatter: (v: number) => decimal(v, 0),
+          showMinLabel: false, showMaxLabel: false },
+        splitLine: { lineStyle: { color: t.grid } } },
+      yAxis: { type: 'value', name: m.unit, nameTextStyle: { color: t.muted },
+        min: (v: { min: number; max: number }) => axis(v)?.min,
+        max: (v: { min: number; max: number }) => axis(v)?.max,
+        axisLabel: { color: t.muted, formatter: (v: number) => decimal(v) },
+        splitLine: { lineStyle: { color: t.grid } } },
+      series: [{
+        type: 'line', name: m.label, showSymbol: false, data: [...data], connectNulls: false,
+        lineStyle: { width: 2, color: t.palette[side] }, itemStyle: { color: t.palette[side] },
+        markLine: { symbol: 'none', silent: true,
+          lineStyle: { type: 'dashed', width: 2, color: t.accent },
+          label: { color: t.ink, formatter: '{b}', position: 'insideStartTop' },
+          data: lines.map((l) => ({ name: `${l.name} ${constantText(l.name)}`, yAxis: l.value })) },
+      }],
+    });
+  };
+  const choose = () => {
+    m = metric(chosenMetric(c, s));
+    side = m.sided ? chosenSide(c, s) : 0;
+    box.dataset.metric = m.id;
+    // The window starts full, so the new curve is there at once, also when the stream is paused.
+    data.length = 0;
+    advance(keep);
+    paint();
+  };
   let running = false;
   let timer = 0;
-  // What the reader wants (the pause button); the screen decides whether it may run.
+  // What the reader wants (the pause button); the screen decides whether it may run. Under
+  // reduced motion the window stands still until the reader starts it.
   let wanted = !reduced();
   let visible = true;
   const step = () => {
     advance(Math.round(DEMO_FPS / 10));
-    draw();
+    chart.live({ series: [{ data: [...data] }] });
   };
   const sync = () => {
     const on = wanted && visible;
@@ -125,62 +155,62 @@ function mountDemo(box: HTMLElement, c: ChartSpec & { type: 'demo' }, s: PageSta
     if (on) timer = window.setInterval(step, 100);
     else clearInterval(timer);
   };
-  // Under reduced motion the window is drawn once, still; the reader starts it.
-  if (!wanted) {
-    advance(keep);
-    draw();
-  }
+  choose();
   sync();
   const seen = new IntersectionObserver(([en]) => {
     visible = en.isIntersecting;
     sync();
   });
   seen.observe(box);
-  dispose.push(() => {
-    wanted = false;
-    sync();
-    seen.disconnect();
-    chart.dispose();
-  });
   return {
+    paint,
+    choose,
     toggle() {
       wanted = !wanted;
       sync();
       return wanted;
     },
+    dispose() {
+      wanted = false;
+      sync();
+      seen.disconnect();
+      chart.dispose();
+    },
   };
 }
 
-/** A journal chart: one bar per training (or block); a bar opens that training's page. */
-function mountJournal(box: HTMLElement, c: ChartSpec & { type: 'journal' },
-  dispose: Array<() => void>): void {
+/** A journal chart: one bar per training (or block); a training's bar opens its page. */
+function mountJournal(box: HTMLElement, c: ChartSpec & { type: 'journal' }): Mounted | null {
   const points = c.points(journal.list());
   box.dataset.points = String(points.length);
   if (!points.length) {
     box.hidden = true;
     box.parentElement!.querySelector<HTMLElement>('[data-testid="chart-empty"]')!.hidden = false;
-    box.parentElement!.querySelector<HTMLElement>('[data-testid="chart-empty"]')!
-      .classList.remove('hidden');
-    return;
+    return null;
   }
   const chart = ecInit(box)!;
-  const t = themeTokens();
-  chart.set({
-    grid: { left: 48, right: 16, top: 24, bottom: 48 },
-    tooltip: { trigger: 'item', formatter: (p: { name: string; value: number }) =>
-      `${p.name}: ${p.value} ${c.unit}` },
-    xAxis: { type: 'category', data: points.map((p) => p.label),
-      axisLabel: { color: t.muted, rotate: points.length > 6 ? 30 : 0 } },
-    yAxis: { type: 'value', name: c.unit, axisLabel: { color: t.muted },
-      splitLine: { lineStyle: { color: t.grid } } },
-    series: [{ type: 'bar', data: points.map((p) => p.value), itemStyle: { color: t.accent },
-      cursor: 'pointer' }],
-  });
+  const paint = () => {
+    const t = themeTokens();
+    chart.set({
+      grid: { left: 56, right: 16, top: 28, bottom: 48 },
+      // ECharts writes a tooltip as HTML, and the labels come from the journal.
+      tooltip: { trigger: 'item', formatter: (p: { name: string; value: number }) =>
+        esc(`${p.name}: ${decimal(p.value)} ${c.unit}`) },
+      xAxis: { type: 'category', data: points.map((p) => p.label),
+        axisLabel: { color: t.muted, rotate: points.length > 6 ? 30 : 0 } },
+      yAxis: { type: 'value', name: c.unit, nameTextStyle: { color: t.muted, align: 'left' },
+        axisLabel: { color: t.muted, formatter: (v: number) => decimal(v) },
+        splitLine: { lineStyle: { color: t.grid } } },
+      series: [{ type: 'bar', data: points.map((p) => p.value), itemStyle: { color: t.accent },
+        barMaxWidth: 96, cursor: c.blocks ? 'default' : 'pointer' }],
+    });
+  };
+  paint();
   chart.chart.on('click', (p) => {
     const session = points[(p as { dataIndex: number }).dataIndex]?.session;
     if (session) go(entityHref({ kind: 'session', id: session }).slice(1));
   });
-  dispose.push(() => chart.dispose());
+  return { paint, dispose: () => chart.dispose() };
 }
 
 function stateOf(route: Route): PageState {
@@ -190,7 +220,7 @@ function stateOf(route: Route): PageState {
     open: open === null ? null : open.split(',').filter(Boolean),
     at: Math.min(1, Math.max(0, Number(p.get('t') ?? FIGURE_AT) || 0)),
     metric: p.get('m'),
-    side: p.get('side') === '1' ? 1 : 0,
+    side: p.has('side') ? Number(p.get('side') === '1') : null,
     max: p.get('max'),
   };
 }
@@ -198,7 +228,6 @@ function stateOf(route: Route): PageState {
 function renderPage(root: HTMLElement, w: World, e: Entity, route: Route): () => void {
   const k = w.kind(e.kind)!;
   const s = stateOf(route);
-  let dispose: Array<() => void> = [];
   let playing = false;
   let frame = 0;
 
@@ -230,50 +259,15 @@ function renderPage(root: HTMLElement, w: World, e: Entity, route: Route): () =>
     frame = requestAnimationFrame(tick);
   };
 
-  const charts: Array<{ toggle(): boolean } | null> = [];
+  root.innerHTML = pageHtml(w, e, s);
+  setCrumbs([LIBRARY, [k.title, kindHref(k.id)], [e.title, entityHref(e)]]);
+  titled(root, e.title);
+
   // The sections open as drawn: a <details> drawn open fires its toggle on insertion, which is no
   // choice of the reader's and must not write `open=` into the address.
   const openNow = () => [...root.querySelectorAll<HTMLDetailsElement>('details[data-section]')]
     .filter((x) => x.open).map((x) => x.dataset.section!).join(',');
-  let drawn = '';
-  const mount = () => {
-    dispose.forEach((d) => d());
-    dispose = [];
-    stopFigure();
-    root.innerHTML = pageHtml(w, e, s);
-    drawn = openNow();
-    setCrumbs([LIBRARY, [k.title, kindHref(k.id)], [e.title, entityHref(e)]]);
-    charts.length = 0;
-    e.charts.forEach((c, i) => {
-      const box = root.querySelector<HTMLElement>(`[data-testid="entity-chart"][data-chart-index=`
-        + `"${i}"] [data-chart]`)!;
-      if (c.type === 'demo') charts.push(mountDemo(box, c, s, dispose));
-      else {
-        mountJournal(box, c, dispose);
-        charts.push(null);
-      }
-    });
-    root.dataset.charts = String(e.charts.length);
-    root.querySelector<HTMLInputElement>('[data-testid="figure-at"]')?.addEventListener('input',
-      (ev) => {
-        stopFigure();
-        s.at = Number((ev.target as HTMLInputElement).value) / 100;
-        drawFigure();
-        setParams({ t: s.at.toFixed(2) });
-      });
-    root.querySelectorAll<HTMLSelectElement>('[data-testid="chart-metric"]').forEach((sel) =>
-      sel.addEventListener('change', () => {
-        s.metric = sel.value;
-        setParams({ m: sel.value });
-        remount();
-      }));
-  };
-  const remount = () => {
-    const y = window.scrollY;
-    mount();
-    window.scrollTo(0, y);
-  };
-
+  let drawn = openNow();
   const onToggle = (ev: Event) => {
     const d = ev.target as HTMLElement;
     const now = openNow();
@@ -282,48 +276,104 @@ function renderPage(root: HTMLElement, w: World, e: Entity, route: Route): () =>
     s.open = now ? now.split(',') : [];
     setParams({ open: now });
   };
+
+  const cards = [...root.querySelectorAll<HTMLElement>('[data-testid="entity-chart"]')];
+  const boxOf = (card: HTMLElement) => card.querySelector<HTMLElement>('[data-chart]')!;
+  const charts = e.charts.map((c, i) => (c.type === 'demo' ? mountDemo(boxOf(cards[i]), c, s)
+    : mountJournal(boxOf(cards[i]), c)));
+  root.dataset.charts = String(charts.length);
+  const onTheme = () => charts.forEach((c) => c?.paint());
+
+  /** The pause button says what it does next. */
+  const showRunning = (button: HTMLElement, on: boolean) => {
+    button.setAttribute('aria-pressed', String(!on));
+    button.setAttribute('aria-label', on ? 'Pozastavit graf' : 'Spustit graf');
+    button.innerHTML = icon(on ? 'pause' : 'play', 'h-6 w-6');
+  };
+  root.querySelectorAll<HTMLElement>('[data-testid="chart-pause"]')
+    .forEach((b) => showRunning(b, !reduced()));
+
+  // A choice changes the chart in place: the stream, the focus, the opened lists and the figure
+  // stay as they are.
+  const choose = () => e.charts.forEach((c, i) => {
+    if (c.type !== 'demo') return;
+    charts[i]!.choose!();
+    const id = chosenMetric(c, s);
+    cards[i].querySelector('[data-testid="chart-text"]')!.innerHTML = chartText(c, id);
+    const sides = cards[i].querySelector<HTMLElement>('[data-testid="chart-sides"]');
+    if (sides) sides.hidden = !metric(id).sided;
+    cards[i].querySelectorAll<HTMLElement>('[data-action="chart-side"]').forEach((b, side) => {
+      b.setAttribute('aria-pressed', String(side === s.side));
+      b.className = sideClass(side, side === s.side);
+    });
+  });
+  root.querySelectorAll<HTMLSelectElement>('[data-testid="chart-metric"]').forEach((sel) =>
+    sel.addEventListener('change', () => {
+      s.metric = sel.value;
+      setParams({ m: sel.value });
+      choose();
+    }));
+  root.querySelector<HTMLInputElement>('[data-testid="figure-at"]')?.addEventListener('input',
+    (ev) => {
+      stopFigure();
+      s.at = Number((ev.target as HTMLInputElement).value) / 100;
+      drawFigure();
+      setParams({ t: s.at.toFixed(2) });
+    });
+
+  /** Lets one figure or chart fill the screen (or none); its button keeps the focus. */
   const setMax = (what: string | null) => {
+    const changed = what ?? s.max;
     s.max = what;
     setParams({ max: what });
-    remount();
-    const target = what === 'figure' ? '[data-testid="figure-max"]'
-      : what ? `[data-chart-index="${what.slice(6)}"] [data-testid="chart-max"]` : null;
-    if (target) root.querySelector<HTMLElement>(target)?.focus();
+    const figure = root.querySelector<HTMLElement>('[data-testid="entity-figure"]');
+    for (const el of [...(figure ? [figure] : []), ...cards]) {
+      const kind = el === figure ? 'figure' : 'chart';
+      const key = el === figure ? 'figure' : `chart-${el.dataset.chartIndex}`;
+      const on = key === what;
+      el.className = frameClass(on);
+      el.dataset.max = String(on);
+      if (el === figure) {
+        el.querySelector('[data-bind="figure"]')!.className = figureSlotClass(on);
+      } else boxOf(el).className = chartBoxClass(on);
+      const button = el.querySelector<HTMLElement>(`[data-testid="${kind}-max"]`)!;
+      button.setAttribute('aria-pressed', String(on));
+      button.setAttribute('aria-label', maxLabel(on, kind));
+      button.innerHTML = maxIcon(on);
+      if (key === changed) button.focus();
+    }
   };
   const onKey = (ev: KeyboardEvent) => {
     if (ev.key === 'Escape' && s.max) setMax(null);
   };
 
-  mount();
-  titled(root, e.title);
   if (e.figure && !route.params.has('t') && !reduced()) playFigure();
   root.addEventListener('toggle', onToggle, true);
   document.addEventListener('keydown', onKey);
+  window.addEventListener('dark-mode', onTheme);
+  const indexOf = (el: HTMLElement) => cards.indexOf(el.closest<HTMLElement>(
+    '[data-testid="entity-chart"]')!);
   const unbind = onAction(root, {
     'figure-play': () => (playing ? stopFigure() : playFigure()),
     'figure-max': () => setMax(s.max === 'figure' ? null : 'figure'),
     'chart-max': (el) => {
-      const i = el.closest<HTMLElement>('[data-chart-index]')!.dataset.chartIndex;
-      setMax(s.max === `chart-${i}` ? null : `chart-${i}`);
+      const key = `chart-${indexOf(el)}`;
+      setMax(s.max === key ? null : key);
     },
     'chart-side': (el) => {
       s.side = Number(el.dataset.side);
       setParams({ side: String(s.side) });
-      remount();
+      choose();
     },
-    'chart-pause': (el) => {
-      const i = Number(el.closest<HTMLElement>('[data-chart-index]')!.dataset.chartIndex);
-      const on = charts[i]!.toggle();
-      el.setAttribute('aria-pressed', String(!on));
-      el.setAttribute('aria-label', on ? 'Pozastavit graf' : 'Spustit graf');
-    },
+    'chart-pause': (el) => showRunning(el, charts[indexOf(el)]!.toggle!()),
   });
   return () => {
     stopFigure();
-    dispose.forEach((d) => d());
+    charts.forEach((c) => c?.dispose());
     unbind();
     root.removeEventListener('toggle', onToggle, true);
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('dark-mode', onTheme);
     delete root.dataset.charts;
   };
 }
@@ -334,7 +384,7 @@ export function renderEntities(root: HTMLElement, route: Route): () => void {
   const w = buildWorld({ sessions: journal.list() });
   if (!at.kind) return renderHub(root, w);
   const k = w.kind(at.kind);
-  if (!k) return renderMissing(root, undefined, undefined);
+  if (!k) return renderMissing(root);
   if (at.id === undefined) return renderIndex(root, w, k, route);
   const e = w.get({ kind: k.id, id: at.id });
   return e ? renderPage(root, w, e, route) : renderMissing(root, k, at.id);

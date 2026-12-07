@@ -4,7 +4,7 @@ import type { Entity } from '../entities/types';
 import { CARD, esc, icon, INPUT, pageHeader } from './dom';
 import { CARD_LINK } from './entity-html';
 import { FIGURE_AT, figureSvg, type FigureSpec } from './figure';
-import { matches } from './format';
+import { matches, plural } from './format';
 import { href, setParams, type Route } from './router';
 
 /**
@@ -87,8 +87,8 @@ function shelf(kind: string, name: string, items: LibraryItem[], all: boolean): 
       ${more > 0 ? `<li><a href="${esc(kindHref(kind))}" data-card data-testid="shelf-more"
         data-kind="${esc(kind)}" class="${CARD_LINK} flex h-full flex-col justify-center gap-2">
         <span class="text-lg font-bold text-gray-900 dark:text-white">Všechny: ${esc(name)}</span>
-        <span class="text-sm text-gray-600 dark:text-gray-300">Dalších ${more} na stránce
-          s hledáním a filtry.</span></a></li>` : ''}
+        <span class="text-sm text-gray-600 dark:text-gray-300">Ještě ${plural(more, 'karta',
+          'karty', 'karet')} na stránce s hledáním a filtry.</span></a></li>` : ''}
     </ul></section>`;
 }
 
@@ -104,7 +104,7 @@ export function renderLibrary(root: HTMLElement, route: Route): () => void {
     <div class="${CARD} mb-4 max-w-3xl">
       <p class="text-base text-gray-700 dark:text-gray-300">Všechno, co aplikace zná, na jednom
         místě: cviky, techniky, chyby, veličiny, prahy, plány a pojmy. Každá karta vede na
-        stránku věci s živým grafem, podrobnostmi a souvislostmi.</p>
+        stránku věci s podrobnostmi a souvislostmi, a kde je co měřit, i s živým grafem.</p>
       <p class="mt-2 text-base text-gray-700 dark:text-gray-300">Hledej slovem (diakritika
         ani velká písmena nevadí), nebo vyber druh. Bez hledání ukazuje každá police prvních
         ${SHELF} karet; zbytek je na stránce druhu. Druhy se všemi počty jsou v

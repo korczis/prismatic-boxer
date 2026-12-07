@@ -18,13 +18,13 @@ any table has its page, its library card and its relations the day it lands, wit
 <!-- boxer:derived:begin kinds -->
 | Kind | Czech | Source table | Pages | Relations out | Relations in | Index |
 | --- | --- | --- | --- | --- | --- | --- |
-| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 4 | 226 | 442 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
-| `technique` | Techniky | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 7 | 233 | 22 | <https://korczis.github.io/prismatic-boxer/app/#/k/technique> |
+| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 4 | 230 | 446 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
+| `technique` | Techniky | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 7 | 249 | 22 | <https://korczis.github.io/prismatic-boxer/app/#/k/technique> |
 | `defence` | Obrana | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 5 | 71 | 5 | <https://korczis.github.io/prismatic-boxer/app/#/k/defence> |
 | `combo` | Kombinace | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 3 | 28 | 3 | <https://korczis.github.io/prismatic-boxer/app/#/k/combo> |
 | `stance` | Postoje | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 2 | 24 | 2 | <https://korczis.github.io/prismatic-boxer/app/#/k/stance> |
 | `fault` | Chyby | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 8 | 49 | 20 | <https://korczis.github.io/prismatic-boxer/app/#/k/fault> |
-| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 437 | 430 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
+| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 451 | 450 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
 | `measure` | Měření | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 8 | 31 | 33 | <https://korczis.github.io/prismatic-boxer/app/#/k/measure> |
 | `grade` | Známky | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 5 | 1 | <https://korczis.github.io/prismatic-boxer/app/#/k/grade> |
 | `rank` | Hodnosti | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 14 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/rank> |
@@ -34,9 +34,9 @@ any table has its page, its library card and its relations the day it lands, wit
 | `session` | Tréninky | [`src/store/journal.ts`](../src/store/journal.ts) | 0 (the journal: one per training) | 0 | 0 | <https://korczis.github.io/prismatic-boxer/app/#/k/session> |
 | `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 237 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
 | `segment` | Segmenty těla | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) | 14 | 37 | 14 | <https://korczis.github.io/prismatic-boxer/app/#/k/segment> |
-| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 77 | 88 | 129 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
+| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 77 | 88 | 139 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
 
-**292 pages** without a journal, joined by **1489 relations**, 0 of them unresolved. Every relation is walkable both ways: a page lists what it leads to and what leads to it.
+**292 pages** without a journal, joined by **1230 links** (distinct pairs of pages). The tables declare them in 1523 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **125 pages** draw a live chart of the synthetic athlete, 88 a chart of the journal; the rest have nothing that moves to draw.
 
 ```mermaid
 graph LR
@@ -57,7 +57,7 @@ graph LR
   exercise -->|5| defence
   exercise -->|8| fault
   exercise -->|15| joint
-  exercise -->|166| metric
+  exercise -->|170| metric
   exercise -->|2| stance
   exercise -->|7| technique
   fault -->|13| constant
@@ -69,8 +69,8 @@ graph LR
   measure -->|1| fault
   measure -->|1| grade
   measure -->|12| measure
-  metric -->|7| constant
-  metric -->|256| exercise
+  metric -->|17| constant
+  metric -->|260| exercise
   metric -->|160| joint
   metric -->|14| segment
   plan -->|26| exercise
@@ -92,7 +92,7 @@ graph LR
   technique -->|2| fault
   technique -->|7| joint
   technique -->|7| measure
-  technique -->|187| metric
+  technique -->|203| metric
   term -->|18| constant
   term -->|4| fault
   term -->|4| measure
@@ -112,9 +112,10 @@ that also show the row, a runnable demo, and search keywords. `ctx` carries the 
 training kind and the relations to trainings come from the person's own records.
 
 [`src/entities/registry.ts`](../src/entities/registry.ts) lists the kinds and builds the
-**world**: every entity of every kind, and the relation graph built once. A relation is declared
-on one side only; the graph indexes its backlink, so a page lists what it leads to (*Souvisí*)
-and what leads to it (*Odkazují sem*). A relation whose target does not exist is collected in
+**world**: every entity of every kind, and the relation graph built once. The
+graph indexes every relation from its target too, so a page lists what it leads to (*Souvisí*)
+and what else leads to it (*Odkazují sem*). Where both rows declare the other (an exercise and its
+faults), the link is one: one card, counted once. A relation whose target does not exist is collected in
 `broken` and the unit suite refuses it.
 
 [`src/ui/entity-html.ts`](../src/ui/entity-html.ts) renders a page, an index and the hub as text
@@ -138,13 +139,18 @@ the backlinks as cards, grouped by kind; and the previous and next row of the ki
   matches say so instead of guessing.
 - **Thresholds.** Constants are pieces of text that link to their page, valued from the module;
   `src/guides/sources.json` (written by `scripts/readme.mjs`) gives each its file, line and the
-  comment above it, and the unit is read from the guides or from that comment.
+  comment above it and its unit: the one its line ends with (`// ms`), else the one the comment
+  names. A shared comment that names two units, or a number without one, stops the generator. A
+  constant's Czech summary says its value and what it decides, from its knob in the analyser
+  laboratory and the faults, techniques and terms that use it; the comment stays quoted as code.
 - **Techniques and faults** relate when they share a threshold; techniques and metrics when the
   metric is computed from the joint the technique's figure follows.
 - **Metrics and exercises** relate when the metric's context (standing, plank) fits the posture
-  of the exercise's guide motion, which is a plank when its torso tilts past `PLANK_TILT`.
-- **Trainings** relate to their exercises, faults, recognised techniques (through `termOf` on the
-  journal's detail keys), their grade and the plan day their routine id names.
+  of the exercise's guide motion, which is a plank when its torso tilts past `PLANK_TILT`, or when
+  it reads the joint one of the exercise's faults is measured at (the knee of a squat).
+- **Trainings** relate to their exercises, faults, recognised techniques (by the
+  journal's detail keys; a straight punch is stored without its hand, so it leads to the jab and
+  the cross), their grade and the plan day their routine id names.
 
 ## Charts
 
@@ -154,12 +160,16 @@ registry entries `entity-demo` and `entity-journal`).
 - **Demo** charts stream the synthetic athlete's motion, frame by frame at the camera's rate,
   through the TypeScript twin of the biomechanics kernel
   ([`src/entities/demo.ts`](../src/entities/demo.ts)). The reader switches the metric and the
-  side, pauses, and fills the screen (Escape leaves); threshold lines come from the constants of
-  the faults the metric measures. The stream stops off screen, and under reduced motion it draws
+  side, pauses, and fills the screen (Escape leaves); none of it restarts the stream or moves the
+  focus. Dashed lines are the thresholds the page is about, or those of the faults of the exercise
+  being played. A metric is drawn on a motion that moves it
+  ([`src/entities/live.ts`](../src/entities/live.ts)); where none does (a mass, a tracking gap),
+  there is no chart and the page says why. The stream stops off screen, and under reduced motion it draws
   one still window that the reader can start.
 - **Journal** charts read one point per training from the journal
-  ([`src/entities/journal.ts`](../src/entities/journal.ts)); a bar opens that training's page. An
-  empty journal says so and links to the demo.
+  ([`src/entities/journal.ts`](../src/entities/journal.ts)); a bar opens that training's page.
+  Trainings of the demo athlete are not the person's and are never counted, as for the rank. An
+  empty journal says so.
 
 ## State in the address
 
@@ -177,17 +187,20 @@ keyed and with their joints. The generic three.js component (`<boxer-skeleton>`,
 
 ## Integration with the other pages
 
-The entity pages wrap the app's own views rather than repeating them: an exercise links its full
-guide (`#/navody?ex=`), a technique, fault, measure or term its glossary entry (`#/slovnik?term=`),
+The entity pages hold no text of their own for what another view already tells: an exercise and a
+fault render the rows of the guide catalogue ([`src/guides/catalogue.ts`](../src/guides/catalogue.ts)),
+the same the guides page renders, so there is one copy of it. Each page links the app's own view
+too: an exercise its full guide (`#/navody?ex=`) and its analyser laboratory (`#/analyzator?ex=`), a technique, fault, measure or term its glossary entry (`#/slovnik?term=`),
 a plan its progress view (`#/plany?plan=`), a plan day the routine that starts it, and a training
-its record in the history (`#/historie?session=`). A technique's guide written as structured
-sections renders inside its page as further sections.
+its record in the history (`#/historie?session=`).
 
 ## Limits
 
 - The demo charts show the synthetic athlete, not the person; the person's numbers are in the
   journal charts, which hold a block's summary, not its frames.
-- Metrics the page measures itself (telemetry: frame times, latency) have no demo chart.
+- Metrics the page measures itself (telemetry: frame times, latency) have no demo chart, and
+  neither has a metric the synthetic athlete never moves.
+- A fault the synthetic athlete does not play shows the correct form, and its caption says so.
 - The training pages exist only in the browser that holds the journal and are kept off the
   public library shelf.
 

@@ -77,6 +77,8 @@ export type ChartSpec =
     lines: Record<string, Line[]>;
     /** The analyser sees shadowboxing in this motion: the punch metrics may speak. */
     boxing: boolean;
+    /** The side a sided metric opens on (0 left, 1 right): the hand that works. */
+    side: number;
   }
   | {
     type: 'journal';
@@ -84,13 +86,18 @@ export type ChartSpec =
     /** What a point counts, in Czech, for the axis and the tooltip. */
     unit: string;
     points(sessions: readonly Session[]): JournalPoint[];
+    /** What the journal does not tell apart here, when it does not. */
+    note?: string;
+    /** The bars are the blocks of one training, not trainings. */
+    blocks?: boolean;
   };
 
 export interface JournalPoint {
   /** The x axis: a training's day, or a block's exercise within one training. */
   label: string;
   value: number;
-  session: string;
+  /** The training a click opens; none for a block of the training already open. */
+  session?: string;
 }
 
 /** Where the generic three.js component (<boxer-skeleton>) will mount: keyed, never drawn here. */
@@ -115,6 +122,8 @@ export interface Entity extends Ref {
   rels: Rel[];
   charts: ChartSpec[];
   figure?: FigureSpec;
+  /** What the figure shows when it is not the row itself (a fault no motion plays). */
+  figureNote?: string;
   hook?: Hook3d;
   /** An image of the row (path under the site's base). */
   image?: string;
@@ -124,6 +133,10 @@ export interface Entity extends Ref {
   /** Words the search matches besides the title and the summary. */
   keywords: string[];
 }
+
+/** A part a page may have; a how-to step that needs one is shown only where it is. */
+export type Part = 'demo' | 'journal' | 'figure' | 'run';
+export type Step = string | { needs: Part; text: string };
 
 /** A kind: one table, its Czech names, and how its rows become entities. */
 export interface Kind {
@@ -136,7 +149,7 @@ export interface Kind {
   /** What these pages are and who they are for. */
   intro: string;
   /** How to use a page of this kind, step by step. */
-  howTo: string[];
+  howTo: Step[];
   /** How the rows are derived and where that stops being true. */
   method: string;
   /** Misreadings of a page of this kind, each with its fix. */

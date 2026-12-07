@@ -1,4 +1,3 @@
-import { termOf } from '../../analysis/glossary';
 import type { Session } from '../../store/types';
 import { duration, longDate, parseDay, timeOf } from '../../ui/format';
 import {
@@ -9,11 +8,11 @@ import {
   dayResult, dayTotals, parsePlanRoutineId, planCamera, planRoutineId, PLANS, stepTarget,
   type Plan,
 } from '../../workout/plans';
-import { refsOf } from '../derive';
-import { blockPoints, series, trainingGrade, trainingScore } from '../journal';
+import { decimal, refsOf } from '../derive';
+import { blockPoints, series, techniquesOf, trainingGrade, trainingScore } from '../journal';
 import type { Context, Entity, Kind, Piece, Rel } from '../types';
 import { entity } from './make';
-import { glossaryRef } from './refs';
+import { techniqueKindOf } from './refs';
 
 /**
  * Plans, their days and the person's trainings. A plan's page wraps the plans view (#/plany),
@@ -27,14 +26,14 @@ export const planDayId = (plan: Plan, day: number): string => `${plan.id}-${day 
 const start = (plan: Plan, day: number) =>
   href('/trenink', { mode: 'routine', plan: plan.id, day: String(day + 1) });
 
-const minutes = (s: number) => `${Math.round(s / 6) / 10} min`;
+const minutes = (s: number) => `${decimal(Math.round(s / 6) / 10)} min`;
 
 function stepLine(plan: Plan, day: number): Piece[][] {
   return plan.days[day].steps.map((s) => {
     const t = stepTarget(s);
     return [{ ref: { kind: 'exercise', id: s.exercise }, text: EXERCISE_NAME[s.exercise] },
       `: ${counted(s.exercise === 'shadowbox' ? 'round' : 'set', t.sets)}${t.reps === null ? ''
-        : `, ${countOf('pushups', t.reps)}`}`];
+        : `, ${countOf(s.exercise, t.reps)}`}`];
   });
 }
 
@@ -131,7 +130,8 @@ export const planDayKind: Kind = {
         { id: 'totals', title: 'Den v číslech', blocks: [{ t: 'facts', rows: [
           ['Práce', [minutes(t.workS)]],
           ['Pauzy', [minutes(t.restS)]],
-          ['Kliků v plánu', [String(t.reps)]],
+          ...(t.reps ? [['Kliky', [countOf('pushups', t.reps)]] as [string, Piece[]]] : []),
+          ...(t.squats ? [['Dřepy', [countOf('squats', t.squats)]] as [string, Piece[]]] : []),
         ] }] },
       ],
       rels: [
@@ -149,11 +149,10 @@ export const planDayKind: Kind = {
   })),
 };
 
-/** Glossary pages of a block's recognition details (punch kinds, defences, combinations). */
+/** The techniques a block's recognition details name; a straight punch leads to both it may be. */
 const detailRefs = (s: Session): Rel[] => s.blocks.flatMap((b) => Object.entries(b.detail ?? {})
-  .filter(([, v]) => v > 0).map(([k]) => glossaryRef(termOf(k)?.id ?? ''))
-  .filter((r): r is NonNullable<typeof r> => r !== null)
-  .map((r) => ({ ...r, via: 'rozpoznáno' })));
+  .filter(([, v]) => v > 0).flatMap(([k]) => techniquesOf(k))
+  .map((t) => ({ kind: techniqueKindOf(t), id: t.id, via: 'rozpoznáno' })));
 
 export const sessionKind: Kind = {
   id: 'session',
@@ -214,7 +213,7 @@ export const sessionKind: Kind = {
           ...(grade ? [{ kind: 'grade', id: `grade-${grade}`, via: 'známka' }] : []),
         ],
         charts: [{ type: 'journal', title: 'Bloky tréninku', unit: 'opakování nebo sérií',
-          points: () => blockPoints(s, (b) => EXERCISE_NAME[b.exercise]) }],
+          blocks: true, points: () => blockPoints(s, (b) => EXERCISE_NAME[b.exercise]) }],
         pages: [{ label: 'Zápis v Historii', href: href('/historie', { session: s.id }) },
           { label: 'Den v Historii', href: href('/historie', { day: s.day }) }],
         keywords: [s.day, s.source, ...faults],

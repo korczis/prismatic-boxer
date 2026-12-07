@@ -3,27 +3,29 @@ import { FAULTS, GLOSSARY } from '../../src/analysis/glossary';
 import { GRADES, RANKS } from '../../src/analysis/grading';
 import { TECHNIQUES, type Technique } from '../../src/analysis/techniques';
 import { METRICS, type Metric } from '../../src/biomech/metrics';
-import { DemoStream, demoSeries } from '../../src/entities/demo';
+import { axisOf, DemoStream, demoSeries } from '../../src/entities/demo';
 import {
-  constantNames, exerciseOfMotion, faultMetric, isConstant, namedPieces, quotedPieces,
+  cap, constantMetric, constantNames, constantText, decimal, exerciseOfMotion, faultMetric,
+  isConstant, linesFor, namedPieces, quotedPieces, sourceOf, unitOf,
 } from '../../src/entities/derive';
 import {
-  blockPoints, exerciseCount, faultCount, gradedRunning, series, techniqueCount, trainingGrade,
-  trainingScore,
+  blockPoints, exerciseCount, faultCount, gradedRunning, series, techniqueCount, techniquesOf,
+  TERM_SERIES, trainingGrade, trainingScore,
 } from '../../src/entities/journal';
-import { unitOf } from '../../src/entities/kinds/body';
+import { roleOf } from '../../src/entities/kinds/body';
 import { planDayId } from '../../src/entities/kinds/plans';
 import { glossaryRef, techniqueKindOf } from '../../src/entities/kinds/refs';
 import {
   buildWorld, facets, keyOf, kinds, neighbours, search, type World,
 } from '../../src/entities/registry';
 import { entityHref, entityPath, kindHref, parseEntityPath } from '../../src/entities/route';
-import type { Context } from '../../src/entities/types';
-import { SOURCES } from '../../src/guides/catalogue';
+import type { ChartSpec, Context, Entity } from '../../src/entities/types';
+import { SOURCES, THRESHOLDS } from '../../src/guides/catalogue';
 import { SEGMENTS } from '../../src/kernel/biomech';
 import type { Session } from '../../src/store/types';
 import {
-  block, chartHtml, chartText, hubHtml, indexHtml, pageHtml, piece, type PageState,
+  block, chartHtml, chartText, facetsHtml, hubHtml, indexHtml, missingHtml, pageHtml, piece,
+  relGroups, stepsFor, type PageState,
 } from '../../src/ui/entity-html';
 import { find, kindNames, library, SHELF } from '../../src/ui/library';
 import { JOINT_GROUPS } from '../../src/vision/framing';
@@ -54,11 +56,19 @@ const SESSIONS: Session[] = [
   },
 ];
 const CTX: Context = { sessions: SESSIONS };
-const STATE: PageState = { open: null, at: 0.5, metric: null, side: 0, max: null };
+const STATE: PageState = { open: null, at: 0.5, metric: null, side: null, max: null };
 
 let world: World;
 const w = () => (world ??= buildWorld(CTX));
 const has = (kind: string, id: string) => w().get({ kind, id }) !== undefined;
+const row = (kind: string, id: string): Entity => w().get({ kind, id })!;
+const every = (): Entity[] => w().kinds.flatMap((k) => w().rows(k.id));
+type Demo = ChartSpec & { type: 'demo' };
+type Journal = ChartSpec & { type: 'journal' };
+const demoOf = (kind: string, id: string) =>
+  row(kind, id).charts.find((c): c is Demo => c.type === 'demo');
+const journalOf = (kind: string, id: string) =>
+  row(kind, id).charts.find((c): c is Journal => c.type === 'journal');
 
 describe('every row of every table has a page', () => {
   it('exercises, techniques, faults, metrics, segments, joints and constants', () => {
@@ -129,6 +139,23 @@ describe('the relation graph', () => {
       .toEqual(['fault/probeFault']);
   });
 
+  it('counts and shows a link declared on both sides once', () => {
+    const box = { kind: 'exercise', id: 'shadowbox' };
+    const led = new Set(w().out(box).map(keyOf));
+    const extra = w().onlyBack(box).map((e) => keyOf(e.from));
+    expect(extra.length).toBeGreaterThan(0);
+    expect(extra.filter((k) => led.has(k))).toEqual([]);
+    expect(w().near(box)).toBe(new Set([...led, ...w().back(box).map((e) => keyOf(e.from))]).size);
+    expect(w().links).toBeLessThan(w().edges.length);
+    expect(every().reduce((n, e) => n + w().near(e), 0)).toBe(2 * w().links);
+    // A page shows every neighbour as one card.
+    const ids = [...pageHtml(w(), row('exercise', 'shadowbox'), STATE)
+      .matchAll(/data-testid="entity-card"\s+data-kind="(.+?)" data-id="(.+?)"/g)]
+      .map((m) => `${m[1]}/${m[2]}`);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toHaveLength(w().near(box));
+  });
+
   it('leaves no page an island', () => {
     const lonely = w().kinds.flatMap((k) => w().rows(k.id))
       .filter((e) => w().out(e).length + w().back(e).length === 0).map(keyOf);
@@ -151,7 +178,8 @@ describe('the relation graph', () => {
     expect(out('metric', 'repPower')).toEqual(['exercise/pushups', 'joint/shoulders',
       'joint/wrists']);
     expect(out('session', 's-1')).toEqual(expect.arrayContaining([
-      `planDay/${planDayId(PLANS[0], 0)}`, 'fault/hipsSag', 'technique/jab', 'defence/slip',
+      `planDay/${planDayId(PLANS[0], 0)}`, 'fault/hipsSag', 'technique/jab', 'technique/cross',
+      'defence/slip',
       'combo/1-2', 'grade/grade-2']));
     expect(faultMetric('guardDown')).toBeNull();
     expect(faultMetric('nothing')).toBeNull();
@@ -162,6 +190,7 @@ describe('the relation graph', () => {
     expect(neighbours(w(), ex[0])!.prev.id).toBe(ex[ex.length - 1].id);
     expect(neighbours(w(), { kind: 'exercise', id: 'nothing' })).toBeNull();
     expect(facets(w(), 'technique').map(([f]) => f)).toEqual(['Spolehlivé', 'Experimentální']);
+    expect(facets(w(), 'technique', 'jab').map(([, n]) => n)).toEqual([1, 0]);
     expect(search(w(), 'fault', 'kliky', null).map((e) => e.id)).toContain('shallow');
     expect(search(w(), 'technique', '', 'Experimentální').map((e) => e.id))
       .toEqual(['bodyUppercut']);
@@ -183,7 +212,9 @@ describe('a new row appears everywhere with no other edit', () => {
     push<Technique>(TECHNIQUES, { ...base, id: 'probe-step', group: 'footwork' as never,
       name: 'Zkušební krok', numbers: undefined });
     push<Metric>(METRICS, { ...METRICS[0], id: 'probeSpeed', label: 'zkouška' });
-    push<Plan>(PLANS, { ...PLANS[0], id: 'probe-plan', name: 'Zkušební plán' });
+    const days = PLANS[0].days.map((d) => ({ ...d, steps: d.steps.map((x) =>
+      (x.exercise === 'pushups' ? { ...x, exercise: 'squats' as const } : x)) }));
+    push<Plan>(PLANS, { ...PLANS[0], id: 'probe-plan', name: 'Zkušební plán', days });
     const probe = { ...SESSIONS[1], id: 's-probe' };
     const fresh = buildWorld({ sessions: [...SESSIONS, probe] });
     for (const [kind, id] of [['technique', 'probe-punch'], ['technique', 'probe-step'],
@@ -192,6 +223,9 @@ describe('a new row appears everywhere with no other edit', () => {
       expect(fresh.get({ kind, id }), `${kind}/${id}`).toBeDefined();
     }
     expect(fresh.broken).toEqual([]);
+    const day = JSON.stringify(fresh.get({ kind: 'planDay', id: 'probe-plan-1' })!.sections);
+    expect(day).toContain('["Dřepy",["10 dřepů"]]');
+    expect(day).not.toContain('kliků');
     expect(fresh.out({ kind: 'technique', id: 'probe-punch' }).map(keyOf))
       .toContain('exercise/shadowbox');
   });
@@ -220,9 +254,109 @@ describe('derivations', () => {
     expect(unitOf('PUSHUP_DOWN')).toBe('°');
     expect(unitOf('GUARD_GRACE')).toBe('ms');
     expect(unitOf('BENT_TOLERANCE')).toBe('°');
-    expect(unitOf('RANK_RECENT')).toBe('');
+    expect(unitOf('RANK_RECENT')).toBe('tréninků');
     expect(exerciseOfMotion('idle')).toBeNull();
     expect(exerciseOfMotion('idle')).toBeNull();
+  });
+
+  it('gives every constant its own unit, also under a shared comment', () => {
+    expect(['BLOCK_RISE', 'BLOCK_ELBOW', 'BLOCK_HOLD', 'PARRY_SWEEP', 'PARRY_WINDOW',
+      'BENT_BEST_MIN', 'BENT_BEST_MAX', 'PUNCH_WINDOW', 'SWING'].map(unitOf))
+      .toEqual(['m', '°', 'ms', 'm', 'ms', '°', '°', 'ms', 'm']);
+    expect(constantText('BLOCK_ELBOW')).toBe('110°');
+    expect(constantText('BLOCK_HOLD')).toBe('250 ms');
+    expect(constantText('DEFENCE_GUARD')).toBe('50 %');
+    for (const n of constantNames()) expect(constantText(n), n).not.toContain('undefined');
+    // The derived unit and the guides' own agree; a multiple of a body length is a share there.
+    const same: Record<string, string> = { degrees: 'deg', 'shoulder widths': 'share' };
+    for (const [n, t] of Object.entries(THRESHOLDS)) {
+      const unit = sourceOf(n).unit!;
+      expect(same[unit] ?? unit, n).toBe(t.unit);
+    }
+  });
+
+  it('says in Czech what a constant decides, from the rows that use it', () => {
+    expect(roleOf('PUSHUP_DOWN')).toContain('Hluboký klik: loket pod 100°.');
+    expect(roleOf('PUSHUP_DOWN')).toContain('Rozhoduje o chybě: Mělký klik.');
+    expect(roleOf('BLOCK_HOLD')).toBe('Podle něj aplikace pozná: Kryt.');
+    expect(roleOf('RETURN_FAST')).toBe('Stojí na něm heslo: Návrat do gardy.');
+    expect(roleOf('HOME_SPEED')).toBe('Počítá s ním analyzátor cviku Shadowboxing.');
+    expect(roleOf('LYING_TILT')).toContain('záběr kamery');
+    // The English comment stays in its code block, never in the summary; every file has a role.
+    for (const n of constantNames()) {
+      expect(row('constant', n).summary, n).not.toContain(sourceOf(n).doc);
+      expect(roleOf(n), n).not.toContain('Konstanta z');
+    }
+  });
+
+  it('writes numbers and labels the Czech way', () => {
+    expect([decimal(0.25), decimal(3), decimal(2, 1)]).toEqual(['0,25', '3', '2,0']);
+    expect(cap('loket')).toBe('Loket');
+    expect(cap('ω loket')).toBe('ω loket');
+    expect(row('segment', 'trunk').summary).toContain('43,46 % hmotnosti');
+    expect(row('metric', 'visibility').summary).toContain('Jistota bez jednotky');
+    const digits = (id: string) => JSON.stringify(row('metric', id).sections);
+    expect(digits('jerk')).toContain('celá čísla');
+    expect(digits('wristSpeed')).toContain('1 desetinné místo');
+    expect(digits('visibility')).toContain('2 desetinná místa');
+    expect(row('exercise', 'pushups').summary).not.toContain('pozná');
+    expect(row('exercise', 'shadowbox').summary).toContain('technik.');
+    const day = JSON.stringify(row('planDay', planDayId(PLANS[0], 0)).sections);
+    expect(day).toContain('10 kliků');
+    expect(day).toContain('2,3 min');
+  });
+
+  it('keeps the threshold lines to the exercise being played', () => {
+    const names = (c: Demo | undefined) => Object.values(c!.lines).flat().map((l) => l.name);
+    expect(names(demoOf('exercise', 'armCircles'))).toEqual(['ARMS_STRAIGHT']);
+    expect(names(demoOf('exercise', 'squats'))).toEqual(['SQUAT_SHALLOW', 'SQUAT_DOWN']);
+    expect(names(demoOf('metric', 'elbowAngle'))).toEqual(['PUSHUP_SHALLOW', 'PUSHUP_DOWN']);
+    expect(names(demoOf('technique', 'jab'))).toEqual(['STRAIGHT_ELBOW']);
+    expect(names(demoOf('constant', 'BLOCK_ELBOW'))).toEqual(['BLOCK_ELBOW']);
+    expect(linesFor('elbowAngle', null)).toEqual([]);
+    expect(['HOME_SPEED', 'SQUAT_UP', 'GUARD_GRACE', 'ROTATION_MIN'].map(constantMetric))
+      .toEqual(['wristSpeed', 'kneeAngle', null, null]);
+  });
+
+  it('fits the axis around the data and the lines', () => {
+    expect(axisOf([44, 162, 100])).toEqual({ min: 40, max: 180 });
+    expect(axisOf([0.12, 0.31, Infinity])).toEqual({ min: 0.12, max: 0.32 });
+    expect(axisOf([5, 5])).toEqual({ min: 4, max: 6 });
+    expect(axisOf([NaN, -Infinity])).toBeNull();
+  });
+
+  it('draws a live chart only where the motion moves the metric, on the side that works', () => {
+    for (const e of every()) {
+      for (const c of e.charts) {
+        if (c.type !== 'demo') continue;
+        for (const id of c.metrics) {
+          const seen = demoSeries(c.motion, c.boxing, id, c.side, 12).slice(-240)
+            .map(([, v]) => v).filter((v): v is number => v !== null);
+          expect(new Set(seen).size, `${keyOf(e)} ${id}`).toBeGreaterThan(1);
+        }
+      }
+    }
+    expect(demoOf('technique', 'cross')!.side).toBe(1);
+    for (const s of SEGMENTS) expect(demoOf('segment', s.name), s.name).toBeDefined();
+    for (const j of Object.keys(JOINT_GROUPS)) expect(demoOf('joint', j), j).toBeDefined();
+    expect(demoOf('metric', 'chainShoulder')!.motion).toBe('boxOrthodox');
+    const still = (id: string) => JSON.stringify(row('metric', id).sections);
+    for (const id of ['mass', 'punchMass', 'visibility', 'visMean', 'jumps', 'gaps', 'chainHip',
+      'detectMs']) {
+      expect(row('metric', id).charts, id).toEqual([]);
+      expect(still(id), id).toContain('bez grafu');
+    }
+    expect(still('mass')).toContain('(75 kg)');
+    expect(still('chainHip')).toContain('nikdy nezměří');
+    expect(still('wristSpeed')).not.toContain('bez grafu');
+  });
+
+  it('says what a fault\'s figure shows when no motion plays the fault', () => {
+    expect(['hipsPike', 'bentPunch', 'smallCircles', 'shallow']
+      .map((f) => Boolean(row('fault', f).figureNote))).toEqual([true, true, true, false]);
+    for (const f of w().rows('fault')) expect(f.figure, f.id).toBeDefined();
+    expect(row('fault', 'hipsPike').demo!.label).toContain('správné provedení');
+    expect(row('fault', 'guardDown').demo!.label).toContain('ukázku chyby');
   });
 
   it('streams a metric of the synthetic athlete through the kernel twin', () => {
@@ -239,7 +373,17 @@ describe('derivations', () => {
   it('reads the journal: faults, techniques, counts, score, grade, ranks, blocks', () => {
     const [s] = SESSIONS;
     expect(faultCount(s, 'guardDown')).toBe(2);
-    expect(techniqueCount(s, 'jab')).toBe(20);
+    // A straight punch is stored without its hand: the jab and the cross share one series.
+    const [jab, cross] = techniquesOf('straight');
+    expect([jab.id, cross.id]).toEqual(['jab', 'cross']);
+    expect([techniqueCount(s, jab), techniqueCount(s, cross)]).toEqual([20, 20]);
+    for (const id of ['jab', 'cross']) {
+      expect(journalOf('technique', id)!.title).toBe('Přímé údery v deníku');
+      expect(journalOf('technique', id)!.note).toContain(cross.name);
+    }
+    expect(journalOf('technique', 'hook')!.title).toBe('Hák v deníku');
+    expect(techniqueCount(s, techniquesOf('1-2')[0])).toBe(3);
+    expect(journalOf('stance', 'orthodox')).toBeUndefined();
     expect(exerciseCount(s, 'shadowbox')).toBe(25);
     expect(exerciseCount(s, 'armCircles')).toBe(38);
     expect(exerciseCount(s, 'pushups')).toBe(10);
@@ -248,7 +392,29 @@ describe('derivations', () => {
     expect(trainingGrade(SESSIONS[1])).toBeNull();
     expect(gradedRunning(SESSIONS).map((p) => p.value)).toEqual([25, 25]);
     expect(blockPoints(s, (b) => b.exercise).map((p) => p.value)).toEqual([2, 10, 1]);
+    expect(blockPoints(s, (b) => b.exercise).some((p) => p.session)).toBe(false);
+    expect(Object.fromEntries(Object.entries(TERM_SERIES).map(([k, t]) => [k, t.value(s)])))
+      .toEqual({ rep: 10, circle: 38, set: 3, round: 2, rest: 1, journal: 3, ppm: 13 });
+    expect(TERM_SERIES.ppm.value(SESSIONS[1])).toBe(0);
     expect(series(SESSIONS, () => 0)).toEqual([]);
+  });
+
+  it('never counts a training of the demo athlete as the person\'s', () => {
+    const demo: Session = { ...SESSIONS[0], id: 's-demo', source: 'demo' };
+    expect(gradedRunning([demo, ...SESSIONS]).map((p) => p.value)).toEqual([25, 25]);
+    expect(series([demo], () => 1)).toEqual([]);
+    for (const [kind, id] of [['measure', 'score'], ['grade', 'grade-2'], ['fault', 'guardDown'],
+      ['technique', 'jab'], ['rank', 'rank-ucen']]) {
+      expect(journalOf(kind, id)!.points([demo]), id).toEqual([]);
+      expect(journalOf(kind, id)!.points(SESSIONS).length, id).toBeGreaterThan(0);
+    }
+  });
+
+  it('says how much a rank still needs, from the journal', () => {
+    const text = (id: string) => JSON.stringify(row('rank', id).sections[0]);
+    expect(text('rank-ucen')).toContain('máš 25 z 200, chybí 175 úderů');
+    expect(text('rank-ucen')).toContain('splněno (80 z 50)');
+    expect(text('rank-novacek')).toContain('splněno (25 z 1)');
   });
 
   it('feeds every journal chart of every page from the journal', () => {
@@ -283,6 +449,11 @@ describe('the HTML of the pages', () => {
     const jab = w().get({ kind: 'technique', id: 'jab' })!;
     const demo = jab.charts.find((c) => c.type === 'demo')!;
     expect(chartText(demo, null)).toContain(demo.motion);
+    expect(chartText(demo, 'elbowAngle')).toContain('STRAIGHT_ELBOW = 150°');
+    expect(chartText(demo, 'wristSpeed')).not.toContain('Čárkovaně');
+    expect(chartText(journalOf('session', 's-1')!, null)).toContain('blok tohoto tréninku');
+    expect(chartText(journalOf('technique', 'jab')!, null)).toContain('nerozliší');
+    expect(chartHtml(demoOf('joint', 'head')!, 0, STATE)).not.toContain('chart-sides');
     expect(chartHtml(demo, 0, { ...STATE, metric: 'elbowAngle', side: 1, max: 'chart-0' }))
       .toContain('data-max="true"');
     expect(page('technique', 'jab', { max: 'figure', open: ['limits'] }))
@@ -293,9 +464,42 @@ describe('the HTML of the pages', () => {
 
   it('renders the hub and every index', () => {
     expect(hubHtml(w()).match(/data-testid="kind-card"/g)).toHaveLength(w().kinds.length);
-    for (const k of w().kinds) expect(indexHtml(w(), k, '', null)).toContain(k.intro);
-    expect(indexHtml(w(), w().kind('technique')!, 'hak', 'Spolehlivé'))
-      .toContain('aria-current="true"');
+    for (const k of w().kinds) expect(indexHtml(w(), k, '')).toContain(k.intro);
+  });
+
+  it('filters an index with the search kept in every link', () => {
+    const html = facetsHtml(w(), w().kind('technique')!, 'hak', 'Spolehlivé');
+    expect(html).toContain('aria-current="true"');
+    expect(html.match(/href="[^"]*q=hak[^"]*"/g)).toHaveLength(3);
+    expect(facetsHtml(w(), { ...w().kind('technique')!, id: 'nothing' }, '', null)).toBe('');
+  });
+
+  it('writes an unknown id as text, and says why the page is missing', () => {
+    const evil = '<img src=x onerror=alert(1)>';
+    expect(missingHtml(w().kind('fault'), evil)).not.toContain('<img');
+    expect(missingHtml(w().kind('fault'), evil)).toContain('&lt;img');
+    expect(missingHtml(w().kind('session'), 'x')).toContain('deníku tohoto prohlížeče');
+    expect(missingHtml(undefined, undefined)).toContain('neznáme');
+  });
+
+  it('promises only what a page has', () => {
+    const how = (kind: string, id: string) =>
+      stepsFor(w().kind(kind)!.howTo, [row(kind, id)]).join(' ');
+    expect(how('metric', 'mass')).not.toContain('živý graf');
+    expect(how('metric', 'wristSpeed')).toContain('živý graf');
+    expect(how('defence', 'slip')).not.toContain('živém grafu');
+    expect(page('metric', 'mass')).not.toContain('Grafy: plná čára');
+    const told = every().find((e) => w().back(e).length && !w().onlyBack(e).length)!;
+    expect(page(told.kind, told.id)).toContain('Všechno, co sem odkazuje, už je');
+  });
+
+  it('counts cards and relations in Czech', () => {
+    const rels = (n: number) => relGroups(w(), w().rows('metric').slice(0, n)
+      .map((e) => ({ kind: e.kind, id: e.id, via: 'x' })), 'rel-group', false);
+    expect(rels(7)).toContain('Zobrazit ještě 1 kartu<');
+    expect(rels(8)).toContain('Zobrazit ještě 2 karty<');
+    expect(rels(11)).toContain('Zobrazit ještě 5 karet<');
+    expect(rels(6)).not.toContain('rel-more');
   });
 });
 

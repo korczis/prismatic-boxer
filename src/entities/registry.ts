@@ -8,8 +8,9 @@ import type { Context, Entity, Kind, Ref, Rel } from './types';
 
 /**
  * Every kind, in the order the pages list them, and the world they make: every row of every
- * table as an entity, and the relation graph between them built once. A relation is declared
- * on one side only; the graph adds its backlink, so every relation is walkable both ways.
+ * table as an entity, and the relation graph between them built once. The graph indexes every
+ * relation from its target too, so each is walkable both ways; two rows that both declare the
+ * other (an exercise and its faults) are one link, counted and shown once.
  */
 export function kinds(): Kind[] {
   return [
@@ -32,6 +33,12 @@ export interface World {
   out(ref: Ref): Rel[];
   /** Entities that relate to this one, with how they relate. */
   back(ref: Ref): Edge[];
+  /** Those of `back` this entity does not already lead to itself. */
+  onlyBack(ref: Ref): Edge[];
+  /** How many distinct entities this one is linked with, either way. */
+  near(ref: Ref): number;
+  /** Distinct linked pairs of the whole world. */
+  links: number;
   /** Every declared relation whose target does not exist (empty in a sound world). */
   broken: Edge[];
   edges: Edge[];
@@ -62,13 +69,21 @@ export function buildWorld(ctx: Context): World {
       back.set(keyOf(r), [...back.get(keyOf(r)) ?? [], edge]);
     }
   }
+  const outOf = (r: Ref) => out.get(keyOf(r)) ?? [];
+  const onlyBack = (r: Ref) => {
+    const led = new Set(outOf(r).map(keyOf));
+    return (back.get(keyOf(r)) ?? []).filter((e) => !led.has(keyOf(e.from)));
+  };
   return {
     kinds: ks,
     kind: (id) => ks.find((k) => k.id === id),
     rows: (kind) => rows.get(kind) ?? [],
     get: (r) => byKey.get(keyOf(r)),
-    out: (r) => out.get(keyOf(r)) ?? [],
+    out: outOf,
     back: (r) => back.get(keyOf(r)) ?? [],
+    onlyBack,
+    near: (r) => outOf(r).length + onlyBack(r).length,
+    links: new Set(edges.map((e) => [keyOf(e.from), keyOf(e)].sort().join(' '))).size,
     broken,
     edges,
   };
@@ -87,9 +102,10 @@ export function neighbours(w: World, r: Ref): { prev: Entity; next: Entity } | n
   return { prev: all[(i - 1 + all.length) % all.length], next: all[(i + 1) % all.length] };
 }
 
-/** The facets of a kind, in the order its rows first show them, with counts. */
-export function facets(w: World, kind: string): Array<[string, number]> {
-  const out = new Map<string, number>();
-  for (const e of w.rows(kind)) out.set(e.facet, (out.get(e.facet) ?? 0) + 1);
+/** The facets of a kind, in the order its rows first show them, with how many of their rows
+ *  match a search. */
+export function facets(w: World, kind: string, q = ''): Array<[string, number]> {
+  const out = new Map(w.rows(kind).map((e) => [e.facet, 0]));
+  for (const e of search(w, kind, q, null)) out.set(e.facet, out.get(e.facet)! + 1);
   return [...out];
 }
