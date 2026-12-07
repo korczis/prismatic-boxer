@@ -39,8 +39,8 @@ read from the address by `appKind()` (`?kind=`, `?group=`, the group of `?term=`
 starting with a kind); the app's places have their own (`ROUTE_KIND`). A page may also call
 `ambient.set({ source, palette, intensity })`.
 
-The colours are theme tokens resolved in the browser (`src/ambient/tokens.ts`), the 400 shade of
-the kind's family and the brand's primary; in the light theme a pastel of them. The layer's
+The colours are theme tokens resolved in the browser (`src/ambient/tokens.ts`), the glowing shade of
+the kind's colour family and the brand's primary; in the light theme a pastel of them. The layer's
 opacity is `budget()` of `src/ambient/palette.ts`: the highest at which every mix of its
 colours, over every surface it shows through, keeps every text token (`TEXT_TOKENS`) at
 `AA` + `AA_MARGIN`.
@@ -70,7 +70,7 @@ stylesheets in both themes (tokens read from `src/styles.css`, `src/landing/land
 Tailwind's own theme), every decision of the policy, the kinds of every route and entity, the
 signal's pulses on the demo athlete's punches, and the stored choice.
 `tests/e2e/ambient.spec.ts` checks in Chromium that the layer renders inked pixels behind the
-content of all three pages, follows the kind and the theme, follows the live pose while
+content of every page, follows the kind and the theme, follows the live pose while
 training, pauses when hidden, shows a still under reduced motion, paints CSS under save-data
 without fetching the sketch, steps down on a weak or slow device, removes itself on failure,
 keeps the settings, and keeps every text over it at AA while axe agrees; it also records the

@@ -34,6 +34,11 @@ import { constantSources, guideFigures } from './readme/guides.mjs';
 import { cards, FIGURES, figPath, illustrations } from './readme/illustrations.mjs';
 import { checkLinks } from './readme/links.mjs';
 import { openLoader } from './readme/load.mjs';
+import {
+  appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
+  libraryRegion, plansRegion,
+  projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups, viewsRegion,
+} from './readme/pages.mjs';
 import { renderChartJs, renderMotions, renderSvgs } from './readme/raster.mjs';
 import {
   decisionsRegion, ecosystemRegion, featuresRegion, knowledgeRegion,
@@ -74,6 +79,12 @@ export const KEYS = {
   JOURNAL_KEY: 'The journal: records, weekly goal, settings and routines',
   HUD_KEY: 'The overlay switch, the open panel and the body mass, if the person set one',
   DRAFT_KEY: 'The training in progress, so a reload resumes it',
+  META_KEY: 'The training view of a draft (mode, exercise, camera or demo), so it reopens as '
+    + 'it was',
+  SOUND_KEY: 'Sound on or off, and spoken corrections on or off',
+  'color-theme': 'Light or dark, once the person chose one',
+  translationKey: 'An empty p5.js translation table, stored so that p5 does not fetch one from '
+    + 'another origin (the landing\'s hero and the living background)',
   AMBIENT_KEY: 'The living background: on or off, and its intensity',
 };
 
@@ -97,20 +108,49 @@ export function constantRows(files, modules) {
   return rows;
 }
 
-/** Exported string constants named *_KEY under src/, with their value and line. */
+/**
+ * Every key the app keeps in the browser's storage, with its value and line: constants named
+ * *_KEY, functions named *Key that build a key from a template, and string literals written
+ * straight to localStorage. A localStorage call whose key none of these names stops the build,
+ * so docs/privacy.md cannot miss a key.
+ */
 export function storageKeys(files) {
   const out = [];
+  const add = (row) => {
+    if (!out.some((k) => k.value === row.value)) out.push(row);
+  };
   for (const f of files) {
-    f.text.split('\n').forEach((line, i) => {
-      const m = /^export const ([A-Z_]*KEY) = '([^']+)'/.exec(line);
-      if (m) out.push({ name: m[1], value: m[2], path: f.path, line: i + 1 });
+    const lines = f.text.split('\n');
+    const consts = new Set();
+    lines.forEach((line, i) => {
+      const c = /^(?:export )?const ([A-Z_]*KEY) = '([^']+)'/.exec(line);
+      if (c) {
+        consts.add(c[1]);
+        add({ name: c[1], value: c[2], path: f.path, line: i + 1 });
+      }
+      const fn = /^export const (\w+Key) = \([^)]*\)[^=]*=> `([^`]+)`/.exec(line);
+      if (fn) {
+        consts.add(fn[1]);
+        add({ name: fn[1], value: fn[2].replace(/\$\{(\w+)\}/g, '<$1>'), path: f.path,
+          line: i + 1 });
+      }
+    });
+    lines.forEach((line, i) => {
+      for (const m of line.matchAll(/localStorage\??\.(?:get|set|remove)Item\(\s*([^,)]+)/g)) {
+        const arg = m[1].trim();
+        const literal = /^'([^']+)'$/.exec(arg);
+        if (literal) add({ name: literal[1], value: literal[1], path: f.path, line: i + 1 });
+        else if (!consts.has(arg.replace(/\(.*$/, ''))) {
+          throw new Error(`${f.path}:${i + 1}: a storage key the docs cannot name (${arg})`);
+        }
+      }
     });
   }
   return out;
 }
 
-/** The describe() titles of a test file, in order. */
-export const describes = (text) => [...text.matchAll(/\bdescribe\(\s*'([^']+)'/g)].map((m) => m[1]);
+/** The describe() titles of a test file, in order (scripts/readme/pages.mjs). */
+export const describes = testGroups;
 
 /** The title and first sentence of a Markdown page (its first heading and paragraph). */
 export function pageSummary(text) {
@@ -131,8 +171,12 @@ const secs = (ms) => `${r(ms / 1000)} s`;
 
 const file = (path, label = path) => `[\`${label}\`](${path})`;
 
-/** How one frame becomes a count, station by station, with every number read from the code. */
-export function journeyRegion({ m, kern, analysers }) {
+/** How one frame becomes a count, station by station, with every number read from the code.
+ *  `b` is the way from the page to the repository root ('' for the README, '../' in docs/). */
+export function journeyRegion({ m, kern, analysers }, b = '') {
+  // The links of this region start from the page that holds it.
+  const file = (path, label = path) => `[\`${label}\`](${b}${path})`;
+  const wasmDoc = b ? 'wasm.md' : 'docs/wasm.md';
   const p = m.kernel.DEFAULT_PARAMS;
   const joints = analysers.map((a) => `${a.title} ${a.readNames.length}`).join(', ');
   return [
@@ -148,7 +192,7 @@ export function journeyRegion({ m, kern, analysers }) {
       + `(\`minCutoff\` ${p.minCutoff} Hz, \`beta\` ${p.beta}, \`dCutoff\` ${p.dCutoff} Hz) and `
       + `measures ${m.kernel.ANGLES.length} joint angles. On a still pose it cuts frame-to-frame `
       + `jitter ${kern.factor}×. Its TypeScript twin ${file('src/kernel/index.ts')} is the `
-      + 'fallback and the test oracle ([docs/wasm.md](docs/wasm.md)).',
+      + `fallback and the test oracle ([docs/wasm.md](${wasmDoc})).`,
     `4. **Analysers.** ${analysers.length} pure functions, one per exercise, read only the `
       + `landmarks they need (${joints}) and report counts and faults: `
       + analysers.map((a) => file(a.file)).join(', ') + '.',
@@ -241,7 +285,7 @@ export function figuresRegion() {
 function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, analysers, groups,
     m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
-    notes, products, owner } = d;
+    notes, products, owner, views, replays } = d;
   const registers = (b) => ({
     decisions: decisionsRegion(adrList, owner, b),
     features: featuresRegion(products, adrList, b),
@@ -296,8 +340,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       accounting: accountingRegion(base('README.md')),
       stack: stackTable(pkg),
       ...registers(''),
-      docs: table(['Page', 'What it explains'], docsIndex.map((p) =>
-        [`[${p.title}](docs/${p.file})`, p.first])),
+      docs: docsTable(docsIndex, 'docs/'),
       ai: [
         `Default profile \`${policy.profile}\` · UI kit declared ${kit} · visibility `
           + `\`${policy.visibility}\` · ${ruleList.length} rules in force (`
@@ -379,7 +422,10 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         ].join('\n');
       })(),
     },
-    'docs/glossary.md': { entries: glossaryRegion(m, constantRows(files, analysisModules)) },
+    'docs/glossary.md': {
+      index: glossaryIndex(m.glossary, GROUP_EN),
+      entries: glossaryRegion(m, constantRows(files, analysisModules)),
+    },
     'docs/routine.md': {
       program: table(['#', 'Exercise', 'Phase', 'Length', 'Counts as'], phases.map((p) => [
         String(p.index),
@@ -393,10 +439,23 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       'early-stop': `Shadowboxing alone, after its countdown, stopped after one ${stop.roundS} s `
         + 'round, the '
         + `${stop.restS} s rest and ${stop.extraS} s of round two: **${secs(stop.totals.workMs)} `
-        + `of work, ${secs(stop.totals.restMs)} of rest**, ${stop.block.sets} rounds started. `
+        + `of work, ${secs(stop.totals.restMs)} of rest**, ${stop.block.sets} `
+        + `round${stop.block.sets === 1 ? '' : 's'} started. `
         + 'The rounds never started count nothing.',
+      plans: plansRegion(m.plans.PLANS, m.plans.dayTotals, m.plans.planCamera),
+    },
+    'docs/app.md': {
+      views: viewsRegion(views, story.SITE_URL),
+      library: libraryRegion(m.library.LIBRARY, m.library.KIND_NAME),
+      signal: signalRegion(analysisModules['src/analysis/quality.ts']),
+    },
+    'docs/replay.md': { replay: replayRegion(replays) },
+    'docs/getting-started.md': {
+      camera: cameraRegion(m.guides.GUIDES, NAMES, story.SITE_URL),
+      docs: docsTable(docsIndex, ''),
     },
     'docs/architecture.md': {
+      journey: journeyRegion(d, '../'),
       modules: table(['Folder', 'Owns', 'Files'], groups.map((g) => [
         `[\`src/${g}/\`](../src/${g})`,
         FOLDERS[g],
@@ -405,6 +464,8 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       ])),
     },
     'docs/privacy.md': {
+      assets: assetsRegion(readFileSync(join(root, 'scripts/assets.mjs'), 'utf8')),
+      record: recordRegion(acc.record, m.journal.hashSession(acc.record)),
       storage: table(['Key', 'Holds', 'Defined at'], storageKeys(files).map((k) => {
         if (!KEYS[k.name]) throw new Error(`describe ${k.name} in KEYS (scripts/readme.mjs)`);
         return [`\`${k.value}\``, KEYS[k.name], link(k.path, k.line, '../')];
@@ -412,8 +473,15 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
     },
     'docs/testing.md': {
       suites: table(['File', 'Groups'], tests.map((t) =>
-        [`[\`${t.path}\`](../${t.path})`, t.groups.length ? t.groups.join(' · ') : '—'])),
+        [`[\`${t.path}\`](../${t.path})`, t.cell])),
       ci: ciRegion('../'),
+      gates: gatesRegion(readdirSync(join(root, 'scripts/gates'))
+        .filter((n) => n.endsWith('.mjs') && !['lib.mjs', 'run.mjs'].includes(n)).sort()
+        .map((n) => ({
+          name: n.replace(/\.mjs$/, ''),
+          text: readFileSync(join(root, 'scripts/gates', n), 'utf8'),
+        })), readFileSync(join(root, 'scripts/gates/run.mjs'), 'utf8')),
+      projects: projectsRegion(readFileSync(join(root, 'playwright.config.ts'), 'utf8')),
     },
     'docs/ai.md': {
       policy: table(['Setting', 'Value'], [
@@ -432,6 +500,35 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       ...registers('../'),
       knowledge: knowledgeRegion(notes, '../'),
     },
+  };
+}
+
+/** The index of the docs: a Markdown table of every page with its first sentence. */
+export const docsTable = (index, prefix) => table(['Page', 'What it explains'], index.map((p) =>
+  [`[${p.title}](${prefix}${p.file})`, p.first]));
+
+/** The pages under docs/: every docs/*.md, and the README.md of a folder of pages (docs/audit/,
+ *  say), so a page added there joins the index without a line typed. */
+export function docPages(root) {
+  const dir = join(root, 'docs');
+  return readdirSync(dir).sort().flatMap((n) => {
+    if (n.endsWith('.md')) return [n];
+    const index = join(dir, n, 'README.md');
+    return existsSync(index) ? [`${n}/README.md`] : [];
+  });
+}
+
+/** Every committed landmark trace replayed through the coach, with the committed baseline. */
+async function replayReports(loader, root) {
+  const dir = 'tests/fixtures/traces';
+  const trace = await loader.load('/src/replay/trace.ts');
+  const score = await loader.load('/src/replay/score.ts');
+  const files = readdirSync(join(root, dir)).filter((f) => f.endsWith('.trace.json')).sort();
+  return {
+    reports: files.map((f) =>
+      score.score(trace.readTrace(JSON.parse(readFileSync(join(root, dir, f), 'utf8'))))),
+    baseline: JSON.parse(readFileSync(join(root, dir, 'baseline.json'), 'utf8')),
+    slack: score.RECALL_SLACK,
   };
 }
 
@@ -536,11 +633,22 @@ export async function build(root = ROOT) {
       ? readdirSync(join(root, d)).filter((n) => /\.(test|spec)\.ts$/.test(n)).sort()
         .map((n) => ({
           path: `${d}/${n}`,
-          groups: describes(readFileSync(join(root, d, n), 'utf8')),
+          cell: suiteCell(readFileSync(join(root, d, n), 'utf8')),
         }))
       : []));
-    const docsIndex = readdirSync(join(root, 'docs')).filter((n) => n.endsWith('.md')).sort()
+    const docsIndex = docPages(root)
       .map((file) => ({ file, ...pageSummary(readFileSync(join(root, 'docs', file), 'utf8')) }));
+    const products = productFeatures(root);
+    const typed = products.flatMap((f) => featureCounts(f.path,
+      readFileSync(join(root, f.path), 'utf8')));
+    if (typed.length) {
+      throw new Error(`${typed.join('; ')}: derive the number on a page the generator writes, `
+        + 'or drop it');
+    }
+    m.library = await loader.load('/src/ui/library.ts');
+    m.plans = await loader.load('/src/workout/plans.ts');
+    const views = appViews(readFileSync(join(root, 'src/main.ts'), 'utf8'));
+    const replays = await replayReports(loader, root);
     const pages = regionsOf({
       acc,
       flows: workflows(root),
@@ -567,7 +675,9 @@ export async function build(root = ROOT) {
       root,
       adrList: adrs(root),
       notes: knowledgeNotes(root),
-      products: productFeatures(root),
+      products,
+      views,
+      replays,
       owner: ownerDecisions(root),
     });
     for (const [path, regions] of Object.entries(pages)) {
