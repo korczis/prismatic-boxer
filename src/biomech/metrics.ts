@@ -77,7 +77,10 @@ function kernel(r: Row & { slot: number; after?: number | readonly number[] }): 
   const { after, ...row } = r;
   return {
     source: 'kernel',
-    value: (out, side) => {
+    value: (out, side, tel) => {
+      // The kernel sees a fast hand, not a sport: a windmill is no punch, so the punch metrics
+      // speak only while the analyser recognises shadowboxing.
+      if (row.group === 'punch' && !tel.boxing) return null;
       const off = side && row.sided ? 1 : 0;
       if (typeof after === 'number' && !(out[after + off] > 0)) return null;
       if (typeof after === 'object' && !after.some((s) => out[s] > 0)) return null;
@@ -299,15 +302,15 @@ export const METRICS: readonly Metric[] = [
     formula: () => '1 when hip ≤ shoulder ≤ elbow ≤ wrist peaked in that order, else 0',
   }),
   kernel({
-    id: 'punches', group: 'punch', symbol: 'n', name: 'Punches per hand', label: 'údery',
-    unit: '', digits: 0, estimate: false, sided: true, joints: ARMS, anchor: 'panel',
-    context: 'standing', hud: true, slot: at(S.PUNCH_COUNT_L),
+    id: 'punches', group: 'punch', symbol: 'n', name: 'Strikes the kernel measured', label: 'změřené údery (jádro)',
+    unit: '', digits: 0, estimate: false, sided: true, joints: ARMS, anchor: 'none',
+    context: 'standing', hud: false, slot: at(S.PUNCH_COUNT_L),
     formula: (c) => `counts every rise of v above ${c.PUNCH_ON} m/s away from the shoulder, while `
       + `the wrist is seen (c ≥ ${c.SEEN})`,
   }),
   kernel({
     id: 'punchCadence', group: 'punch', symbol: 'f', name: 'Punch cadence', label: 'tempo',
-    unit: '/min', digits: 0, estimate: false, sided: false, joints: ARMS, anchor: 'panel',
+    unit: '/min', digits: 0, estimate: false, sided: false, joints: ARMS, anchor: 'none',
     context: 'standing', hud: false, slot: at(S.PUNCH_CADENCE),
     formula: (c) => `60 000 / Δt̄, Δt̄ the average gap between punches (newest weighted `
       + `${c.CADENCE_WEIGHT}); a pause over ${c.SET_GAP_MS} ms starts a new set`,
@@ -349,9 +352,9 @@ export const METRICS: readonly Metric[] = [
   }),
   // ---- push-ups ----
   kernel({
-    id: 'reps', group: 'rep', symbol: 'n', name: 'Push-up reps (by the centre of mass)',
-    label: 'kliky', unit: '', digits: 0, estimate: false, sided: false,
-    joints: [11, 12, 15, 16, 27, 28], anchor: 'panel', context: 'plank', hud: true,
+    id: 'reps', group: 'rep', symbol: 'n', name: 'Push-ups the kernel measured',
+    label: 'změřené kliky (jádro)', unit: '', digits: 0, estimate: false, sided: false,
+    joints: [11, 12, 15, 16, 27, 28], anchor: 'none', context: 'plank', hud: false,
     slot: at(S.REP_COUNT),
     formula: (c) => `counts falls and rises of h by at least ${c.REP_RISE_M} m while the body `
       + `is a plank (shoulder-to-ankle line ${c.PLANK_RATIO}× longer across than down)`,
@@ -521,8 +524,10 @@ export const GROUP_NOTES: Record<Group, { title: string; assumes: string; limits
     title: 'Punches',
     assumes: 'only the forearm and hand are accelerated; the body behind a punch is left out.',
     limits: 'force is what stops the arm in the air, many times below the impact on a bag. '
-      + 'Hooks are found by the wrist leaving the shoulder, so a tight one can be missed. This '
-      + 'count is the kernel\'s own; the diary counts with the shadowboxing analyser.',
+      + 'Hooks are found by the wrist leaving the shoulder, so a tight one can be missed. Arm '
+      + 'circles move as fast, so these are shown only while the analyser sees shadowboxing. The '
+      + 'count of strikes measured is the kernel\'s own; the diary and the big number are the '
+      + 'analyser\'s.',
   },
   rep: {
     title: 'Push-ups',

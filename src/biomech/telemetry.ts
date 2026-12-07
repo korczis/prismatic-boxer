@@ -17,6 +17,8 @@ export interface Telemetry {
   missed: number;
   /** 1 when the analysers' present() holds, else 0. */
   present: number;
+  /** 1 while the coach sees shadowboxing: only then is a fast hand a punch. */
+  boxing: number;
   /** The arm-circle analyser's speed (rad/s, signed) and the arms' best in-plane reach. */
   circling: number;
   reach: number;
@@ -76,6 +78,7 @@ export class Recorder {
   posed = 0;
   missed = 0;
   present = 0;
+  boxing = 0;
   circling = 0;
   reach = 0;
   readonly rings = Object.fromEntries(TIMED.map((k) => [k, new Ring()])) as Record<Timed, Ring>;
@@ -97,6 +100,7 @@ export class Recorder {
     if (frame) this.posed++;
     else this.missed++;
     this.present = present(frame) ? 1 : 0;
+    this.boxing = (coach?.exercise ?? coach?.detectedExercise) === 'shadowbox' ? 1 : 0;
     this.circling = coach?.armCircles.snapshot().speed ?? 0;
     let reach = 0;
     if (present(frame)) {
@@ -115,6 +119,7 @@ export class Recorder {
       posed: this.posed,
       missed: this.missed,
       present: this.present,
+      boxing: this.boxing,
       circling: this.circling,
       reach: this.reach,
       detect: t('detect'),
@@ -127,7 +132,7 @@ export class Recorder {
   }
 
   reset(): void {
-    this.posed = this.missed = this.present = this.circling = this.reach = 0;
+    this.posed = this.missed = this.present = this.boxing = this.circling = this.reach = 0;
     for (const r of Object.values(this.rings)) r.clear();
   }
 }

@@ -335,7 +335,7 @@ export const LAYERS: readonly Layer[] = [
   },
   {
     id: 'panel',
-    label: 'Souhrn: údery, kliky, hmotnost, MET, kcal (bez průvodce záběrem)',
+    label: 'Souhrn: hmotnost, MET, kcal (bez průvodce záběrem)',
     motion: false,
     corner: true,
     draw(h, c) {

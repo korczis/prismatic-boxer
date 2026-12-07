@@ -9,12 +9,14 @@ import { channels, Recorder as Series } from '../../src/biomech/series';
 import { CONNECTIONS, HEAT, heatIndex, ScreenPose, segmentOf } from '../../src/biomech/skeleton';
 import { EMPTY, Recorder, Ring, WINDOW } from '../../src/biomech/telemetry';
 import { Coach } from '../../src/analysis/coach';
+import { modelWindmill } from './helpers';
 import { pose, programmeAt, PROGRAMMES } from '../../src/demo/synth';
 import { at, createTsBiomech, OUT, OUT_LEN, S, SEGMENTS } from '../../src/kernel/biomech';
 import * as K from '../../src/kernel/biomech';
 import { drawPose } from '../../src/vision/draw';
 import { coverFit, FULL, place } from '../../src/vision/fit';
 
+const BOXING = { ...EMPTY, boxing: 1 };
 const TOKENS = {
   dark: true, ink: '#fff', muted: '#999', grid: '#333', surface: '#000', accent: '#d9f63f',
   palette: ['#1', '#2', '#3', '#4', '#5', '#6', '#7', '#8'],
@@ -59,11 +61,11 @@ describe('metric table', () => {
   it('shows the kinetic chain after a punch by either hand', () => {
     const out = new Float32Array(OUT_LEN);
     const chain = metric('chainShoulder');
-    expect(chain.value(out, 0, EMPTY)).toBeNull();
+    expect(chain.value(out, 0, BOXING)).toBeNull();
     out[at(S.PUNCH_COUNT_L + 1)] = 1;
-    expect(chain.value(out, 0, EMPTY)).toBe(0);
-    expect(metric('punchForce').value(out, 0, EMPTY)).toBeNull();
-    expect(metric('punchForce').value(out, 1, EMPTY)).toBe(0);
+    expect(chain.value(out, 0, BOXING)).toBe(0);
+    expect(metric('punchForce').value(out, 0, BOXING)).toBeNull();
+    expect(metric('punchForce').value(out, 1, BOXING)).toBe(0);
   });
 
   it('generates the panel and the help from the tables', () => {
@@ -116,6 +118,32 @@ describe('why nothing is counted', () => {
     expect(h.update(a, 200 + HINT_HOLD_MS - 1)).toBe(false);
     expect(h.update(a, 200 + HINT_HOLD_MS)).toBe(true);
     expect(h.shown).toBe(a);
+  });
+});
+
+describe('arm circles as the real pose model reads them', () => {
+  it('are no punches, and need no hint while they count', () => {
+    const b = createTsBiomech();
+    const coach = new Coach();
+    const rec = new Recorder();
+    const chart = new Series();
+    const hint = new Hint();
+    const force = metric('punchForce');
+    for (const f of modelWindmill()) {
+      coach.update(f, f.t);
+      const out = b.step(f);
+      rec.observe(f, coach);
+      chart.push(f.t, out, rec.boxing === 1);
+      expect(force.value(out, 0, rec.snapshot())).toBeNull();
+      hint.update(diagnose({
+        frame: f, out, state: rec, detected: coach.detectedExercise, jumpy: false,
+      }), f.t);
+      expect(hint.shown).toBeNull();
+    }
+    expect(coach.armCircles.snapshot().forward).toBe(6);
+    // The hands are fast enough for the kernel; the analyser says it is not boxing.
+    expect(b.out[at(S.PUNCH_COUNT_L)] + b.out[at(S.PUNCH_COUNT_L + 1)]).toBeGreaterThan(0);
+    expect(chart.punches).toEqual([]);
   });
 });
 

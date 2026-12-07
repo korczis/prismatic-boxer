@@ -1,19 +1,40 @@
 import { LM, type PoseFrame } from '../vision/types';
 import { arm, present, torsoTilt, type Side } from './body';
 import { UPRIGHT_TILT } from './armCircles';
+import { DefenceReader, type DefenceEvent } from './defence';
 import { dist } from './geometry';
+import { scorePunch, type PunchScore, RETURN_SLOW } from './grading';
+import { shoulderYaw, StanceReader, turnBetween } from './stance';
+import {
+  COMBOS, DEFENCE_KINDS, matchCombo, PUNCH_KINDS, punchNumber, roleOf, type ComboId,
+  type DefenceKind, type PunchKind, type Role, type Stance,
+} from './techniques';
 
-export type PunchKind = 'straight' | 'hook' | 'uppercut';
+export type { PunchKind } from './techniques';
 export type ShadowboxFault = 'guardDown' | 'bentPunch';
 
 export type ShadowboxEvent =
-  | { type: 'punch'; t: number; hand: Side; kind: PunchKind }
-  | { type: 'fault'; t: number; fault: ShadowboxFault };
+  | { type: 'punch'; t: number; hand: Side; kind: PunchKind; role: Role; number: number }
+  | { type: 'fault'; t: number; fault: ShadowboxFault }
+  | DefenceEvent
+  | { type: 'combo'; t: number; combo: ComboId }
+  | ({ type: 'grade'; t: number; hand: Side; kind: PunchKind } & PunchScore)
+  | { type: 'stance'; t: number; stance: Stance | null };
 
 export interface ShadowboxSnapshot {
   punches: number;
   byHand: Record<Side, number>;
   byKind: Record<PunchKind, number>;
+  byRole: Record<Role, number>;
+  defences: Record<DefenceKind, number>;
+  combos: Record<ComboId, number>;
+  /** The recognised stance, null while square or unknown. */
+  stance: Stance | null;
+  /** Sum of the technique scores of the graded punches, and how many were graded. */
+  formPoints: number;
+  graded: number;
+  /** The last punch's technique score. */
+  lastScore: number | null;
   /** Punches per minute over the last ten punches. */
   ppm: number | null;
   /** Share of the time between punches spent with both hands up, 0..1. */
@@ -34,24 +55,90 @@ export const PUNCH_WINDOW = 350;
 export const REFRACTORY = 300;
 /** How long a dropped guard may last before it is a fault (ms). */
 export const GUARD_GRACE = 1500;
+/** A hand is up in guard within this distance (m) of its shoulder, at the chin or higher. */
+export const GUARD_REACH = 0.45;
+/** An uppercut ends with the fist at least this high (m) above the shoulder: above the guard. */
+export const UPPERCUT_TOP = 0.16;
+/** A body shot lands between these depths (m) below the shoulder: the trunk. */
+export const BODY_TOP = 0.15;
+export const BODY_LOW = 0.45;
+/** A body uppercut rises at least BODY_RISE (m) and drives forward at least BODY_DRIVE (m). */
+export const BODY_RISE = 0.15;
+export const BODY_DRIVE = 0.2;
+/** An overhand's fist climbs at least this high (m) above the shoulder before it lands. */
+export const OVERHAND_RISE = 0.22;
+/** A hand counts as home in guard below this wrist speed (m/s): passing the chin is not home. */
+export const HOME_SPEED = 1;
+/** Punches less than this apart (ms) are one run, read as a combination. */
+export const COMBO_GAP = 800;
+
+/**
+ * Below this share of the arm's length in guard, the arm at a punch is foreshortened: it points
+ * at the camera and the pose model lost its depth. The punch counts; its form is not judged.
+ */
+export const FORESHORTENED = 0.7;
+
+/**
+ * A body shot starts from the guard at most this long (ms) before it lands: circling arms and
+ * arms folded over the belly pass the trunk the same way, but not from the chin.
+ */
+export const FROM_GUARD = 700;
+
+/** What one punch measured, from leaving the guard to being thrown. */
+interface Track {
+  /** When the hand was last home (ms). */
+  t: number;
+  /** The arm's length in guard (m). */
+  length: number;
+  yaw0: number;
+  turn: number;
+  speed: number;
+  frames: number;
+  covered: number;
+}
+
+/** A thrown punch waiting for its fist to come home before it is graded. */
+interface Pending {
+  t: number;
+  kind: PunchKind;
+  elbow: number;
+  /** Null when the form could not be measured: the punch is counted and not graded. */
+  track: Track | null;
+}
 
 interface HandState {
   retractedAt: number | null;
   last: number;
-  trail: Array<{ t: number; x: number; y: number; reach: number }>;
+  trail: Array<{ t: number; x: number; y: number; z: number; reach: number }>;
   /** The straightest the arm got during the current extension, judged when it turns back. */
-  peak: { reach: number; elbow: number; level: boolean } | null;
+  peak: { reach: number; elbow: number; level: boolean; looped: boolean; length: number } | null;
   reach: number;
+  prev: { t: number; x: number; y: number; z: number } | null;
+  track: Track | null;
+  pending: Pending | null;
 }
 
-/** Recognises straight punches, hooks and uppercuts per hand, and watches the guard. */
+const hand = (): HandState => ({
+  retractedAt: null, last: -Infinity, trail: [], peak: null, reach: 0, prev: null, track: null,
+  pending: null,
+});
+const zeros = <K extends string>(keys: readonly K[]): Record<K, number> =>
+  Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
+
+/**
+ * Recognises punches per hand (straight, hook, uppercut, to the body, overhand), defensive
+ * moves, combinations and the stance, grades every punch, and watches the guard. The techniques
+ * and their numbers come from TECHNIQUES (src/analysis/techniques.ts).
+ */
 export class ShadowboxAnalyzer {
-  private hands: Record<Side, HandState> = {
-    left: { retractedAt: null, last: -Infinity, trail: [], peak: null, reach: 0 },
-    right: { retractedAt: null, last: -Infinity, trail: [], peak: null, reach: 0 },
-  };
+  /** Whether punches are graded now: the caller clears it when the signal is too poor (R09). */
+  scoring = true;
+  private hands: Record<Side, HandState> = { left: hand(), right: hand() };
   private byHand: Record<Side, number> = { left: 0, right: 0 };
-  private byKind: Record<PunchKind, number> = { straight: 0, hook: 0, uppercut: 0 };
+  private byKind = zeros(PUNCH_KINDS);
+  private byRole: Record<Role, number> = { lead: 0, rear: 0 };
+  private defences = zeros(DEFENCE_KINDS);
+  private combos = zeros(COMBOS.map((c) => c.id));
   private times: number[] = [];
   private faults: Record<ShadowboxFault, number> = { guardDown: 0, bentPunch: 0 };
   private guardUpMs = 0;
@@ -60,21 +147,42 @@ export class ShadowboxAnalyzer {
   private downSince: number | null = null;
   private faulted = false;
   private prevT: number | null = null;
+  private formPoints = 0;
+  private graded = 0;
+  private lastScore: number | null = null;
+  private run: { numbers: number[]; last: number } | null = null;
+  private readonly stance = new StanceReader();
+  private shownStance: Stance | null = null;
+  private readonly defence = new DefenceReader();
 
   update(f: PoseFrame | null): ShadowboxEvent[] {
     if (!present(f) || torsoTilt(f) > UPRIGHT_TILT) {
       // Nobody boxing: forget half-thrown punches, so getting up is never a punch.
       this.prevT = null;
+      this.run = null;
+      this.defence.reset();
       for (const h of Object.values(this.hands)) {
         h.retractedAt = null;
         h.trail = [];
         h.peak = null;
+        h.prev = null;
+        h.track = null;
+        h.pending = null;
       }
       return [];
     }
     const events: ShadowboxEvent[] = [];
     for (const side of ['left', 'right'] as const) events.push(...this.hand(f, side));
     events.push(...this.guard(f));
+    const { left, right } = this.hands;
+    this.stance.update(f, left.reach < RETRACTED && right.reach < RETRACTED);
+    if (this.stance.stance !== this.shownStance) {
+      this.shownStance = this.stance.stance;
+      events.push({ type: 'stance', t: f.t, stance: this.shownStance });
+    }
+    events.push(...this.defence.update(f, this.guardUp));
+    for (const e of events) if (e.type === 'defence') this.defences[e.defence]++;
+    events.push(...this.closeRun(f.t));
     this.prevT = f.t;
     return events;
   }
@@ -85,67 +193,166 @@ export class ShadowboxAnalyzer {
     const h = this.hands[side];
     const reach = dist(a.wrist, a.shoulder) / (a.length || 1);
     h.reach = reach;
-    h.trail.push({ t: f.t, x: a.wrist.x, y: a.wrist.y, reach });
+    h.trail.push({ t: f.t, x: a.wrist.x, y: a.wrist.y, z: a.wrist.z, reach });
     while (h.trail.length && f.t - h.trail[0].t > PUNCH_WINDOW) h.trail.shift();
+    const events = this.measure(f, side, h, a.wrist, a.length);
     if (reach < RETRACTED) h.retractedAt = f.t;
-    if (f.t - h.last < REFRACTORY || h.retractedAt === null) return [];
+    if (f.t - h.last < REFRACTORY || h.retractedAt === null) return events;
 
     // A straight punch is judged at full extension: once the fist starts coming back.
-    // Dropping the hands also straightens the arm: a punch travels out level with the shoulder.
+    // Dropping the hands also straightens the arm: a punch travels out level with the shoulder,
+    // or, for an overhand, comes down onto that level from high above it.
     const level = Math.abs(a.wrist.y - a.shoulder.y) < 0.25;
     if (reach >= EXTENDED && f.t - h.retractedAt <= PUNCH_WINDOW + 150) {
       if (!h.peak || reach >= h.peak.reach) {
-        h.peak = { reach, elbow: Math.max(a.elbowAngle, h.peak?.elbow ?? 0), level };
-        return [];
+        const looped = Math.min(...h.trail.map((p) => p.y)) <= a.shoulder.y - OVERHAND_RISE;
+        h.peak = {
+          reach,
+          elbow: Math.max(a.elbowAngle, h.peak?.elbow ?? 0),
+          level,
+          looped: looped || Boolean(h.peak?.looped),
+          length: a.length,
+        };
+        return events;
       }
     }
     if (h.peak) {
-      const { elbow, level: thrown } = h.peak;
+      const { elbow, level: thrown, looped, length } = h.peak;
       h.peak = null;
-      if (!thrown) return [];
-      if (elbow >= STRAIGHT_ELBOW) return this.count(f.t, side, 'straight', []);
-      this.faults.bentPunch++;
-      return this.count(f.t, side, 'straight', [{ type: 'fault', t: f.t, fault: 'bentPunch' }]);
+      if (!thrown) return events;
+      const blind = h.track !== null && length < FORESHORTENED * h.track.length;
+      if (blind) h.track = null;
+      const kind = looped ? 'overhand' : 'straight';
+      events.push(...this.count(f.t, side, kind, elbow));
+      if (!looped && !blind && elbow < STRAIGHT_ELBOW) {
+        this.faults.bentPunch++;
+        events.push({ type: 'fault', t: f.t, fault: 'bentPunch' });
+      }
+      return events;
     }
 
     const first = h.trail[0];
-    // A hook sweeps the fist in towards the body's midline; winding up outwards is not one.
+    // A hook sweeps the fist in towards the body's midline from the widest it got; winding up
+    // outwards is not one. Rise and drive are measured from the lowest and the deepest point.
     const cx = (f.world[LM.lShoulder].x + f.world[LM.rShoulder].x) / 2;
-    const inward = Math.abs(first.x - cx) - Math.abs(a.wrist.x - cx);
-    const rise = first.y - a.wrist.y;
-    const shoulderLevel = Math.abs(a.wrist.y - a.shoulder.y) < 0.15;
+    const inward = Math.max(...h.trail.map((p) => Math.abs(p.x - cx))) - Math.abs(a.wrist.x - cx);
+    const rise = Math.max(...h.trail.map((p) => p.y)) - a.wrist.y;
+    const drive = Math.max(...h.trail.map((p) => p.z)) - a.wrist.z;
+    const below = a.wrist.y - a.shoulder.y;
+    const shoulderLevel = Math.abs(below) < 0.15;
+    const trunk = below >= BODY_TOP && below <= BODY_LOW;
     // Hooks and uppercuts start from a bent arm near the body; raising the guard from hanging
     // arms rises just as fast, but from a straight arm.
     const bent = a.elbowAngle > 50 && a.elbowAngle < 130 && first.reach < 0.8;
-    if (bent && rise >= SWING && a.wrist.y <= a.shoulder.y + 0.05) {
-      return this.count(f.t, side, 'uppercut', []);
+    const at = (kind: PunchKind) => [...events, ...this.count(f.t, side, kind, a.elbowAngle)];
+    if (bent && rise >= SWING && below <= -UPPERCUT_TOP) return at('uppercut');
+    if (bent && shoulderLevel && inward >= SWING) return at('hook');
+    if (h.track === null || f.t - h.track.t > FROM_GUARD) return events;
+    const before = h.trail[Math.max(0, h.trail.length - 2)];
+    const turned = Math.abs(a.wrist.x - cx) > Math.abs(before.x - cx);
+    if (a.elbowAngle <= 50 && turned && shoulderLevel && inward >= SWING) {
+      // Facing the lens, lost depth folds the elbow of a hook, so it is read only once its sweep
+      // has ended: it counts, its form is not judged.
+      h.track = null;
+      return at('hook');
     }
-    if (bent && shoulderLevel && inward >= SWING) return this.count(f.t, side, 'hook', []);
-    return [];
+    if (bent && trunk && inward >= SWING) return at('bodyHook');
+    if (bent && trunk && rise >= BODY_RISE && drive >= BODY_DRIVE) return at('bodyUppercut');
+    return events;
   }
 
-  private count(t: number, side: Side, kind: PunchKind, extra: ShadowboxEvent[]): ShadowboxEvent[] {
+  /** Follows a hand's punch for its grade: turn, speed and cover, then the way home. */
+  private measure(
+    f: PoseFrame, side: Side, h: HandState, w: { x: number; y: number; z: number }, length: number,
+  ): ShadowboxEvent[] {
+    const yaw = shoulderYaw(f);
+    const other = this.handUp(f, side === 'left' ? 'right' : 'left');
+    const speed = h.prev && f.t > h.prev.t
+      ? (1000 * dist(w, h.prev)) / (f.t - h.prev.t)
+      : 0;
+    h.prev = { t: f.t, x: w.x, y: w.y, z: w.z };
+    if (h.reach < RETRACTED && this.handUp(f, side) && speed < HOME_SPEED && !h.pending) {
+      // Home in guard: the punch, when it comes, is measured from here.
+      h.track = { t: f.t, length, yaw0: yaw, turn: 0, speed: 0, frames: 0, covered: 0 };
+    } else if (h.track && !h.pending) {
+      h.track.turn = Math.max(h.track.turn, turnBetween(yaw, h.track.yaw0));
+      h.track.speed = Math.max(h.track.speed, speed);
+      h.track.frames++;
+      if (other) h.track.covered++;
+    }
+    const p = h.pending;
+    if (!p) return [];
+    const home = h.reach < RETRACTED && this.handUp(f, side);
+    if (!home && f.t - p.t <= RETURN_SLOW) return [];
+    h.pending = null;
+    if (!p.track || !this.scoring) return [];
+    return [this.grade(f.t, side, p, p.track, home ? f.t - p.t : null)];
+  }
+
+  private grade(
+    t: number, side: Side, p: Pending, track: Track, returnMs: number | null,
+  ): ShadowboxEvent {
+    const s = scorePunch({
+      kind: p.kind,
+      elbow: p.elbow,
+      returnMs,
+      rotation: track.turn,
+      cover: track.frames ? track.covered / track.frames : 1,
+      speed: track.speed,
+    });
+    this.formPoints += s.score;
+    this.graded++;
+    this.lastScore = s.score;
+    return { type: 'grade', t, hand: side, kind: p.kind, ...s };
+  }
+
+  private count(t: number, side: Side, kind: PunchKind, elbow: number): ShadowboxEvent[] {
     const h = this.hands[side];
     h.last = t;
     h.retractedAt = null;
     h.trail = [];
+    h.pending = { t, kind, elbow, track: h.track };
+    h.track = null;
     this.byHand[side]++;
     this.byKind[kind]++;
+    const role = roleOf(side, this.stance.stance);
+    this.byRole[role]++;
     this.times.push(t);
     if (this.times.length > 10) this.times.shift();
-    return [{ type: 'punch', t, hand: side, kind }, ...extra];
+    const number = punchNumber(kind, role);
+    const closed = this.closeRun(t);
+    this.run ??= { numbers: [], last: t };
+    this.run.numbers.push(number);
+    this.run.last = t;
+    return [...closed, { type: 'punch', t, hand: side, kind, role, number }];
+  }
+
+  /** Ends the run of punches once the next one is too late, naming its combination. */
+  private closeRun(t: number): ShadowboxEvent[] {
+    const r = this.run;
+    if (!r || t - r.last <= COMBO_GAP) return [];
+    this.run = null;
+    const combo = matchCombo(r.numbers);
+    if (!combo) return [];
+    this.combos[combo]++;
+    return [{ type: 'combo', t, combo }];
+  }
+
+  private handUp(f: PoseFrame, side: Side): boolean {
+    const w = f.world;
+    const chin = w[LM.nose].y + 0.12;
+    const [wrist, shoulder] = side === 'left'
+      ? [w[LM.lWrist], w[LM.lShoulder]]
+      : [w[LM.rWrist], w[LM.rShoulder]];
+    return wrist.y <= chin + 0.05 && dist(wrist, shoulder) < GUARD_REACH;
   }
 
   private guard(f: PoseFrame): ShadowboxEvent[] {
-    const w = f.world;
     // The guard is judged only between punches: both fists home, none thrown in the last 300 ms.
     const { left, right } = this.hands;
     const punching = Math.max(left.last, right.last) > f.t - 300
       || left.reach >= RETRACTED || right.reach >= RETRACTED;
-    const chin = w[LM.nose].y + 0.12;
-    const up = (wrist: number, shoulder: number) =>
-      w[wrist].y <= chin + 0.05 && dist(w[wrist], w[shoulder]) < 0.45;
-    this.guardUp = up(LM.lWrist, LM.lShoulder) && up(LM.rWrist, LM.rShoulder);
+    this.guardUp = this.handUp(f, 'left') && this.handUp(f, 'right');
     const dt = this.prevT === null ? 0 : f.t - this.prevT;
     if (punching) return [];
     this.idleMs += dt;
@@ -170,6 +377,13 @@ export class ShadowboxAnalyzer {
       punches: this.byHand.left + this.byHand.right,
       byHand: { ...this.byHand },
       byKind: { ...this.byKind },
+      byRole: { ...this.byRole },
+      defences: { ...this.defences },
+      combos: { ...this.combos },
+      stance: this.stance.stance,
+      formPoints: this.formPoints,
+      graded: this.graded,
+      lastScore: this.lastScore,
       ppm: n >= 2 ? Math.round((60000 * (n - 1)) / (this.times[n - 1] - this.times[0])) : null,
       guard: this.idleMs > 0 ? this.guardUpMs / this.idleMs : null,
       guardUp: this.guardUp,

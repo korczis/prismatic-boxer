@@ -1,3 +1,5 @@
+import { rankOf, type RankState } from '../analysis/grading';
+import { PUNCH_KINDS } from '../analysis/techniques';
 import type { Session } from '../store/types';
 import type { Exercise } from '../vision/types';
 import { addDays, dayOf, weekStart } from './format';
@@ -19,7 +21,7 @@ export function countOf(s: Session, key: 'punches' | 'circles'): number {
   return sum(s.blocks.filter((b) => b.exercise === ex).map((b) => {
     const d = b.detail ?? {};
     return key === 'punches'
-      ? (d.straight ?? 0) + (d.hook ?? 0) + (d.uppercut ?? 0)
+      ? sum(PUNCH_KINDS.map((k) => d[k] ?? 0))
       : (d.forward ?? 0) + (d.backward ?? 0);
   }));
 }
@@ -78,4 +80,12 @@ export function weeklyByExercise(sessions: Session[], today: Date, weeks = 6) {
     for (const b of s.blocks) series[b.exercise][w] += 1;
   }
   return { weeks: keys, series };
+}
+
+/** The rank the journal earns, oldest block first. The demo athlete's punches earn nobody a rank. */
+export function journalRank(sessions: Session[]): RankState {
+  const history = sessions.filter((s) => s.source !== 'demo').sort((a, b) => a.startedAt.localeCompare(b.startedAt))
+    .flatMap((s) => s.blocks.filter((b) => b.exercise === 'shadowbox' && b.detail?.graded)
+      .map((b) => ({ graded: b.detail!.graded, formPoints: b.detail!.formPoints ?? 0 })));
+  return rankOf(history);
 }

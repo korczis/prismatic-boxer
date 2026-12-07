@@ -81,7 +81,7 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 
 **Assumes:** only the forearm and hand are accelerated; the body behind a punch is left out.
 
-**Limits:** force is what stops the arm in the air, many times below the impact on a bag. Hooks are found by the wrist leaving the shoulder, so a tight one can be missed. This count is the kernel's own; the diary counts with the shadowboxing analyser.
+**Limits:** force is what stops the arm in the air, many times below the impact on a bag. Hooks are found by the wrist leaving the shoulder, so a tight one can be missed. Arm circles move as fast, so these are shown only while the analyser sees shadowboxing. The count of strikes measured is the kernel's own; the diary and the big number are the analyser's.
 
 | Metric | Unit | Formula | Landmarks | Kind | Shown in |
 | --- | --- | --- | --- | --- | --- |
@@ -95,7 +95,7 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 | Kinetic chain: hip lead (Δt_hip) | ms | t(wrist peak) − t(hip-line yaw-rate peak); 0 while the hips are hidden | 23, 24 | measured | panel |
 | Kinetic chain: elbow lead (Δt_el) | ms | t(wrist peak) − t(elbow \|ω\| peak) | 13, 14 | measured | panel |
 | Kinetic chain in order (chain) | — | 1 when hip ≤ shoulder ≤ elbow ≤ wrist peaked in that order, else 0 | 11, 12, 13, 14, 15, 16, 23, 24 | measured | panel |
-| Punches per hand (n) | — | counts every rise of v above 2 m/s away from the shoulder, while the wrist is seen (c ≥ 0.5) | 11, 12, 13, 14, 15, 16 | measured | overlay, panel |
+| Strikes the kernel measured (n) | — | counts every rise of v above 2 m/s away from the shoulder, while the wrist is seen (c ≥ 0.5) | 11, 12, 13, 14, 15, 16 | measured | panel |
 | Punch cadence (f) | /min | 60 000 / Δt̄, Δt̄ the average gap between punches (newest weighted 0.3); a pause over 6000 ms starts a new set | 11, 12, 13, 14, 15, 16 | measured | panel |
 | Fatigue: punch speed trend (Δv̂%) | % | least-squares slope of v̂ over the punches of the set × (n − 1) / mean v̂; negative when punches slow | 11, 12, 13, 14, 15, 16 | measured | panel |
 
@@ -107,7 +107,7 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 
 | Metric | Unit | Formula | Landmarks | Kind | Shown in |
 | --- | --- | --- | --- | --- | --- |
-| Push-up reps (by the centre of mass) (n) | — | counts falls and rises of h by at least 0.08 m while the body is a plank (shoulder-to-ankle line 1.5× longer across than down) | 11, 12, 15, 16, 27, 28 | measured | overlay, panel |
+| Push-ups the kernel measured (n) | — | counts falls and rises of h by at least 0.08 m while the body is a plank (shoulder-to-ankle line 1.5× longer across than down) | 11, 12, 15, 16, 27, 28 | measured | panel |
 | Work per push-up rep (W) | J | W ≈ m · g · Δh, g = 9.80665 m/s², Δh the rise of h in the rep | 11, 12, 15, 16, 27, 28 | ≈ estimate | overlay, panel |
 | Mean power of the rise (P̄) | W | P̄ ≈ W / t, t from the lowest point until h climbs slower than 0.05 m/s | 11, 12, 15, 16 | ≈ estimate | overlay, panel |
 | Rep tempo (t_rep) | ms | time from leaving the top (0.01 m below it) to the end of the rise; rest at the top is not counted | 11, 12, 15, 16 | measured | panel |

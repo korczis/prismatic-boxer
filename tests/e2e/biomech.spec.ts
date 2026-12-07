@@ -36,7 +36,9 @@ test('the HUD draws from the kernel and switches off and on, across a reload', a
   const canvas = page.getByTestId('overlay');
   await expect(canvas).toHaveAttribute('data-overlay', 'hud');
   await expect(canvas).toHaveAttribute('data-layers', /scanlines trails skeleton vectors/);
-  await expect(page.getByTestId('hud-readout')).toContainText(/údery [1-9]\d* \/ [1-9]/);
+  await expect(page.getByTestId('hud-readout')).toContainText(/MET ≈[1-9]/);
+  // One count on the screen: the analyser's.
+  await expect(page.getByTestId('hud-readout')).not.toContainText('údery');
   await expect(page.getByTestId('hud-readout')).toContainText('hmotnost ≈75 kg');
   const lit = await ink(page);
   await page.locator('label:has([data-testid="hud-toggle"])').click();
@@ -58,7 +60,13 @@ test('a push-up shows its work at the centre of mass', async ({ page }) => {
   await open(page, '&demo=pushups');
   await page.clock.runFor(7000);
   await expect(page.getByTestId('hud-readout')).toContainText(/práce ≈1\d\d J/);
-  await expect(page.getByTestId('hud-readout')).toContainText(/kliky [2-4]/);
+});
+
+test('arm circles show no punch force', async ({ page }) => {
+  await open(page, '&demo=circles&panel=metrics');
+  await page.clock.runFor(5000);
+  await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise', 'armCircles');
+  await expect(page.locator('[data-m="punchForce"]')).toHaveText('– / –');
 });
 
 test('nothing flashes: the overlay never jumps in brightness', async ({ page }) => {
@@ -129,7 +137,7 @@ test('the charts draw, pause, go on and maximise', async ({ page }) => {
 
 test('panels switch, close and survive leaving the training and coming back', async ({ page }) => {
   await open(page, '&demo=shadowbox&panel=metrics');
-  await page.clock.runFor(3000);
+  await page.clock.runFor(6000);
   const panel = page.getByTestId('bio-panel');
   await expect(panel.locator('[data-m="punchForce"]')).toContainText(/≈\d+ N/);
   await expect(panel.locator('[data-m="framesPosed"]')).toHaveText(/^[1-9]\d+$/);
