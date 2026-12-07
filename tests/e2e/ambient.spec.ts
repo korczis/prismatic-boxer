@@ -38,9 +38,19 @@ const running = async (page: Page) => {
  * every translucent background between the body and the text.
  */
 const worstContrast = (page: Page) => page.evaluate(() => {
+  // A computed colour may be rgb(), oklab() or color(srgb ...): the browser itself paints it.
+  const probe = Object.assign(document.createElement('canvas'), { width: 1, height: 1 })
+    .getContext('2d', { willReadFrequently: true })!;
+  probe.globalCompositeOperation = 'copy';
+  const seen = new Map<string, number[]>();
   const rgba = (c: string) => {
-    const n = (c.match(/[\d.]+/g) ?? []).map(Number);
-    return [n[0], n[1], n[2], n.length > 3 ? n[3] : 1];
+    if (!seen.has(c)) {
+      probe.fillStyle = c;
+      probe.fillRect(0, 0, 1, 1);
+      const d = probe.getImageData(0, 0, 1, 1).data;
+      seen.set(c, [d[0], d[1], d[2], d[3] / 255]);
+    }
+    return seen.get(c)!;
   };
   const lin = (v: number) => {
     const x = v / 255;
@@ -50,7 +60,8 @@ const worstContrast = (page: Page) => page.evaluate(() => {
   const over = (t: number[], b: number[], a: number) => [0, 1, 2].map((i) => b[i] + (t[i] - b[i]) * a);
   const h = document.getElementById('ambient')!;
   const c = h.querySelector('canvas');
-  const opacity = Number(getComputedStyle(h).opacity);
+  // The opacity the layer settles at, not a moment of its transition.
+  const opacity = Number(h.style.opacity);
   const surface = rgba(getComputedStyle(document.body).backgroundColor);
   // Distinct colours the layer shows (quantised): the surface itself is one of them.
   const under = new Map<string, number[]>([['s', surface]]);
@@ -61,12 +72,6 @@ const worstContrast = (page: Page) => page.evaluate(() => {
       under.set(px.map((v) => Math.round(v)).join(), px);
     }
   }
-  // A text over a picture (a photo, a video, another canvas) is over that picture, not the layer.
-  const media = [...document.querySelectorAll('img, video, canvas, picture')]
-    .filter((m) => !m.closest('#ambient') && m.checkVisibility())
-    .map((m) => m.getBoundingClientRect());
-  const overMedia = (r: DOMRect) => media.some((m) => r.left < m.right && m.left < r.right
-    && r.top < m.bottom && m.top < r.bottom);
   // Texts grouped by their colour and the translucent backgrounds between them and the body.
   const combos = new Map<string, { fg: number[]; layers: number[][]; where: string }>();
   let texts = 0;
@@ -86,7 +91,7 @@ const worstContrast = (page: Page) => page.evaluate(() => {
       }
       if (bg[3] > 0) layers.unshift(bg);
     }
-    if (hidden || fg[3] < 1 || overMedia(el.getBoundingClientRect())) continue;
+    if (hidden || fg[3] < 1) continue;
     texts += 1;
     combos.set(JSON.stringify([fg, layers]), { fg, layers,
       where: `${el.tagName.toLowerCase()} "${el.textContent!.trim().slice(0, 30)}"` });
@@ -341,6 +346,24 @@ test.describe('the living background', () => {
           `${theme} ${url}`).toEqual([]);
       }
     }
+  });
+
+  test('the contrast check refuses a layer that is too strong', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./app/');
+    await expect.poll(async () => (await ink(page)).n).toBeGreaterThan(50);
+    expect((await worstContrast(page)).worst).toBeGreaterThanOrEqual(AA);
+    await page.evaluate(() => {
+      const h = document.getElementById('ambient')!;
+      const c = h.querySelector('canvas')!;
+      const ctx = c.getContext('2d')!;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#d9f63f';
+      ctx.fillRect(0, 0, c.width, c.height);
+      h.style.opacity = '1';
+    });
+    expect((await worstContrast(page)).worst).toBeLessThan(AA);
   });
 
   test('measures its own cost: frame time and main-thread share, on and off', async ({
