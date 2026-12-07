@@ -300,8 +300,12 @@ async function traceFrames(trace: string | object,
   return t.frames.map(decodeFrame).filter((f): f is PoseFrame => f !== null);
 }
 
+/** Reads a trace from this site only: a GET of a recording, nothing of the person leaves. */
 const defaultFetch = async (url: string): Promise<unknown> => {
-  const r = await fetch(url);
+  const u = new URL(url, location.href);
+  if (u.origin !== location.origin) throw new Error(`${url}: a trace is read from this site only`);
+  // network: a landmark recording on this site that the embed names (docs/embedding.md)
+  const r = await fetch(u);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   return r.json();
 };

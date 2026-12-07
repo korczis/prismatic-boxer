@@ -92,7 +92,9 @@ export const LAYERS: readonly LayerSpec[] = [
   },
   {
     id: 'chain', label: 'Kinetický řetězec', lab: false, embed: false,
-    select: (m) => (m.group === 'joint' && m.angle === undefined && m.unit === '°'
+    // The trunk's rotation (a joint metric of four joints read in the panel) and the leads of
+    // the chain (one-sided punch timings).
+    select: (m) => (m.group === 'joint' && m.anchor === 'panel' && m.unit === '°'
       && m.joints.length === 4) || (m.group === 'punch' && !m.sided && m.unit === 'ms'),
     explain: 'Linie ramen a linie boků promítnuté do podlahy a úhel mezi nimi: o kolik ramena '
       + 'předbíhají boky v rotaci (separace), a o kolik ms před zápěstím se otáčejí.',

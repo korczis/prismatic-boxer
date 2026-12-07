@@ -69,6 +69,14 @@ export const REGISTRY = [
     drill: 'none: a live stream',
     params: ['charts'],
   },
+  {
+    id: 'lab-timeline',
+    page: '/laborator',
+    kind: 'line',
+    hierarchy: 'time → wrist; hits as marks; the joint-colouring metric on a second axis',
+    drill: 'a click seeks the 3D skeleton to that moment (#/laborator?t=)',
+    params: ['t', 'technique', 'color-by'],
+  },
 ] as const;
 
 /** The validated 8-slot palette (dark, light). */

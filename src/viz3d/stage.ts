@@ -102,7 +102,7 @@ export interface StageFrame {
   pos: Float32Array;
   vis: Float32Array;
   /** The sample at or before t: its kernel output is the one drawn. */
-  sample: Sample | null;
+  sample: Sample;
 }
 
 /** A value drawn next to its joint or the centre of mass; the view places it on the screen. */
@@ -315,7 +315,7 @@ export class Stage {
   }
 
   value(f: StageFrame, m: Metric, side: number): number | null {
-    return f.sample ? f.track.value(m, f.sample, side) : null;
+    return f.track.value(m, f.sample, side);
   }
 
   label(key: string, text: string, p: Vector3): void {
@@ -337,10 +337,9 @@ export class Stage {
 type Builder = (s: Stage, metrics: Metric[]) => Array<Omit<Part, 'layer'>>;
 
 /** The plank flag of a kernel output: which angles apply. */
-const plankOf = (f: StageFrame) => (f.sample ? f.sample.out[at(S.PLANK)] > 0 : false);
+const plankOf = (f: StageFrame) => f.sample.out[at(S.PLANK)] > 0;
 const COM = (f: StageFrame, out: Vector3): boolean => {
-  const o = f.sample?.out;
-  if (!o) return false;
+  const o = f.sample.out;
   out.set(o[at(S.COM_X)], -o[at(S.COM_Y)], -o[at(S.COM_Z)]);
   return Number.isFinite(out.x) && out.lengthSq() > 0;
 };
@@ -530,12 +529,12 @@ const BUILDERS: Record<LayerKind, Builder> = {
       return {
         object: a,
         update(f: StageFrame) {
-          const out = f.sample?.out;
-          const ok = !!out && seen(f.vis, ...seg.from, ...seg.to);
-          if (out && ok) {
+          const out = f.sample.out;
+          const ok = seen(f.vis, ...seg.from, ...seg.to);
+          vel.set(0, 0, 0);
+          if (ok) {
             segmentEnds(f.pos, seg, p, q2);
             p.lerp(q2, seg.comPct / 100);
-            vel.set(0, 0, 0);
             for (const j of [...seg.from, ...seg.to]) vel.add(v1.fromArray(velocityOf(out, j)));
             vel.multiplyScalar(1 / (seg.from.length + seg.to.length));
           }
@@ -630,7 +629,7 @@ const BUILDERS: Record<LayerKind, Builder> = {
           glyph.position.copy(p);
           if (vector) {
             const a = glyph as ArrowHelper;
-            a.setDirection(v1.fromArray(velocityOf(f.sample!.out, j)).normalize());
+            a.setDirection(v1.fromArray(velocityOf(f.sample.out, j)).normalize());
             a.setLength(0.08 + 0.4 * k, 0.06, 0.035);
           } else glyph.scale.setScalar(0.02 + 0.06 * Math.sqrt(k));
           s.label(`${m.id}${side}`, `${m.label} ${format(m, v)}`, p);

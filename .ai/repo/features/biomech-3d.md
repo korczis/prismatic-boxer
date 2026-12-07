@@ -1,0 +1,35 @@
+---
+schema: feature/v1
+id: biomech-3d
+kind: feature
+title: A transparent 3D skeleton of every technique, embeddable, data driven and animated
+short_title: 3D skeleton
+headline: Every technique as a glass body with its bones, joints, hand trails and hits, turnable in 3D, in a gallery, a laboratory with live charts, and any page through <boxer-skeleton> or an iframe.
+summary: src/viz3d/ turns landmarks (a technique of the table through the demo athlete, a recording, or frames given as data) into an animated three.js scene; layers select their metrics from the metric table, and one shared WebGL renderer draws every skeleton on a page.
+status: beta
+weight: 25
+domain: training
+rules: [project.viz-ergonomics, project.new-code-tested, project.e2e-covers-ui]
+docs: [docs/embedding.md, docs/biomechanics.md]
+adrs: [adr-0011, adr-0009]
+related: [biomechanics-hud, boxing-techniques]
+tags: [biomechanics, 3d, three.js, embed]
+---
+
+## What it does
+
+- `#/galerie`: every technique of `src/analysis/techniques.ts` as a small skeleton that plays by
+  itself; each card opens the technique in the laboratory.
+- `#/laborator`: one skeleton with every control (play, scrub, speed, camera presets, orbit by
+  mouse, touch and keyboard, maximise with Escape), the layers explained, a live chart of the
+  clip that seeks the skeleton when clicked, the values of the shown layers in a table, and its
+  whole state in the address. `?src=demo` shows the demo athlete live.
+- `<boxer-skeleton>`, `mountSkeleton()` and `embed/?technique=…`: the same view on any page.
+  Hits come with a flash, a shockwave, a force arrow and the target pad; force is the
+  kernel's estimate.
+
+## What it does not do
+
+Depth from one camera is an estimate: a body turned away from the lens is drawn as MediaPipe
+guesses it. The force of a hit is a mean over the stroke from the forearm and hand's energy, not
+a measured impact.

@@ -338,3 +338,9 @@ export function attributesOf(spec: SkeletonSpec): Record<string, string> {
   }
   return out;
 }
+
+/** The parameters of an embed address: its query, or, as in the app, its hash. */
+export function embedParams(loc: Pick<Location, 'search' | 'hash'>): URLSearchParams {
+  const q = loc.search.length > 1 ? loc.search.slice(1) : loc.hash.replace(/^#\/?\??/, '');
+  return new URLSearchParams(q);
+}

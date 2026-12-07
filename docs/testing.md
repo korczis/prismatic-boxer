@@ -37,6 +37,7 @@ a real browser after every deploy.
 | [`tests/unit/techniques.test.ts`](../tests/unit/techniques.test.ts) | boxing techniques · combinations and stance · signal quality (R09) |
 | [`tests/unit/ui.test.ts`](../tests/unit/ui.test.ts) | frame clock · Czech plurals · days in the address · counted words |
 | [`tests/unit/vision.test.ts`](../tests/unit/vision.test.ts) | pose detector · camera errors · frame clock · camera source · demo source · drawing |
+| [`tests/unit/viz3d.test.ts`](../tests/unit/viz3d.test.ts) | viz3d geometry · viz3d spec · viz3d layer registry · viz3d tracks and clips · viz3d stage (three.js, no WebGL) · viz3d shared renderer · viz3d pages: what they derive |
 | [`tests/unit/workout.test.ts`](../tests/unit/workout.test.ts) | buildProgram · Runner: the whole routine, accounted · Runner: restore and double confirmation · totals and cues |
 | [`tests/e2e/biomech-camera.spec.ts`](../tests/e2e/biomech-camera.spec.ts) | — |
 | [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | — |
@@ -59,6 +60,7 @@ a real browser after every deploy.
 | [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | — |
 | [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | — |
 | [`tests/e2e/shell.spec.ts`](../tests/e2e/shell.spec.ts) | — |
+| [`tests/e2e/viz3d.spec.ts`](../tests/e2e/viz3d.spec.ts) | — |
 <!-- boxer:derived:end suites -->
 
 No test count is written here: it moves with every change. The suites report their own.

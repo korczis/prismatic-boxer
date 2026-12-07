@@ -27,7 +27,23 @@ export const NAV = [
   { path: '/historie', label: 'Historie', icon: 'history', tab: true },
   { path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true },
   { path: '/slovnik', label: 'Slovník', icon: 'book', tab: false },
+  { path: '/galerie', label: '3D galerie', icon: 'target', tab: false },
+  { path: '/laborator', label: '3D laboratoř', icon: 'target', tab: false },
 ] as const;
+
+/** A view whose module (and its libraries: three.js, ECharts) loads when first opened. */
+const lazy = (load: () => Promise<(root: HTMLElement, r: Route) => () => void>) =>
+  (root: HTMLElement, r: Route) => {
+    let off: (() => void) | null = null;
+    let gone = false;
+    void load().then((render) => {
+      if (!gone) off = render(root, r);
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  };
 
 const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
   '/': (root) => renderOverview(root),
@@ -49,6 +65,8 @@ const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
   },
   '/nastaveni': (root) => renderSettings(root),
   '/slovnik': renderGlossary,
+  '/galerie': lazy(() => import('./viz3d/gallery').then((m) => m.renderGallery)),
+  '/laborator': lazy(() => import('./viz3d/lab').then((m) => m.renderLab)),
 };
 
 function paintNav(active: string): void {
