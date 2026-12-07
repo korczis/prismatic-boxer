@@ -58,12 +58,16 @@ const IMG = 'docs/img';
 export const FOLDERS = {
   analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
     + 'recognises the exercise',
+  analyser: 'The analyser laboratory: each exercise replayed through its tuned analyser and '
+    + 'overlay, the knobs, the run and its chart',
   content: 'The definitions of content/ in the app: thresholds and exercise interfaces, one '
     + 'file each, imported by a module derived from the tree (ADR 0012)',
   biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',
   demo: 'The kinematic athlete that drives the demo and the tests',
   device: 'Sound cues, wake lock, full screen',
   guides: 'In-app guides: camera, form, faults, overlay tips; every number from the code',
+  privacy: 'The promise that nothing leaves the device, as code: the page policy, the count '
+    + 'of requests sent elsewhere, delete-all (roadmap R07)',
   replay: 'Landmark traces and the replay harness that scores the coach against their '
     + 'labels (roadmap R02)',
   kernel: 'The pose kernel: One Euro filter, joint angles and biomechanics, Rust→WASM with a '
@@ -71,7 +75,7 @@ export const FOLDERS = {
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
   ui: 'The app\'s views on Flowbite Pro: overview, training, plans, library, guides, glossary, '
-    + 'history, settings',
+    + 'history, settings, the analyser laboratory',
   vision: 'Landmark types, the camera with the pose model, the demo source, drawing, framing',
   workout: 'Routine programme, phase runner, draft restore, accounting, training plans',
 };
@@ -555,13 +559,13 @@ export async function build(root = ROOT) {
     const out = {};
 
     // The guides: where each constant they quote is defined, and their figures.
-    out['src/guides/sources.json'] =
-      `${JSON.stringify(constantSources(files, thresholds), null, 2)}\n`;
+    const sources = constantSources(files, thresholds);
+    out['src/guides/sources.json'] = `${JSON.stringify(sources, null, 2)}\n`;
     m.framing = await loader.load('/src/vision/framing.ts');
     m.guides = await loader.load('/src/guides/catalogue.ts');
     m.labels = await loader.load('/src/ui/labels.ts');
     m.ecosystem = await loader.load('/src/landing/ecosystem.ts');
-    Object.assign(out, guideFigures(m));
+    Object.assign(out, guideFigures(m, sources));
 
     // How each motion is looked at: turned so the movement is visible, not foreshortened.
     const VIEW = { pushups: [25, 12], circlesForward: [62, 8], shadowbox: [48, 8] };

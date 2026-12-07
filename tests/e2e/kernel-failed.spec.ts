@@ -23,6 +23,18 @@ test('training without the kernel says so and offers a reload', async ({ page })
   await expect(alert).toHaveCount(0);
 });
 
+test('the analyser laboratory without the kernel says so and draws nothing', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('app/#/analyzator?ex=pushups');
+  await expect(page.getByTestId('kernel-failed')).toContainText('se nenačetlo');
+  await expect(page.getByTestId('analyser-canvas')).toHaveCount(0);
+  // Leaving the view runs its empty clean-up.
+  await page.goto('app/#/slovnik');
+  await expect(page.getByTestId('kernel-failed')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('the landing without the kernel keeps its athlete and says why nothing counts', async ({
   page,
 }) => {

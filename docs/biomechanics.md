@@ -300,6 +300,44 @@ after it has held for 0.8 s.
 - Nothing flashes (WCAG 2.3.1), digits change at most every 160 ms, and the trails and the eased
   meter are off under `prefers-reduced-motion`.
 
+### The exercise layer
+
+Each exercise has its own analyser, and the overlay draws it: one module per exercise in
+`src/biomech/exercise/` turns the analyser's snapshot into marks, and one renderer draws them. The
+type `Record<Exercise, ExerciseOverlay>` refuses an exercise without one. At the top of the
+picture a gauge shows the signal the analyser counts from, with a tick at every threshold the
+code uses, the analyser's zones in colour and the count with the phase; it is drawn last, over
+everything, and moves below the framing badge on a narrow picture. On the body the analyser
+shows what it judges right now. Lime is in the target, orange is on the edge (shallow, small),
+red is a fault the analyser counts, and cyan is locked out, standing or the direction of a turn.
+The canvas reports what it concluded (`data-exercise`, `data-gauge`, `data-marks`) for the
+end-to-end suite.
+
+<!-- boxer:derived:begin overlays -->
+| Exercise | Gauge | Thresholds on it | Drawn on the body (in-app help) |
+| --- | --- | --- | --- |
+| `armCircles` | Rychlost (rad/s) | `CIRCLE_REST` 0.5, `CIRCLING_SPEED` 2 | Točení rukama: kolem ramene nejmenší kruh, který analyzátor uzná (čárkovaně), a skutečný dosah zápěstí; oranžová, když je kruh malý. Šipka ukazuje směr točení. |
+| `pushups` | Loket (°) | `PUSHUP_DOWN` 100, `PUSHUP_SHALLOW` 130, `PUSHUP_UP` 150 | Kliky: oblouk úhlu lokte v pásmu, kam ho analyzátor řadí (hluboko, mělce, propnuto), a linie ramena–kotníky s bokem; červená, když se tělo prolomí. |
+| `shadowbox` | Dosah (%) | `RETRACTED` 60, `EXTENDED` 85 | Shadowboxing: zóna krytu kolem ramene, zelená, když je v ní pěst, a dosah každé ruky jako podíl délky paže; za hranicí propnutí je přímý úder. |
+| `squats` | Koleno (°) | `SQUAT_DOWN` 100, `SQUAT_SHALLOW` 135, `SQUAT_UP` 160 | Dřepy: oblouk úhlu kolena v pásmu, kam ho analyzátor řadí, a vodorovná čára hloubky kolenem, kam má dojít bok; zelená, když koleno dosáhne hloubky. |
+<!-- boxer:derived:end overlays -->
+
+### The analyser laboratory
+
+Every threshold on a gauge is also a knob. The app's `#/analyzator` view replays the demo
+athlete doing one exercise well and then with each fault it can show, through a coach fixed on
+that exercise, and draws every frame with the same overlay the training draws
+(`src/analyser/run.ts`). Each analyser takes its thresholds as a parameter whose defaults are its
+own constants (`PUSHUP_TUNING`, `SQUAT_TUNING`, `CIRCLE_TUNING`, `SHADOWBOX_TUNING`, gathered as
+`TUNING` in `src/analysis/coach.ts`), so moving a slider recounts the whole run at once and the
+gauge's ticks move with it. The page compares the count and every fault with the analyser as
+the code has it, marks each count and fault on an ECharts curve of the gauge's signal over the
+programme's parts, warns when a tuning breaks the order the analyser relies on (deep below
+shallow below up, retracted below extended), and keeps the exercise, the moment and every moved
+knob in its address, so a tuned run is a link. `validateTunables()` in `src/analyser/tunables.ts`
+refuses a knob that is not a quoted threshold, a default off its own scale, or a tunable constant
+without a knob; the unit suite runs it.
+
 ## Embedding the live charts
 
 ```ts

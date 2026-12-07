@@ -1,7 +1,11 @@
 import { ANGLES } from '../kernel';
 import { at, OUT, S, SEEN } from '../kernel/biomech';
+import type { Coach } from '../analysis/coach';
 import type { Fit } from '../vision/fit';
-import type { PoseFrame } from '../vision/types';
+import type { Exercise, PoseFrame } from '../vision/types';
+import { drawMarks } from './exercise/draw';
+import { exerciseMarks } from './exercise/index';
+import type { Mark } from './exercise/marks';
 import { applies, format, METRICS, type Metric } from './metrics';
 import { DRAWN, drawSkeleton, ScreenPose } from './skeleton';
 import type { Telemetry } from './telemetry';
@@ -35,6 +39,8 @@ export interface HudView {
   /** prefers-reduced-motion: no trails, no eased meter. */
   reducedMotion: boolean;
   massKg: number;
+  /** The coach whose analysers the exercise layer draws; null draws no exercise layer. */
+  coach?: Coach | null;
 }
 
 /** Everything a layer reads on one frame. */
@@ -223,6 +229,20 @@ export const LAYERS: readonly Layer[] = [
     },
   },
   {
+    id: 'exercise',
+    label: 'Analyzátor cviku: jeho prahy, pásma a měřítko nahoře (jedna vrstva na cvik)',
+    motion: false,
+    draw(h, c) {
+      if (!c.view.coach) return;
+      const { exercise, marks } = exerciseMarks({
+        pose: h.pose, frame: c.frame, coach: c.view.coach, ppm: c.ppm, s: c.s,
+      });
+      h.exercise = exercise;
+      h.marks = marks;
+      drawMarks(c.ctx, marks.filter((m) => m.kind !== 'gauge'), c.view.width, c.s);
+    },
+  },
+  {
     id: 'readouts',
     label: 'Hodnoty u kloubů (rychlost, síla, úhel…)',
     motion: false,
@@ -348,6 +368,16 @@ export const LAYERS: readonly Layer[] = [
       pill(c, 8 * c.s, 8 * c.s, lines, false, false);
     },
   },
+  {
+    id: 'gauge',
+    label: 'Měřítko analyzátoru nahoře: signál, prahy z kódu, pásma a počet (nad vším ostatním)',
+    motion: false,
+    draw(h, c) {
+      const gauges = h.marks.filter((m) => m.kind === 'gauge');
+      // Below the framing badge when the guide shows it and a narrow picture puts them together.
+      drawMarks(c.ctx, gauges, c.view.width, c.s, c.view.guide);
+    },
+  },
 ];
 
 /**
@@ -368,6 +398,9 @@ export class Hud {
   /** Frames drawn, and the layers drawn on the last one (tests and the developer panel). */
   frames = 0;
   drawn: string[] = [];
+  /** The exercise the exercise layer drew on the last frame, and its marks. */
+  exercise: Exercise | null = null;
+  marks: Mark[] = [];
   private readonly held = new Map<string, { text: string | null; at: number }>();
   private pattern: CanvasPattern | null = null;
   private patternFor: CanvasRenderingContext2D | null = null;
@@ -444,6 +477,8 @@ export class Hud {
   ): void {
     ctx.clearRect(0, 0, view.width, view.height);
     this.drawn = [];
+    this.exercise = null;
+    this.marks = [];
     if (!frame || frame.image.length < 33 || frame.world.length < 33) return;
     this.now = now;
     this.pose.smooth(frame, view.width, view.height, view.mirror, view.fit);
