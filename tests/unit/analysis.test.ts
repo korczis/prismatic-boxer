@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { ArmCircleAnalyzer, sagittal } from '../../src/analysis/armCircles';
 import { hipsSeen, present, torsoTilt } from '../../src/analysis/body';
-import { angleDeg, Ema, unit, wrapPi } from '../../src/analysis/geometry';
+import { angleDeg, Ema, unit, visibility, wrapPi } from '../../src/analysis/geometry';
 import { bodyLine, PushupAnalyzer } from '../../src/analysis/pushups';
 import { ShadowboxAnalyzer, type ShadowboxEvent } from '../../src/analysis/shadowbox';
 import { pose } from '../../src/demo/synth';
 import { feed, frames, modelWindmill, upperBody } from './helpers';
 
 describe('geometry', () => {
+  it('reads landmark confidence as 0..1 and unknown confidence as unseen', () => {
+    const at = { x: 0, y: 0, z: 0 };
+    expect(visibility({ ...at, visibility: 0.7 })).toBe(0.7);
+    expect(visibility({ ...at, visibility: 2 })).toBe(1);
+    expect(visibility({ ...at, visibility: -0.5 })).toBe(0);
+    expect(visibility(undefined)).toBe(0);
+    expect(visibility(at)).toBe(0);
+    expect(visibility({ ...at, visibility: Number.NaN })).toBe(0);
+    expect(visibility({ ...at, z: Number.POSITIVE_INFINITY, visibility: 1 })).toBe(0);
+  });
+
   it('measures angles, wraps them and smooths', () => {
     const o = { x: 0, y: 0, z: 0 };
     expect(angleDeg({ x: 1, y: 0, z: 0 }, o, { x: 0, y: 1, z: 0 })).toBeCloseTo(90);
@@ -131,6 +142,16 @@ describe('push-ups', () => {
       a.update(pose('pushups', t, t));
     }
     expect(a.snapshot().reps).toBe(0);
+  });
+
+  it('keeps the reps before a tracking loss and counts again once the pose returns', () => {
+    const a = new PushupAnalyzer();
+    // One second without a pose in the middle of ten reps in twenty seconds.
+    const gapped = frames('pushups', 20000).map((f) => (f!.t >= 9000 && f!.t < 10000 ? null : f));
+    const reps = feed(a, gapped).filter((e) => e.type === 'rep');
+    expect(reps.filter((e) => e.t < 9000)).toHaveLength(4);
+    expect(reps.filter((e) => e.t >= 10000).length).toBeGreaterThanOrEqual(4);
+    expect(a.snapshot().reps).toBeLessThan(10);
   });
 
   it('does not count push-ups while the visible arm landmarks are occluded', () => {
