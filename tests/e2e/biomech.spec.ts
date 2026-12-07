@@ -168,6 +168,19 @@ test('someone out of sight is told why nothing counts', async ({ page }) => {
   await expect(page.getByTestId('hud-hint')).toHaveAttribute('data-reason', '');
 });
 
+test('the demo played fast is no slow device: its rests read as still, not as few frames',
+  async ({ page }) => {
+    // At ?speed=8 each 33 ms tick carries 267 ms of motion; the frames still come 30 a second.
+    await open(page, '&demo=demo&speed=8');
+    const reasons = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      await page.clock.runFor(100);
+      reasons.add(await page.getByTestId('hud-hint').getAttribute('data-reason') ?? '');
+    }
+    expect(reasons).toContain('still');
+    expect(reasons).not.toContain('fewFrames');
+  });
+
 test('the body mass is set in settings, checked, and used', async ({ page }) => {
   await page.goto('app/#/nastaveni');
   await page.getByTestId('f-bodyMass').fill('5');

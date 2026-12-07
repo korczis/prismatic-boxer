@@ -12,7 +12,8 @@ export interface Evidence {
   detected: Exercise | null;
   /** The kernel counted a tracking jump in the last second. */
   jumpy: boolean;
-  /** Time since the source's previous frame (ms), pose or not; 0 for the first. */
+  /** Time since the source's previous frame arrived (ms, the page's clock), pose or not; 0 for
+   *  the first. */
   gapMs: number;
 }
 
