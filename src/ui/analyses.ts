@@ -56,6 +56,9 @@ const link = (url: string, text: string, attrs = ''): string => `<a href="${esc(
 const maybeLink = (url: string | null, text: string, attrs = ''): string =>
   (url ? link(url, text, attrs) : esc(text));
 
+const PRESSES = ['pointerdown', 'pointerup', 'pointercancel'] as const;
+const isDate = (el: HTMLInputElement) => el.name === 'from' || el.name === 'to';
+
 /** One control's own key: many share a testid (a drill button per row), none share all of
  *  testid, kind, key, metric and exercise. */
 function focusKey(el: Element | null): string | null {
@@ -96,12 +99,25 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
     paint(drillMoved);
   };
 
+  // A date left for another control is in the state and the address at once, and on screen
+  // once that control has its focus or its click: a repaint before would remove it.
+  let stale = false;
+  let pressed = false;
+  let painting = false;
+  let repaint = 0;
+  const repaintSoon = () => {
+    clearTimeout(repaint);
+    if (stale && !pressed) repaint = window.setTimeout(() => paint(), 0);
+  };
+
   /**
    * Draws the body for the state. Focus stays on the control that had it (found again by its
    * own key, not by a testid many share) and open explanations stay open; only a new drill moves
    * focus and the view, to the drill's heading.
    */
   const paint = (drillMoved = false) => {
+    clearTimeout(repaint);
+    stale = false;
     const focused = focusKey(document.activeElement);
     const open = [...body.querySelectorAll<HTMLElement>('details[open]')]
       .map((d) => d.dataset.testid);
@@ -117,7 +133,9 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
     const view = model(state, sel, goal, today);
     current = view;
     root.dataset.charts = '0';
+    painting = true;
     body.innerHTML = page(state, view, sel.range);
+    painting = false;
     for (const d of body.querySelectorAll<HTMLDetailsElement>('details[data-testid]')) {
       if (open.includes(d.dataset.testid)) d.open = true;
     }
@@ -238,17 +256,29 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
   };
   root.addEventListener('change', onChange);
 
-  // A date applies when it is left or confirmed: Chromium fires `change` on every finished
-  // segment, and a repaint then would replace the field under the keyboard.
-  const onDate = (ev: Event) => {
+  // A date applies when it is left or confirmed: Chromium fires `change` on every digit, and a
+  // repaint then would replace the field under the keyboard. Enter also pins the date shown.
+  const onDateKey = (ev: KeyboardEvent) => {
+    pressed = false;
     const el = ev.target as HTMLInputElement;
-    if (el.name !== 'from' && el.name !== 'to') return;
-    if (ev instanceof KeyboardEvent && ev.key !== 'Enter') return;
-    if (el.value === el.defaultValue) return;
-    update({ [el.name]: el.value || null, drill: null });
+    if (ev.key === 'Enter' && isDate(el)) update({ [el.name]: el.value || null, drill: null });
   };
-  root.addEventListener('focusout', onDate);
-  root.addEventListener('keydown', onDate);
+  const onDateLeft = (ev: FocusEvent) => {
+    const el = ev.target as HTMLInputElement;
+    // A repaint removes the focused field, which fires this too: that is not leaving it.
+    if (painting || !isDate(el) || el.value === el.defaultValue) return;
+    state = { ...state, [el.name]: el.value || null, drill: null };
+    setParams(stateParams(state));
+    stale = true;
+    repaintSoon();
+  };
+  const onPress = (ev: PointerEvent) => {
+    pressed = ev.type === 'pointerdown';
+    repaintSoon();
+  };
+  root.addEventListener('keydown', onDateKey);
+  root.addEventListener('focusout', onDateLeft);
+  for (const type of PRESSES) document.addEventListener(type, onPress, true);
 
   const onKey = (ev: KeyboardEvent) => {
     if (ev.key !== 'Escape') return;
@@ -279,8 +309,10 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
     timers.forEach(clearTimeout);
     unbind();
     root.removeEventListener('change', onChange);
-    root.removeEventListener('focusout', onDate);
-    root.removeEventListener('keydown', onDate);
+    clearTimeout(repaint);
+    root.removeEventListener('keydown', onDateKey);
+    root.removeEventListener('focusout', onDateLeft);
+    for (const type of PRESSES) document.removeEventListener(type, onPress, true);
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('dark-mode', onTheme);
     window.removeEventListener('storage', onStorage);
@@ -467,10 +499,10 @@ function filters(s: AnalysisState, range: { from: string; to: string }): string 
       </select></div>
     <div class="${field}"><label for="an-from" class="${LABEL}">Od</label>
       <input id="an-from" name="from" type="date" class="${control}" value="${esc(range.from)}"
-        data-testid="filter-from" /></div>
+        max="9999-12-31" data-testid="filter-from" /></div>
     <div class="${field}"><label for="an-to" class="${LABEL}">Do</label>
       <input id="an-to" name="to" type="date" class="${control}" value="${esc(range.to)}"
-        data-testid="filter-to" /></div>
+        max="9999-12-31" data-testid="filter-to" /></div>
     <div class="flex items-end"><button type="button" class="${BTN.secondary} w-full"
       data-action="reset" data-testid="filter-reset">Zrušit filtry</button></div>
   </div>`;

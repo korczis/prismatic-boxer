@@ -152,25 +152,52 @@ test('filters, measures, insights and drill-downs live in the address', async ({
   await expect(page.getByTestId('to-analyses')).toBeVisible();
 });
 
-test.describe('typed by keyboard', () => {
-  test.use({ locale: 'en-US' });
+/** A day whose number is its month's, before the seeded journal: typed the same in every
+ *  locale's order of day and month. */
+function sameDayMonth() {
+  let n = 15;
+  while (ago(n).getDate() !== ago(n).getMonth() + 1) n++;
+  return ago(n);
+}
 
-  test('a date typed digit by digit applies when the field is left', async ({ page }) => {
+test('a date typed digit by digit applies when the field is left, and focus moves on',
+  async ({ page }) => {
     await seed(page, OWN);
     await page.goto(PAGE);
     await expect(app(page)).toHaveAttribute('data-charts', '5');
     const from = page.getByTestId('filter-from');
-    const day = ago(10);
-    const p = (n: number) => String(n).padStart(2, '0');
+    const day = dayOf(sameDayMonth());
+    const [year, month, date] = day.split('-');
     await from.focus();
-    // Every finished segment is a valid date already: a repaint then would eat the rest.
-    await page.keyboard.type(`${p(day.getMonth() + 1)}${p(day.getDate())}${day.getFullYear()}`);
-    await expect(page).not.toHaveURL(/from=/);
+    // Every digit makes a valid date already: a repaint then would eat the rest.
+    await page.keyboard.type(`${date}${month}${year}`);
+    await expect(from).toHaveValue(day);
     await expect(from).toBeFocused();
+    await expect(page).not.toHaveURL(/from=/);
+    // The field's own calendar button is a Tab stop too; the next one leaves the field.
     await page.keyboard.press('Tab');
-    await expect(page).toHaveURL(new RegExp(`from=${dayOf(day)}`));
-    await expect(page.getByTestId('kpi-trainings').locator('[data-value]')).toHaveText('2');
+    if (await from.evaluate((el) => el === document.activeElement)) {
+      await page.keyboard.press('Tab');
+    }
+    await expect(page).toHaveURL(new RegExp(`from=${day}`));
+    // Redrawn (the new field was rendered with the date), with focus on the next field.
+    await expect(from).toHaveAttribute('value', day);
+    await expect(page.getByTestId('filter-to')).toBeFocused();
   });
+
+test('a date left by a click applies, and the click still lands', async ({ page }) => {
+  await seed(page, OWN);
+  await page.goto(PAGE);
+  await expect(app(page)).toHaveAttribute('data-charts', '5');
+  await page.getByTestId('filter-from').fill(dayOf(ago(10)));
+  await page.getByTestId('kpi-trainings').click();
+  await expect(page).toHaveURL(new RegExp(`from=${dayOf(ago(10))}`));
+  await expect(drillCard(page)).toHaveAttribute('data-drill', 'all:range');
+  await expect(page.getByTestId('kpi-trainings').locator('[data-value]')).toHaveText('2');
+  // A click on nothing leaves the field as well.
+  await page.getByTestId('filter-from').fill(dayOf(ago(3)));
+  await page.locator('h1').first().click();
+  await expect(page.getByTestId('kpi-trainings').locator('[data-value]')).toHaveText('1');
 });
 
 test('focus follows a new drill, and stays where it was on any other repaint',
