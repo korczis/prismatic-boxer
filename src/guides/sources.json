@@ -79,6 +79,10 @@
     "path": "src/analysis/armCircles.ts",
     "line": 36
   },
+  "CIRCLE_TUNING": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 139
+  },
   "CIRCLE_TURN": {
     "path": "src/analysis/footwork.ts",
     "line": 34
@@ -239,6 +243,10 @@
     "path": "src/analysis/pushups.ts",
     "line": 25
   },
+  "PUSHUP_TUNING": {
+    "path": "src/analysis/pushups.ts",
+    "line": 35
+  },
   "PUSHUP_UP": {
     "path": "src/analysis/pushups.ts",
     "line": 22
@@ -295,6 +303,10 @@
     "path": "src/vision/framing.ts",
     "line": 10
   },
+  "SHADOWBOX_TUNING": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 141
+  },
   "SHUFFLE_LAG": {
     "path": "src/analysis/footwork.ts",
     "line": 30
@@ -330,6 +342,10 @@
   "SQUAT_SHALLOW": {
     "path": "src/analysis/squats.ts",
     "line": 26
+  },
+  "SQUAT_TUNING": {
+    "path": "src/analysis/squats.ts",
+    "line": 47
   },
   "SQUAT_UP": {
     "path": "src/analysis/squats.ts",
@@ -370,6 +386,10 @@
   "SWITCH_YAW": {
     "path": "src/analysis/footwork.ts",
     "line": 37
+  },
+  "TUNING": {
+    "path": "src/analysis/coach.ts",
+    "line": 50
   },
   "TURN_BACK": {
     "path": "src/analysis/armCircles.ts",

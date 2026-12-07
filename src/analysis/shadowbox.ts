@@ -137,12 +137,19 @@ const hand = (): HandState => ({
 const zeros = <K extends string>(keys: readonly K[]): Record<K, number> =>
   Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
 
+/** The shadowbox analyser's thresholds: the constants above, or a laboratory's own values. */
+export const SHADOWBOX_TUNING = { RETRACTED, EXTENDED, STRAIGHT_ELBOW, GUARD_REACH };
+export type ShadowboxTuning = typeof SHADOWBOX_TUNING;
+
 /**
  * Recognises punches per hand (straight, hook, uppercut, to the body, overhand), defensive
- * moves, footwork and pivots (footwork.ts), combinations and the stance, grades every punch, and watches the guard. The techniques
- * and their numbers come from TECHNIQUES (src/analysis/techniques.ts).
+ * moves, footwork and pivots (footwork.ts), combinations and the stance, grades every punch, and
+ * watches the guard. The techniques and their numbers come from TECHNIQUES
+ * (src/analysis/techniques.ts).
  */
 export class ShadowboxAnalyzer {
+  constructor(readonly tuning: ShadowboxTuning = SHADOWBOX_TUNING) {}
+
   /** Whether punches are graded now: the caller clears it when the signal is too poor (R09). */
   scoring = true;
   /** The picture's width over its height, for distances across it (footwork); the synthetic
@@ -195,7 +202,8 @@ export class ShadowboxAnalyzer {
     for (const side of ['left', 'right'] as const) events.push(...this.hand(f, side));
     events.push(...this.guard(f));
     const { left, right } = this.hands;
-    this.stance.update(f, left.reach < RETRACTED && right.reach < RETRACTED);
+    const back = this.tuning.RETRACTED;
+    this.stance.update(f, left.reach < back && right.reach < back);
     if (this.stance.stance !== this.shownStance) {
       this.shownStance = this.stance.stance;
       events.push({ type: 'stance', t: f.t, stance: this.shownStance });
@@ -217,7 +225,7 @@ export class ShadowboxAnalyzer {
     h.trail.push({ t: f.t, x: a.wrist.x, y: a.wrist.y, z: a.wrist.z, reach });
     while (h.trail.length && f.t - h.trail[0].t > PUNCH_WINDOW) h.trail.shift();
     const events = this.measure(f, side, h, a.wrist, a.length);
-    if (reach < RETRACTED) h.retractedAt = f.t;
+    if (reach < this.tuning.RETRACTED) h.retractedAt = f.t;
     if (f.t - h.last < REFRACTORY || h.retractedAt === null) return events;
 
     // A straight punch is judged at full extension: once the fist starts coming back.
@@ -225,7 +233,7 @@ export class ShadowboxAnalyzer {
     // or, for an overhand, comes down onto that level from high above it.
     const drop = a.wrist.y - a.shoulder.y;
     const level = Math.abs(drop) < STRAIGHT_LEVEL;
-    if (reach >= EXTENDED && f.t - h.retractedAt <= PUNCH_WINDOW + 150) {
+    if (reach >= this.tuning.EXTENDED && f.t - h.retractedAt <= PUNCH_WINDOW + 150) {
       if (!h.peak || reach >= h.peak.reach) {
         const looped = Math.min(...h.trail.map((p) => p.y)) <= a.shoulder.y - OVERHAND_RISE;
         h.peak = {
@@ -247,7 +255,7 @@ export class ShadowboxAnalyzer {
       if (blind) h.track = null;
       const kind = looped ? 'overhand' : low >= BODY_STRAIGHT_DROP ? 'bodyStraight' : 'straight';
       events.push(...this.count(f.t, side, kind, elbow));
-      if (!looped && !blind && elbow < STRAIGHT_ELBOW) {
+      if (!looped && !blind && elbow < this.tuning.STRAIGHT_ELBOW) {
         this.faults.bentPunch++;
         events.push({ type: 'fault', t: f.t, fault: 'bentPunch' });
       }
@@ -294,7 +302,8 @@ export class ShadowboxAnalyzer {
       ? (1000 * dist(w, h.prev)) / (f.t - h.prev.t)
       : 0;
     h.prev = { t: f.t, x: w.x, y: w.y, z: w.z };
-    if (h.reach < RETRACTED && this.handUp(f, side) && speed < HOME_SPEED && !h.pending) {
+    if (h.reach < this.tuning.RETRACTED && this.handUp(f, side) && speed < HOME_SPEED
+      && !h.pending) {
       // Home in guard: the punch, when it comes, is measured from here.
       h.track = { t: f.t, length, yaw0: yaw, turn: 0, speed: 0, frames: 0, covered: 0 };
     } else if (h.track && !h.pending) {
@@ -305,7 +314,7 @@ export class ShadowboxAnalyzer {
     }
     const p = h.pending;
     if (!p) return [];
-    const home = h.reach < RETRACTED && this.handUp(f, side);
+    const home = h.reach < this.tuning.RETRACTED && this.handUp(f, side);
     if (!home && f.t - p.t <= RETURN_SLOW) return [];
     h.pending = null;
     if (!p.track || !this.scoring) return [];
@@ -395,14 +404,14 @@ export class ShadowboxAnalyzer {
     const [wrist, shoulder] = side === 'left'
       ? [w[LM.lWrist], w[LM.lShoulder]]
       : [w[LM.rWrist], w[LM.rShoulder]];
-    return wrist.y <= chin + 0.05 && dist(wrist, shoulder) < GUARD_REACH;
+    return wrist.y <= chin + 0.05 && dist(wrist, shoulder) < this.tuning.GUARD_REACH;
   }
 
   private guard(f: PoseFrame): ShadowboxEvent[] {
     // The guard is judged only between punches: both fists home, none thrown in the last 300 ms.
     const { left, right } = this.hands;
     const punching = Math.max(left.last, right.last) > f.t - 300
-      || left.reach >= RETRACTED || right.reach >= RETRACTED;
+      || left.reach >= this.tuning.RETRACTED || right.reach >= this.tuning.RETRACTED;
     const required = [LM.nose, LM.lWrist, LM.rWrist, LM.lShoulder, LM.rShoulder];
     if (required.some((id) => visibility(f.world[id]) < 0.5)) {
       // Occlusion is not evidence that the athlete dropped their guard.
