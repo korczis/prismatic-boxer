@@ -136,7 +136,7 @@ export function accounting(m) {
   let clock = Date.UTC(2026, 11, 7, 8, 0, 0);
   const now = () => clock;
   const phases = m.program.buildProgram({ routine });
-  const run = new m.runner.Runner(phases, { now, routineId: routine.id });
+  const run = new m.runner.Runner(phases, { now, routineId: routine.id, runId: 'control-routine' });
   for (let guard = 0; !run.done && guard < 500; guard++) {
     const { phase } = run.current();
     if (phase.durationS !== null) {
@@ -150,7 +150,8 @@ export function accounting(m) {
   }
   if (!run.done) throw new Error('the control routine did not finish');
   const blocks = run.blocks().map((b) => ({ ...b, name: NAMES[b.exercise] }));
-  return { routine, blocks, totals: run.totals() };
+  const record = m.journal.sessionFromRun(run, { source: 'routine', now: clock });
+  return { routine, blocks, totals: run.totals(), record };
 }
 
 /** Image-landmark trails of the demo athlete for the banner and the p5 figures. */
