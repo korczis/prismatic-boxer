@@ -3,6 +3,7 @@ import './styles.css';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
 import { renderGuides } from './ui/guides';
+import { renderLibrary } from './ui/library';
 import { renderOverview } from './ui/overview';
 import { renderPlans } from './ui/plans';
 import { parse, type Route } from './ui/router';
@@ -14,12 +15,14 @@ import { renderTraining } from './ui/train';
 
 /**
  * The app's places, in the order the navigation shows them. The phone's bottom bar holds the
- * five a training needs at hand (`tab`); the guides and the glossary are in the drawer, linked too.
+ * five a training needs at hand (`tab`); the library, the guides and the glossary are in the
+ * drawer, linked too.
  */
 export const NAV = [
   { path: '/', label: 'Přehled', icon: 'home', tab: true },
   { path: '/trenink', label: 'Trénink', icon: 'camera', tab: true },
   { path: '/plany', label: 'Plány', icon: 'routine', tab: true },
+  { path: '/knihovna', label: 'Knihovna', icon: 'book', tab: false },
   { path: '/navody', label: 'Návody', icon: 'book', tab: false },
   { path: '/historie', label: 'Historie', icon: 'history', tab: true },
   { path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true },
@@ -30,6 +33,7 @@ const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
   '/': (root) => renderOverview(root),
   '/trenink': renderTraining,
   '/plany': renderPlans,
+  '/knihovna': renderLibrary,
   '/navody': renderGuides,
   // The history pulls in ECharts; it loads when first opened, not with the app.
   '/historie': (root, r) => {
