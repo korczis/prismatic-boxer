@@ -306,19 +306,21 @@ Each exercise has its own analyser, and the overlay draws it: one module per exe
 `src/biomech/exercise/` turns the analyser's snapshot into marks, and one renderer draws them. The
 type `Record<Exercise, ExerciseOverlay>` refuses an exercise without one. At the top of the
 picture a gauge shows the signal the analyser counts from, with a tick at every threshold the
-code uses, the analyser's zones in colour and the count with the phase; it is drawn last, over
-everything, and moves below the framing badge on a narrow picture. On the body the analyser
-shows what it judges right now. Lime is in the target, orange is on the edge (shallow, small),
-red is a fault the analyser counts, and cyan is locked out, standing or the direction of a turn.
-The canvas reports what it concluded (`data-exercise`, `data-gauge`, `data-marks`) for the
+code uses, the analyser's zones in colour and the count with the phase. The count is the page's
+own big number, which is the open session's count (`Coach.count`) in automatic mode and the set's
+reps in a routine. The gauge is drawn last, over everything, and moves below the framing badge
+wherever the badge, as measured on the page, would reach into it. On the body the analyser shows what it judges right now. Lime is in the target, orange is on the edge (shallow, small),
+red is a fault the analyser counts, and cyan is locked out, standing or where a circling hand is heading.
+The canvas reports what it concluded (`data-exercise`, `data-gauge`, `data-gauge-at`,
+`data-marks`) for the
 end-to-end suite.
 
 <!-- boxer:derived:begin overlays -->
 | Exercise | Gauge | Thresholds on it | Drawn on the body (in-app help) |
 | --- | --- | --- | --- |
-| `armCircles` | Rychlost (rad/s) | `CIRCLE_REST` 0.5, `CIRCLING_SPEED` 2 | Točení rukama: kolem ramene nejmenší kruh, který analyzátor uzná (čárkovaně), a skutečný dosah zápěstí; oranžová, když je kruh malý. Šipka ukazuje směr točení. |
+| `armCircles` | Rychlost (rad/s) | `CIRCLE_REST` 0.5, `CIRCLING_SPEED` 2 | Točení rukama: kolem ramene nejmenší kruh, který analyzátor uzná (čárkovaně), a skutečný dosah zápěstí; oranžová, když je kruh malý. Šipka od zápěstí ukazuje, kam ruka právě míří. |
 | `pushups` | Loket (°) | `PUSHUP_DOWN` 100, `PUSHUP_SHALLOW` 130, `PUSHUP_UP` 150 | Kliky: oblouk úhlu lokte v pásmu, kam ho analyzátor řadí (hluboko, mělce, propnuto), a linie ramena–kotníky s bokem; červená, když se tělo prolomí. |
-| `shadowbox` | Dosah (%) | `RETRACTED` 60, `EXTENDED` 85 | Shadowboxing: zóna krytu kolem ramene, zelená, když je v ní pěst, a dosah každé ruky jako podíl délky paže; za hranicí propnutí je přímý úder. |
+| `shadowbox` | Dosah (%) | `RETRACTED` 60, `EXTENDED` 85 | Shadowboxing: zóna krytu kolem ramene, zelená, když je v ní pěst ve výši brady, a dosah každé ruky jako podíl délky paže; za hranicí propnutí je přímý úder. |
 | `squats` | Koleno (°) | `SQUAT_DOWN` 100, `SQUAT_SHALLOW` 135, `SQUAT_UP` 160 | Dřepy: oblouk úhlu kolena v pásmu, kam ho analyzátor řadí, a vodorovná čára hloubky kolenem, kam má dojít bok; zelená, když koleno dosáhne hloubky. |
 <!-- boxer:derived:end overlays -->
 

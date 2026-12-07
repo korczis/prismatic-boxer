@@ -107,6 +107,12 @@ export class Coach {
     return this.detected;
   }
 
+  /** The open session's count so far: reps, circles or punches. */
+  get count(): number {
+    const s = this.session;
+    return s ? this.counts(s.exercise).count - s.base.count : 0;
+  }
+
   /** Opens a fixed-mode session now. */
   begin(t: number): CoachEvent[] {
     if (!this.fixed || this.session) return [];

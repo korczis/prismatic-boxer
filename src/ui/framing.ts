@@ -1,3 +1,4 @@
+import type { Badge } from '../biomech/exercise/draw';
 import { assessFraming, GROUPS, JOINT_GROUPS, REACH_SLACK, type Framing } from '../vision/framing';
 import { FULL, type Fit } from '../vision/fit';
 import { EXERCISES, type PoseFrame } from '../vision/types';
@@ -28,10 +29,14 @@ export function framingHtml(f: Framing, fit: Fit = FULL): string {
     const n = f.seen[g];
     const all = JOINT_GROUPS[g].length;
     const tone = n === all ? TONE.ok : n > 0 ? TONE.warn : TONE.off;
-    return `<span class="rounded-md px-2 py-0.5 text-xs font-medium ${tone}" data-joint="${g}"
+    // A phone's picture is small: there only what is missing is worth covering it.
+    return `<span class="rounded-md px-2 py-0.5 text-xs font-medium ${tone}${n === all
+      ? ' max-sm:hidden' : ''}" data-joint="${g}"
       data-seen="${n}">${esc(JOINT_TEXT[g])}${all > 1 ? ` ${n}/${all}` : ''}</span>`;
   }).join('');
   const fits = EXERCISES.filter((ex) => f.missing[ex].length === 0);
+  const names = fits.length === EXERCISES.length ? 'všechny cviky'
+    : fits.map((ex) => EXERCISE_NAME[ex]).join(', ');
   return `<svg class="absolute inset-0 h-full w-full" viewBox="${box.join(' ')}"
       preserveAspectRatio="none" aria-hidden="true">${ellipses}</svg>
     <div class="absolute inset-x-2 top-2 flex flex-wrap items-start gap-2">
@@ -41,9 +46,10 @@ export function framingHtml(f: Framing, fit: Fit = FULL): string {
         'h-4 w-4 shrink-0')}${esc(ADVICE_TEXT[f.advice])}</span>
     </div>
     <div class="absolute inset-x-2 bottom-2 flex flex-col gap-1">
-      <p class="w-fit rounded-md bg-gray-900/70 px-2 py-0.5 text-xs text-white"
+      <p class="w-fit max-w-full rounded-md bg-gray-900/70 px-2 py-0.5 text-xs text-white
+        max-sm:truncate"
         data-testid="framing-fits" data-fits="${fits.join(' ')}">${fits.length
-        ? `Stačí pro: ${esc(fits.map((ex) => EXERCISE_NAME[ex]).join(', '))}`
+        ? `Stačí pro: ${esc(names)}`
         : 'Zatím nestačí pro žádný cvik'}</p>
       <div class="flex flex-wrap gap-1" data-testid="framing-joints">${chips}</div>
     </div>`;
@@ -55,14 +61,23 @@ export function framingHtml(f: Framing, fit: Fit = FULL): string {
  */
 export function framingOverlay(host: HTMLElement, now: () => number = () => performance.now()) {
   let paintedAt = -Infinity;
+  let badge: Badge | null = null;
   return {
+    /** The advice's right and bottom edge in the picture (CSS px), as last painted. */
+    get badge(): Badge | null {
+      return host.hidden ? null : badge;
+    },
     update(frame: PoseFrame | null, aspect: number, mirror: boolean, fit: Fit = FULL): void {
       const t = now();
       if (host.hidden || t - paintedAt < FRAMING_PAINT_MS) return;
       paintedAt = t;
       host.innerHTML = framingHtml(assessFraming(frame, aspect, mirror), fit);
+      const box = host.getBoundingClientRect();
+      const b = host.querySelector('[data-testid="framing-advice"]')!.getBoundingClientRect();
+      badge = { right: b.right - box.left, bottom: b.bottom - box.top };
     },
     clear(): void {
+      badge = null;
       paintedAt = -Infinity;
       host.innerHTML = '';
     },

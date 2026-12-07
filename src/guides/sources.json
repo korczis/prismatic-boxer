@@ -5,7 +5,7 @@
   },
   "ARMS_STRAIGHT": {
     "path": "src/analysis/armCircles.ts",
-    "line": 25
+    "line": 27
   },
   "BENT_BEST_MAX": {
     "path": "src/analysis/grading.ts",
@@ -53,11 +53,11 @@
   },
   "BRIDGE_MS": {
     "path": "src/analysis/armCircles.ts",
-    "line": 65
+    "line": 67
   },
   "BRIDGE_TURN": {
     "path": "src/analysis/armCircles.ts",
-    "line": 67
+    "line": 69
   },
   "CENTRE_BAND": {
     "path": "src/vision/framing.ts",
@@ -65,19 +65,19 @@
   },
   "CIRCLE_RADIUS": {
     "path": "src/analysis/armCircles.ts",
-    "line": 27
+    "line": 29
   },
   "CIRCLE_REST": {
     "path": "src/analysis/armCircles.ts",
-    "line": 36
+    "line": 38
   },
   "CIRCLE_TUNING": {
     "path": "src/analysis/armCircles.ts",
-    "line": 139
+    "line": 141
   },
   "CIRCLING_SPEED": {
     "path": "src/analysis/armCircles.ts",
-    "line": 31
+    "line": 33
   },
   "COMBO_GAP": {
     "path": "src/analysis/shadowbox.ts",
@@ -173,7 +173,7 @@
   },
   "PLANE_REACH": {
     "path": "src/analysis/armCircles.ts",
-    "line": 41
+    "line": 43
   },
   "PLANK_TILT": {
     "path": "src/analysis/pushups.ts",
@@ -321,7 +321,7 @@
   },
   "TURN_BACK": {
     "path": "src/analysis/armCircles.ts",
-    "line": 69
+    "line": 71
   },
   "UPPERCUT_TOP": {
     "path": "src/analysis/shadowbox.ts",
@@ -329,6 +329,6 @@
   },
   "UPRIGHT_TILT": {
     "path": "src/analysis/armCircles.ts",
-    "line": 29
+    "line": 31
   }
 }

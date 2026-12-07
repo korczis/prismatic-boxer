@@ -61,3 +61,52 @@ test('the overlay switched off draws no exercise layer', async ({ page }) => {
   await expect(page.getByTestId('overlay')).toHaveAttribute('data-overlay', 'skeleton');
   await expect(page.getByTestId('overlay')).toHaveAttribute('data-exercise', '');
 });
+
+test('the gauge counts what the big number and the journal count', async ({ page }) => {
+  await open(page, '&demo=circles');
+  const big = page.getByTestId('rep-count');
+  for (const ms of [5000, 4000, 4000]) {
+    await page.clock.runFor(ms);
+    const n = await big.getAttribute('data-count');
+    expect(Number(n)).toBeGreaterThan(0);
+    await expect(page.getByTestId('overlay')).toHaveAttribute('data-gauge',
+      new RegExp(`\\|${n} · `));
+  }
+  const last = await big.getAttribute('data-count');
+  await page.getByTestId('stop').click();
+  await expect(page.getByTestId('auto-saved-item').first()).toContainText(
+    new RegExp(`\\b${last}\\b`));
+});
+
+for (const c of CASES) {
+  test(`on a 320 px phone the framing guide leaves the ${c.exercise} gauge clear`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await open(page, `&demo=${c.demo}`);
+    await page.clock.runFor(8000);
+    await expect(page.getByTestId('overlay')).toHaveAttribute('data-gauge-at', /^\d/);
+    // How far the gauge is from the advice above (or beside) it and from the list below it.
+    const gaps = () => page.evaluate(() => {
+      const rect = (id: string) => document.querySelector(`[data-testid="${id}"]`)!
+        .getBoundingClientRect();
+      const canvas = document.querySelector<HTMLElement>('[data-testid="overlay"]')!;
+      const [left, top, bottom] = canvas.dataset.gaugeAt!.split(' ').map(Number);
+      const box = rect('overlay');
+      const advice = rect('framing-advice');
+      return {
+        above: Math.max(box.top + top - advice.bottom, box.left + left - advice.right),
+        below: rect('framing-fits').top - box.top - bottom,
+      };
+    });
+    const now = await gaps();
+    expect(now.above).toBeGreaterThan(0);
+    expect(now.below).toBeGreaterThan(0);
+    // Advice that wraps to more lines, as a large system font makes it, moves the gauge down.
+    await page.addStyleTag({
+      content: '[data-testid="framing-advice"] { width: 9rem; height: 5rem }',
+    });
+    await page.clock.runFor(1500);
+    expect((await gaps()).above).toBeGreaterThan(0);
+  });
+}

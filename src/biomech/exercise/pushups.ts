@@ -57,7 +57,7 @@ export const pushupsOverlay: ExerciseOverlay = {
         { at: PUSHUP_DOWN, name: 'PUSHUP_DOWN' }, { at: PUSHUP_SHALLOW, name: 'PUSHUP_SHALLOW' },
         { at: PUSHUP_UP, name: 'PUSHUP_UP' },
       ],
-      status: `${s.reps} · ${PHASE[s.phase]}`, tone,
+      status: `${i.count} · ${PHASE[s.phase]}`, tone,
     });
     return out;
   },

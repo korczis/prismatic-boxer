@@ -347,7 +347,8 @@ export class ShadowboxAnalyzer {
     return [{ type: 'combo', t, combo }];
   }
 
-  private handUp(f: PoseFrame, side: Side): boolean {
+  /** Whether a hand is in guard: the fist seen, at chin height and within GUARD_REACH. */
+  handUp(f: PoseFrame, side: Side): boolean {
     const w = f.world;
     const [wristId, shoulderId] = side === 'left'
       ? [LM.lWrist, LM.lShoulder]

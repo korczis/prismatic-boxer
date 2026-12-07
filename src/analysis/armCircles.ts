@@ -18,6 +18,8 @@ export interface ArmCircleSnapshot {
   rpm: number | null;
   /** Angular speed, radians per second, signed (+ forward). */
   speed: number;
+  /** The plane of the body the arms turn in. */
+  plane: Plane;
   faults: Record<ArmCircleFault, number>;
 }
 
@@ -207,7 +209,8 @@ export class ArmCircleAnalyzer {
   }
 
   snapshot(): ArmCircleSnapshot {
-    const s = this.windings[this.plane()].speed.value ?? 0;
+    const plane = this.plane();
+    const s = this.windings[plane].speed.value ?? 0;
     const n = this.times.length;
     return {
       forward: this.forward,
@@ -215,13 +218,14 @@ export class ArmCircleAnalyzer {
       direction: Math.abs(s) < this.tuning.CIRCLING_SPEED ? null : s > 0 ? 'forward' : 'backward',
       rpm: n >= 2 ? Math.round((60000 * (n - 1)) / (this.times[n - 1] - this.times[0])) : null,
       speed: s,
+      plane,
       faults: { ...this.faults },
     };
   }
 }
 
-/** Every arm seen well enough, read in the sagittal and the frontal plane of the body. */
-export function armSamples(f: PoseFrame): ArmSample[] {
+/** The body's level axes in the world: forward, and along the shoulder line to its right. */
+export function bodyAxes(f: PoseFrame): { fwd: Vec; right: Vec } {
   const w = f.world;
   const across = sub(w[LM.rShoulder], w[LM.lShoulder]);
   // Forward is perpendicular to the shoulder line in the horizontal plane, towards the nose.
@@ -229,8 +233,12 @@ export function armSamples(f: PoseFrame): ArmSample[] {
   const nose = sub(w[LM.nose], mid(w[LM.lShoulder], w[LM.rShoulder]));
   if (dot(nose, fwd) < 0) fwd = { x: -fwd.x, y: 0, z: -fwd.z };
   // Out is along the shoulder line, away from the body: to the left for the left arm.
-  const right = unit({ x: across.x, y: 0, z: across.z });
+  return { fwd, right: unit({ x: across.x, y: 0, z: across.z }) };
+}
 
+/** Every arm seen well enough, read in the sagittal and the frontal plane of the body. */
+export function armSamples(f: PoseFrame): ArmSample[] {
+  const { fwd, right } = bodyAxes(f);
   const out: ArmSample[] = [];
   for (const side of ['left', 'right'] as const) {
     const a = arm(f, side);

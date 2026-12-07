@@ -15,8 +15,10 @@ export interface Tick { at: number; name: string }
 export type Mark =
   /** An arc around (x, y) from angle `from` to `to` (radians, screen, y down). */
   | { kind: 'arc'; x: number; y: number; r: number; from: number; to: number; tone: Tone;
-    dash?: boolean; arrow?: boolean }
-  | { kind: 'line'; x1: number; y1: number; x2: number; y2: number; tone: Tone; dash?: boolean }
+    dash?: boolean }
+  /** A line from 1 to 2; `arrow` puts a head at 2. */
+  | { kind: 'line'; x1: number; y1: number; x2: number; y2: number; tone: Tone; dash?: boolean;
+    arrow?: boolean }
   | { kind: 'circle'; x: number; y: number; r: number; tone: Tone; dash?: boolean }
   | { kind: 'dot'; x: number; y: number; tone: Tone }
   | { kind: 'label'; x: number; y: number; text: string; tone: Tone }
@@ -33,6 +35,10 @@ export interface ExerciseInput {
   pose: { x: ArrayLike<number>; y: ArrayLike<number>; vis: ArrayLike<number> };
   frame: PoseFrame;
   coach: Coach;
+  /** The count the gauge shows: the page's own big number, so the two never differ. */
+  count: number;
+  /** The picture is flipped left to right, as a selfie camera shows it. */
+  mirror: boolean;
   /** Canvas pixels per metre at the body; 0 when the torso is not measurable. */
   ppm: number;
   /** Canvas pixels per drawing unit (the HUD's scale): radii and offsets are multiplied by it. */

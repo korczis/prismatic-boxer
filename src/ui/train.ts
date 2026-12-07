@@ -112,6 +112,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   let frameT = 0;
   const frames = createFrameClock();
   let sessionCount = 0;
+  /** The count shown as the big number; null while a clock is shown there. */
+  let bigCount: number | null = null;
   let endArmed: ReturnType<typeof setTimeout> | null = null;
   const detail: Partial<Record<Exercise, Record<string, number>>> = {};
   const faults: Partial<Record<Exercise, Record<string, number>>> = {};
@@ -222,6 +224,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       mirror: srcKind === 'camera',
       fit: fit(),
       guide: overlayOn,
+      badge: framing.badge,
+      count: bigCount,
       detectMs: srcKind === 'camera' ? (source as CameraSource).detectMs : null,
       coach,
       explain: mode === 'auto' || !!working,
@@ -331,6 +335,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (!coach) return;
     coach.shadowbox.scoring = scoring;
     for (const e of coach.update(frame, frameT)) handleAuto(e);
+    // What the journal will get, the reps that proved the exercise included.
+    if (coach.exercise) sessionCount = coach.count;
     paint();
   }
 
@@ -338,12 +344,12 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     technique.note(e);
     if (e.type === 'presence') setPresence(e.present);
     else if (e.type === 'detected') setDetected(e.exercise);
-    else if (e.type === 'start') {
-      sessionCount = 0;
-      play('start');
-    } else if (e.type === 'action') sessionCount++;
+    else if (e.type === 'start') play('start');
     else if (e.type === 'fault') warn(e.fault);
-    else if (e.type === 'end') saveAuto(e);
+    else if (e.type === 'end') {
+      sessionCount = e.summary.count;
+      saveAuto(e);
+    }
   }
 
   function saveAuto(e: Extract<CoachEvent, { type: 'end' }>) {
@@ -568,6 +574,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   }
 
   function setBig(text: string, label: string, count: number | null) {
+    bigCount = count;
     const big = bind('big');
     big.textContent = text;
     bind('big-label').textContent = label;
