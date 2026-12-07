@@ -239,6 +239,12 @@ Boky jsou nad linií ramena–kotníky.
 
 [`PUSHUP_LINE` = 165](../src/analysis/pushups.ts#L27), [`LINE_VISIBILITY` = 0.5](../src/analysis/pushups.ts#L29) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
 
+### <a id="shallowSquat"></a>Mělký dřep
+
+Kolena se v dolní fázi dřepu neohnula, až by stehna byla zhruba vodorovně.
+
+[`SQUAT_SHALLOW` = 135](../src/analysis/squats.ts#L26), [`SQUAT_DOWN` = 100](../src/analysis/squats.ts#L24) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts)
+
 ### <a id="bentArms"></a>Pokrčené paže
 
 Při točení rukama se lokty ohýbají.

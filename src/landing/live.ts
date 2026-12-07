@@ -7,6 +7,7 @@ export const EXERCISE_LABEL: Record<Exercise, string> = {
   armCircles: 'Točení rukama',
   pushups: 'Kliky',
   shadowbox: 'Shadowboxing',
+  squats: 'Dřepy',
 };
 
 /** One-line diagnoses, the same sentences the app speaks. */
@@ -18,6 +19,7 @@ export const FAULT_LABEL: Record<Fault, string> = {
   smallCircles: 'Malé kruhy: větší rozsah',
   guardDown: 'Spadlý kryt: ruce k bradě',
   bentPunch: 'Nedopnutý úder: dopni loket',
+  shallowSquat: 'Mělký dřep: jdi níž, stehna vodorovně',
 };
 
 /** What the simulator shows next to the skeleton. */

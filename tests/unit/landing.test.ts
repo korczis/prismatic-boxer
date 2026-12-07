@@ -89,8 +89,9 @@ describe('story', () => {
 
   it('names every fault the coach can report and every exercise', () => {
     for (const f of ['shallow', 'hipsSag', 'hipsPike', 'bentArms', 'smallCircles', 'guardDown',
-      'bentPunch'] as const) expect(FAULT_LABEL[f]).toMatch(/: /);
-    expect(Object.keys(EXERCISE_LABEL).sort()).toEqual(['armCircles', 'pushups', 'shadowbox']);
+      'bentPunch', 'shallowSquat'] as const) expect(FAULT_LABEL[f]).toMatch(/: /);
+    expect(Object.keys(EXERCISE_LABEL).sort()).toEqual(['armCircles', 'pushups', 'shadowbox',
+      'squats']);
   });
 
   it('explains all three movements with technique cues and analyser-linked thresholds', () => {

@@ -91,6 +91,8 @@ describe('replay harness (R02)', () => {
       armCircles: { labelled: 16, counted: 16, matched: 16, precision: 1, recall: 1 },
       pushups: { labelled: 6, counted: 6, matched: 6, precision: 1, recall: 1 },
       shadowbox: { labelled: 20, counted: 20, matched: 20, precision: 1, recall: 1 },
+      // The demo has no squats: none counted is no false squat during the other three.
+      squats: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
     });
     expect(r.falseStarts).toBe(0);
     expect(r.negativeMinutes).toBe(0.43);

@@ -17,9 +17,9 @@ export function stepText(s: PlanStep): string {
     return `${counted('set', s.sets)} · ${s.forwardS} s dopředu + ${s.backwardS} s dozadu`
       + `${s.sets > 1 ? ` · pauza ${s.restS} s` : ''}`;
   }
-  if (s.exercise === 'pushups') {
+  if (s.exercise === 'pushups' || s.exercise === 'squats') {
     const last = s.sets[s.sets.length - 1];
-    return `${s.sets.join(' + ')} ${countWord('pushups', last)}`
+    return `${s.sets.join(' + ')} ${countWord(s.exercise, last)}`
       + `${s.sets.length > 1 ? ` · pauza ${s.restS} s` : ''}`;
   }
   return `${counted('round', s.rounds)} po ${clock(s.roundS * 1000)}`
@@ -31,7 +31,7 @@ export function resultText(r: StepResult): string {
   const unit = r.exercise === 'shadowbox' ? 'round' : 'set';
   const sets = `${r.sets}/${counted(unit, r.plannedSets)}`;
   return r.plannedReps === null ? sets
-    : `${sets} · ${r.reps ?? 0}/${countOf('pushups', r.plannedReps)}`;
+    : `${sets} · ${r.reps ?? 0}/${countOf(r.exercise, r.plannedReps)}`;
 }
 
 const start = (plan: Plan, day: number) =>
@@ -131,7 +131,8 @@ function dayItem(plan: Plan, d: DayProgress, next: number | null): string {
     </div>
     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Práce ${esc(duration(t.workS
       * 1000))}${t.restS ? ` · pauzy ${esc(duration(t.restS * 1000))}` : ''}${t.reps
-      ? ` · ${esc(countOf('pushups', t.reps))}` : ''}</p>
+      ? ` · ${esc(countOf('pushups', t.reps))}` : ''}${t.squats
+      ? ` · ${esc(countOf('squats', t.squats))}` : ''}</p>
     <ul class="mt-2 divide-y divide-gray-200 dark:divide-gray-700">${steps}</ul>
     <a href="${start(plan, d.day)}" role="button" class="${primary ? BTN.primary
       : BTN.secondary} mt-3 w-full sm:w-auto" data-testid="plan-day-start"
