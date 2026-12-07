@@ -8,7 +8,7 @@ import { FAULT_GUIDES, faultsOf } from '../guides/catalogue';
 import {
   analysisMetric, ANALYSIS_METRICS, bests, biomechMetrics, drillSessions, faultFrequency,
   FLAT_PER_WEEK, goalInsight, gradeDistribution, punchMix, select, stateParams, trend,
-  trendInsights, TREND_MIN_POINTS, weeklyLoad, parseState,
+  trendInsights, TREND_MIN_POINTS, weeklyLoad, parseState, rowsOf,
   type AnalysisState, type Drill, type Point, type Row, type Tally,
 } from '../store/analyses';
 import { demoJournal, replayOf } from '../store/demo';
@@ -18,7 +18,7 @@ import { EXERCISES, type Exercise } from '../vision/types';
 import { journal } from './adapters';
 import { ecInit, themeTokens, type Chart, type EChartsOption } from './charts';
 import { $, BTN, CARD, esc, icon, INPUT, LABEL, onAction, pageHeader } from './dom';
-import { duration, longDate, parseDay, shortDate, timeOf } from './format';
+import { dayOf, duration, longDate, parseDay, shortDate, timeOf } from './format';
 import { counted, EXERCISE_NAME, PUNCH_TEXT, SOURCE_TEXT } from './labels';
 import { href, setParams, type Route } from './router';
 import { toast } from './stores';
@@ -56,6 +56,14 @@ const link = (url: string, text: string, attrs = ''): string => `<a href="${esc(
 const maybeLink = (url: string | null, text: string, attrs = ''): string =>
   (url ? link(url, text, attrs) : esc(text));
 
+/** One control's own key: many share a testid (a drill button per row), none share all of
+ *  testid, kind, key, metric and exercise. */
+function focusKey(el: Element | null): string | null {
+  if (!(el instanceof HTMLElement) || !el.dataset.testid) return null;
+  const d = el.dataset;
+  return [d.testid, d.kind, d.key, d.metric, d.ex].join('|');
+}
+
 /** The chart frames of the page, in the order they are drawn; charts.ts REGISTRY names them. */
 /** How the demo journal streams in: steps and the time between them (ms). */
 const STREAM_STEPS = 8;
@@ -81,13 +89,22 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
   const body = $('[data-testid="analyses-body"]', root);
 
   const update = (changes: Partial<AnalysisState>) => {
+    const drillKey = (d: Drill | null | undefined) => (d ? `${d.kind}:${d.key}` : '');
+    const drillMoved = 'drill' in changes && drillKey(changes.drill) !== drillKey(state.drill);
     state = { ...state, ...changes };
     setParams(stateParams(state));
-    paint();
+    paint(drillMoved);
   };
 
-  const paint = () => {
-    const focused = (document.activeElement as HTMLElement | null)?.dataset?.testid;
+  /**
+   * Draws the body for the state. Focus stays on the control that had it (found again by its
+   * own key, not by a testid many share) and open explanations stay open; only a new drill moves
+   * focus and the view, to the drill's heading.
+   */
+  const paint = (drillMoved = false) => {
+    const focused = focusKey(document.activeElement);
+    const open = [...body.querySelectorAll<HTMLElement>('details[open]')]
+      .map((d) => d.dataset.testid);
     charts.splice(0).forEach((c) => c.dispose());
     const sessions = data();
     if (!sessions.length) {
@@ -97,12 +114,21 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
       return;
     }
     const sel = select(state, sessions, today);
-    const view = model(state, sel.rows, sel.sessions, sel.range, goal);
+    const view = model(state, sel, goal, today);
     current = view;
     root.dataset.charts = '0';
     body.innerHTML = page(state, view, sel.range);
-    if (focused) root.querySelector<HTMLElement>(`[data-testid="${focused}"]`)?.focus();
-    if (state.drill) root.querySelector('[data-testid="drill-card"]')?.scrollIntoView();
+    for (const d of body.querySelectorAll<HTMLDetailsElement>('details[data-testid]')) {
+      if (open.includes(d.dataset.testid)) d.open = true;
+    }
+    const heading = body.querySelector<HTMLElement>('[data-testid="drill-heading"]');
+    if (drillMoved && heading) {
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'start' });
+    } else if (focused) {
+      [...body.querySelectorAll<HTMLElement>('[data-testid]')]
+        .find((e) => focusKey(e) === focused)?.focus({ preventScroll: true });
+    }
     drawLater(view);
   };
 
@@ -155,8 +181,8 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
       timers.push(window.setTimeout(() => {
         const part = all.slice(0, Math.ceil((all.length * i) / STREAM_STEPS));
         const sel = select(state, part, today);
-        const step = model(state, sel.rows, sel.sessions, { from: view.weeks[0].week,
-          to: sel.range.to }, goal);
+        const step = model(state, { ...sel, range: { from: view.weeks[0].week,
+          to: sel.range.to } }, goal, today);
         const t = themeTokens();
         charts.forEach((c) => c.live(OPTIONS[c.chart.getDom().dataset.chart!.slice(3) as
           FrameId](step, t)));
@@ -185,9 +211,6 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
     },
     reset: () => update({ ex: null, from: null, to: null, drill: null }),
     'drill-close': () => update({ drill: null }),
-    go: (el) => {
-      location.hash = el.dataset.href!;
-    },
     metric: (el) => {
       update({ metric: el.dataset.metric! });
       root.querySelector('[data-frame="trend"]')!.scrollIntoView();
@@ -210,12 +233,22 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
     const el = ev.target as HTMLInputElement | HTMLSelectElement;
     const v = el.value || null;
     if (el.name === 'ex') update({ ex: v as Exercise | null, drill: null });
-    else if (el.name === 'from') update({ from: v, drill: null });
-    else if (el.name === 'to') update({ to: v, drill: null });
     else if (el.name === 'metric') update({ metric: el.value });
     else if (el.name === 'bio') update({ bio: v });
   };
   root.addEventListener('change', onChange);
+
+  // A date applies when it is left or confirmed: Chromium fires `change` on every finished
+  // segment, and a repaint then would replace the field under the keyboard.
+  const onDate = (ev: Event) => {
+    const el = ev.target as HTMLInputElement;
+    if (el.name !== 'from' && el.name !== 'to') return;
+    if (ev instanceof KeyboardEvent && ev.key !== 'Enter') return;
+    if (el.value === el.defaultValue) return;
+    update({ [el.name]: el.value || null, drill: null });
+  };
+  root.addEventListener('focusout', onDate);
+  root.addEventListener('keydown', onDate);
 
   const onKey = (ev: KeyboardEvent) => {
     if (ev.key !== 'Escape') return;
@@ -240,12 +273,14 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
     if (!state.demo) paint();
   };
   window.addEventListener('storage', onStorage);
-  paint();
+  paint(!!state.drill);
 
   return () => {
     timers.forEach(clearTimeout);
     unbind();
     root.removeEventListener('change', onChange);
+    root.removeEventListener('focusout', onDate);
+    root.removeEventListener('keydown', onDate);
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('dark-mode', onTheme);
     window.removeEventListener('storage', onStorage);
@@ -257,6 +292,8 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
 interface Model {
   state: AnalysisState;
   rows: Row[];
+  /** Every exercise's rows in the range: a week and the goal are about any training. */
+  allRows: Row[];
   sessions: Session[];
   metric: ReturnType<typeof analysisMetric>;
   trend: ReturnType<typeof trend>;
@@ -270,18 +307,20 @@ interface Model {
   bioTrend: ReturnType<typeof trend>;
 }
 
-function model(state: AnalysisState, rows: Row[], sessions: Session[],
-  range: { from: string; to: string }, goal: number): Model {
+function model(state: AnalysisState, sel: ReturnType<typeof select>, goal: number,
+  today: Date): Model {
+  const { rows, sessions, range } = sel;
   const metric = analysisMetric(state.metric);
   const bio = biomechMetrics(rows);
   const bioMetric = bio.find((m) => m.id === state.bio) ?? bio[0] ?? null;
   return {
     state,
     rows,
+    allRows: rowsOf(sel.all),
     sessions,
     metric,
     trend: trend(rows, metric.read),
-    weeks: range.from ? weeklyLoad(sessions, goal, range.from, range.to) : [],
+    weeks: weeklyLoad(sel.all, goal, range.from, range.to, dayOf(today)),
     goal,
     punches: punchMix(rows),
     grades: gradeDistribution(rows),
@@ -324,7 +363,7 @@ function lineOption(series: Model['trend'], t: Tokens, unit: string, digits: num
 
 function barOption(names: string[], values: number[], t: Tokens, color: string,
   horizontal = false): EChartsOption {
-  const cat = { type: 'category', data: names, axisLabel: { ...axisText(t), interval: 0 },
+  const cat = { type: 'category', data: names, axisLabel: { ...axisText(t), hideOverlap: true },
     axisLine: { lineStyle: { color: t.grid } } };
   const val = { type: 'value', minInterval: 1, axisLabel: axisText(t),
     splitLine: { lineStyle: { color: t.grid, type: 'dashed' } } };
@@ -447,21 +486,24 @@ const TILE = `${CARD} glove block w-full text-left transition-transform hover:bo
 function kpis(m: Model): string {
   const work = m.rows.reduce((a, r) => a + (r.workMs ?? 0), 0);
   const g = goalInsight(m.weeks);
-  const tile = (id: string, label: string, value: string, hint: string, action: string) =>
-    `<button type="button" class="${TILE}" ${action} data-testid="${id}">
-      <span class="block text-sm text-gray-500 dark:text-gray-400">${esc(label)}</span>
+  const tile = (id: string, label: string, value: string, hint: string, action: string) => {
+    const inner = `<span class="block text-sm text-gray-500 dark:text-gray-400">${esc(label)}</span>
       <span class="digits mt-1 block text-2xl font-bold text-gray-900 dark:text-white"
         data-value>${esc(value)}</span>
-      <span class="mt-1 block text-sm text-gray-500 dark:text-gray-400">${esc(hint)}</span>
-    </button>`;
+      <span class="mt-1 block text-sm text-gray-500 dark:text-gray-400">${esc(hint)}</span>`;
+    // A tile that leads to another page is a link; one that acts here is a button.
+    return action.startsWith('href=')
+      ? `<a class="${TILE}" ${action} data-testid="${id}">${inner}</a>`
+      : `<button type="button" class="${TILE}" ${action} data-testid="${id}">${inner}</button>`;
+  };
   return `<div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
     ${tile('kpi-trainings', 'Tréninky', String(m.sessions.length), 'Klepni pro jejich seznam',
       'data-action="drill" data-kind="all" data-key="range"')}
     ${tile('kpi-days', 'Dny s tréninkem', String(new Set(m.sessions.map((s) => s.day)).size),
-      'Kalendář dní v Historii', 'data-action="go" data-href="#/historie"')}
+      'Kalendář dní v Historii', 'href="#/historie"')}
     ${tile('kpi-work', 'Odměřená práce', duration(work), 'Vývoj času práce po trénincích',
       'data-action="metric" data-metric="work"')}
-    ${tile('kpi-goal', 'Týdny se splněným cílem', `${g.met} z ${g.weeks}`,
+    ${tile('kpi-goal', 'Týdny se splněným cílem', `${g.met} z ${counted('weekOf', g.weeks)}`,
       g.streak ? `${counted('week', g.streak)} v řadě` : 'Klepni pro tréninky těch týdnů',
       `data-action="drill" data-kind="goal" data-key="${m.goal}"`)}
   </div>`;
@@ -474,15 +516,16 @@ function insights(m: Model): string {
   for (const t of trendInsights(m.rows).slice(0, 4)) {
     const what = `${exName(t.exercise)}: ${t.metric.label.toLowerCase()}`;
     const text = t.direction === 'flat'
-      ? `${what} stojí na místě (změna pod ${pct(FLAT_PER_WEEK)} týdně za ${t.points} tréninků). `
+      ? `${what} stojí na místě (změna pod ${pct(FLAT_PER_WEEK)} týdně za `
+        + `${counted('training', t.points)}). `
         + 'Přidej sérii, zkrať pauzy nebo změň plán.'
       : `${what} ${t.direction === 'up' ? 'roste' : 'klesá'} o ${pct(t.perWeek)} týdně `
-        + `(${t.points} tréninků).`;
+        + `(${counted('training', t.points)}).`;
     items.push(`<li><button type="button" class="${TILE}" data-action="focus-trend"
       data-ex="${t.exercise}" data-metric="${t.metric.id}" data-testid="insight-trend"
       data-direction="${t.direction}">${esc(text)}</button></li>`);
   }
-  const top = m.faults.find((f) => FAULT_GUIDES[f.id as Fault]);
+  const top = m.faults.find((f) => Object.hasOwn(FAULT_GUIDES, f.id));
   if (top) {
     const ex = EXERCISES.find((e) => faultsOf(e).includes(top.id as never))!;
     items.push(`<li><a href="${esc(href('/navody', { ex }))}" class="${TILE}"
@@ -493,9 +536,9 @@ function insights(m: Model): string {
   }
   const g = goalInsight(m.weeks);
   items.push(`<li><button type="button" class="${TILE}" data-action="drill" data-kind="goal"
-    data-key="${m.goal}" data-testid="insight-goal">Týdenní cíl ${m.goal} dní: splněn
-    v ${g.met} z ${g.weeks} týdnů${g.streak ? `, ${counted('week', g.streak)} v řadě až do
-    posledního` : ''}.</button></li>`);
+    data-key="${m.goal}" data-testid="insight-goal">Týdenní cíl ${counted('day', m.goal)}:
+    splněn v ${g.met} z ${counted('weekOf', g.weeks)}${g.streak ? `, ${counted('week',
+    g.streak)} v řadě až do posledního` : ''}.</button></li>`);
   return `<section class="${CARD} mb-4" data-testid="insights" aria-labelledby="h-insights">
     <h2 id="h-insights" class="text-lg font-bold text-gray-900 dark:text-white">Zjištění</h2>
     <p class="text-sm text-gray-500 dark:text-gray-400">Vyvozeno z vybraných tréninků: trend
@@ -509,7 +552,7 @@ function insights(m: Model): string {
 function drillTitle(d: Drill, sessions: Session[]): string {
   switch (d.kind) {
     case 'all': return 'Všechny tréninky výběru';
-    case 'goal': return `Týdny se splněným cílem ${d.key} dní`;
+    case 'goal': return `Týdny se splněným cílem ${counted('day', Number(d.key))}`;
     case 'session': return sessions[0] ? `Trénink ${longDate(parseDay(sessions[0].day))}`
       : 'Žádný takový trénink';
     case 'week': return `Týden od ${dateText(d.key)}`;
@@ -528,10 +571,11 @@ function drillTerm(d: Drill): string | null {
 }
 
 function drillCard(m: Model, d: Drill): string {
-  const list = drillSessions(m.rows, d);
+  const pool = d.kind === 'week' || d.kind === 'goal' ? m.allRows : m.rows;
+  const list = drillSessions(pool, d);
   const term = drillTerm(d);
   const items = list.map((s) => {
-    const own = m.rows.filter((r) => r.session.id === s.id);
+    const own = pool.filter((r) => r.session.id === s.id);
     const what = own.map((r) => `${exName(r.exercise)}${r.volume !== null
       ? ` ${num(r.volume)}` : ''}`).join(', ');
     const inner = `<span class="block font-semibold text-gray-900 dark:text-white">${esc(
@@ -549,8 +593,8 @@ function drillCard(m: Model, d: Drill): string {
   return `<section class="${CARD} mb-4" data-testid="drill-card" data-drill="${esc(
     `${d.kind}:${d.key}`)}" aria-live="polite">
     <div class="flex flex-wrap items-start justify-between gap-2">
-      <div><h2 class="text-xl font-bold text-gray-900 dark:text-white">${esc(drillTitle(d,
-        list))}</h2>
+      <div><h2 class="text-xl font-bold text-gray-900 focus:outline-none dark:text-white"
+        tabindex="-1" data-testid="drill-heading">${esc(drillTitle(d, list))}</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400">${counted('training', list.length)}
           za tímto údajem${term ? ` · ${link(href('/slovnik', { term }), 'Ve slovníku',
           'data-testid="drill-term"')}` : ''}</p></div>
@@ -649,7 +693,8 @@ function bestsCard(m: Model): string {
         : `${b.change > 0 ? '+' : b.change < 0 ? '−' : '±'}${num(Math.abs(b.change),
           b.metric.digits)}${u} oproti minulému`;
       return `<button type="button" class="${TILE} mt-2" data-action="drill" data-kind="session"
-        data-key="${esc(b.best.row.session.id)}" data-testid="best" data-metric="${b.metric.id}">
+        data-key="${esc(b.best.row.session.id)}" data-testid="best" data-ex="${b.exercise}"
+        data-metric="${b.metric.id}">
         <span class="block text-sm text-gray-500 dark:text-gray-400">${esc(b.metric.label)}</span>
         <span class="digits block text-lg font-semibold text-gray-900 dark:text-white">${num(
           b.best.value, b.metric.digits)}${esc(u)} · ${esc(dateText(b.best.row.day))}</span>
@@ -688,7 +733,8 @@ function page(s: AnalysisState, m: Model, range: { from: string; to: string }): 
           table: trendTable(m.trend, unit, m.metric.digits),
           empty: m.trend.length ? null : nothing,
         })}
-      ${frame('weekly', 'Týdenní zátěž a cíl', `Dny s tréninkem proti cíli ${m.goal} dní
+      ${frame('weekly', 'Týdenní zátěž a cíl', `Dny s tréninkem proti cíli ${counted('day',
+        m.goal)}
         týdně; klepni na týden.`, 'Dny s tréninkem po týdnech proti týdennímu cíli', {
           table: table(['Týden', 'Dny', 'Tréninky', 'Práce', ''], m.weeks.map((w) => [
             esc(dateText(w.week)), String(w.days), String(w.trainings), esc(duration(w.workMs)),

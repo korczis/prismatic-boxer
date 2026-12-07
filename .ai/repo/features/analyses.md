@@ -4,7 +4,7 @@ id: analyses
 kind: feature
 title: The journal turned into analysis the person drives
 short_title: Analyses
-headline: Analýzy - trends per exercise, punch mix, grades, faults with their fixes, weekly load, personal bests, biomechanics and inferred insights, every number drilling to the trainings behind it.
+headline: Analýzy - trends per exercise, punch mix, grades, faults with their fixes, weekly load, personal bests, biomechanics and inferred insights, every chart, table row and best drilling to the trainings behind it and every insight leading to its trend or fix.
 summary: src/store/analyses.ts derives every aggregate from the journal, EXERCISES, PUNCH_KINDS, GRADES, FAULTS and the biomechanics metric table; the #/analyza view draws them through the one ECharts layer with filters, drill-downs and the demo athlete's journal in the address.
 status: stable
 weight: 35

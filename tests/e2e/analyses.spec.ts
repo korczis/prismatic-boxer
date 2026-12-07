@@ -110,8 +110,11 @@ test('filters, measures, insights and drill-downs live in the address', async ({
   await page.getByTestId('metric-select').selectOption('sets');
   await expect(page).toHaveURL(/metric=sets/);
   await page.getByTestId('filter-from').fill(dayOf(ago(10)));
+  await page.getByTestId('filter-from').press('Enter');
   await expect(page).toHaveURL(new RegExp(`from=${dayOf(ago(10))}`));
+  await expect(page.getByTestId('filter-from')).toBeFocused();
   await page.getByTestId('filter-to').fill(dayOf(ago(0)));
+  await page.getByTestId('filter-to').press('Enter');
   await expect(page).toHaveURL(new RegExp(`to=${dayOf(ago(0))}`));
   await expect(page.getByTestId('kpi-trainings').locator('[data-value]')).toHaveText('2');
   await page.reload();
@@ -148,6 +151,65 @@ test('filters, measures, insights and drill-downs live in the address', async ({
   await expect(page).toHaveURL(/#\/historie$/);
   await expect(page.getByTestId('to-analyses')).toBeVisible();
 });
+
+test.describe('typed by keyboard', () => {
+  test.use({ locale: 'en-US' });
+
+  test('a date typed digit by digit applies when the field is left', async ({ page }) => {
+    await seed(page, OWN);
+    await page.goto(PAGE);
+    await expect(app(page)).toHaveAttribute('data-charts', '5');
+    const from = page.getByTestId('filter-from');
+    const day = ago(10);
+    const p = (n: number) => String(n).padStart(2, '0');
+    await from.focus();
+    // Every finished segment is a valid date already: a repaint then would eat the rest.
+    await page.keyboard.type(`${p(day.getMonth() + 1)}${p(day.getDate())}${day.getFullYear()}`);
+    await expect(page).not.toHaveURL(/from=/);
+    await expect(from).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page).toHaveURL(new RegExp(`from=${dayOf(day)}`));
+    await expect(page.getByTestId('kpi-trainings').locator('[data-value]')).toHaveText('2');
+  });
+});
+
+test('focus follows a new drill, and stays where it was on any other repaint',
+  async ({ page }) => {
+    await seed(page, OWN);
+    await page.goto(PAGE);
+    await expect(app(page)).toHaveAttribute('data-charts', '5');
+    const about = page.getByTestId('about-trend');
+    await about.locator('summary').click();
+    await page.getByTestId('metric-select').selectOption('sets');
+    await expect(page).toHaveURL(/metric=sets/);
+    await expect(page.getByTestId('about-trend')).toHaveAttribute('open', '');
+    const best = page.getByTestId('best').nth(1);
+    await best.click();
+    await expect(page.getByTestId('drill-heading')).toBeFocused();
+    await expect(page.getByTestId('drill-heading')).toBeInViewport();
+    // The same drill again changes nothing: focus stays on that one of many bests.
+    await page.getByTestId('best').nth(1).click();
+    await expect(page.getByTestId('best').nth(1)).toBeFocused();
+    await page.getByTestId('kpi-work').click();
+    await expect(page.getByTestId('kpi-work')).toBeFocused();
+    await expect(page.getByTestId('about-trend')).toHaveAttribute('open', '');
+  });
+
+test('a drill the address cannot mean is dropped, and the page still works',
+  async ({ page }) => {
+    await seed(page, OWN);
+    for (const drill of ['grade:9', 'week:x', 'goal:8', 'week:2026-11-03']) {
+      await page.goto(`${PAGE}?drill=${drill}`);
+      await page.reload();
+      await expect(app(page)).toHaveAttribute('data-charts', '5');
+      await expect(page.getByTestId('kpi-trainings')).toBeVisible();
+      await expect(drillCard(page)).toHaveCount(0);
+    }
+    await page.goto(`${PAGE}?drill=all:range`);
+    await page.reload();
+    await expect(drillCard(page)).toHaveAttribute('data-drill', 'all:range');
+    await expect(page.getByTestId('drill-heading')).toBeFocused();
+  });
 
 test('every chart drills from a tap anywhere in its plot', async ({ page }) => {
   await seed(page, OWN);

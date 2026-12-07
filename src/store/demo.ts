@@ -6,7 +6,7 @@ import { FAULT_GUIDES, faultsOf, GUIDES } from '../guides/catalogue';
 import { createTsBiomech } from '../kernel/biomech';
 import { EXERCISES, type Exercise } from '../vision/types';
 import { totalsOf } from '../workout/totals';
-import type { Block } from '../workout/types';
+import { DEFAULT_SETTINGS, type Block, type ExerciseSettings } from '../workout/types';
 import { isSummary } from './analyses';
 import { dayKey, hashSession, type NewSession } from './journal';
 import type { Session } from './types';
@@ -87,24 +87,28 @@ const round = (x: number) => Math.max(0, Math.round(x));
 /** A template scaled by `k`: counts and times grow with it, the form score with `form`. */
 export function scaleBlock(t: Template, k: number, form: number, sets: number): Block {
   const s = t.summary;
+  // Every count, time and fault of the block grows by the same factor, so its tempo is the
+  // athlete's own.
+  const f = k * sets;
   const detail: Record<string, number> = {};
-  for (const [key, v] of Object.entries(s.detail)) detail[key] = round(v * k);
+  for (const [key, v] of Object.entries(s.detail)) detail[key] = round(v * f);
   if (s.detail.graded) detail.formPoints = round(detail.graded * Math.min(100, (s.detail
     .formPoints / s.detail.graded) * form));
   const faults: Record<string, number> = {};
-  for (const [key, v] of Object.entries(s.faults)) if (v) faults[key] = Math.max(1, round(v * k));
+  for (const [key, v] of Object.entries(s.faults)) if (v) faults[key] = Math.max(1, round(v * f));
   const biomech: Record<string, number> = {};
   for (const [key, v] of Object.entries(t.biomech)) {
     biomech[key] = Math.round(v * (0.9 + 0.2 * form) * 1000) / 1000;
   }
   // A reps exercise is counted, not timed (as the camera's records are, src/ui/adapters.ts).
   const counted = 'reps' in s.detail;
+  const restS = DEFAULT_SETTINGS[t.exercise as keyof ExerciseSettings]?.restS ?? 0;
   return {
     exercise: t.exercise,
     sets,
-    workMs: counted ? null : round(s.durationMs * k * sets),
-    restMs: (sets - 1) * 45000,
-    reps: counted ? round(s.count * k * sets) : null,
+    workMs: counted ? null : round(s.durationMs * f),
+    restMs: (sets - 1) * restS * 1000,
+    reps: counted ? round(s.count * f) : null,
     detail,
     ...(Object.keys(faults).length ? { faults } : {}),
     biomech,

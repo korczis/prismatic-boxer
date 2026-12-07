@@ -11,12 +11,19 @@ browser; every number is computed from the records [`Journal`](../src/store/jour
 
 For anyone with a few trainings in the journal, and for a first visit without one (the demo).
 
-1. Pick an exercise and a date range in the filters. The address keeps the whole state
-   (`ex`, `from`, `to`, `metric`, `bio`, `drill`, `demo`), so a configured view is a link.
+1. Pick an exercise and a date range in the filters. A typed date applies when the field is
+   left or Enter is pressed, never mid-typing. The address keeps the whole state (`ex`, `from`,
+   `to`, `metric`, `bio`, `drill`, `demo`), so a configured view is a link; a drill the address
+   cannot mean (a week that is not a Monday, a grade outside 1-5) is dropped.
 2. Choose the journal measure of the trend chart and the biomechanics metric of its chart.
-3. Tap anywhere in a chart, a tile, an insight, a personal best or a table row: the card of the
-   trainings behind that number opens (`drill=<kind>:<key>`), and each training opens in the
-   history.
+3. Tap anywhere in a chart, a personal best, a table row, the trainings tile, the goal tile or
+   the goal insight: the card of the trainings behind that number opens
+   (`drill=<kind>:<key>`), focus moves to its heading, and each training opens in the history.
+   The other cards lead elsewhere: the training-days tile opens the history, the work tile sets
+   the trend's measure to work, a trend insight sets the exercise and measure of the trend
+   chart, and the fault insight opens the guide with the fix. The weekly load and the goal
+   count every training of the range, whichever exercise is filtered, and the week still under
+   way is never counted as missed.
 4. Maximise a chart to the viewport with its corner button; Escape restores it and returns
    focus. Under every chart are an accessible data table and an explanation of what it shows,
    how it is measured, its units, its limits and what to do next.

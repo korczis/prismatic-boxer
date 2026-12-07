@@ -110,8 +110,9 @@ export const ANALYSIS_METRICS: readonly AnalysisMetric[] = [
     read: (r) => (r.volume !== null && r.workMs ? r.volume / (r.workMs / 60000) : null) },
   { id: 'score', label: 'Technika (body)', unit: 'b', digits: 0, better: 'higher',
     read: scoreOf },
-  { id: 'rest', label: 'Pauzy', unit: 'min', digits: 1, better: 'lower',
-    read: (r) => r.restMs / 60000 },
+  // Rest per break between sets: a single set has no break, so it sets no record of rest.
+  { id: 'rest', label: 'Pauza mezi sériemi', unit: 's', digits: 0, better: 'lower',
+    read: (r) => (r.sets > 1 ? r.restMs / (r.sets - 1) / 1000 : null) },
 ];
 
 export const analysisMetric = (id: string): AnalysisMetric =>
@@ -198,6 +199,8 @@ export interface Week {
   trainings: number;
   workMs: number;
   met: boolean;
+  /** The week holds `today` and has not ended: it is not yet missed. */
+  open: boolean;
 }
 
 /** The longest stretch the load chart draws, in weeks. */
@@ -205,7 +208,7 @@ export const MAX_WEEKS = 104;
 
 /** Monday-aligned weeks from `from` to `to`, each with its trained days and work. */
 export function weeklyLoad(sessions: readonly Session[], goal: number, from: string,
-  to: string): Week[] {
+  to: string, today: string): Week[] {
   const first = weekStart(parseDay(from));
   const last = weekStart(parseDay(to));
   const n = Math.min(MAX_WEEKS, Math.round((last.getTime() - first.getTime()) / 6048e5) + 1);
@@ -221,6 +224,7 @@ export function weeklyLoad(sessions: readonly Session[], goal: number, from: str
       trainings: list.length,
       workMs: sum(list.map((s) => s.totals.workMs)),
       met: days >= goal,
+      open: today >= week && today <= end,
     };
   });
 }
@@ -300,6 +304,8 @@ function metWeeks(rows: readonly Row[], goal: number): Set<string> {
 
 /** A trend needs at least this many trainings of an exercise to be read. */
 export const TREND_MIN_POINTS = 3;
+/** ... and the trainings must span at least this many days: three in one week say nothing. */
+export const TREND_MIN_DAYS = 7;
 /** Below this change per week, relative to the mean, a measure is on a plateau. */
 export const FLAT_PER_WEEK = 0.03;
 /** The journal measures the insights read a trend of. */
@@ -330,7 +336,9 @@ export function trendInsights(rows: readonly Row[]): TrendInsight[] {
   for (const id of INSIGHT_METRICS) {
     const metric = analysisMetric(id);
     for (const t of trend(rows, metric.read)) {
-      if (t.points.length < TREND_MIN_POINTS) continue;
+      const span = (Date.parse(t.points[t.points.length - 1].day) - Date.parse(t.points[0].day))
+        / 864e5;
+      if (t.points.length < TREND_MIN_POINTS || span < TREND_MIN_DAYS) continue;
       const mean = sum(t.points.map((p) => p.value)) / t.points.length;
       const perWeek = mean === 0 ? 0 : (slope(t.points) * 7) / mean;
       const direction = Math.abs(perWeek) < FLAT_PER_WEEK ? 'flat' : perWeek > 0 ? 'up' : 'down';
@@ -340,12 +348,16 @@ export function trendInsights(rows: readonly Row[]): TrendInsight[] {
   return out.sort((a, b) => Math.abs(b.perWeek) - Math.abs(a.perWeek));
 }
 
-/** How the weekly goal went: weeks met, of how many, and the run of met weeks up to the last. */
+/**
+ * How the weekly goal went: weeks met, of how many, and the run of met weeks up to the last.
+ * This week counts once it is met or over, never as missed while days of it are left.
+ */
 export function goalInsight(weeks: readonly Week[]): { met: number; weeks: number;
   streak: number } {
+  const judged = weeks.filter((w) => w.met || !w.open);
   let streak = 0;
-  for (let i = weeks.length - 1; i >= 0 && weeks[i].met; i--) streak++;
-  return { met: weeks.filter((w) => w.met).length, weeks: weeks.length, streak };
+  for (let i = judged.length - 1; i >= 0 && judged[i].met; i--) streak++;
+  return { met: judged.filter((w) => w.met).length, weeks: judged.length, streak };
 }
 
 /** The page's state, all of it in the address: filters, the chosen measures, the drill. */
@@ -357,6 +369,19 @@ export interface AnalysisState {
   bio: string | null;
   drill: Drill | null;
   demo: boolean;
+}
+
+/** Whether a drill from an address names something that can exist: a week is a Monday, a
+ *  grade one of GRADES, a goal 1 to 7 days. */
+export function validDrill(kind: string, key: string): boolean {
+  switch (kind) {
+    case 'all': return key === 'range';
+    case 'goal': return /^[1-7]$/.test(key);
+    case 'week': return isDay(key) && parseDay(key).getDay() === 1;
+    case 'grade': return GRADES.some((g) => String(g.grade) === key);
+    case 'session': case 'fault': case 'punch': return key.length > 0;
+    default: return false;
+  }
 }
 
 /** The state an address carries; anything malformed is dropped, not rendered as a blank. */
@@ -372,7 +397,7 @@ export function parseState(p: URLSearchParams): AnalysisState {
     to: isDay(to) ? to : null,
     metric: ANALYSIS_METRICS.some((m) => m.id === metric) ? metric : 'volume',
     bio: METRICS.some((m) => m.id === p.get('bio')) ? p.get('bio') : null,
-    drill: drill && DRILL_KINDS.includes(drill[1] as DrillKind)
+    drill: drill && validDrill(drill[1], drill[2])
       ? { kind: drill[1] as DrillKind, key: drill[2] } : null,
     demo: p.get('demo') === '1',
   };
@@ -407,5 +432,6 @@ export function select(s: AnalysisState, sessions: readonly Session[], today: Da
   const inRange = sessions.filter((x) => x.day >= range.from && x.day <= range.to);
   const rows = rowsOf(inRange).filter((r) => !s.ex || r.exercise === s.ex);
   const ids = new Set(rows.map((r) => r.session.id));
-  return { range, sessions: inRange.filter((x) => ids.has(x.id)), rows };
+  // The weekly goal is about training days, whatever was trained: it reads `all`.
+  return { range, sessions: inRange.filter((x) => ids.has(x.id)), rows, all: inRange };
 }

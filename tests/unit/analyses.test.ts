@@ -6,8 +6,8 @@ import { METRICS } from '../../src/biomech/metrics';
 import {
   analysisMetric, ANALYSIS_METRICS, bests, biomechMetrics, drillSessions, faultFrequency,
   FLAT_PER_WEEK, goalInsight, gradeDistribution, isSummary, MAX_WEEKS, parseState, punchMix,
-  rangeOf, rowsOf, scoreOf, select, slope, stateParams, trend, trendInsights, TREND_MIN_POINTS,
-  volumeOf, weeklyLoad, type AnalysisState, type Week,
+  rangeOf, rowsOf, scoreOf, select, slope, stateParams, trend, trendInsights, TREND_MIN_DAYS,
+  TREND_MIN_POINTS, validDrill, volumeOf, weeklyLoad, type AnalysisState, type Week,
 } from '../../src/store/analyses';
 import {
   DEMO_SEED, DEMO_WEEKS, demoJournal, replayOf, runTemplate, scaleBlock, seeded, TEMPLATE_MS,
@@ -111,7 +111,8 @@ describe('analyses: the measures', () => {
     expect(read('work')).toBe(1);
     expect(read('tempo')).toBe(30);
     expect(read('score')).toBeNull();
-    expect(read('rest')).toBe(1);
+    expect(read('rest')).toBeNull();
+    expect(read('rest', s1p)).toBe(45);
     expect(read('work', s1p)).toBeNull();
     expect(read('tempo', s1p)).toBeNull();
   });
@@ -166,12 +167,22 @@ describe('analyses: aggregates', () => {
   });
 
   it('loads Monday-aligned weeks against the goal, at most MAX_WEEKS of them', () => {
-    const w = weeklyLoad(JOURNAL, 2, '2026-11-03', '2026-11-16');
+    const w = weeklyLoad(JOURNAL, 2, '2026-11-03', '2026-11-16', '2026-11-20');
     expect(w.map((x) => x.week)).toEqual(['2026-11-02', '2026-11-09', '2026-11-16']);
-    expect(w[0]).toEqual({ week: '2026-11-02', days: 2, trainings: 2, workMs: 180000, met: true });
-    expect(w[1]).toMatchObject({ days: 1, trainings: 2, met: false });
-    expect(w[2]).toMatchObject({ days: 0, trainings: 0, workMs: 0 });
-    expect(weeklyLoad([], 3, '2020-01-01', '2026-11-16')).toHaveLength(MAX_WEEKS);
+    expect(w[0]).toEqual({ week: '2026-11-02', days: 2, trainings: 2, workMs: 180000, met: true,
+      open: false });
+    expect(w[1]).toMatchObject({ days: 1, trainings: 2, met: false, open: false });
+    expect(w[2]).toMatchObject({ days: 0, trainings: 0, workMs: 0, open: true });
+    expect(weeklyLoad([], 3, '2020-01-01', '2026-11-16', '2026-11-16')).toHaveLength(MAX_WEEKS);
+  });
+
+  it('keeps the week of today open from its Monday through its Sunday', () => {
+    const open = (today: string) =>
+      weeklyLoad(JOURNAL, 2, '2026-11-09', '2026-11-09', today)[0].open;
+    expect(open('2026-11-08')).toBe(false);
+    expect(open('2026-11-09')).toBe(true);
+    expect(open('2026-11-15')).toBe(true);
+    expect(open('2026-11-16')).toBe(false);
   });
 
   it('finds personal bests and the latest change, the lowest rest being the best', () => {
@@ -180,8 +191,13 @@ describe('analyses: aggregates', () => {
     expect(of('shadowbox', 'volume')).toMatchObject({ last: 25, change: 11 });
     expect(of('shadowbox', 'volume').best.value).toBe(25);
     expect(of('shadowbox', 'score').best.row.session.id).toBe('s1');
-    expect(of('armCircles', 'rest').best.value).toBe(0);
-    expect(of('armCircles', 'rest').best.row.session.id).toBe('s4');
+    expect(b.some((x) => x.exercise === 'armCircles' && x.metric.id === 'rest')).toBe(false);
+    expect(of('pushups', 'rest').best.value).toBe(45);
+    const breaks = rowsOf([30000, 90000, 60000].map((restMs, i) => rec(`r${i}`,
+      `2026-11-0${2 + i}`, [{ exercise: 'pushups', sets: 3, workMs: null, restMs, reps: 20 }])));
+    const rest = bests(breaks).find((x) => x.metric.id === 'rest')!;
+    expect(rest.best.value).toBe(15);
+    expect(rest.best.row.session.id).toBe('r0');
     expect(of('armCircles', 'volume')).toMatchObject({ last: 30, change: null });
     expect(of('pushups', 'volume')).toMatchObject({ last: 15, change: 5 });
   });
@@ -198,6 +214,15 @@ describe('analyses: aggregates', () => {
     expect(ids('all', 'range')).toEqual(['s4', 's3', 's2', 's1']);
     expect(ids('goal', '2')).toEqual(['s2', 's1']);
     expect(ids('goal', '1')).toEqual(['s4', 's3', 's2', 's1']);
+  });
+
+  it('accepts only a drill that can exist', () => {
+    for (const [kind, key] of [['all', 'range'], ['goal', '1'], ['goal', '7'],
+      ['week', '2026-11-02'], ['grade', '1'], ['grade', '5'], ['session', 's1'],
+      ['fault', 'guardDown'], ['punch', 'hook']]) expect(validDrill(kind, key)).toBe(true);
+    for (const [kind, key] of [['all', 'other'], ['goal', '0'], ['goal', '8'], ['goal', '2.5'],
+      ['week', 'x'], ['week', '2026-11-03'], ['week', '2026-02-30'], ['grade', '9'],
+      ['grade', '0'], ['fault', ''], ['nope', 'x']]) expect(validDrill(kind, key)).toBe(false);
   });
 });
 
@@ -222,6 +247,12 @@ describe('analyses: inferred insights', () => {
     expect(trendInsights(rows([20, 20, 20.1]))[0].direction).toBe('flat');
     expect(trendInsights(rows([0, 0, 0]))[0]).toMatchObject({ perWeek: 0, direction: 'flat' });
     expect(trendInsights(rows([10, 12]))).toEqual([]);
+    const within = (days: string[]) => trendInsights(rowsOf(days.map((day, i) => rec(`w${i}`,
+      day, [{ exercise: 'pushups', sets: 1, workMs: null, restMs: 0, reps: 10 + 5 * i }]))));
+    expect(within(['2026-11-02', '2026-11-02', '2026-11-02'])).toEqual([]);
+    expect(within(['2026-11-02', '2026-11-04', '2026-11-08'])).toEqual([]);
+    expect(within(['2026-11-02', '2026-11-04', '2026-11-09'])[0].direction).toBe('up');
+    expect(TREND_MIN_DAYS).toBe(7);
     expect(TREND_MIN_POINTS).toBe(3);
     expect(FLAT_PER_WEEK).toBeGreaterThan(0);
     const both = trendInsights([...rows([10, 20, 30]), ...rows([10, 11, 12], 'shadowbox')]);
@@ -229,10 +260,21 @@ describe('analyses: inferred insights', () => {
   });
 
   it('counts the met weeks and the run of them up to the last', () => {
-    const w = (met: boolean): Week => ({ week: 'x', days: 0, trainings: 0, workMs: 0, met });
+    const w = (met: boolean, open = false): Week =>
+      ({ week: 'x', days: 0, trainings: 0, workMs: 0, met, open });
     expect(goalInsight([w(true), w(false), w(true), w(true)])).toEqual({ met: 3, weeks: 4,
       streak: 2 });
     expect(goalInsight([w(true), w(false)]).streak).toBe(0);
+  });
+
+  it('never counts the week still under way as missed, and counts it once it is met', () => {
+    const w = (met: boolean, open = false): Week =>
+      ({ week: 'x', days: 0, trainings: 0, workMs: 0, met, open });
+    expect(goalInsight([w(true), w(true), w(false, true)])).toEqual({ met: 2, weeks: 2,
+      streak: 2 });
+    expect(goalInsight([w(true), w(true), w(true, true)])).toEqual({ met: 3, weeks: 3,
+      streak: 3 });
+    expect(goalInsight([w(false, true)])).toEqual({ met: 0, weeks: 0, streak: 0 });
   });
 });
 
@@ -246,7 +288,7 @@ describe('analyses: generic over the catalogue', () => {
       .toEqual([...EXERCISES]);
     for (const ex of EXERCISES) {
       expect(bests(rows).filter((b) => b.exercise === ex).map((b) => b.metric.id))
-        .toEqual(['volume', 'sets', 'work', 'tempo', 'rest']);
+        .toEqual(['volume', 'sets', 'work', 'tempo']);
     }
   });
 });
@@ -269,6 +311,12 @@ describe('analyses: state in the address', () => {
     expect(stateParams(s)).toEqual({ ex: null, from: null, to: null, metric: null, bio: null,
       drill: null, demo: null });
     expect(parseState(new URLSearchParams('drill=bad')).drill).toBeNull();
+    for (const drill of ['grade:9', 'week:x', 'week:2026-11-03', 'goal:0', 'goal:8',
+      'all:other']) {
+      expect(parseState(new URLSearchParams({ drill })).drill).toBeNull();
+    }
+    expect(parseState(new URLSearchParams('drill=week:2026-11-02')).drill)
+      .toEqual({ kind: 'week', key: '2026-11-02' });
   });
 
   it('defaults the range to the journal, and orders a reversed one', () => {
@@ -285,6 +333,7 @@ describe('analyses: state in the address', () => {
     const s = select(state({ from: '2026-11-03', ex: 'armCircles' }), JOURNAL, today);
     expect(s.sessions.map((x) => x.id)).toEqual(['s2', 's4']);
     expect(s.rows.map((r) => r.exercise)).toEqual(['armCircles', 'armCircles']);
+    expect(s.all.map((x) => x.id)).toEqual(['s3', 's2', 's4']);
   });
 });
 
@@ -321,11 +370,18 @@ describe('demo journal: the synthetic athlete', () => {
     expect(push.workMs).toBeNull();
     expect(push.reps).toBe(t.find((x) => x.exercise === 'pushups')!.summary.count * 4);
     expect(push.restMs).toBe(45000);
+    expect(scaleBlock(t.find((x) => x.exercise === 'pushups')!, 1, 1, 3).restMs).toBe(90000);
+    expect(scaleBlock(t.find((x) => x.exercise === 'pushups')!, 1, 1, 1).restMs).toBe(0);
+    expect(scaleBlock(t.find((x) => x.exercise === 'armCircles')!, 1, 1, 2).restMs).toBe(60000);
     const box = t.find((x) => x.exercise === 'shadowbox' && !x.fault)!;
     const b = scaleBlock(box, 1, 2, 1);
     expect(b.reps).toBeNull();
     expect(b.workMs).toBe(box.summary.durationMs);
     expect(b.detail!.formPoints).toBe(b.detail!.graded * 100);
+    // More sets is more of the same athlete: the tempo stays, only the totals grow.
+    const tempo = (x: Block) => x.detail!.graded / x.workMs!;
+    expect(tempo(scaleBlock(box, 1, 1, 3))).toBeCloseTo(tempo(scaleBlock(box, 1, 1, 1)), 5);
+    expect(scaleBlock(box, 1, 1, 3).workMs).toBe(box.summary.durationMs * 3);
     const faulty = scaleBlock(t.find((x) => x.fault === 'hipsSag')!, 0.1, 1, 1);
     expect(faulty.faults!.hipsSag).toBeGreaterThanOrEqual(1);
   });
