@@ -114,6 +114,11 @@ Every plan in the catalogue, with its first and last day run through the real pr
 | **Pokročilý** (`pokrocily`) | `intermediate` | 3 | whole body, in a room | 15 min work, 5 min rest, 37 reps | 24 min work, 7.3 min rest, 62 reps |
 | **Boxerská kondice** (`boxerska-kondice`) | `advanced` | 3 | whole body, in a room | 14 min work, 4 min rest, 30 reps | 26 min work, 8 min rest, 45 reps |
 | **Přestávka u stolu** (`prestavka-u-stolu`) | `break` | 2 | upper body, at a desk | 2.5 min work, 0 min rest | 3.5 min work, 0.5 min rest |
+| **Ranní rozcvička** (`ranni-rozcvicka`) | `break` | 5 | whole body, in a room | 1.8 min work, 0 min rest | 4 min work, 0.5 min rest, 8 reps |
+| **Návrat po pauze** (`navrat-po-pauze`) | `beginner` | 4 | whole body, in a room | 2 min work, 1.5 min rest, 8 reps | 6 min work, 3.3 min rest, 17 reps |
+| **Žebříček kliků** (`kliky-zebricek`) | `intermediate` | 6 | whole body, in a room | 2.5 min work, 3 min rest, 22 reps | 3 min work, 3 min rest, 31 reps |
+| **Krátké intervaly** (`intervaly`) | `intermediate` | 4 | whole body, in a room | 4 min work, 3.3 min rest, 16 reps | 7 min work, 2.5 min rest, 22 reps |
+| **Boxerská kola** (`boxerska-kola`) | `advanced` | 4 | whole body, in a room | 12 min work, 3.5 min rest, 22 reps | 21 min work, 7.5 min rest, 37 reps |
 <!-- boxer:derived:end plans -->
 
 Nothing but the journal stores progress. The record of a plan's training carries

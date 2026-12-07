@@ -4,7 +4,7 @@ id: glossary
 kind: feature
 title: Every term the app uses, explained with its figure and its limits
 short_title: Glossary
-headline: Slovník - every technique, fault, metric, grade and rank, with a figure drawn from the athlete and what the camera cannot tell apart.
+headline: Slovník - every technique, fault, metric, grade, rank and training term, with a figure drawn from the athlete and what the camera cannot tell apart.
 summary: src/analysis/glossary.ts holds the entries; the app's #/slovnik view and docs/glossary.md are both generated from it, so the app and the documentation define each term once.
 status: stable
 weight: 40

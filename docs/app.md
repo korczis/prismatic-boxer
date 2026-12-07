@@ -20,11 +20,11 @@ drawer and linked from the overview.
 | **Přehled** | [`#/`](https://korczis.github.io/prismatic-boxer/app/#/) | The overview: the weekly goal, a quick start, this week, the latest records, the active plan and the rank, with the way into everything else | [`ui/overview.ts`](../src/ui/overview.ts) | bottom bar |
 | **Trénink** | [`#/trenink`](https://korczis.github.io/prismatic-boxer/app/#/trenink) | The training view: the camera (or the demo athlete), the live diagnosis, the biomechanics overlay, and the guided routine | [`ui/train.ts`](../src/ui/train.ts) | bottom bar |
 | **Plány** | [`#/plany`](https://korczis.github.io/prismatic-boxer/app/#/plany) | Training plans: a series of days with targets, ticked off from the journal | [`ui/plans.ts`](../src/ui/plans.ts) | bottom bar |
-| **Knihovna** | [`#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) | The library: one searchable shelf over exercises, plans, techniques, faults, metrics, grades and ranks | [`ui/library.ts`](../src/ui/library.ts) | drawer |
+| **Knihovna** | [`#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) | The library: one searchable shelf over the exercises, the plans and every entry of the glossary | [`ui/library.ts`](../src/ui/library.ts) | drawer |
 | **Návody** | [`#/navody`](https://korczis.github.io/prismatic-boxer/app/#/navody) | Exercise guides: where the camera goes, what good form looks like, the faults watched for and the thresholds behind them | [`ui/guides.ts`](../src/ui/guides.ts) | drawer |
 | **Historie** | [`#/historie`](https://korczis.github.io/prismatic-boxer/app/#/historie) | The history: a calendar and weekly bars of the journal, down to one session; backup export and import, deleting a record | [`ui/history.ts`](../src/ui/history.ts) (loaded when opened) | bottom bar |
 | **Nastavení** | [`#/nastaveni`](https://korczis.github.io/prismatic-boxer/app/#/nastaveni) | Settings: each exercise's sets and lengths, the routine's order, the weekly goal, the body mass, sound and appearance | [`ui/settings.ts`](../src/ui/settings.ts) | bottom bar |
-| **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every technique, fault, metric, grade and rank, with its figure | [`ui/glossary.ts`](../src/ui/glossary.ts) | drawer |
+| **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every entry by group, with its figure, its signal and its limits | [`ui/glossary.ts`](../src/ui/glossary.ts) | drawer |
 <!-- boxer:derived:end views -->
 
 The training view takes its mode from the address: `mode=auto` recognises whatever you do,
@@ -36,8 +36,8 @@ draws the [biomechanics](biomechanics.md) overlay and, while the camera runs, th
 ## The library
 
 Knihovna is one shelf over what the app already knows: the exercises from the guides, the
-training plans from the plan catalogue, and the techniques, faults, metrics, grades and ranks
-from the glossary. It describes nothing itself, so an item exists here only because a guide, a
+training plans from the plan catalogue, and every entry of the glossary, shelf by glossary
+group. It describes nothing itself, so an item exists here only because a guide, a
 plan or a glossary entry does, and each card leads to that item's own page
 ([`src/ui/library.ts`](../src/ui/library.ts)).
 
@@ -45,12 +45,13 @@ plan or a glossary entry does, and each card leads to that item's own page
 | Shelf | Kind | Items | Read from |
 | --- | --- | --- | --- |
 | **Cviky** | `exercise` | 3 | [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |
-| **Plány** | `plan` | 4 | [`src/workout/plans.json`](../src/workout/plans.json) |
+| **Plány** | `plan` | 9 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Techniky** | `technique` | 17 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Chyby** | `fault` | 7 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Měření** | `metric` | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Známky** | `grade` | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Hodnosti** | `rank` | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Pojmy** | `term` | 15 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 <!-- boxer:derived:end library -->
 
 The search matches every word of the query in any order, with case and accents ignored (`hak`

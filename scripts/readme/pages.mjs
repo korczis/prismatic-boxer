@@ -13,15 +13,15 @@ export const VIEW_TEXT = {
   '/trenink': 'The training view: the camera (or the demo athlete), the live diagnosis, the '
     + 'biomechanics overlay, and the guided routine',
   '/plany': 'Training plans: a series of days with targets, ticked off from the journal',
-  '/knihovna': 'The library: one searchable shelf over exercises, plans, techniques, faults, '
-    + 'metrics, grades and ranks',
+  '/knihovna': 'The library: one searchable shelf over the exercises, the plans and every entry '
+    + 'of the glossary',
   '/navody': 'Exercise guides: where the camera goes, what good form looks like, the faults '
     + 'watched for and the thresholds behind them',
   '/historie': 'The history: a calendar and weekly bars of the journal, down to one session; '
     + 'backup export and import, deleting a record',
   '/nastaveni': 'Settings: each exercise\'s sets and lengths, the routine\'s order, the weekly '
     + 'goal, the body mass, sound and appearance',
-  '/slovnik': 'The glossary: every technique, fault, metric, grade and rank, with its figure',
+  '/slovnik': 'The glossary: every entry by group, with its figure, its signal and its limits',
 };
 
 const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
@@ -271,7 +271,9 @@ export function glossaryIndex(glossary, groupEn) {
     Object.entries(glossary.GROUP_NAME).map(([g, name]) => {
       const entries = glossary.GLOSSARY.filter((e) => e.group === g);
       return [
-        groupEn[g] ?? g,
+        groupEn[g] ?? (() => {
+          throw new Error(`name the glossary group ${g} in GROUP_EN (scripts/readme/pages.mjs)`);
+        })(),
         `**${name}**`,
         entries.map((e) => `[${cell(e.name)}](#${e.id})`).join(' · '),
         String(entries.filter((e) => e.reliability === 'experimental').length),
@@ -282,5 +284,5 @@ export function glossaryIndex(glossary, groupEn) {
 /** English names of the glossary's groups; the Czech ones come from GROUP_NAME. */
 export const GROUP_EN = {
   technique: 'Techniques', fault: 'Faults', metric: 'Score and its parts', grade: 'Grades',
-  rank: 'Ranks',
+  rank: 'Ranks', term: 'Words of training and measuring',
 };

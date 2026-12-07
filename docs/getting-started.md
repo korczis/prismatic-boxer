@@ -95,7 +95,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [BoxER reliability audit](audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
-| [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, with what it cannot tell apart. |
+| [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Privacy](privacy.md) | Your camera sees you sweat; nobody else does. |
 | [Recognition rules](recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |

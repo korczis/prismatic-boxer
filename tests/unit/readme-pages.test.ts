@@ -280,9 +280,10 @@ describe('the glossary index', () => {
         { id: 'slip', group: 'technique', name: 'Úklon', reliability: 'experimental' },
       ],
     };
-    expect(glossaryIndex(glossary, GROUP_EN).split('\n').slice(2)).toEqual([
+    expect(() => glossaryIndex(glossary, GROUP_EN)).toThrow(/name the glossary group other/);
+    expect(glossaryIndex(glossary, { ...GROUP_EN, other: 'Other' }).split('\n').slice(2)).toEqual([
       '| Techniques | **Techniky** | [Direkt](#jab) · [Úklon](#slip) | 1 |',
-      '| other | **Jiné** |  | 0 |',
+      '| Other | **Jiné** |  | 0 |',
     ]);
   });
 });
