@@ -33,7 +33,7 @@ a real browser after every deploy.
 | [`tests/unit/library.test.ts`](../tests/unit/library.test.ts) | library |
 | [`tests/unit/low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) | a slow device: poses far apart (#18) |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
-| [`tests/unit/privacy.test.ts`](../tests/unit/privacy.test.ts) | content security policy (R07) · what left the device · delete-all |
+| [`tests/unit/privacy.test.ts`](../tests/unit/privacy.test.ts) | content security policy (R07) · the usage report of MediaPipe · what left the device · delete-all |
 | [`tests/unit/readme-pages.test.ts`](../tests/unit/readme-pages.test.ts) | the suites table of docs/testing.md · the views of docs/app.md · the catalogues of docs/routine.md and docs/getting-started.md · the edge cases of docs/app.md · the replay report of docs/replay.md · counts typed into a feature record · the index of the docs · the privacy page · the gates and browser projects of docs/testing.md · the glossary index · the storage keys of docs/privacy.md |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
