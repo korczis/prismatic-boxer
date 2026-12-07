@@ -4,7 +4,7 @@ import { Coach, DETECT_HOLD, END_IDLE, SQUAT_HOLD, type Fault } from '../analysi
 import { PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW, PUSHUP_UP } from
   '../analysis/pushups';
 import {
-  EXTENDED, GUARD_GRACE, PUNCH_WINDOW, RETRACTED, STRAIGHT_ELBOW, SWING,
+  EXTENDED, GUARD_GRACE, GUARD_REACH, PUNCH_WINDOW, RETRACTED, STRAIGHT_ELBOW, SWING,
 } from '../analysis/shadowbox';
 import { LEG_VISIBILITY, SQUAT_DOWN, SQUAT_SHALLOW, SQUAT_UP } from '../analysis/squats';
 import { pose, type Motion } from '../demo/synth';
@@ -48,6 +48,7 @@ export const THRESHOLDS: Record<string, { value: number; unit: Unit }> = {
   SWING: { value: SWING, unit: 'm' },
   PUNCH_WINDOW: { value: PUNCH_WINDOW, unit: 'ms' },
   GUARD_GRACE: { value: GUARD_GRACE, unit: 'ms' },
+  GUARD_REACH: { value: GUARD_REACH, unit: 'm' },
   DETECT_HOLD: { value: DETECT_HOLD, unit: 'ms' },
   END_IDLE: { value: END_IDLE, unit: 'ms' },
   ARM_TO_SHOULDERS: { value: ARM_TO_SHOULDERS, unit: 'share' },
@@ -64,11 +65,18 @@ const NUM = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 2 });
 export function formatThreshold(name: string): string {
   const t = THRESHOLDS[name];
   if (!t) throw new Error(`unknown threshold ${name}`);
-  if (t.unit === 'deg') return `${NUM.format(t.value)}°`;
-  if (t.unit === 'share') return `${NUM.format(t.value * 100)} %`;
-  if (t.unit === 'ms') return `${NUM.format(t.value / 1000)} s`;
-  if (t.unit === 'm') return `${NUM.format(t.value)} m`;
-  return `${NUM.format(t.value / (2 * Math.PI))} otáčky za sekundu`;
+  return formatValue(name, t.value);
+}
+
+/** Another value of a threshold, in the threshold's own unit: what a laboratory tuned it to. */
+export function formatValue(name: string, value: number): string {
+  const t = THRESHOLDS[name];
+  if (!t) throw new Error(`unknown threshold ${name}`);
+  if (t.unit === 'deg') return `${NUM.format(value)}°`;
+  if (t.unit === 'share') return `${NUM.format(value * 100)} %`;
+  if (t.unit === 'ms') return `${NUM.format(value / 1000)} s`;
+  if (t.unit === 'm') return `${NUM.format(value)} m`;
+  return `${NUM.format(value / (2 * Math.PI))} otáčky za sekundu`;
 }
 
 const PLACEHOLDER = /\{([A-Z_]+)\}/g;

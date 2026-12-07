@@ -6,7 +6,7 @@ priority: "p1"
 problem: "The owner asked on 2026-12-07 (session 5e97703b, /loop): develop the analysers properly, one per exercise, shown in a top-notch overlay. The overlay drew generic biomechanics only; nothing showed what an exercise's analyser judges, against which threshold."
 outcome: "Every exercise has its own overlay module: the analyser's driving signal on a gauge with the code's thresholds, and on the body the joint, line, circle or zone it judges, coloured by its verdict, documented in the in-app help and in docs/biomechanics.md from the same registry."
 acceptance_criteria:
-  - "I032 is done"
+  - "I032, I040 and I041 are each done or cancelled with a reason"
 validation:
   - "majordomus plan status --milestone M009"
 evidence_required:
