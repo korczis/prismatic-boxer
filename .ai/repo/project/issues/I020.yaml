@@ -1,0 +1,27 @@
+id: "I020"
+milestone: "M008"
+title: "More training plans, each day with its focus"
+slug: "more-training-plans-each-day-with-its-focus"
+priority: "p1"
+profile: "implementation"
+objective: "Grow the catalogue from four plans to nine (morning warm-up, return after a break, a push-up ladder, short intervals, three-minute boxing rounds) and give every day of every plan one sentence of focus, shown above its steps."
+why: "Owner request 2026-12-07: more plans, better plans."
+scope:
+  - "src/workout/plans.json"
+  - "src/workout/plans.ts"
+  - "src/ui/plans.ts"
+  - "tests/unit/plans.test.ts"
+  - "tests/e2e/plans.spec.ts"
+depends_on: []
+acceptance_criteria:
+  - "The catalogue validates with nine plans and refuses a day without a focus"
+  - "No two days of a plan share a focus, and no plan ends easier than it starts"
+  - "Playwright shows each day's focus on the plan page, on desktop and phone"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
+started_at: 2026-12-07T19:02:58Z
+started_event: sha256:9a5da4859d6e87d1a5f3127b1ef8c02ceb3deb4ab086f362fea9b24ee594eb2d
+updated_at: 2026-12-07T19:02:58Z
