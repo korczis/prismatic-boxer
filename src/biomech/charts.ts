@@ -133,8 +133,6 @@ export function optionFor(spec: ChartSpec, rec: Recorder, t: Tokens): EChartsOpt
 }
 
 export interface BiomechCharts {
-  readonly recorder: Recorder;
-  readonly paused: boolean;
   /** Offers one frame's output; the charts redraw at CHART_HZ unless paused. */
   push(tMs: number, out: ArrayLike<number>): void;
   pause(on?: boolean): void;
@@ -217,10 +215,6 @@ export function mountBiomechCharts(
   };
 
   const handle: BiomechCharts = {
-    recorder: rec,
-    get paused() {
-      return paused;
-    },
     push(tMs, out) {
       if (rec.push(tMs, out) && !paused && seen) redraw();
     },

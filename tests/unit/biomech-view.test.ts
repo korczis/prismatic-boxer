@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { optionFor, CHARTS, seriesFor } from '../../src/biomech/charts';
 import { diagnose, DIAGNOSES, Hint, HINT_HOLD_MS, type Evidence } from '../../src/biomech/diagnose';
+import { Hud, LAYERS } from '../../src/biomech/hud';
 import { applies, format, metric, METRICS } from '../../src/biomech/metrics';
 import { devPanelHtml, GROUPS, helpHtml, panelValue } from '../../src/biomech/panel';
 import { HUD_KEY, loadPrefs, massOf, savePrefs } from '../../src/biomech/prefs';
@@ -189,6 +190,10 @@ describe('live chart series', () => {
       expect(o.series.map((s) => s.id), c.id).toEqual(live.map((s) => s.id));
       expect(new Set(live.map((s) => s.id)).size).toBe(live.length);
     }
+    const speed = optionFor(CHARTS[0], rec, TOKENS) as { series: Array<{ id: string; tooltip: {
+      formatter(p: { value: number[] }): string } }> };
+    const mark = speed.series.find((s) => s.id === 'punches')!;
+    expect(mark.tooltip.formatter({ value: [1, 3.44, 22.6, 1] })).toBe('úder P: 3.4 m/s, ≈ 23 N');
   });
 });
 
@@ -272,5 +277,97 @@ describe('overlay preferences', () => {
     expect(loadPrefs()).toEqual({ hud: false, panel: 'none', massKg: 82.5 });
     expect([massOf(loadPrefs()), massOf({ hud: true, panel: null, massKg: null })])
       .toEqual([82.5, 75]);
+  });
+});
+
+describe('HUD layers', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A canvas context that records what is written on it. */
+  function surface() {
+    const texts: string[] = [];
+    const dashes: number[][] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (t, k: string) => {
+        if (k === 'measureText') return (s: string) => ({ width: s.length * 7 });
+        if (k === 'fillText') return (s: string) => texts.push(s);
+        if (k === 'setLineDash') return (d: number[]) => dashes.push(d);
+        return k in t ? t[k] : () => ({});
+      },
+      set: (t, k: string, v) => {
+        t[k] = v;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) });
+    return { ctx, texts, dashes };
+  }
+  const view = {
+    width: 800, height: 600, dpr: 1, fit: FULL, mirror: false, reducedMotion: false, massKg: 75,
+  };
+  const draw = (f: ReturnType<typeof pose>, v = view) => {
+    const s = surface();
+    const hud = new Hud();
+    const b = createTsBiomech();
+    if (f) hud.draw(s.ctx, f, b.step(f), EMPTY, v, 0);
+    else hud.draw(s.ctx, null, b.out, EMPTY, v, 0);
+    return { ...s, hud };
+  };
+
+  it('draws every layer for a seen body and nothing for nobody or half a pose', () => {
+    const f = pose('shadowbox', 100)!;
+    expect(draw(f).hud.drawn).toEqual(LAYERS.map((l) => l.id));
+    expect(draw(null).hud.drawn).toEqual([]);
+    expect(draw({ ...f, image: f.image.slice(0, 10) }).hud.drawn).toEqual([]);
+  });
+
+  it('dashes a joint it is unsure of, and writes nothing where it has no evidence', () => {
+    const f = structuredClone(pose('shadowbox', 100)!);
+    expect(draw(f).dashes).toEqual([]);
+    for (const ls of [f.image, f.world]) ls[15].visibility = 0.3;
+    expect(draw(f).dashes.length).toBeGreaterThan(0);
+    const all = draw(f).texts.filter((t) => t.startsWith('v ')).length;
+    for (const ls of [f.image, f.world]) ls[15].visibility = 0.05;
+    expect(draw(f).texts.filter((t) => t.startsWith('v '))).toHaveLength(all - 1);
+  });
+
+  it('keeps only the essential readouts on a phone', () => {
+    const f = pose('shadowbox', 100)!;
+    const angle = (t: string) => t.startsWith('θ');
+    expect(draw(f).texts.some(angle)).toBe(true);
+    expect(draw(f, { ...view, width: 330, height: 250 }).texts.some(angle)).toBe(false);
+  });
+});
+
+describe('biomechanics with the hips or the reach out of sight', () => {
+  it('lets the trunk rotation rate fade when the hips are hidden', () => {
+    const b = createTsBiomech();
+    const f = structuredClone(pose('idle', 0)!);
+    b.step(f);
+    f.world[11].z += 0.05;
+    const moving = b.step({ ...f, t: 33 })[at(S.TRUNK_ROTATION_VEL)];
+    f.world[23].visibility = 0.1;
+    const hidden = b.step({ ...f, t: 66 });
+    expect(Math.abs(hidden[at(S.TRUNK_ROTATION_VEL)])).toBeLessThan(Math.abs(moving));
+    expect(metric('trunkRotation').value(hidden, 0, EMPTY)).toBeNull();
+  });
+
+  it('keeps the furthest reach even when the hand drifts on after the punch has ended', () => {
+    const b = createTsBiomech();
+    const f = structuredClone(pose('shadowbox', 400)!);
+    const z = f.world[15].z;
+    const step = (i: number, out: number) => {
+      f.world[15].z = z - out;
+      return b.step({ ...f, t: i * 33 });
+    };
+    let i = 0;
+    step(i++, 0);
+    for (; i < 6; i++) step(i, i * 0.08);
+    let o = b.out;
+    while (o[at(S.PUNCH_COUNT_L)] === 0 && i < 60) o = step(i++, 0.4);
+    const ended = o[at(S.PUNCH_REACH_L)];
+    for (let k = 1; k < 6; k++) o = step(i++, 0.4 + k * 0.01);
+    expect(o[at(S.PUNCH_COUNT_L)]).toBe(1);
+    expect(o[at(S.PUNCH_REACH_L)]).toBeGreaterThan(ended);
   });
 });
