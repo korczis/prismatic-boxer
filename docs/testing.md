@@ -20,11 +20,12 @@ a real browser after every deploy.
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
 | [`tests/unit/figures.test.ts`](../tests/unit/figures.test.ts) | figure helpers · site text files · README link check · algoglyph snapshot |
 | [`tests/unit/framing.test.ts`](../tests/unit/framing.test.ts) | framing · the synthetic athlete at a desk, too close to the camera |
-| [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · mobile-first gate (styles) · the full Flowbite Pro verifier · head gate · gate command lines · gate plumbing |
+| [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · mobile-first gate (styles) · the full Flowbite Pro verifier · head gate · gate command lines · claims gate (plan issue I014) · gate plumbing |
 | [`tests/unit/grading.test.ts`](../tests/unit/grading.test.ts) | technique score · rank · glossary |
 | [`tests/unit/guides.test.ts`](../tests/unit/guides.test.ts) | the guides |
 | [`tests/unit/kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) | kernel (Rust compiled to WebAssembly) |
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
+| [`tests/unit/landing-honest.test.ts`](../tests/unit/landing-honest.test.ts) | the evidence the page states · the address keeps the interactive models · the virtual camera · the honest landing markup |
 | [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner\ |
 | [`tests/unit/library.test.ts`](../tests/unit/library.test.ts) | library |
@@ -47,6 +48,8 @@ a real browser after every deploy.
 | [`tests/e2e/glossary.spec.ts`](../tests/e2e/glossary.spec.ts) | — |
 | [`tests/e2e/guides.spec.ts`](../tests/e2e/guides.spec.ts) | — |
 | [`tests/e2e/history.spec.ts`](../tests/e2e/history.spec.ts) | — |
+| [`tests/e2e/landing-framing.spec.ts`](../tests/e2e/landing-framing.spec.ts) | — |
+| [`tests/e2e/landing-honest.spec.ts`](../tests/e2e/landing-honest.spec.ts) | — |
 | [`tests/e2e/landing.spec.ts`](../tests/e2e/landing.spec.ts) | — |
 | [`tests/e2e/library.spec.ts`](../tests/e2e/library.spec.ts) | — |
 | [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | — |
