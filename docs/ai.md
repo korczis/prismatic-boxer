@@ -31,6 +31,25 @@ majordomus finish --outcome completed --verify-command "yarn verify"
 majordomus handover                     # body on stdin: Objective, Current State, Next Action
 ```
 
+### An example, end to end
+
+Say a threshold needs changing because push-ups at a steep camera angle are missed:
+
+1. `majordomus worktree create fix/pushups-angle` makes a worktree for the branch beside the main
+   checkout, and the work continues there.
+2. `majordomus start "Push-ups at a steep angle" --scope src/analysis,tests/unit,docs` declares
+   what the task may touch; another agent working on `src/landing` sees the claim and keeps out.
+3. The change: a synthetic motion in [`synth.ts`](../src/demo/synth.ts) that fails before and
+   passes after, the constant, the replay (`yarn replay`, [the replay harness](replay.md)), and
+   `node scripts/readme.mjs` so the derived tables show the new value.
+4. `majordomus check` reports what is still owed: a gate that has not run, a file outside the
+   scope, a missing note.
+5. A pull request, CI green, the merge, the Pages run: CI, deploy, and the production check in a
+   browser.
+6. `majordomus finish --outcome completed --verify-command "node scripts/gates/published.mjs"`
+   passes only once production serves the merged commit; until then it refuses, and the refusal
+   is what gets reported.
+
 A refused `finish` is reported as it is, never worked around. Agents start at
 [`AGENTS.md`](../AGENTS.md); the layer's own guide is [`.ai/README.md`](../.ai/README.md).
 

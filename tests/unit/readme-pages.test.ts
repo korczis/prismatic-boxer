@@ -3,12 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  appViews, cameraRegion, featureCounts, libraryRegion, plansRegion, replayRegion, signalRegion,
-  suiteCell, testGroups, testTitles, typedCounts, VIEW_TEXT, viewsRegion,
+  appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
+  headerSentence, libraryRegion,
+  plansRegion, projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups,
+  testTitles, typedCounts, VIEW_TEXT, viewsRegion,
   // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
 } from '../../scripts/readme/pages.mjs';
 // @ts-expect-error -- see above
-import { docPages, docsTable } from '../../scripts/readme.mjs';
+import { docPages, docsTable, KEYS, storageKeys } from '../../scripts/readme.mjs';
 
 const SITE = 'https://example.org/boxer/';
 
@@ -200,5 +202,117 @@ describe('the index of the docs', () => {
     }
     expect(docsTable([{ title: 'A', file: 'a.md', first: 'First.' }], 'docs/'))
       .toBe('| Page | What it explains |\n| --- | --- |\n| [A](docs/a.md) | First. |');
+  });
+});
+
+describe('the privacy page', () => {
+  it('shows a record as stored, with its hash', () => {
+    expect(recordRegion({ id: 'r', day: '2026-12-07' }, 'abc')).toBe(
+      '```json\n{\n  "id": "r",\n  "day": "2026-12-07",\n  "hash": "abc"\n}\n```',
+    );
+  });
+
+  it('reads the pose model\'s source and pin from scripts/assets.mjs', () => {
+    const text = [
+      "export const MODEL_URL = 'https://x.org/a/'",
+      "  + 'b/model.task';",
+      `export const MODEL_SHA256 = '${'a'.repeat(64)}';`,
+    ].join('\n');
+    const region = assetsRegion(text);
+    expect(region).toContain('`model.task`');
+    expect(region).toContain('<https://x.org/a/b/model.task>');
+    expect(region).toContain(`\`${'a'.repeat(64)}\``);
+    expect(assetsRegion(readFileSync('scripts/assets.mjs', 'utf8')))
+      .toContain('`models/pose_landmarker_full.task`');
+    expect(() => assetsRegion('nothing')).toThrow(/MODEL_URL or MODEL_SHA256/);
+  });
+});
+
+describe('the gates and browser projects of docs/testing.md', () => {
+  it('takes the first sentence of a header, answering a question that opens it', () => {
+    expect(headerSentence('#!/usr/bin/env node\n// Holds a rule. More.\nimport x;')).toBe(
+      'Holds a rule.',
+    );
+    expect(headerSentence('// Is it done? Three facts say. More.\n')).toBe(
+      'Is it done? Three facts say.',
+    );
+    expect(headerSentence('// no full stop\n')).toBe('no full stop');
+    expect(headerSentence('import x;')).toBe('');
+  });
+
+  it('lists every gate and whether yarn gates runs it', () => {
+    const region = gatesRegion([
+      { name: 'a', text: '// Gate a | holds. More.' },
+      { name: 'b', text: '// Gate b.' },
+    ], "import { main as a } from './a.mjs';");
+    expect(region.split('\n').slice(2)).toEqual([
+      '| [`a.mjs`](../scripts/gates/a.mjs) | Gate a \\| holds. | `yarn gates`, CI |',
+      '| [`b.mjs`](../scripts/gates/b.mjs) | Gate b. | on its own (`node scripts/gates/b.mjs`) |',
+    ]);
+  });
+
+  it('reads the browser projects from the config', () => {
+    const config = [
+      'projects: [',
+      '  {', "    name: 'p',", '    testMatch: /prod\\.spec\\.ts/,',
+      '    use: { viewport: { width: 10, height: 20 } },', '  },',
+      '  {', "    name: 'q',", '    testMatch: pose,', '    workers: 1,', '  },',
+      '  {', "    name: 'r',", '    testIgnore: [pose],', '    use: { hasTouch: true },', '  },',
+      '  {', "    name: 's',", '  },',
+      ']',
+    ].join('\n');
+    expect(projectsRegion(config).split('\n').slice(2)).toEqual([
+      '| **p** | 10 × 20 | no | only `prod.spec.ts`, against `BASE_URL` | parallel |',
+      '| **q** | — | no | only the specs that run the pose model on a video | 1 |',
+      '| **r** | — | yes | every spec but `prod.spec.ts` and the pose specs | parallel |',
+      '| **s** | — | no | every spec | parallel |',
+    ]);
+    expect(() => projectsRegion('nothing')).toThrow(/no projects found/);
+  });
+});
+
+describe('the glossary index', () => {
+  it('lists each group with its linked entries and the experimental ones', () => {
+    const glossary = {
+      GROUP_NAME: { technique: 'Techniky', other: 'Jiné' },
+      GLOSSARY: [
+        { id: 'jab', group: 'technique', name: 'Direkt', reliability: 'stable' },
+        { id: 'slip', group: 'technique', name: 'Úklon', reliability: 'experimental' },
+      ],
+    };
+    expect(glossaryIndex(glossary, GROUP_EN).split('\n').slice(2)).toEqual([
+      '| Techniques | **Techniky** | [Direkt](#jab) · [Úklon](#slip) | 1 |',
+      '| other | **Jiné** |  | 0 |',
+    ]);
+  });
+});
+
+describe('the storage keys of docs/privacy.md', () => {
+  it('finds constants, key builders and literal keys, each once, and every one described', () => {
+    const files = [
+      { path: 'src/a.ts', text: [
+        "const META_KEY = 'm.v1';",
+        'localStorage.setItem(META_KEY, x);',
+        "localStorage.setItem('theme', x);",
+        "globalThis.localStorage?.getItem('theme');",
+        'export const langKey = (l: string): string => `${l}-${V}`;',
+        'localStorage.getItem(langKey(l));',
+      ].join('\n') },
+      { path: 'src/b.ts', text: "localStorage.setItem('m.v1', y);" },
+    ];
+    expect(storageKeys(files)).toEqual([
+      { name: 'META_KEY', value: 'm.v1', path: 'src/a.ts', line: 1 },
+      { name: 'langKey', value: '<l>-<V>', path: 'src/a.ts', line: 5 },
+      { name: 'theme', value: 'theme', path: 'src/a.ts', line: 3 },
+    ]);
+    expect(() => storageKeys([{ path: 'src/c.ts', text: 'localStorage.getItem(key);' }]))
+      .toThrow(/src\/c.ts:1: a storage key the docs cannot name \(key\)/);
+  });
+
+  it('describes every key the app really uses', async () => {
+    const { sourceFiles } = await import('../../scripts/readme/graph.mjs' as string);
+    for (const k of storageKeys(sourceFiles(process.cwd()))) {
+      expect(KEYS[k.name], k.name).toBeTruthy();
+    }
   });
 });

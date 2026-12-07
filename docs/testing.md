@@ -29,7 +29,7 @@ a real browser after every deploy.
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner's projects BoxER is built on |
 | [`tests/unit/library.test.ts`](../tests/unit/library.test.ts) | library |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
-| [`tests/unit/readme-pages.test.ts`](../tests/unit/readme-pages.test.ts) | the suites table of docs/testing.md · the views of docs/app.md · the catalogues of docs/routine.md and docs/getting-started.md · the edge cases of docs/app.md · the replay report of docs/replay.md · counts typed into a feature record · the index of the docs |
+| [`tests/unit/readme-pages.test.ts`](../tests/unit/readme-pages.test.ts) | the suites table of docs/testing.md · the views of docs/app.md · the catalogues of docs/routine.md and docs/getting-started.md · the edge cases of docs/app.md · the replay report of docs/replay.md · counts typed into a feature record · the index of the docs · the privacy page · the gates and browser projects of docs/testing.md · the glossary index · the storage keys of docs/privacy.md |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) |
@@ -106,14 +106,19 @@ throwaway repository that the gate refuses what it must.
 
 ## The browser projects
 
-[`playwright.config.ts`](../playwright.config.ts) runs the end-to-end suite as three local
-projects and one production project:
+[`playwright.config.ts`](../playwright.config.ts) runs the end-to-end suite as these projects,
+read from the file. The pose specs run the real pose model on a video for as long as they last;
+in parallel they starve each other of the processor, so they get one worker. The production
+project runs alone, after every deploy, and starts no server.
 
-- **desktop** (1280 × 800) and **mobile** (390 × 844, touch), every spec but the pose specs;
-- **pose**, one worker: the specs that run the real pose model on a video for as long as they
-  last, which in parallel starve each other of the processor;
-- **production**, only [`prod.spec.ts`](../tests/e2e/prod.spec.ts), against `BASE_URL`, after
-  every deploy.
+<!-- boxer:derived:begin projects -->
+| Project | Viewport | Touch | Runs | Workers |
+| --- | --- | --- | --- | --- |
+| **production** | 1280 × 800 | no | only `prod.spec.ts`, against `BASE_URL` | parallel |
+| **desktop** | 1280 × 800 | no | every spec but `prod.spec.ts` and the pose specs | parallel |
+| **mobile** | 390 × 844 | yes | every spec but `prod.spec.ts` and the pose specs | parallel |
+| **pose** | 1280 × 800 | no | only the specs that run the pose model on a video | 1 |
+<!-- boxer:derived:end projects -->
 
 Every view is checked with axe ([`a11y.ts`](../tests/e2e/a11y.ts)), and the controls used while
 training must take a thumb (at least 48 CSS px). How to run them in a worktree:
@@ -121,16 +126,26 @@ training must take a thumb (at least 48 CSS px). How to run them in a worktree:
 
 ## The offline gates
 
-[`scripts/gates/run.mjs`](../scripts/gates/run.mjs) (`yarn gates`, a CI step) runs, from the tree
-alone: the Flowbite gate (the UI is built on Flowbite Pro), the local-only gate (no network
-request in the app's code without a stated reason; no script from another origin in the built
-site), the head gate (every tag of the landing's head, the 1200 × 630 social card, the icons and
-the manifest; `yarn gates:head`), the mobile-first gate on the styles (its browser half,
-[`mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts), measures every page at several
-widths in both themes) and the NDA scan (its denylist lives outside the repository, so CI runs it
-when present).
-The publication gate, [`published.mjs`](../scripts/gates/published.mjs), runs at finish: it
-passes only when production serves the task's commit.
+[`scripts/gates/run.mjs`](../scripts/gates/run.mjs) (`yarn gates`, a CI step) runs the gates that
+need only the tree; each also runs on its own. Read from
+[`scripts/gates/`](../scripts/gates/), each with the first sentence of its own header:
+
+<!-- boxer:derived:begin gates -->
+| Gate | What it holds | Runs in |
+| --- | --- | --- |
+| [`flowbite.mjs`](../scripts/gates/flowbite.mjs) | The CI-side half of fleet.ui-uses-flowbite-pro (rule project.flowbite-gate): the signals a runner without the owner's ~/.claude can judge from the tree alone. | `yarn gates`, CI |
+| [`head.mjs`](../scripts/gates/head.mjs) | The landing's head and the files a browser, a crawler or a link preview asks for (HTML5 Boilerplate, Open Graph, Twitter cards): every tag present, every address absolute where a crawler needs it, the social card a real 1200 x 630 PNG, every icon and manifest entry a file. | `yarn gates`, CI |
+| [`local-only.mjs`](../scripts/gates/local-only.mjs) | Rule project.user-data-stays-local: camera frames, landmarks and the journal never leave the device. | `yarn gates`, CI |
+| [`mobile-first.mjs`](../scripts/gates/mobile-first.mjs) | Rule project.mobile-first, the half that needs no browser: styles start at the smallest screen and grow. | `yarn gates`, CI |
+| [`nda.mjs`](../scripts/gates/nda.mjs) | Rule project.nda-never-named: no client or person under a non-disclosure agreement is named in this public repository: not in a tracked file, not in the built site, not in a commit message. | `yarn gates`, CI |
+| [`published.mjs`](../scripts/gates/published.mjs) | Is this work done? Majordomus asks it when a task finishes (gate `published`, at-finish, .ai/repo/ci/gates.yaml; rules fleet.done-means-deployed-and-verified and project.production-verified). | on its own (`node scripts/gates/published.mjs`) |
+<!-- boxer:derived:end gates -->
+
+The mobile-first gate has a browser half, [`mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts),
+which measures every page at the widths of [`mobile-first.ts`](../tests/e2e/mobile-first.ts) in
+both themes. The NDA scan's denylist lives outside the repository, so CI reports a missing list
+instead of refusing. The publication gate, `published.mjs`, runs at finish: it passes only when
+production serves the task's commit.
 
 ## The README is tested too
 

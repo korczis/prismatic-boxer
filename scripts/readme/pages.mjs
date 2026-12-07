@@ -197,3 +197,90 @@ export function signalRegion(q) {
     + `judged over the last \`SIGNAL_FRAMES\` (${q.SIGNAL_FRAMES}) frames once `
     + `\`SIGNAL_WARMUP\` (${q.SIGNAL_WARMUP}) have arrived, a punch counts and gets no score.`;
 }
+
+/** One journal record as the browser stores it, from the control routine run by the engine. */
+export function recordRegion(record, hash) {
+  return ['```json', JSON.stringify({ ...record, hash }, null, 2), '```'].join('\n');
+}
+
+/** The pose model's source and pin, read from scripts/assets.mjs (which runs on import). */
+export function assetsRegion(text) {
+  const url = /export const MODEL_URL = ((?:'[^']*'\s*\+?\s*)+);/.exec(text);
+  const sha = /export const MODEL_SHA256 = '([0-9a-f]{64})';/.exec(text);
+  if (!url || !sha) throw new Error('scripts/assets.mjs: MODEL_URL or MODEL_SHA256 not found');
+  const href = [...url[1].matchAll(/'([^']*)'/g)].map((m) => m[1]).join('');
+  const name = href.split('/').pop();
+  return `The pose model is \`${name}\`. The build downloads it from <${href}> and refuses it `
+    + `unless its SHA-256 is \`${sha[1]}\`; the site then serves it as \`models/${name}\`, `
+    + 'and the browser loads it from there, together with the MediaPipe WebAssembly runtime '
+    + 'copied from the pinned `@mediapipe/tasks-vision` package.';
+}
+
+/** The first sentence of a file's leading `//` comment (after a shebang). */
+export function headerSentence(text) {
+  const lines = text.split('\n');
+  const start = lines[0]?.startsWith('#!') ? 1 : 0;
+  const comment = [];
+  for (const l of lines.slice(start)) {
+    if (!l.startsWith('//')) break;
+    comment.push(l.replace(/^\/\/\s?/, ''));
+  }
+  const body = comment.join(' ').replace(/\s+/g, ' ').trim();
+  // A header that opens with a question answers it in the next sentence.
+  return /^.*?[.!](?=\s|$)|^.*?\?\s.*?[.!](?=\s|$)/.exec(body)?.[0] ?? body;
+}
+
+/** Every gate under scripts/gates/, what it holds, and whether `yarn gates` runs it. */
+export function gatesRegion(gates, runText, b = '../') {
+  const inRun = new Set([...runText.matchAll(/from '\.\/([\w-]+)\.mjs'/g)].map((m) => m[1]));
+  return table(['Gate', 'What it holds', 'Runs in'], gates.map((g) => [
+    `[\`${g.name}.mjs\`](${b}scripts/gates/${g.name}.mjs)`,
+    cell(headerSentence(g.text)),
+    inRun.has(g.name) ? '`yarn gates`, CI' : 'on its own (`node scripts/gates/'
+      + `${g.name}.mjs\`)`,
+  ]));
+}
+
+/** The browser projects of playwright.config.ts: viewport, touch, which specs, workers. */
+export function projectsRegion(config) {
+  const blocks = config.split(/\{\s*\n\s*name: '/).slice(1);
+  if (!blocks.length) throw new Error('playwright.config.ts: no projects found');
+  const specs = (blk) => {
+    if (/testMatch: \/prod/.test(blk)) return 'only `prod.spec.ts`, against `BASE_URL`';
+    if (/testMatch: pose/.test(blk)) return 'only the specs that run the pose model on a video';
+    if (/testIgnore:/.test(blk)) return 'every spec but `prod.spec.ts` and the pose specs';
+    return 'every spec';
+  };
+  return table(['Project', 'Viewport', 'Touch', 'Runs', 'Workers'], blocks.map((blk) => {
+    const name = /^([\w-]+)'/.exec(blk)[1];
+    const vp = /viewport: \{ width: (\d+), height: (\d+) \}/.exec(blk);
+    const workers = /workers: (\d+)/.exec(blk);
+    return [
+      `**${name}**`,
+      vp ? `${vp[1]} × ${vp[2]}` : '—',
+      /hasTouch: true/.test(blk) ? 'yes' : 'no',
+      specs(blk),
+      workers ? workers[1] : 'parallel',
+    ];
+  }));
+}
+
+/** The glossary's index: each group with its entries, linked, and how many are experimental. */
+export function glossaryIndex(glossary, groupEn) {
+  return table(['Group', 'In the app', 'Entries', 'Experimental'],
+    Object.entries(glossary.GROUP_NAME).map(([g, name]) => {
+      const entries = glossary.GLOSSARY.filter((e) => e.group === g);
+      return [
+        groupEn[g] ?? g,
+        `**${name}**`,
+        entries.map((e) => `[${cell(e.name)}](#${e.id})`).join(' · '),
+        String(entries.filter((e) => e.reliability === 'experimental').length),
+      ];
+    }));
+}
+
+/** English names of the glossary's groups; the Czech ones come from GROUP_NAME. */
+export const GROUP_EN = {
+  technique: 'Techniques', fault: 'Faults', metric: 'Score and its parts', grade: 'Grades',
+  rank: 'Ranks',
+};

@@ -475,7 +475,7 @@ BASE=/ yarn build && yarn test:e2e   # Playwright, Chromium with a fake camera, 
 yarn coverage               # the new-code coverage gate
 yarn readme                 # regenerate this README, docs/, public/fig/, the card and the icons
 yarn readme:check           # refuse a stale copy or a broken relative link (CI)
-yarn gates                  # Flowbite Pro, local-only, head, mobile-first styles and NDA gates
+yarn gates                  # the offline gates (docs/testing.md lists them, read from scripts/gates/)
 yarn gates:head             # the head, the social card and the site files alone
 yarn replay                 # recognition scored on the recorded landmark traces
 yarn shots                  # screenshot the landing (needs `vite preview` running)
