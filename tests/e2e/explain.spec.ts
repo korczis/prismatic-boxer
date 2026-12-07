@@ -44,8 +44,24 @@ for (const w of WIDTHS) {
   }, info) => {
     test.skip(info.project.name !== 'desktop', 'the widths are set here, not by the project');
     await page.setViewportSize({ width: w.width, height: w.height });
-    await page.goto(`${APP}#/plany`);
-    for (const s of SECTIONS) await page.getByTestId(`explain-plans-${s}`).locator('summary').click();
-    await expectUsable(page);
+    for (const [path, id] of [['plany', 'plans'], ['slovnik', 'glossary']]) {
+      await page.goto(`${APP}#/${path}`);
+      for (const s of SECTIONS) {
+        await page.getByTestId(`explain-${id}-${s}`).locator('summary').click();
+      }
+      await expectUsable(page);
+    }
   });
 }
+
+test('the glossary explains itself and opens its example full screen', async ({ page }) => {
+  await page.goto(`${APP}#/slovnik`);
+  await expect(page.getByTestId('explain-glossary-intro')).toContainText(/\d+ hesel v \d+ skupinách/);
+  await page.getByTestId('explain-glossary-mistakes').locator('summary').click();
+  await expect(page.getByTestId('explain-glossary-mistakes')).toContainText('Pojmy');
+  await page.getByTestId('explain-glossary-example').locator('summary').click();
+  await page.getByTestId('explain-glossary-run').click();
+  await expect(page).toHaveURL(/term=.*max=1/);
+  // An open term keeps the page for itself: the explainer stays on the list.
+  await expect(page.getByTestId('explain-glossary')).toHaveCount(0);
+});

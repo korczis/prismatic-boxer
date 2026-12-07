@@ -58,3 +58,16 @@ describe('the plans explained', () => {
     expect(plansExplanation(one).intro).toContain(`práce ${m} min`);
   });
 });
+
+describe('the glossary explained', () => {
+  it('counts the glossary itself', async () => {
+    const { GLOSSARY } = await import('../../src/analysis/glossary');
+    const { glossaryExplanation, groupCounts } = await import('../../src/ui/glossary-explain');
+    const e = glossaryExplanation(42);
+    expect(groupCounts().reduce((s, [, n]) => s + n, 0)).toBe(GLOSSARY.length);
+    expect(e.intro).toContain(`${GLOSSARY.length} hesel v ${groupCounts().length} skupinách`);
+    expect(e.intro).toContain('z 42 čísel');
+    expect(e.intro).toContain(`${GLOSSARY.filter((x) => x.figure).length} má pohyblivý obrázek`);
+    expect(e.example.href).toMatch(/term=.*max=1/);
+  });
+});

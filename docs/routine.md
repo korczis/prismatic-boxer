@@ -128,6 +128,9 @@ badge and number means, how progress is read from the journal and where that sto
 mistakes with their fixes, links on, and a button that runs the first training on the demo
 athlete. Only the lead is open; each section unfolds on its own. Every number in it (plans,
 trainings, work minutes, desk plans, exercises used) is computed from the catalogue, never typed.
+The glossary carries the same explainer
+([`glossary-explain.ts`](../src/ui/glossary-explain.ts)), its counts read from the glossary and
+the analysers' constants.
 
 Nothing but the journal stores progress. The record of a plan's training carries
 `plan:<id>:<day>` as its routine id, and a day is met when a record reached every planned set and
