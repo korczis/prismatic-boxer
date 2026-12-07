@@ -71,6 +71,7 @@ the right-hand column is the baseline the first model must reproduce:
 | `pushups` | idle 1 s · pushups 20 s | 21 s | 630 | Push-ups 10 |
 | `circles` | idle 1 s · circlesForward 20 s | 21 s | 630 | Arm circles 19 |
 | `shadowbox` | idle 1 s · shadowbox 20 s | 21 s | 630 | Shadowboxing 28 |
+| `squats` | idle 1 s · squats 20 s | 21 s | 630 | undefined 8 |
 | `faults` | pushupsSag 9 s · idle 7 s · shadowboxGuardDown 9 s · idle 10 s | 35 s | 1050 | Push-ups 4 · Shadowboxing 12 |
 <!-- boxer:derived:end corpus -->
 

@@ -10,7 +10,7 @@ export const DEMO_FPS = 30;
  * the committed recording (tests/fixtures/traces/demo.trace.json); this function is how it was
  * made, and a test proves the recording is still what it makes.
  */
-export function demoTrace(programme: Segment[] = DEMO, fps = DEMO_FPS): Trace {
+export function demoTrace(programme: Segment[] = DEMO, fps = DEMO_FPS, name = 'demo'): Trace {
   const labels: TraceLabel[] = [];
   const frames: Array<{ t: number; frame: PoseFrame | null }> = [];
   let from = 0;
@@ -22,5 +22,23 @@ export function demoTrace(programme: Segment[] = DEMO, fps = DEMO_FPS): Trace {
     }
     from += seg.ms;
   }
-  return record({ source: 'synthetic', name: 'demo', fps, labels }, frames);
+  return record({ source: 'synthetic', name, fps, labels }, frames);
 }
+
+/**
+ * Every committed synthetic recording, by trace name (tests/fixtures/traces/<name>.trace.json).
+ * The squats trace (I022): full squats, a rest, shallow squats that must not count, and push-ups
+ * after them that must not be read as squats.
+ */
+export const RECORDINGS: Record<string, Segment[]> = {
+  demo: DEMO,
+  squats: [
+    { motion: 'idle', ms: 1000 },
+    { motion: 'squats', ms: 15000 },
+    { motion: 'idle', ms: 8000 },
+    { motion: 'squatsShallow', ms: 7500 },
+    { motion: 'idle', ms: 8000 },
+    { motion: 'pushups', ms: 6000 },
+    { motion: 'idle', ms: 8000 },
+  ],
+};

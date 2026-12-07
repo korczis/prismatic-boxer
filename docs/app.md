@@ -44,10 +44,10 @@ plan or a glossary entry does, and each card leads to that item's own page
 <!-- boxer:derived:begin library -->
 | Shelf | Kind | Items | Read from |
 | --- | --- | --- | --- |
-| **Cviky** | `exercise` | 3 | [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |
+| **Cviky** | `exercise` | 4 | [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |
 | **Plány** | `plan` | 9 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Techniky** | `technique` | 17 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Chyby** | `fault` | 7 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Chyby** | `fault` | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Měření** | `metric` | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Známky** | `grade` | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Hodnosti** | `rank` | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |

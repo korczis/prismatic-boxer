@@ -89,7 +89,24 @@ const DRAWN = { joint: 'overlay', com: 'overlay', meter: 'overlay', spark: 'over
   panel: 'overlay' };
 
 /** The derived regions of docs/biomechanics.md. */
-export function biomechRegions({ bio, metrics, diagnose }) {
+/**
+ * The exercise layer, one row per exercise: the gauge each analyser shows (read off an overlay
+ * run on a standing pose, so the thresholds are the ones the code draws) and what it draws.
+ */
+function overlayRows({ overlays, coach, synth }) {
+  const f = synth.pose('idle', 0);
+  const pose = {
+    x: f.image.map((l) => l.x), y: f.image.map((l) => l.y), vis: f.image.map(() => 1),
+  };
+  return overlays.OVERLAY_LIST.map((o) => {
+    const g = o.marks({ pose, frame: f, coach: new coach.Coach(), ppm: 1, s: 1 })
+      .find((m) => m.kind === 'gauge');
+    return [`\`${o.exercise}\``, `${g.title} (${g.unit})`,
+      g.ticks.map((t) => `\`${t.name}\` ${r(t.at, 3)}`).join(', '), cell(o.help)];
+  });
+}
+
+export function biomechRegions({ bio, metrics, diagnose, overlays, coach, synth }) {
   const rows = (g) => metrics.METRICS.filter((x) => x.group === g).map((x) => [
     cell(`${x.name} (${x.symbol})`),
     x.unit || '—',
@@ -112,5 +129,7 @@ export function biomechRegions({ bio, metrics, diagnose }) {
       .sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [`\`${k}\``, String(r(v, 5))])),
     hints: table(['Hint', 'Shown when'], diagnose.DIAGNOSES.map((d) =>
       [cell(d.text), cell(d.why)])),
+    overlays: table(['Exercise', 'Gauge', 'Thresholds on it', 'Drawn on the body (in-app help)'],
+      overlayRows({ overlays, coach, synth })),
   };
 }
