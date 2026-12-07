@@ -8,6 +8,7 @@
       "confirmBetween": true,
       "days": [
         {
+          "focus": "Celé tělo v záběru kamery a klidné tempo: technika před počtem.",
           "steps": [
             { "exercise": "armCircles", "sets": 2, "forwardS": 30, "backwardS": 30, "restS": 30 },
             { "exercise": "pushups", "sets": [5, 5], "restS": 60 },
@@ -15,6 +16,7 @@
           ]
         },
         {
+          "focus": "Kliky s tělem v jedné linii od hlavy po paty, boky nepropadají.",
           "steps": [
             { "exercise": "armCircles", "sets": 2, "forwardS": 45, "backwardS": 45, "restS": 30 },
             { "exercise": "pushups", "sets": [6, 6, 5], "restS": 60 },
@@ -22,6 +24,7 @@
           ]
         },
         {
+          "focus": "Ve stínovém boxu ruce po každém úderu zpátky ke bradě.",
           "steps": [
             { "exercise": "armCircles", "sets": 3, "forwardS": 45, "backwardS": 45, "restS": 30 },
             { "exercise": "pushups", "sets": [8, 6, 6], "restS": 60 },
@@ -38,6 +41,7 @@
       "confirmBetween": true,
       "days": [
         {
+          "focus": "Plný rozsah kliku: hrudník k zemi, lokty dole aspoň do pravého úhlu.",
           "steps": [
             { "exercise": "armCircles", "sets": 3, "forwardS": 60, "backwardS": 60, "restS": 30 },
             { "exercise": "pushups", "sets": [15, 12, 10], "restS": 60 },
@@ -45,6 +49,7 @@
           ]
         },
         {
+          "focus": "Krátké pauzy: dýchej nosem a vstávej do další série včas.",
           "steps": [
             { "exercise": "armCircles", "sets": 3, "forwardS": 60, "backwardS": 60, "restS": 30 },
             { "exercise": "pushups", "sets": [15, 15, 12, 10], "restS": 45 },
@@ -52,6 +57,7 @@
           ]
         },
         {
+          "focus": "Kombinace v kolech: direkt, direkt, hák, a znovu kryt.",
           "steps": [
             { "exercise": "armCircles", "sets": 3, "forwardS": 90, "backwardS": 90, "restS": 30 },
             { "exercise": "pushups", "sets": [20, 15, 15, 12], "restS": 45 },
@@ -68,6 +74,7 @@
       "confirmBetween": true,
       "days": [
         {
+          "focus": "Tempo kol drž od prvního do posledního úderu.",
           "steps": [
             { "exercise": "armCircles", "sets": 1, "forwardS": 60, "backwardS": 60, "restS": 30 },
             { "exercise": "shadowbox", "rounds": 4, "roundS": 180, "restS": 60 },
@@ -75,6 +82,7 @@
           ]
         },
         {
+          "focus": "Kliky do selhání techniky, ne do selhání svalů: mělký klik nepočítej.",
           "steps": [
             { "exercise": "armCircles", "sets": 1, "forwardS": 60, "backwardS": 60, "restS": 30 },
             { "exercise": "shadowbox", "rounds": 6, "roundS": 180, "restS": 60 },
@@ -82,6 +90,7 @@
           ]
         },
         {
+          "focus": "Poslední kolo je nejrychlejší: krátké přímé údery, lokty u těla.",
           "steps": [
             { "exercise": "armCircles", "sets": 1, "forwardS": 60, "backwardS": 60, "restS": 30 },
             { "exercise": "shadowbox", "rounds": 8, "roundS": 180, "restS": 60 },
@@ -98,15 +107,244 @@
       "confirmBetween": false,
       "days": [
         {
+          "focus": "Ramena dozadu a dolů, kruhy co největší.",
           "steps": [
             { "exercise": "armCircles", "sets": 1, "forwardS": 45, "backwardS": 45, "restS": 15 },
             { "exercise": "shadowbox", "rounds": 1, "roundS": 60, "restS": 15 }
           ]
         },
         {
+          "focus": "Lehké údery bez napětí: uvolnit krk a ramena po sezení.",
           "steps": [
             { "exercise": "armCircles", "sets": 2, "forwardS": 30, "backwardS": 30, "restS": 15 },
             { "exercise": "shadowbox", "rounds": 2, "roundS": 45, "restS": 15 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ranni-rozcvicka",
+      "name": "Ranní rozcvička",
+      "level": "break",
+      "summary": "Pět krátkých rán bez rukavic: rozhýbat ramena, probudit tělo a jedno lehké kolo.",
+      "confirmBetween": false,
+      "days": [
+        {
+          "focus": "Pomalé velké kruhy, dech volný.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 30, "backwardS": 30, "restS": 15 },
+            { "exercise": "shadowbox", "rounds": 1, "roundS": 45, "restS": 15 }
+          ]
+        },
+        {
+          "focus": "Kruhy o chlup rychlejší, kolo s lehkými direkty.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 40, "backwardS": 40, "restS": 15 },
+            { "exercise": "shadowbox", "rounds": 1, "roundS": 60, "restS": 15 }
+          ]
+        },
+        {
+          "focus": "Přidej pár kliků na probuzení hrudníku.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 40, "backwardS": 40, "restS": 15 },
+            { "exercise": "pushups", "sets": [5], "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 1, "roundS": 60, "restS": 15 }
+          ]
+        },
+        {
+          "focus": "Dvě kola: v druhém přidej háky.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 45, "backwardS": 45, "restS": 15 },
+            { "exercise": "pushups", "sets": [6], "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 2, "roundS": 45, "restS": 15 }
+          ]
+        },
+        {
+          "focus": "Celá rozcvička svižně, mezi cviky bez čekání.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 30, "backwardS": 30, "restS": 15 },
+            { "exercise": "pushups", "sets": [8], "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 2, "roundS": 60, "restS": 15 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "navrat-po-pauze",
+      "name": "Návrat po pauze",
+      "level": "beginner",
+      "summary": "Čtyři tréninky pro návrat po nemoci nebo dovolené: méně objemu, víc pauzy, postupně nahoru.",
+      "confirmBetween": true,
+      "days": [
+        {
+          "focus": "Jen zjistit, jak na tom jsi: nic nedotahuj silou.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 30, "backwardS": 30, "restS": 45 },
+            { "exercise": "pushups", "sets": [4, 4], "restS": 90 },
+            { "exercise": "shadowbox", "rounds": 1, "roundS": 60, "restS": 60 }
+          ]
+        },
+        {
+          "focus": "Stejný objem, kratší pauzy: tělo si zvyká.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 30, "backwardS": 30, "restS": 30 },
+            { "exercise": "pushups", "sets": [5, 4], "restS": 75 },
+            { "exercise": "shadowbox", "rounds": 2, "roundS": 60, "restS": 60 }
+          ]
+        },
+        {
+          "focus": "O sérii víc u kliků, technika pořád první.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 40, "backwardS": 40, "restS": 30 },
+            { "exercise": "pushups", "sets": [5, 5, 4], "restS": 75 },
+            { "exercise": "shadowbox", "rounds": 2, "roundS": 75, "restS": 60 }
+          ]
+        },
+        {
+          "focus": "Zpátky u objemu Začátečníka: pokud šlo vše hladce, pokračuj jím.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [6, 6, 5], "restS": 60 },
+            { "exercise": "shadowbox", "rounds": 2, "roundS": 90, "restS": 45 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kliky-zebricek",
+      "name": "Žebříček kliků",
+      "level": "intermediate",
+      "summary": "Šest tréninků, ve kterých roste objem kliků po žebříčku; kruhy jako rozcvička, krátké kolo na závěr.",
+      "confirmBetween": true,
+      "days": [
+        {
+          "focus": "Žebříček nahoru: každá série o klik delší.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [4, 5, 6, 7], "restS": 60 },
+            { "exercise": "shadowbox", "rounds": 1, "roundS": 60, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Žebříček dolů: nejtěžší série hned po rozcvičce.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [8, 7, 6, 5], "restS": 60 },
+            { "exercise": "shadowbox", "rounds": 1, "roundS": 60, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Stejné série, kratší pauzy.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [6, 6, 6, 6], "restS": 45 },
+            { "exercise": "shadowbox", "rounds": 1, "roundS": 60, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Pyramida: nahoru a zpátky dolů.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [4, 6, 8, 6, 4], "restS": 60 },
+            { "exercise": "shadowbox", "rounds": 1, "roundS": 75, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Odlehčený den: méně kliků, čistý rozsah.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [6, 6], "restS": 60 },
+            { "exercise": "shadowbox", "rounds": 2, "roundS": 60, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Test: co nejvíc čistých kliků v první sérii, pak dvě poloviční.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [15, 8, 8], "restS": 90 },
+            { "exercise": "shadowbox", "rounds": 1, "roundS": 90, "restS": 30 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intervaly",
+      "name": "Krátké intervaly",
+      "level": "intermediate",
+      "summary": "Čtyři tréninky krátkých, rychlých kol s krátkými pauzami: tep nahoru, technika drží.",
+      "confirmBetween": true,
+      "days": [
+        {
+          "focus": "Kola 30 s naplno, 30 s klid.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 30, "backwardS": 30, "restS": 20 },
+            { "exercise": "shadowbox", "rounds": 6, "roundS": 30, "restS": 30 },
+            { "exercise": "pushups", "sets": [8, 8], "restS": 45 }
+          ]
+        },
+        {
+          "focus": "Kola 40 s, pauzy 20 s: drž tempo i v posledním kole.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 30, "backwardS": 30, "restS": 20 },
+            { "exercise": "shadowbox", "rounds": 6, "roundS": 40, "restS": 20 },
+            { "exercise": "pushups", "sets": [10, 8], "restS": 45 }
+          ]
+        },
+        {
+          "focus": "Víc kol, stejná délka: nechoď s rukama dolů.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 30, "backwardS": 30, "restS": 20 },
+            { "exercise": "shadowbox", "rounds": 8, "roundS": 40, "restS": 20 },
+            { "exercise": "pushups", "sets": [10, 10], "restS": 45 }
+          ]
+        },
+        {
+          "focus": "Finále: kola 45 s, pauzy 15 s.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 30, "backwardS": 30, "restS": 20 },
+            { "exercise": "shadowbox", "rounds": 8, "roundS": 45, "restS": 15 },
+            { "exercise": "pushups", "sets": [12, 10], "restS": 45 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boxerska-kola",
+      "name": "Boxerská kola",
+      "level": "advanced",
+      "summary": "Čtyři tréninky skutečných kol: tři minuty práce, minuta pauzy, od tří kol k šesti.",
+      "confirmBetween": true,
+      "days": [
+        {
+          "focus": "Tři kola po třech minutách: rozvrhni síly.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 3, "roundS": 180, "restS": 60 },
+            { "exercise": "pushups", "sets": [12, 10], "restS": 60 }
+          ]
+        },
+        {
+          "focus": "Čtyři kola: v každém aspoň jedna dlouhá kombinace.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 4, "roundS": 180, "restS": 60 },
+            { "exercise": "pushups", "sets": [12, 10], "restS": 60 }
+          ]
+        },
+        {
+          "focus": "Pět kol: obrana mezi útoky, úhyby a kryty.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 5, "roundS": 180, "restS": 60 },
+            { "exercise": "pushups", "sets": [12, 12, 10], "restS": 60 }
+          ]
+        },
+        {
+          "focus": "Šest kol, celý zápas: poslední minuta nejrychlejší.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 2, "forwardS": 45, "backwardS": 45, "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 6, "roundS": 180, "restS": 60 },
+            { "exercise": "pushups", "sets": [15, 12, 10], "restS": 60 }
           ]
         }
       ]

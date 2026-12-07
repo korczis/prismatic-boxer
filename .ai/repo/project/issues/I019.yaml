@@ -1,0 +1,21 @@
+id: "I019"
+milestone: "M002"
+title: "R02 follow-up: the landing page and the README read the demo trace"
+slug: "r02-follow-up-the-landing-page-and-the-readme-read-the-demo-trace"
+priority: "p2"
+profile: "implementation"
+objective: "The replay report of tests/fixtures/traces/demo.trace.json is what the landing page and the README show as the demo athlete's numbers, and a test proves all three read the same bytes."
+why: "R02's third acceptance test, split from I002 so the harness could land first."
+scope:
+  - "scripts/readme.mjs"
+  - "src/landing"
+  - "tests/unit/replay.test.ts"
+depends_on:
+  - "I002"
+acceptance_criteria:
+  - "A test proves that CI, the landing page and the README read the same fixture bytes"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
