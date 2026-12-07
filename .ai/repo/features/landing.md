@@ -37,7 +37,8 @@ projects BoxER is built on, from `src/landing/ecosystem.ts`.
   stage B (`STAGE_B`, which a unit test reads back out of `docs/roadmap.md`). No accuracy figure
   is shown until stage B data exists (`mayClaimAccuracy`).
 - The visitor replays the labelled synthetic trace through the app's coach in the page and adds
-  camera noise (`?rnoise=`); the table shows counts against their labelled n, never a ratio.
+  camera noise (`?rnoise=`); each exercise shows its counts against the labelled n, never a
+  ratio, stacked so they fit at 320 px.
 - The plan count and the glossary (count and one term per group) are whole-card links
   (`data-card`) into the app, derived from `PLANS` and `GLOSSARY`.
 - The gate `scripts/gates/claims.mjs` (run by `scripts/gates/run.mjs`, so by gate `gates`)
