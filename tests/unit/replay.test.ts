@@ -28,6 +28,12 @@ describe('trace format', () => {
     }
     expect(back.world[LM.nose + 1], 'a landmark the trace does not keep is unseen')
       .toEqual({ x: 0, y: 0, z: 0, visibility: 0 });
+    const unknown = structuredClone(f);
+    delete unknown.world[LM.lWrist].visibility;
+    unknown.image[LM.rWrist].visibility = Number.NaN;
+    const kept = decodeFrame(encodeFrame(unknown, 700))!;
+    expect([kept.world[LM.lWrist].visibility, kept.image[LM.rWrist].visibility],
+      'an unknown confidence is recorded as unseen (#19)').toEqual([0, 0]);
     expect(encodeFrame(null, 33.4)).toEqual([33]);
     expect(decodeFrame([33])).toBeNull();
     expect(() => decodeFrame([1, 2, 3])).toThrow(/1 or 92 values, not 3/);

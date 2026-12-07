@@ -1,3 +1,4 @@
+import { visibility } from '../analysis/geometry';
 import { OUT, SEEN, SEGMENTS } from '../kernel/biomech';
 import { place, type Fit } from '../vision/fit';
 import { LANDMARK_COUNT, type PoseFrame } from '../vision/types';
@@ -90,7 +91,8 @@ export class ScreenPose {
       // World z points away from the camera: nearer joints are nearer 1.
       const z = frame.world[i]?.z ?? 0;
       const near = Math.max(0, Math.min(1, 0.5 - z / 0.8));
-      const vis = Math.max(0, Math.min(1, l.visibility ?? 1));
+      // Unknown confidence (missing, NaN) draws nothing, as the analysers read it.
+      const vis = visibility(l);
       if (!this.primed || !(dt > 0) || dt > 0.25) {
         this.x[i] = nx;
         this.y[i] = ny;

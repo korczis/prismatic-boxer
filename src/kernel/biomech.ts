@@ -204,6 +204,14 @@ export function packWorld(frame: PoseFrame, buf: Float32Array, offset = 0): void
 const alpha = (cutoff: number, dt: number) => 1 / (1 + 1 / (2 * Math.PI * cutoff) / dt);
 const decay = (dt: number, tau: number) => 1 - Math.exp(-dt / tau);
 
+/**
+ * A joint's confidence in 0..1 (confidence() in biomech.rs): 0 for a joint without a finite
+ * position, or with a confidence that is missing (NaN) or not finite. Unknown is not seen, as
+ * the analysers' visibility() reads it.
+ */
+export const confidence = (placed: boolean, v: number): number =>
+  placed && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
+
 export function wrap180(a: number): number {
   let x = a;
   while (x > 180) x -= 360;
@@ -910,8 +918,7 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
       const val = input[99 + k];
       const placed = Number.isFinite(input[k * 3]) && Number.isFinite(input[k * 3 + 1])
         && Number.isFinite(input[k * 3 + 2]);
-      // A joint without a position is not seen, whatever its visibility says.
-      visRaw[k] = !placed ? 0 : Number.isFinite(val) ? Math.min(1, Math.max(0, val)) : 1;
+      visRaw[k] = confidence(placed, val);
     }
     if (!st.primed) {
       seenStep(t);

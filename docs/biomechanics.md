@@ -164,7 +164,7 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 
 | Metric | Unit | Formula | Landmarks | Kind | Shown in |
 | --- | --- | --- | --- | --- | --- |
-| Joint confidence (c) | — | the pose model's visibility, low-passed at 2 Hz; drawn as a ring at every joint, dashed below 0.5 | 15, 16 | measured | panel |
+| Joint confidence (c) | — | the pose model's visibility, low-passed at 2 Hz; a missing or non-finite one reads as 0 (unknown is not seen); drawn as a ring at every joint, dashed below 0.5 | 15, 16 | measured | panel |
 | Mean body confidence (c̄) | — | mean c over the 13 body joints the analysers read | 0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28 | measured | panel |
 | Tracking jumps (n_jump) | — | frames where a seen body joint moved faster than 12 m/s: taken for a misdetection; the derivatives restart | 0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28 | measured | panel |
 | Gaps (n_gap) | — | pauses longer than 250 ms between frames | — | measured | panel |
@@ -282,6 +282,7 @@ after it has held for 0.8 s.
 | --- | --- |
 | Nikoho nevidím. Postav se celý do záběru. | the pose model found nobody in the frame |
 | Ramena nevidím dost jistě. Ustup dál a rozsviť, ať je vidět trup. | present() fails: neither shoulder has visibility 0.5 |
+| Zařízení stíhá méně než 4 snímky za sekundu, a tak pohyb mezi snímky nezměřím: rychlé kroužení nebo úder se mezi nimi ztratí. Zavři ostatní karty a aplikace, nech zařízení vychladnout, nebo cvič pomaleji. | poses arrive more than MAX_GAP_MS (250 ms) apart, under 4 per second: the kernel restarts on every frame and fast motion aliases between frames |
 | Zápěstí vidím nejistě, kamera je jen odhaduje. Dej ruce do záběru a přidej světlo. | both wrists' confidence is below 0.5: their positions are guesses |
 | Body kostry přeskakují: detekce je nestabilní. Pomůže světlo a klidné pozadí. | the kernel saw tracking jumps in the last second |
 | Ruce jsou u těla. Kruh se čte, až zápěstí odejdou od ramene. | no arm reaches 0.25 of its length out in either circling plane |

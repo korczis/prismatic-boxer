@@ -80,6 +80,7 @@
 <path d="M390 422C418 422 418 266 390 266" fill="none" stroke="#d95926" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M390 422C418 422 418 526 390 526" fill="none" stroke="#d95926" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M390 422C1144 422 1144 110 1898 110" fill="none" stroke="#d95926" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M390 474C1052 474 1052 318 1714 318" fill="none" stroke="#d95926" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M390 474C1144 474 1144 110 1898 110" fill="none" stroke="#d95926" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M390 474C1328 474 1328 266 2266 266" fill="none" stroke="#d95926" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M390 474C1328 474 1328 474 2266 474" fill="none" stroke="#d95926" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
@@ -194,6 +195,7 @@
 <path d="M1494 162C1604 162 1604 214 1714 214" fill="none" stroke="#e66767" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M1494 162C1522 162 1522 214 1494 214" fill="none" stroke="#e66767" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M1494 162C1880 162 1880 474 2266 474" fill="none" stroke="#e66767" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M1494 214C1604 214 1604 318 1714 318" fill="none" stroke="#e66767" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M1494 214C1880 214 1880 474 2266 474" fill="none" stroke="#e66767" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M2230 110C2258 110 2258 162 2230 162" fill="none" stroke="#d95926" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M2230 110C2248 110 2248 474 2266 474" fill="none" stroke="#d95926" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
