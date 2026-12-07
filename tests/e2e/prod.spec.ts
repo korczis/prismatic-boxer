@@ -2,7 +2,8 @@ import { ECOSYSTEM } from '../../src/landing/ecosystem';
 import { expect, test } from './fixtures';
 
 // Production verification (project 'production', BASE_URL = the Pages URL): the live host
-// serves this commit, the demo athlete is recognised and counted, and the real camera path
+// serves this commit, the demo athlete is recognised and counted, an entity page draws its live
+// chart and leads to a related page, and the real camera path
 // (Chromium's fake device) loads the pose model without an error.
 
 test('production serves the expected commit', async ({ request }) => {
@@ -47,6 +48,23 @@ test('the demo athlete is recognised and counted', async ({ page }) => {
   await expect.poll(async () => Number(await count.getAttribute('data-count')), {
     timeout: 20_000,
   }).toBeGreaterThan(0);
+});
+
+test('every kind has pages, and a page draws its live chart and leads on', async ({ page }) => {
+  await page.goto('./app/#/k');
+  const kinds = page.getByTestId('kind-card');
+  await expect.poll(() => kinds.count()).toBeGreaterThan(10);
+  await page.goto('./app/#/k/exercise/shadowbox');
+  await expect(page.getByTestId('entity-title')).toBeVisible();
+  const chart = page.getByTestId('chart-demo').first();
+  await chart.scrollIntoViewIfNeeded();
+  await expect.poll(async () => Number(await chart.getAttribute('data-points')), {
+    timeout: 20_000,
+  }).toBeGreaterThan(9);
+  const related = page.getByTestId('entity-related').locator('[data-card]').first();
+  await related.click();
+  await expect(page).toHaveURL(/#\/k\/\w+\/./);
+  await expect(page.getByTestId('entity-page')).toBeVisible();
 });
 
 test('the camera starts and the pose model loads', async ({ page }) => {
