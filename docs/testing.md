@@ -18,6 +18,7 @@ a real browser after every deploy.
 | [`tests/unit/biomech.test.ts`](../tests/unit/biomech.test.ts) | biomechanics (mirrors the Rust module) · biomechanics (TypeScript reference) |
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
+| [`tests/unit/exercise-overlay.test.ts`](../tests/unit/exercise-overlay.test.ts) | the exercise overlay · the mark renderer |
 | [`tests/unit/figures.test.ts`](../tests/unit/figures.test.ts) | figure helpers · site text files · README link check · algoglyph snapshot |
 | [`tests/unit/framing.test.ts`](../tests/unit/framing.test.ts) | framing · the synthetic athlete at a desk, too close to the camera |
 | [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · mobile-first gate (styles) · the full Flowbite Pro verifier · head gate · gate command lines · gate plumbing |
@@ -43,6 +44,7 @@ a real browser after every deploy.
 | [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | — |
 | [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | — |
 | [`tests/e2e/demo.spec.ts`](../tests/e2e/demo.spec.ts) | — |
+| [`tests/e2e/exercise-overlay.spec.ts`](../tests/e2e/exercise-overlay.spec.ts) | — |
 | [`tests/e2e/framing-close.spec.ts`](../tests/e2e/framing-close.spec.ts) | a person too close to the camera |
 | [`tests/e2e/framing.spec.ts`](../tests/e2e/framing.spec.ts) | a person at a desk, framed well, circling the arms |
 | [`tests/e2e/glossary.spec.ts`](../tests/e2e/glossary.spec.ts) | — |

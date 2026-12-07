@@ -170,6 +170,13 @@ export function mountBiomech(o: ViewOptions): BiomechView {
     const d = o.canvas.dataset;
     d.overlay = on && bio ? 'hud' : 'skeleton';
     d.layers = hud.drawn.join(' ');
+    // What the exercise layer concluded, for the page's tests: the exercise, the gauge's tone
+    // and status, and the tones of the marks on the body.
+    const gauge = hud.marks.find((m) => m.kind === 'gauge');
+    d.exercise = hud.exercise ?? '';
+    d.gauge = gauge && gauge.kind === 'gauge' ? `${gauge.tone}|${gauge.status}` : '';
+    d.marks = hud.marks.filter((m) => m.kind !== 'gauge').map((m) => `${m.kind}:${m.tone}`)
+      .join(' ');
     d.frameMs = tel.frame.p95.toFixed(3);
     d.drawMs = tel.draw.p95.toFixed(3);
     if (!bio) return;
@@ -186,7 +193,7 @@ export function mountBiomech(o: ViewOptions): BiomechView {
       const dpr = width / Math.max(1, o.canvas.clientWidth);
       hud.draw(ctx, frame, bio.out, tel, {
         width, height, dpr, mirror, fit, guide, reducedMotion: still.matches,
-        massKg: bio.out[at(S.MASS)],
+        massKg: bio.out[at(S.MASS)], coach: info.coach,
       }, info.t);
     } else {
       hud.drawn = [];

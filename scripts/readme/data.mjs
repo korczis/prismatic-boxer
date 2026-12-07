@@ -8,17 +8,17 @@ export const FPS = 30;
 /** Loads every module the figures need. */
 export async function loadModules(load) {
   const [synth, types, body, pushups, circles, shadow, coach, geometry, program, runner, journal,
-    workoutTypes, kernel, bio, metrics, diagnose] = await Promise.all([
+    workoutTypes, kernel, bio, metrics, diagnose, overlays] = await Promise.all([
     '/src/demo/synth.ts', '/src/vision/types.ts', '/src/analysis/body.ts',
     '/src/analysis/pushups.ts', '/src/analysis/armCircles.ts', '/src/analysis/shadowbox.ts',
     '/src/analysis/coach.ts', '/src/analysis/geometry.ts', '/src/workout/program.ts',
     '/src/workout/runner.ts', '/src/store/journal.ts', '/src/workout/types.ts',
     '/src/kernel/index.ts', '/src/kernel/biomech.ts', '/src/biomech/metrics.ts',
-    '/src/biomech/diagnose.ts',
+    '/src/biomech/diagnose.ts', '/src/biomech/exercise/index.ts',
   ].map((p) => load(p)));
   return {
     synth, types, body, pushups, circles, shadow, coach, geometry, program, runner, journal,
-    workoutTypes, kernel, bio, metrics, diagnose,
+    workoutTypes, kernel, bio, metrics, diagnose, overlays,
   };
 }
 
