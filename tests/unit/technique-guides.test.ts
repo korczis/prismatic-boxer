@@ -10,7 +10,7 @@ import {
 } from '../../src/guides/techniques';
 import { inSpan, marks, TIMELINE_SPAN } from '../../src/ui/footwork-timeline';
 import { LIBRARY } from '../../src/ui/library';
-import { numbering } from '../../src/ui/technique-guides';
+import { guideBody, numbering } from '../../src/ui/technique-guides';
 
 describe('the technique guides', () => {
   it('give every technique and every combination its own guide, in the table\'s order', () => {
@@ -121,6 +121,20 @@ describe('the technique guides', () => {
     expect(programmeOf('pivots')).toEqual([{ motion: 'pivots', ms: DRILLS.pivots.cycle * 4 }]);
     expect(programmeOf('footwork')).toBe(PROGRAMMES.footwork);
     expect(programmeOf('nothing')).toBe(PROGRAMMES.demo);
+  });
+
+  it('render every step, fault, drill, level and link of every guide', () => {
+    const count = (html: string, id: string) => html.split(`data-testid="${id}"`).length - 1;
+    for (const g of TECHNIQUE_GUIDES) {
+      const html = guideBody(g, 0);
+      expect({ id: g.id, steps: count(html, 'tg-step'), faults: count(html, 'tg-fault'),
+        drills: count(html, 'tg-drill'), levels: count(html, 'tg-level'),
+        variants: count(html, 'tg-variant'), opens: count(html, 'tg-open') })
+        .toEqual({ id: g.id, steps: g.steps.length, faults: g.faults.length,
+          drills: g.drills.length, levels: g.progression.length, variants: g.variants.length,
+          opens: g.opens.length });
+      expect(html).not.toMatch(/undefined|NaN|\[object/);
+    }
   });
 
   it('explain the boxing numbers from the table', () => {
