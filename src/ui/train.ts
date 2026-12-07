@@ -29,6 +29,7 @@ import {
 import { go, href, setParams, type Route } from './router';
 import { toast } from './stores';
 import { footworkTimeline } from './footwork-timeline';
+import { setSummary } from './summary';
 import { detailChips, techniquePanel } from './technique';
 
 type Mode = 'auto' | 'routine' | 'single';
@@ -128,6 +129,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     setParams });
   const technique = techniquePanel(bind('technique'));
   const footwork = footworkTimeline(bind('footwork'));
+  const recap = setSummary(bind('summary'));
   const meter = new SignalMeter();
   /** `?lag=` says how late (ms) the demo athlete's poses pretend to come. */
   const lag = Number(params.get('lag') ?? '0') || 0;
@@ -335,11 +337,13 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (!coach) return;
     coach.shadowbox.scoring = scoring;
     coach.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
+    recap.frame(frame, scoring);
     for (const e of coach.update(frame, frameT)) handleAuto(e);
     paint();
   }
 
   function handleAuto(e: CoachEvent) {
+    recap.note(e);
     technique.note(e);
     footwork.note(e);
     if (e.type === 'presence') setPresence(e.present);
@@ -362,6 +366,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const r = journal.save(s);
     if (r.status === 'conflict') return;
     savedAuto.unshift(r.session);
+    recap.auto(r.session, e.summary.count);
     play('done');
     const what = `${EXERCISE_NAME[e.summary.exercise]} · ${countText(e.summary.exercise,
       e.summary.count)}`;
@@ -369,6 +374,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       action: 'Vrátit',
       run: () => {
         journal.remove(r.session.id);
+        recap.forget(r.session.id);
         const i = savedAuto.findIndex((x) => x.id === r.session.id);
         if (i >= 0) savedAuto.splice(i, 1);
         paint();
@@ -405,12 +411,14 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const working = phase.kind === 'work' && runner.state.status === 'running';
     coach!.shadowbox.scoring = scoring;
     coach!.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
+    if (working) recap.frame(frame, scoring, phase);
     for (const e of coach!.update(frame, frameT)) {
       if (e.type === 'presence') setPresence(e.present);
       else if (e.type === 'detected') setDetected(e.exercise);
       technique.note(e);
       footwork.note(e);
       if (!working) continue;
+      recap.note(e, phase);
       if (e.type === 'action') onRunAction(phase, e.label);
       else if (e.type === 'technique') {
         bump(detail, phase.exercise, e.label);
@@ -432,6 +440,12 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   function onRunAction(phase: Phase, label: string) {
     if (!runner) return;
     const ex = phase.exercise;
+    // The reps the camera counted, as the automatic records keep them: they tell a set it
+    // watched from one tapped by hand.
+    if (label === 'rep') {
+      bump(detail, ex, 'reps');
+      runner.annotate(ex, note(ex));
+    }
     if (countsReps(ex)) {
       runner.addRep(1);
       const reps = runner.state.reps[phase.index] ?? 0;
@@ -585,6 +599,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   function paintRun() {
     if (!runner) return;
+    recap.run(runner, srcKind === 'demo');
     const st = runner.state;
     if (runner.done) {
       if (shownStatus !== 'final') {
@@ -693,7 +708,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   function save() {
     if (!runner) return;
     // The run says what it was, not the address it was resumed from.
-    const s = sessionFromRun(runner, { source: runner.state.routineId ? 'routine' : 'single' });
+    // What the demo athlete did is a demo, also in a routine: it is nobody's past session.
+    const own = runner.state.routineId ? 'routine' : 'single';
+    const s = sessionFromRun(runner, { source: srcKind === 'demo' ? 'demo' : own });
     let r;
     try {
       r = journal.save(s);
@@ -1089,6 +1106,10 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
             px-3 text-sm font-semibold text-primary-400 underline hover:bg-gray-800"
             data-testid="stage-guide">Kam s kamerou: návod</a>
         </div>
+        <div data-bind="summary" data-testid="set-summary" role="status" tabindex="0" hidden
+          aria-label="Souhrn série" class="absolute inset-x-0 bottom-0 max-h-full scroll-mt-32
+          overflow-y-auto border-t border-gray-200 bg-white px-4 py-1 sm:py-2
+          dark:border-gray-700 dark:bg-gray-800"></div>
         <div data-bind="error" class="absolute inset-x-3 bottom-3"></div>
       </div>
       <div class="flex flex-col gap-4 p-4 sm:p-6 lg:col-span-2" data-bind="panel">
