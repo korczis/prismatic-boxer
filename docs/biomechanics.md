@@ -14,9 +14,14 @@ the metric panel, the in-app help and the tables on this page are generated from
 ## What is measured and what is estimated
 
 - **Measured from the pose**: speeds, angles, their rates, reach, timing and counts. They are as
-  good as the pose model's landmarks, which place depth worse than the picture plane.
+  good as the pose model's landmarks, which place depth worse than the picture plane. A joint the
+  model does not see (visibility under 0.5) has no speed, no range and no energy.
 - **≈ estimate**: anything with a mass in it. The camera sees no mass and no force.
 - **≈ crude estimate**: the metabolic figures, a rough model on top of an estimate.
+
+The error figures below come from synthetic motion of known truth, at 30 frames per second through
+the same filter as the camera ([`biomech-accuracy.test.ts`](../tests/unit/biomech-accuracy.test.ts)).
+They say what the arithmetic adds, not how well the pose model sees a person.
 
 None of it has been compared with a force plate, a motion-capture system or a heart-rate monitor.
 It is feedback for training, not a medical or a sports-science measurement.
@@ -35,15 +40,14 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 
 **Assumes:** world landmarks in metres around the hips, at 15 to 60 frames per second.
 
-**Limits:** speed is relative to the hips, so a step forward adds nothing; the low-pass takes the top off a fast punch, so peaks read low, more so at a low frame rate.
+**Limits:** speed is relative to the hips, so a step forward adds nothing. A hidden joint is a guess, so it has no speed, and none for 0.25 s after it returns.
 
 | Metric | Unit | Formula | Landmarks | Kind | Shown in |
 | --- | --- | --- | --- | --- | --- |
-| Wrist speed (v) | m/s | v = \|Δx/Δt\|, low-passed at 5 Hz, relative to the hips | 15, 16 | measured | overlay, chart, panel |
+| Wrist speed (v) | m/s | v = \|Δx\|/Δt between two frames, relative to the hips; only while the wrist is seen | 15, 16 | measured | overlay, chart, panel |
 | Held peak wrist speed (v_max) | m/s | the highest v, held 1500 ms, then falling 2 m/s per second | 15, 16 | measured | overlay, panel |
-| Session peak wrist speed (v̂_session) | m/s | max v since the training view opened | 15, 16 | measured | panel |
-| Wrist jerk (smoothness) (j) | m/s³ | j = \|Δa/Δt\|, low-passed at 2 Hz; lower is smoother | 15, 16 | measured | panel |
-| Symmetry of peak wrist speed (SI_v) | % | SI = 200 · \|L − R\| / (L + R) of the session peaks; 0 is symmetric | 15, 16 | measured | panel |
+| Session peak wrist speed (v̂_session) | m/s | the highest v since this source (camera or demo) started | 15, 16 | measured | panel |
+| Symmetry of peak wrist speed (SI_v) | % | SI = 200 · \|L − R\| / (L + R) of the peaks since this source started; 0 is symmetric, and 0 until a hand passes 0.8 m/s | 15, 16 | measured | panel |
 
 ### Joints
 
@@ -56,45 +60,41 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 | Elbow angle (θ) | ° | θ = ∠(11, 13, 15) in 3D world coordinates (left; the right side mirrors it) | 13, 14, 11, 15 | measured | overlay, chart, panel |
 | Elbow angular velocity (ω) | °/s | ω = Δθ/Δt, low-passed at 5 Hz | 13, 14, 11, 15 | measured | overlay, chart, panel |
 | Elbow angular acceleration (α) | °/s² | α = Δω/Δt, low-passed at 3 Hz | 13, 14, 11, 15 | measured | panel |
-| Elbow range of motion (ROM) | ° | ROM = max θ − min θ over the session | 13, 14, 11, 15 | measured | panel |
+| Elbow range of motion (ROM) | ° | ROM = max θ − min θ since this source started, while the joint is seen | 13, 14, 11, 15 | measured | panel |
 | Shoulder angle (θ) | ° | θ = ∠(13, 11, 23) in 3D world coordinates (left; the right side mirrors it) | 11, 12, 13, 23 | measured | chart, panel |
 | Shoulder angular velocity (ω) | °/s | ω = Δθ/Δt, low-passed at 5 Hz | 11, 12, 13, 23 | measured | panel |
 | Shoulder angular acceleration (α) | °/s² | α = Δω/Δt, low-passed at 3 Hz | 11, 12, 13, 23 | measured | panel |
-| Shoulder range of motion (ROM) | ° | ROM = max θ − min θ over the session | 11, 12, 13, 23 | measured | panel |
+| Shoulder range of motion (ROM) | ° | ROM = max θ − min θ since this source started, while the joint is seen | 11, 12, 13, 23 | measured | panel |
 | Hip angle (θ) | ° | θ = ∠(11, 23, 25) in 3D world coordinates (left; the right side mirrors it) | 23, 24, 11, 25 | measured | panel |
 | Hip angular velocity (ω) | °/s | ω = Δθ/Δt, low-passed at 5 Hz | 23, 24, 11, 25 | measured | panel |
 | Hip angular acceleration (α) | °/s² | α = Δω/Δt, low-passed at 3 Hz | 23, 24, 11, 25 | measured | panel |
-| Hip range of motion (ROM) | ° | ROM = max θ − min θ over the session | 23, 24, 11, 25 | measured | panel |
+| Hip range of motion (ROM) | ° | ROM = max θ − min θ since this source started, while the joint is seen | 23, 24, 11, 25 | measured | panel |
 | Knee angle (θ) | ° | θ = ∠(23, 25, 27) in 3D world coordinates (left; the right side mirrors it) | 25, 26, 23, 27 | measured | panel |
 | Knee angular velocity (ω) | °/s | ω = Δθ/Δt, low-passed at 5 Hz | 25, 26, 23, 27 | measured | panel |
 | Knee angular acceleration (α) | °/s² | α = Δω/Δt, low-passed at 3 Hz | 25, 26, 23, 27 | measured | panel |
-| Knee range of motion (ROM) | ° | ROM = max θ − min θ over the session | 25, 26, 23, 27 | measured | panel |
+| Knee range of motion (ROM) | ° | ROM = max θ − min θ since this source started, while the joint is seen | 25, 26, 23, 27 | measured | panel |
 | Body line angle (θ) | ° | θ = ∠(11, 23, 27) in 3D world coordinates (left; the right side mirrors it) | 23, 24, 11, 27 | measured | panel |
 | Body line angular velocity (ω) | °/s | ω = Δθ/Δt, low-passed at 5 Hz | 23, 24, 11, 27 | measured | panel |
 | Body line angular acceleration (α) | °/s² | α = Δω/Δt, low-passed at 3 Hz | 23, 24, 11, 27 | measured | panel |
-| Body line range of motion (ROM) | ° | ROM = max θ − min θ over the session | 23, 24, 11, 27 | measured | panel |
+| Body line range of motion (ROM) | ° | ROM = max θ − min θ since this source started, while the joint is seen | 23, 24, 11, 27 | measured | panel |
 | Symmetry of elbow range (SI_ROM) | % | SI = 200 · \|ROM_L − ROM_R\| / (ROM_L + ROM_R) | 13, 14 | measured | panel |
-| Trunk rotation (φ) | ° | φ = heading(shoulder line) − heading(hip line) in the horizontal plane; only while both hips are seen (visibility ≥ 0.5) | 11, 12, 23, 24 | measured | panel |
+| Trunk rotation (φ) | ° | φ = heading(shoulder line) − heading(hip line) in the horizontal plane; only while shoulders and hips are seen (visibility ≥ 0.5) | 11, 12, 23, 24 | measured | panel |
 | Trunk rotation velocity (φ̇) | °/s | φ̇ = Δφ/Δt, low-passed at 5 Hz | 11, 12, 23, 24 | measured | panel |
 
 ### Punches
 
-**Assumes:** only the forearm and hand are accelerated; the body behind a punch is left out.
+**Assumes:** only the forearm and hand are accelerated, and the stroke speeds up and slows down smoothly (minimum jerk).
 
-**Limits:** force is what stops the arm in the air, many times below the impact on a bag. Hooks are found by the wrist leaving the shoulder, so a tight one can be missed. Arm circles move as fast, so these are shown only while the analyser sees shadowboxing. The count of strikes measured is the kernel's own; the diary and the big number are the analyser's.
+**Limits:** a fast punch lasts three frames at 30 fps. On synthetic smooth strokes of 0.445 m the speed reads 3.5 for 3.3 m/s, 5.3 for 5.2, 6.5 to 7.3 for 7.6 and 7.0 to 8.5 for 9.3; force doubles that error and power triples it. A punch that brakes late reads up to 30 % slower than it is, and its force about half. Frame times that wander by 15 ms move the speed by up to half. The force stops the arm in the air, many times below the impact on a bag. Arm circles move as fast, so punches are read only while the analyser sees shadowboxing. The count of strikes measured is the kernel's own; the diary and the big number are the analyser's.
 
 | Metric | Unit | Formula | Landmarks | Kind | Shown in |
 | --- | --- | --- | --- | --- | --- |
-| Punch peak speed (v̂) | m/s | max v from the moment the wrist leaves the shoulder faster than 2 m/s until it slows below 0.8 m/s; a hand rests 300 ms between punches | 15, 16, 11, 12 | measured | overlay, panel |
-| Punch force (F) | N | F ≈ mₚ · max(−a·v/\|v\|) while the hand slows; mₚ = 2.23 % of m (forearm + hand, de Leva). The force that stops the arm, not an impact force | 15, 16, 13, 14 | ≈ estimate | overlay, chart, panel |
-| Punch power (P) | W | P ≈ max(mₚ · a·v), the peak rate of change of the forearm and hand's kinetic energy | 15, 16, 13, 14 | ≈ estimate | panel |
-| Punch energy (work per punch) (Eₚ) | J | Eₚ ≈ ½ · mₚ · v̂² | 15, 16, 13, 14 | ≈ estimate | panel |
+| Punch peak speed (v̂) | m/s | the peak of a parabola through the three fastest neighbouring frame speeds of the stroke; it starts when the wrist leaves the shoulder faster than 2 m/s, and ends under 0.8 m/s or when the hand turns back; a hand rests 300 ms between punches | 15, 16, 11, 12 | measured | overlay, panel |
+| Punch force (F) | N | F ≈ 1.64224 · mₚ · v̂² / d, d the length of the stroke: the peak deceleration of a smooth (minimum-jerk) stroke of that speed and length; mₚ = 2.23 % of m (forearm + hand, de Leva). The force that stops the arm, not an impact force | 15, 16, 13, 14 | ≈ estimate | overlay, chart, panel |
+| Punch power (P) | W | P ≈ 1.01555 · mₚ · v̂³ / d, the peak power of the same smooth stroke | 15, 16, 13, 14 | ≈ estimate | panel |
+| Punch energy (work per punch) (Eₚ) | J | Eₚ ≈ ½ · m(hand) · v̂² + ½ · m(forearm) · v_c², v_c the speed of the forearm's centre at the same moment | 15, 16, 13, 14 | ≈ estimate | panel |
 | Punch reach (r) | × paže | r = max \|wrist − shoulder\| / (\|shoulder − elbow\| + \|elbow − wrist\|) | 11, 12, 13, 14, 15, 16 | measured | panel |
 | Retraction time (t_back) | ms | t from the furthest reach until r falls below 0.6 | 11, 12, 13, 14, 15, 16 | measured | panel |
-| Kinetic chain: shoulder lead (Δt_sh) | ms | t(wrist peak) − t(shoulder-line yaw-rate peak), searched from 400 ms before the punch starts | 11, 12 | measured | panel |
-| Kinetic chain: hip lead (Δt_hip) | ms | t(wrist peak) − t(hip-line yaw-rate peak); 0 while the hips are hidden | 23, 24 | measured | panel |
-| Kinetic chain: elbow lead (Δt_el) | ms | t(wrist peak) − t(elbow \|ω\| peak) | 13, 14 | measured | panel |
-| Kinetic chain in order (chain) | — | 1 when hip ≤ shoulder ≤ elbow ≤ wrist peaked in that order, else 0 | 11, 12, 13, 14, 15, 16, 23, 24 | measured | panel |
 | Strikes the kernel measured (n) | — | counts every rise of v above 2 m/s away from the shoulder, while the wrist is seen (c ≥ 0.5) | 11, 12, 13, 14, 15, 16 | measured | panel |
 | Punch cadence (f) | /min | 60 000 / Δt̄, Δt̄ the average gap between punches (newest weighted 0.3); a pause over 6000 ms starts a new set | 11, 12, 13, 14, 15, 16 | measured | panel |
 | Fatigue: punch speed trend (Δv̂%) | % | least-squares slope of v̂ over the punches of the set × (n − 1) / mean v̂; negative when punches slow | 11, 12, 13, 14, 15, 16 | measured | panel |
@@ -103,13 +103,13 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 
 **Assumes:** the hands stay on the floor and the camera is level.
 
-**Limits:** a tilted camera tilts gravity; lowering the body costs effort but counts no work. The diary counts with the push-up analyser, by the elbow.
+**Limits:** a tilted camera tilts gravity; lowering the body costs effort but counts no work. Power leaves out the slow ends of the rise, so it is above work over the whole time. A rep that stops short of the top is counted only when the body sinks again. The diary counts with the push-up analyser, by the elbow.
 
 | Metric | Unit | Formula | Landmarks | Kind | Shown in |
 | --- | --- | --- | --- | --- | --- |
-| Push-ups the kernel measured (n) | — | counts falls and rises of h by at least 0.08 m while the body is a plank (shoulder-to-ankle line 1.5× longer across than down) | 11, 12, 15, 16, 27, 28 | measured | panel |
+| Push-ups the kernel measured (n) | — | counts falls and rises of h by at least 0.08 m while the body is a plank (shoulder-to-ankle line 1.5× longer across than down, an ankle seen); a rise ends within 0.02 m of the top, or when the body sinks again | 11, 12, 15, 16, 27, 28 | measured | panel |
 | Work per push-up rep (W) | J | W ≈ m · g · Δh, g = 9.80665 m/s², Δh the rise of h in the rep | 11, 12, 15, 16, 27, 28 | ≈ estimate | overlay, panel |
-| Mean power of the rise (P̄) | W | P̄ ≈ W / t, t from the lowest point until h climbs slower than 0.05 m/s | 11, 12, 15, 16 | ≈ estimate | overlay, panel |
+| Mean power of the rise (P̄) | W | P̄ ≈ m · g · Δh′ / t over the rise without its first 0.01 m and last 0.02 m, which are too slow to time; pauses in between are included | 11, 12, 15, 16 | ≈ estimate | overlay, panel |
 | Rep tempo (t_rep) | ms | time from leaving the top (0.01 m below it) to the end of the rise; rest at the top is not counted | 11, 12, 15, 16 | measured | panel |
 | Rep cadence (f_rep) | /min | 60 000 / Δt̄ between reps, newest weighted 0.3 | 11, 12, 15, 16 | measured | panel |
 | Fatigue: rep power trend (ΔP̄%) | % | least-squares slope of P̄ over the reps of the set × (n − 1) / mean P̄ | 11, 12, 15, 16 | ≈ estimate | panel |
@@ -123,7 +123,6 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 | Metric | Unit | Formula | Landmarks | Kind | Shown in |
 | --- | --- | --- | --- | --- | --- |
 | Centre of mass above the hands (h) | m | h = ȳ(wrists) − y(CoM); CoM = Σ mᵢ·rᵢ / Σ mᵢ over de Leva's segments | 0, 11, 12, 15, 16, 23, 24, 27, 28 | ≈ estimate | overlay, panel |
-| Centre-of-mass sway (σ) | m | σ = √(var x + var z) of the CoM in the horizontal plane, averaged with a 2 s time constant | 11, 12, 23, 24 | ≈ estimate | panel |
 | Body mass (m) | kg | from Settings; 75 kg until it is set (20–300 kg accepted) | — | ≈ estimate | overlay, panel |
 | Punching mass (forearm + hand) (mₚ) | kg | mₚ = 2.23 % · m | — | ≈ estimate | panel |
 
@@ -131,13 +130,13 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 
 **Assumes:** segments move as points; a quarter of metabolic energy becomes motion.
 
-**Limits:** rotation, holding a position and muscles working against each other are not counted, and jitter counts as motion. MET and kcal are orders of magnitude, not a diary.
+**Limits:** rotation, holding a position and muscles working against each other are not counted; jitter counts as motion, hidden limbs as still, and fast motion is smoothed low. MET and kcal are orders of magnitude, not a diary.
 
 | Metric | Unit | Formula | Landmarks | Kind | Shown in |
 | --- | --- | --- | --- | --- | --- |
 | Kinetic energy, whole body (Eₖ) | J | Eₖ ≈ Σ ½ · mᵢ · \|vᵢ\|², vᵢ the velocity of segment i's centre of mass (translation only; rotation and travel of the whole body are not seen) | — | ≈ estimate | overlay, panel |
 | Kinetic energy: head (Eₖ(head)) | J | ½ · 6.94 % · m · \|v\|², v at 0 % from the proximal end (m default 75 kg) | 0 | ≈ estimate | chart, panel |
-| Kinetic energy: trunk (Eₖ(trunk)) | J | ½ · 43.46 % · m · \|v\|², v at 44.86 % from the proximal end (m default 75 kg) | 11, 12, 23, 24 | ≈ estimate | chart, panel |
+| Kinetic energy: trunk (Eₖ(trunk)) | J | ½ · 43.46 % · m · \|v\|², v at 43.1 % from the proximal end (m default 75 kg) | 11, 12, 23, 24 | ≈ estimate | chart, panel |
 | Kinetic energy: upperArmLeft (Eₖ(upperArmLeft)) | J | ½ · 2.71 % · m · \|v\|², v at 57.72 % from the proximal end (m default 75 kg) | 11, 13 | ≈ estimate | chart, panel |
 | Kinetic energy: upperArmRight (Eₖ(upperArmRight)) | J | ½ · 2.71 % · m · \|v\|², v at 57.72 % from the proximal end (m default 75 kg) | 12, 14 | ≈ estimate | chart, panel |
 | Kinetic energy: forearmLeft (Eₖ(forearmLeft)) | J | ½ · 1.62 % · m · \|v\|², v at 45.74 % from the proximal end (m default 75 kg) | 13, 15 | ≈ estimate | chart, panel |
@@ -150,7 +149,7 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 | Kinetic energy: shankRight (Eₖ(shankRight)) | J | ½ · 4.33 % · m · \|v\|², v at 44.59 % from the proximal end (m default 75 kg) | 26, 28 | ≈ estimate | chart, panel |
 | Kinetic energy: footLeft (Eₖ(footLeft)) | J | ½ · 1.37 % · m · \|v\|², v at 0 % from the proximal end (m default 75 kg) | 27 | ≈ estimate | chart, panel |
 | Kinetic energy: footRight (Eₖ(footRight)) | J | ½ · 1.37 % · m · \|v\|², v at 0 % from the proximal end (m default 75 kg) | 28 | ≈ estimate | chart, panel |
-| Mechanical work, session (W_mech) | J | Σ max(0, ΔEₖ) + Σ W over push-up reps | — | ≈ estimate | panel |
+| Mechanical work since the source started (W_mech) | J | Σ max(0, ΔEₖ) + Σ W over push-up reps | — | ≈ estimate | panel |
 | Metabolic equivalent (crude) (MET) | — | 1 + P̄_mech / 0.25 / (1.163 W/kg · m), P̄_mech the positive mechanical power averaged over 10 s | — | ≈ crude estimate | overlay, panel |
 | Energy spent (crude) (kcal) | kcal | Σ MET · 1.163 W/kg · m · Δt / 4184 J/kcal | — | ≈ crude estimate | overlay, panel |
 
@@ -164,7 +163,7 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 | --- | --- | --- | --- | --- | --- |
 | Joint confidence (c) | — | the pose model's visibility, low-passed at 2 Hz; drawn as a ring at every joint, dashed below 0.5 | 15, 16 | measured | panel |
 | Mean body confidence (c̄) | — | mean c over the 13 body joints the analysers read | 0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28 | measured | panel |
-| Tracking jumps (n_jump) | — | frames where a seen body joint moved faster than 12 m/s: a misdetection, not motion; the derivatives restart | 0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28 | measured | panel |
+| Tracking jumps (n_jump) | — | frames where a seen body joint moved faster than 12 m/s: a misdetection, not motion; that joint is then not measured for 250 ms | 0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28 | measured | panel |
 | Gaps (n_gap) | — | pauses longer than 250 ms between frames | — | measured | panel |
 | Frames with a pose (n_pose) | — | frames the source delivered with a pose | — | measured | panel |
 | Frames without a pose (n_miss) | — | frames the source delivered without a pose (nobody seen) | — | measured | panel |
@@ -196,18 +195,32 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 | WebAssembly speed-up (biomechanics) (x) | × | p50 of the TypeScript twin on the same frames ÷ p50 of the Rust kernel | — | measured | panel |
 <!-- boxer:derived:end metrics -->
 
+## Not shown
+
+Tried, measured on synthetic motion, and left out because the number would mislead.
+
+<!-- boxer:derived:begin not-shown -->
+| Quantity | Why it is not shown |
+| --- | --- |
+| Kinetic chain (hip, shoulder, elbow, wrist timing) | the leads are 10 to 60 ms and a frame at 30 fps is 33 ms; and in a straight punch the elbow opens fastest after the wrist peaks, so "elbow before wrist" rejects good punches |
+| Sway of the centre of mass | the landmarks are centred on the hips, which sway with the body: 5 cm read as 2 mm |
+| Jerk of the wrist | the third derivative of three frames is mostly filter and noise |
+| Force at each instant | needs the acceleration inside a stroke, which 30 fps cannot sample |
+<!-- boxer:derived:end not-shown -->
+
 ## Body segments
 
 de Leva (1996), "Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters", the male
 table. The pose model has no landmark for the top of the head, the neck or the knuckles, so the
-head's mass sits at the nose, the trunk starts between the shoulders, and the hands and feet sit at
+head's mass sits at the nose, the trunk starts between the shoulders (its 43.1 % is the same point
+as de Leva's 44.86 % from the suprasternale), and the hands and feet sit at
 the wrists and ankles. Women's shares differ by up to about one percentage point per segment.
 
 <!-- boxer:derived:begin segments -->
 | Segment | Share of body mass | Centre of mass from the proximal end | From → to (landmarks) |
 | --- | --- | --- | --- |
 | head | 6.94 % | 0 % | 0 → 0 |
-| trunk | 43.46 % | 44.86 % | 11+12 → 23+24 |
+| trunk | 43.46 % | 43.1 % | 11+12 → 23+24 |
 | upperArmLeft | 2.71 % | 57.72 % | 11 → 13 |
 | upperArmRight | 2.71 % | 57.72 % | 12 → 14 |
 | forearmLeft | 1.62 % | 45.74 % | 13 → 15 |
@@ -231,12 +244,9 @@ the wrists and ankles. Women's shares differ by up to about one percentage point
 | `ANGLE_COUNT` | 10 |
 | `BIO_INPUTS` | 132 |
 | `CADENCE_WEIGHT` | 0.3 |
-| `CHAIN_RING` | 64 |
-| `CHAIN_WINDOW_MS` | 400 |
 | `DEFAULT_MASS_KG` | 75 |
 | `EFFICIENCY` | 0.25 |
 | `GRAVITY` | 9.80665 |
-| `JERK_CUTOFF_HZ` | 2 |
 | `JOINTS` | 33 |
 | `JUMP_SPEED` | 12 |
 | `J_PER_KCAL` | 4184 |
@@ -245,7 +255,8 @@ the wrists and ankles. Women's shares differ by up to about one percentage point
 | `MET_TAU_S` | 10 |
 | `MET_W_PER_KG` | 1.163 |
 | `MIN_MASS_KG` | 20 |
-| `OUT_LEN` | 388 |
+| `ONSET_LEAD_MS` | 100 |
+| `OUT_LEN` | 379 |
 | `PEAK_DECAY` | 2 |
 | `PEAK_HOLD_MS` | 1500 |
 | `PLANK_RATIO` | 1.5 |
@@ -254,12 +265,18 @@ the wrists and ankles. Women's shares differ by up to about one percentage point
 | `PUNCH_ON` | 2 |
 | `PUNCH_REFRACTORY_MS` | 300 |
 | `REACH_BACK` | 0.6 |
+| `REP_NEAR_TOP_M` | 0.02 |
 | `REP_RISE_M` | 0.08 |
 | `REP_TOP_SPEED` | 0.05 |
-| `SCALARS` | 60 |
+| `RETURNING` | 0.7 |
+| `SCALARS` | 51 |
 | `SEEN` | 0.5 |
+| `SETTLE_MS` | 250 |
 | `SET_GAP_MS` | 6000 |
-| `SWAY_TAU_S` | 2 |
+| `STROKE_COLS` | 13 |
+| `STROKE_FORCE` | 1.64224 |
+| `STROKE_POWER` | 1.01555 |
+| `STROKE_RING` | 32 |
 | `TOP_BAND_M` | 0.01 |
 | `VEL_CUTOFF_HZ` | 5 |
 | `VIS_CUTOFF_HZ` | 2 |

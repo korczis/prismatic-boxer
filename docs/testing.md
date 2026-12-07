@@ -14,6 +14,7 @@ a real browser after every deploy.
 | File | Groups |
 | --- | --- |
 | [`tests/unit/analysis.test.ts`](../tests/unit/analysis.test.ts) | geometry · body · push-ups · arm circles · shadowboxing |
+| [`tests/unit/biomech-accuracy.test.ts`](../tests/unit/biomech-accuracy.test.ts) | punches, against strokes of known speed · what the camera does not see · push-ups, against a body of known rise |
 | [`tests/unit/biomech-view.test.ts`](../tests/unit/biomech-view.test.ts) | metric table · why nothing is counted · arm circles as the real pose model reads them · telemetry · live chart series · skeleton · overlay over a cropped picture · overlay preferences · HUD layers · biomechanics with the hips or the reach out of sight |
 | [`tests/unit/biomech.test.ts`](../tests/unit/biomech.test.ts) | biomechanics (mirrors the Rust module) · biomechanics (TypeScript reference) |
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach |

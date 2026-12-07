@@ -78,10 +78,11 @@ from the crate:
 | `kernel_filter` | `t_ms: f64` | — | [`lib.rs:221`](../crates/kernel/src/lib.rs#L221) |
 | `kernel_angles` | `offset: u32` | — | [`lib.rs:228`](../crates/kernel/src/lib.rs#L228) |
 | `kernel_bio_mass` | `kg: f64` | — | [`lib.rs:241`](../crates/kernel/src/lib.rs#L241) |
-| `kernel_bio_reset` | — | — | [`lib.rs:247`](../crates/kernel/src/lib.rs#L247) |
-| `kernel_bio_ptr` | — | `*const f32` | [`lib.rs:252`](../crates/kernel/src/lib.rs#L252) |
-| `kernel_bio_len` | — | `u32` | [`lib.rs:257`](../crates/kernel/src/lib.rs#L257) |
-| `kernel_bio_step` | `t_ms: f64, offset: u32` | — | [`lib.rs:264`](../crates/kernel/src/lib.rs#L264) |
+| `kernel_bio_boxing` | `on: u32` | — | [`lib.rs:247`](../crates/kernel/src/lib.rs#L247) |
+| `kernel_bio_reset` | — | — | [`lib.rs:253`](../crates/kernel/src/lib.rs#L253) |
+| `kernel_bio_ptr` | — | `*const f32` | [`lib.rs:258`](../crates/kernel/src/lib.rs#L258) |
+| `kernel_bio_len` | — | `u32` | [`lib.rs:263`](../crates/kernel/src/lib.rs#L263) |
+| `kernel_bio_step` | `t_ms: f64, offset: u32` | — | [`lib.rs:270`](../crates/kernel/src/lib.rs#L270) |
 <!-- boxer:derived:end abi -->
 
 ## Two implementations, one answer
