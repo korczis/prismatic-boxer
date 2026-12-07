@@ -10,6 +10,7 @@ import {
 import { CameraSource } from '../../src/vision/camera';
 import type { PoseDetector } from '../../src/vision/pose';
 import type { PoseFrame } from '../../src/vision/types';
+import { OUT_LEN } from '../../src/kernel/biomech';
 import { jittered, jitter } from './kernel-helpers';
 
 /**
@@ -33,6 +34,7 @@ function fakeInstance(opts: { capacity?: number; grow?: boolean } = {}) {
   const IN = 0;
   const OUT = 1024;
   const ANG = 2048;
+  const BIO = 4096;
   const ts = createTsKernel();
   const calls: string[] = [];
   const f32 = () => new Float32Array(memory.buffer);
@@ -48,6 +50,18 @@ function fakeInstance(opts: { capacity?: number; grow?: boolean } = {}) {
     kernel_output_ptr: () => OUT,
     kernel_angles_ptr: () => ANG,
     kernel_angle_count: () => ANGLES.length,
+    kernel_bio_len: () => OUT_LEN,
+    kernel_bio_ptr: () => BIO,
+    kernel_bio_mass: (kg: number) => ts.biomech.setMass(kg),
+    kernel_bio_reset: () => ts.biomech.reset(),
+    kernel_bio_step: (t: number, offset: number) => {
+      const buf = f32();
+      const raw = buf.subarray(IN / 4 + offset, IN / 4 + offset + 132);
+      const world = Array.from({ length: 33 }, (_, i) => ({
+        x: raw[i * 3], y: raw[i * 3 + 1], z: raw[i * 3 + 2], visibility: raw[99 + i],
+      }));
+      buf.set(ts.biomech.step({ t, image: [], world }), BIO / 4);
+    },
     kernel_filter: (t: number) => {
       const buf = f32();
       const frame = unpack(buf.subarray(IN / 4, IN / 4 + CHANNELS), blank(t));
@@ -177,6 +191,17 @@ describe('kernel (WebAssembly wrapper)', () => {
     }
     const f = jittered(200);
     expect(k.angles(f)).toEqual(ts.angles(f));
+    // The biomechanics go through the same buffers: the world half of the input, then out.
+    const twin = createTsKernel().biomech;
+    k.biomech.setMass(82);
+    twin.setMass(82);
+    for (let i = 0; i < 5; i++) {
+      const g = jittered(300 + i * 33);
+      expect([...k.biomech.step(g)]).toEqual([...twin.step(g)]);
+    }
+    expect(k.biomech.kind).toBe('wasm');
+    expect(k.biomech.out.length).toBe(OUT_LEN);
+    k.biomech.reset();
     k.reset();
     expect(calls).toContain('reset');
   });

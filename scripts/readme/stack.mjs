@@ -4,9 +4,9 @@
 import { table } from './regions.mjs';
 
 export const PURPOSES = {
+  '@axe-core/playwright': ['Quality', 'Accessibility (axe) checks inside the end-to-end suite'],
   '@mediapipe/tasks-vision': ['Recognition', 'Pose Landmarker: 33 landmarks per frame, WASM + GPU'],
   '@playwright/test': ['Quality', 'End-to-end tests in Chromium, fake camera; README rasters'],
-  '@axe-core/playwright': ['Quality', 'Accessibility (axe) checks inside the end-to-end suite'],
   '@tailwindcss/vite': ['UI', 'Tailwind CSS 4 compiled by Vite'],
   '@types/alpinejs': ['UI', 'Types for Alpine.js'],
   '@types/cytoscape': ['Docs', 'Types for Cytoscape'],

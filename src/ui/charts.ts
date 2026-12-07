@@ -3,17 +3,18 @@
  * boxes, adds motion (off under reduced motion), ARIA from the box's aria-label, theme colours
  * from the page, and resizes with the box. Every chart is declared in REGISTRY.
  */
-import { BarChart, HeatmapChart } from 'echarts/charts';
+import { BarChart, HeatmapChart, LineChart, ScatterChart } from 'echarts/charts';
 import {
-  AriaComponent, CalendarComponent, GridComponent, LegendComponent, TooltipComponent,
-  VisualMapComponent,
+  AriaComponent, CalendarComponent, DataZoomComponent, GridComponent, LegendComponent,
+  TooltipComponent, VisualMapComponent,
 } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 
 echarts.use([
-  BarChart, HeatmapChart, AriaComponent, CalendarComponent, GridComponent, LegendComponent,
-  TooltipComponent, VisualMapComponent, CanvasRenderer,
+  BarChart, HeatmapChart, LineChart, ScatterChart, AriaComponent, CalendarComponent,
+  DataZoomComponent, GridComponent, LegendComponent, TooltipComponent, VisualMapComponent,
+  CanvasRenderer,
 ]);
 
 export type EChartsOption = echarts.EChartsCoreOption;
@@ -35,6 +36,38 @@ export const REGISTRY = [
     hierarchy: 'week → exercise',
     drill: 'a week opens its Monday (#/historie?day=)',
     params: ['day'],
+  },
+  {
+    id: 'bio-speed',
+    page: '/trenink',
+    kind: 'line',
+    hierarchy: 'time → hand; punches as marks (force)',
+    drill: 'none: a live stream; pause freezes it, Ctrl+wheel zooms, hover reads',
+    params: ['charts'],
+  },
+  {
+    id: 'bio-angle',
+    page: '/trenink',
+    kind: 'line',
+    hierarchy: 'time → joint → side',
+    drill: 'none: a live stream',
+    params: ['charts'],
+  },
+  {
+    id: 'bio-energy',
+    page: '/trenink',
+    kind: 'line',
+    hierarchy: 'time → de Leva segment (stacked)',
+    drill: 'none: a live stream',
+    params: ['charts'],
+  },
+  {
+    id: 'bio-phase',
+    page: '/trenink',
+    kind: 'scatter',
+    hierarchy: 'elbow angle × angular velocity → side',
+    drill: 'none: a live stream',
+    params: ['charts'],
   },
 ] as const;
 
@@ -62,6 +95,8 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export interface Chart {
   chart: echarts.ECharts;
   set(option: EChartsOption): void;
+  /** A live update of the data only: merged, no animation, drawn on the next frame. */
+  live(option: EChartsOption): void;
   dispose(): void;
 }
 
@@ -85,6 +120,9 @@ export function ecInit(el: HTMLElement): Chart | null {
         aria: { enabled: true, label: { description: label } },
         ...option,
       }, true);
+    },
+    live(option) {
+      chart.setOption({ animation: false, ...option }, { lazyUpdate: true, silent: true });
     },
     dispose() {
       ro.disconnect();

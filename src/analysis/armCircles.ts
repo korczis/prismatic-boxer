@@ -30,6 +30,11 @@ export const UPRIGHT_TILT = 35;
 /** Angular speed (rad/s) above which the arms count as circling. */
 export const CIRCLING_SPEED = 2;
 /**
+ * Angular speed (rad/s) under which the arms rest and a circle in progress is forgotten: the
+ * loops of separate punches would otherwise add up to a circle over a round.
+ */
+export const CIRCLE_REST = 0.5;
+/**
  * In-plane reach, as a share of arm length, under which an arm's angle in that plane is noise:
  * the wrist then sits near the plane's centre and a millimetre swings the angle by half a turn.
  */
@@ -52,35 +57,71 @@ export interface ArmSample {
   elbowAngle: number;
 }
 
+/**
+ * How long (ms) an arm may be unreadable in a plane before its turn is no longer joined up. A
+ * wrist that crosses the chest passes close to its shoulder as the camera sees it, so each circle
+ * has a short stretch with no angle.
+ */
+export const BRIDGE_MS = 400;
+/** The largest turn (radians) joined up over such a stretch: near half a turn has no direction. */
+export const BRIDGE_TURN = 2.5;
+/** How far (radians) the arms must turn back before it is a change of direction, not noise. */
+export const TURN_BACK = 1.2;
+
 /** The winding of the arms in one plane. */
 class Winding {
   acc = 0;
   speed = new Ema(0.25);
-  prev = new Map<Side, PlaneSample>();
+  /** The furthest the arms got in the current direction. */
+  private peak = 0;
+  /** Each arm's last readable sample. */
+  private prev = new Map<Side, PlaneSample & { t: number }>();
+  /** The time of the last picture. */
+  private last: number | null = null;
 
-  /** The mean angle turned by the arms read well in this plane, or null if none was. */
-  step(arms: ArmSample[], plane: Plane, dt: number): number | null {
-    let sum = 0;
+  /** Adds the mean angle turned by the arms read well in this plane. */
+  step(arms: ArmSample[], plane: Plane, t: number): void {
+    let turned = 0;
+    let speed = 0;
     let n = 0;
     for (const a of arms) {
       const now = a[plane];
+      if (now.radius < PLANE_REACH) continue;
       const before = this.prev.get(a.side);
-      this.prev.set(a.side, now);
-      if (!before || before.radius < PLANE_REACH || now.radius < PLANE_REACH) continue;
-      sum += wrapPi(now.theta - before.theta);
+      this.prev.set(a.side, { ...now, t });
+      if (!before || t <= before.t) continue;
+      const d = wrapPi(now.theta - before.theta);
+      // Neighbouring pictures always join up, however slow the camera.
+      const neighbours = before.t === this.last;
+      if (!neighbours && (t - before.t > BRIDGE_MS || Math.abs(d) > BRIDGE_TURN)) continue;
+      turned += d;
+      speed += (d / (t - before.t)) * 1000;
       n++;
     }
-    if (n === 0 || dt <= 0) return null;
-    const d = sum / n;
-    const speed = this.speed.next((d / dt) * 1000);
-    // A change of direction starts a new circle: what was turned the other way is dropped.
-    if (Math.abs(speed) >= CIRCLING_SPEED && Math.sign(speed) !== Math.sign(this.acc)) this.acc = 0;
-    this.acc += d;
-    return d;
+    this.last = t;
+    if (n === 0) return;
+    if (Math.abs(this.speed.next(speed / n)) < CIRCLE_REST) {
+      this.take();
+      return;
+    }
+    this.acc += turned / n;
+    // Turning back starts a new circle: what was turned the other way is dropped.
+    if (this.peak === 0 || (this.acc - this.peak) * Math.sign(this.peak) > 0) this.peak = this.acc;
+    else if (Math.abs(this.acc - this.peak) > TURN_BACK) {
+      this.acc -= this.peak;
+      this.peak = this.acc;
+    }
+  }
+
+  /** Takes a counted circle off, or starts over. */
+  take(circle = this.acc): void {
+    this.acc -= circle;
+    this.peak = this.acc;
   }
 
   reset(): void {
     this.prev.clear();
+    this.last = null;
   }
 }
 
@@ -96,7 +137,6 @@ class Winding {
  */
 export class ArmCircleAnalyzer {
   private windings: Record<Plane, Winding> = { sagittal: new Winding(), frontal: new Winding() };
-  private prevT: number | null = null;
   private forward = 0;
   private backward = 0;
   private times: number[] = [];
@@ -107,15 +147,12 @@ export class ArmCircleAnalyzer {
 
   update(f: PoseFrame | null): ArmCircleEvent[] {
     if (!present(f) || torsoTilt(f) > UPRIGHT_TILT) {
-      this.prevT = null;
       for (const p of PLANES) this.windings[p].reset();
       return [];
     }
     const arms = armSamples(f);
     if (arms.length === 0) return [];
-    const dt = this.prevT === null ? 0 : f.t - this.prevT;
-    this.prevT = f.t;
-    for (const p of PLANES) this.windings[p].step(arms, p, dt);
+    for (const p of PLANES) this.windings[p].step(arms, p, f.t);
 
     const plane = this.plane();
     if (Math.abs(this.windings[plane].speed.value ?? 0) >= CIRCLING_SPEED) {
@@ -132,10 +169,10 @@ export class ArmCircleAnalyzer {
       if (!done) break;
       const w = this.windings[done];
       const direction: Direction = w.acc > 0 ? 'forward' : 'backward';
-      w.acc -= Math.sign(w.acc) * 2 * Math.PI;
+      w.take(Math.sign(w.acc) * 2 * Math.PI);
       // The other plane saw the same circle from the side: it starts over, so no circle counts
       // twice.
-      for (const p of PLANES) if (p !== done) this.windings[p].acc = 0;
+      for (const p of PLANES) if (p !== done) this.windings[p].take();
       if (direction === 'forward') this.forward++;
       else this.backward++;
       this.times.push(f.t);

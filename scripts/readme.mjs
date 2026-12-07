@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { policySummary, rules, workflows } from './readme/ai.mjs';
+import { biomechRegions, punchSeries, punchSvg, repSeries, repSvg } from './readme/biomech.mjs';
 import { bodyMapSvg, helperJoints, jointLabel, jointsRead } from './readme/bodymap.mjs';
 import {
   accountingOption, circlesOption, kernelOption, pushupsOption, renderSvg, shadowboxOption,
@@ -25,7 +26,9 @@ import {
   abi, accounting, circleSeries, coachSummary, corpus, earlyStop, featureLayout, kernelMeasure,
   loadModules, NAMES, networkLayers, programPhases, pushupSeries, shadowSeries, trail,
 } from './readme/data.mjs';
+import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
+import { constantSources, guideFigures } from './readme/guides.mjs';
 import { cards, FIGURES, figPath, illustrations } from './readme/illustrations.mjs';
 import { checkLinks } from './readme/links.mjs';
 import { openLoader } from './readme/load.mjs';
@@ -42,19 +45,22 @@ const IMG = 'docs/img';
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
   analysis: 'Geometry, the three analysers, and the coach that recognises the exercise',
+  biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',
   demo: 'The kinematic athlete that drives the demo and the tests',
   device: 'Sound cues, wake lock, full screen',
+  guides: 'In-app guides: camera, form, faults, overlay tips; every number from the code',
   kernel: 'The pose kernel: One Euro filter and joint angles, Rust→WASM with a TypeScript twin',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
-  ui: 'The app\'s views on Flowbite Pro: overview, training, history, settings',
-  vision: 'Landmark types, the camera with the pose model, the demo source, drawing',
-  workout: 'Routine programme, phase runner, draft restore, accounting',
+  ui: 'The app\'s views on Flowbite Pro: overview, training, plans, guides, history, settings',
+  vision: 'Landmark types, the camera with the pose model, the demo source, drawing, framing',
+  workout: 'Routine programme, phase runner, draft restore, accounting, training plans',
 };
 
 /** What each storage key holds; a key missing here stops the build. */
 export const KEYS = {
   JOURNAL_KEY: 'The journal: records, weekly goal, settings and routines',
+  HUD_KEY: 'The overlay switch, the open panel and the body mass, if the person set one',
   DRAFT_KEY: 'The training in progress, so a reload resumes it',
 };
 
@@ -277,6 +283,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         + `pose it cuts frame-to-frame jitter **${kern.factor}×**; a jab's peak reach stays `
         + `${kern.peaks.smooth} against ${kern.peaks.clean} clean.`,
     },
+    'docs/biomechanics.md': biomechRegions(m),
     'docs/wasm.md': {
       params: table(['Parameter', 'Value', 'Meaning'], [
         ['`minCutoff`', `${params.minCutoff} Hz`, 'cutoff when still: lower is steadier'],
@@ -344,6 +351,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         ].join('\n');
       })(),
     },
+    'docs/glossary.md': { entries: glossaryRegion(m, constantRows(files, analysisModules)) },
     'docs/routine.md': {
       program: table(['#', 'Exercise', 'Phase', 'Length', 'Counts as'], phases.map((p) => [
         String(p.index),
@@ -410,10 +418,21 @@ export async function build(root = ROOT) {
     const bones = m.types.BONES;
     const out = {};
 
+    // The guides: where each constant they quote is defined, and their figures.
+    out['src/guides/sources.json'] = `${JSON.stringify(constantSources(files), null, 2)}\n`;
+    m.framing = await loader.load('/src/vision/framing.ts');
+    m.guides = await loader.load('/src/guides/catalogue.ts');
+    m.labels = await loader.load('/src/ui/labels.ts');
+    Object.assign(out, guideFigures(m));
+
     // How each motion is looked at: turned so the movement is visible, not foreshortened.
     const VIEW = { pushups: [25, 12], circlesForward: [62, 8], shadowbox: [48, 8] };
     const seen = (motion, from, to, step) =>
       trail(m, motion, from, to, step).map((f) => project(f, ...VIEW[motion]));
+    // The glossary's figures: the app's own drawing of each technique (src/ui/figure.ts).
+    m.glossary = analysisModules['src/analysis/glossary.ts'];
+    Object.assign(out, techniqueFigures(m.glossary, await loader.load('/src/ui/figure.ts'), IMG));
+
     const acc = accounting(m);
     out[`${IMG}/pushups.svg`] = renderSvg(pushupsOption(pushupSeries(m)), 1200, 430);
     out[`${IMG}/arm-circles.svg`] = renderSvg(circlesOption(circleSeries(m)), 1200, 360);
@@ -425,6 +444,8 @@ export async function build(root = ROOT) {
     const { jitter } = await loader.load('/tests/unit/kernel-helpers.ts');
     const kern = kernelMeasure(m, jitter);
     out[`${IMG}/kernel.svg`] = renderSvg(kernelOption(kern), 1200, 380);
+    out[`${IMG}/biomech-punches.svg`] = punchSvg(punchSeries(m));
+    out[`${IMG}/biomech-pushups.svg`] = repSvg(repSeries(m));
     const ffi = abi(readFileSync(join(root, 'crates/kernel/src/lib.rs'), 'utf8'));
 
     // The body map: the joints each analyser reads, derived from its source.

@@ -144,8 +144,8 @@ read from its source, not from this page:
 | Exercise | Analyser | Landmarks it reads | Thresholds (defined at) |
 | --- | --- | --- | --- |
 | Push-ups | [`pushups.ts`](src/analysis/pushups.ts) | lAnkle (27), lElbow (13), lHip (23), lShoulder (11), lWrist (15), rAnkle (28), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`PUSHUP_UP` 150](src/analysis/pushups.ts#L22), [`PUSHUP_DOWN` 100](src/analysis/pushups.ts#L23), [`PUSHUP_SHALLOW` 130](src/analysis/pushups.ts#L25), [`PUSHUP_LINE` 165](src/analysis/pushups.ts#L27), [`LINE_VISIBILITY` 0.5](src/analysis/pushups.ts#L29), [`PLANK_TILT` 55](src/analysis/pushups.ts#L31) |
-| Arm circles | [`armCircles.ts`](src/analysis/armCircles.ts) | lElbow (13), lHip (23), lShoulder (11), lWrist (15), nose (0), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`ARMS_STRAIGHT` 145](src/analysis/armCircles.ts#L25), [`CIRCLE_RADIUS` 0.6](src/analysis/armCircles.ts#L27), [`UPRIGHT_TILT` 35](src/analysis/armCircles.ts#L29), [`CIRCLING_SPEED` 2](src/analysis/armCircles.ts#L31), [`PLANE_REACH` 0.25](src/analysis/armCircles.ts#L36) |
-| Shadowboxing | [`shadowbox.ts`](src/analysis/shadowbox.ts) | lElbow (13), lHip (23), lShoulder (11), lWrist (15), nose (0), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`RETRACTED` 0.6](src/analysis/shadowbox.ts#L26), [`EXTENDED` 0.85](src/analysis/shadowbox.ts#L27), [`STRAIGHT_ELBOW` 150](src/analysis/shadowbox.ts#L29), [`SWING` 0.25](src/analysis/shadowbox.ts#L31), [`PUNCH_WINDOW` 350](src/analysis/shadowbox.ts#L32), [`REFRACTORY` 300](src/analysis/shadowbox.ts#L34), [`GUARD_GRACE` 1500](src/analysis/shadowbox.ts#L36) |
+| Arm circles | [`armCircles.ts`](src/analysis/armCircles.ts) | lElbow (13), lHip (23), lShoulder (11), lWrist (15), nose (0), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`ARMS_STRAIGHT` 145](src/analysis/armCircles.ts#L25), [`CIRCLE_RADIUS` 0.6](src/analysis/armCircles.ts#L27), [`UPRIGHT_TILT` 35](src/analysis/armCircles.ts#L29), [`CIRCLING_SPEED` 2](src/analysis/armCircles.ts#L31), [`CIRCLE_REST` 0.5](src/analysis/armCircles.ts#L36), [`PLANE_REACH` 0.25](src/analysis/armCircles.ts#L41), [`BRIDGE_MS` 400](src/analysis/armCircles.ts#L65), [`BRIDGE_TURN` 2.5](src/analysis/armCircles.ts#L67), [`TURN_BACK` 1.2](src/analysis/armCircles.ts#L69) |
+| Shadowboxing | [`shadowbox.ts`](src/analysis/shadowbox.ts) | lElbow (13), lHip (23), lShoulder (11), lWrist (15), nose (0), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`RETRACTED` 0.6](src/analysis/shadowbox.ts#L47), [`EXTENDED` 0.85](src/analysis/shadowbox.ts#L48), [`STRAIGHT_ELBOW` 150](src/analysis/shadowbox.ts#L50), [`SWING` 0.25](src/analysis/shadowbox.ts#L52), [`PUNCH_WINDOW` 350](src/analysis/shadowbox.ts#L53), [`REFRACTORY` 300](src/analysis/shadowbox.ts#L55), [`GUARD_GRACE` 1500](src/analysis/shadowbox.ts#L57), [`GUARD_REACH` 0.45](src/analysis/shadowbox.ts#L59), [`UPPERCUT_TOP` 0.16](src/analysis/shadowbox.ts#L61), [`BODY_TOP` 0.15](src/analysis/shadowbox.ts#L63), [`BODY_LOW` 0.45](src/analysis/shadowbox.ts#L64), [`BODY_RISE` 0.15](src/analysis/shadowbox.ts#L66), [`BODY_DRIVE` 0.2](src/analysis/shadowbox.ts#L67), [`OVERHAND_RISE` 0.22](src/analysis/shadowbox.ts#L69), [`HOME_SPEED` 1](src/analysis/shadowbox.ts#L71), [`COMBO_GAP` 800](src/analysis/shadowbox.ts#L73), [`FORESHORTENED` 0.7](src/analysis/shadowbox.ts#L79), [`FROM_GUARD` 700](src/analysis/shadowbox.ts#L85) |
 <!-- boxer:derived:end exercises -->
 
 The charts below are not illustrations. The generator runs the demo athlete through the same
@@ -188,7 +188,7 @@ the dated benchmark: [docs/wasm.md](docs/wasm.md); the decision:
 ![The kernel: a jab's reach clean, with jitter, and smoothed](docs/img/kernel.svg)
 
 <!-- boxer:derived:begin kernel -->
-A One Euro filter over 198 coordinates per frame (33 landmarks × xyz × image and world; `minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and 10 joint angles, behind 9 C functions. On a still pose it cuts frame-to-frame jitter **4.5×**; a jab's peak reach stays 0.976 against 0.987 clean.
+A One Euro filter over 198 coordinates per frame (33 landmarks × xyz × image and world; `minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and 10 joint angles, behind 14 C functions. On a still pose it cuts frame-to-frame jitter **4.5×**; a jab's peak reach stays 0.976 against 0.987 clean.
 <!-- boxer:derived:end kernel -->
 
 ## The routine, accounted
@@ -524,6 +524,8 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | --- | --- |
 | [AI supervision](docs/ai.md) | Agents write much of this code, so the repository tells them how. |
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
+| [Biomechanics](docs/biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
+| [Glossary](docs/glossary.md) | Every technique, fault, metric, grade and rank the app recognises, with what it cannot tell apart. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |
 | [Recognition rules](docs/recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |

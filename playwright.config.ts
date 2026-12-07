@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { cameraArgs } from './tests/e2e/chromium';
 
 // Local and CI: `BASE=/ yarn build && yarn test:e2e` serves dist/ with `vite preview` and runs
 // the desktop and mobile projects. Production verification: `BASE_URL=<page url>
@@ -12,11 +13,9 @@ const coverage = process.env.COVERAGE === '1';
 const port = Number(process.env.PORT ?? 4173);
 const local = `http://127.0.0.1:${port}/`;
 
-const media = [
-  '--use-fake-device-for-media-stream',
-  '--use-fake-ui-for-media-stream',
-  '--autoplay-policy=no-user-gesture-required',
-];
+// These specs run the pose model on a video for as long as they last. In parallel they starve
+// each other (and every other test) of the processor, so they have a project with one worker.
+const pose = /(framing|framing-close|biomech-camera|real-camera)\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -30,7 +29,7 @@ export default defineConfig({
     baseURL: prod ?? local,
     trace: 'on-first-retry',
     permissions: ['camera'],
-    launchOptions: { args: media },
+    launchOptions: { args: cameraArgs() },
   },
   // The local projects never run against production, and production runs nothing else.
   projects: prod
@@ -44,12 +43,12 @@ export default defineConfig({
     : [
       {
         name: 'desktop',
-        testIgnore: /prod\.spec\.ts/,
+        testIgnore: [/prod\.spec\.ts/, pose],
         use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
       },
       {
         name: 'mobile',
-        testIgnore: /prod\.spec\.ts/,
+        testIgnore: [/prod\.spec\.ts/, pose],
         use: {
           ...devices['Desktop Chrome'],
           viewport: { width: 390, height: 844 },
@@ -57,6 +56,12 @@ export default defineConfig({
           hasTouch: true,
           deviceScaleFactor: 3,
         },
+      },
+      {
+        name: 'pose',
+        testMatch: pose,
+        workers: 1,
+        use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
       },
     ],
   webServer: prod

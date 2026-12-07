@@ -14,27 +14,43 @@ a real browser after every deploy.
 | File | Groups |
 | --- | --- |
 | [`tests/unit/analysis.test.ts`](../tests/unit/analysis.test.ts) | geometry · body · push-ups · arm circles · shadowboxing |
+| [`tests/unit/biomech-view.test.ts`](../tests/unit/biomech-view.test.ts) | metric table · why nothing is counted · arm circles as the real pose model reads them · telemetry · live chart series · skeleton · overlay over a cropped picture · overlay preferences · HUD layers · biomechanics with the hips or the reach out of sight |
+| [`tests/unit/biomech.test.ts`](../tests/unit/biomech.test.ts) | biomechanics (mirrors the Rust module) · biomechanics (TypeScript reference) |
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
 | [`tests/unit/figures.test.ts`](../tests/unit/figures.test.ts) | figure helpers · site text files · README link check · algoglyph snapshot |
+| [`tests/unit/framing.test.ts`](../tests/unit/framing.test.ts) | framing · the synthetic athlete at a desk, too close to the camera |
 | [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · mobile-first gate (styles) · the full Flowbite Pro verifier · head gate · gate command lines · gate plumbing |
+| [`tests/unit/grading.test.ts`](../tests/unit/grading.test.ts) | technique score · rank · glossary |
+| [`tests/unit/guides.test.ts`](../tests/unit/guides.test.ts) | the guides |
 | [`tests/unit/kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) | kernel (Rust compiled to WebAssembly) |
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
 | [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell |
+| [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the body map · the measurements behind the figures |
+| [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
+| [`tests/unit/techniques.test.ts`](../tests/unit/techniques.test.ts) | boxing techniques · combinations and stance · signal quality (R09) |
 | [`tests/unit/ui.test.ts`](../tests/unit/ui.test.ts) | frame clock · Czech plurals · days in the address · counted words |
 | [`tests/unit/vision.test.ts`](../tests/unit/vision.test.ts) | pose detector · camera errors · camera source · demo source · drawing |
 | [`tests/unit/workout.test.ts`](../tests/unit/workout.test.ts) | buildProgram · Runner: the whole routine, accounted · Runner: restore and double confirmation · totals and cues |
+| [`tests/e2e/biomech-camera.spec.ts`](../tests/e2e/biomech-camera.spec.ts) | — |
+| [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | — |
 | [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | — |
 | [`tests/e2e/demo.spec.ts`](../tests/e2e/demo.spec.ts) | — |
+| [`tests/e2e/framing-close.spec.ts`](../tests/e2e/framing-close.spec.ts) | a person too close to the camera |
+| [`tests/e2e/framing.spec.ts`](../tests/e2e/framing.spec.ts) | a person at a desk, framed well, circling the arms |
+| [`tests/e2e/glossary.spec.ts`](../tests/e2e/glossary.spec.ts) | — |
+| [`tests/e2e/guides.spec.ts`](../tests/e2e/guides.spec.ts) | — |
 | [`tests/e2e/history.spec.ts`](../tests/e2e/history.spec.ts) | — |
 | [`tests/e2e/landing.spec.ts`](../tests/e2e/landing.spec.ts) | — |
 | [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | — |
 | [`tests/e2e/mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts) | mobile first |
 | [`tests/e2e/overview.spec.ts`](../tests/e2e/overview.spec.ts) | — |
+| [`tests/e2e/plans.spec.ts`](../tests/e2e/plans.spec.ts) | — |
 | [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | — |
+| [`tests/e2e/real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts) | — |
 | [`tests/e2e/routine.spec.ts`](../tests/e2e/routine.spec.ts) | — |
 | [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | — |
 | [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | — |
@@ -54,6 +70,17 @@ No test count is written here: it moves with every change. The suites report the
 - **Real browser for real UI.** End-to-end specs use Chromium with
   `--use-fake-device-for-media-stream`, so the camera path, the model load and the overlay run
   for real.
+
+## The camera path
+
+[`framing.spec.ts`](../tests/e2e/framing.spec.ts) renders the synthetic athlete into a video at run
+time ([`synthetic-video.ts`](../tests/e2e/synthetic-video.ts)), plays it through Chromium's fake
+camera and lets the real pose model find and count it. Nobody was filmed for it.
+
+A check on a real person is opt-in and local. `BOXER_REAL_VIDEO` names a recording for
+[`real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts), and `BOXER_REAL_LANDMARKS` a landmark
+dump. Both must lie outside the repository, and the tests refuse a path inside it. Landmarks of a
+person are personal data even without a picture, so `*.landmarks.json` is ignored by git.
 
 ## The coverage gate
 

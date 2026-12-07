@@ -4,6 +4,7 @@
 // marketing blocks (header, hero, feature, FAQ, footer).
 import { pipelines } from './pipeline';
 import { MOTIONS } from './motions';
+import { techniqueIllustration } from './technique-illustrations';
 import {
   ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_URL, COMING, FAMILY, PLATES, plateTitle, plateUrl,
   pullUrl, SHARED,
@@ -284,6 +285,39 @@ export function pipeline(base: string): string {
     + '<div class="format mt-10 dark:format-invert lg:format-lg" data-testid="explainer">'
     + `${p.prose.map(prose).join('')}</div>`
     + tech() + '</div></section>';
+}
+
+export function techniques(): string {
+  const t = STORY.techniques;
+  const cards = t.items.map((x) => '<article class="overflow-hidden rounded-xl border '
+    + 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900" '
+    + `data-testid="technique-${x.id}"><figure class="bg-gray-950 p-3 sm:p-4">`
+    + `${techniqueIllustration(x.id)}<figcaption class="sr-only">${esc(t.label)}: `
+    + `${esc(x.name)}. ${esc(x.position)}.</figcaption></figure>`
+    + '<div class="flex h-full flex-col p-5 sm:p-6">'
+    + `<p class="mb-2 font-mono text-xs font-semibold uppercase tracking-widest `
+    + `text-primary-800 dark:text-primary-400">${esc(x.position)}</p>`
+    + `<h3 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">${esc(x.name)}</h3>`
+    + `<p class="mb-4 text-gray-600 dark:text-gray-300">${esc(x.summary)}</p>`
+    + '<ol class="mb-5 space-y-3 text-sm text-gray-600 dark:text-gray-300">'
+    + x.phases.map((phase, i) => '<li class="flex gap-3"><span class="mt-0.5 flex h-6 '
+      + 'w-6 shrink-0 items-center justify-center rounded-full bg-primary-100 font-mono text-xs '
+      + 'font-bold text-primary-900 dark:bg-primary-950 dark:text-primary-300">'
+      + `${i + 1}</span><span>${esc(phase)}</span></li>`).join('')
+    + '</ol><div class="mt-auto border-t border-gray-200 pt-2 dark:border-gray-800">'
+    + `${sourceChip(x.source)}<button type="button" class="mt-2 inline-flex min-h-12 w-full `
+    + 'items-center justify-center gap-2 rounded-lg bg-primary-400 px-4 py-3 font-semibold '
+    + 'text-gray-950 hover:bg-primary-300 focus:ring-4 focus:ring-primary-300 '
+    + `dark:focus:ring-primary-800" data-testid="technique-try-${x.id}" `
+    + `@click="setMotion('${x.motion}', true)">${icon('play')} ${esc(t.try)}</button></div></div>`
+    + '</article>').join('');
+  return '<section id="cviky" class="border-t border-gray-200 bg-gray-50 dark:border-gray-800 '
+    + 'dark:bg-gray-900/40" aria-labelledby="techniques-title"><div class="mx-auto max-w-screen-xl '
+    + 'px-4 py-12 lg:py-20"><div class="mb-8 max-w-3xl"><h2 id="techniques-title" '
+    + 'class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white md:text-4xl">'
+    + `${esc(t.title)}</h2><p class="text-lg text-gray-600 dark:text-gray-300">${esc(t.lead)}</p>`
+    + '</div><div class="grid items-stretch gap-4 lg:grid-cols-3">' + cards
+    + '</div></div></section>';
 }
 
 function tech(): string {
@@ -599,8 +633,8 @@ export function footer(base: string): string {
 /** The page's main content, between the navbar and the footer. */
 export function renderMain(base: string): string {
   return `<main id="prijem-top">${hero(base)}${teaser()}${why()}${chart()}${vitals()}`
-    + `${pipeline(base)}${laboratory()}${carousel(base)}${coming(base)}${family(base)}${algoglyph(base)}`
-    + `${faq()}${cta(base)}</main>`;
+    + techniques() + pipeline(base) + laboratory() + carousel(base) + coming(base) + family(base)
+    + `${algoglyph(base)}${faq()}${cta(base)}</main>`;
 }
 
 /** The whole page body, rendered once at build time. */

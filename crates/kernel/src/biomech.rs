@@ -1,0 +1,1424 @@
+//! Biomechanics over the world landmarks (metres around the hips) and their visibility:
+//! velocity, acceleration and jerk; every joint angle with its angular velocity, angular
+//! acceleration and range of motion; the centre of mass after de Leva's segment table, its sway
+//! and the kinetic energy of every segment; trunk rotation; punches (speed, force, power, energy,
+//! reach, retraction, kinetic-chain timing, cadence, fatigue); push-up reps (work, power, tempo,
+//! cadence, fatigue); a crude metabolic estimate; symmetry; and detection confidence.
+//!
+//! Every mass, force, energy, work, power and calorie here is an estimate: the masses come from a
+//! population table scaled by a body mass the person sets, and the pose model sees the body, not
+//! the forces. Each quantity's formula is in `QUANTITIES` (src/kernel/biomech.ts), from which
+//! docs/biomechanics.md is generated; the TypeScript twin there is the oracle this file is tested
+//! against, and every constant, slot and table row below is mirrored there.
+
+use crate::{angle_deg, ANGLE_TABLE};
+
+/// Landmarks per pose.
+pub const JOINTS: usize = 33;
+/// Values read per step: 33 world landmarks x (x, y, z), then 33 visibilities.
+pub const BIO_INPUTS: usize = 132;
+/// Angles of ANGLE_TABLE: every pair is (left, right).
+pub const ANGLES: usize = 10;
+/// Standard gravity, m/s^2.
+pub const GRAVITY: f64 = 9.80665;
+/// Body mass when the person has not set theirs: a typical adult, labelled as an estimate.
+pub const DEFAULT_MASS_KG: f64 = 75.0;
+pub const MIN_MASS_KG: f64 = 20.0;
+pub const MAX_MASS_KG: f64 = 300.0;
+/// Low-pass cutoffs (Hz) of the velocity, acceleration, jerk and visibility estimates.
+pub const VEL_CUTOFF_HZ: f64 = 5.0;
+pub const ACC_CUTOFF_HZ: f64 = 3.0;
+pub const JERK_CUTOFF_HZ: f64 = 2.0;
+pub const VIS_CUTOFF_HZ: f64 = 2.0;
+/// A gap between frames longer than this restarts the derivatives instead of spiking them.
+pub const MAX_GAP_MS: f64 = 250.0;
+/// A joint is seen when its visibility reaches this.
+pub const SEEN: f64 = 0.5;
+/// A punch starts when a wrist moves away from its shoulder faster than this (m/s)...
+pub const PUNCH_ON: f64 = 2.0;
+/// ...and ends when it slows below this (m/s).
+pub const PUNCH_OFF: f64 = 0.8;
+/// A hand cannot start a new punch sooner than this after its last one ended (ms): the dip
+/// before an uppercut and the swing of a hook are part of one punch.
+pub const PUNCH_REFRACTORY_MS: f64 = 300.0;
+/// A seen body joint that moves faster than this between two frames (m/s) is a tracking jump, not
+/// motion: the derivatives restart rather than report it.
+pub const JUMP_SPEED: f64 = 12.0;
+/// A thrown hand is back when its reach falls below this share of the arm's length.
+pub const REACH_BACK: f64 = 0.6;
+/// How far before a punch starts the kinetic chain is searched (ms).
+pub const CHAIN_WINDOW_MS: f64 = 400.0;
+/// The peak-speed meter holds a peak this long (ms), then lets it fall at PEAK_DECAY (m/s per s).
+pub const PEAK_HOLD_MS: f64 = 1500.0;
+pub const PEAK_DECAY: f64 = 2.0;
+/// A push-up rep is a descent and a rise of the centre of mass of at least this much (m).
+pub const REP_RISE_M: f64 = 0.08;
+/// The rise ends when the centre of mass climbs slower than this (m/s).
+pub const REP_TOP_SPEED: f64 = 0.05;
+/// A rep's descent starts when the centre of mass leaves this band below its top (m).
+pub const TOP_BAND_M: f64 = 0.01;
+/// The body is in a plank when its shoulder-to-ankle line runs this many times further
+/// horizontally than vertically.
+pub const PLANK_RATIO: f64 = 1.5;
+/// A pause this long between punches or reps starts a new set (ms).
+pub const SET_GAP_MS: f64 = 6000.0;
+/// Weight of the newest interval in the cadence average.
+pub const CADENCE_WEIGHT: f64 = 0.3;
+/// Time constants (s) of the sway and the metabolic averages.
+pub const SWAY_TAU_S: f64 = 2.0;
+pub const MET_TAU_S: f64 = 10.0;
+/// Muscle efficiency assumed from mechanical to metabolic work, and 1 MET in W per kg.
+pub const EFFICIENCY: f64 = 0.25;
+pub const MET_W_PER_KG: f64 = 1.163;
+pub const J_PER_KCAL: f64 = 4184.0;
+/// Entries of the kinetic-chain history.
+pub const CHAIN_RING: usize = 64;
+
+/// de Leva (1996), adjusted Zatsiorsky-Seluyanov parameters, male: each segment from a proximal
+/// to a distal point (each the midpoint of two landmarks), its share of body mass (%) and the
+/// position of its centre of mass from the proximal point (% of length). Mirrored by `SEGMENTS`
+/// in src/kernel/biomech.ts; a test there checks both tables agree.
+pub const SEGMENT_TABLE: [(usize, usize, usize, usize, f64, f64); 14] = [
+    (0, 0, 0, 0, 6.94, 0.0),        // segment head
+    (11, 12, 23, 24, 43.46, 44.86), // segment trunk
+    (11, 11, 13, 13, 2.71, 57.72),  // segment upperArmLeft
+    (12, 12, 14, 14, 2.71, 57.72),  // segment upperArmRight
+    (13, 13, 15, 15, 1.62, 45.74),  // segment forearmLeft
+    (14, 14, 16, 16, 1.62, 45.74),  // segment forearmRight
+    (15, 15, 15, 15, 0.61, 0.0),    // segment handLeft
+    (16, 16, 16, 16, 0.61, 0.0),    // segment handRight
+    (23, 23, 25, 25, 14.16, 40.95), // segment thighLeft
+    (24, 24, 26, 26, 14.16, 40.95), // segment thighRight
+    (25, 25, 27, 27, 4.33, 44.59),  // segment shankLeft
+    (26, 26, 28, 28, 4.33, 44.59),  // segment shankRight
+    (27, 27, 27, 27, 1.37, 0.0),    // segment footLeft
+    (28, 28, 28, 28, 1.37, 0.0),    // segment footRight
+];
+pub const SEGMENTS: usize = 14;
+
+/// The punching mass: forearm plus hand of one side, as a share of body mass (%).
+pub const PUNCH_MASS_PCT: f64 = SEGMENT_TABLE[4].4 + SEGMENT_TABLE[6].4;
+
+/// The body joints whose confidence is averaged into VIS_MEAN.
+pub const BODY_JOINTS: [usize; 13] = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+
+// The output buffer, block by block.
+pub const OUT_VEL: usize = 0;
+pub const OUT_ACC: usize = 99;
+pub const OUT_SPEED: usize = 198;
+pub const OUT_ANGLE: usize = 231;
+pub const OUT_OMEGA: usize = 241;
+pub const OUT_ALPHA: usize = 251;
+pub const OUT_ROM_MIN: usize = 261;
+pub const OUT_ROM_MAX: usize = 271;
+pub const OUT_VIS: usize = 281;
+pub const OUT_KE: usize = 314;
+pub const OUT_SCALARS: usize = 328;
+
+// Named scalars, offsets from OUT_SCALARS; a sided one holds the right side at +1. Mirrored by
+// `S` in src/kernel/biomech.ts.
+pub const S_WRIST_SPEED_L: usize = 0;
+pub const S_PEAK_SPEED_L: usize = 2;
+pub const S_SESSION_PEAK_L: usize = 4;
+pub const S_JERK_L: usize = 6;
+pub const S_PUNCH_COUNT_L: usize = 8;
+pub const S_PUNCH_SPEED_L: usize = 10;
+pub const S_PUNCH_FORCE_L: usize = 12;
+pub const S_PUNCH_POWER_L: usize = 14;
+pub const S_PUNCH_ENERGY_L: usize = 16;
+pub const S_PUNCH_REACH_L: usize = 18;
+pub const S_RETRACT_MS_L: usize = 20;
+pub const S_FORCE_NOW_L: usize = 22;
+pub const S_COM_X: usize = 24;
+pub const S_COM_Y: usize = 25;
+pub const S_COM_Z: usize = 26;
+pub const S_COM_HEIGHT: usize = 27;
+pub const S_COM_VUP: usize = 28;
+pub const S_SWAY: usize = 29;
+pub const S_TRUNK_ROTATION: usize = 30;
+pub const S_TRUNK_ROTATION_VEL: usize = 31;
+pub const S_HIPS_SEEN: usize = 32;
+pub const S_CHAIN_HIP_MS: usize = 33;
+pub const S_CHAIN_SHOULDER_MS: usize = 34;
+pub const S_CHAIN_ELBOW_MS: usize = 35;
+pub const S_CHAIN_ORDERED: usize = 36;
+pub const S_PUNCH_CADENCE: usize = 37;
+pub const S_PUNCH_FATIGUE: usize = 38;
+pub const S_REP_COUNT: usize = 39;
+pub const S_REP_WORK: usize = 40;
+pub const S_REP_POWER: usize = 41;
+pub const S_REP_TEMPO_MS: usize = 42;
+pub const S_REP_CADENCE: usize = 43;
+pub const S_REP_FATIGUE: usize = 44;
+pub const S_PLANK: usize = 45;
+pub const S_MASS: usize = 46;
+pub const S_PUNCH_MASS: usize = 47;
+pub const S_SESSION_PEAK: usize = 48;
+pub const S_KE_TOTAL: usize = 49;
+pub const S_MECH_WORK: usize = 50;
+pub const S_MET: usize = 51;
+pub const S_KCAL: usize = 52;
+pub const S_SYM_SPEED: usize = 53;
+pub const S_SYM_ELBOW_ROM: usize = 54;
+pub const S_VIS_MEAN: usize = 55;
+pub const S_STEPS: usize = 56;
+pub const S_RESETS: usize = 57;
+pub const S_SESSION_MS: usize = 58;
+pub const S_JUMPS: usize = 59;
+pub const SCALARS: usize = 60;
+pub const OUT_LEN: usize = OUT_SCALARS + SCALARS;
+
+fn alpha(cutoff: f64, dt: f64) -> f64 {
+    let tau = 1.0 / (2.0 * core::f64::consts::PI * cutoff);
+    1.0 / (1.0 + tau / dt)
+}
+
+/// Weight of a new sample in an exponential average with time constant `tau_s`.
+fn decay(dt: f64, tau_s: f64) -> f64 {
+    1.0 - (-dt / tau_s).exp()
+}
+
+fn wrap180(mut a: f64) -> f64 {
+    while a > 180.0 {
+        a -= 360.0;
+    }
+    while a < -180.0 {
+        a += 360.0;
+    }
+    a
+}
+
+/// Symmetry index (%): 0 when both sides agree, 200 when one of them is zero.
+fn symmetry(l: f64, r: f64) -> f64 {
+    if l + r > 0.0 {
+        200.0 * (l - r).abs() / (l + r)
+    } else {
+        0.0
+    }
+}
+
+fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+fn len(a: [f64; 3]) -> f64 {
+    dot(a, a).sqrt()
+}
+
+fn diff(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+
+/// A least-squares trend over a set (a value per punch or rep): its change over the set as a
+/// share of its mean (%), negative when it falls.
+#[derive(Clone, Copy)]
+struct Trend {
+    n: f64,
+    sx: f64,
+    sy: f64,
+    sxy: f64,
+    sxx: f64,
+    last_t: f64,
+}
+
+impl Trend {
+    const fn new() -> Self {
+        Self { n: 0.0, sx: 0.0, sy: 0.0, sxy: 0.0, sxx: 0.0, last_t: 0.0 }
+    }
+
+    fn add(&mut self, t_ms: f64, y: f64) {
+        if self.n > 0.0 && t_ms - self.last_t > SET_GAP_MS {
+            *self = Self::new();
+        }
+        let x = self.n;
+        self.n += 1.0;
+        self.sx += x;
+        self.sy += y;
+        self.sxy += x * y;
+        self.sxx += x * x;
+        self.last_t = t_ms;
+    }
+
+    fn percent(&self) -> f64 {
+        let d = self.n * self.sxx - self.sx * self.sx;
+        if self.n < 3.0 || d == 0.0 || self.sy == 0.0 {
+            return 0.0;
+        }
+        let slope = (self.n * self.sxy - self.sx * self.sy) / d;
+        100.0 * slope * (self.n - 1.0) / (self.sy / self.n)
+    }
+}
+
+/// An average interval between events, as events per minute.
+#[derive(Clone, Copy)]
+struct Cadence {
+    last: f64,
+    interval: f64,
+    seen: bool,
+}
+
+impl Cadence {
+    const fn new() -> Self {
+        Self { last: 0.0, interval: 0.0, seen: false }
+    }
+
+    fn add(&mut self, t_ms: f64) {
+        if self.seen {
+            let gap = t_ms - self.last;
+            if gap > SET_GAP_MS {
+                self.interval = 0.0;
+            } else if self.interval == 0.0 {
+                self.interval = gap;
+            } else {
+                self.interval += CADENCE_WEIGHT * (gap - self.interval);
+            }
+        }
+        self.last = t_ms;
+        self.seen = true;
+    }
+
+    fn per_minute(&self) -> f64 {
+        if self.interval > 0.0 {
+            60000.0 / self.interval
+        } else {
+            0.0
+        }
+    }
+}
+
+/// The kinematic state carried from frame to frame.
+pub struct Biomech {
+    mass: f64,
+    primed: bool,
+    t_prev: f64,
+    x: [f64; 99],
+    v: [f64; 99],
+    a: [f64; 99],
+    vis: [f64; JOINTS],
+    vis_raw: [f64; JOINTS],
+    jerk: [f64; 6],
+    ang: [f64; ANGLES],
+    omega: [f64; ANGLES],
+    alpha: [f64; ANGLES],
+    rom_min: [f64; ANGLES],
+    rom_max: [f64; ANGLES],
+    rom_seen: bool,
+    com: [f64; 3],
+    com_mean: [f64; 2],
+    com_var: f64,
+    height: f64,
+    vup: f64,
+    plank: bool,
+    trunk: f64,
+    trunk_vel: f64,
+    hip_yaw: f64,
+    shoulder_yaw: f64,
+    hip_rate: f64,
+    shoulder_rate: f64,
+    hips_seen: bool,
+    ring: [[f64; 7]; CHAIN_RING],
+    ring_head: usize,
+    ring_len: usize,
+    chain: [f64; 4],
+    peak: [f64; 2],
+    peak_t: [f64; 2],
+    side_peak: [f64; 2],
+    session_peak: f64,
+    active: [bool; 2],
+    onset: [f64; 2],
+    ended: [f64; 2],
+    cur_speed: [f64; 2],
+    cur_decel: [f64; 2],
+    cur_power: [f64; 2],
+    cur_reach: [f64; 2],
+    reach_t: [f64; 2],
+    retracting: [bool; 2],
+    punches: [f64; 2],
+    last_speed: [f64; 2],
+    last_force: [f64; 2],
+    last_power: [f64; 2],
+    last_energy: [f64; 2],
+    last_reach: [f64; 2],
+    retract_ms: [f64; 2],
+    punch_cadence: Cadence,
+    punch_trend: Trend,
+    rep_state: u8,
+    rep_top: f64,
+    rep_lo: f64,
+    rep_lo_t: f64,
+    rep_hi: f64,
+    rep_hi_t: f64,
+    rep_desc_t: f64,
+    reps: f64,
+    rep_work: f64,
+    rep_gain: f64,
+    rep_power: f64,
+    rep_tempo: f64,
+    rep_cadence: Cadence,
+    rep_trend: Trend,
+    ke: [f64; SEGMENTS],
+    ke_total: f64,
+    mech_work: f64,
+    mech_power: f64,
+    kcal: f64,
+    steps: f64,
+    resets: f64,
+    jumps: f64,
+    session_ms: f64,
+    pub out: [f32; OUT_LEN],
+}
+
+impl Biomech {
+    pub const fn new() -> Self {
+        Self {
+            mass: DEFAULT_MASS_KG,
+            primed: false,
+            t_prev: 0.0,
+            x: [0.0; 99],
+            v: [0.0; 99],
+            a: [0.0; 99],
+            vis: [0.0; JOINTS],
+            vis_raw: [0.0; JOINTS],
+            jerk: [0.0; 6],
+            ang: [0.0; ANGLES],
+            omega: [0.0; ANGLES],
+            alpha: [0.0; ANGLES],
+            rom_min: [0.0; ANGLES],
+            rom_max: [0.0; ANGLES],
+            rom_seen: false,
+            com: [0.0; 3],
+            com_mean: [0.0; 2],
+            com_var: 0.0,
+            height: 0.0,
+            vup: 0.0,
+            plank: false,
+            trunk: 0.0,
+            trunk_vel: 0.0,
+            hip_yaw: 0.0,
+            shoulder_yaw: 0.0,
+            hip_rate: 0.0,
+            shoulder_rate: 0.0,
+            hips_seen: false,
+            ring: [[0.0; 7]; CHAIN_RING],
+            ring_head: 0,
+            ring_len: 0,
+            chain: [0.0; 4],
+            peak: [0.0; 2],
+            peak_t: [0.0; 2],
+            side_peak: [0.0; 2],
+            session_peak: 0.0,
+            active: [false; 2],
+            onset: [0.0; 2],
+            ended: [f64::NEG_INFINITY; 2],
+            cur_speed: [0.0; 2],
+            cur_decel: [0.0; 2],
+            cur_power: [0.0; 2],
+            cur_reach: [0.0; 2],
+            reach_t: [0.0; 2],
+            retracting: [false; 2],
+            punches: [0.0; 2],
+            last_speed: [0.0; 2],
+            last_force: [0.0; 2],
+            last_power: [0.0; 2],
+            last_energy: [0.0; 2],
+            last_reach: [0.0; 2],
+            retract_ms: [0.0; 2],
+            punch_cadence: Cadence::new(),
+            punch_trend: Trend::new(),
+            rep_state: 0,
+            rep_top: 0.0,
+            rep_lo: 0.0,
+            rep_lo_t: 0.0,
+            rep_hi: 0.0,
+            rep_hi_t: 0.0,
+            rep_desc_t: 0.0,
+            reps: 0.0,
+            rep_work: 0.0,
+            rep_gain: 0.0,
+            rep_power: 0.0,
+            rep_tempo: 0.0,
+            rep_cadence: Cadence::new(),
+            rep_trend: Trend::new(),
+            ke: [0.0; SEGMENTS],
+            ke_total: 0.0,
+            mech_work: 0.0,
+            mech_power: 0.0,
+            kcal: 0.0,
+            steps: 0.0,
+            resets: 0.0,
+            jumps: 0.0,
+            session_ms: 0.0,
+            out: [0.0; OUT_LEN],
+        }
+    }
+
+    /// Sets the body mass (kg); a value outside MIN..=MAX or not finite means the default.
+    pub fn set_mass(&mut self, kg: f64) {
+        self.mass = if kg.is_finite() && (MIN_MASS_KG..=MAX_MASS_KG).contains(&kg) {
+            kg
+        } else {
+            DEFAULT_MASS_KG
+        };
+        self.out[OUT_SCALARS + S_MASS] = self.mass as f32;
+        self.out[OUT_SCALARS + S_PUNCH_MASS] = self.punch_mass() as f32;
+    }
+
+    pub fn mass(&self) -> f64 {
+        self.mass
+    }
+
+    fn punch_mass(&self) -> f64 {
+        self.mass * PUNCH_MASS_PCT / 100.0
+    }
+
+    /// Forgets everything but the body mass.
+    pub fn reset(&mut self) {
+        let mass = self.mass;
+        *self = Self::new();
+        self.set_mass(mass);
+    }
+
+    fn p(&self, k: usize) -> [f64; 3] {
+        [self.x[k * 3], self.x[k * 3 + 1], self.x[k * 3 + 2]]
+    }
+
+    fn vel(&self, k: usize) -> [f64; 3] {
+        [self.v[k * 3], self.v[k * 3 + 1], self.v[k * 3 + 2]]
+    }
+
+    fn acc(&self, k: usize) -> [f64; 3] {
+        [self.a[k * 3], self.a[k * 3 + 1], self.a[k * 3 + 2]]
+    }
+
+    fn mid(&self, i: usize, j: usize) -> [f64; 3] {
+        let (a, b) = (self.p(i), self.p(j));
+        [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, (a[2] + b[2]) / 2.0]
+    }
+
+    fn vmid(&self, i: usize, j: usize) -> [f64; 3] {
+        let (a, b) = (self.vel(i), self.vel(j));
+        [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, (a[2] + b[2]) / 2.0]
+    }
+
+    /// The translational kinetic energy of one segment: 1/2 m v^2 at its centre of mass.
+    fn kinetic(&self, row: usize) -> f64 {
+        let (pa, pb, da, db, pct, at) = SEGMENT_TABLE[row];
+        let p = self.vmid(pa, pb);
+        let d = self.vmid(da, db);
+        let mut v2 = 0.0;
+        for ax in 0..3 {
+            let v = p[ax] + (d[ax] - p[ax]) * at / 100.0;
+            v2 += v * v;
+        }
+        0.5 * self.mass * pct / 100.0 * v2
+    }
+
+    fn angles_now(&self) -> [f64; ANGLES] {
+        let mut out = [0.0; ANGLES];
+        for (k, (a, b, c)) in ANGLE_TABLE.iter().enumerate() {
+            out[k] = angle_deg(self.p(*a), self.p(*b), self.p(*c));
+        }
+        out
+    }
+
+    /// The centre of mass: the mass-weighted mean of every segment's centre.
+    fn com_now(&self) -> [f64; 3] {
+        let mut c = [0.0; 3];
+        let mut total = 0.0;
+        for (pa, pb, da, db, pct, at) in SEGMENT_TABLE.iter() {
+            let p = self.mid(*pa, *pb);
+            let d = self.mid(*da, *db);
+            for ax in 0..3 {
+                c[ax] += (p[ax] + (d[ax] - p[ax]) * at / 100.0) * pct;
+            }
+            total += pct;
+        }
+        [c[0] / total, c[1] / total, c[2] / total]
+    }
+
+    /// Height of the centre of mass above the wrists (y points down in the world frame).
+    fn height_of(&self, com: [f64; 3]) -> f64 {
+        (self.x[15 * 3 + 1] + self.x[16 * 3 + 1]) / 2.0 - com[1]
+    }
+
+    fn plank_now(&self) -> bool {
+        let s = self.mid(11, 12);
+        let a = self.mid(27, 28);
+        let (dx, dy, dz) = (a[0] - s[0], a[1] - s[1], a[2] - s[2]);
+        let wrists = (self.x[15 * 3 + 1] + self.x[16 * 3 + 1]) / 2.0;
+        (dx * dx + dz * dz).sqrt() > PLANK_RATIO * dy.abs() && wrists > s[1]
+    }
+
+    /// Heading of the line from landmark i to j in the horizontal plane, degrees.
+    fn yaw(&self, i: usize, j: usize) -> f64 {
+        let d = diff(self.p(j), self.p(i));
+        d[2].atan2(d[0]).to_degrees()
+    }
+
+    fn reach(&self, side: usize) -> f64 {
+        let (s, e, w) = (self.p(11 + side), self.p(13 + side), self.p(15 + side));
+        let arm = len(diff(e, s)) + len(diff(w, e));
+        if arm > 0.0 {
+            len(diff(w, s)) / arm
+        } else {
+            0.0
+        }
+    }
+
+    fn prime(&mut self, t_ms: f64, p: &[f64; 99]) {
+        self.x = *p;
+        self.v = [0.0; 99];
+        self.a = [0.0; 99];
+        self.vis = self.vis_raw;
+        self.jerk = [0.0; 6];
+        self.ang = self.angles_now();
+        self.omega = [0.0; ANGLES];
+        self.alpha = [0.0; ANGLES];
+        if !self.rom_seen {
+            self.rom_min = self.ang;
+            self.rom_max = self.ang;
+            self.rom_seen = true;
+        }
+        self.com = self.com_now();
+        self.com_mean = [self.com[0], self.com[2]];
+        self.com_var = 0.0;
+        self.height = self.height_of(self.com);
+        self.vup = 0.0;
+        self.plank = self.plank_now();
+        self.hips_seen = self.vis_raw[23].min(self.vis_raw[24]) >= SEEN;
+        self.hip_yaw = self.yaw(23, 24);
+        self.shoulder_yaw = self.yaw(11, 12);
+        self.trunk = if self.hips_seen { wrap180(self.shoulder_yaw - self.hip_yaw) } else { 0.0 };
+        self.trunk_vel = 0.0;
+        self.hip_rate = 0.0;
+        self.shoulder_rate = 0.0;
+        self.ring_len = 0;
+        self.active = [false; 2];
+        self.retracting = [false; 2];
+        self.rep_state = 0;
+        self.rep_top = self.height;
+        self.rep_desc_t = t_ms;
+        for row in 0..SEGMENTS {
+            self.ke[row] = 0.0;
+        }
+        self.ke_total = 0.0;
+        self.t_prev = t_ms;
+        self.primed = true;
+    }
+
+    /// One frame at `t_ms`: 99 world coordinates then 33 visibilities. The first frame (or the
+    /// first after a gap) primes the state with zero motion; a frame that does not move time
+    /// forward changes nothing; a coordinate that is not finite repeats its last value, and a
+    /// visibility that is not finite reads as 1.
+    pub fn step(&mut self, t_ms: f64, input: &[f32]) {
+        let mut p = [0.0f64; 99];
+        for (i, slot) in p.iter_mut().enumerate() {
+            let v = input.get(i).copied().unwrap_or(f32::NAN) as f64;
+            *slot = if v.is_finite() { v } else if self.primed { self.x[i] } else { 0.0 };
+        }
+        for k in 0..JOINTS {
+            let v = input.get(99 + k).copied().unwrap_or(f32::NAN) as f64;
+            self.vis_raw[k] = if v.is_finite() { v.clamp(0.0, 1.0) } else { 1.0 };
+        }
+        if !self.primed {
+            self.prime(t_ms, &p);
+            self.write();
+            return;
+        }
+        let gap = t_ms - self.t_prev;
+        if !(gap > 0.0) {
+            return;
+        }
+        if gap > MAX_GAP_MS {
+            self.resets += 1.0;
+            self.prime(t_ms, &p);
+            self.write();
+            return;
+        }
+        let dt = gap / 1000.0;
+        let mut jump = 0.0f64;
+        for k in BODY_JOINTS.iter() {
+            // A hidden joint is the model's guess (legs under a desk): its leaps restart nothing.
+            if self.vis_raw[*k] < SEEN {
+                continue;
+            }
+            let d = [p[k * 3] - self.x[k * 3], p[k * 3 + 1] - self.x[k * 3 + 1],
+                p[k * 3 + 2] - self.x[k * 3 + 2]];
+            jump = jump.max(len(d) / dt);
+        }
+        if jump > JUMP_SPEED {
+            self.jumps += 1.0;
+            self.prime(t_ms, &p);
+            self.write();
+            return;
+        }
+        self.t_prev = t_ms;
+        self.steps += 1.0;
+        self.session_ms += gap;
+        let av = alpha(VEL_CUTOFF_HZ, dt);
+        let aa = alpha(ACC_CUTOFF_HZ, dt);
+        let aj = alpha(JERK_CUTOFF_HZ, dt);
+        let avis = alpha(VIS_CUTOFF_HZ, dt);
+        for i in 0..99 {
+            let vn = self.v[i] + av * ((p[i] - self.x[i]) / dt - self.v[i]);
+            let an = self.a[i] + aa * ((vn - self.v[i]) / dt - self.a[i]);
+            let w = i / 3;
+            if w == 15 || w == 16 {
+                let j = (w - 15) * 3 + i % 3;
+                self.jerk[j] += aj * ((an - self.a[i]) / dt - self.jerk[j]);
+            }
+            self.a[i] = an;
+            self.v[i] = vn;
+            self.x[i] = p[i];
+        }
+        for k in 0..JOINTS {
+            self.vis[k] += avis * (self.vis_raw[k] - self.vis[k]);
+        }
+        let ang = self.angles_now();
+        for k in 0..ANGLES {
+            let wn = self.omega[k] + av * ((ang[k] - self.ang[k]) / dt - self.omega[k]);
+            self.alpha[k] += aa * ((wn - self.omega[k]) / dt - self.alpha[k]);
+            self.omega[k] = wn;
+            self.ang[k] = ang[k];
+            if ang[k] < self.rom_min[k] {
+                self.rom_min[k] = ang[k];
+            }
+            if ang[k] > self.rom_max[k] {
+                self.rom_max[k] = ang[k];
+            }
+        }
+        self.com = self.com_now();
+        let ks = decay(dt, SWAY_TAU_S);
+        let (dx, dz) = (self.com[0] - self.com_mean[0], self.com[2] - self.com_mean[1]);
+        self.com_mean[0] += ks * dx;
+        self.com_mean[1] += ks * dz;
+        self.com_var += ks * (dx * dx + dz * dz - self.com_var);
+        let h = self.height_of(self.com);
+        self.vup += av * ((h - self.height) / dt - self.vup);
+        self.height = h;
+        self.plank = self.plank_now();
+        self.trunk_step(dt, av);
+        self.chain_push(t_ms);
+        for side in 0..2 {
+            self.peaks(side, t_ms, dt);
+            self.punch(side, t_ms);
+        }
+        self.rep(t_ms);
+        self.energy(dt);
+        self.write();
+    }
+
+    fn trunk_step(&mut self, dt: f64, av: f64) {
+        let hy = self.yaw(23, 24);
+        let sy = self.yaw(11, 12);
+        self.hip_rate += av * (wrap180(hy - self.hip_yaw) / dt - self.hip_rate);
+        self.shoulder_rate += av * (wrap180(sy - self.shoulder_yaw) / dt - self.shoulder_rate);
+        self.hip_yaw = hy;
+        self.shoulder_yaw = sy;
+        self.hips_seen = self.vis_raw[23].min(self.vis_raw[24]) >= SEEN;
+        if self.hips_seen {
+            let r = wrap180(sy - hy);
+            self.trunk_vel += av * (wrap180(r - self.trunk) / dt - self.trunk_vel);
+            self.trunk = r;
+        } else {
+            self.trunk_vel += av * (0.0 - self.trunk_vel);
+        }
+    }
+
+    fn chain_push(&mut self, t_ms: f64) {
+        let row = [
+            t_ms,
+            self.hip_rate.abs(),
+            self.shoulder_rate.abs(),
+            self.omega[0].abs(),
+            self.omega[1].abs(),
+            len(self.vel(15)),
+            len(self.vel(16)),
+        ];
+        self.ring[self.ring_head] = row;
+        self.ring_head = (self.ring_head + 1) % CHAIN_RING;
+        if self.ring_len < CHAIN_RING {
+            self.ring_len += 1;
+        }
+    }
+
+    /// When each link of the chain peaked before the wrist did, over the punch just thrown.
+    fn chain_of(&mut self, side: usize) {
+        let from = self.onset[side] - CHAIN_WINDOW_MS;
+        let cols = [1usize, 2, 3 + side, 5 + side];
+        let mut best = [f64::NEG_INFINITY; 4];
+        let mut at = [0.0f64; 4];
+        for n in 0..self.ring_len {
+            let i = (self.ring_head + CHAIN_RING - self.ring_len + n) % CHAIN_RING;
+            let row = self.ring[i];
+            if row[0] < from {
+                continue;
+            }
+            for c in 0..4 {
+                if row[cols[c]] > best[c] {
+                    best[c] = row[cols[c]];
+                    at[c] = row[0];
+                }
+            }
+        }
+        let wrist = at[3];
+        self.chain[0] = if self.hips_seen { wrist - at[0] } else { 0.0 };
+        self.chain[1] = wrist - at[1];
+        self.chain[2] = wrist - at[2];
+        let ordered = (!self.hips_seen || at[0] <= at[1]) && at[1] <= at[2] && at[2] <= wrist;
+        self.chain[3] = if ordered { 1.0 } else { 0.0 };
+    }
+
+    fn peaks(&mut self, side: usize, t_ms: f64, dt: f64) {
+        let sp = len(self.vel(15 + side));
+        if sp >= self.peak[side] {
+            self.peak[side] = sp;
+            self.peak_t[side] = t_ms;
+        } else if t_ms - self.peak_t[side] > PEAK_HOLD_MS {
+            self.peak[side] = (self.peak[side] - PEAK_DECAY * dt).max(sp);
+        }
+        if sp > self.side_peak[side] {
+            self.side_peak[side] = sp;
+        }
+        if sp > self.session_peak {
+            self.session_peak = sp;
+        }
+    }
+
+    fn punch(&mut self, side: usize, t_ms: f64) {
+        let (w, s) = (15 + side, 11 + side);
+        let vw = self.vel(w);
+        let aw = self.acc(w);
+        let sp = len(vw);
+        let rel = diff(vw, self.vel(s));
+        let r = diff(self.p(w), self.p(s));
+        let rn = len(r);
+        let radial = if rn > 0.0 { dot(rel, r) / rn } else { 0.0 };
+        let av = dot(aw, vw);
+        let power = self.punch_mass() * av;
+        let reach = self.reach(side);
+        if self.retracting[side] {
+            if reach > self.cur_reach[side] {
+                self.cur_reach[side] = reach;
+                self.reach_t[side] = t_ms;
+                self.last_reach[side] = reach;
+            } else if reach < REACH_BACK {
+                self.retract_ms[side] = t_ms - self.reach_t[side];
+                self.retracting[side] = false;
+            }
+        }
+        if !self.active[side] {
+            let rested = t_ms - self.ended[side] >= PUNCH_REFRACTORY_MS;
+            if sp > PUNCH_ON && radial > 0.0 && rested && self.vis_raw[w] >= SEEN {
+                self.active[side] = true;
+                self.retracting[side] = false;
+                self.onset[side] = t_ms;
+                self.cur_speed[side] = sp;
+                self.cur_decel[side] = 0.0;
+                self.cur_power[side] = power.max(0.0);
+                self.cur_reach[side] = reach;
+                self.reach_t[side] = t_ms;
+            }
+            return;
+        }
+        if sp > self.cur_speed[side] {
+            self.cur_speed[side] = sp;
+        } else {
+            let decel = -av / sp;
+            if decel > self.cur_decel[side] {
+                self.cur_decel[side] = decel;
+            }
+        }
+        if power > self.cur_power[side] {
+            self.cur_power[side] = power;
+        }
+        if reach > self.cur_reach[side] {
+            self.cur_reach[side] = reach;
+            self.reach_t[side] = t_ms;
+        }
+        if sp < PUNCH_OFF {
+            let pm = self.punch_mass();
+            self.active[side] = false;
+            self.retracting[side] = true;
+            self.ended[side] = t_ms;
+            self.punches[side] += 1.0;
+            self.last_speed[side] = self.cur_speed[side];
+            self.last_force[side] = pm * self.cur_decel[side];
+            self.last_power[side] = self.cur_power[side];
+            self.last_energy[side] = 0.5 * pm * self.cur_speed[side] * self.cur_speed[side];
+            self.last_reach[side] = self.cur_reach[side];
+            self.punch_cadence.add(t_ms);
+            self.punch_trend.add(t_ms, self.cur_speed[side]);
+            self.chain_of(side);
+        }
+    }
+
+    fn rep(&mut self, t_ms: f64) {
+        let h = self.height;
+        if !self.plank {
+            self.rep_state = 0;
+            self.rep_top = h;
+            return;
+        }
+        match self.rep_state {
+            0 => {
+                if h > self.rep_top {
+                    self.rep_top = h;
+                }
+                if h >= self.rep_top - TOP_BAND_M {
+                    self.rep_desc_t = t_ms;
+                }
+                if h < self.rep_top - REP_RISE_M {
+                    self.rep_state = 1;
+                    self.rep_lo = h;
+                    self.rep_lo_t = t_ms;
+                }
+            }
+            1 => {
+                if h < self.rep_lo {
+                    self.rep_lo = h;
+                    self.rep_lo_t = t_ms;
+                }
+                if h > self.rep_lo + REP_RISE_M {
+                    self.rep_state = 2;
+                    self.rep_hi = h;
+                    self.rep_hi_t = t_ms;
+                }
+            }
+            _ => {
+                if h > self.rep_hi {
+                    self.rep_hi = h;
+                    self.rep_hi_t = t_ms;
+                }
+                if self.vup < REP_TOP_SPEED {
+                    self.reps += 1.0;
+                    self.rep_work = self.mass * GRAVITY * (self.rep_hi - self.rep_lo);
+                    let rise = (self.rep_hi_t - self.rep_lo_t) / 1000.0;
+                    self.rep_power = if rise > 0.0 { self.rep_work / rise } else { 0.0 };
+                    self.rep_tempo = t_ms - self.rep_desc_t;
+                    self.rep_gain = self.rep_work;
+                    self.rep_cadence.add(t_ms);
+                    self.rep_trend.add(t_ms, self.rep_power);
+                    self.rep_state = 0;
+                    self.rep_top = self.rep_hi;
+                    self.rep_desc_t = t_ms;
+                }
+            }
+        }
+    }
+
+    fn energy(&mut self, dt: f64) {
+        let mut total = 0.0;
+        for row in 0..SEGMENTS {
+            self.ke[row] = self.kinetic(row);
+            total += self.ke[row];
+        }
+        let gain = (total - self.ke_total).max(0.0) + self.rep_gain;
+        self.rep_gain = 0.0;
+        self.ke_total = total;
+        self.mech_work += gain;
+        let km = decay(dt, MET_TAU_S);
+        self.mech_power += km * (gain / dt - self.mech_power);
+        let met = self.met();
+        self.kcal += met * MET_W_PER_KG * self.mass * dt / J_PER_KCAL;
+    }
+
+    fn met(&self) -> f64 {
+        1.0 + self.mech_power / EFFICIENCY / (MET_W_PER_KG * self.mass)
+    }
+
+    fn write(&mut self) {
+        for i in 0..99 {
+            self.out[OUT_VEL + i] = self.v[i] as f32;
+            self.out[OUT_ACC + i] = self.a[i] as f32;
+        }
+        for k in 0..JOINTS {
+            self.out[OUT_SPEED + k] = len(self.vel(k)) as f32;
+            self.out[OUT_VIS + k] = self.vis[k] as f32;
+        }
+        for k in 0..ANGLES {
+            self.out[OUT_ANGLE + k] = self.ang[k] as f32;
+            self.out[OUT_OMEGA + k] = self.omega[k] as f32;
+            self.out[OUT_ALPHA + k] = self.alpha[k] as f32;
+            self.out[OUT_ROM_MIN + k] = self.rom_min[k] as f32;
+            self.out[OUT_ROM_MAX + k] = self.rom_max[k] as f32;
+        }
+        for row in 0..SEGMENTS {
+            self.out[OUT_KE + row] = self.ke[row] as f32;
+        }
+        let pm = self.punch_mass();
+        let mut s = [0.0f64; SCALARS];
+        for side in 0..2 {
+            s[S_WRIST_SPEED_L + side] = len(self.vel(15 + side));
+            s[S_PEAK_SPEED_L + side] = self.peak[side];
+            s[S_SESSION_PEAK_L + side] = self.side_peak[side];
+            s[S_JERK_L + side] =
+                len([self.jerk[side * 3], self.jerk[side * 3 + 1], self.jerk[side * 3 + 2]]);
+            s[S_PUNCH_COUNT_L + side] = self.punches[side];
+            s[S_PUNCH_SPEED_L + side] = self.last_speed[side];
+            s[S_PUNCH_FORCE_L + side] = self.last_force[side];
+            s[S_PUNCH_POWER_L + side] = self.last_power[side];
+            s[S_PUNCH_ENERGY_L + side] = self.last_energy[side];
+            s[S_PUNCH_REACH_L + side] = self.last_reach[side];
+            s[S_RETRACT_MS_L + side] = self.retract_ms[side];
+            s[S_FORCE_NOW_L + side] = pm * len(self.acc(15 + side));
+        }
+        s[S_COM_X] = self.com[0];
+        s[S_COM_Y] = self.com[1];
+        s[S_COM_Z] = self.com[2];
+        s[S_COM_HEIGHT] = self.height;
+        s[S_COM_VUP] = self.vup;
+        s[S_SWAY] = self.com_var.max(0.0).sqrt();
+        s[S_TRUNK_ROTATION] = self.trunk;
+        s[S_TRUNK_ROTATION_VEL] = self.trunk_vel;
+        s[S_HIPS_SEEN] = if self.hips_seen { 1.0 } else { 0.0 };
+        s[S_CHAIN_HIP_MS] = self.chain[0];
+        s[S_CHAIN_SHOULDER_MS] = self.chain[1];
+        s[S_CHAIN_ELBOW_MS] = self.chain[2];
+        s[S_CHAIN_ORDERED] = self.chain[3];
+        s[S_PUNCH_CADENCE] = self.punch_cadence.per_minute();
+        s[S_PUNCH_FATIGUE] = self.punch_trend.percent();
+        s[S_REP_COUNT] = self.reps;
+        s[S_REP_WORK] = self.rep_work;
+        s[S_REP_POWER] = self.rep_power;
+        s[S_REP_TEMPO_MS] = self.rep_tempo;
+        s[S_REP_CADENCE] = self.rep_cadence.per_minute();
+        s[S_REP_FATIGUE] = self.rep_trend.percent();
+        s[S_PLANK] = if self.plank { 1.0 } else { 0.0 };
+        s[S_MASS] = self.mass;
+        s[S_PUNCH_MASS] = pm;
+        s[S_SESSION_PEAK] = self.session_peak;
+        s[S_KE_TOTAL] = self.ke_total;
+        s[S_MECH_WORK] = self.mech_work;
+        s[S_MET] = self.met();
+        s[S_KCAL] = self.kcal;
+        s[S_SYM_SPEED] = symmetry(self.side_peak[0], self.side_peak[1]);
+        s[S_SYM_ELBOW_ROM] = symmetry(
+            self.rom_max[0] - self.rom_min[0],
+            self.rom_max[1] - self.rom_min[1],
+        );
+        let mut vis = 0.0;
+        for k in BODY_JOINTS.iter() {
+            vis += self.vis[*k];
+        }
+        s[S_VIS_MEAN] = vis / BODY_JOINTS.len() as f64;
+        s[S_STEPS] = self.steps;
+        s[S_RESETS] = self.resets;
+        s[S_SESSION_MS] = self.session_ms;
+        s[S_JUMPS] = self.jumps;
+        for (i, v) in s.iter().enumerate() {
+            self.out[OUT_SCALARS + i] = *v as f32;
+        }
+    }
+}
+
+impl Default for Biomech {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FPS60: f64 = 1000.0 / 60.0;
+    const FPS30: f64 = 1000.0 / 30.0;
+
+    /// A standing body (world metres, y down) with both arms hanging, every joint seen.
+    fn standing() -> [f32; BIO_INPUTS] {
+        let mut lm = [0.0f32; BIO_INPUTS];
+        let mut put = |k: usize, x: f32, y: f32, z: f32| {
+            lm[k * 3] = x;
+            lm[k * 3 + 1] = y;
+            lm[k * 3 + 2] = z;
+        };
+        put(0, 0.0, -0.72, -0.08);
+        put(11, 0.18, -0.5, 0.0);
+        put(12, -0.18, -0.5, 0.0);
+        put(13, 0.2, -0.22, 0.0);
+        put(14, -0.2, -0.22, 0.0);
+        put(15, 0.2, 0.05, 0.0);
+        put(16, -0.2, 0.05, 0.0);
+        put(23, 0.1, 0.0, 0.0);
+        put(24, -0.1, 0.0, 0.0);
+        put(25, 0.1, 0.45, 0.0);
+        put(26, -0.1, 0.45, 0.0);
+        put(27, 0.1, 0.88, 0.0);
+        put(28, -0.1, 0.88, 0.0);
+        for k in 0..JOINTS {
+            lm[99 + k] = 0.95;
+        }
+        lm
+    }
+
+    fn scalar(b: &Biomech, s: usize) -> f64 {
+        b.out[OUT_SCALARS + s] as f64
+    }
+
+    /// A boxer's guard: the standing body with the left wrist up by the chin.
+    fn guard() -> [f32; BIO_INPUTS] {
+        let mut lm = standing();
+        lm[13 * 3 + 1] = -0.3;
+        lm[13 * 3 + 2] = -0.1;
+        lm[15 * 3 + 1] = -0.45;
+        lm[15 * 3 + 2] = -0.15;
+        lm
+    }
+
+    /// Throws one straight with the left hand: from the guard `reach` m along -z in 250 ms, held,
+    /// pulled back to the guard in 170 ms.
+    fn jab(b: &mut Biomech, t: &mut f64, reach: f64) {
+        let base = guard();
+        for i in 0..=45 {
+            let mut lm = base;
+            let p = (i as f64 / 15.0).min(1.0);
+            let back = ((i as f64 - 30.0) / 10.0).clamp(0.0, 1.0);
+            let out = reach * (core::f64::consts::FRAC_PI_2 * p).sin() * (1.0 - back);
+            lm[15 * 3 + 1] = (-0.45 - 0.05 * out) as f32;
+            lm[15 * 3 + 2] = (-0.15 - out) as f32;
+            lm[13 * 3 + 2] = (-0.1 - out / 2.0) as f32;
+            b.step(*t, &lm);
+            *t += FPS60;
+        }
+    }
+
+    #[test]
+    fn the_tables_and_the_layout_agree() {
+        let total: f64 = SEGMENT_TABLE.iter().map(|r| r.4).sum();
+        assert!((total - 100.0).abs() < 1e-9, "{total}");
+        assert!((PUNCH_MASS_PCT - 2.23).abs() < 1e-9);
+        assert_eq!(OUT_ACC, OUT_VEL + 99);
+        assert_eq!(OUT_SPEED, OUT_ACC + 99);
+        assert_eq!(OUT_ANGLE, OUT_SPEED + JOINTS);
+        assert_eq!(OUT_OMEGA, OUT_ANGLE + ANGLES);
+        assert_eq!(OUT_ALPHA, OUT_OMEGA + ANGLES);
+        assert_eq!(OUT_ROM_MIN, OUT_ALPHA + ANGLES);
+        assert_eq!(OUT_ROM_MAX, OUT_ROM_MIN + ANGLES);
+        assert_eq!(OUT_VIS, OUT_ROM_MAX + ANGLES);
+        assert_eq!(OUT_KE, OUT_VIS + JOINTS);
+        assert_eq!(OUT_SCALARS, OUT_KE + SEGMENTS);
+        assert_eq!(ANGLE_TABLE.len(), ANGLES);
+    }
+
+    #[test]
+    fn a_still_body_has_no_motion_and_a_centre_of_mass_near_the_hips() {
+        let mut b = Biomech::new();
+        let lm = standing();
+        for i in 0..30 {
+            b.step(i as f64 * FPS30, &lm);
+        }
+        assert!(b.out[..OUT_ANGLE].iter().all(|v| *v == 0.0));
+        assert!(scalar(&b, S_COM_Y).abs() < 0.15, "com y {}", scalar(&b, S_COM_Y));
+        assert_eq!(scalar(&b, S_PLANK), 0.0);
+        assert_eq!(scalar(&b, S_MASS), 75.0);
+        assert!((scalar(&b, S_PUNCH_MASS) - 1.6725).abs() < 1e-4);
+        assert_eq!(scalar(&b, S_KE_TOTAL), 0.0);
+        assert!((scalar(&b, S_MET) - 1.0).abs() < 1e-9);
+        assert!((scalar(&b, S_VIS_MEAN) - 0.95).abs() < 1e-6);
+        assert_eq!(scalar(&b, S_HIPS_SEEN), 1.0);
+        assert_eq!(scalar(&b, S_STEPS), 29.0);
+        assert!(scalar(&b, S_SWAY) < 1e-9);
+        // Resting for 29 frames at 1 MET.
+        let rest = 75.0 * MET_W_PER_KG * 29.0 * FPS30 / 1000.0 / J_PER_KCAL;
+        assert!((scalar(&b, S_KCAL) - rest).abs() < 1e-6);
+    }
+
+    #[test]
+    fn constant_velocity_converges_and_carries_kinetic_energy() {
+        let mut b = Biomech::new();
+        let mut lm = standing();
+        for i in 0..90 {
+            lm[15 * 3 + 2] = -(i as f32) * 0.1; // 3 m/s away from the camera at 30 fps
+            b.step(i as f64 * FPS30, &lm);
+        }
+        let vz = b.out[OUT_VEL + 15 * 3 + 2] as f64;
+        assert!((vz + 3.0).abs() < 1e-3, "vz {vz}");
+        assert!((scalar(&b, S_WRIST_SPEED_L) - 3.0).abs() < 1e-3);
+        assert!(b.out[OUT_ACC + 15 * 3 + 2].abs() < 1e-2);
+        assert!(scalar(&b, S_JERK_L) < 0.5);
+        let hand = 0.5 * 0.0061 * 75.0 * 9.0;
+        let fv = 3.0 * 0.4574;
+        let forearm = 0.5 * 0.0162 * 75.0 * fv * fv;
+        assert!((b.out[OUT_KE + 6] as f64 - hand).abs() < 1e-3);
+        assert!((b.out[OUT_KE + 4] as f64 - forearm).abs() < 1e-3);
+        assert!((scalar(&b, S_KE_TOTAL) - hand - forearm).abs() < 1e-3);
+        assert!(scalar(&b, S_MECH_WORK) >= hand + forearm - 1e-3);
+        assert!(scalar(&b, S_MET) > 1.0);
+        assert!(scalar(&b, S_SYM_SPEED) > 199.0, "one hand moved");
+    }
+
+    #[test]
+    fn a_punch_has_speed_force_power_energy_reach_retraction_and_a_chain() {
+        let mut b = Biomech::new();
+        b.set_mass(80.0);
+        let mut t = 0.0;
+        for _ in 0..10 {
+            b.step(t, &guard());
+            t += FPS60;
+        }
+        jab(&mut b, &mut t, 0.5);
+        for _ in 0..20 {
+            b.step(t, &guard());
+            t += FPS60;
+        }
+        assert_eq!(scalar(&b, S_PUNCH_COUNT_L), 1.0);
+        assert_eq!(scalar(&b, S_PUNCH_COUNT_L + 1), 0.0);
+        let v = scalar(&b, S_PUNCH_SPEED_L);
+        assert!(v > 2.0 && v < 5.0, "speed {v}");
+        let f = scalar(&b, S_PUNCH_FORCE_L);
+        assert!(f > 1.0 && f < 300.0, "force {f}");
+        assert!(scalar(&b, S_PUNCH_POWER_L) > 0.0);
+        let pm = 80.0 * PUNCH_MASS_PCT / 100.0;
+        assert!((scalar(&b, S_PUNCH_ENERGY_L) - 0.5 * pm * v * v).abs() < 1e-3);
+        assert!(scalar(&b, S_PUNCH_REACH_L) > 0.8, "reach {}", scalar(&b, S_PUNCH_REACH_L));
+        assert!(scalar(&b, S_RETRACT_MS_L) > 0.0, "retracted");
+        assert!(scalar(&b, S_CHAIN_ELBOW_MS).abs() < CHAIN_WINDOW_MS + 500.0);
+        assert!(scalar(&b, S_SESSION_PEAK) >= v - 1e-6);
+        assert!(b.out[OUT_ROM_MAX + 0] >= b.out[OUT_ROM_MIN + 0]);
+    }
+
+    #[test]
+    fn punches_have_a_cadence_and_a_fatigue_trend() {
+        let mut b = Biomech::new();
+        let mut t = 0.0;
+        for _ in 0..10 {
+            b.step(t, &guard());
+            t += FPS60;
+        }
+        for k in 0..5 {
+            jab(&mut b, &mut t, 0.7 - 0.05 * k as f64);
+            for _ in 0..15 {
+                b.step(t, &guard());
+                t += FPS60;
+            }
+        }
+        assert_eq!(scalar(&b, S_PUNCH_COUNT_L), 5.0);
+        let cadence = scalar(&b, S_PUNCH_CADENCE);
+        assert!(cadence > 40.0 && cadence < 80.0, "cadence {cadence}");
+        assert!(scalar(&b, S_PUNCH_FATIGUE) < -5.0, "slower punches: {}",
+            scalar(&b, S_PUNCH_FATIGUE));
+    }
+
+    #[test]
+    fn pulling_the_hand_back_is_not_a_punch() {
+        let mut b = Biomech::new();
+        let mut lm = standing();
+        let mut t = 0.0;
+        for i in 0..=40 {
+            let p = (i as f64 / 10.0).min(1.0);
+            lm[15 * 3 + 2] = (-0.5 + 0.5 * p) as f32;
+            b.step(t, &lm);
+            t += FPS60;
+        }
+        assert_eq!(scalar(&b, S_PUNCH_COUNT_L), 0.0);
+    }
+
+    /// A plank along x; the body (not the wrists) rises and falls 0.2 m every `period` ms.
+    fn plank(t: f64, period: f64) -> [f32; BIO_INPUTS] {
+        let h = 0.1 * (1.0 + (2.0 * core::f64::consts::PI * t / period).cos());
+        let mut lm = [0.0f32; BIO_INPUTS];
+        for k in 0..JOINTS {
+            lm[k * 3] = (-0.6 + (k as f64) * 0.04) as f32;
+            lm[k * 3 + 1] = (-0.2 - h) as f32;
+            lm[99 + k] = 0.9;
+        }
+        for w in [15usize, 16] {
+            lm[w * 3 + 1] = 0.3;
+        }
+        for a in [27usize, 28] {
+            lm[a * 3] = 0.9;
+            lm[a * 3 + 1] = 0.2;
+        }
+        lm
+    }
+
+    #[test]
+    fn push_up_reps_have_work_power_tempo_cadence_and_a_trend() {
+        let mut b = Biomech::new();
+        let mut t = 0.0;
+        while t < 9000.0 {
+            b.step(t, &plank(t, 2000.0));
+            t += FPS30;
+        }
+        assert_eq!(scalar(&b, S_PLANK), 1.0);
+        let reps = scalar(&b, S_REP_COUNT);
+        assert!((3.0..=5.0).contains(&reps), "reps {reps}");
+        let work = scalar(&b, S_REP_WORK);
+        // Most of the body rises 0.2 m: m g dh with 75 kg is at most 147 J.
+        assert!(work > 60.0 && work < 160.0, "work {work}");
+        assert!(scalar(&b, S_REP_POWER) > 0.0);
+        let tempo = scalar(&b, S_REP_TEMPO_MS);
+        assert!(tempo > 1500.0 && tempo < 2500.0, "tempo {tempo}");
+        let cadence = scalar(&b, S_REP_CADENCE);
+        assert!(cadence > 25.0 && cadence < 35.0, "cadence {cadence}");
+        assert!(scalar(&b, S_REP_FATIGUE).abs() < 10.0);
+        assert!(scalar(&b, S_MECH_WORK) >= work);
+    }
+
+    #[test]
+    fn trunk_rotation_follows_the_shoulders_against_the_hips() {
+        let mut b = Biomech::new();
+        let mut t = 0.0;
+        for i in 0..30 {
+            let mut lm = standing();
+            // Shoulders turn 30 degrees about the vertical over a second.
+            let th = (30.0f64 * (i as f64 / 29.0)).to_radians();
+            for (k, sx) in [(11usize, 0.18f64), (12, -0.18)] {
+                lm[k * 3] = (sx * th.cos()) as f32;
+                lm[k * 3 + 2] = (sx * th.sin()) as f32;
+            }
+            b.step(t, &lm);
+            t += FPS30;
+        }
+        let rot = scalar(&b, S_TRUNK_ROTATION);
+        assert!((rot.abs() - 30.0).abs() < 0.5, "rotation {rot}");
+        assert!(scalar(&b, S_TRUNK_ROTATION_VEL).abs() > 10.0);
+        // Hidden hips: no rotation is claimed.
+        let mut lm = standing();
+        lm[99 + 23] = 0.1;
+        b.step(t, &lm);
+        assert_eq!(scalar(&b, S_HIPS_SEEN), 0.0);
+    }
+
+    #[test]
+    fn sway_and_confidence_follow_the_body() {
+        let mut b = Biomech::new();
+        let mut t = 0.0;
+        for i in 0..120 {
+            let mut lm = standing();
+            let dx = 0.05 * (i as f64 * 0.3).sin();
+            for k in 0..JOINTS {
+                lm[k * 3] += dx as f32;
+                lm[99 + k] = if k == 15 { 0.2 } else { 0.95 };
+            }
+            b.step(t, &lm);
+            t += FPS30;
+        }
+        assert!(scalar(&b, S_SWAY) > 0.01, "sway {}", scalar(&b, S_SWAY));
+        assert!(b.out[OUT_VIS + 15] < 0.5);
+        assert!(scalar(&b, S_VIS_MEAN) < 0.95);
+    }
+
+    #[test]
+    fn gaps_time_and_bad_values_are_handled() {
+        let mut b = Biomech::new();
+        let mut lm = standing();
+        b.step(0.0, &lm);
+        lm[15 * 3] = 1.0;
+        b.step(0.0, &lm); // time stands still: nothing changes
+        assert_eq!(b.out[OUT_VEL + 15 * 3], 0.0);
+        b.step(1000.0, &lm); // a gap: primed again, no spike
+        assert_eq!(b.out[OUT_VEL + 15 * 3], 0.0);
+        assert_eq!(scalar(&b, S_RESETS), 1.0);
+        let mut far = lm;
+        far[16 * 3] = 2.0; // the right wrist leaps 2.2 m in 33 ms: a tracking jump
+        b.step(1033.0, &far);
+        assert_eq!(scalar(&b, S_JUMPS), 1.0);
+        assert_eq!(b.out[OUT_VEL + 16 * 3], 0.0);
+        lm[15 * 3] = f32::NAN;
+        lm[99 + 3] = f32::NAN;
+        b.step(1066.0, &far);
+        assert_eq!(b.out[OUT_VEL + 15 * 3], 0.0);
+        b.step(1100.0, &lm[..10]); // short input reads as missing values
+        assert!(b.out.iter().all(|v| v.is_finite()));
+        b.set_mass(f64::NAN);
+        assert_eq!(b.mass(), DEFAULT_MASS_KG);
+        b.set_mass(500.0);
+        assert_eq!(b.mass(), DEFAULT_MASS_KG);
+        b.set_mass(62.0);
+        b.reset();
+        assert_eq!(b.mass(), 62.0);
+        assert_eq!(scalar(&b, S_MASS), 62.0);
+        let mut fresh = Biomech::default();
+        fresh.step(0.0, &[f32::NAN; BIO_INPUTS]);
+        assert!(fresh.out.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn a_hidden_joint_neither_restarts_the_kernel_nor_punches() {
+        let mut b = Biomech::new();
+        let mut t = 0.0;
+        for i in 0..30 {
+            let mut lm = guard();
+            // Legs under a desk: the model guesses an ankle that leaps a metre every frame.
+            lm[99 + 27] = 0.1;
+            lm[27 * 3] = if i % 2 == 0 { 0.0 } else { 1.0 };
+            // A hidden left wrist drifting away from its shoulder at 3 m/s is not a punch.
+            lm[99 + 15] = 0.2;
+            lm[15 * 3 + 2] = if i < 10 { -0.1 * i as f32 } else { -0.9 };
+            b.step(t, &lm);
+            t += FPS30;
+        }
+        assert_eq!(scalar(&b, S_JUMPS), 0.0);
+        assert_eq!(scalar(&b, S_PUNCH_COUNT_L), 0.0);
+        assert!(scalar(&b, S_SESSION_PEAK) > PUNCH_ON);
+    }
+
+    #[test]
+    fn rest_at_the_top_is_not_part_of_the_rep() {
+        let mut b = Biomech::new();
+        let mut t = 0.0;
+        while t < 5000.0 {
+            // Three seconds in the top position, then one rep of two seconds.
+            b.step(t, &plank((t - 3000.0).max(0.0), 2000.0));
+            t += FPS30;
+        }
+        assert_eq!(scalar(&b, S_REP_COUNT), 1.0);
+        let tempo = scalar(&b, S_REP_TEMPO_MS);
+        assert!(tempo > 1500.0 && tempo < 2100.0, "tempo {tempo}");
+        assert!(scalar(&b, S_MET) > 1.5, "the rep's work counts: {}", scalar(&b, S_MET));
+    }
+
+    #[test]
+    fn the_peak_is_held_then_falls() {
+        let mut b = Biomech::new();
+        let mut lm = standing();
+        let mut t = 0.0;
+        for i in 0..20 {
+            lm[16 * 3 + 2] = -(i as f32) * 0.1;
+            b.step(t, &lm);
+            t += FPS30;
+        }
+        let peak = scalar(&b, S_PEAK_SPEED_L + 1);
+        for _ in 0..30 {
+            b.step(t, &lm);
+            t += FPS30;
+        }
+        assert!((scalar(&b, S_PEAK_SPEED_L + 1) - peak).abs() < 1e-6, "held");
+        for _ in 0..60 {
+            b.step(t, &lm);
+            t += FPS30;
+        }
+        assert!(scalar(&b, S_PEAK_SPEED_L + 1) < peak, "fell");
+    }
+
+    #[test]
+    fn helpers_cover_their_edges() {
+        assert_eq!(wrap180(270.0), -90.0);
+        assert_eq!(wrap180(-270.0), 90.0);
+        assert_eq!(symmetry(0.0, 0.0), 0.0);
+        assert_eq!(symmetry(1.0, 1.0), 0.0);
+        let mut tr = Trend::new();
+        tr.add(0.0, 1.0);
+        tr.add(100.0, 1.0);
+        assert_eq!(tr.percent(), 0.0, "fewer than three");
+        tr.add(200.0, 1.0);
+        assert_eq!(tr.percent(), 0.0, "flat");
+        tr.add(10000.0, 5.0);
+        assert_eq!(tr.n, 1.0, "a pause starts a new set");
+        let mut c = Cadence::new();
+        c.add(0.0);
+        assert_eq!(c.per_minute(), 0.0);
+        c.add(1000.0);
+        assert_eq!(c.per_minute(), 60.0);
+        c.add(9000.0);
+        assert_eq!(c.per_minute(), 0.0, "a pause forgets the cadence");
+        let mut b = Biomech::new();
+        b.x = [0.0; 99];
+        assert_eq!(b.reach(0), 0.0);
+        b.ring_len = 0;
+        b.chain_of(0);
+        assert_eq!(b.chain[3], 1.0);
+    }
+}

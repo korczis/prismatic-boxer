@@ -61,18 +61,24 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
   on the outside and down the middle, which a camera sees face on with no depth) are read there.
 - An arm counts in a plane only while its wrist reaches at least `PLANE_REACH` of the arm's
   length out in that plane: near the plane's centre a millimetre of noise would swing the angle
-  by half a turn. The arms' *turns* are averaged, never their positions, so arms circling out of
-  step add up instead of cancelling.
+  by half a turn. A wrist crossing the chest passes such a stretch in every circle, because the
+  pose model draws it in towards the shoulder, so a gap of up to `BRIDGE_MS` is joined up, unless
+  it turned more than `BRIDGE_TURN`: near half a turn has no direction. The arms' *turns* are
+  averaged, never their positions, so arms circling out of step add up instead of cancelling.
 - Each plane's angle is unwrapped and accumulated. Every full turn (2π) is one circle, counted
   in whichever plane completes it first; the other plane starts over, so no circle counts twice.
   A positive sign is **forward** (in the frontal plane: rising on the outside), a negative sign
-  **backward**. When the turning direction reverses at speed, the accumulator restarts, so half
-  a turn the other way is never credited.
+  **backward**. When the arms turn back by more than `TURN_BACK`, the accumulator restarts, so
+  half a turn the other way is never credited; a smaller step back is the model's noise.
+- A circle needs more than two pictures. Below about 8 pictures a second fast circles are
+  undercounted or read in the wrong direction.
 - Faults are judged per circle, from the frames turning at `CIRCLING_SPEED` or faster in the
   plane turning fastest. When most of them have an elbow angle below `ARMS_STRAIGHT`, the fault
   is **bent arms**. When most have an in-plane reach below `CIRCLE_RADIUS` of the arm's length,
   it is **small circles**.
 - The pace is circles per minute over the last few circles.
+- Arms slower than `CIRCLE_REST` forget the circle in progress, so the loops of separate punches
+  never add up to one.
 
 ![Arm circles: unwrapped turns forward then backward](img/arm-circles.svg)
 
@@ -87,7 +93,8 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
   if the wrist stayed level with the shoulder: dropping the hands straightens the arm too. A
   peak elbow angle below `STRAIGHT_ELBOW` counts the punch and adds **bent punch**.
 - **Uppercut**: a bent arm that started near the body rises by `SWING` within `PUNCH_WINDOW`
-  and ends at or above shoulder height. Raising the guard from hanging arms starts from a
+  and ends above the guard, `UPPERCUT_TOP` over the shoulder. A fist coming home from a body shot
+  rises as far but stops at the chin. Raising the guard from hanging arms starts from a
   straight arm, so it does not count.
 - **Hook**: a bent arm at shoulder level sweeps in towards the body's midline by `SWING` within
   `PUNCH_WINDOW`. Winding up outwards does not count.
@@ -98,6 +105,59 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
   with the guard up divided by the time between punches.
 
 ![Shadowboxing: reach of each hand with the punches recognised](img/shadowbox.svg)
+
+## Boxing techniques (`techniques.ts`)
+
+One table, `TECHNIQUES`, holds every technique: its names, its boxing number, its signal, what it
+cannot be told apart from, and the drill that shows it. The analyser, the app and the
+[glossary](glossary.md) read the same table.
+
+- **Body hook** and **body uppercut** land between `BODY_TOP` and `BODY_LOW` below the shoulder
+  and must start from the guard at most `FROM_GUARD` earlier. Without that rule, arm circles seen
+  with little depth read as body uppercuts. The uppercut also needs `BODY_RISE` up and
+  `BODY_DRIVE` forward. *Cannot tell apart:* arms folded quickly over the belly from the guard.
+- **Overhand**: a straight punch whose fist climbed `OVERHAND_RISE` above the shoulder first.
+  *Cannot tell apart:* an overarm throw.
+- **Combinations**: punches at most `COMBO_GAP` apart are one run, named by the longest known
+  combination it opens with. *Cannot tell apart:* two single punches thrown quickly; a missed
+  punch changes the name.
+- **Facing the lens** (a laptop on a desk): the punch runs along the camera's axis, where the pose
+  model sees worst. Straight punches still straighten the arm, so they count. If the arm's
+  apparent length falls under `FORESHORTENED` of its length in guard, the punch is neither graded
+  nor called bent. A hook whose elbow folds in the lost depth is read when its sweep ends, without
+  a grade. *Cannot tell apart:* a punch and a quick reach towards the screen.
+
+## Defence (`defence.ts`)
+
+All experimental: nobody throws at you, so only your own movement is read.
+
+- **Slip**, **roll** and **duck** follow the nose in the image, measured in your own shoulder
+  widths and neck heights, with both hands up for `DEFENCE_GUARD` of the movement and everything
+  over within `DEFENCE_WINDOW`. A slip moves `SLIP_SHIFT` sideways and returns. A roll dips
+  `ROLL_DIP` and travels `ROLL_SHIFT` sideways; a duck dips without travelling. *Cannot tell
+  apart:* leaning to look, squatting with the hands at the chin, a moving camera.
+- **Block**: a bent arm's wrist above the nose, close to it, held for `BLOCK_HOLD`. *Cannot tell
+  apart:* hands resting on the head.
+- **Parry**: a guard hand sweeping `PARRY_SWEEP` across the face and past the midline within
+  `PARRY_WINDOW`. *Cannot tell apart:* wiping sweat off the face.
+
+## Stance (`stance.ts`)
+
+Read only in guard, from which shoulder and hand are nearer the camera (`STANCE_MARGIN`). It rests
+on depth, so it is experimental. While it is unknown the left hand counts as the lead, which swaps
+jab and cross for a left-hander.
+
+## Grading (`grading.ts`)
+
+- Each punch scores 0 to 100 once its fist is home: the weighted parts are in `SCORE_PARTS`, the
+  school grades in `GRADES`, the ranks in `RANKS`, all listed in the [glossary](glossary.md).
+- **The signal decides first** (`quality.ts`): below `SCORE_MIN_FPS` poses per second, or above
+  `SCORE_MAX_LATENCY` ms of 95th percentile latency, punches count and no score is given or
+  shown. A punch without a score adds nothing to a grade or a rank.
+- The rank needs both a volume of graded punches and the form of the latest `RANK_RECENT` graded
+  sessions. The demo athlete's punches never count towards it.
+- The score says how the app reads your form. It does not measure power, accuracy or skill in the
+  ring, and no score has been compared with a coach's judgement yet.
 
 ## Which exercise (`coach.ts`)
 
@@ -122,6 +182,27 @@ clean motions, and variants with each fault (sagging hips, shallow reps, bent ar
 guard), plus hand-edited poses (piked hips, small circles, a bent straight punch, a person
 facing away). The expected counts are written into the tests.
 
+Every boxing technique has a drill with a known list of moves. The analyser must read exactly that
+list, also with the hips out of view, and read nothing in arm circles, push-ups or the same head
+movements with the hands down. A replay at 15, 24 and 30 fps measures punch recall, and refuses a
+frame rate that is scored with a recall below 90 %. All of this is the synthetic athlete;
+accuracy on people is not measured.
+
+## Framing (`src/vision/framing.ts`)
+
+While a camera runs, [`assessFraming`](../src/vision/framing.ts) judges each picture: which joints
+are seen, whether the circle each arm can sweep fits, and what to do about it (step back, come
+closer, move sideways). Directions are the person's own, as in a mirror. The
+[overlay](../src/ui/framing.ts) draws the answer over the video; `?overlay=0` keeps it off.
+
+## Guides (`src/guides/catalogue.ts`)
+
+The in-app guides (`#/navody`) quote each threshold as a `{CONSTANT}` placeholder, filled from the
+constant the analyser uses and linked to its line. The faults listed are the ones the analysers
+report. [`validateGuides`](../src/guides/catalogue.ts) refuses an unknown exercise, fault, joint or
+constant, in the unit suite and in `scripts/readme.mjs`, which also draws the figures in
+`public/guides/` from the demo athlete.
+
 ## Constants
 
 <!-- boxer:derived:begin constants -->
@@ -131,26 +212,72 @@ facing away). The expected counts are written into the tests.
 | `CIRCLE_RADIUS` | `0.6` | [`analysis/armCircles.ts:27`](../src/analysis/armCircles.ts#L27) |
 | `UPRIGHT_TILT` | `35` | [`analysis/armCircles.ts:29`](../src/analysis/armCircles.ts#L29) |
 | `CIRCLING_SPEED` | `2` | [`analysis/armCircles.ts:31`](../src/analysis/armCircles.ts#L31) |
-| `PLANE_REACH` | `0.25` | [`analysis/armCircles.ts:36`](../src/analysis/armCircles.ts#L36) |
-| `DETECT_HOLD` | `800` | [`analysis/coach.ts:8`](../src/analysis/coach.ts#L8) |
-| `END_IDLE` | `6000` | [`analysis/coach.ts:10`](../src/analysis/coach.ts#L10) |
+| `CIRCLE_REST` | `0.5` | [`analysis/armCircles.ts:36`](../src/analysis/armCircles.ts#L36) |
+| `PLANE_REACH` | `0.25` | [`analysis/armCircles.ts:41`](../src/analysis/armCircles.ts#L41) |
+| `BRIDGE_MS` | `400` | [`analysis/armCircles.ts:65`](../src/analysis/armCircles.ts#L65) |
+| `BRIDGE_TURN` | `2.5` | [`analysis/armCircles.ts:67`](../src/analysis/armCircles.ts#L67) |
+| `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
+| `DETECT_HOLD` | `800` | [`analysis/coach.ts:9`](../src/analysis/coach.ts#L9) |
+| `END_IDLE` | `6000` | [`analysis/coach.ts:11`](../src/analysis/coach.ts#L11) |
+| `SLIP_SHIFT` | `0.3` | [`analysis/defence.ts:7`](../src/analysis/defence.ts#L7) |
+| `ROLL_DIP` | `0.5` | [`analysis/defence.ts:9`](../src/analysis/defence.ts#L9) |
+| `ROLL_SHIFT` | `0.4` | [`analysis/defence.ts:11`](../src/analysis/defence.ts#L11) |
+| `DEFENCE_WINDOW` | `1200` | [`analysis/defence.ts:13`](../src/analysis/defence.ts#L13) |
+| `DEFENCE_GUARD` | `0.5` | [`analysis/defence.ts:15`](../src/analysis/defence.ts#L15) |
+| `BLOCK_RISE` | `0.05` | [`analysis/defence.ts:18`](../src/analysis/defence.ts#L18) |
+| `BLOCK_REACH` | `0.3` | [`analysis/defence.ts:19`](../src/analysis/defence.ts#L19) |
+| `BLOCK_ELBOW` | `110` | [`analysis/defence.ts:20`](../src/analysis/defence.ts#L20) |
+| `BLOCK_HOLD` | `250` | [`analysis/defence.ts:21`](../src/analysis/defence.ts#L21) |
+| `PARRY_CROSS` | `0.05` | [`analysis/defence.ts:24`](../src/analysis/defence.ts#L24) |
+| `PARRY_SWEEP` | `0.15` | [`analysis/defence.ts:25`](../src/analysis/defence.ts#L25) |
+| `PARRY_WINDOW` | `300` | [`analysis/defence.ts:26`](../src/analysis/defence.ts#L26) |
+| `EXTENSION_MIN` | `120` | [`analysis/grading.ts:10`](../src/analysis/grading.ts#L10) |
+| `EXTENSION_FULL` | `165` | [`analysis/grading.ts:11`](../src/analysis/grading.ts#L11) |
+| `BENT_BEST_MIN` | `70` | [`analysis/grading.ts:13`](../src/analysis/grading.ts#L13) |
+| `BENT_BEST_MAX` | `115` | [`analysis/grading.ts:14`](../src/analysis/grading.ts#L14) |
+| `BENT_TOLERANCE` | `40` | [`analysis/grading.ts:16`](../src/analysis/grading.ts#L16) |
+| `RETURN_FAST` | `250` | [`analysis/grading.ts:18`](../src/analysis/grading.ts#L18) |
+| `RETURN_SLOW` | `800` | [`analysis/grading.ts:19`](../src/analysis/grading.ts#L19) |
+| `ROTATION_MIN` | `5` | [`analysis/grading.ts:21`](../src/analysis/grading.ts#L21) |
+| `ROTATION_FULL` | `25` | [`analysis/grading.ts:22`](../src/analysis/grading.ts#L22) |
+| `SPEED_SLOW` | `1.5` | [`analysis/grading.ts:24`](../src/analysis/grading.ts#L24) |
+| `SPEED_FAST` | `4` | [`analysis/grading.ts:25`](../src/analysis/grading.ts#L25) |
+| `RANK_RECENT` | `5` | [`analysis/grading.ts:140`](../src/analysis/grading.ts#L140) |
 | `PUSHUP_UP` | `150` | [`analysis/pushups.ts:22`](../src/analysis/pushups.ts#L22) |
 | `PUSHUP_DOWN` | `100` | [`analysis/pushups.ts:23`](../src/analysis/pushups.ts#L23) |
 | `PUSHUP_SHALLOW` | `130` | [`analysis/pushups.ts:25`](../src/analysis/pushups.ts#L25) |
 | `PUSHUP_LINE` | `165` | [`analysis/pushups.ts:27`](../src/analysis/pushups.ts#L27) |
 | `LINE_VISIBILITY` | `0.5` | [`analysis/pushups.ts:29`](../src/analysis/pushups.ts#L29) |
 | `PLANK_TILT` | `55` | [`analysis/pushups.ts:31`](../src/analysis/pushups.ts#L31) |
-| `RETRACTED` | `0.6` | [`analysis/shadowbox.ts:26`](../src/analysis/shadowbox.ts#L26) |
-| `EXTENDED` | `0.85` | [`analysis/shadowbox.ts:27`](../src/analysis/shadowbox.ts#L27) |
-| `STRAIGHT_ELBOW` | `150` | [`analysis/shadowbox.ts:29`](../src/analysis/shadowbox.ts#L29) |
-| `SWING` | `0.25` | [`analysis/shadowbox.ts:31`](../src/analysis/shadowbox.ts#L31) |
-| `PUNCH_WINDOW` | `350` | [`analysis/shadowbox.ts:32`](../src/analysis/shadowbox.ts#L32) |
-| `REFRACTORY` | `300` | [`analysis/shadowbox.ts:34`](../src/analysis/shadowbox.ts#L34) |
-| `GUARD_GRACE` | `1500` | [`analysis/shadowbox.ts:36`](../src/analysis/shadowbox.ts#L36) |
+| `SCORE_MIN_FPS` | `24` | [`analysis/quality.ts:8`](../src/analysis/quality.ts#L8) |
+| `SCORE_MAX_LATENCY` | `100` | [`analysis/quality.ts:10`](../src/analysis/quality.ts#L10) |
+| `SIGNAL_FRAMES` | `60` | [`analysis/quality.ts:12`](../src/analysis/quality.ts#L12) |
+| `SIGNAL_WARMUP` | `15` | [`analysis/quality.ts:13`](../src/analysis/quality.ts#L13) |
+| `RETRACTED` | `0.6` | [`analysis/shadowbox.ts:47`](../src/analysis/shadowbox.ts#L47) |
+| `EXTENDED` | `0.85` | [`analysis/shadowbox.ts:48`](../src/analysis/shadowbox.ts#L48) |
+| `STRAIGHT_ELBOW` | `150` | [`analysis/shadowbox.ts:50`](../src/analysis/shadowbox.ts#L50) |
+| `SWING` | `0.25` | [`analysis/shadowbox.ts:52`](../src/analysis/shadowbox.ts#L52) |
+| `PUNCH_WINDOW` | `350` | [`analysis/shadowbox.ts:53`](../src/analysis/shadowbox.ts#L53) |
+| `REFRACTORY` | `300` | [`analysis/shadowbox.ts:55`](../src/analysis/shadowbox.ts#L55) |
+| `GUARD_GRACE` | `1500` | [`analysis/shadowbox.ts:57`](../src/analysis/shadowbox.ts#L57) |
+| `GUARD_REACH` | `0.45` | [`analysis/shadowbox.ts:59`](../src/analysis/shadowbox.ts#L59) |
+| `UPPERCUT_TOP` | `0.16` | [`analysis/shadowbox.ts:61`](../src/analysis/shadowbox.ts#L61) |
+| `BODY_TOP` | `0.15` | [`analysis/shadowbox.ts:63`](../src/analysis/shadowbox.ts#L63) |
+| `BODY_LOW` | `0.45` | [`analysis/shadowbox.ts:64`](../src/analysis/shadowbox.ts#L64) |
+| `BODY_RISE` | `0.15` | [`analysis/shadowbox.ts:66`](../src/analysis/shadowbox.ts#L66) |
+| `BODY_DRIVE` | `0.2` | [`analysis/shadowbox.ts:67`](../src/analysis/shadowbox.ts#L67) |
+| `OVERHAND_RISE` | `0.22` | [`analysis/shadowbox.ts:69`](../src/analysis/shadowbox.ts#L69) |
+| `HOME_SPEED` | `1` | [`analysis/shadowbox.ts:71`](../src/analysis/shadowbox.ts#L71) |
+| `COMBO_GAP` | `800` | [`analysis/shadowbox.ts:73`](../src/analysis/shadowbox.ts#L73) |
+| `FORESHORTENED` | `0.7` | [`analysis/shadowbox.ts:79`](../src/analysis/shadowbox.ts#L79) |
+| `FROM_GUARD` | `700` | [`analysis/shadowbox.ts:85`](../src/analysis/shadowbox.ts#L85) |
+| `STANCE_MARGIN` | `0.08` | [`analysis/stance.ts:9`](../src/analysis/stance.ts#L9) |
+| `STANCE_SMOOTH` | `0.05` | [`analysis/stance.ts:11`](../src/analysis/stance.ts#L11) |
 <!-- boxer:derived:end constants -->
 
 ## See also
 
+- [Glossary](glossary.md): every technique, fault, metric, grade and rank, with its figure.
 - [The routine and its accounting](routine.md): what happens after an exercise is recognised.
 - [Architecture](architecture.md): where the analysers sit between the camera and the journal.
 - [Testing](testing.md): the suites that hold these rules, and the coverage gate.

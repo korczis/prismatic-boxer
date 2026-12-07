@@ -2,24 +2,35 @@ import 'flowbite';
 import './styles.css';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
+import { renderGuides } from './ui/guides';
 import { renderOverview } from './ui/overview';
+import { renderPlans } from './ui/plans';
 import { parse, type Route } from './ui/router';
 import { renderSettings } from './ui/settings';
 import { keepSidebarHonest, skipTo } from './ui/shell';
 import { startAlpine } from './ui/stores';
+import { renderGlossary } from './ui/glossary';
 import { renderTraining } from './ui/train';
 
-/** The app's places, in the order the navigation shows them. */
+/**
+ * The app's places, in the order the navigation shows them. The phone's bottom bar holds the
+ * five a training needs at hand (`tab`); the guides and the glossary are in the drawer, linked too.
+ */
 export const NAV = [
-  { path: '/', label: 'Přehled', icon: 'home' },
-  { path: '/trenink', label: 'Trénink', icon: 'camera' },
-  { path: '/historie', label: 'Historie', icon: 'history' },
-  { path: '/nastaveni', label: 'Nastavení', icon: 'settings' },
+  { path: '/', label: 'Přehled', icon: 'home', tab: true },
+  { path: '/trenink', label: 'Trénink', icon: 'camera', tab: true },
+  { path: '/plany', label: 'Plány', icon: 'routine', tab: true },
+  { path: '/navody', label: 'Návody', icon: 'book', tab: false },
+  { path: '/historie', label: 'Historie', icon: 'history', tab: true },
+  { path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true },
+  { path: '/slovnik', label: 'Slovník', icon: 'book', tab: false },
 ] as const;
 
 const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
   '/': (root) => renderOverview(root),
   '/trenink': renderTraining,
+  '/plany': renderPlans,
+  '/navody': renderGuides,
   // The history pulls in ECharts; it loads when first opened, not with the app.
   '/historie': (root, r) => {
     let off: (() => void) | null = null;
@@ -33,6 +44,7 @@ const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
     };
   },
   '/nastaveni': (root) => renderSettings(root),
+  '/slovnik': renderGlossary,
 };
 
 function paintNav(active: string): void {
@@ -48,10 +60,10 @@ function paintNav(active: string): void {
       .join('');
   }
   if (bottom) {
-    bottom.innerHTML = NAV.map((n) => `<a href="#${n.path}" data-testid="tab-${n.path
+    bottom.innerHTML = NAV.filter((n) => n.tab).map((n) => `<a href="#${n.path}" data-testid="tab-${n.path
       .slice(1) || 'home'}" class="group inline-flex flex-col items-center justify-center px-2
       hover:bg-gray-50 dark:hover:bg-gray-700 ${active === n.path
-      ? 'text-primary-700 dark:text-primary-400' : 'text-gray-500 dark:text-gray-400'}"
+      ? 'text-primary-800 dark:text-primary-400' : 'text-gray-500 dark:text-gray-400'}"
       ${active === n.path ? 'aria-current="page"' : ''}>${icon(n.icon, 'mb-1 h-6 w-6')}
       <span class="text-xs">${esc(n.label)}</span></a>`).join('');
   }

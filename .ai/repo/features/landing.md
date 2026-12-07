@@ -5,7 +5,7 @@ kind: feature
 title: The landing page shows the real recognition running
 short_title: Landing
 headline: Pohotovost pro tvou techniku - the story told as a hospital chart, with the synthetic athlete and the real analysers running live on the page.
-summary: The landing (index.html, src/landing/) draws the kinematic athlete with p5.js, runs it through the same Coach the app uses, and charts the elbow angle and the arm-circle angle with ECharts against the exported thresholds; every section links to the code it describes.
+summary: The landing (index.html, src/landing/) draws the kinematic athlete with p5.js, runs it through the same Coach the app uses, explains push-ups, arm circles and shadowboxing with illustrated interactive guides, and charts the elbow angle and arm-circle angle against exported thresholds; every section links to the code it describes.
 status: stable
 weight: 10
 domain: project
@@ -19,7 +19,9 @@ tags: [landing, p5, echarts, alpine, flowbite]
 ## What it does
 
 It explains BoxER (Box + ER, an emergency room for your technique) section by section, each
-step naming the mechanism behind it, and starts the app in camera, demo or routine mode.
+step naming the mechanism behind it. Movement guides show the camera angle, a sequence of form
+cues and the analyser source; a button switches the live simulator to that movement. The page
+also charts measured motion and starts the app in camera, demo or routine mode.
 
 ## What it does not do
 

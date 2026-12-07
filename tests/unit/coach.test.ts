@@ -13,7 +13,9 @@ describe('coach', () => {
     expect(s.map((x) => x.exercise)).toEqual(['pushups', 'armCircles', 'shadowbox']);
     expect(s[0].count).toBe(6);
     expect(s[1].detail).toEqual({ forward: 8, backward: 8 });
-    expect(s[2].count).toBe(19);
+    // Five whole combinations of four: the uppercut the segment cuts at 300 of its 400 ms has
+    // already risen above the guard (UPPERCUT_TOP), so it counts.
+    expect(s[2].count).toBe(20);
     expect(events.filter((e) => e.type === 'presence')).toHaveLength(1);
   });
 

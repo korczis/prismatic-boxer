@@ -1,0 +1,55 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect } from './fixtures';
+
+/** The two widths every new view is checked at: a small phone and a wide desktop. */
+export const WIDTHS = [
+  { name: 'phone 360', width: 360, height: 740 },
+  { name: 'desktop 1440', width: 1440, height: 900 },
+] as const;
+
+/** Controls a thumb must hit: buttons, button-like links and the shell's glove targets. */
+const CONTROLS = '#app button:visible, #app a[role="button"]:visible, #app .glove:visible';
+
+/**
+ * The page passes axe (WCAG 2 A and AA) in both themes, scrolls only vertically, and every control is at
+ * least `min` CSS pixels in both directions. Inline links inside sentences are exempt, as
+ * WCAG 2.5.8 exempts them.
+ */
+export async function expectUsable(page: Page, min = 44): Promise<void> {
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(scroll, 'no horizontal scroll').toBeLessThanOrEqual(width);
+  const small = await page.locator(CONTROLS).evaluateAll((els, m) => els
+    .map((e) => ({ e, r: e.getBoundingClientRect() }))
+    .filter(({ r }) => r.width < m || r.height < m)
+    .map(({ e, r }) => `${e.getAttribute('data-testid') ?? e.textContent?.trim()} `
+      + `${Math.round(r.width)}x${Math.round(r.height)}`), min);
+  expect(small, `controls under ${min} px`).toEqual([]);
+  for (const dark of [false, true]) {
+    await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark);
+    const axe = await new AxeBuilder({ page }).include('#main')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(axe.violations.map((v) => `${dark ? 'dark' : 'light'} ${v.id}: ${v.nodes
+      .map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  }
+}
+
+/** Every image under `root` loaded and is no wider than its container. */
+export async function expectFiguresFit(page: Page, selector: string): Promise<number> {
+  const figs = page.locator(selector);
+  await expect(figs.first()).toBeVisible();
+  for (const img of await figs.all()) {
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete
+      && i.naturalWidth > 0)).toBe(true);
+  }
+  const bad = await figs.evaluateAll((els) => els.filter((e) => {
+    const img = e as HTMLImageElement;
+    const box = img.parentElement!.getBoundingClientRect();
+    return !img.complete || img.naturalWidth === 0
+      || img.getBoundingClientRect().width > box.width + 1;
+  }).map((e) => (e as HTMLImageElement).src));
+  expect(bad, 'figures that did not load or overflow').toEqual([]);
+  return figs.count();
+}
