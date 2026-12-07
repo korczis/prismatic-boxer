@@ -115,6 +115,20 @@ export function positionOf(c: CameraState, target: Vector3, out = new Vector3())
     .add(target);
 }
 
+/** The camera a key turns to: arrows orbit, plus and minus zoom; null for any other key. */
+export function keyCamera(key: string, c: CameraState): CameraState | null {
+  switch (key) {
+    case 'ArrowLeft': return { ...c, yaw: c.yaw - KEY_YAW };
+    case 'ArrowRight': return { ...c, yaw: c.yaw + KEY_YAW };
+    case 'ArrowUp': return { ...c, pitch: c.pitch + KEY_PITCH };
+    case 'ArrowDown': return { ...c, pitch: c.pitch - KEY_PITCH };
+    case '+':
+    case '=': return { ...c, dist: c.dist / KEY_ZOOM };
+    case '-': return { ...c, dist: c.dist * KEY_ZOOM };
+    default: return null;
+  }
+}
+
 const fmt = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 
 export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
@@ -283,22 +297,15 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     notify(true);
   });
   const onKey = (e: KeyboardEvent) => {
-    const c = cameraOf(camera.position, orbit.target);
-    const keys: Record<string, () => void> = {
-      ArrowLeft: () => setCamera({ ...c, yaw: c.yaw - KEY_YAW }),
-      ArrowRight: () => setCamera({ ...c, yaw: c.yaw + KEY_YAW }),
-      ArrowUp: () => setCamera({ ...c, pitch: c.pitch + KEY_PITCH }),
-      ArrowDown: () => setCamera({ ...c, pitch: c.pitch - KEY_PITCH }),
-      '+': () => setCamera({ ...c, dist: c.dist / KEY_ZOOM }),
-      '=': () => setCamera({ ...c, dist: c.dist / KEY_ZOOM }),
-      '-': () => setCamera({ ...c, dist: c.dist * KEY_ZOOM }),
-      ' ': () => (state === 'playing' ? api.pause() : api.play()),
-      Home: () => api.seek(0),
-    };
-    const run = keys[e.key];
-    if (!run || e.target !== root) return;
+    if (e.target !== root) return;
+    const next = keyCamera(e.key, cameraOf(camera.position, orbit.target));
+    if (next) setCamera(next);
+    else if (e.key === ' ') {
+      if (state === 'playing') api.pause();
+      else api.play();
+    } else if (e.key === 'Home') api.seek(0);
+    else return;
     e.preventDefault();
-    run();
     notify(true);
   };
   root.addEventListener('keydown', onKey);

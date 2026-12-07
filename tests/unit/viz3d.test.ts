@@ -583,6 +583,26 @@ describe('viz3d pages: what they derive', () => {
     expect(Object.keys(PRESET_NAMES)).toEqual(['three-quarter', 'front', 'side', 'top', 'follow']);
   });
 
+  it('turns the camera by key', async () => {
+    const { keyCamera, KEY_YAW, KEY_PITCH, KEY_ZOOM } = await import('../../src/viz3d/view');
+    const c = { yaw: 30, pitch: 10, dist: 3 };
+    expect(keyCamera('ArrowLeft', c)!.yaw).toBe(30 - KEY_YAW);
+    expect(keyCamera('ArrowRight', c)!.yaw).toBe(30 + KEY_YAW);
+    expect(keyCamera('ArrowUp', c)!.pitch).toBe(10 + KEY_PITCH);
+    expect(keyCamera('ArrowDown', c)!.pitch).toBe(10 - KEY_PITCH);
+    expect(keyCamera('+', c)!.dist).toBeCloseTo(3 / KEY_ZOOM);
+    expect(keyCamera('=', c)!.dist).toBeCloseTo(3 / KEY_ZOOM);
+    expect(keyCamera('-', c)!.dist).toBeCloseTo(3 * KEY_ZOOM);
+    expect(keyCamera('x', c)).toBeNull();
+  });
+
+  it('starts an element empty, listening to every attribute of the spec', async () => {
+    const { BoxerSkeleton } = await import('../../src/viz3d/element');
+    expect(BoxerSkeleton.observedAttributes).toEqual([...ATTRIBUTES]);
+    const el = new BoxerSkeleton();
+    expect([el.view, el.errors]).toEqual([null, []]);
+  });
+
   it('builds the gallery from the technique table', async () => {
     const G2 = await import('../../src/viz3d/gallery');
     expect(G2.groupsOf()).toEqual([...new Set(TECHNIQUES.map((t) => t.group))]);
@@ -605,6 +625,9 @@ describe('viz3d pages: what they derive', () => {
       'angles']]);
     expect(L.labSpec(new URLSearchParams('')).spec.layers).toEqual(defaultLayers('lab'));
     expect(L.COLOUR_METRICS.every((m) => m.joints.length > 0)).toBe(true);
+    const choices = L.colourChoices();
+    expect(choices.slice(0, 2).map(([v]) => v)).toEqual(['', 'speed']);
+    expect(choices).toHaveLength(L.COLOUR_METRICS.length + 2);
     const tr = await clipOf({ technique: 'cross' });
     const opt = L.timelineOption(tr, null, 100) as { series: Array<{ data: unknown[];
       markPoint?: { data: unknown[] } }> };

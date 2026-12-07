@@ -93,8 +93,7 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
         + 'dark:hover:bg-gray-700'}">${esc(g ? GROUP_NAMES[g] ?? g : 'Vše')}
       <span class="ms-2 text-sm opacity-75">${n}</span></a>`;
   }).join('');
-  const base = new URL('../', location.href.split('#')[0]).href;
-  const code = snippets(base);
+  const code = snippets(new URL('../', location.href.split('#')[0]).href);
   const pre = (id: string, label: string, text: string) => `<pre class="mt-2 overflow-x-auto
     rounded-lg bg-gray-900 p-3 text-sm text-gray-100" tabindex="0" role="region"
     aria-label="Ukázka kódu: ${label}" data-testid="snippet-${id}"><code>${esc(text)}</code></pre>`;

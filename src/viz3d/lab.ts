@@ -23,6 +23,11 @@ import type { SkeletonView, ViewInfo } from './view';
 export const COLOUR_METRICS: readonly Metric[] = METRICS.filter((m) => m.joints.length > 0
   && m.source === 'kernel' && m.unit !== '');
 
+/** The colour scale's choices, value and Czech label: none, speed, then each metric. */
+export const colourChoices = (): Array<[string, string]> => [['', 'Nebarvit'],
+  ['speed', 'Rychlost každého kloubu'], ...COLOUR_METRICS.map((m): [string, string] =>
+    [m.id, `${m.label} (${m.unit})`])];
+
 /** The spec of the laboratory's address. */
 export function labSpec(params: URLSearchParams): { spec: SkeletonSpec; errors: string[] } {
   const r = specFromAttributes((n) => params.get(n));
@@ -137,8 +142,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   const techOptions = groups.map((g) => `<optgroup label="${esc(GROUP_NAMES[g] ?? g)}">${TECHNIQUES
     .filter((t) => t.group === g).map((t) => `<option value="${esc(t.id)}" ${t.id === spec.technique
       ? 'selected' : ''}>${esc(t.name)} · ${esc(t.en)}</option>`).join('')}</optgroup>`).join('');
-  const colourOptions = [['', 'Nebarvit'], ['speed', 'Rychlost každého kloubu'],
-    ...COLOUR_METRICS.map((m) => [m.id, `${m.label} (${m.unit})`])].map(([v, l]) =>
+  const colourOptions = colourChoices().map(([v, l]) =>
     `<option value="${esc(v)}" ${v === (colorBy ?? '') ? 'selected' : ''}>${esc(l)}</option>`)
     .join('');
   const layerBoxes = availableLayers().map((l) => `<li><label class="flex min-h-11 items-start

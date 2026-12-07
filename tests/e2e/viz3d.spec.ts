@@ -7,12 +7,14 @@ import { expect, test } from './fixtures';
 
 const APP = 'app/';
 
-/** The share of a skeleton's canvas drawn over the background (#0b1120). */
+/** The share of a skeleton's canvas drawn over the background (#0b1120); a canvas nothing was
+ *  drawn into yet is transparent and counts nothing. */
 const ink = (canvas: Locator) => canvas.evaluate((c: HTMLCanvasElement) => {
   const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
   let on = 0;
   for (let i = 0; i < data.length; i += 4) {
-    if (Math.abs(data[i] - 11) + Math.abs(data[i + 1] - 17) + Math.abs(data[i + 2] - 32) > 40) on++;
+    if (data[i + 3] === 255 && Math.abs(data[i] - 11) + Math.abs(data[i + 1] - 17)
+      + Math.abs(data[i + 2] - 32) > 40) on++;
   }
   return on / (data.length / 4);
 });
@@ -20,8 +22,10 @@ const ink = (canvas: Locator) => canvas.evaluate((c: HTMLCanvasElement) => {
 const skeleton = (page: Page, root = page.locator('body')) =>
   root.getByTestId('skeleton').first();
 
+/** A view draws only on screen: it is brought there first. */
 async function drawn(_page: Page, s: Locator): Promise<number> {
   await expect(s).toHaveAttribute('data-state', /playing|paused|live/, { timeout: 20_000 });
+  await s.scrollIntoViewIfNeeded();
   let share = 0;
   await expect.poll(async () => (share = await ink(s.getByTestId('skeleton-canvas'))), {
     timeout: 15_000,
@@ -165,7 +169,9 @@ test('the laboratory turns with the mouse and the keyboard, and maximises', asyn
   await drawn(page, skeleton(page));
 });
 
-test('a recording plays in the laboratory; a bad one says why', async ({ page }) => {
+test('a recording plays in the laboratory; a file that is no recording says why', async ({
+  page,
+}) => {
   await page.goto(`${APP}#/laborator?technique=jab&loop=0&speed=2`);
   const s = skeleton(page);
   await drawn(page, s);
@@ -177,11 +183,26 @@ test('a recording plays in the laboratory; a bad one says why', async ({ page })
   await page.getByTestId('lab-trace').setInputFiles({ name: 'x.json', mimeType: 'application/json',
     buffer: Buffer.from('not json') });
   await expect(page.getByTestId('lab-errors')).toContainText('Záznam se nepodařilo přečíst');
+});
+
+test('a missing recording says why; leaving while one loads leaves nothing behind', async ({
+  page,
+}) => {
   await page.goto(`${APP}#/laborator?trace=missing.json`);
-  await expect(skeleton(page)).toHaveAttribute('data-state', 'error');
+  await expect(skeleton(page)).toHaveAttribute('data-state', 'error', { timeout: 20_000 });
   await expect(page.getByTestId('skeleton-notice')).toContainText('Data se nepodařilo načíst');
   await page.getByTestId('skeleton-play').click();
   await expect(skeleton(page)).toHaveAttribute('data-state', 'error');
+  // The recording is still on its way when the person goes elsewhere: the late view is freed.
+  await page.evaluate(async () => {
+    const shown = new Promise((r) => addEventListener('hashchange', r, { once: true }));
+    location.hash = '#/laborator?trace=also-missing.json';
+    await shown;
+    location.hash = '#/';
+  });
+  await expect(page.getByTestId('skeleton')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { boxerSkeleton: {
+    shared: { views: Set<unknown> } } }).boxerSkeleton.shared.views.size)).toBe(0);
 });
 
 test('the demo athlete live in 3D, mirrored; a lost context comes back', async ({ page }) => {
@@ -222,7 +243,7 @@ test('<boxer-skeleton>: attributes, a JSON spec, the 2D drawing, removal', async
     el.setAttribute('ghosts', '2');
     el.innerHTML = '<script type="application/json">{"technique":"uppercut","nope":1,'
       + '"events":[{"t":300,"force":200}]}</script>';
-    document.getElementById('app')!.append(el);
+    document.getElementById('app')!.prepend(el);
   });
   const probe = page.locator('#probe');
   // While a new view loads the old one still shows: the newest is the last.
@@ -244,7 +265,12 @@ test('<boxer-skeleton>: attributes, a JSON spec, the 2D drawing, removal', async
   await expect(view).toHaveAttribute('data-renderer', '2d');
   await expect(view).not.toHaveAttribute('data-layers', /ghosts/);
   await drawn(page, view);
+  // On screen through a whole loop of the clip, so the 2D drawing marks its hit.
+  await page.waitForTimeout(1500);
   await expect.poll(views).toBe(n + 1);
+  // The view's own API turns the camera.
+  await page.evaluate(() => (document.getElementById('probe') as HTMLElement & {
+    view: { setCamera(c: string): void } }).view.setCamera('side'));
   const technique = await page.evaluate(() => {
     const el = document.getElementById('probe') as HTMLElement & { spec: { technique?: string } };
     el.removeAttribute('technique');
