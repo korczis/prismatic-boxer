@@ -4,6 +4,10 @@
 **Date:** 2026-12-07
 **Dataset class:** deterministic synthetic and software integration only; no human accuracy result.
 
+A record of the baseline, kept as measured: its numbers and scores describe `06962a4`, not later
+`main`. Which findings `main` and this branch have since addressed is in the
+[risk register](risk-register.md).
+
 ## Reproducible checks and measurements
 
 | Check | Command / evidence | Result | Interpretation |
@@ -55,6 +59,7 @@ No category is scored 10. Several important dimensions are unverified because th
 
 ## See also
 
+- [Audit entry point](README.md): baseline, corrections and boundaries.
 - [Technical assessment](technical-assessment.md): system contracts and audit summary.
 - [Risk register](risk-register.md): actionable findings and testable acceptance criteria.
 - [WASM kernel](../wasm.md): historical kernel benchmark methodology.
