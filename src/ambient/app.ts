@@ -28,10 +28,15 @@ export function appKind(hash: string = location.hash): AmbientKind {
   return asked ?? ROUTE_KIND[r.path] ?? 'overview';
 }
 
-/** The app mounts the background and keeps it on the page's kind; training feeds it live. */
+/**
+ * The app mounts the background and keeps it on the page's kind. Training feeds it the live pose
+ * and, since the pose model and the live charts need the main thread, keeps it on the lite tier.
+ */
 export function mountAmbient(root: HTMLElement): Ambient {
-  const sync = () => ambient.set({ palette: appKind(),
-    source: parse().path === '/trenink' ? 'live' : 'demo' });
+  const sync = () => {
+    const training = parse().path === '/trenink';
+    ambient.set({ palette: appKind(), source: training ? 'live' : 'demo', busy: training });
+  };
   window.addEventListener('hashchange', sync);
   mount(root);
   sync();

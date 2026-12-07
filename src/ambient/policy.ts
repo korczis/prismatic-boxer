@@ -4,7 +4,7 @@
 export type Mode = 'live' | 'still' | 'css' | 'off';
 export type Tier = 'full' | 'lite';
 export type Reason =
-  | 'ok' | 'user-off' | 'reduced-motion' | 'save-data' | 'low-end' | 'slow' | 'error';
+  | 'ok' | 'user-off' | 'reduced-motion' | 'save-data' | 'low-end' | 'slow' | 'busy' | 'error';
 
 export interface Env {
   /** The person's choice in the settings. */
@@ -63,6 +63,14 @@ export function decide(env: Env): Plan {
 }
 
 /**
+ * A page that is itself heavy (the training view runs the pose model and live charts) leaves
+ * the main thread to its own work: a full-tier animation takes the lite tier there.
+ */
+export function lighten(p: Plan): Plan {
+  return p.mode === 'live' && p.tier === 'full' ? plan('live', 'lite', 'busy') : p;
+}
+
+/**
  * After a measured run: the full tier steps down to lite when its frames cost more than the
  * budget, and lite steps down to a still. Null keeps the plan.
  */
@@ -84,6 +92,8 @@ export const REASON_TEXT: Record<Reason, string> = {
   'save-data': 'Prohlížeč šetří data, proto se animace nestahuje a pozadí je jen barevný '
     + 'přechod.',
   'low-end': `Slabší zařízení, proto úsporně: ${tierText('lite')}.`,
+  'busy': `Trénink sám vytěžuje procesor (model pózy, grafy), proto pozadí běží úsporně: `
+    + `${tierText('lite')}.`,
   'slow': 'Snímky byly na tomto zařízení příliš drahé, proto pozadí přešlo na úspornější režim.',
   'error': 'Kreslení selhalo, proto se pozadí vypnulo. Aplikace běží dál beze změny.',
 };

@@ -61,6 +61,12 @@ const worstContrast = (page: Page) => page.evaluate(() => {
       under.set(px.map((v) => Math.round(v)).join(), px);
     }
   }
+  // A text over a picture (a photo, a video, another canvas) is over that picture, not the layer.
+  const media = [...document.querySelectorAll('img, video, canvas, picture')]
+    .filter((m) => !m.closest('#ambient') && m.checkVisibility())
+    .map((m) => m.getBoundingClientRect());
+  const overMedia = (r: DOMRect) => media.some((m) => r.left < m.right && m.left < r.right
+    && r.top < m.bottom && m.top < r.bottom);
   // Texts grouped by their colour and the translucent backgrounds between them and the body.
   const combos = new Map<string, { fg: number[]; layers: number[][]; where: string }>();
   let texts = 0;
@@ -80,7 +86,7 @@ const worstContrast = (page: Page) => page.evaluate(() => {
       }
       if (bg[3] > 0) layers.unshift(bg);
     }
-    if (hidden || fg[3] < 1) continue;
+    if (hidden || fg[3] < 1 || overMedia(el.getBoundingClientRect())) continue;
     texts += 1;
     combos.set(JSON.stringify([fg, layers]), { fg, layers,
       where: `${el.tagName.toLowerCase()} "${el.textContent!.trim().slice(0, 30)}"` });
@@ -150,9 +156,13 @@ test.describe('the living background', () => {
   test('follows the live pose while training and the demo athlete elsewhere', async ({ page }) => {
     await page.goto('./app/#/trenink?mode=auto&src=demo&demo=shadowbox&go=1');
     await expect(host(page)).toHaveAttribute('data-source', 'live');
+    // The training view is heavy itself: the layer leaves it the main thread.
+    await expect(host(page)).toHaveAttribute('data-tier', 'lite');
+    await expect(host(page)).toHaveAttribute('data-reason', 'busy');
     await expect.poll(() => data(page, 'drawn'), { timeout: 15_000 }).toBe('live');
     await page.evaluate(() => { location.hash = '#/'; });
     await expect(host(page)).toHaveAttribute('data-source', 'demo');
+    await expect(host(page)).not.toHaveAttribute('data-reason', 'busy');
     await expect.poll(() => data(page, 'drawn'), { timeout: 15_000 }).toBe('demo');
   });
 

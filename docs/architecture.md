@@ -124,7 +124,8 @@ Every page (the landing, the app, the project page) has one living background:
   ([`ambient.css`](../src/ambient/ambient.css)); the app's cards stay opaque.
 - **Cost.** [`policy.ts`](../src/ambient/policy.ts) decides once and again on evidence:
   `TIERS` gives the resolution (a quarter or an eighth of the screen), the frame cap and the
-  particle count; a weak device (`LOW_CORES`, `LOW_MEMORY_GB`) starts on the lite tier; the
+  particle count; a weak device (`LOW_CORES`, `LOW_MEMORY_GB`) and the training view, which
+  needs the main thread for the pose model and its live charts (`lighten()`), get the lite tier; the
   sketch times its own frames and steps down a tier when they average over `FRAME_BUDGET_MS`.
   A hidden tab pauses it, and so does `IDLE_MS` without a touch, a key, a scroll or a live pose. The frame time and the main-thread share are recorded by
   `tests/e2e/ambient.spec.ts` in CI and by `tests/e2e/prod.spec.ts` on production.

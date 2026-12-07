@@ -2,7 +2,9 @@ import './ambient.css';
 import type { PoseFrame } from '../vision/types';
 import { lookOf } from './kinds';
 import { stillGradient, type Palette } from './palette';
-import { decide, degrade, REASON_TEXT, type Mode, type Plan, type Reason } from './policy';
+import {
+  decide, degrade, lighten, REASON_TEXT, type Mode, type Plan, type Reason,
+} from './policy';
 import type { Sketch } from './sketch';
 import { resolvePalette } from './tokens';
 
@@ -24,6 +26,8 @@ export interface AmbientOptions {
   palette?: string;
   /** MIN_INTENSITY..1: how strongly the athlete stirs the field and how bright its streaks. */
   intensity?: number;
+  /** The page is heavy itself (the training view): the layer takes the lite tier. */
+  busy?: boolean;
 }
 
 export interface LivePose {
@@ -55,6 +59,7 @@ export class Ambient {
   kind = 'brand';
   source: Source = 'demo';
   intensity = 1;
+  busy = false;
   live: LivePose | null = null;
   /** When the person (or a live pose) last did something; IDLE_MS later the animation rests. */
   lastActive = performance.now();
@@ -67,6 +72,10 @@ export class Ambient {
     if (o.source) this.source = o.source;
     if (o.palette) this.kind = o.palette;
     if (o.intensity !== undefined) this.intensity = clampIntensity(o.intensity);
+    if (o.busy !== undefined && o.busy !== this.busy) {
+      this.busy = o.busy;
+      if (this.host) return this.replan();
+    }
     this.repaint();
   }
 
@@ -141,13 +150,14 @@ export class Ambient {
   private replan(): void {
     const nav = navigator as Navigator & { connection?: { saveData?: boolean };
       deviceMemory?: number };
-    this.adopt(decide({
+    const plan = decide({
       enabled: readPref().on,
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       saveData: nav.connection?.saveData === true,
       cores: nav.hardwareConcurrency,
       memoryGb: nav.deviceMemory,
-    }));
+    });
+    this.adopt(this.busy ? lighten(plan) : plan);
   }
 
   private adopt(plan: Plan): void {

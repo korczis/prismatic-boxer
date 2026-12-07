@@ -11,7 +11,7 @@ import {
   parseRgb, readable, stillGradient, SURFACE_TOKENS, TEXT_TOKENS, toCss, type Rgb, type Theme,
 } from '../../src/ambient/palette';
 import {
-  decide, degrade, FRAME_BUDGET_MS, LOW_CORES, LOW_MEMORY_GB, MEASURE_FRAMES, REASON_TEXT, TIERS,
+  decide, degrade, FRAME_BUDGET_MS, lighten, LOW_CORES, LOW_MEMORY_GB, MEASURE_FRAMES, REASON_TEXT, TIERS,
   tierText, type Env, type Reason,
 } from '../../src/ambient/policy';
 import { kindName, PAGE_NAME } from '../../src/ambient/settings';
@@ -187,6 +187,15 @@ describe('policy', () => {
     expect(decide(env({ cores: 8, memoryGb: LOW_MEMORY_GB }))).toMatchObject({ tier: 'lite' });
     expect(decide(env({ cores: LOW_CORES + 1, memoryGb: LOW_MEMORY_GB * 2 })))
       .toMatchObject({ tier: 'full' });
+  });
+
+  it('lightens a full animation on a heavy page, and nothing else', () => {
+    expect(lighten(decide(env()))).toMatchObject({ mode: 'live', tier: 'lite', reason: 'busy',
+      ...TIERS.lite });
+    const lite = decide(env({ cores: 1 }));
+    expect(lighten(lite)).toBe(lite);
+    const still = decide(env({ reducedMotion: true }));
+    expect(lighten(still)).toBe(still);
   });
 
   it('steps down a tier only on a measured, too expensive run', () => {

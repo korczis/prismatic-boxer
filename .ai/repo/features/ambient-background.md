@@ -47,7 +47,8 @@ colours, over every surface it shows through, keeps every text token (`TEXT_TOKE
 
 Cost and respect (`decide()` and `degrade()` of `src/ambient/policy.ts`): the full tier draws at
 `TIERS.full.scale` of the screen and at most `TIERS.full.fps`; a device with at most `LOW_CORES`
-cores or `LOW_MEMORY_GB` GB gets the lite tier; a run whose own frames average more than
+cores or `LOW_MEMORY_GB` GB, and the training view (`lighten()`: the pose model and its live
+charts need the main thread), get the lite tier; a run whose own frames average more than
 `FRAME_BUDGET_MS` over `MEASURE_FRAMES` steps down a tier, and lite steps down to a still.
 Reduced motion draws one still; save-data paints a CSS gradient and never downloads the sketch;
 a hidden tab, an off-screen layer or `IDLE_MS` without any input or live pose pauses it; an
