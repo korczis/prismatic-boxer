@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  CASES, check, fixture, HEADING, main as semverMain, selfTest, topSection,
+  CASES, check, fixture, fixtureGit, HEADING, main as semverMain, selfTest, topSection,
 } from '../../scripts/gates/semver.mjs';
 import { buildInfo } from '../../scripts/release/build-info.mjs';
 import { main as changelogMain, section } from '../../scripts/release/changelog.mjs';
@@ -243,11 +243,11 @@ describe('the release train', () => {
       expect(yaml).toContain('published_at: "2026-12-08T10:00:00Z"');
 
       // main gained a breaking change before the release landed: prepare derives it again.
-      const g = (...a: string[]) => git(root)(['-c', 'core.hooksPath=/dev/null', '-c',
-        'commit.gpgsign=false', ...a]);
-      expect(g('add', '-A')).not.toBeNull();
-      expect(g('commit', '-q', '-m', 'chore(release): v1.1.0')).not.toBeNull();
-      expect(g('commit', '-q', '--allow-empty', '-m', 'feat!: a new journal')).not.toBeNull();
+      const g = fixtureGit(root);
+      g('add', '-A');
+      g('commit', '-q', '-m', 'chore(release): v1.1.0');
+      g('commit', '-q', '--allow-empty', '-m', 'feat!: a new journal');
+      expect(() => g('nonsense')).toThrow(/git nonsense/);
       expect(check(root).map((f) => f.fault)).toEqual(['bump-too-small']);
       expect(prepare({ root, gh, date: '2026-12-09' })).toMatchObject({ version: '2.0.0',
         wrote: ['package.json', 'CHANGELOG.md'] });

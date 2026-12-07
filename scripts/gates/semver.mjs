@@ -87,19 +87,23 @@ export function check(root, run = git(root)) {
   return findings;
 }
 
+/** Git in a fixture repository: its own identity, no hooks, no signing; throws on failure. */
+export const fixtureGit = (root) => (...args) => {
+  const env = { ...process.env, GIT_AUTHOR_NAME: 'fixture', GIT_AUTHOR_EMAIL: 'f@example.com',
+    GIT_COMMITTER_NAME: 'fixture', GIT_COMMITTER_EMAIL: 'f@example.com' };
+  const r = spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false',
+    '-c', 'tag.gpgsign=false', ...args], { cwd: root, env, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+  return r.stdout;
+};
+
 /**
  * A fixture repository: `commits` in order, each optionally tagged, then package.json and
  * CHANGELOG.md declaring `version` (CHANGELOG's top section `changelog`, default the version).
  */
 export function fixture({ commits, version, changelog = version }) {
   const root = mkdtempSync(join(tmpdir(), 'boxer-semver-'));
-  const env = { ...process.env, GIT_AUTHOR_NAME: 'fixture', GIT_AUTHOR_EMAIL: 'f@example.com',
-    GIT_COMMITTER_NAME: 'fixture', GIT_COMMITTER_EMAIL: 'f@example.com' };
-  const g = (...args) => {
-    const r = spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false',
-      '-c', 'tag.gpgsign=false', ...args], { cwd: root, env, encoding: 'utf8' });
-    if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
-  };
+  const g = fixtureGit(root);
   g('init', '-q');
   for (const c of commits) {
     g('commit', '-q', '--allow-empty', '-m', c.subject, ...(c.body ? ['-m', c.body] : []));
