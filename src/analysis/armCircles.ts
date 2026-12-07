@@ -135,7 +135,13 @@ class Winding {
  * circling out of step add up instead of cancelling. A circle is counted in whichever plane
  * completes a turn first.
  */
+/** The arm-circle analyser's thresholds: the constants above, or a laboratory's own values. */
+export const CIRCLE_TUNING = { ARMS_STRAIGHT, CIRCLE_RADIUS, CIRCLING_SPEED };
+export type CircleTuning = typeof CIRCLE_TUNING;
+
 export class ArmCircleAnalyzer {
+  constructor(readonly tuning: CircleTuning = CIRCLE_TUNING) {}
+
   private windings: Record<Plane, Winding> = { sagittal: new Winding(), frontal: new Winding() };
   private forward = 0;
   private backward = 0;
@@ -146,6 +152,7 @@ export class ArmCircleAnalyzer {
   private frames = 0;
 
   update(f: PoseFrame | null): ArmCircleEvent[] {
+    const t = this.tuning;
     if (!present(f) || torsoTilt(f) > UPRIGHT_TILT) {
       for (const p of PLANES) this.windings[p].reset();
       return [];
@@ -155,12 +162,12 @@ export class ArmCircleAnalyzer {
     for (const p of PLANES) this.windings[p].step(arms, p, f.t);
 
     const plane = this.plane();
-    if (Math.abs(this.windings[plane].speed.value ?? 0) >= CIRCLING_SPEED) {
+    if (Math.abs(this.windings[plane].speed.value ?? 0) >= t.CIRCLING_SPEED) {
       this.frames++;
       const radius = arms.reduce((s, a) => s + a[plane].radius, 0) / arms.length;
       const elbowAngle = arms.reduce((s, a) => s + a.elbowAngle, 0) / arms.length;
-      if (elbowAngle < ARMS_STRAIGHT) this.bentFrames++;
-      if (radius < CIRCLE_RADIUS) this.smallFrames++;
+      if (elbowAngle < t.ARMS_STRAIGHT) this.bentFrames++;
+      if (radius < t.CIRCLE_RADIUS) this.smallFrames++;
     }
 
     const events: ArmCircleEvent[] = [];
@@ -205,7 +212,7 @@ export class ArmCircleAnalyzer {
     return {
       forward: this.forward,
       backward: this.backward,
-      direction: Math.abs(s) < CIRCLING_SPEED ? null : s > 0 ? 'forward' : 'backward',
+      direction: Math.abs(s) < this.tuning.CIRCLING_SPEED ? null : s > 0 ? 'forward' : 'backward',
       rpm: n >= 2 ? Math.round((60000 * (n - 1)) / (this.times[n - 1] - this.times[0])) : null,
       speed: s,
       faults: { ...this.faults },

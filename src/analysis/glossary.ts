@@ -53,6 +53,7 @@ const DOC = {
   grading: `${REC}#grading-gradingts`,
   pushups: `${REC}#push-ups-pushupsts`,
   circles: `${REC}#arm-circles-armcirclests`,
+  squats: `${REC}#squats-squatsts`,
 } as const;
 
 /** Form faults: what each one means, and where it is decided. */
@@ -67,6 +68,10 @@ export const FAULTS: ReadonlyArray<{ id: Fault; name: string; text: string; sour
   { id: 'hipsPike', name: 'Zvednutý zadek', text: 'Boky jsou nad linií ramena–kotníky.',
     source: 'src/analysis/pushups.ts', constants: ['PUSHUP_LINE', 'LINE_VISIBILITY'],
     doc: DOC.pushups },
+  { id: 'shallowSquat', name: 'Mělký dřep', text: 'Kolena se v dolní fázi dřepu neohnula, '
+      + 'až by stehna byla zhruba vodorovně.',
+    source: 'src/analysis/squats.ts', constants: ['SQUAT_SHALLOW', 'SQUAT_DOWN'],
+    doc: DOC.squats },
   { id: 'bentArms', name: 'Pokrčené paže', text: 'Při točení rukama se lokty ohýbají.',
     source: 'src/analysis/armCircles.ts', constants: ['ARMS_STRAIGHT'], doc: DOC.circles },
   { id: 'smallCircles', name: 'Malé kruhy', text: 'Zápěstí opisuje menší kruh, než paže dovolí.',

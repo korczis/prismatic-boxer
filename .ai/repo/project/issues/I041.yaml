@@ -1,0 +1,30 @@
+id: "I041"
+milestone: "M009"
+title: "An analyser laboratory per exercise, its thresholds on sliders"
+slug: "analyser-laboratory-per-exercise"
+priority: "p1"
+profile: "implementation"
+objective: "The app's #/analyzator replays the demo athlete doing each exercise well and with each fault through its real, tuned analyser and overlay; every threshold is a slider that recounts the run, the page compares the count and faults with the code's defaults, charts the signal with its thresholds, and keeps the exercise, the moment and the tuning in the address."
+why: "Owner order 2026-12-07: 'poradne rozvin analyzatory - 1 per cvik v overlay top notch', 'zive interaktivni, prokliknutelne, navigovatelne, configurovatelne', 'data driven, extensible, generic, configurable'."
+scope:
+  - "src/analysis"
+  - "src/analyser"
+  - "src/biomech/exercise"
+  - "src/guides/catalogue.ts"
+  - "src/ui/analyser.ts"
+  - "src/ui/charts.ts"
+  - "src/main.ts"
+  - "scripts/readme"
+  - "docs/biomechanics.md"
+  - "tests/unit/analyser-lab.test.ts"
+  - "tests/e2e/analyser.spec.ts"
+depends_on:
+  - "I032"
+acceptance_criteria:
+  - "validateTunables() finds one knob per tunable constant, each a quoted threshold with its default on its own scale"
+  - "Playwright moves a threshold and sees the run recounted, the tuning in the address, the order warning and the reset, on every exercise, at phone and desktop widths"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

@@ -29,6 +29,7 @@ Where to put the phone, read from the guides the app shows ([`GUIDES`](../src/gu
 | Arm circles | the upper body is enough | front-on | [`#/navody?ex=armCircles`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=armCircles) |
 | Push-ups | the whole body | side-on | [`#/navody?ex=pushups`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=pushups) |
 | Shadowboxing | the upper body is enough | front-on | [`#/navody?ex=shadowbox`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=shadowbox) |
+| squats | the whole body | front-on | [`#/navody?ex=squats`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=squats) |
 <!-- boxer:derived:end camera -->
 
 While the camera runs, an overlay over the picture says whether to step back, come closer or
@@ -95,6 +96,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Architecture](architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [BoxER reliability audit](audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
+| [Entity pages](entities.md) | Everything that can have a page has one. |
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |

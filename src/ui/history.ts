@@ -6,7 +6,7 @@ import { $, BTN, CARD, esc, icon, onAction, pageHeader } from './dom';
 import { clock, duration, isDay, longDate, parseDay, shortDate, timeOf } from './format';
 import { EXERCISE_NAME, FAULT_TEXT, SOURCE_TEXT } from './labels';
 import { go, href, type Route } from './router';
-import { dailyMinutes, weeklyByExercise } from './stats';
+import { dailyMinutes, repsOf, weeklyByExercise } from './stats';
 import { toast } from './stores';
 import { detailChips } from './technique';
 import type { Fault } from '../analysis/coach';
@@ -230,7 +230,7 @@ function dayCard(day: string, list: Session[]): string {
       <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">${esc(s.blocks
         .map((b) => EXERCISE_NAME[b.exercise]).join(' → '))}</td>
       <td class="digits px-4 py-3">${esc(clock(s.totals.workMs))}</td>
-      <td class="digits px-4 py-3">${s.totals.reps}</td>
+      <td class="digits px-4 py-3">${repsOf(s, 'pushups')}</td>
       <td class="px-4 py-3">${esc(SOURCE_TEXT[s.source] ?? s.source)}</td>
       <td class="px-4 py-3 text-right"><a class="${BTN.ghost}" data-testid="open-session"
         href="${href('/historie', { day, session: s.id })}">Detail</a></td>

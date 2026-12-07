@@ -15,15 +15,15 @@ export const DEFENCE_WINDOW = 1200;
 export const DEFENCE_GUARD = 0.5;
 /** Wrist height above the nose (m) of a block, its distance from the nose, its elbow bend, and
  *  how long it is held (ms). */
-export const BLOCK_RISE = 0.05;
-export const BLOCK_REACH = 0.3;
-export const BLOCK_ELBOW = 110;
-export const BLOCK_HOLD = 250;
+export const BLOCK_RISE = 0.05; // m
+export const BLOCK_REACH = 0.3; // m
+export const BLOCK_ELBOW = 110; // degrees
+export const BLOCK_HOLD = 250; // ms
 /** A parry: how far past the body's midline the hand goes (m), how far it sweeps across (m),
  *  and within what time (ms). */
-export const PARRY_CROSS = 0.05;
-export const PARRY_SWEEP = 0.15;
-export const PARRY_WINDOW = 300;
+export const PARRY_CROSS = 0.05; // m
+export const PARRY_SWEEP = 0.15; // m
+export const PARRY_WINDOW = 300; // ms
 
 /** Head movement inside an excursion, in the image, relative to where the head rested. */
 const START = 0.12;
