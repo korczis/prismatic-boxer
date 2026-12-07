@@ -19,7 +19,9 @@ tags: [readme, docs, echarts, cytoscape, d3, p5, chartjs, mermaid]
 ## What it does
 
 It makes the README a page a reader can trust: each number and figure comes from running the
-code, and a change that alters them without regenerating them fails CI.
+code, and a change that alters them without regenerating them fails CI. The generator also
+refuses a count typed into a feature record (`featureCounts` in `scripts/readme/pages.mjs`): a
+number belongs on a page it derives, such as the plan catalogue in `docs/routine.md`.
 
 ## What it does not do
 

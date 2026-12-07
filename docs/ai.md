@@ -31,6 +31,25 @@ majordomus finish --outcome completed --verify-command "yarn verify"
 majordomus handover                     # body on stdin: Objective, Current State, Next Action
 ```
 
+### An example, end to end
+
+Say a threshold needs changing because push-ups at a steep camera angle are missed:
+
+1. `majordomus worktree create fix/pushups-angle` makes a worktree for the branch beside the main
+   checkout, and the work continues there.
+2. `majordomus start "Push-ups at a steep angle" --scope src/analysis,tests/unit,docs` declares
+   what the task may touch; another agent working on `src/landing` sees the claim and keeps out.
+3. The change: a synthetic motion in [`synth.ts`](../src/demo/synth.ts) that fails before and
+   passes after, the constant, the replay (`yarn replay`, [the replay harness](replay.md)), and
+   `node scripts/readme.mjs` so the derived tables show the new value.
+4. `majordomus check` reports what is still owed: a gate that has not run, a file outside the
+   scope, a missing note.
+5. A pull request, CI green, the merge, the Pages run: CI, deploy, and the production check in a
+   browser.
+6. `majordomus finish --outcome completed --verify-command "node scripts/gates/published.mjs"`
+   passes only once production serves the merged commit; until then it refuses, and the refusal
+   is what gets reported.
+
 A refused `finish` is reported as it is, never worked around. Agents start at
 [`AGENTS.md`](../AGENTS.md); the layer's own guide is [`.ai/README.md`](../.ai/README.md).
 
@@ -61,7 +80,10 @@ costs. `majordomus adr propose` writes one as `proposed`; only the owner accepts
 
 One file per thing BoxER does for a person, under
 [`.ai/repo/features/`](../.ai/repo/features/), each naming the rules, documents and decisions
-it is made of. `majordomus product validate` checks every reference.
+it is made of. `majordomus product validate` checks every reference, and the generator refuses a
+count typed into a record (`featureCounts` in
+[`scripts/readme/pages.mjs`](../scripts/readme/pages.mjs)): a number belongs on a page it
+derives.
 
 <!-- boxer:derived:begin features -->
 | Feature | What it does | Decisions | Status |
@@ -71,14 +93,14 @@ it is made of. `majordomus product validate` checks every reference.
 | [Biomechanics HUD](../.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](../.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](../.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Guided routine](../.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](../.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](../.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [README figures](../.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
-| [Training plans](../.ai/repo/features/training-plans.md) | Nine plans, from a morning warm-up and a desk break to six three-minute rounds, each day with its own focus, run as guided routines and tick themselves off from the journal. | [ADR 0002](../.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
+| [Training plans](../.ai/repo/features/training-plans.md) | Plans from a morning warm-up and a desk break to boxing rounds, each day with its own focus, run as guided routines and tick themselves off from the journal. | [ADR 0002](../.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [Entity pages](../.ai/repo/features/entity-pages.md) | Stránky - every exercise, technique, fault, metric, threshold, plan, plan day, term, joint and training has its own page with a live chart, its relations and the way back. | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Guides and framing](../.ai/repo/features/exercise-guides.md) | A guide for each exercise quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move. | [ADR 0005](../.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Library](../.ai/repo/features/library.md) | Knihovna - every exercise, plan, technique, fault, metric, threshold and term on one shelf, searched without accents, each card leading to its own page. | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Boxing techniques](../.ai/repo/features/boxing-techniques.md) | Punches, defences, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned. | [ADR 0001](../.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](../.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
-| [Journal and history](../.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the six-week history are derived from those records alone. | [ADR 0001](../.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](../.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
+| [Journal and history](../.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the history are derived from those records alone. | [ADR 0001](../.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](../.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [WASM kernel](../.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a dependency-free Rust WebAssembly kernel, held equal to its TypeScript oracle by a test. | [ADR 0003](../.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) | `stable` |
-| [Glossary](../.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade and rank, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [Glossary](../.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade, rank and training term, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 <!-- boxer:derived:end features -->
 
 ## Curated knowledge
