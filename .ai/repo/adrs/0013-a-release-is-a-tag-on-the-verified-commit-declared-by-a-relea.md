@@ -46,8 +46,10 @@ release pull request; the Majordomus release record.
   (`scripts/release/changelog.mjs`). After it lands, the Release job of
   `.github/workflows/pages.yml`, which `needs` Verify production, sees package.json above the
   last tag, creates the tag on the commit production was just verified to serve and publishes
-  the GitHub release: the notes are that CHANGELOG section, the asset is the deployed site
-  (`site-vX.Y.Z.tar.gz`). The tag is created through the API with `GITHUB_TOKEN`; nothing is
+  the GitHub release: the notes are derived from the commits the tag holds, the asset is the
+  deployed site (`site-vX.Y.Z.tar.gz`). Work that landed between the release pull request and
+  the tagged commit is therefore in the notes; the next `prepare` derives that CHANGELOG section
+  again from the tag's range. The tag is created through the API with `GITHUB_TOKEN`; nothing is
   pushed to main.
 - **Release often, measured.** On every other push to main the Release job states in its
   summary which version is due and why (`::notice`). Majordomus' `release.currency` holds the
@@ -83,6 +85,8 @@ release pull request; the Majordomus release record.
 
 - Between releases production shows the last released version and the commit it serves; the
   commit link says how far past the release it is.
+- After a patch release lands and before it is tagged, a `feat` on main makes the declared
+  version too small: the gate refuses main until `prepare` runs again.
 - A release needs one human or agent step, the merge of the release pull request; publishing is
   automatic and only happens on a commit production was verified to serve.
 - v1.0.0 and v1.1.0 have no site asset, so they get no release record; the first release

@@ -2,8 +2,9 @@
 // The release train (ADR 0013). The trunk declares a release in a release pull request
 // (package.json and a CHANGELOG section, both written by `prepare`); the Release job of
 // .github/workflows/pages.yml, which needs Verify production, publishes it: it tags the commit
-// production was just verified to serve and publishes a GitHub release whose notes are that
-// CHANGELOG section and whose asset is the site that was deployed. CI never pushes to main.
+// production was just verified to serve and publishes a GitHub release whose notes are
+// derived from the commits it holds and whose asset is the site that was deployed.
+// CI never pushes to main.
 //
 //   plan                 what the trunk holds past the last tag, as JSON: the action
 //                        (publish | due | none), the version, the bump and the commits
@@ -24,7 +25,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { section } from './changelog.mjs';
 import {
-  commitsIn, compare, git, lastTag, raise, releasable, required, ROOT, runner, tags,
+  commitsIn, compare, git, merged, raise, releasable, required, ROOT, runner,
 } from './lib.mjs';
 
 export const REPO = 'korczis/prismatic-boxer';
@@ -35,7 +36,7 @@ const declaredIn = (root) => JSON.parse(readFileSync(join(root, 'package.json'),
 /** What the trunk at HEAD holds past its last release tag, and what to do about it. */
 export function plan(root = ROOT, run = git(root)) {
   const declared = declaredIn(root);
-  const last = lastTag(tags(run));
+  const last = merged(run).at(-1) ?? null;
   const range = last ? `${last}..HEAD` : 'HEAD';
   const commits = commitsIn(range, run);
   const shipping = releasable(commits).length;
@@ -125,6 +126,20 @@ export function dropTop(changelog, version) {
 }
 
 /**
+ * CHANGELOG.md with the section of `last`, the newest release, derived again from what its tag
+ * holds: work that landed between the release pull request and the tagged commit is in it too.
+ */
+export function settle(changelog, last, run) {
+  const before = merged(run).at(-2);
+  const heading = changelog.split('\n').find((l) => l.startsWith(`## ${last} — `));
+  const date = heading?.split(' — ')[1];
+  const rest = dropTop(changelog, last.slice(1));
+  if (!before || !date || rest === changelog) return changelog;
+  const range = `${before}..${last}`;
+  return prepend(rest, section(last, date, range, commitsIn(range, run).reverse()));
+}
+
+/**
  * Declares the due release on the working tree; returns what it wrote. On a release branch
  * that already declares one (package.json above the last tag, say after merging main), the
  * declaration is derived again from every commit since the tag.
@@ -144,7 +159,8 @@ export function prepare({ root = ROOT, run = git(root), gh = runner('gh', root),
     `$1"${version}"`));
   const log = join(root, 'CHANGELOG.md');
   const old = existsSync(log) ? readFileSync(log, 'utf8') : '# Changelog\n';
-  writeFileSync(log, prepend(p.action === 'publish' ? dropTop(old, p.declared) : old, text));
+  const kept = p.action === 'publish' ? dropTop(old, p.declared) : old;
+  writeFileSync(log, prepend(settle(kept, p.last, run), text));
   const wrote = ['package.json', 'CHANGELOG.md'];
   let unrecorded = null;
   if (!existsSync(join(root, '.ai/repo/releases', `${p.last}.yaml`))) {
@@ -170,8 +186,10 @@ export function ci({ sha, site, root = ROOT, run = git(root), gh = runner('gh', 
     if (gh(['release', 'view', tag, '--repo', REPO, '--json', 'tagName']) !== null) {
       lines.push(`${tag} is already published.`);
     } else {
-      const body = notes(p.version, readFileSync(join(root, 'CHANGELOG.md'), 'utf8'));
-      if (body === null) throw new Error(`CHANGELOG.md has no section for ${tag}`);
+      // From the commits the tag will hold, not from CHANGELOG.md: main may have moved on since
+      // the release pull request. The next `prepare` settles the CHANGELOG section the same way.
+      const body = notes(p.version, section(tag, today(), p.last ? `${p.last}..${tag}` : tag,
+        commitsIn(p.range, run).reverse()));
       const dir = mkdtempSync(join(tmpdir(), 'boxer-release-'));
       const file = join(dir, asset(tag));
       writeFileSync(join(dir, 'notes.md'), body);

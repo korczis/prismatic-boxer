@@ -23,5 +23,6 @@ export function runner(cmd: string, root?: string): Run;
 export function git(root?: string): Run;
 export function commitsIn(range: string, run?: Run): Required<Commit>[];
 export function tags(run?: Run): string[];
+export function merged(run?: Run): string[];
 export function releaseTags(all: string[]): string[];
 export function lastTag(all: string[]): string | null;

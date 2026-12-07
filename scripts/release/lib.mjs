@@ -115,5 +115,12 @@ export function tags(run = git()) {
 /** The release tags (vX.Y.Z), lowest version first. */
 export const releaseTags = (all) => all.filter((t) => TAG.test(t)).sort((a, b) => compare(a, b));
 
+/**
+ * The release tags HEAD contains, lowest first. The last release is read from these: a branch
+ * that has not merged the newest release yet is behind, not wrong.
+ */
+export const merged = (run = git()) => releaseTags((run(['tag', '--merged', 'HEAD']) ?? '')
+  .split('\n').map((t) => t.trim()));
+
 /** The newest release tag, or null. */
 export const lastTag = (all) => releaseTags(all).at(-1) ?? null;

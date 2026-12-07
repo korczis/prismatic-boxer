@@ -24,13 +24,17 @@ export const commitUrl = (b: BuildInfo): string => `${REPO_URL}/commit/${b.sha}`
 export const buildDay = (b: BuildInfo): string => new Date(b.date)
   .toLocaleDateString('cs-CZ', { timeZone: 'UTC' });
 
+/** Either surface: one wrapping row whose links take a thumb (48 px both ways). */
+const ROW = 'flex flex-wrap items-center gap-x-1 text-sm';
+const TARGET = 'inline-flex min-h-12 min-w-12 items-center justify-center underline';
+
 /** The app's sidebar: Flowbite's muted text, links in the heading colour. */
-export const APP_STYLE = { p: 'mt-3 px-2 text-sm text-gray-500 dark:text-gray-400',
-  a: 'font-medium text-gray-900 underline hover:no-underline dark:text-white' };
+export const APP_STYLE = { p: `${ROW} mt-3 px-2 text-gray-500 dark:text-gray-400`,
+  a: `${TARGET} font-medium text-gray-900 hover:no-underline dark:text-white` };
 
 /** The landing's footer: always on a dark ground. */
-export const FOOTER_STYLE = { p: 'mt-8 text-sm text-gray-400',
-  a: 'text-gray-300 underline hover:text-white' };
+export const FOOTER_STYLE = { p: `${ROW} mt-8 text-gray-400`,
+  a: `${TARGET} text-gray-300 hover:text-white` };
 
 /**
  * One sentence: "Verze 1.1.0 · a22252e · sestaveno 7. 12. 2026", the version linked to its

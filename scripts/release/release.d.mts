@@ -17,6 +17,7 @@ export function plan(root?: string, run?: Run): Plan;
 export function notes(version: string, changelog: string): string | null;
 export function prepend(changelog: string, text: string): string;
 export function dropTop(changelog: string, version: string): string;
+export function settle(changelog: string, last: string, run: Run): string;
 export function recordYaml(r: { version: string; tag: string; commit: string;
   publishedAt: string; url: string; file: string; sha256: string; size: number }): string;
 export function record(tag: string, opts?: Opts): string | null;

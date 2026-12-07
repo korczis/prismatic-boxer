@@ -13,6 +13,7 @@ import {
 } from '../../scripts/release/lib.mjs';
 import {
   asset, ci, dropTop, main as releaseMain, notes, plan, prepare, prepend, record, recordYaml,
+  settle,
 } from '../../scripts/release/release.mjs';
 import {
   build, buildDay, commitUrl, FOOTER_STYLE, releaseUrl, versionHtml, type BuildInfo,
@@ -111,6 +112,15 @@ describe('the semver gate', () => {
     const names = new Set(CASES.flatMap((c) => c.faults));
     expect([...names].sort()).toEqual(['bump-too-small', 'changelog-mismatch', 'tag-not-semver',
       'tags-not-monotonic', 'version-behind-tag', 'version-not-semver', 'version-skips']);
+  });
+
+  it('measures from the tags HEAD contains: a branch behind is not wrong', () => {
+    const root = repo({ commits: [...HISTORY, { subject: 'feat: later', tag: 'v1.1.0' }],
+      version: '1.0.1' });
+    expect(check(root).map((f) => f.fault)).toEqual(['version-behind-tag']);
+    fixtureGit(root)('checkout', '-q', '--detach', 'v1.0.1');
+    expect(check(root)).toEqual([]);
+    expect(plan(root)).toMatchObject({ action: 'none', last: 'v1.0.1' });
   });
 
   it('says why in every finding', () => {
@@ -257,6 +267,16 @@ describe('the release train', () => {
       expect(check(root)).toEqual([]);
     });
 
+  it('settles the last section with work that landed before its tag', () => {
+    const root = repo({ commits: HISTORY, version: '1.0.1' });
+    const log = '# Changelog\n\n## v1.0.1 — 2026-12-07\n\nstale\n\n## v1.0.0 — d\n\nold\n';
+    const settled = settle(log, 'v1.0.1', git(root));
+    expect(settled).toContain('## v1.0.1 — 2026-12-07\n');
+    expect(settled).toContain('### Fixes\n\n- **x** a fix\n\n## v1.0.0 — d\n\nold\n');
+    expect(settled).not.toContain('stale');
+    expect(settle('# Changelog\n', 'v1.0.1', git(root))).toBe('# Changelog\n');
+  });
+
   it('prepares nothing when nothing shipped, and records only what has a site asset', () => {
     const root = repo({ commits: HISTORY.slice(0, 2), version: '1.0.1' });
     expect(prepare({ root, gh: fakeGh({}) }).wrote).toEqual([]);
@@ -283,7 +303,6 @@ describe('the release train', () => {
 
   it('the Release job publishes the declared release once, at the verified commit', () => {
     const root = repo({ commits: HISTORY, version: '1.1.0' });
-    writeFileSync(join(root, 'CHANGELOG.md'), '# Changelog\n\n## v1.1.0 — d\n\nthe notes\n');
     const site = join(root, 'site');
     mkdirSync(site);
     writeFileSync(join(site, 'revision.txt'), 'x');
@@ -293,8 +312,10 @@ describe('the release train', () => {
     const said: string[] = [];
     const say = (s: string) => said.push(s);
     let packed: string[] = [];
+    let body = '';
     const tar = (args: string[]) => {
       packed = args;
+      body = readFileSync(join(args[1], '..', 'notes.md'), 'utf8');
       return '';
     };
     const sha = 'c'.repeat(40);
@@ -303,6 +324,7 @@ describe('the release train', () => {
     expect(create.slice(0, 7)).toEqual(['release', 'create', 'v1.1.0', '--repo',
       'korczis/prismatic-boxer', '--target', sha]);
     expect(create.at(-1)).toMatch(/site-v1\.1\.0\.tar\.gz$/);
+    expect(body).toContain('### Features\n\n- **y** a feature\n');
     expect(packed.slice(2)).toEqual(['-C', site, '.']);
     expect(said.at(-1)).toContain('Published [v1.1.0]');
     expect(readFileSync(summary, 'utf8')).toContain('## Release');
@@ -316,8 +338,6 @@ describe('the release train', () => {
       .toThrow(/could not pack/);
     expect(() => ci({ root, sha, site, gh: () => null, tar, say }))
       .toThrow(/release create v1.1.0 failed/);
-    writeFileSync(join(root, 'CHANGELOG.md'), '# Changelog\n');
-    expect(() => ci({ root, sha, site, gh: () => null, tar, say })).toThrow(/no section/);
   });
 
   it('the Release job says what is due, or that nothing is', () => {
@@ -375,7 +395,7 @@ describe('the version in the UI', () => {
     expect(html).toContain('data-version="1.2.0"');
     expect(html).toContain('>abcdef0</a>');
     expect(html).toContain('sestaveno <time datetime="2026-12-08T23:30:00.000Z">8. 12. 2026');
-    expect(versionHtml(info, FOOTER_STYLE)).toContain('class="mt-8 text-sm text-gray-400"');
+    expect(versionHtml(info, FOOTER_STYLE)).toContain('mt-8 text-gray-400"');
   });
 
   it('is this build: vite.config injects it into every test run too', () => {

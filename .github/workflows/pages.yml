@@ -122,8 +122,8 @@ jobs:
 
   # The release train (ADR 0013, scripts/release/release.mjs). When package.json declares a
   # version above the last tag (a release pull request landed), it tags the commit production
-  # was just verified to serve and publishes the GitHub release: the notes are its CHANGELOG
-  # section, the asset is the site that was deployed. Otherwise it says in the summary which
+  # was just verified to serve and publishes the GitHub release: the notes come from
+  # the commits it holds, the asset is the site that was deployed. Otherwise it says in the summary which
   # version is due. It never pushes to main; GITHUB_TOKEN creates the tag through the API.
   release:
     name: Release

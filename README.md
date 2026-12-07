@@ -539,7 +539,7 @@ a `BREAKING CHANGE:` footer) raises the major, `feat` the minor, anything else t
    generated from the commits ([`scripts/release/changelog.mjs`](scripts/release/changelog.mjs)).
 3. **Published.** Once it is on `main` and production was verified to serve it, the Release job
    tags that commit and publishes the [GitHub release](https://github.com/korczis/prismatic-boxer/releases)
-   with the CHANGELOG section as its notes and the deployed site as its asset.
+   with notes derived from the commits it holds and the deployed site as its asset.
 
 [`scripts/gates/semver.mjs`](scripts/gates/semver.mjs) refuses, each by name, a version that is
 not semver, a CHANGELOG that does not match it, a tag that is not vX.Y.Z, tags out of order, a

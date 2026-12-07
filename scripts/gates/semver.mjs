@@ -9,7 +9,7 @@
 //   tags-not-monotonic   a higher version is tagged on a commit that does not contain the lower
 //   version-skips        a version is not the next major, minor or patch of the one before
 //   bump-too-small       a version raises less than the commits of its range demand
-//   version-behind-tag   package.json declares less than the newest tag
+//   version-behind-tag   package.json declares less than the newest tag HEAD contains
 //
 // The pending release (package.json above the newest tag) is judged against the commits since
 // that tag; each tag against the commits since the tag before it.
@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  bumpBetween, commitsIn, compare, git, parse, rank, releaseTags, required, tags, TAG,
+  bumpBetween, commitsIn, compare, git, merged, parse, rank, releaseTags, required, tags, TAG,
 } from '../release/lib.mjs';
 import { read, report, ROOT } from './lib.mjs';
 
@@ -78,7 +78,7 @@ export function check(root, run = git(root)) {
     judge(before, t, t, t);
   });
 
-  const last = released.at(-1);
+  const last = merged(run).at(-1);
   if (valid && last) {
     const order = compare(declared, last);
     if (order < 0) refuse('version-behind-tag', 'package.json', `${declared} is below ${last}`);
