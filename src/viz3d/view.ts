@@ -8,7 +8,7 @@ import { defaultLayers, knownLayers } from './registry';
 import { QUALITY, shared, type Shared } from './renderer';
 import {
   CAMERA_PRESETS, DIST_RANGE, PITCH_RANGE, PRESET_VIEWS, SPEED_RANGE, type CameraPreset,
-  type CameraState, type SkeletonSpec, type StyleSpec,
+  type CameraState, GHOST_MAX, type SkeletonSpec, type StyleSpec,
 } from './spec';
 import { HIT_MS, Stage } from './stage';
 
@@ -28,7 +28,7 @@ export const KEY_YAW = 15;
 export const KEY_PITCH = 10;
 export const KEY_ZOOM = 1.15;
 
-export type ViewState = 'loading' | 'playing' | 'paused' | 'live' | 'lost' | 'error';
+export type ViewState = 'playing' | 'paused' | 'live' | 'lost' | 'error';
 
 export interface ViewInfo {
   state: ViewState;
@@ -45,7 +45,9 @@ export interface ViewInfo {
 export interface SkeletonView {
   readonly root: HTMLElement;
   readonly track: Track;
-  readonly stage: Stage | null;
+  readonly stage: Stage;
+  /** Why there is nothing to see (the data did not load, the drawing broke), or null. */
+  readonly error: string | null;
   info(): ViewInfo;
   play(): void;
   pause(): void;
@@ -94,6 +96,17 @@ export function describe(spec: SkeletonSpec, track: Track): string {
     + 'Šipky otáčejí pohledem, plus a minus přibližují, mezerník spouští a zastavuje.';
 }
 
+/** What the picture is not, in Czech, shown under it: guessed depth, a cut recording, no WebGL. */
+export function notesOf(track: Pick<Track, 'lifted' | 'dropped' | 'samples'>,
+  flat: boolean): string {
+  return [
+    track.lifted ? 'Zdroj nedává prostorové souřadnice: hloubka je jen odhad z obrazu.' : '',
+    track.dropped ? `Záznam je delší: ukazuje se prvních ${track.samples.length} snímků, dalších ${
+      track.dropped} chybí.` : '',
+    flat ? 'Kreslí se bez WebGL, jen kosti, klouby a zásahy; ostatní vrstvy se neukážou.' : '',
+  ].filter(Boolean).join(' ');
+}
+
 /** The moment a still picture shows: the spec's share, else the first hit, else the middle. */
 export function stillTime(track: Track, at?: number): number {
   if (at !== undefined) return track.start + at * track.duration;
@@ -129,6 +142,13 @@ export function keyCamera(key: string, c: CameraState): CameraState | null {
   }
 }
 
+const LOST = 'Grafika se obnovuje: prohlížeč odebral stránce WebGL. Kostra se vrátí sama.';
+/** Text in a line that is hidden when empty; untouched when the same, so it is announced once. */
+function say(el: HTMLElement, text: string): void {
+  if (el.textContent !== text) el.textContent = text;
+  el.hidden = !text;
+}
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const fmt = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 
 export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
@@ -137,12 +157,14 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   const controlsKind = spec.controls ?? 'compact';
   const still = opts.reducedMotion ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.createElement('div');
-  root.className = 'relative h-full w-full overflow-hidden rounded-lg';
+  root.className = 'flex h-full w-full flex-col overflow-hidden rounded-lg';
   root.style.background = BACKGROUND;
   root.dataset.testid = 'skeleton';
-  root.dataset.state = 'loading';
+  // The picture, and under it what it is not and the controls: nothing covers the feet.
+  const box = document.createElement('div');
+  box.className = 'relative min-h-0 flex-1';
   const canvas = document.createElement('canvas');
-  canvas.className = 'block h-full w-full touch-none select-none';
+  canvas.className = 'absolute inset-0 block h-full w-full select-none';
   canvas.setAttribute('role', 'img');
   canvas.dataset.testid = 'skeleton-canvas';
   const labels = document.createElement('div');
@@ -152,21 +174,25 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   notice.className = 'absolute inset-x-2 top-2 rounded-lg bg-gray-900/90 px-3 py-2 text-sm '
     + 'text-white';
   notice.dataset.testid = 'skeleton-notice';
-  notice.hidden = true;
-  root.append(canvas, labels, notice);
-  host.append(root);
+  notice.setAttribute('role', 'status');
+  const note = document.createElement('p');
+  note.className = 'px-2 py-1 text-sm text-gray-300';
+  note.dataset.testid = 'skeleton-note';
+  box.append(canvas, labels, notice);
+  root.append(box, note);
   const ctx = canvas.getContext('2d')!;
 
   let track: Track;
+  let failure: string | null = null;
   try {
     track = opts.live ? new Track({ live: true, name: 'live', massKg: opts.massKg })
       : await clipOf(spec, { fetchJson: opts.fetchJson, massKg: opts.massKg });
   } catch (e) {
-    root.dataset.state = 'error';
-    notice.hidden = false;
-    notice.textContent = `Data se nepodařilo načíst: ${e instanceof Error ? e.message : String(e)}`;
+    failure = `Data se nepodařilo načíst: ${messageOf(e)}`;
     track = new Track({ name: 'empty' });
   }
+  // Only now on the page: a view that still loads never stands next to the one it replaces.
+  host.append(root);
   const use2d = spec.renderer === '2d' || !loop.gl;
   const quality = loop.quality ?? QUALITY.high;
   const layers = knownLayers(spec.layers ?? defaultLayers(opts.live ? 'lab' : 'embed'));
@@ -175,8 +201,6 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   canvas.setAttribute('aria-label', describe(spec, track));
   root.dataset.renderer = use2d ? '2d' : 'webgl';
   root.dataset.tier = quality.tier;
-  root.dataset.hits = String(track.events.length);
-  root.dataset.frames = String(track.samples.length);
 
   const camera = new PerspectiveCamera(35, 4 / 3, 0.05, 50);
   const target = new Vector3(0, -0.1, 0);
@@ -185,6 +209,12 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   orbit.minDistance = DIST_RANGE[0];
   orbit.maxDistance = DIST_RANGE[1];
   orbit.enablePan = false;
+  // A finger moving up or down scrolls the page; sideways (or two fingers) it turns the body.
+  canvas.style.touchAction = 'pan-y';
+  // The wheel scrolls the page too, until Ctrl is held or the skeleton was clicked or focused.
+  box.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && document.activeElement !== root) e.stopPropagation();
+  }, { capture: true, passive: true });
   orbit.enabled = controlsKind !== 'none';
   if (controlsKind === 'none') canvas.style.pointerEvents = 'none';
 
@@ -194,7 +224,10 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   const vis = new Float32Array(LANDMARK_COUNT);
   const timing = new Ring();
   const intervals = new Ring();
-  let state: ViewState = root.dataset.state === 'error' ? 'error' : opts.live ? 'live' : 'paused';
+  let state: ViewState = opts.live ? 'live' : 'paused';
+  /** The shared context is lost: the state goes on underneath, drawn in 2D. */
+  let lost = !use2d && loop.isLost;
+  let broken = false;
   let speed = clamp(spec.playback?.speed ?? 1, SPEED_RANGE[0], SPEED_RANGE[1]);
   const loopOn = spec.playback?.loop ?? true;
   let t = still || spec.playback?.autoplay === false ? stillTime(track, spec.playback?.at)
@@ -213,6 +246,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   const listeners: Array<(i: ViewInfo) => void> = [];
   const ghosts = spec.playback?.ghosts;
   if (ghosts !== undefined) {
+    stage.ghosts = ghosts || GHOST_MAX;
     stage.setLayers(ghosts > 0 ? [...new Set([...stage.layers, 'ghosts'])]
       : stage.layers.filter((l) => l !== 'ghosts'));
   }
@@ -226,18 +260,23 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     dirty = true;
   }
   setCamera(spec.camera ?? 'three-quarter');
+  let held = false;
   orbit.addEventListener('start', () => {
-    // A hand on the camera ends following.
-    preset = null;
+    held = true;
   });
   orbit.addEventListener('change', () => {
     dirty = true;
+    // A hand that turned the camera ends following; one that only scrolled past does not.
+    if (held) preset = null;
   });
-  orbit.addEventListener('end', () => notify(true));
+  orbit.addEventListener('end', () => {
+    held = false;
+    notify(true);
+  });
 
   // ---- controls ----
   const bar = document.createElement('div');
-  bar.className = 'absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-2 bg-gray-950/80 p-2';
+  bar.className = 'flex flex-wrap items-center gap-2 bg-gray-950 p-2';
   bar.hidden = controlsKind === 'none';
   const playBtn = document.createElement('button');
   playBtn.type = 'button';
@@ -247,11 +286,12 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   scrub.type = 'range';
   scrub.min = '0';
   scrub.step = '1';
-  scrub.className = 'min-h-11 min-w-24 flex-1 cursor-pointer accent-primary-400';
+  scrub.className = 'min-h-11 min-w-16 flex-1 cursor-pointer accent-primary-400';
   scrub.dataset.testid = 'skeleton-scrub';
   scrub.setAttribute('aria-label', 'Čas v záznamu');
   const clock = document.createElement('span');
-  clock.className = 'digits text-sm text-white';
+  // A narrow frame has no room for the clock; the slider says the time to a screen reader.
+  clock.className = 'digits hidden text-sm text-white sm:inline';
   clock.dataset.testid = 'skeleton-time';
   bar.append(playBtn, scrub, clock);
   if (controlsKind === 'full') {
@@ -263,7 +303,6 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
       ${x === speed ? 'selected' : ''}>${x}×</option>`).join('');
     speedSel.addEventListener('change', () => {
       api.setSpeed(Number(speedSel.value));
-      notify(true);
     });
     const camSel = document.createElement('select');
     camSel.className = `${BTN} appearance-none`;
@@ -290,12 +329,8 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   playBtn.addEventListener('click', () => {
     if (state === 'playing') api.pause();
     else api.play();
-    notify(true);
   });
-  scrub.addEventListener('input', () => {
-    api.seek(Number(scrub.value));
-    notify(true);
-  });
+  scrub.addEventListener('input', () => api.seek(Number(scrub.value)));
   const onKey = (e: KeyboardEvent) => {
     if (e.target !== root) return;
     const next = keyCamera(e.key, cameraOf(camera.position, orbit.target));
@@ -312,7 +347,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
 
   // ---- size and visibility ----
   const resize = () => {
-    const r = root.getBoundingClientRect();
+    const r = box.getBoundingClientRect();
     const dpr = Math.min(quality.dprCap, window.devicePixelRatio || 1) * loop.scale;
     canvas.width = Math.max(1, Math.round(r.width * dpr));
     canvas.height = Math.max(1, Math.round(r.height * dpr));
@@ -323,21 +358,26 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   };
   let scale = loop.scale;
   const ro = new ResizeObserver(resize);
-  ro.observe(root);
+  ro.observe(box);
   const io = new IntersectionObserver((es) => {
     onScreen = es[es.length - 1].isIntersecting;
+    // Time out of sight is not playback.
+    last = 0;
     if (onScreen) loop.wake();
   });
-  io.observe(root);
+  io.observe(box);
   const onVisibility = () => {
     pageVisible = !document.hidden;
+    last = 0;
     if (pageVisible) loop.wake();
   };
   document.addEventListener('visibilitychange', onVisibility);
   resize();
 
+  const shown = (): ViewState => (failure !== null ? 'error' : lost ? 'lost' : state);
+
   function info(): ViewInfo {
-    return { state, time: t - track.start, duration: track.duration, speed, loop: loopOn,
+    return { state: shown(), time: t - track.start, duration: track.duration, speed, loop: loopOn,
       camera: cameraOf(camera.position, orbit.target), preset, layers: stage.layers };
   }
 
@@ -346,27 +386,37 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     if (!now && at - notified < NOTIFY_MS) return;
     notified = at;
     const d = root.dataset;
-    d.state = state;
+    d.state = shown();
     d.t = String(Math.round(t - track.start));
     d.layers = stage.layers.join(' ');
     d.frameMs = timing.timing().p95.toFixed(2);
     const iv = intervals.timing().p50;
     d.fps = iv > 0 ? (1000 / iv).toFixed(0) : '0';
     d.frames = String(track.samples.length);
+    d.hits = String(track.events.length);
     d.lifted = String(track.lifted);
     d.balance = stage.balance.inside ? 'inside' : 'outside';
     playBtn.textContent = state === 'playing' ? 'Pauza' : 'Přehrát';
-    playBtn.setAttribute('aria-pressed', String(state === 'playing'));
+    say(notice, failure ?? (lost ? LOST : ''));
+    say(note, controlsKind === 'none' ? '' : notesOf(track, use2d));
     scrub.max = String(Math.round(track.duration));
     scrub.value = String(Math.round(t - track.start));
     scrub.setAttribute('aria-valuetext', fmt(t - track.start));
     clock.textContent = `${fmt(t - track.start)} / ${fmt(track.duration)}`;
     const i = info();
-    for (const cb of listeners) cb(i);
+    for (const cb of listeners) {
+      try {
+        cb(i);
+      } catch (e) {
+        // A listener's fault is the page's to hear of, not the picture's to stop for.
+        reportError(e);
+      }
+    }
   }
 
   function advance(now: number): void {
     if (opts.live) {
+      if (!track.samples.length) return;
       // Drawn one frame behind the newest, so there is always a pose on each side to blend.
       t = clamp(now - offset - gap, track.start, track.end);
       return;
@@ -405,18 +455,16 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   }
 
   let sample: Sample | null = null;
-  /** The state a lost context interrupted, resumed when it is restored. */
-  let before: ViewState = state;
   const view = {
     get active() {
-      return !disposed && onScreen && pageVisible;
+      return !disposed && !broken && onScreen && pageVisible;
     },
     tick(now: number): boolean {
       if (scale !== loop.scale) {
         scale = loop.scale;
         resize();
       }
-      intervals.push(now - (last || now));
+      if (last) intervals.push(now - last);
       advance(now);
       last = now;
       const moving = state === 'playing' || (opts.live && now - lastFrame < 500);
@@ -454,12 +502,13 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
       timing.push(performance.now() - t0);
     },
     lost(on: boolean): void {
-      if (on && state !== 'lost') before = state;
-      state = on ? 'lost' : before;
-      notice.hidden = !on;
-      notice.textContent = on ? 'Grafika se obnovuje: prohlížeč odebral stránce WebGL. Kostra se '
-        + 'vrátí sama.' : '';
+      lost = on && !use2d;
       dirty = true;
+      notify(true);
+    },
+    failed(e: unknown): void {
+      broken = true;
+      failure = `Kreslení selhalo: ${messageOf(e)}`;
       notify(true);
     },
   };
@@ -468,6 +517,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   function draw2d(c: CanvasRenderingContext2D, W: number, H: number): void {
     c.fillStyle = BACKGROUND;
     c.fillRect(0, 0, W, H);
+    const on = stage.layers;
     stage.root.updateMatrixWorld();
     camera.updateMatrixWorld();
     const pts = Array.from({ length: LANDMARK_COUNT }, (_, j) => stage.root.localToWorld(
@@ -476,20 +526,20 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     c.lineWidth = Math.max(2, W / 200);
     c.strokeStyle = '#e5e7eb';
     c.beginPath();
-    for (const [i, j] of BONES) {
+    for (const [i, j] of on.includes('skeleton') ? BONES : []) {
       if (vis[i] < SEEN || vis[j] < SEEN) continue;
       c.moveTo(...px(pts[i]));
       c.lineTo(...px(pts[j]));
     }
     c.stroke();
     for (let j = 0; j < LANDMARK_COUNT; j++) {
-      if (vis[j] < SEEN) continue;
+      if (vis[j] < SEEN || !on.includes('skeleton')) continue;
       c.fillStyle = track.highlight.includes(j) ? '#d9f63f' : '#e5e7eb';
       c.beginPath();
       c.arc(...px(pts[j]), c.lineWidth * 1.6, 0, Math.PI * 2);
       c.fill();
     }
-    for (const { hit, age } of track.activeHits(t, HIT_MS)) {
+    for (const { hit, age } of on.includes('hits') ? track.activeHits(t, HIT_MS) : []) {
       const p = px(stage.root.localToWorld(new Vector3(...hit.point)).project(camera));
       c.strokeStyle = `rgba(249, 115, 22, ${1 - age})`;
       c.beginPath();
@@ -502,20 +552,25 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     root,
     track,
     stage,
+    get error() {
+      return failure;
+    },
     info,
     play() {
-      if (opts.live || state === 'error') return;
+      if (opts.live || failure !== null) return;
       if (t >= track.end) t = track.start;
       state = 'playing';
       last = 0;
       loop.wake();
+      notify(true);
     },
     pause() {
       if (state === 'playing') state = 'paused';
       dirty = true;
+      notify(true);
     },
     seek(ms) {
-      api.pause();
+      if (state === 'playing') state = 'paused';
       t = clamp(track.start + ms, track.start, track.end);
       dirty = true;
       loop.wake();
@@ -574,8 +629,8 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
       root.remove();
     },
   };
-  if (state === 'paused' && !still && spec.playback?.autoplay !== false) api.play();
   loop.add(view);
+  if (!still && spec.playback?.autoplay !== false) api.play();
   notify(true);
   return api;
 }

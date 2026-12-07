@@ -4,7 +4,7 @@ import { TECHNIQUES } from '../analysis/techniques';
 import { esc } from '../ui/dom';
 import { keepSidebarHonest } from '../ui/shell';
 import { techniqueById } from './clip';
-import { GROUP_NAMES } from './gallery';
+import { failNote, GROUP_NAMES } from './common';
 import { mountSkeleton } from './index';
 import { attributesOf, embedParams, specFromAttributes } from './spec';
 
@@ -44,7 +44,8 @@ list.innerHTML = [...new Set(TECHNIQUES.map((t) => t.group))].map((g) => `<li cl
   }).join('')}`).join('');
 keepSidebarHonest(document.getElementById('sidebar')!);
 
-void mountSkeleton(document.querySelector('[data-testid="embed-stage"]')!, spec).then((v) => {
+const stage = document.querySelector('[data-testid="embed-stage"]')!;
+mountSkeleton(stage as HTMLElement, spec).then((v) => {
   main.dataset.ready = 'true';
   v.root.classList.remove('rounded-lg');
-});
+}).catch((e) => stage.replaceChildren(failNote(e)));

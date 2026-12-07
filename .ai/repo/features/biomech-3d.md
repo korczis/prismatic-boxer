@@ -19,14 +19,14 @@ tags: [biomechanics, 3d, three.js, embed]
 ## What it does
 
 - `#/galerie`: every technique of `src/analysis/techniques.ts` as a small skeleton that plays by
-  itself; each card opens the technique in the laboratory.
+  itself; one button stops them all; each card opens the technique in the laboratory.
 - `#/laborator`: one skeleton with every control (play, scrub, speed, camera presets, orbit by
-  mouse, touch and keyboard, maximise with Escape), the layers explained, a live chart of the
+  mouse, touch and keyboard, maximise and back by a button or Escape), the layers explained, a live chart of the
   clip that seeks the skeleton when clicked, the values of the shown layers in a table, and its
   whole state in the address. `?src=demo` shows the demo athlete live.
 - `<boxer-skeleton>`, `mountSkeleton()` and `embed/?technique=…`: the same view on any page.
-  Hits come with a flash, a shockwave, a force arrow and the target pad; force is the
-  kernel's estimate.
+  Hits come with a flash, a shockwave, a force arrow and the target pad; a hit is a punch
+  the kernel counted, and its force is the kernel's estimate.
 
 ## What it does not do
 

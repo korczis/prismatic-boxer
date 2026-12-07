@@ -1,12 +1,13 @@
 import { TECHNIQUES, type Technique } from '../analysis/techniques';
-import { PUNCH_MASS_PCT, PUNCH_ON, PUNCH_REFRACTORY_MS } from '../kernel/biomech';
+import { PUNCH_MASS_PCT, PUNCH_OFF, PUNCH_ON, PUNCH_REFRACTORY_MS } from '../kernel/biomech';
 import { esc, pageHeader } from '../ui/dom';
-import { href, type Route } from '../ui/router';
-import { HIT_REACH, HIT_RISE, TECHNIQUE_FPS } from './clip';
-import { defineBoxerSkeleton } from './element';
+import { href, setParams, type Route } from '../ui/router';
+import { TECHNIQUE_FPS } from './clip';
+import { BODY_DENSITY, GROUP_NAMES } from './common';
+import { defineBoxerSkeleton, TAG, type BoxerSkeleton } from './element';
 import { LAYERS } from './registry';
 import { attributesOf, type SkeletonSpec } from './spec';
-import { BODY_DENSITY } from './stage';
+import type { SkeletonView } from './view';
 
 /**
  * The 3D gallery (#/galerie): every technique of src/analysis/techniques.ts as an animated
@@ -14,18 +15,14 @@ import { BODY_DENSITY } from './stage';
  * counts come from TECHNIQUES: a technique added there appears here with no edit.
  */
 
-/** Czech names of the technique groups; a group without one shows its id. */
-export const GROUP_NAMES: Record<string, string> = {
-  punch: 'Údery', defence: 'Kryty a úhyby', combo: 'Kombinace', stance: 'Postoje',
-};
-
 export const groupsOf = (list: readonly Technique[] = TECHNIQUES): string[] =>
   [...new Set(list.map((t) => t.group))];
 
-/** The spec of a technique's card: a small picture that plays by itself, without controls. */
-export const cardSpec = (t: Technique): SkeletonSpec => ({
+/** The spec of a technique's card: a small picture without controls, playing by itself unless
+ *  the gallery is paused; paused, it shows the hit. */
+export const cardSpec = (t: Technique, autoplay = true): SkeletonSpec => ({
   technique: t.id, controls: 'none', camera: 'three-quarter',
-  playback: { autoplay: true, loop: true, speed: 0.5 },
+  playback: { autoplay, loop: true, speed: 0.5 },
   label: `3D: ${t.name}`,
 });
 
@@ -40,8 +37,8 @@ const SUMMARY = 'flex min-h-11 cursor-pointer items-center text-base font-semibo
   + 'text-gray-900 dark:text-white';
 const PROSE = 'mt-2 space-y-2 text-sm text-gray-700 dark:text-gray-300';
 
-function card(t: Technique): string {
-  const attrs = Object.entries(attributesOf(cardSpec(t)))
+function card(t: Technique, moving: boolean): string {
+  const attrs = Object.entries(attributesOf(cardSpec(t, moving)))
     .map(([k, v]) => `${k}="${esc(v)}"`).join(' ');
   return `<li><a href="${labHref(t)}" data-testid="gallery-card" data-technique="${esc(t.id)}"
     class="group block h-full rounded-lg border border-gray-200 bg-white shadow-sm
@@ -62,7 +59,7 @@ function card(t: Technique): string {
 export function snippets(origin: string): { iframe: string; element: string; module: string } {
   return {
     iframe: `<iframe src="${origin}embed/?technique=cross&speed=0.5&camera=side"\n`
-      + '  title="3D kostra: direkt zadní rukou" width="480" height="360"\n'
+      + '  title="3D kostra: direkt zadní rukou" width="480" height="420"\n'
       + '  loading="lazy" style="border:0"></iframe>',
     element: 'import { defineBoxerSkeleton } from \'./viz3d\';\ndefineBoxerSkeleton();\n\n'
       + '<boxer-skeleton technique="hook" layers="body,skeleton,trails,hits"\n'
@@ -82,10 +79,16 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
   const groups = groupsOf();
   const group = want && groups.includes(want) ? want : null;
   const shown = TECHNIQUES.filter((t) => !group || t.group === group);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let moving = !still && route.params.get('motion') !== '0';
+  /** A group keeps the choice of motion; reduced motion is the system's, not the address's. */
+  const pillHref = (g: string | null) => href('/galerie', {
+    group: g || undefined, motion: moving || still ? undefined : '0' });
+  const motionText = () => (moving ? 'Pozastavit pohyb' : 'Přehrát pohyb');
   const pills = [null, ...groups].map((g) => {
     const on = g === group;
     const n = TECHNIQUES.filter((t) => !g || t.group === g).length;
-    return `<a href="${href('/galerie', g ? { group: g } : {})}" data-testid="gallery-group-${g
+    return `<a href="${pillHref(g)}" data-group="${esc(g ?? '')}" data-testid="gallery-group-${g
       ?? 'all'}" ${on ? 'aria-current="page"' : ''} class="inline-flex min-h-11 items-center
       rounded-full border px-4 text-sm font-medium focus:ring-4 focus:ring-primary-300
       focus:outline-none ${on ? 'border-primary-400 bg-primary-400 text-gray-900'
@@ -111,13 +114,17 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
       dark:text-gray-300" data-testid="gallery-steps">
       <li>Vyber skupinu (údery, kryty, kombinace, postoje) nebo nech všechny.</li>
       <li>Karty se přehrávají samy ve zpomalení 0,5×; když je v systému zapnuté omezení pohybu,
-        ukážou jen okamžik zásahu.</li>
+        ukážou jen okamžik zásahu. Tlačítko nad kartami pohyb všech zastaví a zase spustí.</li>
       <li>Klepni na kartu: otevře se 3D laboratoř, kde můžeš kostrou otáčet prstem nebo myší,
         přiblížit ji, zpomalit až na 0,1×, posouvat časem a zapínat vrstvy.</li>
     </ol>
     <nav class="mt-4 flex flex-wrap gap-2" aria-label="Skupiny technik">${pills}</nav>
+    <button type="button" class="glove mt-4 inline-flex items-center justify-center rounded-lg
+      border border-gray-300 px-4 text-sm font-semibold text-gray-900 hover:bg-gray-100
+      focus:ring-4 focus:ring-primary-300 focus:outline-none dark:border-gray-600 dark:text-white
+      dark:hover:bg-gray-700" data-testid="gallery-motion">${motionText()}</button>
     <ul class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
-      data-testid="gallery-grid">${shown.map(card).join('')}</ul>
+      data-testid="gallery-grid">${shown.map((t) => card(t, moving)).join('')}</ul>
     <div class="mt-6 max-w-3xl space-y-3">
       <details class="${DETAILS}" data-testid="gallery-legend" open>
         <summary class="${SUMMARY}">Co znamenají barvy a tvary</summary>
@@ -133,9 +140,10 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
             snímků za sekundu, s chvílí gardy před a po.</p>
           <p>Tloušťka průhledného těla plyne z podílu hmotnosti každého segmentu podle de Levy
             a hustoty těla ${BODY_DENSITY} kg/m³: válec dané hmotnosti a délky.</p>
-          <p>Zásah: zápěstí se vzdálí od ramene aspoň na ${Math.round(HIT_REACH * 100)} % délky
-            paže, o ${Math.round(HIT_RISE * 100)} % víc než na začátku úderu, rychlostí nad
-            ${PUNCH_ON} m/s; jedna ruka pak ${PUNCH_REFRACTORY_MS} ms odpočívá. Síla je odhad
+          <p>Zásah je úder, který napočítalo stejné biomechanické jádro jako při tréninku: zápěstí
+            se vzdaluje od ramene rychleji než ${PUNCH_ON} m/s, dokud se neobrátí nebo nezpomalí
+            pod ${PUNCH_OFF} m/s; jedna ruka pak ${PUNCH_REFRACTORY_MS} ms odpočívá. Značka stojí
+            tam, kde byla pěst od ramene nejdál. Síla je odhad
             průměrné síly paže 2·E/s, kde E je kinetická energie předloktí a ruky
             (${PUNCH_MASS_PCT.toFixed(2)} % hmotnosti těla) a s dráha zápěstí v úderu.</p>
         </div>
@@ -154,12 +162,12 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
       <details class="${DETAILS}" data-testid="gallery-mistakes">
         <summary class="${SUMMARY}">Časté chyby a jak je opravit</summary>
         <ul class="${PROSE} list-disc ps-5">
-          <li>Karta stojí a nehraje: v systému je zapnuté omezení pohybu. Otevři kartu a spusť
-            přehrávání v laboratoři tlačítkem.</li>
-          <li>Kostra je natočená zády: v laboratoři zvol pohled Zepředu, nebo stiskni Home.</li>
+          <li>Karty stojí a nehrají: v systému je zapnuté omezení pohybu, nebo je pohyb
+            pozastavený. Spustí ho tlačítko Přehrát pohyb nad kartami.</li>
+          <li>Kostra je natočená zády: v laboratoři zvol pohled Zepředu.</li>
           <li>Hák vypadá jako direkt: podívej se shora, rozdíl je v dráze pěsti do strany.</li>
-          <li>Vložená kostra je prázdná: adresa v iframe musí mít platné jméno techniky, viz
-            seznam v dokumentaci.</li>
+          <li>Vložená kostra předvádí direkt přední rukou místo tvé techniky: jméno techniky v
+            adrese není v seznamu, a tak se hraje výchozí úder.</li>
         </ul>
       </details>
       <details class="${DETAILS}" data-testid="gallery-embed">
@@ -183,5 +191,22 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
         <a class="${LINK}" href="#/navody">návody</a>,
         <a class="${LINK}" href="${href('/laborator', {})}">3D laboratoř</a>.</p>
     </div>`;
+  // One switch for every card (WCAG 2.2.2); a card that loads later follows it too.
+  const grid = root.querySelector('[data-testid="gallery-grid"]')!;
+  const motion = root.querySelector('[data-testid="gallery-motion"]')!;
+  const follow = (v: SkeletonView) => (moving ? v.play() : v.pause());
+  grid.addEventListener('skeleton-ready', (e) => {
+    const v = (e as CustomEvent<SkeletonView>).detail;
+    if (moving !== (v.info().state === 'playing')) follow(v);
+  });
+  motion.addEventListener('click', () => {
+    moving = !moving;
+    motion.textContent = motionText();
+    setParams({ motion: moving || still ? null : '0' });
+    for (const a of root.querySelectorAll<HTMLAnchorElement>('a[data-group]')) {
+      a.href = pillHref(a.dataset.group!);
+    }
+    for (const el of grid.querySelectorAll<BoxerSkeleton>(TAG)) if (el.view) follow(el.view);
+  });
   return () => undefined;
 }

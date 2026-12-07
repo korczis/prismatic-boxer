@@ -1,4 +1,7 @@
-import { Color, Vector3 } from 'three';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { Color, type LineSegments, type Mesh, type MeshBasicMaterial, Vector3 }
+  from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TECHNIQUES } from '../../src/analysis/techniques';
 import { METRICS, type Metric } from '../../src/biomech/metrics';
@@ -7,8 +10,8 @@ import { at, OUT, S, SEGMENTS } from '../../src/kernel/biomech';
 import { demoTrace } from '../../src/replay/demo';
 import { LM, type PoseFrame } from '../../src/vision/types';
 import {
-  chainOf, clipOf, colourValues, detectHits, direction, eventsFrom, frameOf, jointSpeed, LIVE_MS,
-  scaleOf, SPEED_FULL, techniqueById, techniqueFrames, Track, velocityOf, windowOf,
+  chainOf, clipOf, colourValues, direction, eventsFrom, frameOf, jointSpeed, LIVE_MS,
+  MAX_FRAMES, scaleOf, SPEED_FULL, techniqueById, Track, velocityOf, windowOf,
 } from '../../src/viz3d/clip';
 import * as G from '../../src/viz3d/geometry';
 import {
@@ -19,7 +22,7 @@ import {
   ADAPT_FRAMES, FRAME_BUDGET_MS, MIN_SCALE, QUALITY, qualityFor, Shared, shared,
 } from '../../src/viz3d/renderer';
 import {
-  ATTRIBUTES, attributesOf, cameraText, embedParams, parseCamera, parseSpec, SPEC_SCHEMA,
+  ATTRIBUTES, attributesOf, cameraText, embedParams, mergeSpec, parseCamera, parseSpec, SPEC_SCHEMA,
   specFromAttributes,
 } from '../../src/viz3d/spec';
 import {
@@ -192,6 +195,17 @@ describe('viz3d spec', () => {
   });
 });
 
+describe('viz3d spec with attributes over it', () => {
+  it('an attribute that says what moves replaces the base movement and its events', () => {
+    const base = { sequence: ['jab', 'cross'], events: [{ t: 1 }], camera: 'top' as const,
+      style: { opacity: 0.3 }, playback: { loop: false } };
+    expect(mergeSpec(base, { technique: 'hook', playback: { speed: 2 } })).toEqual({
+      technique: 'hook', camera: 'top', style: { opacity: 0.3 }, playback: { loop: false, speed: 2 } });
+    expect(mergeSpec(base, { camera: 'side' })).toMatchObject({ sequence: ['jab', 'cross'],
+      events: [{ t: 1 }], camera: 'side' });
+  });
+});
+
 describe('viz3d layer registry', () => {
   it('derives each metric layer from what metrics say of themselves', () => {
     expect(layerMetrics(layer('angles')!).map((m) => m.id))
@@ -278,17 +292,60 @@ describe('viz3d tracks and clips', () => {
     expect(coach.samples.some((s) => s.boxing === 1)).toBe(true);
   });
 
-  it('finds the hit of every punch from the motion alone, with a force', () => {
+  it('lands every punch of the table once, every combination blow by blow, no defence', async () => {
     for (const t of TECHNIQUES) {
-      const tr = new Track();
-      for (const f of techniqueFrames(t)) tr.push(f, f.t);
-      const hits = detectHits(tr.samples);
-      if (t.group === 'punch') {
-        expect(hits.length, t.id).toBeGreaterThan(0);
-        expect(hits.every((h) => h.force > 0 && Math.abs(Math.hypot(...h.dir) - 1) < 1e-6)).toBe(true);
-      }
+      const { events } = await clipOf({ technique: t.id });
+      const blows = t.group === 'punch' ? 1 : t.group === 'combo' ? t.id.split('-').length : 0;
+      expect(events.length, t.id).toBe(blows);
+      expect(events.every((h) => h.force > 0 && h.force < 120
+        && Math.abs(Math.hypot(...h.dir) - 1) < 1e-6), t.id).toBe(true);
     }
-    expect(detectHits([])).toEqual([]);
+  });
+
+  it('hits are the punches the kernel counted: as many as a recording is labelled with', async () => {
+    const trace = JSON.parse(readFileSync('tests/fixtures/traces/demo.trace.json', 'utf8')) as {
+      labels: Array<{ exercise: string | null; count: number; from: number; to: number }> };
+    const box = trace.labels.find((l) => l.exercise === 'shadowbox')!;
+    const tr = await clipOf({ trace });
+    expect(tr.events).toHaveLength(box.count);
+    expect(tr.events.every((e) => e.t >= box.from && e.t < box.to && e.force < 120)).toBe(true);
+    // Nobody labelled it: the coach says when it is boxing, a few punches in.
+    const unlabelled = await clipOf({ trace: { ...trace, labels: undefined } });
+    expect(unlabelled.events.length).toBeGreaterThan(box.count / 2);
+    expect(unlabelled.events.length).toBeLessThanOrEqual(box.count);
+  });
+
+  it('a live track has hits too, forgets the old ones, and starts over with the source', () => {
+    const tr = new Track({ live: true });
+    tr.boxingHint = true;
+    let most = 0;
+    for (let t = 0; t <= 9000; t += 33) {
+      tr.push(frameAt('shadowbox', t), t);
+      most = Math.max(most, tr.events.length);
+      expect(tr.events.every((e) => e.t >= t - LIVE_MS)).toBe(true);
+    }
+    expect(most).toBeGreaterThan(1);
+    tr.push(frameAt('idle', 0), 0);
+    expect(tr.events).toEqual([]);
+  });
+
+  it('a one-frame glitch of a wrist in guard is no hit', () => {
+    const tr = new Track();
+    tr.boxingHint = true;
+    for (let i = 0; i < 90; i++) {
+      const t = i * 33.33;
+      const f = frameAt('idle', t);
+      if (i === 45) f.world[15] = { ...f.world[15], x: f.world[15].x + 0.35, z: f.world[15].z - 0.4 };
+      tr.push(f, t);
+    }
+    expect(tr.events).toEqual([]);
+  });
+
+  it('cuts a long recording and says by how much', async () => {
+    const trace = demoTrace([{ motion: 'idle', ms: 125000 }]);
+    const tr = await clipOf({ trace });
+    expect(tr.samples).toHaveLength(MAX_FRAMES);
+    expect(tr.dropped).toBe(trace.frames.length - MAX_FRAMES);
   });
 
   it('builds clips from techniques, sequences, frames and traces', async () => {
@@ -421,6 +478,76 @@ describe('viz3d stage (three.js, no WebGL)', () => {
     expect(stage.scene.children).toHaveLength(0);
   });
 
+  it('a layer that has nothing to draw yet draws when it has: every one, from the start', async () => {
+    const drew = new Set<string>();
+    for (const tr of [await clipOf({ technique: 'hook' }), trackOf('shadowbox', 6000, true)]) {
+      const stage = new Stage({ layers: all });
+      for (let t = tr.start; t <= tr.end; t += 33) {
+        stage.update(frameOfTrack(tr, t));
+        if (t > tr.start) for (const p of stage.parts) if (p.object.visible) drew.add(p.layer);
+      }
+    }
+    expect([...drew].sort()).toEqual([...all].sort());
+  });
+
+  it('gives each segment the thickness of its own length, once it is seen whole', async () => {
+    const tr = await clipOf({ technique: 'jab' });
+    const real = (p: ArrayLike<number>, i: number) => {
+      const mid = (js: readonly [number, number], c: number) =>
+        (p[js[0] * 3 + c] + p[js[1] * 3 + c]) / 2;
+      const g = SEGMENTS[i];
+      return segmentRadius(g, Math.hypot(...[0, 1, 2].map((c) => mid(g.to, c) - mid(g.from, c))));
+    };
+    const stage = new Stage({ layers: all });
+    stage.update(frameOfTrack(tr, 0));
+    SEGMENTS.forEach((g, i) => expect(stage.segmentRadii[i], g.name)
+      .toBeCloseTo(real(tr.samples[0].pos, i), 5));
+    // Live, the legs come into the picture later.
+    const live = new Track({ live: true });
+    const late = new Stage({ layers: all });
+    const thigh = SEGMENTS.findIndex((g) => g.name === 'thighLeft');
+    const f = frameAt('idle', 0);
+    live.push({ ...f, world: f.world.map((l, j) => ({ ...l, visibility: j > 24 ? 0 : 1 })) }, 0);
+    late.update(frameOfTrack(live, 0));
+    const guess = late.segmentRadii[thigh];
+    live.push(frameAt('idle', 33), 33);
+    late.update(frameOfTrack(live, 33));
+    expect(late.segmentRadii[thigh]).not.toBe(guess);
+    expect(late.segmentRadii[thigh]).toBeCloseTo(real(live.samples[1].pos, thigh), 5);
+  });
+
+  it('marks the centre of mass green over the feet, orange beside them, grey without them', () => {
+    const tr = new Track();
+    tr.push(frameAt('idle', 0), 0);
+    const stage = new Stage({ layers: ['com'] });
+    const ring = stage.parts.find((p) => p.layer === 'com')!.object.children[2] as Mesh;
+    const colour = () => (ring.material as MeshBasicMaterial).color;
+    stage.update(frameOfTrack(tr, 0));
+    expect(colour().equals(COLORS.good)).toBe(true);
+    tr.samples[0].out[at(S.COM_X)] += 2;
+    stage.update(frameOfTrack(tr, 0));
+    expect(colour().equals(COLORS.warn)).toBe(true);
+    stage.update({ ...frameOfTrack(tr, 0), vis: new Float32Array(33) });
+    expect(colour().equals(COLORS.ink)).toBe(true);
+  });
+
+  it('draws as many ghosts as asked, and no bone of a joint it does not see', async () => {
+    const tr = await clipOf({ technique: 'cross' });
+    const stage = new Stage({ layers: ['ghosts'] });
+    const ghosts = () => stage.parts.filter((p) => p.layer === 'ghosts' && p.object.visible);
+    for (const n of [1, 2, 4]) {
+      stage.ghosts = n;
+      stage.update(frameOfTrack(tr, 600));
+      expect(ghosts()).toHaveLength(n);
+    }
+    const bones = () => (ghosts()[0].object as LineSegments).geometry.drawRange.count / 2;
+    const whole = bones();
+    for (const s of tr.samples) s.vis[LM.lWrist] = 0;
+    stage.update(frameOfTrack(tr, 600));
+    expect(bones()).toBeLessThan(whole);
+    expect(bones()).toBeGreaterThan(0);
+  });
+
   it('draws the biomechanics of a live boxer: labels, force, chain, balance, com', () => {
     const tr = trackOf('shadowbox', 8000, true);
     const stage = new Stage({ layers: all, detail: 'low' });
@@ -497,6 +624,7 @@ describe('viz3d shared renderer', () => {
     const drawn: string[] = [];
     const view = (name: string, active: boolean, changed: boolean) => ({
       active, tick: () => changed, draw: () => drawn.push(name), lost: vi.fn(),
+      failed: vi.fn(),
     });
     const a = view('a', true, true);
     const b = view('b', false, true);
@@ -523,6 +651,22 @@ describe('viz3d shared renderer', () => {
     expect(frames).toHaveLength(0);
     s.dispose();
     expect(gl.dispose).toHaveBeenCalled();
+  });
+
+  it('a view that throws is told, and the others and the loop go on', () => {
+    const frames: Array<(t: number) => void> = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => frames.push(cb));
+    const s = new Shared(QUALITY.low, () => fakeGl() as never);
+    const bad = { active: true, tick: () => {
+      throw new Error('broken');
+    }, draw: vi.fn(), lost: vi.fn(), failed: vi.fn() };
+    const good = { active: true, tick: () => true, draw: vi.fn(), lost: vi.fn(), failed: vi.fn() };
+    s.add(bad);
+    s.add(good);
+    frames.shift()!(16);
+    expect(bad.failed).toHaveBeenCalledWith(new Error('broken'));
+    expect(good.draw).toHaveBeenCalledOnce();
+    expect(frames).toHaveLength(1);
   });
 
   it('steps the pixel ratio down when frames take too long', () => {
@@ -583,6 +727,34 @@ describe('viz3d pages: what they derive', () => {
     expect(Object.keys(PRESET_NAMES)).toEqual(['three-quarter', 'front', 'side', 'top', 'follow']);
   });
 
+  it('says what the picture is not', async () => {
+    const { notesOf } = await import('../../src/viz3d/view');
+    const tr = new Track();
+    expect(notesOf(tr, false)).toBe('');
+    tr.lifted = true;
+    tr.dropped = 12;
+    expect(notesOf(tr, true)).toMatch(/odhad z obrazu.*dalších 12 chybí.*bez WebGL/);
+  });
+
+  it('shows its text without three.js: only the renderer imports it', () => {
+    const heavy = (file: string, seen = new Set<string>()): boolean => {
+      if (seen.has(file)) return false;
+      seen.add(file);
+      const code = readFileSync(file, 'utf8').replace(/^import type [^;]*;/gm, '');
+      return [...code.matchAll(/^(?:import|export) (?!type )[^;']*?from '([^']+)';/gm)].some(([, p]) => {
+        if (p === 'three' || p.startsWith('three/')) return true;
+        if (!p.startsWith('.')) return false;
+        const at = join(dirname(file), p);
+        const next = [`${at}.ts`, join(at, 'index.ts')].find((f) => existsSync(f));
+        return next ? heavy(next, seen) : false;
+      });
+    };
+    expect(heavy('src/viz3d/view.ts')).toBe(true);
+    for (const f of ['gallery', 'lab', 'embed', 'index']) {
+      expect(heavy(`src/viz3d/${f}.ts`), f).toBe(false);
+    }
+  });
+
   it('turns the camera by key', async () => {
     const { keyCamera, KEY_YAW, KEY_PITCH, KEY_ZOOM } = await import('../../src/viz3d/view');
     const c = { yaw: 30, pitch: 10, dist: 3 };
@@ -610,7 +782,8 @@ describe('viz3d pages: what they derive', () => {
     expect(G2.groupsOf([...TECHNIQUES, extra])).toContain('footwork');
     const spec = G2.cardSpec(TECHNIQUES[0]);
     expect(parseSpec(spec).errors).toEqual([]);
-    expect(spec.controls).toBe('none');
+    expect([spec.controls, spec.playback!.autoplay]).toEqual(['none', true]);
+    expect(G2.cardSpec(TECHNIQUES[0], false).playback!.autoplay).toBe(false);
     expect(G2.labHref(TECHNIQUES[1])).toBe('#/laborator?technique=cross&speed=0.5');
     const s = G2.snippets('https://x.test/');
     expect(s.iframe).toContain('https://x.test/embed/?technique=cross');
@@ -634,6 +807,12 @@ describe('viz3d pages: what they derive', () => {
     expect(opt.series).toHaveLength(2);
     expect(opt.series[0].data).toHaveLength(tr.samples.length);
     expect(opt.series[0].markPoint!.data).toHaveLength(tr.events.length);
+    const blocked = new Track();
+    blocked.push(frameAt('idle', 0), 0);
+    blocked.events = eventsFrom([{ t: 0, kind: 'block' }, { t: 0 }], blocked);
+    expect((L.timelineOption(blocked, null, 0) as { series: Array<{ markPoint: { data: Array<{
+      value: string }> } }> }).series[0].markPoint.data.map((d) => d.value)).toEqual(['kryt',
+      'zásah']);
     const sided = L.timelineOption(tr, 'elbowAngle', 0) as { series: unknown[] };
     expect(sided.series).toHaveLength(4);
     const one = L.timelineOption(tr, 'comHeight', 0) as { series: unknown[];

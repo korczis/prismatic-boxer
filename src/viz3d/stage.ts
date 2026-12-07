@@ -10,6 +10,7 @@ import { applies, format, type Metric } from '../biomech/metrics';
 import { HUD_COLORS } from '../biomech/hud';
 import { at, DEFAULT_MASS_KG, OUT, S, SEGMENTS, type Segment } from '../kernel/biomech';
 import { BONES, LANDMARK_COUNT } from '../vision/types';
+import { BODY_DENSITY } from './common';
 import { colourValues, scaleOf, velocityOf, type Sample, type Track } from './clip';
 import {
   arcInto, contactPoints, convexHull, dist3, floorOf, heading, margin, midInto, N3, SEEN,
@@ -19,12 +20,10 @@ import { GHOST_MAX, type StyleSpec } from './spec';
 
 /**
  * The three.js scene of the skeleton: the glass body, bones and joints, and one part per layer
- * of the registry, all built once and updated in place every frame (no allocation in update).
+ * of the registry, its three.js objects built once and updated in place every frame.
  * It never touches the DOM or a WebGL context, so the unit suite builds and inspects it.
  */
 
-/** Body density (kg/m³) that turns a segment's share of the mass into its thickness. */
-export const BODY_DENSITY = 1050;
 export const JOINT_R = 0.026;
 export const BONE_R = 0.011;
 /** Ghosts are this far apart (ms); trails reach back TRAIL_MS in TRAIL_N points. */
@@ -112,6 +111,8 @@ export interface Label {
   at: Vector3;
 }
 
+/** A layer's object. Whether the layer is on is the stage's word; `object.visible` only says
+ *  that the object had something to draw at the last update. */
 interface Part {
   layer: LayerKind;
   object: Object3D;
@@ -124,6 +125,8 @@ const q = new Quaternion();
 const v1 = new Vector3();
 const v2 = new Vector3();
 const scl = new Vector3();
+/** segmentEnds' own scratch: its callers pass v1 and v2 as the ends. */
+const end = new Vector3();
 const col = new Color();
 
 /** Puts instance i of a unit cylinder (height 1 along y) between a and b with radius r. */
@@ -150,8 +153,8 @@ const seen = (vis: ArrayLike<number>, ...js: readonly number[]) => js.every((j) 
 function segmentEnds(pos: ArrayLike<number>, s: Segment, a: Vector3, b: Vector3): void {
   a.set(0, 0, 0);
   b.set(0, 0, 0);
-  for (const j of s.from) a.add(point(pos, j, v1));
-  for (const j of s.to) b.add(point(pos, j, v1));
+  for (const j of s.from) a.add(point(pos, j, end));
+  for (const j of s.to) b.add(point(pos, j, end));
   a.multiplyScalar(1 / s.from.length);
   b.multiplyScalar(1 / s.to.length);
 }
@@ -195,6 +198,10 @@ export class Stage {
   /** The floor's height and the balance at the last update (the readouts show them). */
   floorY = Number.NaN;
   balance = { inside: false, margin: Number.NaN };
+  /** The outline (x, z) of what stands on the floor, at the last update. */
+  hull: Array<[number, number]> = [];
+  /** How many earlier poses the ghosts layer draws. */
+  ghosts = GHOST_MAX;
   /** Mid-hip and its heading (degrees), for the camera that follows. */
   readonly hips = new Vector3();
   hipHeading = 0;
@@ -204,6 +211,8 @@ export class Stage {
   private readonly segs: number;
   private readonly radii: number[];
   private radiiFor: Track | null = null;
+  /** Segments not yet seen whole, so not yet measured. */
+  private unmeasured: number[] = [];
   private readonly glass: ShaderMaterial;
   private readonly grid: GridHelper;
   private readonly colours = new Float32Array(LANDMARK_COUNT);
@@ -250,27 +259,40 @@ export class Stage {
   }
 
   update(f: StageFrame): void {
-    if (this.radiiFor !== f.track) this.measure(f.track);
+    if (this.radiiFor !== f.track) {
+      this.radiiFor = f.track;
+      this.unmeasured = SEGMENTS.map((_, i) => i);
+      for (const s of f.track.samples) if (this.unmeasured.length) this.measure(s);
+    } else if (this.unmeasured.length) this.measure(f.sample);
     this.floorY = floorOf(f.pos, f.vis);
     if (Number.isFinite(this.floorY)) this.grid.position.y = this.floorY;
     this.grid.visible = Number.isFinite(this.floorY);
     midInto(f.pos, 23, 24, this.scratch);
     this.hips.set(this.scratch[0], this.scratch[1], this.scratch[2]);
     if (seen(f.vis, 23, 24)) this.hipHeading = heading(f.pos, 24, 23);
+    this.hull = convexHull(contactPoints(f.pos, f.vis, this.floorY));
+    const m = COM(f, com) ? margin([com.x, com.z], this.hull) : -Infinity;
+    this.balance = { inside: m >= 0, margin: Number.isFinite(m) ? m : Number.NaN };
     this.labels.length = 0;
     colourValues(f.track, f.track.index(f.t), this.style.colorBy, this.colours);
-    for (const p of this.parts) if (p.object.visible) p.update(f);
+    for (const p of this.parts) if (this.on.has(p.layer)) p.update(f);
   }
 
-  /** Each segment's thickness from its length in the track's first full pose. */
-  private measure(track: Track): void {
-    this.radiiFor = track;
-    const s = track.samples.find((x) => seen(x.vis, 11, 12, 23, 24));
-    if (!s) return;
-    SEGMENTS.forEach((seg, i) => {
+  /** The thickness of every segment this pose is the first to show whole, from its length. */
+  private measure(s: Sample): void {
+    this.unmeasured = this.unmeasured.filter((i) => {
+      const seg = SEGMENTS[i];
+      if (!seen(s.vis, ...seg.from, ...seg.to)) return true;
       segmentEnds(s.pos, seg, v1, v2);
       this.radii[i] = segmentRadius(seg, v1.distanceTo(v2), this.massKg);
+      return false;
     });
+  }
+
+  /** Green over the support area, orange outside it, plain when the feet are not seen. */
+  get balanceColour(): Color {
+    return Number.isNaN(this.balance.margin) ? COLORS.ink
+      : this.balance.inside ? COLORS.good : COLORS.warn;
   }
 
   /** The three.js objects of a layer, for the metrics the registry gives it. */
@@ -338,6 +360,7 @@ type Builder = (s: Stage, metrics: Metric[]) => Array<Omit<Part, 'layer'>>;
 
 /** The plank flag of a kernel output: which angles apply. */
 const plankOf = (f: StageFrame) => f.sample.out[at(S.PLANK)] > 0;
+const com = new Vector3();
 const COM = (f: StageFrame, out: Vector3): boolean => {
   const o = f.sample.out;
   out.set(o[at(S.COM_X)], -o[at(S.COM_Y)], -o[at(S.COM_Z)]);
@@ -417,16 +440,20 @@ const BUILDERS: Record<LayerKind, Builder> = {
       return {
         object: lines,
         update(f: StageFrame) {
-          const e = s.earlier(f, GHOST_MS * (k + 1));
+          const e = k < s.ghosts ? s.earlier(f, GHOST_MS * (k + 1)) : null;
           lines.visible = !!e;
           if (!e) return;
           const arr = g.getAttribute('position') as BufferAttribute;
-          BONES.forEach(([i, j], n) => {
+          let n = 0;
+          for (const [i, j] of BONES) {
+            if (!seen(e.vis, i, j)) continue;
             for (let c = 0; c < 3; c++) {
               arr.array[n * 6 + c] = e.pos[i * 3 + c];
               arr.array[n * 6 + 3 + c] = e.pos[j * 3 + c];
             }
-          });
+            n++;
+          }
+          g.setDrawRange(0, n * 2);
           arr.needsUpdate = true;
           g.computeBoundingSphere();
         },
@@ -570,6 +597,7 @@ const BUILDERS: Record<LayerKind, Builder> = {
         s.buffer.set([c.x, c.y, c.z, c.x, y, c.z]);
         setLine(plumb, s.buffer, 2);
         foot.position.set(c.x, y + 0.002, c.z);
+        (foot.material as MeshBasicMaterial).color.copy(s.balanceColour);
         for (const m of metrics) {
           const v = s.value(f, m, 0);
           if (v !== null && applies(m, plankOf(f))) s.label(m.id, `${m.label} ${format(m, v)}`, c);
@@ -589,15 +617,12 @@ const BUILDERS: Record<LayerKind, Builder> = {
     return [{
       object: g,
       update(f) {
-        const hull = convexHull(contactPoints(f.pos, f.vis, s.floorY));
+        const { hull } = s;
         const y = s.floorY + 0.004;
         hull.slice(0, 64).forEach(([x, z], k) => s.buffer.set([x, y, z], k * 3));
         setLine(support, s.buffer, Math.min(64, hull.length));
         const ok = COM(f, c) && hull.length >= 3;
-        s.balance = ok ? { inside: margin([c.x, c.z], hull) >= 0, margin: margin([c.x, c.z], hull) }
-          : { inside: false, margin: Number.NaN };
-        (support.material as LineBasicMaterial).color.copy(s.balance.inside ? COLORS.good
-          : COLORS.warn);
+        (support.material as LineBasicMaterial).color.copy(s.balanceColour);
         const sigma = metrics.map((m) => s.value(f, m, 0)).find((v) => v !== null && v! > 0);
         sway.visible = ok && sigma !== undefined;
         if (sway.visible) {

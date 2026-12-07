@@ -17,13 +17,13 @@ is what an iframe shows.
 
 ```html
 <iframe src="https://korczis.github.io/prismatic-boxer/embed/?technique=cross&speed=0.5&camera=side"
-  title="3D kostra: direkt zadní rukou" width="480" height="360"
+  title="3D kostra: direkt zadní rukou" width="480" height="420"
   loading="lazy" style="border:0"></iframe>
 ```
 
 The parameters are the attributes below, in the query (`?`) or the hash (`#`). The page fills
 the frame; a sidebar lists the other techniques and keeps your parameters; "Otevřít v BoxER"
-opens the same view in the laboratory.
+opens the same view in the laboratory, in a new tab.
 
 ### The element, in this app
 
@@ -46,10 +46,15 @@ defineBoxerSkeleton();
 Registering the element loads nothing heavy: three.js loads with the first element that
 connects. Many elements on a page share one WebGL context and one animation loop, so a page of
 cards is as cheap as one. A child `<script type="application/json">` or the `spec` property
-carries a whole spec (frames, events); attributes win over it. Problems with the spec (an
-unknown field, a technique that does not exist) are listed in `el.errors` and `data-errors`;
-the element still draws what it could read. Events: `skeleton-ready` (detail: the view) and
-`skeleton-error`.
+carries a whole spec (frames, events); attributes win over it. A source attribute (`technique`,
+`sequence`, `trace`) replaces the JSON's source and the events that belonged to it. Problems
+with the spec (an unknown field, a technique that does not exist) are listed in `el.errors` and `data-errors`;
+the element still draws what it could read. Two events, both bubbling: `skeleton-ready` (detail:
+the view), or `skeleton-error` (detail: the message) when the recording or the renderer did not
+load; the place of the skeleton then says so.
+
+A page that plays skeletons with `controls="none"` gives its reader a way to stop them
+(WCAG 2.2.2), as the gallery does with one button that calls `el.view.pause()` and `play()`.
 
 ### The module
 
@@ -69,7 +74,9 @@ view.onChange((i) => console.log(i.state, i.time));
 `mountSkeleton(el, spec, { live: true })` makes a live view: no clip, frames come through
 `view.push(frame, t)`, as the laboratory does with the demo athlete (`#/laborator?src=demo`).
 The view's API: `play`, `pause`, `seek(ms)`, `setSpeed`, `setLayers`, `setStyle`,
-`setCamera(preset | {yaw, pitch, dist})`, `setMirror`, `push`, `info`, `onChange`, `dispose`.
+`setCamera(preset | {yaw, pitch, dist})`, `setMirror`, `push`, `info`, `onChange`, `error` (why
+there is nothing to see, or null), `dispose`. A pushed frame without world landmarks is lifted
+from its image points by the shoulder width, and the view says that its depth is a guess.
 
 ## The spec
 
@@ -79,7 +86,7 @@ A JSON object; its schema is `SPEC_SCHEMA` in [`src/viz3d/spec.ts`](../src/viz3d
 | Field | What it is |
 |---|---|
 | `frames` | `[{ t, joints: [[x, y, z, visibility?] × 33] }]`: MediaPipe world landmarks in metres, x right, y down, z away from the camera. |
-| `trace` | A `boxer.trace/v1` recording, as an object or a URL on this site (the app records one in the training view). Image coordinates are lifted to metres by the shoulder width. |
+| `trace` | A `boxer.trace/v1` recording, as an object or a URL on this site. `scripts/replay.mjs` makes one from a video; its frames carry world landmarks. The first 3600 frames are played, and the view says how many it left out. |
 | `sequence` | Technique ids played one after another. |
 | `technique` | One technique id from [`src/analysis/techniques.ts`](../src/analysis/techniques.ts); `jab` when nothing else is given. |
 
@@ -88,13 +95,13 @@ there plays here with no edit. The other fields:
 
 | Field | What it is |
 |---|---|
-| `events` | `[{ t, kind?: 'hit' \| 'block', joint?, point?: [x, y, z], force? }]`. Without events, hits are derived: the wrist reaches at least 60 % of the arm's length, it rose by 15 % of it, and its peak speed passes the kernel's punch threshold. |
+| `events` | `[{ t, kind?: 'hit' \| 'block', joint?, point?: [x, y, z], force? }]`. Without events, a hit is a punch the kernel counted while boxing (a technique, a labelled part of a trace, or what the coach recognises), placed where the fist was furthest from the shoulder, with the kernel's force estimate. A technique that is one punch lands once. |
 | `layers` | Layer ids, below. |
 | `style` | `{ body: 'glass' \| 'none', opacity, colorBy, highlight: 'auto' \| 'none' \| [joints], target }`. `colorBy` is `speed` or the id of a metric drawn at joints. |
 | `camera` | `three-quarter`, `front`, `side`, `top`, `follow` (turns with the hips), or `{ yaw, pitch, dist }`. |
 | `playback` | `{ autoplay, loop, speed: 0.1–2, at: 0–1, ghosts: 0–4 }`; `at` is the moment a still picture shows. |
 | `controls` | `full` (play, time, speed, camera), `compact` (play and time), `none` (a picture that plays). |
-| `renderer` | `webgl` (default) or `2d` (lines and dots, no WebGL). |
+| `renderer` | `webgl` (default) or `2d` (no WebGL: bones, joints and hits only; the view says so). |
 | `label` | The accessible name; by default it says what plays and the hits. |
 
 ### Attributes and parameters
@@ -119,12 +126,12 @@ layer, its readout and the laboratory's table with no edit here.
 |---|---|---|
 | `body` | A glass shell per body segment, its thickness from the segment's mass (de Leva) and the body's density; the rim glows more than the middle. | none |
 | `skeleton` | Bones and joints; joints below 0.5 confidence are hidden; the active chain lights up. | detection group, from the kernel, at joints |
-| `ghosts` | Faint skeletons 80 to 320 ms earlier. | none |
+| `ghosts` | Faint skeletons 80 to 320 ms earlier, as many as `ghosts` says; a bone not seen then is not drawn. | none |
 | `trails` | The last 600 ms of each joint charted as speed (the wrists). | `chart` is speed |
 | `hits` | Flash, shockwave, force arrow and the target pad where a hit lands. | none (events) |
 | `angles` | An arc at each joint whose angle the kernel measures, in 3D. | an `angle` is declared |
 | `segments` | An arrow from each segment's centre of mass along its velocity. | a kernel segment slot |
-| `com` | The whole body's centre of mass and its plumb line to the floor. | anchored at the COM |
+| `com` | The whole body's centre of mass, its plumb line to the floor, and a ring there: green over the support area, orange outside it. | anchored at the COM |
 | `balance` | The support area (feet and hands on the floor) and the COM sway circle. | body group, panel, with joints |
 | `force` | The last punch's force and energy estimate. | punch group, sided estimates |
 | `chain` | Shoulder and hip lines on the floor and the separation between them. | joint ROM of four joints, or the punch timing |
@@ -135,8 +142,10 @@ measuring layers.
 
 ## Controls
 
-Drag to orbit, pinch or scroll to zoom. With the skeleton focused: arrows turn, `+` and `-`
-zoom, space plays and pauses, Home returns to the start. Under `prefers-reduced-motion` a
+The controls stand under the picture. Drag to orbit; on a touch screen a finger moving up or down
+scrolls the page and one moving sideways turns the body. Pinch to zoom, or use the wheel with
+Ctrl, or after a click into the skeleton; otherwise the wheel scrolls the page. With the
+skeleton focused: arrows turn, `+` and `-` zoom, space plays and pauses, Home returns to the start. Under `prefers-reduced-motion` a
 skeleton does not play by itself: it shows the moment of the first hit, with a play button unless `controls` is `none`.
 
 ## Performance

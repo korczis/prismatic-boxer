@@ -1,12 +1,14 @@
 import { TECHNIQUES } from '../analysis/techniques';
 import { PROGRAMMES } from '../demo/synth';
 import { DemoSource } from '../vision/demo';
+import { loadPrefs, massOf } from '../biomech/prefs';
 import { format, GROUP_NOTES, METRICS, type Metric } from '../biomech/metrics';
 import { ecInit, themeTokens, type Chart, type EChartsOption } from '../ui/charts';
 import { esc, pageHeader } from '../ui/dom';
-import { href, setParams, type Route } from '../ui/router';
+import { readTrace } from '../replay/trace';
+import { href, parse, setParams, type Route } from '../ui/router';
 import { jointSpeed, type Track } from './clip';
-import { GROUP_NAMES } from './gallery';
+import { failNote, GROUP_NAMES } from './common';
 import { mountSkeleton } from './index';
 import { availableLayers, defaultLayers, readoutMetrics } from './registry';
 import { cameraText, specFromAttributes, type SkeletonSpec } from './spec';
@@ -69,7 +71,7 @@ export function timelineOption(track: Track, colorBy: string | null, t: number,
       lineStyle: { color: tokens.accent, width: 2 }, label: { show: false },
       data: [{ xAxis: Math.round(t) }] },
     markPoint: { symbol: 'pin', symbolSize: 36, itemStyle: { color: '#f97316' },
-      data: track.events.map((e) => ({ coord: [Math.round(e.t - x0), 0], value: 'zásah',
+      data: track.events.map((e) => ({ coord: [Math.round(e.t - x0), 0], value: e.kind === 'hit' ? 'zásah' : 'kryt',
         name: `${Math.round(e.force)} N` })) },
   };
   return {
@@ -121,6 +123,53 @@ const SUMMARY = 'flex min-h-11 cursor-pointer items-center text-base font-semibo
 const PROSE = 'mt-2 space-y-2 text-sm text-gray-700 dark:text-gray-300';
 const LINK = 'font-medium text-primary-800 underline dark:text-primary-400';
 
+/** Leaves only `keep` (the maximised frame, the page's heading) reachable by focus and by a
+ *  screen reader; returns the undo. */
+function isolate(keep: readonly Element[]): () => void {
+  const off: HTMLElement[] = [];
+  const walk = (n: Element) => {
+    for (const c of n.children) {
+      if (keep.includes(c)) continue;
+      if (keep.some((k) => c.contains(k))) walk(c);
+      else if (c instanceof HTMLElement && !c.inert) off.push(c);
+    }
+  };
+  walk(document.body);
+  for (const c of off) c.inert = true;
+  return () => {
+    for (const c of off) c.inert = false;
+  };
+}
+
+/** How long the address waits for the last of a run of changes (ms). Safari refuses more than
+ *  100 address changes in 10 s, and a scrub makes hundreds. */
+export const ADDRESS_MS = 300;
+
+/** The address, written after a run of changes and only when it would differ: an idle or playing
+ *  laboratory writes nothing. A change never lands on another page's address. */
+function addressWriter(): { set(changes: Record<string, string | null>): void; stop(): void } {
+  let pending: Record<string, string | null> = {};
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const differs = () => {
+    const now = parse();
+    return now.path === '/laborator'
+      && Object.entries(pending).some(([k, v]) => now.params.get(k) !== v);
+  };
+  return {
+    set(changes) {
+      const was = JSON.stringify(pending);
+      Object.assign(pending, changes);
+      if (JSON.stringify(pending) === was || !differs()) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (differs()) setParams(pending);
+        pending = {};
+      }, ADDRESS_MS);
+    },
+    stop: () => clearTimeout(timer),
+  };
+}
+
 export function renderLab(root: HTMLElement, route: Route): () => void {
   const params = route.params;
   const { spec, errors } = labSpec(params);
@@ -130,11 +179,14 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   let max = params.get('max') === '1';
   let view: SkeletonView | null = null;
   let chart: Chart | null = null;
-  let disposed = false;
+  /** The newest mount; an older one that finishes late is thrown away. */
+  let gen = 0;
+  const address = addressWriter();
   let lastInfo: ViewInfo | null = null;
-  const startAt = Number(params.get('t'));
+  /** The address's moment, for the first view only: a technique chosen later starts at 0. */
+  let startAt = params.has('t') ? Number(params.get('t')) : Number.NaN;
   /** `?src=demo`: the demo athlete live, through the same source the training view uses. */
-  const live = params.get('src') === 'demo';
+  let live = params.get('src') === 'demo';
   const programme = params.get('demo') ?? 'shadowbox';
   let source: DemoSource | null = null;
 
@@ -161,11 +213,14 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
       <summary class="${SUMMARY}">Jak laboratoř ovládat</summary>
       <ol class="${PROSE} list-decimal ps-5">
         <li>Vyber techniku. Kostra ji přehrává ve smyčce; rychlost změníš pod obrazem (0,1× až 2×).</li>
-        <li>Táhni prstem nebo myší pro otočení, dvěma prsty nebo kolečkem přibliž. Na klávesnici:
-          šipky otáčejí, plus a minus přibližují, mezerník zastaví, Home vrátí na začátek.</li>
+        <li>Táhni prstem do strany nebo myší pro otočení; tah nahoru a dolů posouvá stránku.
+          Přiblížíš dvěma prsty, kolečkem se stisknutým Ctrl, nebo kolečkem po klepnutí do obrazu.
+          Na klávesnici: šipky otáčejí, plus a minus přibližují, mezerník zastaví, Home vrátí na
+          začátek.</li>
         <li>Posuvník nebo klepnutí do grafu přesune čas; graf ukazuje rychlost zápěstí a zásahy.</li>
         <li>Vrstvy zapínej vpravo (na telefonu pod obrazem); každá má vysvětlení.</li>
-        <li>Celá obrazovka: tlačítko Maximalizovat, zpět klávesou Escape. Adresa stránky drží
+        <li>Celá obrazovka: tlačítko Maximalizovat, zpět tlačítkem Zmenšit nebo klávesou Escape.
+          Adresa stránky drží
           všechno nastavení, takže ji můžeš poslat dál.</li>
       </ol>
     </details>
@@ -182,13 +237,19 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
       <div class="flex items-end"><button type="button" class="glove inline-flex w-full
         items-center justify-center rounded-lg bg-primary-400 px-5 text-base font-semibold
         text-gray-900 hover:bg-primary-300 focus:ring-4 focus:ring-primary-200 focus:outline-none"
-        data-testid="lab-max" aria-pressed="${max}">Maximalizovat</button></div>
+        data-testid="lab-max">Maximalizovat</button></div>
     </div>
     <p class="mt-2 text-sm text-red-700 dark:text-red-400" data-testid="lab-errors" role="status">${
-      esc(errors.join('; '))}</p>
+      errors.length ? esc(`Adresa obsahuje, co laboratoř nezná: ${errors.join('; ')}`) : ''}</p>
     <div class="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-3">
       <div class="lg:col-span-2" data-testid="lab-frame">
-        <div class="h-[60vh] min-h-80" data-testid="lab-stage"></div>
+        <div class="sticky top-0 z-10 mb-2 flex justify-end bg-gray-900" data-testid="lab-bar"
+          hidden><button type="button" class="glove inline-flex items-center justify-center
+          rounded-lg bg-primary-400 px-5 text-base font-semibold text-gray-900
+          hover:bg-primary-300 focus:ring-4 focus:ring-primary-200 focus:outline-none"
+          data-testid="lab-close">Zmenšit</button></div>
+        <div class="h-[60vh] min-h-80" data-testid="lab-stage"><p class="text-sm text-gray-700
+          dark:text-gray-300" data-testid="lab-loading">Načítám 3D kostru…</p></div>
         <div class="${CARD} mt-3">
           <h2 class="text-base font-semibold text-gray-900 dark:text-white">Časová osa</h2>
           <p class="text-sm text-gray-600 dark:text-gray-400">Rychlost zápěstí (m/s) v čase;
@@ -257,6 +318,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   const tbody = q('lab-readouts').querySelector('tbody')!;
   const chartBox = q('lab-chart');
 
+  let release = () => {};
   const applyMax = () => {
     frame.classList.toggle('fixed', max);
     frame.classList.toggle('inset-0', max);
@@ -265,17 +327,23 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     frame.classList.toggle('bg-gray-900', max);
     frame.classList.toggle('p-2', max);
     q('lab-stage').classList.toggle('h-[60vh]', !max);
-    q('lab-stage').classList.toggle('h-[85dvh]', max);
-    maxBtn.setAttribute('aria-pressed', String(max));
-    maxBtn.textContent = max ? 'Zmenšit (Esc)' : 'Maximalizovat';
+    q('lab-stage').classList.toggle('h-[80dvh]', max);
+    q('lab-bar').hidden = !max;
     frame.dataset.max = String(max);
+    if (max) {
+      release = isolate([frame, root.querySelector('h1')!]);
+      q('lab-close').focus();
+    }
   };
   const setMax = (on: boolean) => {
     max = on;
+    release();
     applyMax();
-    setParams({ max: on ? '1' : null });
+    if (!on) maxBtn.focus();
+    address.set({ max: on ? '1' : null });
   };
-  maxBtn.addEventListener('click', () => setMax(!max));
+  maxBtn.addEventListener('click', () => setMax(true));
+  q('lab-close').addEventListener('click', () => setMax(false));
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && max) setMax(false);
   };
@@ -287,7 +355,8 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     chart ??= ecInit(chartBox);
     if (!chart) return;
     const opt = timelineOption(view.track, colorBy, i.time, themeTokens());
-    if (!lastInfo || lastInfo.duration !== i.duration) chart.set(opt);
+    if (live && lastInfo) chart.live(opt);
+    else if (!lastInfo || lastInfo.duration !== i.duration) chart.set(opt);
     else chart.live({ series: [{ markLine: (opt.series as Array<Record<string, unknown>>)[0]
       .markLine }] });
   }
@@ -296,33 +365,58 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     tbody.innerHTML = readoutRows(view!.track, i.time, i.layers);
     paintChart(i);
     lastInfo = i;
-    setParams({ t: i.state === 'paused' ? String(Math.round(i.time)) : null,
+    address.set({ t: i.state === 'paused' ? String(Math.round(i.time)) : null,
       camera: i.preset ?? cameraText(i.camera), speed: i.speed === 1 ? null : String(i.speed) });
   }
 
   async function mount(s: SkeletonSpec): Promise<void> {
+    const mine = ++gen;
     view?.dispose();
+    view = null;
     chart?.dispose();
     chart = null;
     lastInfo = null;
     source?.stop();
-    const v = await mountSkeleton(q('lab-stage'), { ...s, layers, style: { ...s.style,
-      colorBy: colorBy ?? undefined } }, { live });
-    if (disposed) {
-      v.dispose();
+    source = null;
+    const stage = q('lab-stage');
+    try {
+      const v = await mountSkeleton(stage, { ...s, layers, style: { ...s.style,
+        colorBy: colorBy ?? undefined } }, { live, massKg: massOf(loadPrefs()) });
+      if (mine !== gen) {
+        v.dispose();
+        return;
+      }
+      stage.replaceChildren(v.root);
+      view = v;
+    } catch (e) {
+      if (mine === gen) stage.replaceChildren(failNote(e));
       return;
     }
-    view = v;
+    const v = view;
     if (params.get('mirror') === '1') v.setMirror(true);
     if (live) {
-      source = new DemoSource(PROGRAMMES[programme] ?? PROGRAMMES.shadowbox);
+      source = new DemoSource(Object.hasOwn(PROGRAMMES, programme) ? PROGRAMMES[programme]
+        : PROGRAMMES.shadowbox);
       void source.start((f, _v, t) => v.push(f, t));
     }
-    if (Number.isFinite(startAt) && params.has('t')) v.seek(startAt);
+    if (Number.isFinite(startAt)) v.seek(startAt);
+    startAt = Number.NaN;
     v.onChange(onChange);
     onChange(v.info());
   }
   void mount(spec);
+
+  /** Plays something else: a chosen technique or a recording ends whatever played before it. */
+  function play(what: Pick<SkeletonSpec, 'technique' | 'trace'>): Promise<void> {
+    live = false;
+    startAt = Number.NaN;
+    address.set({ technique: what.technique ?? null, sequence: null, trace: null, t: null,
+      src: null, demo: null });
+    if (what.technique) {
+      q<HTMLAnchorElement>('lab-glossary').href = href('/slovnik', { term: what.technique });
+    }
+    return mount({ ...spec, technique: undefined, sequence: undefined, trace: undefined, ...what });
+  }
 
   const onChartClick = (e: MouseEvent) => {
     if (!view || !chart) return;
@@ -332,13 +426,11 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   chartBox.addEventListener('click', onChartClick);
 
   q<HTMLSelectElement>('lab-technique').addEventListener('change', (e) => {
-    const id = (e.target as HTMLSelectElement).value;
-    setParams({ technique: id, t: null, trace: null });
-    void mount({ ...spec, technique: id, sequence: undefined, trace: undefined });
+    void play({ technique: (e.target as HTMLSelectElement).value });
   });
   q<HTMLSelectElement>('lab-colour').addEventListener('change', (e) => {
     colorBy = (e.target as HTMLSelectElement).value || null;
-    setParams({ 'color-by': colorBy });
+    address.set({ 'color-by': colorBy });
     view?.setStyle({ ...spec.style, colorBy: colorBy ?? undefined });
     lastInfo = null;
     if (view) onChange(view.info());
@@ -347,9 +439,9 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
     try {
-      const trace = JSON.parse(await file.text()) as object;
+      const trace = readTrace(JSON.parse(await file.text()));
       q('lab-errors').textContent = '';
-      await mount({ ...spec, technique: undefined, sequence: undefined, trace });
+      await play({ trace });
     } catch (err) {
       q('lab-errors').textContent = `Záznam se nepodařilo přečíst: ${(err as Error).message}`;
     }
@@ -359,12 +451,14 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     const id = box.dataset.layer!;
     layers = box.checked ? [...layers, id] : layers.filter((l) => l !== id);
     view?.setLayers(layers);
-    setParams({ layers: layers.join(',') });
+    address.set({ layers: layers.join(',') });
     if (view) onChange(view.info());
   });
 
   return () => {
-    disposed = true;
+    gen++;
+    address.stop();
+    release();
     source?.stop();
     document.removeEventListener('keydown', onKey);
     chartBox.removeEventListener('click', onChartClick);

@@ -55,9 +55,9 @@ export const LAYERS: readonly LayerSpec[] = [
   },
   {
     id: 'hits', label: 'Zásahy', lab: true, embed: true,
-    explain: 'Kde úder dopadl: záblesk, rázová vlna a šipka síly ve směru pěsti. Zásah buď přijde v '
-      + 'datech, nebo se odvodí z pohybu: zápěstí se natáhne aspoň na 60 % délky paže rychlostí '
-      + 'nad prahem úderu jádra a délka šipky je odhad průměrné síly paže (2·E/s).',
+    explain: 'Kde úder dopadl: záblesk, rázová vlna a šipka síly ve směru pěsti. Zásah buď přijde '
+      + 'v datech, nebo je to úder, který napočítalo biomechanické jádro, na místě nejdelšího '
+      + 'dosahu pěsti; délka šipky je jeho odhad průměrné síly paže (2·E/s).',
   },
   {
     id: 'angles', label: 'Úhly kloubů', lab: true, embed: false,
@@ -76,13 +76,14 @@ export const LAYERS: readonly LayerSpec[] = [
     id: 'com', label: 'Těžiště', lab: true, embed: false,
     select: (m) => m.anchor === 'com',
     explain: 'Těžiště celého těla (součet hmotností segmentů krát jejich těžiště) a jeho svislý '
-      + 'průmět na podlahu.',
+      + 'průmět na podlahu: kroužek je zelený nad opěrnou plochou, oranžový mimo ni a šedý, když '
+      + 'chodidla nejsou vidět.',
   },
   {
     id: 'balance', label: 'Rovnováha', lab: true, embed: false,
     select: (m) => m.group === 'body' && m.anchor === 'panel' && m.joints.length > 0,
     explain: 'Opěrná plocha (konvexní obal chodidel a dlaní, které se dotýkají podlahy) a kruh '
-      + 'kolébání těžiště. Průmět těžiště je zelený uvnitř plochy a oranžový mimo ni.',
+      + 'kolébání těžiště. Obrys je zelený, když těžiště leží nad plochou, a oranžový, když ne.',
   },
   {
     id: 'force', label: 'Síla a energie úderu', lab: true, embed: false,

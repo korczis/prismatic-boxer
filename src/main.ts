@@ -2,7 +2,7 @@ import 'flowbite';
 import './styles.css';
 import { cues, soundPrefs } from './ui/adapters';
 import { renderAnalyser } from './ui/analyser';
-import { esc, icon, setCrumbs } from './ui/dom';
+import { esc, icon, pageHeader, setCrumbs } from './ui/dom';
 import { renderGuides } from './ui/guides';
 import { renderLibrary } from './ui/library';
 import { renderOverview } from './ui/overview';
@@ -33,13 +33,27 @@ export const NAV = [
   { path: '/analyzator', label: 'Analyzátor', icon: 'chart', tab: false },
 ] as const;
 
+/** A page whose code did not arrive (offline, or a new release replaced it) says so. */
+function showLoadFailure(root: HTMLElement): void {
+  root.innerHTML = `${pageHeader('Stránku se nepodařilo načíst', [])}
+    <p class="mb-4 text-base text-gray-700 dark:text-gray-300" role="alert"
+      data-testid="load-failed">Její kód nedorazil. Zkontroluj připojení a načti ji znovu.</p>
+    <button type="button" class="glove inline-flex items-center justify-center rounded-lg
+      bg-primary-400 px-5 text-base font-semibold text-gray-900 hover:bg-primary-300
+      focus:ring-4 focus:ring-primary-200 focus:outline-none" data-testid="load-again">Načíst
+      znovu</button>`;
+  root.querySelector('button')!.addEventListener('click', () => location.reload());
+}
+
 /** A view whose module (and its libraries: three.js, ECharts) loads when first opened. */
 const lazy = (load: () => Promise<(root: HTMLElement, r: Route) => () => void>) =>
   (root: HTMLElement, r: Route) => {
     let off: (() => void) | null = null;
     let gone = false;
-    void load().then((render) => {
+    load().then((render) => {
       if (!gone) off = render(root, r);
+    }).catch(() => {
+      if (!gone) showLoadFailure(root);
     });
     return () => {
       gone = true;

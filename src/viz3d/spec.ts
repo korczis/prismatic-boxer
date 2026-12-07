@@ -87,7 +87,7 @@ export interface SkeletonSpec {
   style?: StyleSpec;
   camera?: CameraPreset | CameraState;
   playback?: PlaybackSpec;
-  /** Controls drawn over the picture: all, play and scrub only, or none (a picture in a card). */
+  /** Controls under the picture: all, play and scrub only, or none (a picture in a card). */
   controls?: 'full' | 'compact' | 'none';
   /** The accessible description; absent: derived from what is shown. */
   label?: string;
@@ -308,6 +308,20 @@ export function specFromAttributes(get: (name: string) => string | null): {
   if (h) style.highlight = h === 'auto' || h === 'none' ? h : list(h).map(Number);
   if (Object.keys(style).length) raw.style = style;
   return parseSpec(raw);
+}
+
+/** The fields that say what moves; a spec plays the first present, in this order. */
+export const SOURCES = ['frames', 'trace', 'sequence', 'technique'] as const;
+
+/** A spec with attributes laid over it. An attribute that says what moves replaces whatever the
+ *  base moved, with the base's events: those were moments of that movement. */
+export function mergeSpec(base: SkeletonSpec, attrs: SkeletonSpec): SkeletonSpec {
+  const under = { ...base };
+  if (SOURCES.some((k) => attrs[k] !== undefined)) {
+    for (const k of [...SOURCES, 'events'] as const) delete under[k];
+  }
+  return { ...under, ...attrs, style: { ...base.style, ...attrs.style },
+    playback: { ...base.playback, ...attrs.playback } };
 }
 
 /** The flat form of a spec, for an address or an element; the inverse of specFromAttributes

@@ -1,4 +1,5 @@
-import { ATTRIBUTES, parseSpec, specFromAttributes, type SkeletonSpec } from './spec';
+import { failNote } from './common';
+import { ATTRIBUTES, mergeSpec, parseSpec, specFromAttributes, type SkeletonSpec } from './spec';
 import type { SkeletonView } from './view';
 
 /**
@@ -10,7 +11,8 @@ import type { SkeletonView } from './view';
  *   <boxer-skeleton technique="cross" layers="body,skeleton,hits" camera="side" speed="0.5">
  *   </boxer-skeleton>
  *
- * Events: `skeleton-ready` (detail: the view) and `skeleton-error` (detail: the message).
+ * Events, both bubbling: `skeleton-ready` (detail: the view), or `skeleton-error` (detail: the
+ * message) when the data or the renderer could not be loaded.
  */
 export const TAG = 'boxer-skeleton';
 
@@ -25,6 +27,7 @@ export class BoxerSkeleton extends HTMLElement {
   private baseErrors: string[] = [];
   private gen = 0;
   private queued = false;
+  private note: HTMLElement | null = null;
 
   /** A whole spec (frames, events); attributes still win. */
   get spec(): SkeletonSpec {
@@ -69,9 +72,7 @@ export class BoxerSkeleton extends HTMLElement {
   private compose(): SkeletonSpec {
     const { spec, errors } = specFromAttributes((n) => this.getAttribute(n));
     this.errors = [...this.baseErrors, ...errors];
-    return { ...this.base, ...spec,
-      style: { ...this.base.style, ...spec.style },
-      playback: { ...this.base.playback, ...spec.playback } };
+    return mergeSpec(this.base, spec);
   }
 
   /** Every change in one task mounts once. */
@@ -90,21 +91,32 @@ export class BoxerSkeleton extends HTMLElement {
     const spec = this.compose();
     if (this.errors.length) this.dataset.errors = this.errors.join('; ');
     else delete this.dataset.errors;
+    let view: SkeletonView;
     try {
       const { createSkeletonView } = await import('./view');
-      const view = await createSkeletonView(this, spec);
-      // A newer change (or a removal) came while this one loaded: it wins.
-      if (gen !== this.gen) {
-        view.dispose();
-        return;
-      }
-      this.view?.dispose();
-      this.view = view;
-      this.dispatchEvent(new CustomEvent('skeleton-ready', { detail: view }));
+      view = await createSkeletonView(this, spec);
     } catch (e) {
-      // untested: only a chunk that fails to download (offline mid-session) gets here
-      this.dispatchEvent(new CustomEvent('skeleton-error', { detail: String(e) }));
+      if (gen !== this.gen) return;
+      this.note?.remove();
+      this.note = failNote(e);
+      this.append(this.note);
+      this.say('skeleton-error', String(e));
+      return;
     }
+    // A newer change (or a removal) came while this one loaded: it wins.
+    if (gen !== this.gen) {
+      view.dispose();
+      return;
+    }
+    this.note?.remove();
+    this.view?.dispose();
+    this.view = view;
+    if (view.error === null) this.say('skeleton-ready', view);
+    else this.say('skeleton-error', view.error);
+  }
+
+  private say(type: string, detail: unknown): void {
+    this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true }));
   }
 }
 

@@ -60,6 +60,8 @@ export interface Drawable {
   draw(gl: WebGLRenderer | null): void;
   /** The context was lost (true) or restored (false). */
   lost(on: boolean): void;
+  /** Its tick or draw threw: the view says so and stops; the others go on. */
+  failed(e: unknown): void;
 }
 
 /**
@@ -131,15 +133,20 @@ export class Shared {
   loop(now: number): void {
     this.raf = 0;
     if (!this.views.size) return;
+    // Asked for first, so nothing a view does can end the loop.
+    this.raf = requestAnimationFrame((t) => this.loop(t));
     const t0 = performance.now();
     let drew = false;
     for (const v of this.views) {
-      if (!v.active || !v.tick(now)) continue;
-      v.draw(this.isLost ? null : this.gl);
-      drew = true;
+      try {
+        if (!v.active || !v.tick(now)) continue;
+        v.draw(this.isLost ? null : this.gl);
+        drew = true;
+      } catch (e) {
+        v.failed(e);
+      }
     }
     if (drew) this.measure(performance.now() - t0);
-    this.raf = requestAnimationFrame((t) => this.loop(t));
   }
 
   /** Records a frame's time and steps the pixel ratio down when the device cannot keep up. */

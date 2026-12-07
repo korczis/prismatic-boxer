@@ -4,10 +4,9 @@ import { metric as metricById, METRICS, type Metric } from '../biomech/metrics';
 import { EMPTY, type Telemetry } from '../biomech/telemetry';
 import { pose } from '../demo/synth';
 import {
-  createTsBiomech, DEFAULT_MASS_KG, OUT, OUT_LEN, PUNCH_MASS_PCT, PUNCH_ON, PUNCH_REFRACTORY_MS,
-  type Biomech,
+  at as scalar, createTsBiomech, DEFAULT_MASS_KG, OUT, OUT_LEN, S, type Biomech,
 } from '../kernel/biomech';
-import { decodeFrame, readTrace } from '../replay/trace';
+import { decodeFrame, readTrace, type TraceLabel } from '../replay/trace';
 import { LANDMARK_COUNT, LM, type Landmark, type PoseFrame } from '../vision/types';
 import { dist3, liftImage, N3, SEEN, toScene } from './geometry';
 import type { EventInput, SkeletonSpec } from './spec';
@@ -46,17 +45,19 @@ export const TAIL_MS = 350;
 export const LIVE_MS = 3000;
 /** A clip is cut at this many frames (two minutes at 30 fps). */
 export const MAX_FRAMES = 3600;
-/** A stroke counts as a hit from this share of the arm's length, risen by at least HIT_RISE. */
-export const HIT_REACH = 0.6;
-export const HIT_RISE = 0.15;
-/** The shortest stroke path (m) a force is computed over. */
-export const MIN_PATH = 0.05;
+/** The kernel counts a punch as the hand stops or turns back; the hit is where the wrist was
+ *  furthest from its shoulder in the HIT_BACK_MS before, flying the way it went for HIT_DIR_MS. */
+export const HIT_BACK_MS = 150;
+export const HIT_DIR_MS = 80;
 
 const TEL: readonly Telemetry[] = [EMPTY, { ...EMPTY, boxing: 1 }];
 
 export class Track {
   readonly samples: Sample[] = [];
   lifted = false;
+  /** Frames a recording had beyond MAX_FRAMES, not kept. */
+  dropped = 0;
+  /** The hits: one for each punch the kernel counted while boxing, unless the data gave its own. */
   events: Hit[] = [];
   /** Joints lit as the active chain. */
   highlight: number[] = [];
@@ -67,6 +68,8 @@ export class Track {
   private readonly keep: number;
   /** Boxing as the data says (a technique, a trace label): wins over the coach. */
   boxingHint: boolean | null = null;
+  /** The kernel's punch counts so far, left and right. */
+  private readonly punches = [0, 0];
 
   constructor(opts: { name?: string; live?: boolean; massKg?: number; bio?: Biomech } = {}) {
     this.name = opts.name ?? '';
@@ -105,11 +108,21 @@ export class Track {
     const seen = (this.coach.exercise ?? this.coach.detectedExercise) === 'shadowbox';
     s.boxing = (this.boxingHint ?? seen) ? 1 : 0;
     this.samples.push(s);
+    for (const side of [0, 1]) {
+      const n = s.out[scalar(S.PUNCH_COUNT_L) + side];
+      if (n > this.punches[side] && s.boxing) this.events.push(hitOf(this.samples, side));
+      this.punches[side] = n;
+    }
+    if (Number.isFinite(this.keep)) {
+      while (this.events.length && this.events[0].t < t - this.keep) this.events.shift();
+    }
     return s;
   }
 
   clear(): void {
     this.samples.length = 0;
+    this.events.length = 0;
+    this.punches.fill(0);
     this.bio.reset();
   }
 
@@ -168,55 +181,22 @@ const ARMS = [
   { wrist: LM.rWrist, elbow: LM.rElbow, shoulder: LM.rShoulder, hip: LM.rHip },
 ] as const;
 
-/**
- * Hits read from the motion alone: on each arm, the moment the wrist is furthest from its
- * shoulder (at least HIT_REACH of the arm's length, risen by HIT_RISE from where the stroke
- * began) after the wrist moved faster than the kernel's PUNCH_ON. The force is the kernel's
- * estimate of the mean arm force, 2·Eₚ/s, with Eₚ = ½·m·PUNCH_MASS_PCT·v² and s the wrist's
- * path in the stroke; one arm rests PUNCH_REFRACTORY_MS between hits.
- */
-export function detectHits(samples: readonly Sample[], massKg = DEFAULT_MASS_KG,
-  kind: Hit['kind'] = 'hit'): Hit[] {
-  const hits: Hit[] = [];
-  for (const arm of ARMS) {
-    const reach = samples.map((s) => {
-      const len = dist3(s.pos, arm.shoulder, arm.elbow) + dist3(s.pos, arm.elbow, arm.wrist);
-      const seen = s.vis[arm.wrist] >= SEEN && s.vis[arm.elbow] >= SEEN
-        && s.vis[arm.shoulder] >= SEEN;
-      return seen && len > 0 ? dist3(s.pos, arm.shoulder, arm.wrist) / len : Number.NaN;
-    });
-    let start = 0;
-    let last = -Infinity;
-    for (let k = 1; k < samples.length - 1; k++) {
-      if (!(reach[k] >= reach[k - 1])) {
-        if (reach[k] < reach[start] || !Number.isFinite(reach[start])) start = k;
-        continue;
-      }
-      if (!(reach[k] > reach[k + 1]) || reach[k] < HIT_REACH
-        || reach[k] - reach[start] < HIT_RISE) continue;
-      let peak = 0;
-      let path = 0;
-      for (let i = start + 1; i <= k; i++) {
-        peak = Math.max(peak, jointSpeed(samples[i - 1], samples[i], arm.wrist));
-        path += dist3Between(samples[i - 1], samples[i], arm.wrist);
-      }
-      const t = samples[k].t;
-      if (peak >= PUNCH_ON && t - last >= PUNCH_REFRACTORY_MS) {
-        const energy = 0.5 * massKg * (PUNCH_MASS_PCT / 100) * peak * peak;
-        hits.push({ t, kind, joint: arm.wrist, point: at(samples[k], arm.wrist),
-          dir: direction(samples[start], samples[k], arm.wrist),
-          force: (2 * energy) / Math.max(MIN_PATH, path) });
-        last = t;
-      }
-      start = k;
-    }
+/** The hit of the punch the kernel counted at the newest sample: its arm force (the metric
+ *  table's punchForce), at the furthest reach of the stroke that just ended. */
+function hitOf(samples: readonly Sample[], side: number): Hit {
+  const { wrist, shoulder } = ARMS[side];
+  const last = samples.length - 1;
+  let k = last;
+  for (let i = last; i >= 0 && samples[last].t - samples[i].t <= HIT_BACK_MS; i--) {
+    if (dist3(samples[i].pos, shoulder, wrist) > dist3(samples[k].pos, shoulder, wrist)) k = i;
   }
-  return hits.sort((a, b) => a.t - b.t);
+  let from = k;
+  while (from > 0 && samples[k].t - samples[from].t < HIT_DIR_MS) from--;
+  return { t: samples[k].t, kind: 'hit', joint: wrist, point: at(samples[k], wrist),
+    dir: direction(samples[from], samples[k], wrist),
+    force: samples[last].out[scalar(S.PUNCH_FORCE_L) + side] };
 }
 
-const dist3Between = (a: Sample, b: Sample, j: number) => Math.hypot(
-  b.pos[j * 3] - a.pos[j * 3], b.pos[j * 3 + 1] - a.pos[j * 3 + 1],
-  b.pos[j * 3 + 2] - a.pos[j * 3 + 2]);
 const at = (s: Sample, j: number): [number, number, number] =>
   [s.pos[j * 3], s.pos[j * 3 + 1], s.pos[j * 3 + 2]];
 
@@ -293,12 +273,9 @@ export function frameOf(t: number, joints: readonly number[][]): PoseFrame {
   return { t, world, image: world.map((l) => ({ ...l, x: 0.5 + l.x * 0.45, y: 0.5 + l.y * 0.45 })) };
 }
 
-/** Reads a trace given as a URL (fetched) or as the parsed object. */
-async function traceFrames(trace: string | object,
-  fetchJson: (url: string) => Promise<unknown>): Promise<PoseFrame[]> {
-  const t = readTrace(typeof trace === 'string' ? await fetchJson(trace) : trace);
-  return t.frames.map(decodeFrame).filter((f): f is PoseFrame => f !== null);
-}
+/** Whether a labelled recording was boxing at t; null when nobody labelled it. */
+const labelled = (labels: readonly TraceLabel[], t: number): boolean | null => (labels.length
+  ? labels.some((l) => l.exercise === 'shadowbox' && t >= l.from && t < l.to) : null);
 
 /** Reads a trace from this site only: a GET of a recording, nothing of the person leaves. */
 const defaultFetch = async (url: string): Promise<unknown> => {
@@ -313,20 +290,23 @@ const defaultFetch = async (url: string): Promise<unknown> => {
 /**
  * The clip a spec asks for, in this order: frames given as data, a trace, a sequence of
  * techniques, one technique; with none of them, the jab. Events given as data win over the hits
- * read from the motion; the highlight is the spec's, or the chain of the hits.
+ * the kernel counted; the highlight is the spec's, or the chain of the hits.
  */
 export async function clipOf(spec: SkeletonSpec, opts: {
   fetchJson?: (url: string) => Promise<unknown>; massKg?: number } = {}): Promise<Track> {
-  const massKg = opts.massKg ?? DEFAULT_MASS_KG;
   let frames: PoseFrame[];
   let name: string;
   let techs: Technique[] = [];
-  const windows: Array<{ from: number; to: number; joint: number | null }> = [];
+  let labels: readonly TraceLabel[] = [];
+  const windows: Array<ReturnType<typeof windowOf> & { single: boolean }> = [];
   if (spec.frames?.length) {
     frames = spec.frames.map((f) => frameOf(f.t, f.joints));
     name = 'data';
   } else if (spec.trace) {
-    frames = await traceFrames(spec.trace, opts.fetchJson ?? defaultFetch);
+    const trace = readTrace(typeof spec.trace === 'string'
+      ? await (opts.fetchJson ?? defaultFetch)(spec.trace) : spec.trace);
+    frames = trace.frames.map(decodeFrame).filter((f): f is PoseFrame => f !== null);
+    labels = trace.labels ?? [];
     name = 'trace';
   } else {
     const ids = spec.sequence?.length ? spec.sequence : [spec.technique ?? 'jab'];
@@ -335,20 +315,26 @@ export async function clipOf(spec: SkeletonSpec, opts: {
     for (const t of techs) {
       const start = frames.length ? frames[frames.length - 1].t + 1000 / TECHNIQUE_FPS : 0;
       frames.push(...techniqueFrames(t, start));
-      windows.push(windowOf(t, start));
+      windows.push({ ...windowOf(t, start), single: t.group === 'punch' });
     }
     name = ids.join(',');
   }
-  const track = new Track({ name, massKg });
+  const track = new Track({ name, massKg: opts.massKg });
   // A drill of punches, combinations or defences is boxing whatever the coach makes of a second.
-  if (techs.length) track.boxingHint = techs.some((t) => t.group !== 'stance');
-  for (const f of frames.slice(0, MAX_FRAMES)) track.push(f, f.t);
-  const defence = techs.length > 0 && techs.every((t) => t.group === 'defence');
-  // A drill's window shows the neighbouring moves too: a technique's hits are those of its own
-  // window and hand.
-  track.events = spec.events ? eventsFrom(spec.events, track)
-    : detectHits(track.samples, massKg, defence ? 'block' : 'hit').filter((e) => !windows.length
-      || windows.some((w) => e.t >= w.from && e.t <= w.to && (w.joint ?? e.joint) === e.joint));
+  const drill = techs.length ? techs.some((t) => t.group !== 'stance') : null;
+  for (const f of frames.slice(0, MAX_FRAMES)) {
+    track.boxingHint = drill ?? labelled(labels, f.t);
+    track.push(f, f.t);
+  }
+  track.dropped = Math.max(0, frames.length - MAX_FRAMES);
+  if (spec.events) track.events = eventsFrom(spec.events, track);
+  else if (windows.length) {
+    // A drill's window shows the neighbouring moves too: a technique's hits are those of its own
+    // window and hand. A single punch lands once: the kernel counts a body punch's way back as
+    // another, and the table knows there is none.
+    track.events = windows.flatMap((w) => track.events.filter((e) => e.t >= w.from && e.t <= w.to
+      && (w.joint ?? e.joint) === e.joint).slice(0, w.single ? 1 : undefined));
+  }
   const h = spec.style?.highlight;
   track.highlight = Array.isArray(h) ? h : h === 'none' ? []
     : chainOf(track.events, windows.flatMap((w) => (w.joint === null ? [] : [w.joint])));
