@@ -1,0 +1,22 @@
+id: "I038"
+milestone: "M010"
+title: "Every remaining domain moved to one file per definition"
+slug: "data-per-file-every-domain"
+priority: "p2"
+profile: "implementation"
+objective: "The plans, the glossary, the exercises, the techniques and the guides each load from content/, one domain per pull request, after the open pull requests that touch them land."
+why: "Owner request 2026-12-07, relayed by p2: everything per file."
+scope:
+  - "content"
+  - "src"
+  - "scripts"
+  - "tests"
+depends_on:
+  - "I037"
+acceptance_criteria:
+  - "No definition table in src/ is hand-typed: each is derived from content/ and the gate proves it"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

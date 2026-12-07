@@ -24,4 +24,14 @@ evidence_required:
 created_at: "2026-12-07"
 started_at: 2026-12-07T19:02:58Z
 started_event: sha256:9a5da4859d6e87d1a5f3127b1ef8c02ceb3deb4ab086f362fea9b24ee594eb2d
-updated_at: 2026-12-07T19:02:58Z
+updated_at: 2026-12-07T21:01:23Z
+completed_at: 2026-12-07T21:01:23Z
+completed_event: sha256:db61a5e99e2135ae3bbcfde74dfd9fcbfde2c6966291a11dfa27efca946c4327
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh pr checks 21"
+    result: "nine plans validated, a focus per day; tests/e2e/plans.spec.ts shows each focus on desktop and phone; served at 07d7f79"
+    artifact: "https://github.com/korczis/prismatic-boxer/pull/21"
+    commit: 929619eb6201ce0be32d7b9660fdd2021003fcf9
+    recorded_at: 2026-12-07T21:01:23Z

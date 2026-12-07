@@ -20,3 +20,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-07"
+updated_at: 2026-12-07T21:01:30Z
+started_at: 2026-12-07T21:01:29Z
+started_event: sha256:20c25b6b84d4ee56932bf4d2fbb56e1cae094f9a311c58fcfa1b236f92b556bd
+completed_at: 2026-12-07T21:01:30Z
+completed_event: sha256:338e26a80528db532f66a660aab58d30d39f44bb719b26eae3fb05d7db3c27a0
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh pr checks 22"
+    result: "glossary entries name their implementing file and resolve related entries; tests/e2e/glossary.spec.ts opens a term by deep link; served at 07d7f79"
+    artifact: "https://github.com/korczis/prismatic-boxer/pull/22"
+    commit: 23aedb9840ac1587b4f8428818f103ba0f9227d8
+    recorded_at: 2026-12-07T21:01:24Z
