@@ -311,8 +311,9 @@ export function rustSource({ thresholds, exercises }) {
 /** src/content/generated.ts: every definition imported into the app, in file order. */
 export function tsSource({ thresholds, exercises }) {
   const id = (p) => p.replace(/^content\//, '').replace(/\.json$/, '').replace(/\W/g, '_');
+  // The attribute is for Node, which loads this module unbundled under Playwright.
   const imports = [...thresholds, ...exercises].map((d) =>
-    `import ${id(d.path)} from '../../${d.path}';`);
+    `import ${id(d.path)} from '../../${d.path}' with { type: 'json' };`);
   return [
     ...HEADER.map((l) => `// ${l}`),
     ...imports,
