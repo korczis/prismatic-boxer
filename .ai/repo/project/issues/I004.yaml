@@ -1,0 +1,21 @@
+id: "I004"
+milestone: "M002"
+title: "R01 stage B: a pilot of six people on two phones"
+slug: "r01-stage-b-a-pilot-of-six-people-on-two-phones"
+priority: "p2"
+profile: "implementation"
+objective: "Extend the pilot to at least 300 labelled reps from 6 people on 2 phones, with a second labelling of 10%."
+why: "No public accuracy claim and no classifier before stage B data exists."
+scope:
+  - "tests/fixtures"
+  - "docs/roadmap.md"
+depends_on:
+  - "I003"
+acceptance_criteria:
+  - "At least 300 labelled reps from at least 6 people on at least 2 phones, and at least 60 negative segments"
+  - "10% of labels are labelled twice and the labellers agree on at least 95%"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

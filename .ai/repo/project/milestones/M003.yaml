@@ -1,0 +1,15 @@
+id: "M003"
+title: "Bad input is refused, not counted"
+slug: "bad-input-is-refused-not-counted"
+order: 3
+priority: "p1"
+problem: "A lying posture opens a push-up session, an unreliable joint still counts and cues, and a second person in view can steal the count."
+outcome: "Sessions open only from a real start, counts and cues pause while the input is unreliable, the framing check fixes the view before training, and the tracker stays on one person."
+acceptance_criteria:
+  - "I005, I006, I007 and I008 are done"
+validation:
+  - "majordomus plan status --milestone M003"
+evidence_required:
+  - "milestone_verified"
+depends_on: []
+created_at: "2026-12-07"

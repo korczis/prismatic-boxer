@@ -1,0 +1,22 @@
+id: "I017"
+milestone: "M007"
+title: "R12: Personal calibration, built only if the pilot calls for it"
+slug: "r12-personal-calibration-built-only-if-the-pilot-calls-for-it"
+priority: "p3"
+profile: "implementation"
+objective: "Calibrate thresholds per person when R01 shows a systematic count error above 10% for one person across 3 sessions."
+why: "Global thresholds may not fit every body; calibration without evidence would overfit."
+scope:
+  - "src/analysis"
+  - "src/store"
+  - "tests/unit"
+depends_on:
+  - "I003"
+acceptance_criteria:
+  - "Condition met: R01 shows a systematic error above 10% for one person across 3 sessions, otherwise cancelled"
+  - "On a held-out session calibration reduces mean absolute count error by at least 20% and the spread of per-person error by at least 30%"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

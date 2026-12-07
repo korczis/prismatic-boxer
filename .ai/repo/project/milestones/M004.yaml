@@ -1,0 +1,15 @@
+id: "M004"
+title: "Performance is measured before it is rebuilt"
+slug: "performance-is-measured-before-it-is-rebuilt"
+order: 4
+priority: "p2"
+problem: "Frame rate, latency and battery cost on real phones are unknown, and the technique score needs a fast enough signal to mean anything."
+outcome: "A measured budget per device, and a technique score that is hidden wherever the input cannot carry it."
+acceptance_criteria:
+  - "I009 and I010 are done"
+validation:
+  - "majordomus plan status --milestone M004"
+evidence_required:
+  - "milestone_verified"
+depends_on: []
+created_at: "2026-12-07"

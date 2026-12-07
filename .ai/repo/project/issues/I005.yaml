@@ -1,0 +1,22 @@
+id: "I005"
+milestone: "M003"
+title: "R05: A framing check before training, with its acceptance measured"
+slug: "r05-a-framing-check-before-training-with-its-acceptance-measured"
+priority: "p1"
+profile: "implementation"
+objective: "The framing check runs on every frame (src/vision/framing.ts); measure it against the roadmap acceptance with fixtures of good and bad framing."
+why: "A check that is in but unmeasured is not yet trusted."
+scope:
+  - "src/vision/framing.ts"
+  - "src/ui/framing.ts"
+  - "tests/e2e/framing.spec.ts"
+  - "tests/unit/framing.test.ts"
+depends_on:
+  - "I002"
+acceptance_criteria:
+  - "With a fake camera, Playwright accepts at least 9 of 10 well-framed fixtures, rejects 10 of 10 fixtures with cropped feet or an unsuitable view, and shows the fix within 2 s"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

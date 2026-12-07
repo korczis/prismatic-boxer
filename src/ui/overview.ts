@@ -226,6 +226,10 @@ export function renderOverview(root: HTMLElement): () => void {
   return () => undefined;
 }
 
+/** On a phone the library is not in the bottom bar, so the overview leads to it. */
+const LIBRARY_LINK = `<a href="#/knihovna" class="${BTN.secondary}"
+  data-testid="overview-library">${icon('book', 'mr-2 h-5 w-5')}Knihovna cviků a technik</a>`;
+
 /** The plan the person follows (read from the journal), or the way to choose one. */
 function planCard(sessions: Session[]): string {
   const plan = activePlan(sessions);
@@ -235,7 +239,7 @@ function planCard(sessions: Session[]): string {
       <p class="text-sm text-gray-600 dark:text-gray-300">Na výběr: ${esc(PLANS
         .map((p) => p.name).join(', '))}. Každý je řada tréninků s cíli pro každý cvik.</p>
       <a href="#/plany" class="${BTN.primary}" data-testid="overview-plans">${icon('routine',
-        'mr-2 h-5 w-5')}Vybrat plán</a></div>`;
+        'mr-2 h-5 w-5')}Vybrat plán</a>${LIBRARY_LINK}</div>`;
   }
   const p = planProgress(plan, sessions);
   return `<div class="${CARD} flex flex-col gap-3" data-testid="overview-plan"
@@ -247,7 +251,7 @@ function planCard(sessions: Session[]): string {
       plan.days.length))}</p>
     <a href="${href('/plany', { plan: plan.id })}" class="${BTN.primary}"
       data-testid="overview-plans">${p.next === null ? 'Plán je hotový: otevřít'
-        : `Pokračovat: trénink ${p.next + 1}`}</a></div>`;
+        : `Pokračovat: trénink ${p.next + 1}`}</a>${LIBRARY_LINK}</div>`;
 }
 
 function stat(label: string, value: string, id: string): string {

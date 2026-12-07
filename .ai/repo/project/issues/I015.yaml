@@ -1,0 +1,22 @@
+id: "I015"
+milestone: "M006"
+title: "R15a: Derived links to the algoglyph One Euro plate"
+slug: "r15a-derived-links-to-the-algoglyph-one-euro-plate"
+priority: "p2"
+profile: "implementation"
+objective: "Links derived from docs/wasm.md to a One Euro filter plate in algoglyph's signals wing, checked in CI by the algoglyph-links gate. The plate uses synthetic data only."
+why: "The One Euro filter is BoxER's core smoothing; the public simulator explains it without any camera data."
+scope:
+  - "docs/wasm.md"
+  - "src/landing/family.ts"
+  - "src/landing/algoglyph-catalogue.ts"
+  - "scripts/algoglyph.mjs"
+depends_on: []
+acceptance_criteria:
+  - "The One Euro plate is live on algoglyph's catalogue"
+  - "yarn algoglyph:check finds 0 broken links, including the One Euro plate"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

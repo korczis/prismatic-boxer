@@ -1,0 +1,23 @@
+id: "I012"
+milestone: "M005"
+title: "R10: The trust ledger and one-tap recovery"
+slug: "r10-the-trust-ledger-and-one-tap-recovery"
+priority: "p2"
+profile: "implementation"
+objective: "Show each set's confidence on the summary; a one-tap count correction rewrites the run's idempotent record and keeps the correction as a local label; one tap recovers after a lost pose without a second record."
+why: "A wrong count today can only be lived with, and a lost pose can duplicate records."
+scope:
+  - "src/store/journal.ts"
+  - "src/workout"
+  - "src/ui"
+  - "tests/unit"
+  - "tests/e2e"
+depends_on: []
+acceptance_criteria:
+  - "Playwright corrects a set, recovers once from a lost pose and reloads 20 times; the journal holds exactly 1 record for the run with the corrected count and the label"
+  - "20 consecutive losses and recoveries create 0 duplicate records"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

@@ -1,0 +1,24 @@
+id: "I003"
+milestone: "M002"
+title: "R01 stage A: a real-camera pilot by the owner"
+slug: "r01-stage-a-a-real-camera-pilot-by-the-owner"
+priority: "p1"
+profile: "implementation"
+objective: "Opt-in, on-device recording of landmark streams (never video) with hand-labelled rep boundaries, across views, light, gloves and negative clips."
+why: "Every threshold is tuned on a model; stage A is the first measurement of a real person and unblocks the guards."
+scope:
+  - "src/store"
+  - "src/ui"
+  - "tests/fixtures"
+  - "docs/roadmap.md"
+depends_on:
+  - "I001"
+  - "I002"
+acceptance_criteria:
+  - "At least 30 labelled reps per exercise for each view and light, and 20 minutes of negative clips"
+  - "The report gives precision and recall per exercise; the rules reach at least 0.90 on both with at most 1 false session start per 20 negative minutes, or the report is the finding R03 and R04 fix"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

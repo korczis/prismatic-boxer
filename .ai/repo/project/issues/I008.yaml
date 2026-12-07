@@ -1,0 +1,21 @@
+id: "I008"
+milestone: "M003"
+title: "R16: Locking onto one person"
+slug: "r16-locking-onto-one-person"
+priority: "p2"
+profile: "implementation"
+objective: "The tracker stays on the person it calibrated on and ignores a partner, a child or a pet walking into the frame."
+why: "A second person in view can take over the count."
+scope:
+  - "src/vision"
+  - "src/analysis"
+  - "tests/unit"
+depends_on:
+  - "I002"
+acceptance_criteria:
+  - "On two-person traces where the second is in view for more than 50% of frames, counts of the locked person are within 1 rep per 20 and 0 counts go to the second person"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

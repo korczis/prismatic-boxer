@@ -1,0 +1,9 @@
+# The BoxER plan: milestones are outcomes, issues are execution contracts, and the dependency
+# graph between the issues decides what may be executed next. No status is stored: an issue
+# records when it started, was verified and completed, with its evidence, and `majordomus plan`
+# derives the state. docs/roadmap.md is the prose of the 2026-12-06 consultation; these
+# records are the plan it became, one issue per roadmap item (Rnn in each title).
+schema_version: 1
+name: Prismatic BoxER
+repository: korczis/prismatic-boxer
+default_branch: main

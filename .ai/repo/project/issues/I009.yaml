@@ -1,0 +1,23 @@
+id: "I009"
+milestone: "M004"
+title: "R08: Measure performance before rebuilding it"
+slug: "r08-measure-performance-before-rebuilding-it"
+priority: "p2"
+profile: "implementation"
+objective: "A measurement harness run on the owner's phone and a mid-range Android, with the biomechanics HUD on and off."
+why: "A Worker, OffscreenCanvas or adaptive resolution is built only when a measured budget is missed."
+scope:
+  - "src/biomech/telemetry.ts"
+  - "scripts"
+  - "tests/unit"
+  - "docs"
+depends_on:
+  - "I002"
+acceptance_criteria:
+  - "Over 20 minutes on each device: at least 24 fps median, p95 pose latency at most 100 ms, battery drain at most 15 points, throttle state logged"
+  - "A replay with 30% of frames dropped keeps counts within 1 rep per 20"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
