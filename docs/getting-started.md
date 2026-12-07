@@ -38,7 +38,7 @@ move sideways.
   browser's storage until you export it ([privacy](privacy.md)).
 - **What it cannot do yet.** The thresholds are tuned on a synthetic athlete, and no count has
   been compared with a real person ([recognition rules](recognition.md#how-the-rules-are-tested),
-  [the replay harness](replay.md)).
+  [the replay harness](replay.md), [the reliability audit](audit/README.md)).
 
 ## Run it from source
 
