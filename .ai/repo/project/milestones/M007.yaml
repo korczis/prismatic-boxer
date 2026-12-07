@@ -1,0 +1,15 @@
+id: "M007"
+title: "A learned second opinion, only if it earns it"
+slug: "a-learned-second-opinion-only-if-it-earns-it"
+order: 7
+priority: "p3"
+problem: "Rules may stop being enough once real data exists, but a classifier or a calibration built without data would only fit the synthetic athlete."
+outcome: "Personal calibration and an Axon/Nx classifier exist only when the pilot data shows they beat the rules by the stated margins; otherwise this milestone closes as not built."
+acceptance_criteria:
+  - "I017 and I018 are each done or cancelled with the pilot data as the reason"
+validation:
+  - "majordomus plan status --milestone M007"
+evidence_required:
+  - "milestone_verified"
+depends_on: []
+created_at: "2026-12-07"

@@ -1,0 +1,16 @@
+id: "M002"
+title: "Counts are measured on real people, and replayed in CI"
+slug: "counts-are-measured-on-real-people-and-replayed-in-ci"
+order: 2
+priority: "p1"
+problem: "Every recognition threshold was tuned on the synthetic athlete (knowledge recognition-tuned-on-a-model). Nobody knows how BoxER counts a real person on a real phone."
+outcome: "Labelled landmark traces of real people replay through the analysers in CI against a committed baseline, and the landing page, the README and the tests read one fixture."
+acceptance_criteria:
+  - "I002, I003 and I004 are done"
+  - "precision and recall per exercise are published with their sample size"
+validation:
+  - "majordomus plan status --milestone M002"
+evidence_required:
+  - "milestone_verified"
+depends_on: []
+created_at: "2026-12-07"

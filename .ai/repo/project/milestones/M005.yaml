@@ -1,0 +1,15 @@
+id: "M005"
+title: "Coaching is quiet and trustworthy"
+slug: "coaching-is-quiet-and-trustworthy"
+order: 5
+priority: "p2"
+problem: "Cues can stack, copy could drift into medical claims, a wrong count cannot be corrected, and a set ends without a useful summary."
+outcome: "One validated cue at a time, no medical claims, a correctable trust ledger with one-tap recovery, and a summary with one fix, a trend and a next target."
+acceptance_criteria:
+  - "I011, I012 and I013 are done"
+validation:
+  - "majordomus plan status --milestone M005"
+evidence_required:
+  - "milestone_verified"
+depends_on: []
+created_at: "2026-12-07"

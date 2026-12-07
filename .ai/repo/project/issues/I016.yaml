@@ -1,0 +1,24 @@
+id: "I016"
+milestone: "M006"
+title: "R15b: One shared One Euro kernel with algoglyph"
+slug: "r15b-one-shared-one-euro-kernel-with-algoglyph"
+priority: "p3"
+profile: "implementation"
+objective: "Move the One Euro filter into a shared Rust crate (algoglyph-kernels, capability algoglyph.filter.one-euro) that BoxER uses as WebAssembly instead of its own copy."
+why: "Two implementations drift apart; one crate keeps them equal."
+scope:
+  - "crates/kernel"
+  - "scripts/wasm.mjs"
+  - "src/kernel"
+  - "tests/unit/kernel.test.ts"
+depends_on:
+  - "I002"
+  - "I015"
+acceptance_criteria:
+  - "Native output equals WebAssembly output on the shared fixtures in both repositories' CI"
+  - "BoxER's TypeScript oracle equivalence test (ADR 0003) still passes"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

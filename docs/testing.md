@@ -27,6 +27,7 @@ a real browser after every deploy.
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
 | [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner\ |
+| [`tests/unit/library.test.ts`](../tests/unit/library.test.ts) | library |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
 | [`tests/unit/privacy.test.ts`](../tests/unit/privacy.test.ts) | content security policy (R07) · what left the device · delete-all |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
@@ -47,6 +48,7 @@ a real browser after every deploy.
 | [`tests/e2e/guides.spec.ts`](../tests/e2e/guides.spec.ts) | — |
 | [`tests/e2e/history.spec.ts`](../tests/e2e/history.spec.ts) | — |
 | [`tests/e2e/landing.spec.ts`](../tests/e2e/landing.spec.ts) | — |
+| [`tests/e2e/library.spec.ts`](../tests/e2e/library.spec.ts) | — |
 | [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | — |
 | [`tests/e2e/local-only.spec.ts`](../tests/e2e/local-only.spec.ts) | — |
 | [`tests/e2e/mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts) | mobile first |
