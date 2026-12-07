@@ -107,9 +107,14 @@ export function cameraSvg(m, shot) {
   ].join('\n'));
 }
 
-/** Every guide figure, as {path: svg}; throws when the catalogue does not match the code. */
-export function guideFigures(m) {
-  const errors = m.guides.validateGuides();
+/**
+ * Every guide figure, as {path: svg}; throws when the catalogue does not match the code. The
+ * catalogue reads the committed sources.json, which this run is about to rewrite: a constant
+ * found in the fresh `sources` is not missing, or a new threshold could never be generated.
+ */
+export function guideFigures(m, sources = {}) {
+  const errors = m.guides.validateGuides()
+    .filter((e) => !(e.endsWith(': no source line') && sources[e.split(':')[0]]));
   if (errors.length) throw new Error(`guides: ${errors.join('; ')}`);
   const out = {};
   for (const ex of m.types.EXERCISES) {

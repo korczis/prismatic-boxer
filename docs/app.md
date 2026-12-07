@@ -24,7 +24,8 @@ drawer and linked from the overview.
 | **Návody** | [`#/navody`](https://korczis.github.io/prismatic-boxer/app/#/navody) | Exercise guides: where the camera goes, what good form looks like, the faults watched for and the thresholds behind them | [`ui/guides.ts`](../src/ui/guides.ts) | drawer |
 | **Historie** | [`#/historie`](https://korczis.github.io/prismatic-boxer/app/#/historie) | The history: a calendar and weekly bars of the journal, down to one session; backup export and import, deleting a record | [`ui/history.ts`](../src/ui/history.ts) (loaded when opened) | bottom bar |
 | **Nastavení** | [`#/nastaveni`](https://korczis.github.io/prismatic-boxer/app/#/nastaveni) | Settings: each exercise's sets and lengths, the routine's order, the weekly goal, the body mass, sound and appearance | [`ui/settings.ts`](../src/ui/settings.ts) | bottom bar |
-| **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every entry by group, with its figure, its signal and its limits | [`ui/entity.ts`](../src/ui/entity.ts) (loaded when opened) | drawer |
+| **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every entry by group, with its figure, its signal and its limits | [`ui/glossary.ts`](../src/ui/glossary.ts) | drawer |
+| **Analyzátor** | [`#/analyzator`](https://korczis.github.io/prismatic-boxer/app/#/analyzator) | The analyser laboratory: each exercise replayed through its real analyser and overlay, every threshold a slider that recounts the run, the tuning kept in the address | [`ui/analyser.ts`](../src/ui/analyser.ts) | drawer |
 <!-- boxer:derived:end views -->
 
 The training view takes its mode from the address: `mode=auto` recognises whatever you do,
@@ -46,12 +47,12 @@ opens the kind's own index; `#/k` lists every kind.
 <!-- boxer:derived:begin library -->
 | Shelf | Kind | Items | Read from |
 | --- | --- | --- | --- |
-| **Cviky** | [`exercise`](entities.md) | 3 | [`src/vision/types.ts`](../src/vision/types.ts) |
+| **Cviky** | [`exercise`](entities.md) | 4 | [`src/vision/types.ts`](../src/vision/types.ts) |
 | **Techniky** | [`technique`](entities.md) | 7 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
 | **Obrana** | [`defence`](entities.md) | 5 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
 | **Kombinace** | [`combo`](entities.md) | 3 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
 | **Postoje** | [`stance`](entities.md) | 2 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
-| **Chyby** | [`fault`](entities.md) | 7 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Chyby** | [`fault`](entities.md) | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Veličiny** | [`metric`](entities.md) | 89 | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) |
 | **Měření** | [`measure`](entities.md) | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Známky** | [`grade`](entities.md) | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
@@ -61,7 +62,7 @@ opens the kind's own index; `#/k` lists every kind.
 | **Dny plánů** | [`planDay`](entities.md) | 34 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Klouby** | [`joint`](entities.md) | 7 | [`src/vision/framing.ts`](../src/vision/framing.ts) |
 | **Segmenty těla** | [`segment`](entities.md) | 14 | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) |
-| **Prahy a konstanty** | [`constant`](entities.md) | 72 | [`src/guides/sources.json`](../src/guides/sources.json) |
+| **Prahy a konstanty** | [`constant`](entities.md) | 77 | [`src/guides/sources.json`](../src/guides/sources.json) |
 <!-- boxer:derived:end library -->
 
 The search matches every word of the query in any order, with case and accents ignored (`hak`

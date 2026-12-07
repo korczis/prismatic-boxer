@@ -22,6 +22,8 @@ export const VIEW_TEXT = {
   '/nastaveni': 'Settings: each exercise\'s sets and lengths, the routine\'s order, the weekly '
     + 'goal, the body mass, sound and appearance',
   '/slovnik': 'The glossary: every entry by group, with its figure, its signal and its limits',
+  '/analyzator': 'The analyser laboratory: each exercise replayed through its real analyser and '
+    + 'overlay, every threshold a slider that recounts the run, the tuning kept in the address',
 };
 
 const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
@@ -66,7 +68,8 @@ export function appViews(main) {
   return nav.map(([, path, label, tab]) => {
     const at = views.indexOf(`'${path}':`);
     if (at < 0) throw new Error(`src/main.ts: ${path} is in NAV but not in VIEWS`);
-    const next = views.slice(at + 1).search(/\n {2}'\//);
+    // The next key may be computed (`[ENTITY_ROOT]:`); its module is not this view's.
+    const next = views.slice(at + 1).search(/\n {2}(?:'\/|\[)/);
     const body = views.slice(at, next < 0 ? undefined : at + 1 + next);
     const lazy = /import\('\.\/([^']+)'\)/.exec(body);
     const name = /\b(render\w+)\b/.exec(body)?.[1];

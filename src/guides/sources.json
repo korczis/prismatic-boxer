@@ -89,6 +89,11 @@
     "line": 36,
     "doc": "Angular speed (rad/s) under which the arms rest and a circle in progress is forgotten: the loops of separate punches would otherwise add up to a circle over a round."
   },
+  "CIRCLE_TUNING": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 139,
+    "doc": "The arm-circle analyser's thresholds: the constants above, or a laboratory's own values."
+  },
   "CIRCLING_SPEED": {
     "path": "src/analysis/armCircles.ts",
     "line": 31,
@@ -111,7 +116,7 @@
   },
   "DETECT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 9,
+    "line": 10,
     "doc": "How long evidence for an exercise must hold before it counts as detected (ms)."
   },
   "EDGE": {
@@ -121,7 +126,7 @@
   },
   "END_IDLE": {
     "path": "src/analysis/coach.ts",
-    "line": 11,
+    "line": 14,
     "doc": "How long without the exercise ends an automatic session (ms)."
   },
   "EXTENDED": {
@@ -168,6 +173,11 @@
     "path": "src/analysis/shadowbox.ts",
     "line": 71,
     "doc": "A hand counts as home in guard below this wrist speed (m/s): passing the chin is not home."
+  },
+  "LEG_VISIBILITY": {
+    "path": "src/analysis/squats.ts",
+    "line": 28,
+    "doc": "Landmark confidence below which a leg is not judged at all."
   },
   "LINE_VISIBILITY": {
     "path": "src/analysis/pushups.ts",
@@ -233,6 +243,11 @@
     "path": "src/analysis/pushups.ts",
     "line": 25,
     "doc": "A descent that passed this angle but not PUSHUP_DOWN is a shallow rep."
+  },
+  "PUSHUP_TUNING": {
+    "path": "src/analysis/pushups.ts",
+    "line": 35,
+    "doc": "The push-up analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "PUSHUP_UP": {
     "path": "src/analysis/pushups.ts",
@@ -304,6 +319,11 @@
     "line": 10,
     "doc": "Landmark confidence from which a joint counts as seen (the analysers' own floor)."
   },
+  "SHADOWBOX_TUNING": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 129,
+    "doc": "The shadowbox analyser's thresholds: the constants above, or a laboratory's own values."
+  },
   "SIGNAL_FRAMES": {
     "path": "src/analysis/quality.ts",
     "line": 12,
@@ -329,6 +349,31 @@
     "line": 24,
     "doc": "Peak wrist speed (m/s) of the punch: none below SLOW, full from FAST."
   },
+  "SQUAT_DOWN": {
+    "path": "src/analysis/squats.ts",
+    "line": 24,
+    "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor."
+  },
+  "SQUAT_HOLD": {
+    "path": "src/analysis/coach.ts",
+    "line": 12,
+    "doc": "How long after a squat the squats stay recognised (ms): longer than one slow rep."
+  },
+  "SQUAT_SHALLOW": {
+    "path": "src/analysis/squats.ts",
+    "line": 26,
+    "doc": "A descent that passed this angle but not SQUAT_DOWN is a shallow squat."
+  },
+  "SQUAT_TUNING": {
+    "path": "src/analysis/squats.ts",
+    "line": 47,
+    "doc": "The squat analyser's thresholds: the constants above, or a laboratory's own values."
+  },
+  "SQUAT_UP": {
+    "path": "src/analysis/squats.ts",
+    "line": 23,
+    "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor."
+  },
   "STANCE_MARGIN": {
     "path": "src/analysis/stance.ts",
     "line": 9,
@@ -348,6 +393,11 @@
     "path": "src/analysis/shadowbox.ts",
     "line": 52,
     "doc": "Distance (m) the wrist must travel within PUNCH_WINDOW for a hook or an uppercut."
+  },
+  "TUNING": {
+    "path": "src/analysis/coach.ts",
+    "line": 49,
+    "doc": "Every analyser's tunable thresholds by their constant's name, as in the source: the defaults are the constants, and a laboratory may change any of them for one coach."
   },
   "TURN_BACK": {
     "path": "src/analysis/armCircles.ts",

@@ -18,25 +18,25 @@ any table has its page, its library card and its relations the day it lands, wit
 <!-- boxer:derived:begin kinds -->
 | Kind | Czech | Source table | Pages | Relations out | Relations in | Index |
 | --- | --- | --- | --- | --- | --- | --- |
-| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 3 | 180 | 377 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
+| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 4 | 226 | 442 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
 | `technique` | Techniky | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 7 | 233 | 22 | <https://korczis.github.io/prismatic-boxer/app/#/k/technique> |
 | `defence` | Obrana | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 5 | 71 | 5 | <https://korczis.github.io/prismatic-boxer/app/#/k/defence> |
 | `combo` | Kombinace | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 3 | 28 | 3 | <https://korczis.github.io/prismatic-boxer/app/#/k/combo> |
 | `stance` | Postoje | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 2 | 24 | 2 | <https://korczis.github.io/prismatic-boxer/app/#/k/stance> |
-| `fault` | Chyby | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 7 | 42 | 19 | <https://korczis.github.io/prismatic-boxer/app/#/k/fault> |
-| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 375 | 392 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
+| `fault` | Chyby | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 8 | 49 | 20 | <https://korczis.github.io/prismatic-boxer/app/#/k/fault> |
+| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 437 | 430 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
 | `measure` | Měření | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 8 | 31 | 33 | <https://korczis.github.io/prismatic-boxer/app/#/k/measure> |
 | `grade` | Známky | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 5 | 1 | <https://korczis.github.io/prismatic-boxer/app/#/k/grade> |
 | `rank` | Hodnosti | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 14 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/rank> |
-| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 15 | 54 | 78 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
+| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 15 | 54 | 79 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
 | `plan` | Plány | [`src/workout/plans.json`](../src/workout/plans.json) | 9 | 60 | 34 | <https://korczis.github.io/prismatic-boxer/app/#/k/plan> |
 | `planDay` | Dny plánů | [`src/workout/plans.json`](../src/workout/plans.json) | 34 | 132 | 34 | <https://korczis.github.io/prismatic-boxer/app/#/k/planDay> |
 | `session` | Tréninky | [`src/store/journal.ts`](../src/store/journal.ts) | 0 (the journal: one per training) | 0 | 0 | <https://korczis.github.io/prismatic-boxer/app/#/k/session> |
-| `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 230 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
+| `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 237 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
 | `segment` | Segmenty těla | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) | 14 | 37 | 14 | <https://korczis.github.io/prismatic-boxer/app/#/k/segment> |
-| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 72 | 83 | 121 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
+| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 77 | 88 | 129 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
 
-**285 pages** without a journal, joined by **1369 relations**, 0 of them unresolved. Every relation is walkable both ways: a page lists what it leads to and what leads to it.
+**292 pages** without a journal, joined by **1489 relations**, 0 of them unresolved. Every relation is walkable both ways: a page lists what it leads to and what leads to it.
 
 ```mermaid
 graph LR
@@ -45,32 +45,32 @@ graph LR
   combo -->|3| joint
   combo -->|12| metric
   combo -->|7| technique
-  constant -->|33| exercise
-  constant -->|50| term
+  constant -->|37| exercise
+  constant -->|51| term
   defence -->|19| constant
   defence -->|5| exercise
   defence -->|5| fault
   defence -->|5| joint
   defence -->|37| metric
   exercise -->|3| combo
-  exercise -->|16| constant
+  exercise -->|20| constant
   exercise -->|5| defence
-  exercise -->|7| fault
-  exercise -->|11| joint
-  exercise -->|129| metric
+  exercise -->|8| fault
+  exercise -->|15| joint
+  exercise -->|166| metric
   exercise -->|2| stance
   exercise -->|7| technique
-  fault -->|11| constant
-  fault -->|7| exercise
-  fault -->|19| joint
-  fault -->|5| metric
+  fault -->|13| constant
+  fault -->|8| exercise
+  fault -->|22| joint
+  fault -->|6| metric
   grade -->|5| measure
   measure -->|17| constant
   measure -->|1| fault
   measure -->|1| grade
   measure -->|12| measure
-  metric -->|5| constant
-  metric -->|196| exercise
+  metric -->|7| constant
+  metric -->|256| exercise
   metric -->|160| joint
   metric -->|14| segment
   plan -->|26| exercise

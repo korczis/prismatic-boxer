@@ -69,6 +69,13 @@ describe('the views of docs/app.md', () => {
     ]);
   });
 
+  it('ends a view at the next key even when that key is computed', () => {
+    const computed = main.replace("  '/b': renderB,\n",
+      "  '/b': renderB,\n  [ROOT]: () => { void import('./ui/other'); },\n");
+    expect(computed).not.toBe(main);
+    expect(appViews(computed)).toEqual(appViews(main));
+  });
+
   it('refuses a source it cannot read, a view without a module and one nobody described', () => {
     expect(() => appViews('const NAV = [];')).toThrow(/no NAV entries/);
     expect(() => appViews(main.replace("  '/b': renderB,\n", ''))).toThrow(/\/b is in NAV/);
