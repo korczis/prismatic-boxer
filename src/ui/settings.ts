@@ -76,7 +76,18 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
   };
 }
 
+/** The settings page; deleting everything draws it again, so no deleted value stays in the form. */
 export function renderSettings(root: HTMLElement): () => void {
+  let leave = () => {};
+  const draw = () => {
+    leave();
+    leave = renderForm(root, draw);
+  };
+  draw();
+  return () => leave();
+}
+
+function renderForm(root: HTMLElement, redraw: () => void): () => void {
   const s = journal.settings;
   const routine = currentRoutine();
   const sound = soundPrefs();
@@ -271,7 +282,9 @@ export function renderSettings(root: HTMLElement): () => void {
     'delete-all-cancel': () => showPrivacy(),
     'delete-all': () => {
       const gone = deleteAll(localStorage);
-      showPrivacy();
+      cues().muted = soundPrefs().muted;
+      redraw();
+      root.querySelector<HTMLElement>('[data-testid="delete-all"]')!.focus();
       toast(`Smazáno: ${plural(gone.length, 'záznam', 'záznamy', 'záznamů')}.`);
     },
     preview: async (el) => {

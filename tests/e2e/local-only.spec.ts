@@ -139,6 +139,8 @@ test('settings show what left the device, and delete-all leaves nothing behind',
   async ({ page }) => {
     // No fake clock here: it replaces `performance`, whose resource entries the card counts.
     await page.goto('app/#/nastaveni');
+    await page.getByTestId('f-bodyMass').fill('83');
+    await page.getByTestId('f-muted').check();
     await page.getByTestId('save-settings').click();
     await expect(page.getByTestId('toast')).toContainText('Nastavení uloženo');
     await page.reload();
@@ -156,6 +158,10 @@ test('settings show what left the device, and delete-all leaves nothing behind',
     await page.getByTestId('delete-all-confirm').click();
     await expect(page.getByTestId('toast')).toContainText('Smazáno:');
     await expect(page.getByTestId('privacy-kept')).toHaveAttribute('data-count', '0');
+    // The form holds no deleted value either: saving it again would bring the value back.
+    await expect(page.getByTestId('f-bodyMass')).toHaveValue('');
+    await expect(page.getByTestId('f-muted')).not.toBeChecked();
+    await expect(page.getByTestId('delete-all')).toBeFocused();
 
     await page.reload();
     const left = await page.evaluate(async () => ({
