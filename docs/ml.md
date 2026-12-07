@@ -17,7 +17,8 @@ alternatives are [ADR 0004](../.ai/repo/adrs/0004-learned-recognition-trained-wi
   ([knowledge note](../.ai/repo/knowledge/curated/recognition-tuned-on-a-model.md)).
 - A hand-tuned rule is one threshold per idea; a person's push-up, a phone on a bottle at an
   angle and a glove hiding a wrist are many ideas at once. A model learns them from labelled
-  sequences, and the same evaluation harness judges it against the rules.
+  sequences, and the same evaluation harness judges it against the rules. Its first half
+  exists: [the replay harness](replay.md) scores the coach on labelled landmark traces.
 - The rules stay. They are the baseline the model must beat, the fallback when the model is
   absent, and the source of the synthetic labels.
 
@@ -172,8 +173,8 @@ Axon's exporter, `axon_onnx`, was tried on 2026-12-06 and cannot be used: its la
 the pair; with Axon 0.8.1 and Nx 0.13 the release does not compile, and its `master` compiles but
 fails to export even a two-layer dense network. Two community pull requests that would modernise
 it are open and unreviewed. Even with a working exporter, onnxruntime-web 1.31.1 ships a 14.8 MB
-SIMD WebAssembly binary (2.4 MB with Brotli) to run the network above, several hundred times
-the kernel's own binary ([wasm.md](wasm.md)). The measurements, with the commands that repeat
+SIMD WebAssembly binary (2.4 MB with Brotli) to run the network above, about two hundred times
+the kernel's own binary as CI last measured it ([wasm.md](wasm.md#measured-in-ci-on-2026-12-07)). The measurements, with the commands that repeat
 them and their sources, are in ADR 0004.
 
 ## Slices
@@ -192,6 +193,7 @@ them and their sources, are in ADR 0004.
 ## See also
 
 - [Recognition rules](recognition.md): the rules the model is measured against.
+- [The replay harness](replay.md): the traces and the scorer the rules are held to today.
 - [The pose kernel (Rust → WebAssembly)](wasm.md): where the network will run.
 - [Privacy](privacy.md): what is stored and where, including the recorder once it exists.
 - [Testing](testing.md): the suites and the coverage gate every slice owes.
