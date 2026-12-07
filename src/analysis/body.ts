@@ -39,7 +39,7 @@ export function onForearm(a: Arm): boolean {
 }
 
 /** Whether the arm carries the body: the upper arm, or the whole straight arm, under the shoulder
- *  and no more than about 50 degrees off vertical. Lying flat, whatever the arms do, it does not. */
+ *  and at most about 50 degrees off vertical. Lying flat, whatever the arms do, it does not. */
 export function armSupports(a: Arm): boolean {
   return a.elbow.y - a.shoulder.y >= 0.6 * dist(a.shoulder, a.elbow)
     || a.wrist.y - a.shoulder.y >= 0.6 * a.length;
