@@ -4,13 +4,13 @@ id: library
 kind: feature
 title: One searchable shelf over exercises, plans, techniques and faults
 short_title: Library
-headline: Knihovna - every exercise, plan, technique, fault, metric, grade and rank on one shelf, searched without accents, each card leading to its own page.
+headline: Knihovna - every exercise, plan and glossary entry on one shelf, searched without accents, each card leading to its own page.
 summary: src/ui/library.ts builds the shelf from the guides, the plan catalogue and the glossary, so it describes nothing itself; the search and the chosen kind live in the address (#/knihovna?q=&kind=).
 status: stable
 weight: 27
 domain: training
 rules: [project.everything-interlinked, project.new-code-tested, project.e2e-covers-ui]
-docs: [docs/architecture.md, docs/glossary.md]
+docs: [docs/app.md, docs/architecture.md, docs/glossary.md]
 adrs: [adr-0010]
 related: [glossary, exercise-guides, training-plans, boxing-techniques]
 tags: [library, search, glossary, plans, guides]

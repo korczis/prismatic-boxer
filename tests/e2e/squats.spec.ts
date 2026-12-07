@@ -97,3 +97,22 @@ test('the squat guide quotes the depth threshold and starts the demo', async ({ 
   await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise',
     'squats', { timeout: 15_000 });
 });
+
+test('a recognised squat session is saved to the journal as squats (I022)', async ({ page }) => {
+  await page.clock.install();
+  await page.goto(`${APP}#/trenink?mode=auto&src=demo&demo=squats`);
+  await page.clock.runFor(16000);
+  await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise', 'squats');
+  await expect(page.getByTestId('current-exercise')).toHaveText('Dřepy');
+  await page.getByTestId('stop').click();
+  await expect(page.getByTestId('auto-saved-item')).toHaveCount(1);
+  await expect(page.getByTestId('toast')).toContainText(/Uloženo do deníku: Dřepy · \d+ dřep/);
+  const blocks = await page.evaluate(() => JSON.parse(localStorage.getItem('boxer.journal.v1')
+    ?? '{}').sessions?.[0]?.blocks);
+  expect(blocks).toHaveLength(1);
+  expect(blocks[0].exercise).toBe('squats');
+  expect(blocks[0].reps).toBeGreaterThanOrEqual(5);
+  await page.goto(`${APP}#/`);
+  await expect(page.getByTestId('recent-entry')).toContainText('Dřepy');
+  await expect(page.getByTestId('stat-squats')).toHaveText(String(blocks[0].reps));
+});

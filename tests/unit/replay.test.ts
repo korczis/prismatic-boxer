@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pose, truthCount } from '../../src/demo/synth';
-import { demoTrace } from '../../src/replay/demo';
+import { demoTrace, RECORDINGS } from '../../src/replay/demo';
 import {
   baselineOf, RECALL_SLACK, regressions, replay, score, type Baseline,
 } from '../../src/replay/score';
@@ -64,9 +64,22 @@ describe('labelled truth of the demo athlete', () => {
 });
 
 describe('replay harness (R02)', () => {
-  it('the committed demo recording is what the demo athlete records today', () => {
+  it('the committed recordings are what the demo athlete records today', () => {
     expect(read('demo.trace.json'), 'run node scripts/replay.mjs --record')
       .toBe(serialise(demoTrace()));
+    for (const [name, programme] of Object.entries(RECORDINGS)) {
+      expect(read(`${name}.trace.json`), 'run node scripts/replay.mjs --record')
+        .toBe(serialise(demoTrace(programme, undefined, name)));
+    }
+  });
+
+  it('scores the squats trace: every full squat, no shallow one, no squat in a plank (I022)', () => {
+    const r = score(readTrace(JSON.parse(read('squats.trace.json'))));
+    expect(r.byExercise.squats).toEqual({ labelled: 6, counted: 6, matched: 6, precision: 1,
+      recall: 1 });
+    expect(r.byExercise.pushups).toMatchObject({ precision: 1, recall: 1 });
+    expect(r.falseStarts).toBe(0);
+    expect(r.sessions.map((s) => s.exercise)).toEqual(['squats', 'pushups']);
   });
 
   for (const file of TRACES) {
