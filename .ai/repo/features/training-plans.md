@@ -4,7 +4,7 @@ id: training-plans
 kind: feature
 title: Training plans whose progress is read from the journal
 short_title: Training plans
-headline: Four plans, from a desk break to boxing conditioning, run as guided routines and tick themselves off from the journal.
+headline: Nine plans, from a morning warm-up and a desk break to six three-minute rounds, each day with its own focus, run as guided routines and tick themselves off from the journal.
 summary: A validated JSON catalogue of trainings with targets for each recognised exercise; a day runs through the routine engine and its journal record carries the plan and the day.
 status: stable
 weight: 25
@@ -18,8 +18,10 @@ tags: [plans, routine, journal]
 
 ## What it does
 
-`src/workout/plans.ts` loads `plans.json`, refuses an unknown exercise, builds a routine for each
-day and compares its journal records with the targets (`tests/unit/plans.test.ts`).
+`src/workout/plans.ts` loads `plans.json`, refuses an unknown exercise or a day without a focus,
+builds a routine for each day and compares its journal records with the targets
+(`tests/unit/plans.test.ts`). Each day names one thing to concentrate on, shown above its steps,
+and no plan ends easier than it starts (a test holds both).
 
 ## What it does not do
 
