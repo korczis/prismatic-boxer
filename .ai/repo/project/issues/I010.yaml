@@ -1,0 +1,35 @@
+id: "I010"
+milestone: "M004"
+title: "R09: Confidence for fast punches, and a gate before the technique score ships"
+slug: "r09-confidence-for-fast-punches-and-a-gate-before-the-technique-score-ships"
+priority: "p1"
+profile: "implementation"
+objective: "A minimum frame rate and maximum latency per exercise; below them the technique score and rank are hidden."
+why: "Punches blur at webcam frame rates; a score the input cannot carry misleads."
+scope:
+  - "src/analysis/quality.ts"
+  - "src/analysis/shadowbox.ts"
+  - "tests/unit/techniques.test.ts"
+  - "tests/e2e/glossary.spec.ts"
+depends_on: []
+acceptance_criteria:
+  - "Playwright hides the score whenever the frame rate is below 24 fps or p95 latency exceeds 100 ms"
+  - "A replay at 15, 24 and 30 fps reports punch recall at each rate, and the score is hidden at any rate where recall is below 90%"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
+updated_at: 2026-12-07T18:32:44Z
+started_at: 2026-12-07T18:32:43Z
+started_event: sha256:b9e7b38aab76e7c95cf5ef773a77d0beb78ad7b094aab3fd4bd10506800a1e26
+completed_at: 2026-12-07T18:32:44Z
+completed_event: sha256:ea2e6caf1172a290c88707cc969179bec271390667eadca211f33f0da6caf3f9
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "yarn verify (Pages workflow: verify job, then Verify production)"
+    result: "signal quality (R09) Vitest suite (4 tests: 24 fps / 100 ms p95 gate, recall at 15/24/30 fps with the score hidden below 90 %) and the glossary.spec.ts Playwright tests hiding the score at 15 fps and 120 ms latency passed; deployed and verified in production"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/47866738066"
+    commit: 093c6effa256ebb983137fe6da62662c16b97bfe
+    recorded_at: 2026-12-07T18:32:32Z

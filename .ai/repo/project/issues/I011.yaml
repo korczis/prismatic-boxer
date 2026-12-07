@@ -1,0 +1,24 @@
+id: "I011"
+milestone: "M005"
+title: "R06: One cue at a time, and no medical claims"
+slug: "r06-one-cue-at-a-time-and-no-medical-claims"
+priority: "p2"
+profile: "implementation"
+objective: "At most one corrective cue at a rest boundary, a cue enabled only after its trigger is validated on R02 traces, and no medical or injury claims in any UI string."
+why: "Stacked cues are noise, and a medical claim is a liability."
+scope:
+  - "src/analysis"
+  - "src/ui"
+  - "scripts/gates"
+  - "tests/unit"
+depends_on:
+  - "I002"
+acceptance_criteria:
+  - "Vitest allows at most 1 cue per rest boundary and per 8 s"
+  - "A cue ships only when its trigger has at least 85% precision on R02 traces"
+  - "A copy check finds 0 prohibited medical or injury phrases in the UI strings, and a person reviews the copy"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

@@ -1,0 +1,24 @@
+id: "I002"
+milestone: "M002"
+title: "R02: A replay harness, with the demo athlete as a trace fixture"
+slug: "r02-a-replay-harness-with-the-demo-athlete-as-a-trace-fixture"
+priority: "p1"
+profile: "implementation"
+objective: "Replay recorded landmark traces and their labels through the analysers in CI; the demo athlete becomes a recorded trace that CI, the landing page and the README figures all read."
+why: "Without a replay harness no threshold change can be judged, and the landing number and the test number come from different data."
+scope:
+  - "src/demo"
+  - "src/analysis"
+  - "scripts"
+  - "tests/unit"
+  - "tests/fixtures"
+depends_on: []
+acceptance_criteria:
+  - "3 consecutive runs give identical counts"
+  - "The job fails when recall for any exercise drops more than 2 points below the committed baseline, or the false-start rate rises above it"
+  - "A test proves that CI, the landing page and the README read the same fixture bytes"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

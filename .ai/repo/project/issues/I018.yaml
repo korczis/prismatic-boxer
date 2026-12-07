@@ -1,0 +1,21 @@
+id: "I018"
+milestone: "M007"
+title: "R13: An Axon/Nx classifier as a gated second opinion"
+slug: "r13-an-axon/nx-classifier-as-a-gated-second-opinion"
+priority: "p3"
+profile: "implementation"
+objective: "A classifier trained locally on R01 stage B landmark features; the rules stay the oracle and the fallback, and disagreements are logged on the device (ADR 0004)."
+why: "A learned model may generalise where rules do not, but only data can show it."
+scope:
+  - "docs"
+  - "src/analysis"
+  - "tests/unit"
+depends_on:
+  - "I004"
+acceptance_criteria:
+  - "On at least 100 held-out reps from people absent from training, it beats the rules by at least 5 F1 points per exercise, with a 95% bootstrap interval excluding 0 and no higher false-positive rate"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

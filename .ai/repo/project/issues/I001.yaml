@@ -1,0 +1,25 @@
+id: "I001"
+milestone: "M001"
+title: "R07: Local-only you can verify, and consent before any recording"
+slug: "r07-local-only-you-can-verify-and-consent-before-any-recording"
+priority: "p1"
+profile: "implementation"
+objective: "Prove that nothing leaves the device before the pilot records anything: a request audit over a whole session, a CSP with connect-src 'self', a visible 0-bytes-sent state, consent before trace capture, and delete-all."
+why: "The pilot (R01) is the first feature that keeps data about a person beyond one session; the guarantee has to be proved before that capture exists."
+scope:
+  - "index.html"
+  - "app"
+  - "src/store"
+  - "src/ui"
+  - "tests/e2e"
+  - "docs/privacy.md"
+depends_on: []
+acceptance_criteria:
+  - "A Playwright run of the full routine with trace capture on records 0 requests that are not same-origin assets"
+  - "The CSP is asserted on every page"
+  - "After delete-all and a reload, localStorage and IndexedDB hold 0 trace keys"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

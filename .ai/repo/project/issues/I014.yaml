@@ -1,0 +1,25 @@
+id: "I014"
+milestone: "M006"
+title: "R14: An honest landing page and an installable app"
+slug: "r14-an-honest-landing-page-and-an-installable-app"
+priority: "p2"
+profile: "implementation"
+objective: "The landing page states method and sample size, shows no accuracy figure before stage B data, runs the framing check on the visitor's camera, and a service worker makes the app installable and offline."
+why: "The landing page is the public claim; it must not outrun the evidence."
+scope:
+  - "src/landing"
+  - "public"
+  - "app"
+  - "tests/e2e"
+  - "scripts/gates"
+depends_on: []
+acceptance_criteria:
+  - "Playwright finds the method and sample size on the page"
+  - "A lint finds 0 accuracy figures without a stated sample size"
+  - "The framing check runs start to end on a fake device"
+  - "With the network cut, the installed app still serves a training session"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

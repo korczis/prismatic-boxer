@@ -17,6 +17,13 @@ The thresholds in the acceptance tests are starting targets, set before any real
 The first pilot (R01) confirms or revises them. A change to a threshold is a reviewed commit to
 this page, never a quiet edit to a test.
 
+The plan this page became is in [`.ai/repo/project/`](../.ai/repo/project/): seven milestones and
+one issue per roadmap item, each titled with its `Rnn`, with the dependency edges that decide
+what may be worked on next. That plan, not this page, says where an item stands:
+`majordomus plan status` for the milestones, `majordomus plan next` for the one issue that is
+ready, `majordomus plan show I0nn` for an item's acceptance and evidence. This page keeps the
+reasoning; when the two disagree about status, the plan is right.
+
 ## Who backed what
 
 | Reviewer | How it was reached | Rounds answered |

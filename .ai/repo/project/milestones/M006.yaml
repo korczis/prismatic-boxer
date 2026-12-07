@@ -1,0 +1,15 @@
+id: "M006"
+title: "The public face is honest and installable"
+slug: "the-public-face-is-honest-and-installable"
+order: 6
+priority: "p2"
+problem: "The landing page must not claim accuracy before data exists, the app is not installable offline, and the One Euro filter exists twice (BoxER and algoglyph) with nothing to keep them equal."
+outcome: "A landing page that states method and sample size, an installable offline app, derived links to the algoglyph One Euro plate, and one shared One Euro kernel."
+acceptance_criteria:
+  - "I014, I015 and I016 are done"
+validation:
+  - "majordomus plan status --milestone M006"
+evidence_required:
+  - "milestone_verified"
+depends_on: []
+created_at: "2026-12-07"
