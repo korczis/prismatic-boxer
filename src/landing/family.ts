@@ -366,4 +366,23 @@ export const NEWS: News[] = [
     },
     image: { path: 'docs/img/technique-jab.svg', alt: 'The glossary\'s drawing of a jab' },
   },
+  {
+    id: 'athlete',
+    doc: 'docs/athlete.md',
+    title: { cs: 'Syntetický sportovec', en: 'The Synthetic Athlete Engine' },
+    body: {
+      cs: 'Ukázkový sportovec je teď motor: kombinace, opakování, tempo, obě gardy a kamera, '
+        + 'která šumí, ztrácí snímky a ruku občas nevidí. V laboratoři vidíš vedle sebe, co '
+        + 'sportovec udělal, co viděla kamera a co z toho poznal trenér.',
+      en: 'The demo athlete is now an engine: combinations, repetitions, tempo, either stance, '
+        + 'and a camera that adds noise, loses frames and loses sight of a hand. The laboratory '
+        + 'shows side by side what the athlete did, what the camera saw and what the coach made '
+        + 'of it.',
+    },
+    image: {
+      path: 'docs/img/athlete-scenario.svg',
+      alt: 'A southpaw combination: each hand\'s reach as the engine moved it, the camera\'s '
+        + 'noisy dots, each punch marked by what the coach made of it',
+    },
+  },
 ];

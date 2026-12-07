@@ -19,6 +19,9 @@ import { fileURLToPath } from 'node:url';
 import {
   adrs, knowledgeNotes, ownerDecisions, policySummary, productFeatures, rules, workflows,
 } from './readme/ai.mjs';
+import {
+  EXAMPLE, exampleRegion, exampleSeries, exampleSvg, motionsRegion, observerRegion,
+} from './readme/athlete.mjs';
 import { biomechRegions, punchSeries, punchSvg, repSeries, repSvg } from './readme/biomech.mjs';
 import { bodyMapSvg, helperJoints, jointLabel, jointsRead } from './readme/bodymap.mjs';
 import {
@@ -284,7 +287,7 @@ export function figuresRegion() {
 function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, analysers, groups,
     m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
-    notes, products, owner, views, replays } = d;
+    notes, products, owner, views, replays, athlete } = d;
   const registers = (b) => ({
     decisions: decisionsRegion(adrList, owner, b),
     features: featuresRegion(products, adrList, b),
@@ -449,6 +452,11 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       signal: signalRegion(analysisModules['src/analysis/quality.ts']),
     },
     'docs/replay.md': { replay: replayRegion(replays) },
+    'docs/athlete.md': {
+      motions: motionsRegion(athlete.MOTIONS),
+      observer: observerRegion(athlete.OBSERVER_DEFAULTS),
+      example: exampleRegion(athlete.example),
+    },
     'docs/getting-started.md': {
       camera: cameraRegion(m.guides.GUIDES, NAMES, story.SITE_URL),
       docs: docsTable(docsIndex, ''),
@@ -648,6 +656,14 @@ export async function build(root = ROOT) {
     m.plans = await loader.load('/src/workout/plans.ts');
     const views = appViews(readFileSync(join(root, 'src/main.ts'), 'utf8'));
     const replays = await replayReports(loader, root);
+    // The engine's page: its registry, its observer and the committed example scenario.
+    const athlete = { ...await loader.load('/src/athlete/index.ts') };
+    athlete.example = exampleSeries({
+      ...athlete,
+      ...await loader.load('/src/replay/synthetic.ts'),
+      LM: m.types.LM,
+    }, JSON.parse(readFileSync(join(root, EXAMPLE), 'utf8')));
+    out[`${IMG}/athlete-scenario.svg`] = exampleSvg(athlete.example);
     const pages = regionsOf({
       acc,
       flows: workflows(root),
@@ -677,6 +693,7 @@ export async function build(root = ROOT) {
       products,
       views,
       replays,
+      athlete,
       owner: ownerDecisions(root),
     });
     for (const [path, regions] of Object.entries(pages)) {

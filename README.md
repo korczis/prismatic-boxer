@@ -287,6 +287,12 @@ Where the camera goes, what the exercise should look like, which faults BoxER wa
 Every technique, fault, metric, grade and rank the app knows, with what it cannot tell apart. Recognition is tested on the synthetic athlete; accuracy on people is not measured. How it works: [docs/glossary.md](docs/glossary.md). In the app: <https://korczis.github.io/prismatic-boxer/app/#/slovnik>.
 
 ![The glossary's drawing of a jab](docs/img/technique-jab.svg)
+
+### The Synthetic Athlete Engine
+
+The demo athlete is now an engine: combinations, repetitions, tempo, either stance, and a camera that adds noise, loses frames and loses sight of a hand. The laboratory shows side by side what the athlete did, what the camera saw and what the coach made of it. How it works: [docs/athlete.md](docs/athlete.md).
+
+![A southpaw combination: each hand's reach as the engine moved it, the camera's noisy dots, each punch marked by what the coach made of it](docs/img/athlete-scenario.svg)
 <!-- boxer:derived:end news -->
 
 ## Privacy
@@ -539,6 +545,7 @@ rests on:
 | [Training plans](.ai/repo/features/training-plans.md) | Plans from a morning warm-up and a desk break to boxing rounds, each day with its own focus, run as guided routines and tick themselves off from the journal. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [Guides and framing](.ai/repo/features/exercise-guides.md) | A guide for each exercise quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move. | [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Library](.ai/repo/features/library.md) | Knihovna - every exercise, plan and glossary entry on one shelf, searched without accents, each card leading to its own page. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [Synthetic Athlete Engine](.ai/repo/features/athlete-engine.md) | Scenarios composed from named motions, the ground truth known by construction, a simulated camera that adds noise, hides joints and loses frames, and the coach compared with what really happened. | [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `active` |
 | [Boxing techniques](.ai/repo/features/boxing-techniques.md) | Punches, defences, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
 | [Journal and history](.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the history are derived from those records alone. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [WASM kernel](.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a dependency-free Rust WebAssembly kernel, held equal to its TypeScript oracle by a test. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) | `stable` |
@@ -583,7 +590,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 76 rules in force (project: 12, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 77 rules in force (project: 13, vendor/fleet: 3, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->
@@ -617,6 +624,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [AI supervision](docs/ai.md) | Agents write much of this code, so the repository tells them how. |
 | [The app, view by view](docs/app.md) | The app is one page with a view for each place, chosen by the address after `#`. |
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
+| [The Synthetic Athlete Engine](docs/athlete.md) | A recogniser is only as trustworthy as the movement it was tested on, so the movement has to be known exactly. |
 | [BoxER reliability audit](docs/audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](docs/biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |

@@ -68,6 +68,9 @@ them.
 yarn replay               # precision, recall and false starts of every trace; exit 1 on a regression
 yarn replay --record      # re-record the demo athlete into demo.trace.json
 yarn replay --baseline    # write baseline.json from today's replay: a reviewed commit, never a quiet edit
+yarn replay --scenario tests/fixtures/scenarios/southpaw-combination.json
+                          # a Synthetic Athlete Engine scenario: what the coach recognised against
+                          # what the engine generated (synthetic, not a measure of people)
 ```
 
 [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) runs the same replay in CI: every
@@ -76,6 +79,8 @@ trace checked against what the athlete records today.
 
 ## See also
 
+- [The Synthetic Athlete Engine](athlete.md): scenarios with a known truth, a simulated camera,
+  and the same coach compared action by action.
 - [Recognition rules](recognition.md): the rules the coach applies to a replayed trace.
 - [Learned recognition (plan)](ml.md): a model would be scored on the same traces.
 - [Testing](testing.md): the other suites and the gates.

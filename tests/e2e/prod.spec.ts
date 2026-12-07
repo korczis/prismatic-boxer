@@ -1,4 +1,6 @@
+import { compile } from '../../src/athlete';
 import { ECOSYSTEM } from '../../src/landing/ecosystem';
+import { readStudio, studioScenario } from '../../src/landing/studio';
 import { expect, test } from './fixtures';
 
 // Production verification (project 'production', BASE_URL = the Pages URL): the live host
@@ -66,4 +68,25 @@ test('the social card, the figures and the project page are served', async ({ pa
   expect((await request.get(figure!)).ok()).toBe(true);
   await page.goto('./projekt/');
   await expect(page.getByTestId('knowledge-recognition-tuned-on-a-model')).toBeVisible();
+});
+
+test('the laboratory runs this build\'s synthetic athlete and the coach reads it', async ({
+  page,
+}) => {
+  // The address names the experiment; the hash production shows is the one this commit's engine
+  // computes for it, so the live page runs this engine, not a cached older one.
+  const query = '?preset=1-2&stance=southpaw&reps=4&tempo=1&seed=1&jitter=0&occlude=none'
+    + '&dropout=0';
+  const expected = compile(studioScenario(readStudio(query))).hash;
+  await page.goto(`./${query}`);
+  const studio = page.getByTestId('studio');
+  await studio.scrollIntoViewIfNeeded();
+  await expect(studio).toHaveAttribute('data-hash', expected);
+  await expect.poll(async () => Number(await studio.getAttribute('data-t')), { timeout: 20_000 })
+    .toBeGreaterThan(200);
+  // Seeking pauses the player at a time the truth and the coach are both known.
+  await page.getByTestId('studio-time').fill('5900');
+  await expect(page.getByTestId('studio-truth')).toHaveText('klid');
+  await expect(page.getByTestId('studio-recognised')).toContainText('direkt');
+  await expect(page.getByTestId('studio-score')).toContainText(/shoda [1-9]\d*\/8/);
 });

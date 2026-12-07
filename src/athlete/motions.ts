@@ -304,6 +304,20 @@ const shadowboxSquare: BodyMotion = {
 
 // ---- boxing moves on the guard posture (layers) ---------------------------------------------
 
+/** Each boxing move in words, by the action it performs. */
+const MOVE_DOC: Readonly<Record<string, string>> = {
+  jab: 'The lead hand straight out to full reach and back.',
+  cross: 'The rear hand straight out, the shoulders turning into it.',
+  hook: 'A bent arm swung round at head height.',
+  uppercut: 'A bent arm driven upward from below the chin.',
+  bodyHook: 'A bent arm swung round low, to the body.',
+  bodyUppercut: 'A bent arm driven upward from low, to the body.',
+  overhand: 'Up and back over the shoulder, then over the top and down onto the target.',
+  slip: 'The head moves off the centre line to one side; no arm moves.',
+  roll: 'A weave: the head goes down, across and up on the other side, under a hook.',
+  duck: 'Straight down under a punch and up again, the knees doing most of it.',
+};
+
 /** A punch of one hand: turns the shoulders into it and moves that hand along `path`. */
 function punch(
   id: string, action: keyof typeof TURN, roles: readonly Role[], d: Role, dur: number,
@@ -313,7 +327,7 @@ function punch(
   const sloppyOk = action === 'jab' || action === 'cross';
   return {
     kind: 'layer', id: `boxing/${id}`, version: 1, exercise: 'shadowbox',
-    doc: `A ${action} thrown from the guard.`,
+    doc: MOVE_DOC[action]!,
     params: { ms: ms(dur), hand: hand(roles, d), ...(sloppyOk ? { form } : {}) },
     duration: byMs,
     actions: (p, ctx) => [{ at: 0, dur: p.ms as number, action, role: roleOf(p),
@@ -374,7 +388,7 @@ function defence(
 ): LayerMotion {
   return {
     kind: 'layer', id: `boxing/${id}`, version: 1, exercise: 'shadowbox',
-    doc: `A ${action}.`,
+    doc: MOVE_DOC[action]!,
     params: { ms: ms(dur), ...extra },
     duration: byMs,
     actions: (p) => [{ at: 0, dur: p.ms as number, action, role: null, side: null,

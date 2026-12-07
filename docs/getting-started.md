@@ -92,6 +92,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [AI supervision](ai.md) | Agents write much of this code, so the repository tells them how. |
 | [The app, view by view](app.md) | The app is one page with a view for each place, chosen by the address after `#`. |
 | [Architecture](architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
+| [The Synthetic Athlete Engine](athlete.md) | A recogniser is only as trustworthy as the movement it was tested on, so the movement has to be known exactly. |
 | [BoxER reliability audit](audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
