@@ -31,8 +31,9 @@ export interface PageState {
 }
 
 /** A whole card that is one link: focus ring, hover and pressed states, a 44 px target. */
-export const CARD_LINK = `${CARD} block h-full min-h-11 transition-colors hover:border-primary-400 `
-  + 'hover:bg-gray-50 focus:ring-4 focus:ring-primary-200 focus:outline-none active:bg-gray-100 '
+export const CARD_LINK = `${CARD} block h-full min-h-11 transition-colors `
+  + 'motion-reduce:transition-none hover:border-primary-400 hover:bg-gray-50 focus:ring-4 '
+  + 'focus:ring-primary-200 focus:outline-none active:bg-gray-100 '
   + 'dark:hover:border-primary-400 dark:hover:bg-gray-700 dark:focus:ring-primary-800 '
   + 'dark:active:bg-gray-600';
 
