@@ -14,6 +14,8 @@ a real browser after every deploy.
 | File | Groups |
 | --- | --- |
 | [`tests/unit/analysis.test.ts`](../tests/unit/analysis.test.ts) | geometry · body · push-ups · arm circles · shadowboxing |
+| [`tests/unit/biomech-view.test.ts`](../tests/unit/biomech-view.test.ts) | metric table · why nothing is counted · arm circles as the real pose model reads them · telemetry · live chart series · skeleton · overlay over a cropped picture · overlay preferences · HUD layers · biomechanics with the hips or the reach out of sight |
+| [`tests/unit/biomech.test.ts`](../tests/unit/biomech.test.ts) | biomechanics (mirrors the Rust module) · biomechanics (TypeScript reference) |
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
 | [`tests/unit/framing.test.ts`](../tests/unit/framing.test.ts) | framing · the synthetic athlete at a desk, too close to the camera |
@@ -27,10 +29,13 @@ a real browser after every deploy.
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
+| [`tests/unit/strokes.test.ts`](../tests/unit/strokes.test.ts) | punches of a known speed · the kinetic chain · what the camera only guesses · sway · push-ups of a known work |
 | [`tests/unit/techniques.test.ts`](../tests/unit/techniques.test.ts) | boxing techniques · combinations and stance · signal quality (R09) |
 | [`tests/unit/ui.test.ts`](../tests/unit/ui.test.ts) | frame clock · Czech plurals · days in the address · counted words |
-| [`tests/unit/vision.test.ts`](../tests/unit/vision.test.ts) | pose detector · camera errors · camera source · demo source · drawing |
+| [`tests/unit/vision.test.ts`](../tests/unit/vision.test.ts) | pose detector · camera errors · frame clock · camera source · demo source · drawing |
 | [`tests/unit/workout.test.ts`](../tests/unit/workout.test.ts) | buildProgram · Runner: the whole routine, accounted · Runner: restore and double confirmation · totals and cues |
+| [`tests/e2e/biomech-camera.spec.ts`](../tests/e2e/biomech-camera.spec.ts) | — |
+| [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | — |
 | [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | — |
 | [`tests/e2e/demo.spec.ts`](../tests/e2e/demo.spec.ts) | — |
 | [`tests/e2e/framing-close.spec.ts`](../tests/e2e/framing-close.spec.ts) | a person too close to the camera |

@@ -1,4 +1,5 @@
 import { assessFraming, GROUPS, JOINT_GROUPS, REACH_SLACK, type Framing } from '../vision/framing';
+import { FULL, type Fit } from '../vision/fit';
 import { EXERCISES, type PoseFrame } from '../vision/types';
 import { esc, icon } from './dom';
 import { ADVICE_TEXT, EXERCISE_NAME, JOINT_TEXT } from './labels';
@@ -13,7 +14,9 @@ const TONE = {
 };
 
 /** The overlay's markup for one judgement: the advice, the arm reach, the joints seen. */
-export function framingHtml(f: Framing): string {
+export function framingHtml(f: Framing, fit: Fit = FULL): string {
+  // The part of the picture the box shows: the ellipses are cropped with the video.
+  const box = [50 - 50 / fit.x, 50 - 50 / fit.y, 100 / fit.x, 100 / fit.y].map((v) => +v.toFixed(2));
   const good = f.advice === 'ok';
   const ellipses = f.reach.map((r) => `<ellipse cx="${(r.cx * 100).toFixed(1)}"
     cy="${(r.cy * 100).toFixed(1)}" rx="${(r.rx * 100).toFixed(1)}"
@@ -29,7 +32,7 @@ export function framingHtml(f: Framing): string {
       data-seen="${n}">${esc(JOINT_TEXT[g])}${all > 1 ? ` ${n}/${all}` : ''}</span>`;
   }).join('');
   const fits = EXERCISES.filter((ex) => f.missing[ex].length === 0);
-  return `<svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 100"
+  return `<svg class="absolute inset-0 h-full w-full" viewBox="${box.join(' ')}"
       preserveAspectRatio="none" aria-hidden="true">${ellipses}</svg>
     <div class="absolute inset-x-2 top-2 flex flex-wrap items-start gap-2">
       <span class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm
@@ -53,11 +56,11 @@ export function framingHtml(f: Framing): string {
 export function framingOverlay(host: HTMLElement, now: () => number = () => performance.now()) {
   let paintedAt = -Infinity;
   return {
-    update(frame: PoseFrame | null, aspect: number, mirror: boolean): void {
+    update(frame: PoseFrame | null, aspect: number, mirror: boolean, fit: Fit = FULL): void {
       const t = now();
       if (host.hidden || t - paintedAt < FRAMING_PAINT_MS) return;
       paintedAt = t;
-      host.innerHTML = framingHtml(assessFraming(frame, aspect, mirror));
+      host.innerHTML = framingHtml(assessFraming(frame, aspect, mirror), fit);
     },
     clear(): void {
       paintedAt = -Infinity;

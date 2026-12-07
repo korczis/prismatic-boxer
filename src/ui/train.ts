@@ -1,3 +1,4 @@
+import { mountBiomech } from '../biomech/view';
 import { Coach, type CoachEvent, type Fault } from '../analysis/coach';
 import { SignalMeter } from '../analysis/quality';
 import { PUNCH_KINDS } from '../analysis/techniques';
@@ -5,7 +6,8 @@ import { isFullscreen, toggleFullscreen } from '../device/fullscreen';
 import { keepAwake } from '../device/wakelock';
 import { sessionFromRun, type NewSession } from '../store/journal';
 import type { Session } from '../store/types';
-import { drawPose } from '../vision/draw';
+import type { CameraSource } from '../vision/camera';
+import { coverFit, FULL } from '../vision/fit';
 import { FrameSourceError, type FrameSource } from '../vision/source';
 import { EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
 import { clearDraft, loadDraft, saveDraft } from '../workout/draft';
@@ -120,8 +122,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   const stage = $('#stage', root);
   const video = $<HTMLVideoElement>('video', stage);
   const canvas = $<HTMLCanvasElement>('canvas', stage);
-  const ctx = canvas.getContext('2d');
   const bind = (k: string) => $(`[data-bind="${k}"]`, stage);
+  const biomech = mountBiomech({ canvas, host: bind('biomech'), accent: ACCENT, params,
+    setParams });
   const technique = techniquePanel(bind('technique'));
   const meter = new SignalMeter();
   /** `?lag=` says how late (ms) the demo athlete's poses pretend to come. */
@@ -133,6 +136,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   /** The camera's own picture shape; the demo athlete is framed in 4:3. */
   const aspect = () => (srcKind === 'camera' && video.videoWidth && video.videoHeight
     ? video.videoWidth / video.videoHeight : 4 / 3);
+  /** How the box crops that picture: both overlays follow it. */
+  const fit = () => (srcKind === 'camera'
+    ? coverFit(video.videoWidth, video.videoHeight, canvas.width, canvas.height) : FULL);
 
   let cueCount = 0;
   let controlsAt = 0;
@@ -198,24 +204,28 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   function onFrame(frame: PoseFrame | null, t: number) {
     if (disposed) return;
+    const began = performance.now();
     frameT = frames.seen(frame?.t ?? t);
     if (frame && recorded) recorded.push(frame);
-    if (ctx) {
-      if (canvas.width < 2) resize();
-      drawPose(ctx, frame, {
-        width: canvas.width,
-        height: canvas.height,
-        mirror: srcKind === 'camera',
-        accent: ACCENT,
-      });
-    }
     // The camera stamps a frame before the pose model runs, so its age now is the latency.
     const signal = meter.push(frameT, srcKind === 'camera' ? performance.now() - t : lag);
     scoring = signal.scoreable === true;
     technique.signal(signal.scoreable);
-    if (srcKind !== 'none') framing.update(frame, aspect(), srcKind === 'camera');
+    if (srcKind !== 'none') framing.update(frame, aspect(), srcKind === 'camera', fit());
     if (mode === 'auto') feedAuto(frame);
     else feedRun(frame);
+    const working = runner && !runner.done && runner.state.status === 'running'
+      && runner.current().phase.kind === 'work';
+    biomech.frame(frame, {
+      t: frame?.t ?? t,
+      began,
+      mirror: srcKind === 'camera',
+      fit: fit(),
+      guide: overlayOn,
+      detectMs: srcKind === 'camera' ? (source as CameraSource).detectMs : null,
+      coach,
+      explain: mode === 'auto' || !!working,
+    });
   }
 
   async function startSource(kind: 'camera' | 'demo') {
@@ -239,19 +249,26 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     meter.reset();
     frames.reset();
     frameT = 0;
+    resize();
+    kernel ??= poseKernel();
     if (kind === 'camera') {
       setModel('loading', 'Načítám model…');
-      kernel ??= poseKernel();
       const k = await kernel;
       if (!current()) return;
       k.kernel.reset();
+      biomech.use(k.kernel);
       bind('model').dataset.kernel = k.kernel.kind;
-      source = cameraSource(video, (f) => k.kernel.smooth(f), (e) => {
+      const smooth = (f: PoseFrame) => biomech.timed('smooth', () => k.kernel.smooth(f));
+      source = cameraSource(video, smooth, (e) => {
         if (current()) failSource(e.code);
       });
     } else {
       setModel('ready', 'Ukázka bez kamery');
       source = demoSource(demoName, speed);
+      // The demo needs no filter, so it starts at once; the overlay joins when the kernel is in.
+      void kernel.then((k) => {
+        if (current()) biomech.use(k.kernel);
+      });
     }
     setParams({ src: kind, demo: kind === 'demo' ? demoName : null, go: null });
     if (runner) saveMeta(meta());
@@ -300,6 +317,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     startGen++;
     source?.stop();
     source = null;
+    biomech.reset();
     framing.clear();
     bind('framing').hidden = true;
     const stream = video.srcObject as MediaStream | null;
@@ -931,6 +949,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (endArmed) clearTimeout(endArmed);
     unbind();
     stopSource();
+    biomech.dispose();
     void awake?.then((rel) => rel());
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', resize);
@@ -1084,5 +1103,6 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
         <div data-bind="extra"></div>
       </div>
     </div>
+    <div data-bind="biomech" class="border-t border-gray-200 p-3 sm:p-4 dark:border-gray-700"></div>
   </div>`;
 }

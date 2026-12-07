@@ -1,0 +1,104 @@
+import * as K from '../kernel/biomech';
+import { SEGMENTS } from '../kernel/biomech';
+import { esc } from '../ui/dom';
+import { DIAGNOSES } from './diagnose';
+import { LAYERS } from './hud';
+import { format, METRICS, type Group, type Metric } from './metrics';
+import type { Telemetry } from './telemetry';
+
+/** The groups of the metric table, in the order the panels show them, with Czech titles. */
+export const GROUPS: ReadonlyArray<[Group, string]> = [
+  ['motion', 'Pohyb'],
+  ['punch', 'Údery'],
+  ['rep', 'Kliky'],
+  ['joint', 'Klouby'],
+  ['body', 'Tělo'],
+  ['energy', 'Energie'],
+  ['detection', 'Detekce'],
+  ['kernel', 'Jádro (WASM)'],
+];
+
+const BADGE = {
+  estimate: 'rounded-sm bg-yellow-100 px-1.5 py-0.5 text-xs font-medium text-yellow-800 '
+    + 'dark:bg-yellow-900 dark:text-yellow-300',
+  crude: 'rounded-sm bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900 '
+    + 'dark:text-red-300',
+};
+
+/** The estimate badge of a metric, in Czech. */
+export function badge(m: Metric): string {
+  if (m.estimate === 'crude') return `<span class="${BADGE.crude}">hrubý odhad</span>`;
+  if (m.estimate === 'estimate') return `<span class="${BADGE.estimate}">odhad</span>`;
+  return '';
+}
+
+/** A metric's value for the panel: both sides when it has two. */
+export function panelValue(m: Metric, out: ArrayLike<number>, tel: Telemetry): string {
+  if (!m.sided) return format(m, m.value(out, 0, tel));
+  return `${format(m, m.value(out, 0, tel))} / ${format(m, m.value(out, 1, tel))}`;
+}
+
+/** The developer panel: every metric of the table, grouped, each with its value. */
+export function devPanelHtml(): string {
+  return GROUPS.map(([g, title]) => {
+    const rows = METRICS.filter((m) => m.group === g).map((m) => `
+      <div class="flex min-w-0 items-baseline justify-between gap-2 border-b border-gray-100 py-1
+        dark:border-gray-700">
+        <dt class="min-w-0 truncate text-gray-600 dark:text-gray-400" title="${esc(m.name)}">
+          ${esc(m.label)} <span class="text-gray-600 dark:text-gray-400">${esc(m.symbol)}</span>
+        </dt>
+        <dd class="digits shrink-0 font-medium text-gray-900 dark:text-white"
+          data-m="${m.id}">–</dd></div>`).join('');
+    return `<section><h3 class="mb-1 text-xs font-semibold tracking-wide text-gray-600 uppercase
+      dark:text-gray-400">${esc(title)}</h3>
+      <dl class="grid grid-cols-1 gap-x-6 text-sm sm:grid-cols-2">${rows}</dl></section>`;
+  }).join('');
+}
+
+/** Writes the current values into a rendered developer panel. */
+export function updateDevPanel(el: HTMLElement, out: ArrayLike<number>, tel: Telemetry): void {
+  for (const m of METRICS) {
+    const cell = el.querySelector<HTMLElement>(`[data-m="${m.id}"]`);
+    if (!cell) continue;
+    const text = panelValue(m, out, tel);
+    if (cell.textContent !== text) cell.textContent = text;
+  }
+}
+
+/** The in-app help: what the overlay draws, every metric with its formula, the hints, and the
+ *  segment table. All of it generated from the same tables the code runs on. */
+export function helpHtml(): string {
+  const layers = LAYERS.map((l) => `<li>${esc(l.label)}${l.motion
+    ? ' <span class="text-gray-600 dark:text-gray-400">(vypnuto při omezení pohybu)</span>'
+    : ''}</li>`).join('');
+  const metrics = GROUPS.map(([g, title]) => {
+    const items = METRICS.filter((m) => m.group === g && !m.id.startsWith('ke_')).map((m) => `
+      <li class="py-1"><span class="font-medium text-gray-900 dark:text-white">${esc(m.label)}
+        (${esc(m.symbol)}${m.unit ? `, ${esc(m.unit)}` : ''})</span> ${badge(m)}
+        <span class="block text-gray-600 dark:text-gray-400">${esc(m.formula(K))}</span></li>`)
+      .join('');
+    return `<h3 class="mt-3 font-semibold text-gray-900 dark:text-white">${esc(title)}</h3>
+      <ul class="divide-y divide-gray-100 dark:divide-gray-700">${items}</ul>`;
+  }).join('');
+  const hints = DIAGNOSES.map((d) => `<li>${esc(d.text)}</li>`).join('');
+  const segs = SEGMENTS.map((s) => `<tr class="border-b border-gray-100 dark:border-gray-700">
+    <td class="py-1 pr-2">${esc(s.label)}</td><td class="digits px-2 text-right">${s.massPct} %
+    </td><td class="digits pl-2 text-right">${s.comPct} %</td></tr>`).join('');
+  return `<div class="space-y-3 text-sm text-gray-700 dark:text-gray-300">
+    <p>Čísla počítá jádro v Rustu (WebAssembly) z bodů těla, které vidí kamera. Rychlosti a úhly
+      jsou měření z pozice. <strong>Hmotnosti, síly, energie, práce a kalorie jsou odhady</strong>
+      (≈): hmotnost segmentů je z tabulky de Leva (1996) podle tvé hmotnosti v Nastavení
+      (${K.DEFAULT_MASS_KG} kg, dokud ji nezadáš), a kamera sílu nevidí.</p>
+    <h3 class="font-semibold text-gray-900 dark:text-white">Co HUD kreslí</h3>
+    <ul class="list-disc space-y-1 ps-5">${layers}</ul>
+    <h3 class="font-semibold text-gray-900 dark:text-white">Proč se nic nepočítá</h3>
+    <ul class="list-disc space-y-1 ps-5">${hints}</ul>
+    ${metrics}
+    <h3 class="mt-3 font-semibold text-gray-900 dark:text-white">Segmenty těla (de Leva)</h3>
+    <table class="w-full text-left text-sm"><thead class="text-xs text-gray-600 uppercase
+      dark:text-gray-400"><tr><th scope="col" class="py-1 pr-2">Segment</th>
+      <th scope="col" class="px-2 text-right">Hmotnost</th>
+      <th scope="col" class="pl-2 text-right">Těžiště od začátku</th></tr></thead>
+      <tbody>${segs}</tbody></table>
+  </div>`;
+}

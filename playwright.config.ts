@@ -15,7 +15,7 @@ const local = `http://127.0.0.1:${port}/`;
 
 // These specs run the pose model on a video for as long as they last. In parallel they starve
 // each other (and every other test) of the processor, so they have a project with one worker.
-const pose = /(framing|framing-close|real-camera)\.spec\.ts/;
+const pose = /(framing|framing-close|biomech-camera|real-camera)\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'tests/e2e',

@@ -1,4 +1,5 @@
 import { LANDMARK_COUNT, type Landmark, type PoseFrame } from '../vision/types';
+import { createTsBiomech, OUT_LEN, packWorld, type Biomech } from './biomech';
 
 /**
  * The pose kernel: a One Euro filter over every landmark coordinate and the joint angles the
@@ -50,6 +51,8 @@ export interface Kernel {
   /** The filtered pose; visibility passes through unchanged. */
   smooth(frame: PoseFrame): PoseFrame;
   angles(frame: PoseFrame): JointAngles;
+  /** The biomechanics over the world landmarks (crates/kernel/src/biomech.rs). */
+  readonly biomech: Biomech;
   reset(): void;
 }
 
@@ -137,6 +140,7 @@ export function createTsKernel(params: FilterParams = DEFAULT_PARAMS): Kernel {
   };
   return {
     kind: 'ts',
+    biomech: createTsBiomech(),
     smooth(frame) {
       pack(frame, input);
       filter(frame.t);
@@ -166,6 +170,11 @@ interface KernelExports {
   kernel_angle_count(): number;
   kernel_filter(t: number): void;
   kernel_angles(offset: number): void;
+  kernel_bio_mass(kg: number): void;
+  kernel_bio_reset(): void;
+  kernel_bio_ptr(): number;
+  kernel_bio_len(): number;
+  kernel_bio_step(t: number, offset: number): void;
 }
 
 /** Wraps an instantiated kernel module. */
@@ -174,7 +183,8 @@ export function wasmKernel(
   params: FilterParams = DEFAULT_PARAMS,
 ): Kernel {
   const k = instance.exports as unknown as KernelExports;
-  if (k.kernel_capacity() < CHANNELS || k.kernel_angle_count() !== ANGLES.length) {
+  if (k.kernel_capacity() < CHANNELS || k.kernel_angle_count() !== ANGLES.length
+    || k.kernel_bio_len?.() !== OUT_LEN) {
     throw new Error('the kernel module does not match this build');
   }
   k.kernel_init(CHANNELS, params.minCutoff, params.beta, params.dCutoff);
@@ -183,15 +193,36 @@ export function wasmKernel(
   let input!: Float32Array;
   let output!: Float32Array;
   let angles!: Float32Array;
+  let bio!: Float32Array;
   const views = () => {
     if (buffer === k.memory.buffer) return;
     buffer = k.memory.buffer;
-    input = new Float32Array(buffer, k.kernel_input_ptr(), CHANNELS);
+    input = new Float32Array(buffer, k.kernel_input_ptr(), k.kernel_capacity());
     output = new Float32Array(buffer, k.kernel_output_ptr(), CHANNELS);
     angles = new Float32Array(buffer, k.kernel_angles_ptr(), ANGLES.length);
+    bio = new Float32Array(buffer, k.kernel_bio_ptr(), OUT_LEN);
+  };
+  // The biomechanics read the world half of the input buffer (WORLD onwards, then the
+  // visibilities): 132 values, inside the kernel's 256 (a unit test holds the two together).
+  const biomech: Biomech = {
+    kind: 'wasm',
+    get out() {
+      views();
+      return bio;
+    },
+    step(frame) {
+      views();
+      packWorld(frame, input, WORLD);
+      k.kernel_bio_step(frame.t, WORLD);
+      views();
+      return bio;
+    },
+    setMass: (kg) => k.kernel_bio_mass(kg),
+    reset: () => k.kernel_bio_reset(),
   };
   return {
     kind: 'wasm',
+    biomech,
     smooth(frame) {
       views();
       pack(frame, input);

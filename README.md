@@ -112,7 +112,7 @@ How it filters, the angle table, the ABI and the dated benchmark: [docs/wasm.md]
 ![The kernel: a jab's reach clean, with jitter, and smoothed](docs/img/kernel.svg)
 
 <!-- boxer:derived:begin kernel -->
-A One Euro filter over 198 coordinates per frame (33 landmarks × xyz × image and world; `minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and 10 joint angles, behind 9 C functions. On a still pose it cuts frame-to-frame jitter **4.5×**; a jab's peak reach stays 0.976 against 0.987 clean.
+A One Euro filter over 198 coordinates per frame (33 landmarks × xyz × image and world; `minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and 10 joint angles, behind 14 C functions. On a still pose it cuts frame-to-frame jitter **4.5×**; a jab's peak reach stays 0.976 against 0.987 clean.
 <!-- boxer:derived:end kernel -->
 
 ## The routine, accounted
@@ -192,6 +192,7 @@ Cytoscape, so it shows the code as it is. Folder by folder, file by file:
 | --- | --- |
 | [AI supervision](docs/ai.md) | Agents write much of this code, so the repository tells them how. |
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
+| [Biomechanics](docs/biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
 | [Glossary](docs/glossary.md) | Every technique, fault, metric, grade and rank the app recognises, with what it cannot tell apart. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |

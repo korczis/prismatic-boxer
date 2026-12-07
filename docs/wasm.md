@@ -68,15 +68,20 @@ from the crate:
 <!-- boxer:derived:begin abi -->
 | Function | Arguments | Returns | Defined at |
 | --- | --- | --- | --- |
-| `kernel_init` | `channels: u32, min_cutoff: f64, beta: f64, d_cutoff: f64` | — | [`lib.rs:176`](../crates/kernel/src/lib.rs#L176) |
-| `kernel_reset` | — | — | [`lib.rs:181`](../crates/kernel/src/lib.rs#L181) |
-| `kernel_capacity` | — | `u32` | [`lib.rs:186`](../crates/kernel/src/lib.rs#L186) |
-| `kernel_input_ptr` | — | `*mut f32` | [`lib.rs:191`](../crates/kernel/src/lib.rs#L191) |
-| `kernel_output_ptr` | — | `*const f32` | [`lib.rs:196`](../crates/kernel/src/lib.rs#L196) |
-| `kernel_angles_ptr` | — | `*const f32` | [`lib.rs:201`](../crates/kernel/src/lib.rs#L201) |
-| `kernel_angle_count` | — | `u32` | [`lib.rs:206`](../crates/kernel/src/lib.rs#L206) |
-| `kernel_filter` | `t_ms: f64` | — | [`lib.rs:212`](../crates/kernel/src/lib.rs#L212) |
-| `kernel_angles` | `offset: u32` | — | [`lib.rs:219`](../crates/kernel/src/lib.rs#L219) |
+| `kernel_init` | `channels: u32, min_cutoff: f64, beta: f64, d_cutoff: f64` | — | [`lib.rs:185`](../crates/kernel/src/lib.rs#L185) |
+| `kernel_reset` | — | — | [`lib.rs:190`](../crates/kernel/src/lib.rs#L190) |
+| `kernel_capacity` | — | `u32` | [`lib.rs:195`](../crates/kernel/src/lib.rs#L195) |
+| `kernel_input_ptr` | — | `*mut f32` | [`lib.rs:200`](../crates/kernel/src/lib.rs#L200) |
+| `kernel_output_ptr` | — | `*const f32` | [`lib.rs:205`](../crates/kernel/src/lib.rs#L205) |
+| `kernel_angles_ptr` | — | `*const f32` | [`lib.rs:210`](../crates/kernel/src/lib.rs#L210) |
+| `kernel_angle_count` | — | `u32` | [`lib.rs:215`](../crates/kernel/src/lib.rs#L215) |
+| `kernel_filter` | `t_ms: f64` | — | [`lib.rs:221`](../crates/kernel/src/lib.rs#L221) |
+| `kernel_angles` | `offset: u32` | — | [`lib.rs:228`](../crates/kernel/src/lib.rs#L228) |
+| `kernel_bio_mass` | `kg: f64` | — | [`lib.rs:241`](../crates/kernel/src/lib.rs#L241) |
+| `kernel_bio_reset` | — | — | [`lib.rs:247`](../crates/kernel/src/lib.rs#L247) |
+| `kernel_bio_ptr` | — | `*const f32` | [`lib.rs:252`](../crates/kernel/src/lib.rs#L252) |
+| `kernel_bio_len` | — | `u32` | [`lib.rs:257`](../crates/kernel/src/lib.rs#L257) |
+| `kernel_bio_step` | `t_ms: f64, offset: u32` | — | [`lib.rs:264`](../crates/kernel/src/lib.rs#L264) |
 <!-- boxer:derived:end abi -->
 
 ## Two implementations, one answer
@@ -113,6 +118,7 @@ owner's disk floor, enforced in [`scripts/wasm.mjs`](../scripts/wasm.mjs)); CI i
 
 ## See also
 
+- [Biomechanics](biomechanics.md): the kernel's third job, every metric with its formula.
 - [Recognition rules](recognition.md): what the analysers do with the smoothed landmarks.
 - [Architecture](architecture.md): where the kernel sits between the camera and the analysers.
 - [Testing](testing.md): the suites that hold the two implementations together.

@@ -1,5 +1,7 @@
 import Alpine from 'alpinejs';
 import { CUE_PATTERNS } from '../device/audio';
+import { loadPrefs, savePrefs, validMass } from '../biomech/prefs';
+import { DEFAULT_MASS_KG, MAX_MASS_KG, MIN_MASS_KG } from '../kernel/biomech';
 import { EXERCISES, type Exercise } from '../vision/types';
 import type { Cue, ExerciseSettings } from '../workout/types';
 import { cues, currentRoutine, journal, setSoundPrefs, soundPrefs } from './adapters';
@@ -11,7 +13,8 @@ const CUES = Object.keys(CUE_PATTERNS) as Cue[];
 
 /** Reads the form back into settings; returns the first problem in Czech, if any. */
 export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettings;
-  order?: Exercise[]; confirmBetween?: boolean; goal?: number; error?: string } {
+  order?: Exercise[]; confirmBetween?: boolean; goal?: number;
+  massKg?: number | null; error?: string } {
   const f = new FormData(form);
   const n = (k: string, min: number, max: number, label: string): number | string => {
     const v = Number(f.get(k));
@@ -40,6 +43,11 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
   if (new Set(order).size !== order.length || order.length === 0) {
     return { error: 'Pořadí sestavy: každý cvik nejvýš jednou.' };
   }
+  const mass = String(f.get('bodyMass') ?? '').trim().replace(',', '.');
+  const massKg = mass === '' ? null : Number(mass);
+  if (massKg !== null && !validMass(massKg)) {
+    return { error: `Hmotnost: zadej ${MIN_MASS_KG} až ${MAX_MASS_KG} kg, nebo nech prázdné.` };
+  }
   const v = fields as Record<keyof typeof fields, number>;
   return {
     settings: {
@@ -50,6 +58,7 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
     order,
     confirmBetween: f.get('confirmBetween') === 'on',
     goal: v.goal,
+    massKg,
   };
 }
 
@@ -120,6 +129,16 @@ export function renderSettings(root: HTMLElement): () => void {
           ${num('goal', 'Tréninkových dnů v týdnu', goal)}
         </section>
         <section class="${CARD}">
+          <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">Tělo</h2>
+          <label for="f-bodyMass" class="${LABEL}">Hmotnost (kg)</label>
+          <input id="f-bodyMass" name="bodyMass" type="text" inputmode="decimal"
+            value="${loadPrefs().massKg ?? ''}" placeholder="${DEFAULT_MASS_KG}"
+            aria-describedby="f-bodyMass-help" class="${INPUT} glove" data-testid="f-bodyMass" />
+          <p id="f-bodyMass-help" class="mt-2 text-sm text-gray-500 dark:text-gray-400">Podle ní se
+            odhaduje síla, práce a energie. Prázdné pole počítá s ${DEFAULT_MASS_KG} kg. Zůstává
+            v tomto prohlížeči.</p>
+        </section>
+        <section class="${CARD}">
           <h2 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Zvuk</h2>
           <p class="mb-3 text-sm text-gray-500 dark:text-gray-400">Stejné signály jako při
             tréninku. Poslechni si je předem.</p>
@@ -169,6 +188,7 @@ export function renderSettings(root: HTMLElement): () => void {
     journal.saveRoutine({ ...routine, order: r.order!, settings: r.settings!,
       confirmBetween: r.confirmBetween! });
     journal.setGoal({ daysPerWeek: r.goal! });
+    savePrefs({ massKg: r.massKg! });
     const f = new FormData(form);
     setSoundPrefs({ muted: f.get('muted') === 'on', speech: f.get('speech') === 'on' });
     toast('Nastavení uloženo.');

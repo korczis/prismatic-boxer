@@ -10,6 +10,13 @@
 //! The JavaScript side (src/kernel/index.ts) writes a frame into the input buffer, calls
 //! `kernel_filter` or `kernel_angles`, and reads the output buffer. The same maths lives in
 //! TypeScript (`createTsKernel`) as the fallback and as the test oracle.
+//!
+//! A third job, `biomech`, reads the world landmarks over time: velocities, accelerations,
+//! punch speed and force, the centre of mass and the work of a push-up (docs/biomechanics.md).
+
+pub mod biomech;
+
+use biomech::Biomech;
 
 /// Largest number of channels the filter holds: 33 landmarks x (x, y, z) x (image, world) = 198.
 pub const MAX_CHANNELS: usize = 256;
@@ -157,6 +164,7 @@ struct Kernel {
     input: [f32; MAX_CHANNELS],
     output: [f32; MAX_CHANNELS],
     angles: [f32; ANGLE_TABLE.len()],
+    bio: Biomech,
 }
 
 static mut KERNEL: Kernel = Kernel {
@@ -164,6 +172,7 @@ static mut KERNEL: Kernel = Kernel {
     input: [0.0; MAX_CHANNELS],
     output: [0.0; MAX_CHANNELS],
     angles: [0.0; ANGLE_TABLE.len()],
+    bio: Biomech::new(),
 };
 
 fn kernel() -> &'static mut Kernel {
@@ -225,6 +234,38 @@ pub extern "C" fn kernel_angles(offset: u32) {
         return;
     }
     angles(&k.input[start..end], &mut k.angles);
+}
+
+/// Sets the body mass (kg) the biomechanics scale de Leva's segment table by.
+#[no_mangle]
+pub extern "C" fn kernel_bio_mass(kg: f64) {
+    kernel().bio.set_mass(kg);
+}
+
+/// Forgets the biomechanics' history (keeps the body mass).
+#[no_mangle]
+pub extern "C" fn kernel_bio_reset() {
+    kernel().bio.reset();
+}
+
+#[no_mangle]
+pub extern "C" fn kernel_bio_ptr() -> *const f32 {
+    kernel().bio.out.as_ptr()
+}
+
+#[no_mangle]
+pub extern "C" fn kernel_bio_len() -> u32 {
+    biomech::OUT_LEN as u32
+}
+
+/// One biomechanics step at `t_ms` over 33 world landmarks (x, y, z triples) followed by their 33
+/// visibilities, starting at `offset` in the input buffer.
+#[no_mangle]
+pub extern "C" fn kernel_bio_step(t_ms: f64, offset: u32) {
+    let k = kernel();
+    let start = (offset as usize).min(MAX_CHANNELS);
+    let end = (start + biomech::BIO_INPUTS).min(MAX_CHANNELS);
+    k.bio.step(t_ms, &k.input[start..end]);
 }
 
 #[cfg(test)]
@@ -325,5 +366,12 @@ mod tests {
         kernel_angles(250);
         let a = unsafe { core::slice::from_raw_parts(kernel_angles_ptr(), 10) };
         assert!(a.iter().all(|v| *v == 0.0));
+        kernel_bio_mass(90.0);
+        assert_eq!(kernel_bio_len() as usize, biomech::OUT_LEN);
+        kernel_bio_step(0.0, 0);
+        kernel_bio_step(33.0, 250);
+        let out = unsafe { core::slice::from_raw_parts(kernel_bio_ptr(), biomech::OUT_LEN) };
+        assert_eq!(out[biomech::OUT_SCALARS + biomech::S_MASS], 90.0);
+        kernel_bio_reset();
     }
 }
