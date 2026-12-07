@@ -51,6 +51,14 @@
     "path": "src/analysis/shadowbox.ts",
     "line": 63
   },
+  "BRIDGE_MS": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 65
+  },
+  "BRIDGE_TURN": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 67
+  },
   "CENTRE_BAND": {
     "path": "src/vision/framing.ts",
     "line": 24
@@ -270,6 +278,10 @@
   "SWING": {
     "path": "src/analysis/shadowbox.ts",
     "line": 52
+  },
+  "TURN_BACK": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 69
   },
   "UPPERCUT_TOP": {
     "path": "src/analysis/shadowbox.ts",

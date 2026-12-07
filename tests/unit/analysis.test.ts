@@ -5,7 +5,7 @@ import { angleDeg, Ema, unit, wrapPi } from '../../src/analysis/geometry';
 import { bodyLine, PushupAnalyzer } from '../../src/analysis/pushups';
 import { ShadowboxAnalyzer, type ShadowboxEvent } from '../../src/analysis/shadowbox';
 import { pose } from '../../src/demo/synth';
-import { feed, frames, upperBody } from './helpers';
+import { feed, frames, modelWindmill, upperBody } from './helpers';
 
 describe('geometry', () => {
   it('measures angles, wraps them and smooths', () => {
@@ -166,6 +166,27 @@ describe('arm circles', () => {
     expect(s.forward + s.backward).toBe(10);
     expect(s.rpm).toBeGreaterThanOrEqual(58);
     expect(s.rpm).toBeLessThanOrEqual(62);
+  });
+
+  it('counts windmills whose wrists the model draws in to the shoulder across the chest', () => {
+    for (const skip of [1, 2, 4]) {
+      const a = new ArmCircleAnalyzer();
+      feed(a, modelWindmill(skip));
+      const s = a.snapshot();
+      expect(s.backward, `every ${skip}. picture`).toBe(0);
+      expect(s.forward, `every ${skip}. picture`).toBeGreaterThanOrEqual(5);
+      expect(s.forward, `every ${skip}. picture`).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('never reads a minute of shadowboxing as circles, at any frame rate', () => {
+    for (const motion of ['shadowbox', 'shadowboxGuardDown'] as const) {
+      for (const fps of [5, 10, 15, 24, 30]) {
+        const a = new ArmCircleAnalyzer();
+        feed(a, frames(motion, 60_000, fps));
+        expect(a.snapshot(), `${motion} at ${fps} fps`).toMatchObject({ forward: 0, backward: 0 });
+      }
+    }
   });
 
   it('counts arms circling half a turn apart', () => {
