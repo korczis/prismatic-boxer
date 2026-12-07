@@ -9,6 +9,7 @@ import {
 } from '../analysis/pushups';
 import { GUARD_GRACE, STRAIGHT_ELBOW } from '../analysis/shadowbox';
 import { CHANNELS, ANGLES } from '../kernel/index';
+import { plural } from '../ui/format';
 import { ADVICE_TEXT, JOINT_TEXT } from '../ui/labels';
 import {
   ARM_TO_SHOULDERS, CENTRE_BAND, EDGE, GROUPS, LYING_TILT, MIN_SHOULDERS, REACH_SLACK,
@@ -32,6 +33,10 @@ export const sourceUrl = (path: string): string => `${REPO_URL}/blob/main/${path
 
 /** Czech number formatting (decimal comma). */
 export const num = (n: number): string => n.toLocaleString('cs-CZ');
+
+/** "cvik", "cviky" or "cviků": the word that agrees with how many exercises there are. */
+export const exerciseWord = (n: number = EXERCISES.length): string =>
+  plural(n, 'cvik', 'cviky', 'cviků').split(' ')[1];
 
 export interface ChartSection {
   /** Anchor id on the page. */
@@ -438,7 +443,7 @@ export const STORY = {
   techniques: {
     title: 'Technika v pohybu',
     lead:
-      'Tři pohyby, které BoxER právě umí rozpoznat. Každý nákres ukazuje jednoduchý průběh; '
+      'Ukázky pohybů, které BoxER umí rozpoznat. Každý nákres ukazuje jednoduchý průběh; '
       + 'kamera sleduje klouby, sílu nevidí.',
     label: 'Schematické znázornění',
     try: 'Ukázat v simulátoru',
@@ -610,7 +615,7 @@ export const STORY = {
       + 'jsou označené ≈.',
     stats: [
       { value: String(LANDMARK_COUNT), label: 'bodů těla v každém snímku' },
-      { value: String(EXERCISES.length), label: 'cviky, každý s vlastním analyzátorem' },
+      { value: String(EXERCISES.length), label: `${exerciseWord()}, každý s vlastním analyzátorem` },
       { value: String(ANGLES.length), label: 'úhlů kloubů z jádra v Rustu' },
       { value: '0', label: 'snímků odeslaných mimo tvé zařízení' },
     ],

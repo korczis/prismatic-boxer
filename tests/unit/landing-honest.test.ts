@@ -13,7 +13,7 @@ import {
 } from '../../src/landing/evidence';
 import { framing } from '../../src/landing/live';
 import { appHref, esc, method, renderPage, termHref } from '../../src/landing/render';
-import { APP_ROUTES, STORY } from '../../src/landing/story';
+import { APP_ROUTES, exerciseWord, STORY } from '../../src/landing/story';
 import {
   ASPECT, skeletonSvg, STILL_AT, viewProgramme, virtualFrame,
 } from '../../src/landing/viewfinder';
@@ -119,6 +119,13 @@ describe('the evidence the page states', () => {
     expect(noisy.frames[0]).toEqual(base.frames[0]);
     expect(noisy.frames.at(-1)).not.toEqual(cameraTrace(0, base).frames.at(-1));
     expect(replayView(score(base), 0, sampleOf([{ motion: 'idle', ms: 100 }])).negatives).toBe(1);
+  });
+
+  it('counts the exercises in words that agree with how many there are', () => {
+    expect([1, 2, 4, 5, 7].map((n) => exerciseWord(n)))
+      .toEqual(['cvik', 'cviky', 'cviky', 'cviků', 'cviků']);
+    expect(STORY.teaser.stats).toContainEqual({ value: String(EXERCISES.length),
+      label: `${exerciseWord()}, každý s vlastním analyzátorem` });
   });
 
   it('links the plans and the glossary the app ships', () => {
