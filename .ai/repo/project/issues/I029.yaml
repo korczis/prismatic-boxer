@@ -1,0 +1,21 @@
+id: "I029"
+milestone: "M008"
+title: "Every basic punch, pivots and footwork"
+slug: "every-basic-punch-pivots-and-footwork"
+priority: "p2"
+profile: "implementation"
+owner: "p2 (session prismatic-boxer-e0), branch feat/footwork-pivots"
+objective: "The missing basic punches (straights to the body and the rest), pivots (lead and rear foot, check hook) and footwork (steps, shuffle, pendulum, switch stance, angles) recognised by new analysers, with more combinations."
+why: "Owner request 2026-12-07 relayed by p2: all basic boxing punches, pivots and footwork."
+scope:
+  - "src/analysis/techniques.ts"
+  - "src/demo/synth.ts"
+  - "tests/unit"
+depends_on: []
+acceptance_criteria:
+  - "Every new technique has a synthetic drill of known truth that the analysers recognise, and a glossary entry with its limits"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

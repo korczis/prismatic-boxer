@@ -21,3 +21,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-07"
+updated_at: 2026-12-07T21:01:28Z
+started_at: 2026-12-07T21:01:27Z
+started_event: sha256:2037062bc1ddca054ccc76ca942d0b72ea2dac33cf3d0f72b13d8aff2055c065
+completed_at: 2026-12-07T21:01:28Z
+completed_event: sha256:6f91c9a1f13f6aaf7c584de224c1dad2691cbd59c0504a67940f0e2116af7f06
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh pr checks 16"
+    result: "tests/unit/replay.test.ts: three consecutive replays identical; holds the committed baseline; fails a recall drop over 2 points or any rise in false starts"
+    artifact: "https://github.com/korczis/prismatic-boxer/pull/16"
+    commit: 948ab097ab5b335a74e3d95f86069c3dc46b785b
+    recorded_at: 2026-12-07T21:01:22Z
