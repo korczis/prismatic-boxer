@@ -12,6 +12,7 @@ import * as stance from '../analysis/stance';
 import { sourceUrl } from '../landing/story';
 import { BTN, CARD, esc, icon, INPUT, onAction, pageHeader } from './dom';
 import { FIGURE_AT, figureSvg } from './figure';
+import { matches } from './format';
 import { setParams, type Route } from './router';
 
 /** Every exported number of the analysers by name: the glossary shows the value it runs with. */
@@ -26,10 +27,8 @@ const GROUPS = Object.keys(GROUP_NAME) as GlossaryGroup[];
 
 /** Entries matching a search (name, English term, text, id; case and accents ignored). */
 export function search(q: string, group: GlossaryGroup | null): GlossaryEntry[] {
-  const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const words = fold(q).split(/\s+/).filter(Boolean);
   return GLOSSARY.filter((e) => (!group || e.group === group)
-    && words.every((w) => fold(`${e.name} ${e.en ?? ''} ${e.text} ${e.id}`).includes(w)));
+    && matches(q, `${e.name} ${e.en ?? ''} ${e.text} ${e.id}`));
 }
 
 /** The address of a document of the repository, its heading anchor kept. */
