@@ -37,6 +37,12 @@ export const PLANK_STILL_MS = 2500;
 /** Elbow angle range (degrees) within the window above which the arms move: push-ups. */
 export const PLANK_STILL_RANGE = 15;
 
+/** The plank analyser's thresholds: the constants above, or a laboratory's own values. */
+export const PLANK_TUNING = {
+  PLANK_LINE, PLANK_GRACE,
+};
+export type PlankTuning = typeof PLANK_TUNING;
+
 /**
  * Times a plank: lying (torso tilt at least PLANK_TILT), the time accumulates only while the
  * shoulder-hip-ankle line holds at PLANK_LINE or straighter. A line broken for longer than
@@ -45,6 +51,8 @@ export const PLANK_STILL_RANGE = 15;
  * forearms or on straight arms alike; bending is push-ups.
  */
 export class PlankAnalyzer {
+  constructor(readonly tuning: PlankTuning = PLANK_TUNING) {}
+
   private elbow = new Ema(0.5);
   private elbows: Array<{ t: number; a: number }> = [];
   private since: number | null = null;
@@ -59,6 +67,9 @@ export class PlankAnalyzer {
   private faults: Record<PlankFault, number> = { plankSag: 0, plankPike: 0 };
 
   update(f: PoseFrame | null): PlankEvent[] {
+    const {
+      PLANK_LINE, PLANK_GRACE,
+    } = this.tuning;
     if (!present(f) || torsoTilt(f) < PLANK_TILT) {
       this.lose();
       return [];

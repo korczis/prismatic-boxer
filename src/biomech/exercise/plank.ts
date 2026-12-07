@@ -1,4 +1,3 @@
-import { PLANK_LINE } from '../../analysis/plank';
 import { LM } from '../../vision/types';
 import { betterSide, type ExerciseOverlay, type Mark, type Tone } from './marks';
 
@@ -15,6 +14,7 @@ export const plankOverlay: ExerciseOverlay = {
   help: 'Plank: linie ramena–kotníky s bokem; zelená, dokud tělo drží v rovině a čas běží, '
     + 'červená, když se prolomí nebo zvedne; ukazatel čte úhel linie.',
   marks(i) {
+    const { PLANK_LINE } = i.coach.plank.tuning;
     const s = i.coach.plank.snapshot();
     const out: Mark[] = [];
     const tone: Tone = s.bodyLine === null ? 'muted' : s.bodyLine >= PLANK_LINE ? 'ok' : 'bad';

@@ -1,6 +1,3 @@
-import {
-  JACK_ARMS_DOWN, JACK_ARMS_HALF, JACK_ARMS_UP, JACK_FEET_CLOSED, JACK_FEET_OPEN,
-} from '../../analysis/jumpingJacks';
 import { LM } from '../../vision/types';
 import { MARK_VISIBILITY, seen, type ExerciseOverlay, type Mark, type Tone } from './marks';
 
@@ -17,6 +14,9 @@ export const jumpingJacksOverlay: ExerciseOverlay = {
   help: 'Panáky: čáry paží od ramene k zápěstí a čára mezi kotníky; zelené, když ruce jdou nad '
     + 'hlavu a nohy dost od sebe; ukazatel čte výšku paží.',
   marks(i) {
+    const {
+      JACK_ARMS_DOWN, JACK_ARMS_HALF, JACK_ARMS_UP, JACK_FEET_CLOSED, JACK_FEET_OPEN,
+    } = i.coach.jumpingJacks.tuning;
     const s = i.coach.jumpingJacks.snapshot();
     const out: Mark[] = [];
     const { x, y } = i.pose;

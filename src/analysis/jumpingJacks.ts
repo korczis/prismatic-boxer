@@ -57,6 +57,12 @@ export function feetApart(f: PoseFrame): number | null {
   return Math.abs(dot(sub(w[LM.rAnkle], w[LM.lAnkle]), across)) / hips;
 }
 
+/** The jumping-jack analyser's thresholds: the constants above, or a laboratory's own values. */
+export const JACK_TUNING = {
+  JACK_ARMS_UP, JACK_ARMS_HALF, JACK_ARMS_DOWN, JACK_FEET_OPEN, JACK_FEET_CLOSED,
+};
+export type JackTuning = typeof JACK_TUNING;
+
 /**
  * Counts jumping jacks: arms up over the head with the feet apart, then arms down with the feet
  * together is one. A jack whose arms rose past JACK_ARMS_HALF while the feet left the closed
@@ -65,6 +71,8 @@ export function feetApart(f: PoseFrame): number | null {
  * a stretch) are no attempt at a jack.
  */
 export class JumpingJackAnalyzer {
+  constructor(readonly tuning: JackTuning = JACK_TUNING) {}
+
   private phase: 'in' | 'out' | 'unknown' = 'unknown';
   private reps = 0;
   private partials = 0;
@@ -78,6 +86,9 @@ export class JumpingJackAnalyzer {
   private lastRepMs: number | null = null;
 
   update(f: PoseFrame | null): JackEvent[] {
+    const {
+      JACK_ARMS_UP, JACK_ARMS_HALF, JACK_ARMS_DOWN, JACK_FEET_OPEN, JACK_FEET_CLOSED,
+    } = this.tuning;
     if (!present(f) || torsoTilt(f) >= PLANK_TILT) {
       this.lose();
       return [];

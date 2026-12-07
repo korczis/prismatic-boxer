@@ -1,4 +1,3 @@
-import { EXTENDED, GUARD_REACH, RETRACTED } from '../../analysis/shadowbox';
 import { LM, type PoseFrame } from '../../vision/types';
 import { MARK_VISIBILITY, seen, type ExerciseOverlay, type Mark } from './marks';
 
@@ -25,6 +24,8 @@ export const shadowboxOverlay: ExerciseOverlay = {
   help: 'Shadowboxing: zóna krytu kolem ramene, zelená, když je v ní pěst, a dosah každé ruky jako '
     + 'podíl délky paže; za hranicí propnutí je přímý úder.',
   marks(i) {
+    // The analyser's own thresholds: a laboratory may have tuned them.
+    const { EXTENDED, GUARD_REACH, RETRACTED } = i.coach.shadowbox.tuning;
     const s = i.coach.shadowbox.snapshot();
     const out: Mark[] = [];
     const { x, y } = i.pose;

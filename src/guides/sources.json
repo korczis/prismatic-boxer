@@ -71,6 +71,10 @@
     "path": "src/analysis/armCircles.ts",
     "line": 36
   },
+  "CIRCLE_TUNING": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 139
+  },
   "CIRCLING_SPEED": {
     "path": "src/analysis/armCircles.ts",
     "line": 31
@@ -155,6 +159,10 @@
     "path": "src/analysis/jumpingJacks.ts",
     "line": 34
   },
+  "JACK_TUNING": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 61
+  },
   "LEG_VISIBILITY": {
     "path": "src/analysis/squats.ts",
     "line": 28
@@ -186,6 +194,10 @@
   "LUNGE_SPLIT": {
     "path": "src/analysis/lunges.ts",
     "line": 41
+  },
+  "LUNGE_TUNING": {
+    "path": "src/analysis/lunges.ts",
+    "line": 121
   },
   "LUNGE_UP": {
     "path": "src/analysis/lunges.ts",
@@ -247,6 +259,10 @@
     "path": "src/analysis/pushups.ts",
     "line": 31
   },
+  "PLANK_TUNING": {
+    "path": "src/analysis/plank.ts",
+    "line": 41
+  },
   "PUNCH_WINDOW": {
     "path": "src/analysis/shadowbox.ts",
     "line": 53
@@ -262,6 +278,10 @@
   "PUSHUP_SHALLOW": {
     "path": "src/analysis/pushups.ts",
     "line": 25
+  },
+  "PUSHUP_TUNING": {
+    "path": "src/analysis/pushups.ts",
+    "line": 35
   },
   "PUSHUP_UP": {
     "path": "src/analysis/pushups.ts",
@@ -323,6 +343,10 @@
     "path": "src/vision/framing.ts",
     "line": 10
   },
+  "SHADOWBOX_TUNING": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 129
+  },
   "SIGNAL_FRAMES": {
     "path": "src/analysis/quality.ts",
     "line": 12
@@ -355,6 +379,10 @@
     "path": "src/analysis/squats.ts",
     "line": 26
   },
+  "SQUAT_TUNING": {
+    "path": "src/analysis/squats.ts",
+    "line": 47
+  },
   "SQUAT_UP": {
     "path": "src/analysis/squats.ts",
     "line": 23
@@ -374,6 +402,10 @@
   "SWING": {
     "path": "src/analysis/shadowbox.ts",
     "line": 52
+  },
+  "TUNING": {
+    "path": "src/analysis/coach.ts",
+    "line": 57
   },
   "TURN_BACK": {
     "path": "src/analysis/armCircles.ts",

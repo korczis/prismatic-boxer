@@ -117,6 +117,13 @@ export function lungeShape(f: PoseFrame): {
   return { front, rear, drop, split, ahead, valgus, lean };
 }
 
+/** The lunge analyser's thresholds: the constants above, or a laboratory's own values. */
+export const LUNGE_TUNING = {
+  LUNGE_UP, LUNGE_SHALLOW, LUNGE_DOWN, LUNGE_KNEE_DROP, LUNGE_SPLIT, LUNGE_KNEE_AHEAD,
+  LUNGE_VALGUS, LUNGE_LEAN,
+};
+export type LungeTuning = typeof LUNGE_TUNING;
+
 /**
  * Counts lunges from the knee angles. Standing, both knees are straight; a lunge bends the
  * front knee to about a right angle and lowers the rear knee towards the floor, and it counts
@@ -125,6 +132,8 @@ export function lungeShape(f: PoseFrame): {
  * while the front knee is at LUNGE_DOWN or deeper.
  */
 export class LungeAnalyzer {
+  constructor(readonly tuning: LungeTuning = LUNGE_TUNING) {}
+
   private knees: Record<Side, Ema> = { left: new Ema(0.5), right: new Ema(0.5) };
   private phase: 'up' | 'down' | 'unknown' = 'unknown';
   private reps = 0;
@@ -141,6 +150,10 @@ export class LungeAnalyzer {
   private lastRepMs: number | null = null;
 
   update(f: PoseFrame | null): LungeEvent[] {
+    const {
+      LUNGE_UP, LUNGE_SHALLOW, LUNGE_DOWN, LUNGE_KNEE_DROP, LUNGE_SPLIT, LUNGE_KNEE_AHEAD,
+      LUNGE_VALGUS, LUNGE_LEAN,
+    } = this.tuning;
     if (!present(f) || torsoTilt(f) >= PLANK_TILT) {
       this.lose();
       return [];

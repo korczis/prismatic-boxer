@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
 import { CUE_PATTERNS } from '../device/audio';
+import { boxerKeys, deleteAll, traffic } from '../privacy/local';
 import { loadPrefs, savePrefs, validMass } from '../biomech/prefs';
 import { DEFAULT_MASS_KG, MAX_MASS_KG, MIN_MASS_KG } from '../kernel/biomech';
 import { EXERCISES, type Exercise } from '../vision/types';
@@ -9,6 +10,7 @@ import { GOAL_DAYS } from '../store/journal';
 import { BTN, CARD, esc, icon, INPUT, LABEL, onAction, pageHeader } from './dom';
 import { explainer } from './explain';
 import { settingsExplanation } from './settings-explain';
+import { plural } from './format';
 import { CUE_TEXT, EXERCISE_NAME } from './labels';
 import { toast, type theme as themeStore } from './stores';
 
@@ -209,6 +211,12 @@ export function renderSettings(root: HTMLElement): () => void {
               >${l}</option>`).join('')}
           </select>
         </section>
+        <section class="${CARD}" data-testid="privacy-card">
+          <h2 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Soukromí</h2>
+          <p class="text-sm text-gray-900 dark:text-white" data-bind="sent"></p>
+          <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" data-bind="kept"></p>
+          <div class="mt-4 flex flex-wrap gap-2" data-bind="delete"></div>
+        </section>
       </div>
       <div class="xl:col-span-2">
         <div data-bind="error"></div>
@@ -243,7 +251,40 @@ export function renderSettings(root: HTMLElement): () => void {
   const onTheme = () => theme.set(themeSel.value as 'dark' | 'light' | 'system');
   themeSel.addEventListener('change', onTheme);
 
+  const card = root.querySelector<HTMLElement>('[data-testid="privacy-card"]')!;
+  const bind = (k: string) => card.querySelector<HTMLElement>(`[data-bind="${k}"]`)!;
+  const showPrivacy = (confirming = false) => {
+    const t = traffic(performance.getEntriesByType('resource'), location.origin);
+    const files = plural(t.requests, 'načtený soubor', 'načtené soubory', 'načtených souborů');
+    bind('sent').innerHTML = `<span data-testid="privacy-sent" data-off-device="${t.offDevice}"
+      data-requests="${t.requests}">${t.offDevice === 0
+        ? `Mimo toto zařízení neodešel <strong>žádný bajt</strong>: ${files}, všechno
+          z tohoto webu, nic jinam.`
+        : `<strong>${plural(t.offDevice, 'požadavek mířil', 'požadavky mířily',
+          'požadavků mířilo')}</strong> jinam než na tento web (z ${files}).`}</span>`;
+    const keys = boxerKeys(localStorage);
+    bind('kept').innerHTML = `<span data-testid="privacy-kept" data-count="${keys.length}">V tomto
+      prohlížeči BoxER drží ${plural(keys.length, 'záznam', 'záznamy', 'záznamů')}:
+      deník, nastavení a rozpracovaný trénink. Nic z toho neopouští zařízení.</span>`;
+    bind('delete').innerHTML = confirming
+      ? `<button type="button" class="${BTN.danger}" data-action="delete-all"
+          data-testid="delete-all-confirm">${icon('trash', 'mr-2 h-5 w-5')}Opravdu smazat
+          všechno</button>
+        <button type="button" class="${BTN.secondary}" data-action="delete-all-cancel"
+          data-testid="delete-all-cancel">Ponechat</button>`
+      : `<button type="button" class="${BTN.secondary}" data-action="delete-all-ask"
+          data-testid="delete-all">${icon('trash', 'mr-2 h-5 w-5')}Smazat všechna data</button>`;
+  };
+  showPrivacy();
+
   const unbind = onAction(root, {
+    'delete-all-ask': () => showPrivacy(true),
+    'delete-all-cancel': () => showPrivacy(),
+    'delete-all': () => {
+      const gone = deleteAll(localStorage);
+      showPrivacy();
+      toast(`Smazáno: ${plural(gone.length, 'záznam', 'záznamy', 'záznamů')}.`);
+    },
     preview: async (el) => {
       const c = cues();
       await c.unlock().catch(() => undefined);

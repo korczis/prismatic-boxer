@@ -43,7 +43,13 @@ export function kneeAngle(f: PoseFrame): number | null {
 }
 
 /** Counts squats from the knee angle and judges their depth. */
+/** The squat analyser's thresholds: the constants above, or a laboratory's own values. */
+export const SQUAT_TUNING = { SQUAT_UP, SQUAT_DOWN, SQUAT_SHALLOW };
+export type SquatTuning = typeof SQUAT_TUNING;
+
 export class SquatAnalyzer {
+  constructor(readonly tuning: SquatTuning = SQUAT_TUNING) {}
+
   private knee = new Ema(0.5);
   private phase: 'up' | 'down' | 'unknown' = 'unknown';
   private reps = 0;
@@ -54,6 +60,7 @@ export class SquatAnalyzer {
   private lastRepMs: number | null = null;
 
   update(f: PoseFrame | null): SquatEvent[] {
+    const t = this.tuning;
     // Lying down (a plank) is not a squat, whatever the knees do.
     if (!present(f) || torsoTilt(f) >= PLANK_TILT) return [];
     const raw = kneeAngle(f);
@@ -61,20 +68,20 @@ export class SquatAnalyzer {
     const a = this.knee.next(raw);
     const events: SquatEvent[] = [];
     if (this.phase === 'unknown') {
-      if (a >= SQUAT_UP) this.phase = 'up';
+      if (a >= t.SQUAT_UP) this.phase = 'up';
       this.repStart = f.t;
       return events;
     }
     this.minKnee = Math.min(this.minKnee, a);
-    if (this.phase === 'up' && a <= SQUAT_DOWN) {
+    if (this.phase === 'up' && a <= t.SQUAT_DOWN) {
       this.phase = 'down';
-    } else if (a >= SQUAT_UP) {
+    } else if (a >= t.SQUAT_UP) {
       if (this.phase === 'down') {
         this.reps++;
         this.lastRepMs = f.t - this.repStart;
         events.push({ type: 'rep', t: f.t, depth: Math.round(this.minKnee),
           durationMs: this.lastRepMs });
-      } else if (this.minKnee <= SQUAT_SHALLOW) {
+      } else if (this.minKnee <= t.SQUAT_SHALLOW) {
         this.partials++;
         this.faults.shallowSquat++;
         events.push({ type: 'fault', t: f.t, fault: 'shallowSquat' });

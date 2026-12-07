@@ -1,4 +1,4 @@
-import { LUNGE_DOWN, LUNGE_SHALLOW, LUNGE_UP } from '../../analysis/lunges';
+import { lungeShape } from '../../analysis/lunges';
 import { LM } from '../../vision/types';
 import {
   depthTone, jointArc, MARK_VISIBILITY, PHASE, seen, type ExerciseOverlay, type Mark,
@@ -21,15 +21,20 @@ export const lungesOverlay: ExerciseOverlay = {
   marks(i) {
     const s = i.coach.lunges.snapshot();
     const out: Mark[] = [];
-    const front = s.front ? s.kneeAngles[s.front] : null;
+    const { LUNGE_DOWN, LUNGE_SHALLOW, LUNGE_UP } = i.coach.lunges.tuning;
+    // On the way down the front leg is the one the picture shows; at the bottom, the analyser's.
+    const lead = s.front ?? (s.kneeAngles.left === null ? null : lungeShape(i.frame).front.side);
+    const front = lead && s.kneeAngles[lead];
+    // Standing, neither leg leads: both arcs stay muted.
+    const bent = front !== null && front < LUNGE_UP ? lead : null;
     const tone = depthTone(front, LUNGE_DOWN, LUNGE_SHALLOW);
     for (const side of ['left', 'right'] as const) {
       const ids = LEG[side];
       if (seen(i, ids) < MARK_VISIBILITY) continue;
-      const t = side === s.front ? tone : 'muted';
+      const t = side === bent ? tone : 'muted';
       out.push(jointArc(i, ids, 24 * i.s, t));
       const a = s.kneeAngles[side];
-      if (a !== null && side === s.front) {
+      if (a !== null && side === bent) {
         out.push({ kind: 'label', x: i.pose.x[ids[1]], y: i.pose.y[ids[1]] + 30 * i.s,
           text: `${Math.round(a)}°`, tone: t });
       }

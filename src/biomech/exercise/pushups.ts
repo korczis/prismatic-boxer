@@ -1,6 +1,3 @@
-import {
-  PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW, PUSHUP_UP,
-} from '../../analysis/pushups';
 import { LM } from '../../vision/types';
 import {
   betterSide, depthTone, jointArc, PHASE, type ExerciseOverlay, type Mark,
@@ -21,6 +18,8 @@ export const pushupsOverlay: ExerciseOverlay = {
   help: 'Kliky: oblouk úhlu lokte v pásmu, kam ho analyzátor řadí (hluboko, mělce, propnuto), a '
     + 'linie ramena–kotníky s bokem; červená, když se tělo prolomí.',
   marks(i) {
+    // The analyser's own thresholds: a laboratory may have tuned them.
+    const { PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW, PUSHUP_UP } = i.coach.pushups.tuning;
     const s = i.coach.pushups.snapshot();
     const out: Mark[] = [];
     const tone = depthTone(s.elbowAngle, PUSHUP_DOWN, PUSHUP_SHALLOW);
