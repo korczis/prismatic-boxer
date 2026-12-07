@@ -4,8 +4,8 @@
 // parameters; src/landing/studio-ui.ts plays it, keeps the parameters in the address and draws.
 import {
   armCircle, athlete, bodyHook, bodyUppercut, compile, cross, defaultObserver, defineScenario,
-  delay, guard, hook, idle, jab, observe, parseScenario, pushup, repeat, sample, seq,
-  serialiseScenario, slip, squat, timeScale, toPoseFrame, uppercut, weave,
+  delay, guard, hook, idle, jab, jack, lunge, observe, parseScenario, plank, pushup, repeat,
+  sample, seq, serialiseScenario, slip, squat, timeScale, toPoseFrame, uppercut, weave,
   type CompiledScenario, type MotionNode, type ObserverSpec, type Scenario, type Stance, type TruthAction,
 } from '../athlete';
 import {
@@ -30,6 +30,11 @@ export const PRESETS = [
       guard(300, { lean: 'rear' }), uppercut({ hand: 'lead' }), guard(700)) },
   { id: 'pushups', label: 'Kliky', exercise: true, node: () => pushup() },
   { id: 'squats', label: 'Dřepy', exercise: true, node: () => squat() },
+  { id: 'lunges', label: 'Výpady', exercise: true,
+    node: () => seq(lunge({ front: 'left' }), lunge({ front: 'right' })) },
+  { id: 'jacks', label: 'Panáky', exercise: true, node: () => jack() },
+  // Separate holds with a rest between them: each counts its own whole seconds.
+  { id: 'plank', label: 'Plank', exercise: true, node: () => seq(plank(6000), idle(1000)) },
   { id: 'circles', label: 'Kroužení pažemi', exercise: true, node: () => armCircle() },
 ] as const;
 export type PresetId = (typeof PRESETS)[number]['id'];

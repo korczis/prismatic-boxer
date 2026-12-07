@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   armCircle, athlete, blend, block, compile, cross, defaultObserver, defineScenario, delay, duck,
-  guard, hashNoise, hook, idle, jab, JOINT_NAMES, loop, mirror, motion, MOTIONS, observe,
-  parallel, parseScenario, pushup, repeat, sample, ScenarioError, seq, sequence,
+  guard, hashNoise, hook, idle, jab, jack, JOINT_NAMES, loop, lunge, mirror, motion, MOTIONS,
+  observe, parallel, parseScenario, plank, pushup, repeat, sample, ScenarioError, seq, sequence,
   serialiseScenario, slip, timeScale, toPoseFrame, transform, uppercut, weave, absent,
   type CompiledScenario, type GroundTruthFrame, type MotionNode,
 } from '../../src/athlete';
@@ -374,6 +374,35 @@ describe('the algebra', () => {
       const g = sample(c, c.duration / 2);
       if (g.present) expect(finiteFrame(g)).toBe(true);
     }
+  });
+
+  it('counts a plank by the clock of the scenario: whole seconds held in line', () => {
+    const held = (m: MotionNode) => compile(defineScenario({ motion: m })).actions
+      .map((a) => [a.action, a.at, a.end, a.countAt]);
+    expect(held(plank(2500))).toEqual([['heldS', 0, 1000, 1000], ['heldS', 1000, 2000, 2000],
+      ['hold', 2000, 2500, null]]);
+    // Twice as fast is half as long, so half the seconds; a slower hold is a longer one.
+    expect(held(timeScale(2, plank(4000)))).toEqual([['heldS', 0, 1000, 1000],
+      ['heldS', 1000, 2000, 2000]]);
+    expect(held(timeScale(0.5, plank(1000)))).toHaveLength(2);
+    for (const f of [0.75, 1.25, 1.5]) {
+      expect(held(timeScale(f, plank(6000))).filter((a) => a[3] !== null))
+        .toHaveLength(Math.floor(6 / f));
+    }
+    expect(held(plank(3000, { hips: 'sag' }))).toEqual([['hold', 0, 3000, null]]);
+    expect(held(loop(2999, plank(1000))).filter((a) => a[3] !== null)).toHaveLength(2);
+  });
+
+  it('names the front leg of a lunge, and counts no shallow lunge and no incomplete jack', () => {
+    const told = (m: MotionNode) => compile(defineScenario({ motion: m })).actions
+      .map((a) => [a.action, a.hand, a.foot, a.countAt]);
+    expect(told(lunge())).toEqual([['lungeLeft', null, 'left', 2400]]);
+    expect(told(mirror(lunge()))).toEqual(told(lunge({ front: 'right' })));
+    expect(told(mirror(lunge({ front: 'right' })))).toEqual(told(lunge()));
+    expect(told(lunge({ form: 'shallow' }))[0][3]).toBeNull();
+    for (const form of ['lowArms', 'narrow']) expect(told(jack({ form }))[0][3]).toBeNull();
+    expect(diagnose(() => defineScenario({ motion: lunge({ front: 'lead' }) })))
+      .toEqual([['param', '/motion/params/front']]);
   });
 
   it('honours the athlete\'s proportions', () => {

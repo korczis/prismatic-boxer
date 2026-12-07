@@ -249,21 +249,116 @@ the picture are scaled by its aspect, so a step measures the same on a wide and 
 - The score says how the app reads your form. It does not measure power, accuracy or skill in the
   ring, and no score has been compared with a coach's judgement yet.
 
+## Lunges (`lunges.ts`)
+
+Camera side on, whole body in view. Both legs must be seen (hip, knee and ankle at
+`LEG_VISIBILITY` or better) and the torso upright (tilt below `PLANK_TILT`). A leg lost for up to
+`POSE_GAP` is a dropout; a longer gap drops the lunge in progress, and counting restarts from
+standing. A far leg that is never seen well enough counts nothing, neither a lunge nor a squat.
+
+- The knee angles of both legs, smoothed over time (not per frame), drive a state machine. Both knees at `LUNGE_UP` or
+  straighter is standing.
+- The **rear leg** is the one whose knee is lower (nearer the floor); the other is the **front
+  leg**. The floor is the lower ankle.
+- A lunge needs a **split stance**: one ankle ahead of the other, measured across the hip line,
+  by at least `LUNGE_SPLIT` of the shin. In a squat, however wide, the feet stay level, so its
+  knee bend is never a lunge, deep or shallow, and the squat analyser in turn drops a bend made
+  mostly in a split stance.
+- The body must be **lowered** in that stance, hips at `LUNGE_HIPS` of the leg or lower, in the
+  same frames, for at least `LUNGE_LOW_MS`. A walk splits the feet and bends the knees too, but
+  the hips stay up, so walking is neither a lunge nor an attempt at one.
+- Standing to standing takes at most `LUNGE_MAX_MS`: longer is kneeling.
+- A lunge is deep when the front knee is at `LUNGE_DOWN` or less and the rear knee is at most
+  `LUNGE_KNEE_DROP` of its shin above the floor. It counts when both legs straighten again, and
+  it is credited to the front leg (`left` or `right` in the detail).
+- A lowered descent that bent the front knee past `LUNGE_SHALLOW` but never got deep is
+  **shallow**: not counted, a partial and the fault.
+- Form is judged at the bottom only, while the front knee is at `LUNGE_DOWN` or less, as the
+  median over the deeper half of those frames, so one noisy frame names nothing. Each fault is
+  named at most once per rep:
+  - **knee forward**: the front knee ahead of its ankle along the stride (rear ankle to front
+    ankle) by more than `LUNGE_KNEE_AHEAD` of the shin;
+  - **knee valgus**: the front knee inside its hip-ankle line, towards the hip line's midpoint,
+    by more than `LUNGE_VALGUS` of the thigh. It is judged only facing the camera (the hip line
+    at least `LUNGE_FACING` across the picture): side on it would read depth, which the pose
+    model guesses worst;
+  - **torso lean**: the shoulder-hip line more than `LUNGE_LEAN` from vertical, in any
+    direction.
+- A squat (both knees forward, neither low) never lowers a knee to the floor, so it is not a
+  lunge; a boxing duck bends both knees a little and never reaches `LUNGE_DOWN`.
+
+## Jumping jacks (`jumpingJacks.ts`)
+
+Camera face on, whole body in view, arms up included. The torso must be upright and both hips
+and ankles seen; lost for longer than `POSE_GAP`, the jack in progress is forgotten.
+
+- **Arm elevation** is the angle between the shoulder-wrist line and straight down: 0 hanging,
+  180 overhead. The lower of the visible arms counts.
+- **Feet apart** is the ankles' distance along the hip line, divided by the hip width, so it does
+  not depend on the distance from the camera, and a forward stride (a lunge) does not open it.
+- Closed is arms at `JACK_ARMS_DOWN` or lower with feet at `JACK_FEET_CLOSED` or narrower. Out is
+  arms at `JACK_ARMS_UP` or higher with feet at `JACK_FEET_OPEN` or wider, at the same time. A
+  jack is closed, out, closed again, within `JACK_MAX_MS`: feet that stay apart for longer are a
+  stance, not a jack.
+- A return to closed without reaching out, after the arms rose past `JACK_ARMS_HALF` while the
+  feet left the closed stance, is **incomplete**: a partial, and the fault that says what was
+  missing (**arms low**, **feet narrow**, or both). Arms raised with the feet together (arm
+  circles, a stretch) are no attempt at a jack.
+- An incomplete lunge or jack never opens a session; it keeps one open that a whole rep opened,
+  so its faults are said and saved there.
+- The tempo is jacks per minute over the last five.
+- People box and circle their arms with the feet apart too. Their feet do not open and close with
+  the arms, so `JACK_MAX_MS` runs out and nothing is counted.
+
+## Plank (`plank.ts`)
+
+Camera side on. A plank is a hold, so the count is **seconds held with the body in line**, not
+reps.
+
+- Analysed only while lying (torso tilt at least `PLANK_TILT`).
+- The arms must carry the body: the upper arm, or the whole straight arm, below the shoulder and
+  within about 50 degrees of vertical. Lying flat holds nothing.
+- The knees must be off the floor. A knee no higher than its ankle and bent under `PLANK_KNEES`
+  (smoothed) rests on it, so a knee plank and kneeling on all fours count nothing.
+- The body line is the push-up analyser's `bodyLine`: the shoulder-hip-ankle angle of the side the
+  camera sees best, with its sign (hips below or above the line). With neither side seen well
+  enough, the time stands and no fault is named.
+- Time accumulates frame by frame only while the line is at `PLANK_LINE` or straighter. A gap
+  between frames longer than `POSE_GAP` credits nothing and ends the hold.
+- A line broken for longer than `PLANK_GRACE` is a fault, named once per break: **plank sag**
+  (hips below the line) or **plank pike** (hips above). The hold time stops meanwhile and
+  continues once the line holds again; the longest unbroken hold is kept as `bestS`, per session.
+  A break shorter than `PLANK_GRACE` does not end a hold.
+- A break is a fault only after the line has held: getting into a plank and out of it over the
+  knees names nothing.
+- Losing the person, or standing up, stops the hold; no gap is credited.
+
 ## Which exercise (`coach.ts`)
 
 Every analyser sees every frame. Evidence is taken from the first rule that matches:
 
-1. Torso tilt at least `PLANK_TILT`: push-ups.
-2. Arms still turning at `CIRCLING_SPEED`, with a whole circle in the last 2 s: arm circles.
+1. Torso tilt at least `PLANK_TILT`: lying. A **plank** is elbows whose angle stayed within
+   `PLANK_STILL_RANGE` (the extreme tenths left out) for the last `PLANK_STILL_MS`, with the line
+   held for `PLANK_PROOF` of it. **Push-ups** are a whole bend of the elbows, deep or shallow; on
+   straight arms they stay recognised for `PUSHUP_REST` after the last one, so a rest at the top
+   belongs to the set. Lying any other way stays what it was, and starts nothing. Going down to
+   the forearms for `FOREARM_HOLD` or longer is no push-up.
+2. A whole lunge in the last `REP_RECENT`: lunges. Once recognised, a shallow one or a lunge at
+   its bottom keeps them.
+3. A whole jumping jack in the last `REP_RECENT`: jumping jacks; an incomplete one keeps them.
+   The legs come before the arms: a lunge or a jack moves the arms too, never the other way.
+4. Arms still turning at `CIRCLING_SPEED`, with a whole circle in the last 2 s: arm circles.
    Punches swing the arms fast too, but never through a full turn.
-3. A squat counted in the last `SQUAT_HOLD`: squats. A squat is slow, so the hold is longer
+5. A squat counted in the last `SQUAT_HOLD`: squats. A squat is slow, so the hold is longer
    than one rep.
-4. A punch in the last 2.5 s, or the guard up: shadowboxing.
-5. Otherwise nothing.
+6. A punch in the last 2.5 s, or the guard up: shadowboxing.
+7. Otherwise nothing.
 
 Evidence must hold for `DETECT_HOLD` before it counts as detected. In automatic mode, a
 detection opens a session. Counts are measured from where the previous stretch began, so the
-reps that proved the exercise are not lost. The session closes when a different exercise is
+reps that proved the exercise are not lost; a plank counts from the start of its own still
+stretch. Opening or closing a session moves that mark, so no rep is counted twice, and the same
+exercise again before `END_IDLE` continues its session. The session closes when a different exercise is
 detected, or after `END_IDLE` without it, and it ends at its last counted action. In fixed mode
 (a routine step), the caller opens and closes the session.
 
@@ -273,6 +368,13 @@ detected, or after `END_IDLE` without it, and it ends at its last counted action
 clean motions, and variants with each fault (sagging hips, shallow reps, bent arms, dropped
 guard), plus hand-edited poses (piked hips, small circles, a bent straight punch, a person
 facing away). The expected counts are written into the tests.
+
+Lunges, jumping jacks and planks have their own motions: clean, and one per fault (a shallow
+lunge, a short step that pushes the knee forward, a caving knee, a leaning torso; jacks with low
+arms or narrow feet; a hold that sags or pikes for half of every cycle). The confusion pairs are
+tested both ways through the coach: a plank held on straight arms is not push-ups and push-ups
+are not a plank, jumping jacks are not arm circles or shadowboxing and arm circles are not jacks,
+lunges are not jacks, and none of the older programmes opens a session of a new exercise.
 
 Every boxing technique has a drill with a known list of moves, footwork and pivots included (the
 synthetic athlete then stands in a room in front of a pinhole camera, `CAMERA_DISTANCE` away, so
@@ -346,9 +448,12 @@ it.
 | `BRIDGE_MS` | `400` | [`analysis/armCircles.ts:65`](../src/analysis/armCircles.ts#L65) |
 | `BRIDGE_TURN` | `2.5` | [`analysis/armCircles.ts:67`](../src/analysis/armCircles.ts#L67) |
 | `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
-| `DETECT_HOLD` | `800` | [`analysis/coach.ts:10`](../src/analysis/coach.ts#L10) |
-| `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:12`](../src/analysis/coach.ts#L12) |
-| `END_IDLE` | `6000` | [`analysis/coach.ts:14`](../src/analysis/coach.ts#L14) |
+| `POSE_GAP` | `500` | [`analysis/body.ts:34`](../src/analysis/body.ts#L34) |
+| `DETECT_HOLD` | `800` | [`analysis/coach.ts:13`](../src/analysis/coach.ts#L13) |
+| `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:15`](../src/analysis/coach.ts#L15) |
+| `END_IDLE` | `6000` | [`analysis/coach.ts:17`](../src/analysis/coach.ts#L17) |
+| `PUSHUP_REST` | `6000` | [`analysis/coach.ts:19`](../src/analysis/coach.ts#L19) |
+| `REP_RECENT` | `3000` | [`analysis/coach.ts:21`](../src/analysis/coach.ts#L21) |
 | `SLIP_SHIFT` | `0.3` | [`analysis/defence.ts:9`](../src/analysis/defence.ts#L9) |
 | `ROLL_DIP` | `0.5` | [`analysis/defence.ts:11`](../src/analysis/defence.ts#L11) |
 | `ROLL_SHIFT` | `0.4` | [`analysis/defence.ts:13`](../src/analysis/defence.ts#L13) |
@@ -389,12 +494,36 @@ it.
 | `SPEED_SLOW` | `1.5` | [`analysis/grading.ts:24`](../src/analysis/grading.ts#L24) |
 | `SPEED_FAST` | `4` | [`analysis/grading.ts:25`](../src/analysis/grading.ts#L25) |
 | `RANK_RECENT` | `5` | [`analysis/grading.ts:140`](../src/analysis/grading.ts#L140) |
+| `JACK_ARMS_UP` | `140` | [`analysis/jumpingJacks.ts:28`](../src/analysis/jumpingJacks.ts#L28) |
+| `JACK_ARMS_DOWN` | `50` | [`analysis/jumpingJacks.ts:30`](../src/analysis/jumpingJacks.ts#L30) |
+| `JACK_ARMS_HALF` | `90` | [`analysis/jumpingJacks.ts:32`](../src/analysis/jumpingJacks.ts#L32) |
+| `JACK_FEET_OPEN` | `2` | [`analysis/jumpingJacks.ts:34`](../src/analysis/jumpingJacks.ts#L34) |
+| `JACK_FEET_CLOSED` | `1.5` | [`analysis/jumpingJacks.ts:36`](../src/analysis/jumpingJacks.ts#L36) |
+| `JACK_MAX_MS` | `2500` | [`analysis/jumpingJacks.ts:40`](../src/analysis/jumpingJacks.ts#L40) |
+| `LUNGE_UP` | `160` | [`analysis/lunges.ts:31`](../src/analysis/lunges.ts#L31) |
+| `LUNGE_DOWN` | `105` | [`analysis/lunges.ts:33`](../src/analysis/lunges.ts#L33) |
+| `LUNGE_SHALLOW` | `135` | [`analysis/lunges.ts:35`](../src/analysis/lunges.ts#L35) |
+| `LUNGE_KNEE_DROP` | `0.5` | [`analysis/lunges.ts:37`](../src/analysis/lunges.ts#L37) |
+| `LUNGE_KNEE_AHEAD` | `0.3` | [`analysis/lunges.ts:39`](../src/analysis/lunges.ts#L39) |
+| `LUNGE_VALGUS` | `0.15` | [`analysis/lunges.ts:41`](../src/analysis/lunges.ts#L41) |
+| `LUNGE_LEAN` | `25` | [`analysis/lunges.ts:43`](../src/analysis/lunges.ts#L43) |
+| `LUNGE_HIPS` | `0.9` | [`analysis/lunges.ts:46`](../src/analysis/lunges.ts#L46) |
+| `LUNGE_LOW_MS` | `120` | [`analysis/lunges.ts:48`](../src/analysis/lunges.ts#L48) |
+| `LUNGE_MAX_MS` | `6000` | [`analysis/lunges.ts:50`](../src/analysis/lunges.ts#L50) |
+| `LUNGE_FACING` | `0.6` | [`analysis/lunges.ts:53`](../src/analysis/lunges.ts#L53) |
+| `PLANK_LINE` | `160` | [`analysis/plank.ts:33`](../src/analysis/plank.ts#L33) |
+| `PLANK_GRACE` | `600` | [`analysis/plank.ts:35`](../src/analysis/plank.ts#L35) |
+| `PLANK_STILL_MS` | `2500` | [`analysis/plank.ts:37`](../src/analysis/plank.ts#L37) |
+| `PLANK_STILL_RANGE` | `15` | [`analysis/plank.ts:40`](../src/analysis/plank.ts#L40) |
+| `PLANK_PROOF` | `1000` | [`analysis/plank.ts:42`](../src/analysis/plank.ts#L42) |
+| `PLANK_KNEES` | `170` | [`analysis/plank.ts:44`](../src/analysis/plank.ts#L44) |
 | `PUSHUP_UP` | `150` | [`analysis/pushups.ts:22`](../src/analysis/pushups.ts#L22) |
 | `PUSHUP_DOWN` | `100` | [`analysis/pushups.ts:23`](../src/analysis/pushups.ts#L23) |
 | `PUSHUP_SHALLOW` | `130` | [`analysis/pushups.ts:25`](../src/analysis/pushups.ts#L25) |
 | `PUSHUP_LINE` | `165` | [`analysis/pushups.ts:27`](../src/analysis/pushups.ts#L27) |
 | `LINE_VISIBILITY` | `0.5` | [`analysis/pushups.ts:29`](../src/analysis/pushups.ts#L29) |
 | `PLANK_TILT` | `55` | [`analysis/pushups.ts:31`](../src/analysis/pushups.ts#L31) |
+| `FOREARM_HOLD` | `500` | [`analysis/pushups.ts:33`](../src/analysis/pushups.ts#L33) |
 | `SCORE_MIN_FPS` | `24` | [`analysis/quality.ts:8`](../src/analysis/quality.ts#L8) |
 | `SCORE_MAX_LATENCY` | `100` | [`analysis/quality.ts:10`](../src/analysis/quality.ts#L10) |
 | `SIGNAL_FRAMES` | `60` | [`analysis/quality.ts:12`](../src/analysis/quality.ts#L12) |
@@ -423,6 +552,7 @@ it.
 | `SQUAT_DOWN` | `100` | [`analysis/squats.ts:24`](../src/analysis/squats.ts#L24) |
 | `SQUAT_SHALLOW` | `135` | [`analysis/squats.ts:26`](../src/analysis/squats.ts#L26) |
 | `LEG_VISIBILITY` | `0.5` | [`analysis/squats.ts:28`](../src/analysis/squats.ts#L28) |
+| `LUNGE_SPLIT` | `0.7` | [`analysis/squats.ts:33`](../src/analysis/squats.ts#L33) |
 | `STANCE_MARGIN` | `0.08` | [`analysis/stance.ts:9`](../src/analysis/stance.ts#L9) |
 | `STANCE_SMOOTH` | `0.05` | [`analysis/stance.ts:11`](../src/analysis/stance.ts#L11) |
 | `SEEN_VISIBILITY` | `0.5` | [`vision/framing.ts:10`](../src/vision/framing.ts#L10) |

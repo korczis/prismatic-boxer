@@ -72,7 +72,12 @@ the right-hand column is the baseline the first model must reproduce:
 | `pushups` | idle 1 s · pushups 20 s | 21 s | 630 | Push-ups 10 |
 | `circles` | idle 1 s · circlesForward 20 s | 21 s | 630 | Arm circles 19 |
 | `shadowbox` | idle 1 s · shadowbox 20 s | 21 s | 630 | Shadowboxing 28 |
-| `squats` | idle 1 s · squats 20 s | 21 s | 630 | undefined 8 |
+| `squats` | idle 1 s · squats 20 s | 21 s | 630 | Squats 8 |
+| `lunges` | idle 1 s · lunges 19.2 s | 20.2 s | 606 | Lunges 8 |
+| `jacks` | idle 1 s · jacks 20 s | 21 s | 630 | Jumping jacks 20 |
+| `plank` | idle 1 s · plank 20 s | 21 s | 630 | Plank (s held) 19 |
+| `body` | idle 2 s · lunges 9.6 s · idle 7 s · jacks 8 s · idle 7 s · plank 10 s · idle 8 s | 51.6 s | 1548 | Lunges 4 · Jumping jacks 8 · Plank (s held) 9 |
+| `legFaults` | lungesKneeForward 7.2 s · idle 7 s · jacks 2 s · jacksLowArms 4 s · idle 7 s · plank 4 s · plankSag 8 s · idle 8 s | 47.2 s | 1416 | Lunges 3 · Jumping jacks 2 · Plank (s held) 7 |
 | `faults` | pushupsSag 9 s · idle 7 s · shadowboxGuardDown 9 s · idle 10 s | 35 s | 1050 | Push-ups 4 · Shadowboxing 12 |
 <!-- boxer:derived:end corpus -->
 

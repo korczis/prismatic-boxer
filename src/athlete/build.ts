@@ -59,6 +59,12 @@ export const pushup = (p: Opt<{ ms: number; depth: string; hips: string }> = {})
   motion('exercise/pushup', clean(p));
 export const squat = (p: Opt<{ ms: number; depth: string }> = {}) =>
   motion('exercise/squat', clean(p));
+export const lunge = (p: Opt<{ ms: number; front: string; form: string }> = {}) =>
+  motion('exercise/lunge', clean(p));
+export const jack = (p: Opt<{ ms: number; form: string }> = {}) =>
+  motion('exercise/jumpingJack', clean(p));
+export const plank = (ms: number, p: Opt<{ arms: string; hips: string }> = {}) =>
+  motion('exercise/plank', clean({ ...p, ms }));
 export const armCircle = (p: Opt<{ ms: number; direction: string; style: string }> = {}) =>
   motion('exercise/armCircle', clean(p));
 

@@ -31,6 +31,13 @@ export const LAB_PROGRAMMES: Record<Exercise, readonly LabSegment[]> = {
   shadowbox: [seg('idle', 1000), seg('shadowbox', 9000),
     seg('shadowboxGuardDown', 9000, 'guardDown')],
   squats: [seg('idle', 1000), seg('squats', 10000), seg('squatsShallow', 7500, 'shallowSquat')],
+  lunges: [seg('idle', 1000), seg('lunges', 9600), seg('lungesShallow', 4800, 'lungeShallow'),
+    seg('lungesKneeForward', 4800, 'kneeForward'), seg('lungesValgus', 4800, 'kneeValgus'),
+    seg('lungesLean', 4800, 'torsoLean')],
+  jumpingJacks: [seg('idle', 1000), seg('jacks', 8000), seg('jacksLowArms', 4000, 'armsLow'),
+    seg('jacksNarrow', 4000, 'feetNarrow')],
+  plank: [seg('idle', 1000), seg('plank', 8000), seg('plankSag', 8000, 'plankSag'),
+    seg('plankPike', 8000, 'plankPike')],
 };
 
 /** The name of a fault, as the glossary has it. */

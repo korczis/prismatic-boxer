@@ -105,7 +105,7 @@
   },
   "DETECT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 10
+    "line": 13
   },
   "EDGE": {
     "path": "src/vision/framing.ts",
@@ -113,7 +113,7 @@
   },
   "END_IDLE": {
     "path": "src/analysis/coach.ts",
-    "line": 14
+    "line": 17
   },
   "EXTENDED": {
     "path": "src/analysis/shadowbox.ts",
@@ -151,6 +151,10 @@
     "path": "src/analysis/footwork.ts",
     "line": 20
   },
+  "FOREARM_HOLD": {
+    "path": "src/analysis/pushups.ts",
+    "line": 33
+  },
   "FORESHORTENED": {
     "path": "src/analysis/shadowbox.ts",
     "line": 89
@@ -179,6 +183,34 @@
     "path": "src/analysis/shadowbox.ts",
     "line": 81
   },
+  "JACK_ARMS_DOWN": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 30
+  },
+  "JACK_ARMS_HALF": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 32
+  },
+  "JACK_ARMS_UP": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 28
+  },
+  "JACK_FEET_CLOSED": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 36
+  },
+  "JACK_FEET_OPEN": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 34
+  },
+  "JACK_MAX_MS": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 40
+  },
+  "JACK_TUNING": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 65
+  },
   "LEG_VISIBILITY": {
     "path": "src/analysis/squats.ts",
     "line": 28
@@ -186,6 +218,58 @@
   "LINE_VISIBILITY": {
     "path": "src/analysis/pushups.ts",
     "line": 29
+  },
+  "LUNGE_DOWN": {
+    "path": "src/analysis/lunges.ts",
+    "line": 33
+  },
+  "LUNGE_FACING": {
+    "path": "src/analysis/lunges.ts",
+    "line": 53
+  },
+  "LUNGE_HIPS": {
+    "path": "src/analysis/lunges.ts",
+    "line": 46
+  },
+  "LUNGE_KNEE_AHEAD": {
+    "path": "src/analysis/lunges.ts",
+    "line": 39
+  },
+  "LUNGE_KNEE_DROP": {
+    "path": "src/analysis/lunges.ts",
+    "line": 37
+  },
+  "LUNGE_LEAN": {
+    "path": "src/analysis/lunges.ts",
+    "line": 43
+  },
+  "LUNGE_LOW_MS": {
+    "path": "src/analysis/lunges.ts",
+    "line": 48
+  },
+  "LUNGE_MAX_MS": {
+    "path": "src/analysis/lunges.ts",
+    "line": 50
+  },
+  "LUNGE_SHALLOW": {
+    "path": "src/analysis/lunges.ts",
+    "line": 35
+  },
+  "LUNGE_SPLIT": {
+    "path": "src/analysis/squats.ts",
+    "line": 33
+  },
+  "LUNGE_TUNING": {
+    "path": "src/analysis/lunges.ts",
+    "line": 131
+  },
+  "LUNGE_UP": {
+    "path": "src/analysis/lunges.ts",
+    "line": 31
+  },
+  "LUNGE_VALGUS": {
+    "path": "src/analysis/lunges.ts",
+    "line": 41
   },
   "LYING_TILT": {
     "path": "src/vision/framing.ts",
@@ -219,13 +303,45 @@
     "path": "src/analysis/armCircles.ts",
     "line": 41
   },
+  "PLANK_GRACE": {
+    "path": "src/analysis/plank.ts",
+    "line": 35
+  },
+  "PLANK_KNEES": {
+    "path": "src/analysis/plank.ts",
+    "line": 44
+  },
+  "PLANK_LINE": {
+    "path": "src/analysis/plank.ts",
+    "line": 33
+  },
+  "PLANK_PROOF": {
+    "path": "src/analysis/plank.ts",
+    "line": 42
+  },
+  "PLANK_STILL_MS": {
+    "path": "src/analysis/plank.ts",
+    "line": 37
+  },
+  "PLANK_STILL_RANGE": {
+    "path": "src/analysis/plank.ts",
+    "line": 40
+  },
   "PLANK_TILT": {
     "path": "src/analysis/pushups.ts",
     "line": 31
   },
+  "PLANK_TUNING": {
+    "path": "src/analysis/plank.ts",
+    "line": 59
+  },
   "PLANT_STILL": {
     "path": "src/analysis/footwork.ts",
     "line": 23
+  },
+  "POSE_GAP": {
+    "path": "src/analysis/body.ts",
+    "line": 34
   },
   "PUNCH_WINDOW": {
     "path": "src/analysis/shadowbox.ts",
@@ -239,13 +355,17 @@
     "path": "src/analysis/pushups.ts",
     "line": 27
   },
+  "PUSHUP_REST": {
+    "path": "src/analysis/coach.ts",
+    "line": 19
+  },
   "PUSHUP_SHALLOW": {
     "path": "src/analysis/pushups.ts",
     "line": 25
   },
   "PUSHUP_TUNING": {
     "path": "src/analysis/pushups.ts",
-    "line": 35
+    "line": 37
   },
   "PUSHUP_UP": {
     "path": "src/analysis/pushups.ts",
@@ -262,6 +382,10 @@
   "REFRACTORY": {
     "path": "src/analysis/shadowbox.ts",
     "line": 65
+  },
+  "REP_RECENT": {
+    "path": "src/analysis/coach.ts",
+    "line": 21
   },
   "RETRACTED": {
     "path": "src/analysis/shadowbox.ts",
@@ -337,7 +461,7 @@
   },
   "SQUAT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 12
+    "line": 15
   },
   "SQUAT_SHALLOW": {
     "path": "src/analysis/squats.ts",
@@ -345,7 +469,7 @@
   },
   "SQUAT_TUNING": {
     "path": "src/analysis/squats.ts",
-    "line": 47
+    "line": 52
   },
   "SQUAT_UP": {
     "path": "src/analysis/squats.ts",
@@ -389,7 +513,7 @@
   },
   "TUNING": {
     "path": "src/analysis/coach.ts",
-    "line": 50
+    "line": 60
   },
   "TURN_BACK": {
     "path": "src/analysis/armCircles.ts",

@@ -50,16 +50,29 @@ Every committed trace, replayed by the generator through the same scorer:
 <!-- boxer:derived:begin replay -->
 | Trace | Exercise | Labelled | Counted | Precision | Recall | Baseline recall |
 | --- | --- | --- | --- | --- | --- | --- |
+| `body` | armCircles | 0 | 0 | 100 % | 100 % | 100 % |
+| `body` | pushups | 0 | 0 | 100 % | 100 % | 100 % |
+| `body` | shadowbox | 0 | 0 | 100 % | 100 % | 100 % |
+| `body` | squats | 0 | 0 | 100 % | 100 % | 100 % |
+| `body` | lunges | 4 | 4 | 100 % | 100 % | 100 % |
+| `body` | jumpingJacks | 8 | 8 | 100 % | 100 % | 100 % |
+| `body` | plank | 10 | 9 | 100 % | 90 % | 90 % |
 | `demo` | armCircles | 16 | 16 | 100 % | 100 % | 100 % |
 | `demo` | pushups | 6 | 6 | 100 % | 100 % | 100 % |
 | `demo` | shadowbox | 20 | 20 | 100 % | 100 % | 100 % |
 | `demo` | squats | 0 | 0 | 100 % | 100 % | 100 % |
+| `demo` | lunges | 0 | 0 | 100 % | 100 % | 100 % |
+| `demo` | jumpingJacks | 0 | 0 | 100 % | 100 % | 100 % |
+| `demo` | plank | 0 | 0 | 100 % | 100 % | 100 % |
 | `squats` | armCircles | 0 | 0 | 100 % | 100 % | 100 % |
 | `squats` | pushups | 3 | 3 | 100 % | 100 % | 100 % |
 | `squats` | shadowbox | 0 | 0 | 100 % | 100 % | 100 % |
 | `squats` | squats | 6 | 6 | 100 % | 100 % | 100 % |
+| `squats` | lunges | 0 | 0 | 100 % | 100 % | 100 % |
+| `squats` | jumpingJacks | 0 | 0 | 100 % | 100 % | 100 % |
+| `squats` | plank | 0 | 0 | 100 % | 100 % | 100 % |
 
-`demo`: 0 false starts in 0.43 min of labelled idle (baseline 0); `squats`: 0 false starts in 0.42 min of labelled idle (baseline 0). A replay fails when recall falls more than 2 points below its baseline or false starts rise above it.
+`body`: 0 false starts in 0.4 min of labelled idle (baseline 0); `demo`: 0 false starts in 0.43 min of labelled idle (baseline 0); `squats`: 0 false starts in 0.42 min of labelled idle (baseline 0). A replay fails when recall falls more than 2 points below its baseline or false starts rise above it.
 <!-- boxer:derived:end replay -->
 
 The first trace is the demo athlete (`demo.trace.json`), labelled from the motion's own truth, so

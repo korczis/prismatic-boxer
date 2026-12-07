@@ -41,8 +41,8 @@ How reliable any of it is: every entry is tested on the synthetic athlete
 | Group | In the app | Entries | Experimental |
 | --- | --- | --- | --- |
 | Techniques | **Techniky** | [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross) · [Hák](#hook) · [Zvedák](#uppercut) · [Hák na tělo](#bodyHook) · [Zvedák na tělo](#bodyUppercut) · [Overhand](#overhand) · [Úklon](#slip) · [Rolování](#roll) · [Podsed](#duck) · [Kryt](#block) · [Odraz](#parry) · [Kombinace 1-2](#1-2) · [Kombinace 1-2-3](#1-2-3) · [Kombinace 1-1-2](#1-1-2) · [Ortodoxní postoj](#orthodox) · [Postoj southpaw](#southpaw) · [Direkt přední rukou na tělo](#bodyJab) · [Direkt zadní rukou na tělo](#bodyCross) · [Kombinace 1-2-3-2](#1-2-3-2) · [Kombinace 1-6-3-2](#1-6-3-2) · [Kombinace 1-2 a otočka](#1-2-pivot) · [Direkt a krok vzad](#1-back) · [Krok vpřed](#stepForward) · [Krok vzad](#stepBack) · [Úkrok vlevo](#stepLeft) · [Úkrok vpravo](#stepRight) · [Přísunový poskok](#shuffle) · [Kyvadlový krok](#pendulum) · [Změna postoje](#switchStance) · [Krok do úhlu](#angleStep) · [Obcházení](#circling) · [Otočka na přední noze](#leadPivot) · [Otočka na zadní noze](#rearPivot) · [Hák s otočkou](#checkHook) | 22 |
-| Faults | **Chyby** | [Mělký klik](#shallow) · [Propadlá záda](#hipsSag) · [Zvednutý zadek](#hipsPike) · [Mělký dřep](#shallowSquat) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Spadlý kryt](#guardDown) · [Nedopnutý úder](#bentPunch) | 0 |
-| Score and its parts | **Měření** | [Technické skóre](#score) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Údery za minutu](#ppm) · [Čas v gardě](#guardShare) | 2 |
+| Faults | **Chyby** | [Mělký klik](#shallow) · [Propadlá záda](#hipsSag) · [Zvednutý zadek](#hipsPike) · [Mělký dřep](#shallowSquat) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Spadlý kryt](#guardDown) · [Nedopnutý úder](#bentPunch) · [Mělký výpad](#lungeShallow) · [Koleno daleko před kotníkem](#kneeForward) · [Koleno padá dovnitř](#kneeValgus) · [Náklon trupu ve výpadu](#torsoLean) · [Ruce nedošly nad hlavu](#armsLow) · [Nohy zůstaly u sebe](#feetNarrow) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike) | 0 |
+| Score and its parts | **Měření** | [Technické skóre](#score) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Údery za minutu](#ppm) · [Čas v gardě](#guardShare) · [Výdrž v planku](#heldS) | 2 |
 | Grades | **Známky** | [Známka 1: výborně](#grade-1) · [Známka 2: chvalitebně](#grade-2) · [Známka 3: dobře](#grade-3) · [Známka 4: dostatečně](#grade-4) · [Známka 5: nedostatečně](#grade-5) | 0 |
 | Ranks | **Hodnosti** | [Nováček](#rank-novacek) · [Učeň](#rank-ucen) · [Amatér](#rank-amater) · [Borec](#rank-borec) · [Mistr techniky](#rank-mistr) | 0 |
 | Words of training and measuring | **Pojmy** | [Opakování](#rep) · [Kruh](#circle) · [Série](#set) · [Kolo](#round) · [Pauza](#rest) · [Garda](#guard) · [Rozpoznání cviku](#recognition) · [Bod těla](#landmark) · [Viditelnost](#visibility) · [Záběr](#framing) · [Snímková frekvence](#fps) · [Odezva](#latency) · [Filtr One Euro](#oneEuro) · [Progrese](#progression) · [Deník](#journal) | 0 |
@@ -521,6 +521,54 @@ Přímý úder na plném dosahu s lokty pod hranicí propnutí.
 
 [`STRAIGHT_ELBOW` = 150](../src/analysis/shadowbox.ts#L60) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
 
+### <a id="lungeShallow"></a>Mělký výpad
+
+Přední koleno se ve výpadu neohnulo až k pravému úhlu, nebo zadní koleno nesjelo k zemi.
+
+[`LUNGE_SHALLOW` = 135](../src/analysis/lunges.ts#L35), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L33), [`LUNGE_KNEE_DROP` = 0.5](../src/analysis/lunges.ts#L37) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+
+### <a id="kneeForward"></a>Koleno daleko před kotníkem
+
+Ve spodní pozici výpadu je přední koleno daleko před kotníkem: krok byl krátký a váha jde na koleno.
+
+[`LUNGE_KNEE_AHEAD` = 0.3](../src/analysis/lunges.ts#L39) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+
+### <a id="kneeValgus"></a>Koleno padá dovnitř
+
+Přední koleno uhýbá ve spodní pozici dovnitř od spojnice kyčle a kotníku (valgozita). Posuzuje se jen čelem ke kameře.
+
+[`LUNGE_VALGUS` = 0.15](../src/analysis/lunges.ts#L41) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+
+### <a id="torsoLean"></a>Náklon trupu ve výpadu
+
+Trup se ve spodní pozici výpadu odklání od svislice, kterýmkoli směrem, víc, než je tolerance.
+
+[`LUNGE_LEAN` = 25](../src/analysis/lunges.ts#L43) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+
+### <a id="armsLow"></a>Ruce nedošly nad hlavu
+
+Panák, při kterém se ruce zvedly, ale nedostaly se nad hlavu: nepočítá se.
+
+[`JACK_ARMS_UP` = 140](../src/analysis/jumpingJacks.ts#L28), [`JACK_ARMS_HALF` = 90](../src/analysis/jumpingJacks.ts#L32) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
+
+### <a id="feetNarrow"></a>Nohy zůstaly u sebe
+
+Panák, při kterém se chodidla nerozjela do stran dost daleko: nepočítá se.
+
+[`JACK_FEET_OPEN` = 2](../src/analysis/jumpingJacks.ts#L34), [`JACK_FEET_CLOSED` = 1.5](../src/analysis/jumpingJacks.ts#L36) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
+
+### <a id="plankSag"></a>Propadlé boky v planku
+
+Boky klesly pod linii ramena–kotníky na déle, než je tolerance; výdrž se mezitím nepočítá.
+
+[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L35) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
+
+### <a id="plankPike"></a>Zvednuté boky v planku
+
+Boky jsou nad linií ramena–kotníky déle, než je tolerance; výdrž se mezitím nepočítá.
+
+[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L35) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
+
 ## Měření
 
 ### <a id="score"></a>Technické skóre (technique score)
@@ -588,6 +636,16 @@ Tempo z posledních deseti úderů.
 Podíl času mezi údery, kdy jsou obě ruce u brady.
 
 [`GUARD_REACH` = 0.45](../src/analysis/shadowbox.ts#L69), [`GUARD_GRACE` = 1500](../src/analysis/shadowbox.ts#L67) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Spadlý kryt](#guardDown) · [Kryt druhé ruky](#cover)
+
+### <a id="heldS"></a>Výdrž v planku (plank hold time)
+
+Sekundy, kdy ramena, boky a kotníky drží jednu linii. Když se linie zlomí, čas stojí a po toleranci padne chyba; s rovnou linií čas zase běží.
+
+**Jak se pozná:** Úhel rameno–bok–kotník na straně, kterou kamera vidí lépe.
+
+**Co nerozliší:** Mezera mezi snímky se započítá nejvýš do limitu; zaseklá kamera plank nedrží.
+
+[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_PROOF` = 1000](../src/analysis/plank.ts#L42) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike)
 
 ## Známky
 
@@ -699,7 +757,7 @@ Trenér pozná cvik sám: když důkaz pro jeden cvik chvíli vydrží, otevře 
 
 **Jak se pozná:** Důkaz musí vydržet 800 ms; 6 s bez cviku záznam zavře.
 
-[`DETECT_HOLD` = 800](../src/analysis/coach.ts#L10), [`END_IDLE` = 6000](../src/analysis/coach.ts#L14) · [`src/analysis/coach.ts`](../src/analysis/coach.ts) · [which-exercise-coachts](recognition.md#which-exercise-coachts) · [Bod těla](#landmark) · [Deník](#journal)
+[`DETECT_HOLD` = 800](../src/analysis/coach.ts#L13), [`END_IDLE` = 6000](../src/analysis/coach.ts#L17) · [`src/analysis/coach.ts`](../src/analysis/coach.ts) · [which-exercise-coachts](recognition.md#which-exercise-coachts) · [Bod těla](#landmark) · [Deník](#journal)
 
 ### <a id="landmark"></a>Bod těla (landmark)
 

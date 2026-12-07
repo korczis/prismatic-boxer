@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   armCircle, athlete, bodyCross, bodyJab, compile, cross, defaultObserver, defineScenario, guard,
-  hook, idle, jab, parallel, pivot, pushup, repeat, ScenarioError, seq, serialiseScenario, squat,
-  step, switchStance, uppercut,
+  hook, idle, jab, jack, lunge, parallel, pivot, plank, pushup, repeat, ScenarioError, seq,
+  serialiseScenario, squat, step, switchStance, transform, uppercut, type MotionNode,
   type ObserverSpec, type Scenario,
 } from '../../src/athlete';
 import { Coach } from '../../src/analysis/coach';
@@ -32,6 +32,10 @@ const combo = (stance: 'orthodox' | 'southpaw') => defineScenario({
     hook({ hand: 'lead' }), guard(500), uppercut({ hand: 'rear' }), guard(800)))),
 });
 
+/** A session opens at the first whole push-up (#35): that one is in the session's count, and the
+ *  live events start with the next. */
+const FIRST_COUNTED_LATE = 1;
+
 describe('synthetic regression cases through the coach', () => {
   it('full squats are counted, shallow ones are performed but are no reps', () => {
     const squats = (depth: string) => run(defineScenario({ id: `squats-${depth}`,
@@ -45,12 +49,60 @@ describe('synthetic regression cases through the coach', () => {
     expect(shallow.sessions.reduce((n, s) => n + s.count, 0)).toBe(0);
   });
 
-  it('ideal push-ups: every rep recognised, nothing extra', () => {
+  // What each set is, what a person labelling it counts, what the coach counts, and the faults
+  // it names. A set with a fault that makes it no rep follows clean ones, as only those open a
+  // session; on its own it opens none.
+  const lunges = (form: string) => repeat(3, seq(lunge({ front: 'left', form }),
+    lunge({ front: 'right', form })));
+  const jacks = (form: string) => repeat(4, jack({ form }));
+  const broken = (hips: string) => seq(plank(5000), plank(3000, { hips }), plank(3000));
+  const times = (n: number, fault: string) => Array<string>(n).fill(fault);
+  const SETS: Array<[string, string, MotionNode, number, number, string[]]> = [
+    ['lunges', 'lunges', lunges('clean'), 6, 6, []],
+    ['lunges, short steps', 'lunges', lunges('kneeForward'), 6, 6, times(5, 'kneeForward')],
+    ['lunges, leaning', 'lunges', lunges('lean'), 6, 6, times(5, 'torsoLean')],
+    ['lunges, knee caving in, face on', 'lunges', transform({ yaw: 90 }, lunges('valgus')), 6, 6,
+      times(5, 'kneeValgus')],
+    ['lunges, then shallow ones', 'lunges', seq(lunges('clean'), lunges('shallow')), 6, 6,
+      times(6, 'lungeShallow')],
+    ['jumping jacks', 'jumpingJacks', repeat(2, jacks('clean')), 8, 8, []],
+    ['jacks, then low arms', 'jumpingJacks', seq(jacks('clean'), jacks('lowArms')), 4, 4,
+      times(4, 'armsLow')],
+    ['jacks, then narrow feet', 'jumpingJacks', seq(jacks('clean'), jacks('narrow')), 4, 4,
+      times(4, 'feetNarrow')],
+    // The first picture of a hold credits no time, so 10 s held are 9 whole seconds to the coach.
+    ['plank', 'plank', plank(10000), 10, 9, []],
+    ['plank on straight arms', 'plank', plank(10000, { arms: 'straight' }), 10, 9, []],
+    ['plank, the hips sagging', 'plank', broken('sag'), 8, 7, ['plankSag']],
+    ['plank, the hips piking', 'plank', broken('pike'), 8, 7, ['plankPike']],
+  ];
+  it.each(SETS)('%s: counted as %s', (_name, exercise, set, labelled, counted, faults) => {
+    const c = compile(defineScenario({ motion: seq(idle(1000), set, idle(1500)) }));
+    const r = compareScenario(c);
+    expect(r.generated).toHaveLength(labelled);
+    expect(r.sessions.map((s) => [s.exercise, s.count])).toEqual([[exercise, counted]]);
+    expect(r.matched.every((m) => m.agrees)).toBe(true);
+    expect(r.extra).toEqual([]);
+    expect(r.falseStarts).toBe(0);
+    const coach = new Coach();
+    expect(observeScenario(c).flatMap((f) => coach.update(f.frame, f.t))
+      .flatMap((e) => (e.type === 'fault' ? [e.fault] : []))).toEqual(faults);
+  });
+
+  it.each([['shallow lunges', lunges('shallow')], ['jacks with low arms', jacks('lowArms')],
+    ['jacks with narrow feet', jacks('narrow')], ['a sagging plank', plank(8000, { hips: 'sag' })],
+    ['a piked plank', plank(8000, { hips: 'pike' })]])('%s alone: no rep, no session', (_, set) => {
+    const r = run(defineScenario({ motion: seq(idle(1000), set, idle(1500)) }));
+    expect(r.generated).toEqual([]);
+    expect(r.sessions).toEqual([]);
+  });
+
+  it('ideal push-ups: every rep counted, nothing extra', () => {
     const r = run(pushups());
     expect(r.synthetic).toBe(true);
     expect(r.generated).toHaveLength(8);
-    expect(r.matched).toHaveLength(8);
-    expect(r.missed).toEqual([]);
+    expect(r.matched.map((m) => m.truth)).toEqual(r.generated.slice(FIRST_COUNTED_LATE));
+    expect(r.missed).toEqual(r.generated.slice(0, FIRST_COUNTED_LATE));
     expect(r.extra).toEqual([]);
     expect(r.falseStarts).toBe(0);
     expect(r.sessions.map((s) => [s.exercise, s.count])).toEqual([['pushups', 8]]);
@@ -120,7 +172,8 @@ describe('synthetic regression cases through the coach', () => {
   it('lost frames are skipped, not taken for an empty room', () => {
     const r = run(pushups(), { dropout: 0.3 });
     expect(r.frames.dropped).toBeGreaterThan(100);
-    expect(r.matched).toHaveLength(8);
+    expect(r.matched.map((m) => m.truth)).toEqual(r.generated.slice(FIRST_COUNTED_LATE));
+    expect(r.sessions.map((s) => [s.exercise, s.count])).toEqual([['pushups', 8]]);
     expect(scenarioTrace(compile(pushups()), defaultObserver({ dropout: 0.3 })).frames.length)
       .toBe(r.frames.total - r.frames.dropped);
   });
@@ -129,7 +182,7 @@ describe('synthetic regression cases through the coach', () => {
     const r = run(defineScenario({ motion: seq(idle(1000), repeat(4, pushup()), idle(9000),
       repeat(4, pushup())) }));
     expect(r.sessions.map((s) => s.count)).toEqual([4, 4]);
-    expect(r.missed).toEqual([]);
+    expect(r.missed).toEqual([r.generated[0], r.generated[4]]);
   });
 
   it('a camera that crops the body away recognises nothing, and says why', () => {

@@ -52,9 +52,19 @@ describe('footwork: the stance is carried through the tree, not through the samp
     const feet = seq(step(), pivot(), switchStance(), circle(), delay(100), pendulum(), shuffle(),
       pivot({ foot: 'rear' }), angleStep());
     const c = make(seq(repeat(3, feet), guard(50)));
+    const body = (t: number) => {
+      const { joints, travel } = sample(c, t);
+      return ALL.map((j) => ({ x: joints[j]!.x + travel.x, y: joints[j]!.y,
+        z: joints[j]!.z + travel.z }));
+    };
     let worst = 0;
+    let last = body(0);
     for (let t = 2; t < c.duration; t += 2) {
-      for (const j of ALL) worst = Math.max(worst, dist(room(c, t, j), room(c, t - 2, j)));
+      const now = body(t);
+      now.forEach((p, i) => {
+        worst = Math.max(worst, dist(p, last[i]));
+      });
+      last = now;
     }
     expect(worst).toBeLessThan(0.01);
   });

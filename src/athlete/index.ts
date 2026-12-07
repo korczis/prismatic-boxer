@@ -11,9 +11,10 @@ export {
 } from './engine';
 export {
   absent, angleStep, armCircle, athlete, blend, block, bodyCross, bodyHook, bodyJab, bodyUppercut,
-  circle, cross, defineScenario, delay, duck, guard, hook, idle, jab, loop, mirror, motion,
-  overhand, parallel, parry, pendulum, pivot, pushup, repeat, seq, sequence, serialiseScenario,
-  shuffle, slip, squat, step, switchStance, timeScale, transform, uppercut, weave,
+  circle, cross, defineScenario, delay, duck, guard, hook, idle, jab, jack, loop, lunge, mirror,
+  motion, overhand, parallel, parry, pendulum, pivot, plank, pushup, repeat, seq, sequence,
+  serialiseScenario, shuffle, slip, squat, step, switchStance, timeScale, transform, uppercut,
+  weave,
 } from './build';
 export {
   defaultObserver, hashNoise, legacyObserver, observe, resolveJoint, toPoseFrame,

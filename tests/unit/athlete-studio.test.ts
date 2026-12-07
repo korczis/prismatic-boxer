@@ -2,12 +2,14 @@
 // keeps, the scenario it builds, and what it shows at a time. The browser half is
 // tests/e2e/athlete-lab.spec.ts.
 import { describe, expect, it } from 'vitest';
-import { compile, defineScenario, jab } from '../../src/athlete';
+import { compile, defineScenario, jab, motion, MOTIONS } from '../../src/athlete';
 import {
   decodeScenario, encodeScenario, PRESETS, readStudio, runStudio, STUDIO_DEFAULTS, studioFrame,
   studioScenario, writeStudio,
 } from '../../src/landing/studio';
 import { studioPanel } from '../../src/landing/render';
+import { STORY } from '../../src/landing/story';
+import { RECOGNISED_AS } from '../../src/replay/synthetic';
 
 describe('the scenario panel', () => {
   it('reads its parameters from the address, refusing what is not one', () => {
@@ -52,6 +54,27 @@ describe('the scenario panel', () => {
       expect(s.athlete.rest).toBe(p.exercise ? 'stand' : 'guard');
     }
   });
+
+  it('has a Czech word for every action a motion performs and every one the coach names', () => {
+    const said = new Set(Object.values(RECOGNISED_AS).flat());
+    for (const def of Object.values(MOTIONS)) {
+      const ways = Object.entries(def.params).flatMap(([k, s]) => (s.kind === 'enum'
+        ? s.values.map((x) => ({ [k]: x })) : []));
+      for (const p of [{}, ...ways]) {
+        const c = compile(defineScenario({ motion: motion(def.id, p) }));
+        for (const a of c.actions) said.add(a.action);
+      }
+    }
+    expect([...said].filter((a) => !STORY.studio.actions[a])).toEqual([]);
+  });
+
+  it.each([['lunges', 6, 'lunges'], ['jacks', 3, 'jumpingJacks'], ['plank', 18, 'plank']] as const)(
+    'runs the %s preset: %i counted, recognised as the exercise it is', (preset, n, exercise) => {
+      const { comparison: c } = runStudio(studioScenario({ ...STUDIO_DEFAULTS, preset }));
+      expect(c.generated).toHaveLength(n);
+      expect(c.sessions.map((s) => s.exercise)).toEqual([exercise]);
+      expect(c.extra).toEqual([]);
+    });
 
   it('shows truth, observation and the coach at a time', () => {
     const r = runStudio(studioScenario({ ...STUDIO_DEFAULTS, stance: 'southpaw' }));

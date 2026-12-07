@@ -19,7 +19,9 @@ const MOTIONS: Motion[] = [
   'absent', 'idle', 'pushups', 'pushupsSag', 'pushupsShallow', 'squats', 'squatsShallow',
   'circlesForward',
   'circlesBackward', 'circlesBent', 'circlesSide', 'circlesAlternate', 'shadowbox',
-  'shadowboxGuardDown', ...(Object.keys(DRILLS) as Motion[]),
+  'shadowboxGuardDown', 'lunges', 'lungesShallow', 'lungesKneeForward', 'lungesValgus',
+  'lungesLean', 'jacks', 'jacksLowArms', 'jacksNarrow', 'plank', 'plankHigh', 'plankSag',
+  'plankPike', ...(Object.keys(DRILLS) as Motion[]),
 ];
 
 /** The largest difference between two frames, over every coordinate and visibility. */
@@ -115,7 +117,8 @@ describe('the demo athlete through the engine (compatibility with the old athlet
   it('counts the truth of every labelled motion as before', () => {
     const labelled = MOTIONS.filter((m) => !(m in DRILLS));
     for (const m of labelled) {
-      for (const ms of [0, 999, 1000, 2000, 2150, 2500, 8500, 12000, 14000]) {
+      for (const ms of [0, 999, 1000, 2000, 2150, 2400, 2500, 2999, 3000, 4800, 6500, 7000,
+        8500, 12000, 14000]) {
         expect(truthCount(m, ms)).toEqual(legacy.truthCount(m, ms));
       }
     }

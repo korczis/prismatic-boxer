@@ -1,5 +1,5 @@
 import { LM, type PoseFrame } from '../vision/types';
-import { present, torsoTilt } from './body';
+import { footSplit, present, torsoTilt } from './body';
 import { angleDeg, Ema, visibility } from './geometry';
 import { PLANK_TILT } from './pushups';
 
@@ -26,6 +26,11 @@ export const SQUAT_DOWN = 100;
 export const SQUAT_SHALLOW = 135;
 /** Landmark confidence below which a leg is not judged at all. */
 export const LEG_VISIBILITY = 0.5;
+/**
+ * How far one foot must be ahead of the other, across the hip line, as a share of the shin: the
+ * split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level.
+ */
+export const LUNGE_SPLIT = 0.7;
 
 /**
  * The knee angle of the leg the camera sees better, or null when neither hip, knee and ankle is
@@ -56,6 +61,9 @@ export class SquatAnalyzer {
   private partials = 0;
   private faults: Record<SquatFault, number> = { shallowSquat: 0 };
   private minKnee = 180;
+  /** Pictures of the bend in progress, and those of them with one foot ahead. */
+  private bent = 0;
+  private split = 0;
   private repStart = 0;
   private lastRepMs: number | null = null;
 
@@ -73,21 +81,30 @@ export class SquatAnalyzer {
       return events;
     }
     this.minKnee = Math.min(this.minKnee, a);
+    if (a <= t.SQUAT_SHALLOW) {
+      this.bent++;
+      if (footSplit(f) >= LUNGE_SPLIT) this.split++;
+    }
     if (this.phase === 'up' && a <= t.SQUAT_DOWN) {
       this.phase = 'down';
     } else if (a >= t.SQUAT_UP) {
-      if (this.phase === 'down') {
+      // A bend in a split stance is a lunge (or a step), also when the far leg is badly seen and
+      // the lunge analyser counts nothing.
+      const squat = this.split * 2 <= this.bent;
+      if (squat && this.phase === 'down') {
         this.reps++;
         this.lastRepMs = f.t - this.repStart;
         events.push({ type: 'rep', t: f.t, depth: Math.round(this.minKnee),
           durationMs: this.lastRepMs });
-      } else if (this.minKnee <= t.SQUAT_SHALLOW) {
+      } else if (squat && this.minKnee <= t.SQUAT_SHALLOW) {
         this.partials++;
         this.faults.shallowSquat++;
         events.push({ type: 'fault', t: f.t, fault: 'shallowSquat' });
       }
       this.phase = 'up';
       this.minKnee = 180;
+      this.bent = 0;
+      this.split = 0;
       this.repStart = f.t;
     }
     return events;

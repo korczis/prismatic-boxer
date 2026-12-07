@@ -547,7 +547,7 @@ function collectActions(
     message: `more than ${MAX_ACTIONS} actions` }]);
   switch (n.op) {
     case 'motion':
-      for (const a of n.def.actions(n.params, n.ctx)) push(n, a, at, k, until, mirrored, weight,
+      for (const a of n.def.actions(n.params, n.ctx, k)) push(n, a, at, k, until, mirrored, weight,
         out);
       return;
     case 'delay':

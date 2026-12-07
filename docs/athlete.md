@@ -165,6 +165,9 @@ Every motion the registry ([`motions.ts`](../src/athlete/motions.ts)) knows, rea
 | `boxing/weave` | layer | `ms` **900** (100–10000) · `toward` lead / **rear** | A weave: the head goes down, across and up on the other side, under a hook. |
 | `demo/shadowbox` | body | `guard` **up** / down | The demo combination in a square stance: jab, cross, lead hook, rear uppercut. |
 | `exercise/armCircle` | body | `ms` **1000** (300–10000) · `direction` **forward** / backward · `style` **straight** / bent / side / alternate | One circle of both arms. |
+| `exercise/jumpingJack` | body | `ms` **1000** (300–10000) · `form` **clean** / lowArms / narrow | One jumping jack face on, closed to closed; with low arms or narrow feet it is not a rep. |
+| `exercise/lunge` | body | `ms` **2400** (500–10000) · `front` **left** / right · `form` **clean** / shallow / kneeForward / valgus / lean | One lunge seen from the side, standing to standing; a shallow one is not a rep. A caving knee shows only to a camera in front: turn the athlete with a transform. |
+| `exercise/plank` | body | `ms` **1000** (100–3600000) · `arms` **forearm** / straight · `hips` **line** / sag / pike | A plank held side on. Each whole second of the hold counts, by the scenario's clock; one with the hips out of line counts nothing. |
 | `exercise/pushup` | body | `ms` **2000** (500–10000) · `depth` **full** / shallow · `hips` **line** / sag | One push-up seen from the side, top to top. |
 | `exercise/squat` | body | `ms` **2500** (500–10000) · `depth` **full** / shallow | One squat facing the camera, standing to standing; a shallow one is not a rep. |
 | `footwork/angleStep` | layer | `ms` **500** (100–10000) · `to` **in** / out | A diagonal step: in to the athlete's front left, or back out. |
@@ -177,6 +180,13 @@ Every motion the registry ([`motions.ts`](../src/athlete/motions.ts)) knows, rea
 <!-- boxer:derived:end motions -->
 
 A parameter outside its range or list is a diagnostic, never clamped.
+
+**What counts.** A counted action is what a person labelling the movement would count. A shallow
+squat or lunge and a jumping jack with low arms or narrow feet are performed but not counted. A
+plank counts the whole seconds of each hold in line, by the scenario's clock: `timeScale(2,
+plank(4000))` lasts two seconds and counts two. Two holds written one after the other each count
+their own whole seconds, so write one long hold as one motion. A lunge is drawn from the side;
+its caving knee shows only from the front, as `transform({ yaw: 90 }, lunge({ form: 'valgus' }))`.
 
 ## The observer
 
@@ -256,7 +266,8 @@ node scripts/replay.mjs --scenario tests/fixtures/scenarios/southpaw-combination
 
 It exits 2 and prints the diagnostics when the file is not a valid scenario. The regression
 cases of [`athlete-replay.test.ts`](../tests/unit/athlete-replay.test.ts) hold the coach to
-synthetic sets: clean push-ups, arm circles, both stances, a hidden rear wrist, a low frame rate,
+synthetic sets: clean push-ups, squats, lunges, jumping jacks and planks, each of their faults
+with the count a person would label, arm circles, both stances, a hidden rear wrist, a low frame rate,
 lost frames, an interrupted set, a cropped picture, and footwork with a switch of stance in the
 middle, read move by move in both stances.
 

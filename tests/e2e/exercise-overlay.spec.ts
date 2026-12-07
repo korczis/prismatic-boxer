@@ -20,6 +20,9 @@ async function open(page: Page, q: string) {
 const CASES = [
   { demo: 'pushups', exercise: 'pushups', marks: /arc:\w+ .*line:ok/ },
   { demo: 'squats', exercise: 'squats', marks: /line:\w+ dot:\w+ arc:\w+/ },
+  { demo: 'lunges', exercise: 'lunges', marks: /arc:\w+ .*arc:\w+/ },
+  { demo: 'jacks', exercise: 'jumpingJacks', marks: /line:\w+ line:\w+ line:\w+ label:\w+/ },
+  { demo: 'plank', exercise: 'plank', marks: /line:ok line:ok line:ok dot:ok/ },
   { demo: 'circles', exercise: 'armCircles', marks: /circle:muted circle:ok/ },
   { demo: 'shadowbox', exercise: 'shadowbox', marks: /circle:\w+ line:\w+ label:\w+/ },
 ] as const;

@@ -1,6 +1,20 @@
 import { ARMS_STRAIGHT, CIRCLE_RADIUS, CIRCLING_SPEED, PLANE_REACH, UPRIGHT_TILT } from
   '../analysis/armCircles';
-import { Coach, DETECT_HOLD, END_IDLE, SQUAT_HOLD, type Fault } from '../analysis/coach';
+import { POSE_GAP } from '../analysis/body';
+import {
+  Coach, DETECT_HOLD, END_IDLE, PUSHUP_REST, REP_RECENT, SQUAT_HOLD, type Fault,
+} from '../analysis/coach';
+import {
+  JACK_ARMS_DOWN, JACK_ARMS_HALF, JACK_ARMS_UP, JACK_FEET_CLOSED, JACK_FEET_OPEN,
+  JACK_MAX_MS,
+} from '../analysis/jumpingJacks';
+import {
+  LUNGE_DOWN, LUNGE_KNEE_AHEAD, LUNGE_KNEE_DROP, LUNGE_LEAN, LUNGE_MAX_MS,
+  LUNGE_SHALLOW, LUNGE_UP, LUNGE_VALGUS,
+} from '../analysis/lunges';
+import {
+  PLANK_GRACE, PLANK_LINE, PLANK_PROOF, PLANK_STILL_MS, PLANK_STILL_RANGE,
+} from '../analysis/plank';
 import { PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW, PUSHUP_UP } from
   '../analysis/pushups';
 import {
@@ -17,7 +31,8 @@ import {
   GUARD_GRACE, GUARD_REACH, OVERHAND_RISE, PUNCH_WINDOW, REFRACTORY, RETRACTED, STRAIGHT_ELBOW,
   STRAIGHT_LEVEL, SWING, UPPERCUT_TOP,
 } from '../analysis/shadowbox';
-import { LEG_VISIBILITY, SQUAT_DOWN, SQUAT_SHALLOW, SQUAT_UP } from '../analysis/squats';
+import { LEG_VISIBILITY, LUNGE_SPLIT, SQUAT_DOWN, SQUAT_SHALLOW, SQUAT_UP } from
+  '../analysis/squats';
 import { STANCE_MARGIN, STANCE_SMOOTH } from '../analysis/stance';
 import { pose, type Motion } from '../demo/synth';
 import {
@@ -35,7 +50,7 @@ import sources from './sources.json';
  */
 
 /** How a threshold reads in a sentence. */
-type Unit = 'deg' | 'share' | 'ms' | 'm' | 'rad/s' | 'm/s';
+type Unit = 'deg' | 'share' | 'ms' | 'm' | 'rad/s' | 'm/s' | 'hips';
 
 /** Every constant a guide may quote, with its value as the code has it. */
 export const THRESHOLDS: Record<string, { value: number; unit: Unit }> = {
@@ -66,6 +81,29 @@ export const THRESHOLDS: Record<string, { value: number; unit: Unit }> = {
   ARM_TO_SHOULDERS: { value: ARM_TO_SHOULDERS, unit: 'share' },
   REACH_SLACK: { value: REACH_SLACK, unit: 'share' },
   MIN_SHOULDERS: { value: MIN_SHOULDERS, unit: 'share' },
+  REP_RECENT: { value: REP_RECENT, unit: 'ms' },
+  LUNGE_UP: { value: LUNGE_UP, unit: 'deg' },
+  LUNGE_DOWN: { value: LUNGE_DOWN, unit: 'deg' },
+  LUNGE_SHALLOW: { value: LUNGE_SHALLOW, unit: 'deg' },
+  LUNGE_KNEE_DROP: { value: LUNGE_KNEE_DROP, unit: 'share' },
+  LUNGE_KNEE_AHEAD: { value: LUNGE_KNEE_AHEAD, unit: 'share' },
+  LUNGE_VALGUS: { value: LUNGE_VALGUS, unit: 'share' },
+  LUNGE_SPLIT: { value: LUNGE_SPLIT, unit: 'share' },
+  LUNGE_LEAN: { value: LUNGE_LEAN, unit: 'deg' },
+  JACK_ARMS_UP: { value: JACK_ARMS_UP, unit: 'deg' },
+  JACK_ARMS_DOWN: { value: JACK_ARMS_DOWN, unit: 'deg' },
+  JACK_ARMS_HALF: { value: JACK_ARMS_HALF, unit: 'deg' },
+  JACK_FEET_OPEN: { value: JACK_FEET_OPEN, unit: 'hips' },
+  JACK_FEET_CLOSED: { value: JACK_FEET_CLOSED, unit: 'hips' },
+  PLANK_LINE: { value: PLANK_LINE, unit: 'deg' },
+  PLANK_GRACE: { value: PLANK_GRACE, unit: 'ms' },
+  LUNGE_MAX_MS: { value: LUNGE_MAX_MS, unit: 'ms' },
+  JACK_MAX_MS: { value: JACK_MAX_MS, unit: 'ms' },
+  POSE_GAP: { value: POSE_GAP, unit: 'ms' },
+  PUSHUP_REST: { value: PUSHUP_REST, unit: 'ms' },
+  PLANK_PROOF: { value: PLANK_PROOF, unit: 'ms' },
+  PLANK_STILL_MS: { value: PLANK_STILL_MS, unit: 'ms' },
+  PLANK_STILL_RANGE: { value: PLANK_STILL_RANGE, unit: 'deg' },
   // Boxing techniques, footwork and grading (src/guides/techniques.ts quotes them).
   COMBO_GAP: { value: COMBO_GAP, unit: 'ms' },
   REFRACTORY: { value: REFRACTORY, unit: 'ms' },
@@ -131,6 +169,7 @@ export function formatValue(name: string, value: number): string {
   if (t.unit === 'share') return `${NUM.format(value * 100)} %`;
   if (t.unit === 'ms') return `${NUM.format(value / 1000)} s`;
   if (t.unit === 'm') return `${NUM.format(value)} m`;
+  if (t.unit === 'hips') return `${NUM.format(value)}× šířka boků`;
   if (t.unit === 'm/s') return `${NUM.format(value)} m/s`;
   return `${NUM.format(value / (2 * Math.PI))} otáčky za sekundu`;
 }
@@ -203,6 +242,14 @@ export interface ExerciseGuide {
   /** How the app recognises the exercise. */
   recognition: string[];
   ar: string[];
+  /** What the exercise is for, and the muscles it works. */
+  purpose?: string;
+  muscles?: string[];
+  /** How far the reading can be trusted, and where it is weak. */
+  reliability?: string[];
+  /** Easier and harder versions, and what the app makes of them. */
+  variations?: string[];
+  safety?: string[];
 }
 
 export interface FaultGuide {
@@ -345,6 +392,217 @@ export const GUIDES: Record<Exercise, ExerciseGuide> = {
         + 'pozná z hloubky.',
     ],
   },
+  lunges: {
+    exercise: 'lunges',
+    camera: {
+      body: 'full',
+      facing: 'side',
+      place: 'Telefon na zem nebo na židli dva až tři metry bokem od sebe, zhruba ve výšce boků. '
+        + 'V záběru celé tělo od hlavy po kotníky i v nejdelším kroku. Z boku kamera nejlépe '
+        + 'vidí úhel v kolenou a to, jak blízko je zadní koleno u země.',
+    },
+    motion: 'lunges',
+    view: [25, 10],
+    shots: [
+      { name: 'camera', motion: 'lunges', t: 1200, zoom: 1.0,
+        title: 'Z boku: celé tělo i v nejdelším kroku' },
+    ],
+    purpose: 'Výpady posilují nohy a hýždě vždy po jedné straně, takže odhalí rozdíl mezi levou '
+      + 'a pravou nohou. Zlepšují rovnováhu a stabilitu kolene, ze které těží práce nohou '
+      + 'v boxu: přenos váhy do úderu a rychlý návrat do gardy.',
+    muscles: [
+      'Čtyřhlavý sval stehna přední nohy: nese většinu práce.',
+      'Velký hýžďový sval: zvedá tě ze spodní pozice.',
+      'Zadní strana stehna a přitahovače: drží koleno v ose.',
+      'Lýtka a střed těla: hlídají rovnováhu.',
+    ],
+    form: [
+      'Stoupni si zpříma, chodidla na šířku boků, ruce v bok.',
+      'Udělej dlouhý krok vpřed. Přední chodidlo celou plochou na zemi, zadní noha na špičce.',
+      'Klesej rovně dolů, ne dopředu: přední koleno zhruba do {LUNGE_DOWN}, zadní koleno '
+        + 'k zemi, nejvýš {LUNGE_KNEE_DROP} délky bérce nad podlahou.',
+      'Přední koleno drž nad kotníkem (před ním nejvýš o {LUNGE_KNEE_AHEAD} délky bérce) '
+        + 'a v ose chodidla, ne dovnitř.',
+      'Trup zpříma: náklon od svislice nad {LUNGE_LEAN}, kterýmkoli směrem, aplikace ohlásí.',
+      'Odraz se přední nohou zpět do stoje, obě kolena propnutá nad {LUNGE_UP}. Teprve pak se '
+        + 'výpad počítá. Další výpad veď druhou nohou.',
+    ],
+    recognition: [
+      'Výpad se pozná podle nohou: přední koleno pod {LUNGE_DOWN}, zadní koleno u země '
+        + 'a jedno chodidlo před druhým aspoň o {LUNGE_SPLIT} délky bérce. Dřep (chodidla vedle '
+        + 'sebe) ani úkrok v boxu výpad nejsou. Chůze také ne: boky při ní zůstávají nahoře.',
+      'Počítá se celý cyklus stoj, výpad, stoj. Přední noha je ta, jejíž koleno zůstalo výš; '
+        + 'podle ní se výpad zapíše jako levý, nebo pravý.',
+      'Výpad, ve kterém boky klesly a přední koleno se ohnulo pod {LUNGE_SHALLOW}, ale ne do '
+        + 'hloubky, je neúplný: nepočítá se a aplikace řekne „Jdi níž“. Sám o sobě sérii '
+        + 'neotevře, tu začne až první celý výpad.',
+      'Výpad delší než {LUNGE_MAX_MS} se nepočítá: to už je klek, třeba kvůli tkaničce.',
+      'Technika se posuzuje jen ve spodní pozici, dokud je přední koleno pod {LUNGE_DOWN}, '
+        + 'a rozhoduje střední hodnota z její hlubší poloviny, ne jeden roztřesený snímek.',
+      'Cvik zůstává poznaný, dokud poslední výpad není starší než {REP_RECENT}; série se uloží '
+        + 'sama po {END_IDLE} bez výpadu.',
+      'Když kamera ztratí jednu nohu (jistota pod {LEG_VISIBILITY}) na déle než {POSE_GAP}, '
+        + 'rozdělaný výpad se zahodí a počítání začne znovu ze stoje.',
+    ],
+    reliability: [
+      'Úhly kolen se měří v prostorových souřadnicích modelu. Z boku jsou spolehlivé; zepředu '
+        + 'se krok do hloubky zkracuje a úhel může vyjít větší, takže se výpad nemusí započítat.',
+      'Koleno padající dovnitř se posuzuje jen čelem ke kameře. Z boku by se četlo z hloubky '
+        + 'obrazu, kterou kamera odhaduje nejhůř, takže se nehlásí ani neukládá.',
+      'Prahy jsou vyladěné na syntetickém sportovci, ne na lidech: ber je jako vodítko.',
+    ],
+    variations: [
+      'Lehčí: výpad na místě. Nohy zůstanou v kroku, jen klesáš a vstáváš; mezi opakováními '
+        + 'propni obě kolena, jinak se výpad nezapočítá.',
+      'Lehčí: přidržuj se opěradla židle. Rozsah drž plný, mělký výpad se hlásí jako neúplný.',
+      'Těžší: výpady vzad, chůze ve výpadech nebo činky v rukou.',
+      'Pro box: krátké výpady v gardě trénují přenos váhy do úderu.',
+    ],
+    safety: [
+      'Bolest v koleni je signál přestat. Zkrať rozsah, nebo zvol výpad na místě.',
+      'Zadní koleno se k zemi jen přibližuje, neklekej na něj.',
+      'Nech si metr volného místa dopředu i dozadu; telefon nestav do cesty kroku.',
+    ],
+    ar: [
+      'Překryv vypíše, které klouby kamera vidí. Výpady potřebují boky, obě kolena a oba '
+        + 'kotníky; chybí-li kotníky, posuň telefon dál.',
+      'Natoč se ke kameře bokem a krok veď podél obrazu, ne ke kameře.',
+    ],
+  },
+  jumpingJacks: {
+    exercise: 'jumpingJacks',
+    camera: {
+      body: 'full',
+      facing: 'front',
+      place: 'Telefon dva až tři metry před sebe, ve výšce pasu, na výšku. V záběru celé tělo '
+        + 'i s rukama nad hlavou: v horní poloze musí být vidět zápěstí i kotníky.',
+    },
+    motion: 'jacks',
+    view: [12, 6],
+    shots: [
+      { name: 'camera', motion: 'jacks', t: 500, zoom: 1.0,
+        title: 'Zepředu: ruce nad hlavou i kotníky v záběru' },
+    ],
+    purpose: 'Panáky rozproudí krev a zvednou tep: rychlá rozcvička před boxem a kardio mezi '
+      + 'koly. Trénují rytmus, souhru rukou s nohama a lehkost na špičkách.',
+    muscles: [
+      'Lýtka a kotníky: odraz a měkký dopad.',
+      'Svaly kyčle, které nohy rozkročí a zase přitáhnou.',
+      'Ramena (deltové svaly): zvedají paže nad hlavu.',
+      'Srdce a plíce: vytrvalost.',
+    ],
+    form: [
+      'Stoj spatný, ruce podél těla.',
+      'Výskokem roznož: kotníky aspoň {JACK_FEET_OPEN} od sebe.',
+      'Současně zvedni natažené paže bokem nad hlavu, aspoň {JACK_ARMS_UP} od visu.',
+      'Výskokem zpět: nohy k sobě (nejvýš {JACK_FEET_CLOSED}), ruce dolů pod {JACK_ARMS_DOWN}. '
+        + 'Teprve teď se panák počítá.',
+      'Dopadej měkce na přední část chodidla, kolena lehce pokrčená, tempo drž rovnoměrné.',
+    ],
+    recognition: [
+      'Panák jsou ruce nahoře s nohama od sebe a pak ruce dole s nohama u sebe. Obojí musí '
+        + 'přijít najednou a celé do {JACK_MAX_MS}, jinak se nepočítá.',
+      'Úhel paže se měří od visu: 0° ruka podél těla, 180° rovně nad hlavou. Platí paže, '
+        + 'která je níž.',
+      'Rozkročení se měří přes boky: vzdálenost kotníků podél spojnice kyčlí dělená šířkou '
+        + 'boků. Na vzdálenosti od kamery tak nezáleží.',
+      'Panák, při kterém se ruce zvedly nad {JACK_ARMS_HALF} a nohy se rozjely, ale obě krajní '
+        + 'polohy nepřišly zároveň, je neúplný: nepočítá se a aplikace řekne, co chybělo. Sérii '
+        + 'otevře až první celý panák. Ruce '
+        + 'nad hlavou s nohama u sebe (točení rukama, protažení) pokus o panáka nejsou.',
+      'Tempo (panáky za minutu) se počítá z posledních pěti panáků.',
+      'Cvik zůstává poznaný, dokud poslední panák není starší než {REP_RECENT}.',
+    ],
+    reliability: [
+      'Zepředu kamera vidí paže i rozkročení naplno, panáky se čtou spolehlivě.',
+      'Při rychlém tempu a pomalém telefonu může horní poloha proklouznout mezi snímky. Zpomal, '
+        + 'nebo přisvětli místnost.',
+      'Točení rukama ani box v širokém postoji se za panáky nepovažují: nohy při nich zůstávají '
+        + 'rozkročené, kdežto panák se do {JACK_MAX_MS} otevře i zavře.',
+    ],
+    variations: [
+      'Lehčí bez výskoku: krok stranou místo skoku, ruce stejně nad hlavu.',
+      'Těžší: rychlejší tempo nebo delší série.',
+      'Pro box: dvě série panáků jako rozcvička před prvním kolem.',
+    ],
+    safety: [
+      'Skákej v obuvi nebo na podložce, ne naboso na dlažbě.',
+      'Při bolesti kolen nebo kotníků přejdi na verzi bez výskoku.',
+      'Ruce půjdou nad hlavu: zkontroluj strop a lustr.',
+    ],
+    ar: [
+      'Rámeček hlídá, jestli jsou v obraze kotníky i zápěstí. Když ruce nahoře vyjíždějí '
+        + 'z obrazu, ustup dál.',
+      'Postav se doprostřed obrazu, čelem ke kameře.',
+    ],
+  },
+  plank: {
+    exercise: 'plank',
+    camera: {
+      body: 'full',
+      facing: 'side',
+      place: 'Telefon na zem dva až tři metry bokem od podložky, ve výšce boků. V záběru '
+        + 'ramena, lokty, boky i kotníky: z boku je nejlépe vidět, jestli boky nepadají.',
+    },
+    motion: 'plank',
+    view: [25, 12],
+    shots: [
+      { name: 'camera', motion: 'plank', t: 2500, zoom: 1.1,
+        title: 'Z boku: ramena, boky i kotníky v záběru' },
+    ],
+    purpose: 'Plank posiluje střed těla, který přenáší sílu z nohou do úderu a drží záda '
+      + 'při klicích. Je to výdrž: aplikace neměří opakování, ale čas, kdy je tělo rovné.',
+    muscles: [
+      'Přímý a příčný sval břišní: drží boky v linii.',
+      'Šikmé svaly břišní: brání protočení.',
+      'Hýždě a vzpřimovače páteře: brání propadnutí.',
+      'Ramena a lopatky: nesou horní polovinu těla.',
+    ],
+    form: [
+      'Lehni si na předloktí, lokty pod rameny. Nebo na natažené ruce jako na začátku kliku.',
+      'Zvedni boky: ramena, boky a kotníky v jedné linii, úhel aspoň {PLANK_LINE}.',
+      'Zpevni břicho a hýždě, pohled k zemi kousek před ruce, dýchej klidně.',
+      'Drž bez pohybu. Čas běží, jen dokud linie drží; propadnutí nebo zvednutí boků ho zastaví.',
+      'Na konci série polož na zem nejdřív kolena, ne boky.',
+    ],
+    recognition: [
+      'Plank se pozná podle trupu a loktů: trup leží víc než {PLANK_TILT} od svislice a lokty '
+        + 'se za posledních {PLANK_STILL_MS} pohnuly nejvýš o {PLANK_STILL_RANGE}, z toho aspoň '
+        + '{PLANK_PROOF} v linii. Kliky to jsou, až když se lokty ohnou a zase propnou.',
+      'Tělo musí nést ruce: rameno zřetelně nad loktem nebo zápěstím. Ležení na zemi ani opora '
+        + 'o kolena se nepočítají.',
+      'Čas se přičítá snímek po snímku, jen když úhel rameno–bok–kotník drží aspoň '
+        + '{PLANK_LINE}. Mezera mezi snímky delší než {POSE_GAP} se nezapočítá.',
+      'Linie zlomená déle než {PLANK_GRACE} je chyba: boky pod linií se hlásí jako propadlé, '
+        + 'nad ní jako zvednuté. Každé zlomení se ohlásí jen jednou; '
+        + 'cesta do planku a z něj přes kolena chyba není.',
+      'Velké číslo ukazuje sekundy výdrže v linii. Do deníku se zapíše i nejdelší nepřerušená '
+        + 'výdrž.',
+    ],
+    reliability: [
+      'Linie se čte na straně, kterou kamera vidí lépe. Když ani jedna strana není jistá, čas '
+        + 'stojí a chyba se nehlásí.',
+      'Zepředu linii těla kamera nevidí: vždy se postav bokem.',
+      'Plank na natažených rukou se od klidné horní polohy kliku liší jen tím, že se lokty '
+        + 'nehýbou: aplikace ho pozná po {PLANK_STILL_MS} klidu. Pauza nahoře mezi kliky patří '
+        + 'do série kliků, plank z ní je až po {PUSHUP_REST} od posledního kliku.',
+    ],
+    variations: [
+      'Lehčí: kratší výdrže a víc sérií. Plank na kolenou aplikace nehodnotí: koleno '
+        + 'na zemi čas zastaví.',
+      'Těžší: delší výdrž, zvednutá noha nebo ruka (linii drž dál), plank na natažených rukou.',
+      'Boční plank aplikace zatím nepozná.',
+    ],
+    safety: [
+      'Bolest v bedrech znamená, že boky padají: zkrať výdrž a zpevni břicho.',
+      'Nezadržuj dech.',
+      'Bolí-li ramena, přejdi z natažených rukou na předloktí.',
+    ],
+    ar: [
+      'Překryv vypíše, které klouby kamera vidí: plank potřebuje ramena, lokty, boky a kotníky.',
+      'Lehni si bokem ke kameře, podložku podél obrazu.',
+    ],
+  },
 };
 
 export const FAULT_GUIDES: Record<Fault, FaultGuide> = {
@@ -393,6 +651,61 @@ export const FAULT_GUIDES: Record<Fault, FaultGuide> = {
     fix: 'Dopni úder až do propnutí a pošli za ním rameno; ruka pak hned zpět ke krytu.',
     joints: ['lShoulder', 'lElbow', 'lWrist'],
   },
+  lungeShallow: {
+    why: 'Přední koleno se ohnulo pod {LUNGE_SHALLOW}, ale ne pod {LUNGE_DOWN}, nebo zadní koleno '
+      + 'zůstalo výš než {LUNGE_KNEE_DROP} délky bérce nad zemí: výpad byl mělký.',
+    fix: 'Klesej rovně dolů, dokud zadní koleno skoro nepolíbí zem. Nejde-li to, prodluž krok '
+      + 'nebo se přidržuj opěradla.',
+    motion: 'lungesShallow',
+    joints: ['lHip', 'lKnee', 'lAnkle'],
+  },
+  kneeForward: {
+    why: 'Ve spodní pozici bylo přední koleno před kotníkem o víc než {LUNGE_KNEE_AHEAD} délky '
+      + 'bérce: krok byl krátký a váha šla do kolene.',
+    fix: 'Udělej delší krok a klesej dolů, ne dopředu; bérec přední nohy svisle.',
+    motion: 'lungesKneeForward',
+    joints: ['lHip', 'lKnee', 'lAnkle'],
+  },
+  kneeValgus: {
+    why: 'Přední koleno uhnulo dovnitř od spojnice kyčle a kotníku o víc než {LUNGE_VALGUS} '
+      + 'délky stehna. Posuzuje se jen čelem ke kameře.',
+    fix: 'Tlač koleno ven nad malíček, chodidlo celou plochou na zemi; zkrať rozsah, dokud '
+      + 'koleno nedrží v ose.',
+    motion: 'lungesValgus',
+    joints: ['lHip', 'lKnee', 'lAnkle'],
+  },
+  torsoLean: {
+    why: 'Trup se ve spodní pozici výpadu odklonil od svislice o víc než {LUNGE_LEAN}.',
+    fix: 'Hrudník nahoru, ramena nad boky; pomůže ruce v bok a pohled vpřed.',
+    motion: 'lungesLean',
+    joints: ['lShoulder', 'lHip', 'lKnee'],
+  },
+  armsLow: {
+    why: 'Paže se zvedly nad {JACK_ARMS_HALF}, ale ne nad {JACK_ARMS_UP}: panák se nepočítá.',
+    fix: 'Natažené ruce veď bokem až nad hlavu, dlaně se skoro dotknou.',
+    motion: 'jacksLowArms',
+    joints: ['lShoulder', 'lElbow', 'lWrist'],
+  },
+  feetNarrow: {
+    why: 'Kotníky se rozjely, ale ne na {JACK_FEET_OPEN}: panák se nepočítá.',
+    fix: 'Skoč víc do stran, chodidla aspoň na šířku ramen.',
+    motion: 'jacksNarrow',
+    joints: ['lHip', 'lAnkle', 'rAnkle'],
+  },
+  plankSag: {
+    why: 'Linie rameno–bok–kotník byla pod {PLANK_LINE} déle než {PLANK_GRACE} a boky visely '
+      + 'k zemi. Čas výdrže mezitím stál.',
+    fix: 'Zatni hýždě a vtáhni pupek. Když už to nejde, ukonči sérii na kolenou.',
+    motion: 'plankSag',
+    joints: ['lShoulder', 'lHip', 'lAnkle'],
+  },
+  plankPike: {
+    why: 'Linie rameno–bok–kotník byla pod {PLANK_LINE} déle než {PLANK_GRACE} a zadek trčel '
+      + 'nahoru. Čas výdrže mezitím stál.',
+    fix: 'Sniž boky do linie s rameny a kotníky a drž břicho zpevněné.',
+    motion: 'plankPike',
+    joints: ['lShoulder', 'lHip', 'lAnkle'],
+  },
 };
 
 /** The faults an analyser can report for an exercise, read from the analyser itself. */
@@ -401,8 +714,9 @@ export function faultsOf(ex: Exercise): Fault[] {
 }
 
 /** The texts of a guide that may quote thresholds. */
-const textsOf = (g: ExerciseGuide) =>
-  [g.camera.place, ...g.form, ...g.recognition, ...g.ar];
+const textsOf = (g: ExerciseGuide) => [g.camera.place, ...g.form, ...g.recognition, ...g.ar,
+  ...(g.purpose ? [g.purpose] : []), ...(g.muscles ?? []), ...(g.reliability ?? []),
+  ...(g.variations ?? []), ...(g.safety ?? [])];
 
 /**
  * Every reason the guides do not match the code: an exercise without a guide or a guide of an

@@ -1,16 +1,6 @@
-import * as armCircles from '../analysis/armCircles';
-import * as coach from '../analysis/coach';
-import * as defence from '../analysis/defence';
-import * as footwork from '../analysis/footwork';
 import {
   entryById, GLOSSARY, GROUP_NAME, type GlossaryEntry, type GlossaryGroup,
 } from '../analysis/glossary';
-import * as grading from '../analysis/grading';
-import * as pushups from '../analysis/pushups';
-import * as quality from '../analysis/quality';
-import * as shadowbox from '../analysis/shadowbox';
-import * as squats from '../analysis/squats';
-import * as stance from '../analysis/stance';
 import { guideOf } from '../guides/techniques';
 import * as framing from '../vision/framing';
 import { sourceUrl } from '../landing/story';
@@ -21,10 +11,15 @@ import { glossaryExplanation } from './glossary-explain';
 import { matches } from './format';
 import { href, setParams, type Route } from './router';
 
-/** Every exported number of the analysers by name: the glossary shows the value it runs with. */
+/**
+ * Every exported number of the analysers by name: the glossary shows the value it runs with.
+ * Every module under src/analysis/ is read, so a new analyser's thresholds appear by themselves.
+ */
+const ANALYSIS: Record<string, Record<string, unknown>> = import.meta.glob('../analysis/*.ts',
+  { eager: true });
 export const CONSTANTS: Record<string, number> = Object.fromEntries(
-  [armCircles, coach, defence, footwork, grading, pushups, quality, shadowbox, squats, stance,
-    framing]
+  // The framing check's thresholds live with the camera, not the analysers.
+  [...Object.values(ANALYSIS), framing]
     .flatMap((m) => Object.entries(m))
     .filter(([k, v]) => /^[A-Z][A-Z_]+$/.test(k) && typeof v === 'number') as Array<
       [string, number]>,

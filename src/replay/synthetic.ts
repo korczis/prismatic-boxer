@@ -19,6 +19,7 @@ export const RECOGNISED_AS: Readonly<Record<string, readonly string[]>> = {
   jab: ['straight'], cross: ['straight'], hook: ['hook'], uppercut: ['uppercut'],
   bodyHook: ['bodyHook'], bodyUppercut: ['bodyUppercut'], overhand: ['overhand'],
   bodyJab: ['bodyStraight'], bodyCross: ['bodyStraight'],
+  lungeLeft: ['left'], lungeRight: ['right'], heldS: ['heldS'],
   rep: ['rep'], circle: ['forward', 'backward'],
 };
 

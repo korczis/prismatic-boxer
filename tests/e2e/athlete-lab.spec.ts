@@ -99,6 +99,28 @@ test('the player plays, pauses, seeks, shows truth beside the coach, and resets'
   await expect(play).toHaveAttribute('aria-label', 'Přehrát');
 });
 
+test('the body exercises and the moves of the feet are named in Czech', async ({ page }) => {
+  for (const [preset, t, truth, coach] of [['lunges', '3500', 'výpad pravou', 'výpad'],
+    ['jacks', '1500', 'opakování', 'opakování'], ['plank', '1500', 'sekunda výdrže',
+      'sekunda výdrže']]) {
+    await page.goto(`./?preset=${preset}&stance=orthodox&reps=3&tempo=1&seed=1&jitter=0`
+      + '&occlude=none&dropout=0');
+    await studio(page).scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('studio-preset')).toHaveValue(preset);
+    await page.getByTestId('studio-play').click();
+    await page.getByTestId('studio-time').fill(t);
+    await expect(page.getByTestId('studio-truth')).toHaveText(truth);
+    const end = await page.getByTestId('studio-time').getAttribute('max');
+    await page.getByTestId('studio-time').fill(String(Math.floor(Number(end))));
+    await expect(page.getByTestId('studio-recognised')).toContainText(coach);
+  }
+  await page.getByTestId('studio-json').fill(JSON.stringify({ schema: 'boxer.scenario/v1',
+    motion: { op: 'motion', id: 'footwork/pivot' } }));
+  await page.getByTestId('studio-apply').click();
+  await page.getByTestId('studio-time').fill('100');
+  await expect(page.getByTestId('studio-truth')).toHaveText('otočka na přední noze (přední)');
+});
+
 test('a hidden wrist and lost frames are the camera\'s, not the athlete\'s', async ({ page }) => {
   await page.goto('./?preset=1-2&stance=orthodox&reps=2&tempo=1&seed=3&jitter=0'
     + '&occlude=leadWrist&dropout=50');

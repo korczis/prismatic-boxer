@@ -10,7 +10,8 @@ import type { Exercise } from '../vision/types';
 import { LM } from '../vision/types';
 import type { Role } from './schema';
 import {
-  bump, elbow, mix, RAD, SIDE_JOINTS, v, type ArmGeometry, type JointMap, type SideSign,
+  armGeometry, bump, elbow, mix, RAD, SIDE_JOINTS, v, type ArmGeometry, type JointMap,
+  type SideSign,
 } from './skeleton';
 import {
   firstFoot, leadOf, pivoted, spin, stepped, swung, switched, type Stand, type Step,
@@ -22,6 +23,10 @@ export const PUSHUP_MS = 2000;
 export const SQUAT_MS = 2500;
 /** One arm circle (ms). */
 export const CIRCLE_MS = 1000;
+/** One lunge, standing to standing (ms). */
+export const LUNGE_MS = 2400;
+/** One jumping jack, closed to closed (ms). */
+export const JACK_MS = 1000;
 /** The demo's square-stance combination repeats every COMBO_MS: lead jab, rear cross, lead
  *  hook, rear uppercut, each from `at` for `dur` ms. */
 export const COMBO_MS = 3000;
@@ -104,7 +109,9 @@ interface Common {
   exercise: Exercise | null;
   params: Readonly<Record<string, ParamSpec>>;
   duration(p: P): number;
-  actions(p: P, ctx: MotionContext): ActionSpec[];
+  /** `rate`: how many ms of the motion pass in one of the scenario (timeScale); only what is
+   *  counted by the clock, a plank, needs it. */
+  actions(p: P, ctx: MotionContext, rate: number): ActionSpec[];
 }
 type P = Readonly<Record<string, string | number>>;
 
@@ -218,6 +225,44 @@ const absent: BodyMotion = {
   pose: () => ({ present: false, joints: {}, lift: 0, footLift: 0, exposure: {} }),
 };
 
+/** The floor under a lying body, the shoulders' height over it on straight arms, and how far the
+ *  hips of a broken line leave it (m). */
+const FLOOR = 0.3;
+const ARMS_UP = 0.545;
+const HIPS_OFF = 0.16;
+
+/** A body seen from the side, in a straight line from the shoulders, `h` over the floor, to the
+ *  ankles, the hips `bend` below it; `arm` places each elbow and wrist. */
+function lying(
+  h: number, bend: number, nose: number, arm: (s: Vec, z: number, side: SideSign) => [Vec, Vec],
+): BodyPose {
+  const j: JointMap = { [LM.nose]: v(nose, FLOOR - h - 0.05, 0) };
+  const exposure: Partial<Record<number, number>> = {};
+  for (const side of [1, -1] as const) {
+    const z = side > 0 ? -0.18 : 0.18;
+    const sh = v(-0.55, FLOOR - h, z);
+    const an = v(0.85, FLOOR - 0.08, z * 0.5);
+    const hip = add(mix(sh, an, 0.4), v(0, bend, 0));
+    const [el, wrist] = arm(sh, z * 1.1, side);
+    const ids = SIDE_JOINTS[side];
+    const pts: Array<[number, Vec]> = [[ids.shoulder, sh], [ids.elbow, el], [ids.wrist, wrist],
+      [ids.hip, hip], [ids.knee, mix(hip, an, 0.5)], [ids.ankle, an]];
+    for (const [id, pt] of pts) {
+      j[id] = pt;
+      // The far side of a body seen from the side is half hidden behind it.
+      exposure[id] = side > 0 ? 1 : 0.55;
+    }
+  }
+  return { present: true, joints: j, lift: 0, footLift: 0, exposure };
+}
+
+/** The same, on the hands: the arms bend as the shoulders come down. */
+const onHands = (ctx: MotionContext, h: number, bend: number): BodyPose =>
+  lying(h, bend, -0.75, (sh, z, side) => {
+    const e = elbow(ctx.arm, sh, v(-0.55, FLOOR, z), v(1, 0, side > 0 ? -0.3 : 0.3));
+    return [e.elbow, e.wrist];
+  });
+
 const pushup: BodyMotion = {
   kind: 'body', id: 'exercise/pushup', version: 1, exercise: 'pushups',
   doc: 'One push-up seen from the side, top to top.',
@@ -230,36 +275,17 @@ const pushup: BodyMotion = {
   actions: (p) => [{ at: 0, dur: p.ms as number, action: 'rep', role: null, side: null,
     countAt: p.ms as number }],
   pose(p, t, ctx) {
-    const floor = 0.3;
-    const up = 0.545;
     const down = p.depth === 'shallow' ? 0.45 : 0.2;
-    const h = down + (up - down) * (0.5 + 0.5 * Math.cos((2 * Math.PI * t) / (p.ms as number)));
-    const sag = p.hips === 'sag' ? 0.16 : 0;
-    const j: JointMap = {};
-    const exposure: Partial<Record<number, number>> = {};
-    for (const side of [1, -1] as const) {
-      const z = side > 0 ? -0.18 : 0.18;
-      const sh = v(-0.55, floor - h, z);
-      const an = v(0.85, floor - 0.08, z * 0.5);
-      const hip = add(mix(sh, an, 0.4), v(0, sag, 0));
-      const e = elbow(ctx.arm, sh, v(-0.55, floor, z * 1.1), v(1, 0, side > 0 ? -0.3 : 0.3));
-      const ids = SIDE_JOINTS[side];
-      const pts: Array<[number, Vec]> = [[ids.shoulder, sh], [ids.elbow, e.elbow],
-        [ids.wrist, e.wrist], [ids.hip, hip], [ids.knee, mix(hip, an, 0.5)], [ids.ankle, an]];
-      for (const [id, pt] of pts) {
-        j[id] = pt;
-        // The far side of a body seen from the side is half hidden behind it.
-        exposure[id] = side > 0 ? 1 : 0.55;
-      }
-    }
-    j[LM.nose] = v(-0.75, floor - h - 0.05, 0);
-    return { present: true, joints: j, lift: 0, footLift: 0, exposure };
+    const h = down + (ARMS_UP - down)
+      * (0.5 + 0.5 * Math.cos((2 * Math.PI * t) / (p.ms as number)));
+    return onHands(ctx, h, p.hips === 'sag' ? HIPS_OFF : 0);
   },
 };
 
 /** Thigh and shin, metres: hip to ankle 0.88 standing, as in `standing`. */
 const THIGH = 0.45;
 const SHIN = 0.43;
+const LEG = armGeometry(THIGH, SHIN);
 
 /**
  * A squat facing the camera: the knees travel towards the camera, the torso leans a little
@@ -298,6 +324,132 @@ const squat: BodyMotion = {
     }
     const lift = THIGH + SHIN - d;
     return { present: true, joints: j, lift, footLift: lift, exposure: {} };
+  },
+};
+
+/** Hip height over the ankles, standing (m). */
+const LEGS = 0.88;
+
+/**
+ * A lunge seen from the side, facing -x: the front foot steps forward, the hips sink until the
+ * front knee is near a right angle and the rear knee near the floor, and the athlete stands up
+ * again. Hands on the hips.
+ */
+const lunge: BodyMotion = {
+  kind: 'body', id: 'exercise/lunge', version: 1, exercise: 'lunges',
+  doc: 'One lunge seen from the side, standing to standing; a shallow one is not a rep. A caving '
+    + 'knee shows only to a camera in front: turn the athlete with a transform.',
+  params: {
+    ms: ms(LUNGE_MS, 500, 10000),
+    front: { kind: 'enum', values: ['left', 'right'], default: 'left', doc: 'the front leg' },
+    form: { kind: 'enum', values: ['clean', 'shallow', 'kneeForward', 'valgus', 'lean'],
+      default: 'clean', doc: 'too high; a short step with the knee far past the ankle; the front '
+        + 'knee caving in; the trunk leaning 35 degrees' },
+  },
+  duration: byMs,
+  actions: (p) => [{ at: 0, dur: p.ms as number, role: null, limb: 'foot',
+    ...(p.front === 'left' ? { action: 'lungeLeft', mirrored: 'lungeRight', side: 1 }
+      : { action: 'lungeRight', mirrored: 'lungeLeft', side: -1 }),
+    countAt: p.form === 'shallow' ? null : p.ms as number }],
+  pose(p, t, ctx) {
+    const k = (0.5 - 0.5 * Math.cos((2 * Math.PI * t) / (p.ms as number)))
+      * (p.form === 'shallow' ? 0.45 : 1);
+    const short = p.form === 'kneeForward';
+    const hipH = LEGS - k * (LEGS - (short ? 0.5 : 0.47));
+    const lean = (p.form === 'lean' ? 35 : 0) * k * RAD;
+    const trunk = (z: number) => v(-Math.sin(lean) * 0.5, -Math.cos(lean) * 0.5, z);
+    const j: JointMap = { [LM.nose]: add(trunk(0), v(-0.1 * Math.cos(lean)
+      - 0.22 * Math.sin(lean), -0.22 * Math.cos(lean) + 0.1 * Math.sin(lean), 0)) };
+    const exposure: Partial<Record<number, number>> = {};
+    for (const side of [1, -1] as const) {
+      const ids = SIDE_JOINTS[side];
+      const z = side * -0.09;
+      const front = (side > 0) === (p.front === 'left');
+      const hip = v(0, 0, z);
+      const foot = front ? v((short ? -0.22 : -0.45) * k, hipH, z)
+        : v(0.55 * k, hipH - 0.08 * k, z);
+      // A leg is two bones, as an arm is: the knee sits where an elbow would.
+      const leg = elbow(LEG, hip, foot, v(-1, front ? -1 : 1, 0));
+      const caves = front && p.form === 'valgus' ? side * 0.12 * k : 0;
+      const s = trunk(side * -0.18);
+      const arm = elbow(ctx.arm, s, v(-0.02, -0.03, z * 2), v(1, 0, side * -0.5));
+      const pts: Array<[number, Vec]> = [[ids.shoulder, s], [ids.elbow, arm.elbow],
+        [ids.wrist, arm.wrist], [ids.hip, hip], [ids.knee, add(leg.elbow, v(0, 0, caves))],
+        [ids.ankle, leg.wrist]];
+      for (const [id, pt] of pts) {
+        j[id] = pt;
+        exposure[id] = side > 0 ? 1 : 0.8;
+      }
+    }
+    return { present: true, joints: j, lift: LEGS - hipH, footLift: LEGS - hipH, exposure };
+  },
+};
+
+const jack: BodyMotion = {
+  kind: 'body', id: 'exercise/jumpingJack', version: 1, exercise: 'jumpingJacks',
+  doc: 'One jumping jack face on, closed to closed; with low arms or narrow feet it is not a rep.',
+  params: {
+    ms: ms(JACK_MS, 300, 10000),
+    form: { kind: 'enum', values: ['clean', 'lowArms', 'narrow'], default: 'clean',
+      doc: 'the arms stop at 110 degrees; the feet barely part' },
+  },
+  duration: byMs,
+  actions: (p) => [{ at: 0, dur: p.ms as number, action: 'rep', role: null, side: null,
+    countAt: p.form === 'clean' ? p.ms as number : null }],
+  pose(p, t, ctx) {
+    const open = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / (p.ms as number));
+    const a = open * (p.form === 'lowArms' ? 110 : 165) * RAD;
+    const dx = open * (p.form === 'narrow' ? 0.06 : 0.27);
+    const down = Math.sqrt(LEGS * LEGS - dx * dx);
+    const j: JointMap = { [LM.nose]: v(0, -0.72, -0.08) };
+    for (const side of [1, -1] as const) {
+      const ids = SIDE_JOINTS[side];
+      const s = v(side * 0.18, -0.5, 0);
+      const hip = v(side * 0.1, 0, 0);
+      const ankle = v(side * (0.1 + dx), down, 0);
+      const wrist = add(s, scale(v(side * Math.sin(a), Math.cos(a), 0), ctx.arm.reach * 0.999));
+      j[ids.shoulder] = s;
+      j[ids.elbow] = mix(s, wrist, ctx.arm.upper / ctx.arm.reach);
+      j[ids.wrist] = wrist;
+      j[ids.hip] = hip;
+      j[ids.knee] = mix(hip, ankle, 0.5);
+      j[ids.ankle] = ankle;
+    }
+    // The feet stay on the floor of the picture while the legs spread.
+    return { present: true, joints: j, lift: LEGS - down, footLift: LEGS - down, exposure: {} };
+  },
+};
+
+const plank: BodyMotion = {
+  kind: 'body', id: 'exercise/plank', version: 1, exercise: 'plank',
+  doc: 'A plank held side on. Each whole second of the hold counts, by the scenario\'s clock; one '
+    + 'with the hips out of line counts nothing.',
+  params: {
+    ms: ms(1000, 100, 3600000),
+    arms: { kind: 'enum', values: ['forearm', 'straight'], default: 'forearm',
+      doc: 'on the forearms, or the top of a push-up' },
+    hips: { kind: 'enum', values: ['line', 'sag', 'pike'], default: 'line', doc: 'body line' },
+  },
+  duration: byMs,
+  actions(p, _ctx, rate) {
+    const all = p.ms as number;
+    const second = 1000 * rate;
+    const held = p.hips === 'line' ? Math.floor(all / second + 1e-9) : 0;
+    const hold = { role: null, side: null };
+    const out: ActionSpec[] = Array.from({ length: held }, (_, i) => ({ ...hold, at: i * second,
+      dur: second, action: 'heldS', countAt: (i + 1) * second }));
+    // What is left is held too, but it is no whole second.
+    const rest = all - held * second;
+    return rest > 1e-6 ? [...out, { ...hold, at: held * second, dur: rest, action: 'hold',
+      countAt: null }] : out;
+  },
+  pose(p, _t, ctx) {
+    const bend = p.hips === 'line' ? 0 : p.hips === 'sag' ? HIPS_OFF : -HIPS_OFF;
+    const { upper, fore } = ctx.arm;
+    const pose = p.arms === 'straight' ? onHands(ctx, ARMS_UP, bend)
+      : lying(upper, bend, -0.78, (_sh, z) => [v(-0.55, FLOOR, z), v(-0.55 - fore, FLOOR, z)]);
+    // The picture is centred on the hips: the hips move, the elbows and feet stay on the floor.
+    return { ...pose, lift: bend, footLift: bend };
   },
 };
 
@@ -618,8 +770,9 @@ const FEET: readonly LayerMotion[] = [
 
 /** Every motion a scenario may name, by id. */
 export const MOTIONS: Readonly<Record<string, MotionDef>> = Object.fromEntries([
-  IDLE, absent, pushup, squat, armCircle, shadowboxSquare, guard, jab, cross, hook, uppercut,
-  bodyHook, bodyUppercut, overhand, bodyJab, bodyCross, slip, weave, duck, block, parry, ...FEET,
+  IDLE, absent, pushup, squat, lunge, jack, plank, armCircle, shadowboxSquare, guard, jab, cross,
+  hook, uppercut, bodyHook, bodyUppercut, overhand, bodyJab, bodyCross, slip, weave, duck, block,
+  parry, ...FEET,
 ].map((m) => [m.id, m]));
 
 /** The guard posture of an athlete whose torso the active layers moved. */

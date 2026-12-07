@@ -1,13 +1,15 @@
 import {
   absent, angleStep, armCircle, block, bodyCross, bodyHook, bodyJab, bodyUppercut, circle,
-  compile, cross, defineScenario, delay, duck, guard, hook, idle, jab, legacyObserver, loop,
-  motion, MOTIONS, observe, OBSERVER_DEFAULTS, overhand, parallel, parry, pendulum, pivot, pushup,
-  sample, sequence, shuffle, slip, squat, step, switchStance, toPoseFrame, uppercut, weave,
-  type CompiledScenario, type MotionNode, type ObserverSpec,
+  compile, cross, defineScenario, delay, duck, guard, hook, idle, jab, jack, legacyObserver,
+  loop, lunge, motion, observe, OBSERVER_DEFAULTS, overhand, parallel, parry, pendulum, pivot,
+  plank, pushup, sample, sequence, shuffle, slip, squat, step, switchStance, toPoseFrame,
+  transform, uppercut, weave, type CompiledScenario, type MotionNode, type ObserverSpec,
 } from '../athlete';
 import type { Exercise, PoseFrame } from '../vision/types';
 
-export { CIRCLE_MS, COMBO_MS, PUSHUP_MS, SQUAT_MS } from '../athlete/motions';
+export {
+  CIRCLE_MS, COMBO_MS, JACK_MS, LUNGE_MS, PUSHUP_MS, SQUAT_MS,
+} from '../athlete/motions';
 
 /**
  * The demo athlete, by the names the app has always used. A thin facade: every pose comes from
@@ -31,7 +33,23 @@ export type Motion =
   | 'circlesFlat'
   | 'shadowbox'
   | 'shadowboxGuardDown'
+  | LegMotion
   | Drill;
+
+/** Lunges, jumping jacks and plank holds, clean and with each fault the analysers name. */
+export type LegMotion =
+  | 'lunges'
+  | 'lungesShallow'
+  | 'lungesKneeForward'
+  | 'lungesValgus'
+  | 'lungesLean'
+  | 'jacks'
+  | 'jacksLowArms'
+  | 'jacksNarrow'
+  | 'plank'
+  | 'plankHigh'
+  | 'plankSag'
+  | 'plankPike';
 
 /**
  * Boxing drills of an athlete in a stance, whose shoulders turn into every punch: each one
@@ -72,6 +90,9 @@ export interface Segment {
   ms: number;
 }
 
+/** A faulty plank breaks its line for the first half of every PLANK_CYCLE_MS. */
+export const PLANK_CYCLE_MS = 4000;
+
 /** The demo programme: each exercise once, with pauses the coach should notice. */
 export const DEMO: Segment[] = [
   { motion: 'idle', ms: 2000 },
@@ -105,6 +126,29 @@ export const PROGRAMMES: Record<string, Segment[]> = {
   circles: [{ motion: 'idle', ms: 1000 }, { motion: 'circlesForward', ms: 20000 }],
   shadowbox: [{ motion: 'idle', ms: 1000 }, { motion: 'shadowbox', ms: 20000 }],
   squats: [{ motion: 'idle', ms: 1000 }, { motion: 'squats', ms: 20000 }],
+  lunges: [{ motion: 'idle', ms: 1000 }, { motion: 'lunges', ms: 19200 }],
+  jacks: [{ motion: 'idle', ms: 1000 }, { motion: 'jacks', ms: 20000 }],
+  plank: [{ motion: 'idle', ms: 1000 }, { motion: 'plank', ms: 20000 }],
+  /** Lunges, jumping jacks and a plank with pauses: the replay harness's second trace. */
+  body: [
+    { motion: 'idle', ms: 2000 },
+    { motion: 'lunges', ms: 9600 },
+    { motion: 'idle', ms: 7000 },
+    { motion: 'jacks', ms: 8000 },
+    { motion: 'idle', ms: 7000 },
+    { motion: 'plank', ms: 10000 },
+    { motion: 'idle', ms: 8000 },
+  ],
+  legFaults: [
+    { motion: 'lungesKneeForward', ms: 7200 },
+    { motion: 'idle', ms: 7000 },
+    { motion: 'jacks', ms: 2000 },
+    { motion: 'jacksLowArms', ms: 4000 },
+    { motion: 'idle', ms: 7000 },
+    { motion: 'plank', ms: 4000 },
+    { motion: 'plankSag', ms: 8000 },
+    { motion: 'idle', ms: 8000 },
+  ],
   faults: [
     { motion: 'pushupsSag', ms: 9000 },
     { motion: 'idle', ms: 7000 },
@@ -149,14 +193,15 @@ export const travelAt = (motion: Motion, local: number): { x: number; z: number 
 
 /**
  * What a person labelling `ms` of a motion would count: the reps and circles it completes, and
- * the punches it throws (a punch counts half way along its path, out and back). It is the truth
- * of the demo athlete's trace labels (src/replay/demo.ts), read from the engine's actions.
+ * the punches it throws (a punch counts half way along its path, out and back), or the whole
+ * seconds of a plank held in line. It is the truth of the demo athlete's trace labels
+ * (src/replay/demo.ts), read from the engine's actions.
  */
 export function truthCount(motion: Motion, ms: number): { exercise: Exercise | null;
   count: number } {
   if (motion in DRILLS) throw new Error(`no labelled truth for the drill ${motion}`);
   const node = BODY[motion as Exclude<Motion, Drill>].node;
-  const exercise = node.op === 'motion' ? MOTIONS[node.id].exercise : null;
+  const exercise = unit(motion).compiled.actions[0]?.exercise ?? null;
   if (ms <= 0) return { exercise, count: 0 };
   const c = compile(defineScenario({ motion: loop(ms, node) }));
   return { exercise, count: c.actions.filter((a) => a.countAt !== null).length };
@@ -171,6 +216,12 @@ interface Unit {
   observer?: Partial<ObserverSpec>;
 }
 
+/** Lunges in one form, the legs taking turns in front. */
+const lunges = (form: string): MotionNode =>
+  sequence(lunge({ front: 'left', form }), lunge({ front: 'right', form }));
+const brokenPlank = (hips: string): MotionNode =>
+  sequence(plank(PLANK_CYCLE_MS / 2, { hips }), plank(PLANK_CYCLE_MS / 2));
+
 const BODY: Record<Exclude<Motion, Drill>, Unit> = {
   absent: { node: absent(1000) },
   idle: { node: idle(1000) },
@@ -179,6 +230,19 @@ const BODY: Record<Exclude<Motion, Drill>, Unit> = {
   pushupsShallow: { node: pushup({ depth: 'shallow' }) },
   squats: { node: squat() },
   squatsShallow: { node: squat({ depth: 'shallow' }) },
+  lunges: { node: lunges('clean') },
+  lungesShallow: { node: lunges('shallow') },
+  lungesKneeForward: { node: lunges('kneeForward') },
+  // A caving knee is seen facing the camera only: the athlete turns to step towards it.
+  lungesValgus: { node: transform({ yaw: 90 }, lunges('valgus')) },
+  lungesLean: { node: lunges('lean') },
+  jacks: { node: jack() },
+  jacksLowArms: { node: jack({ form: 'lowArms' }) },
+  jacksNarrow: { node: jack({ form: 'narrow' }) },
+  plank: { node: plank(1000) },
+  plankHigh: { node: plank(1000, { arms: 'straight' }) },
+  plankSag: { node: brokenPlank('sag') },
+  plankPike: { node: brokenPlank('pike') },
   circlesForward: { node: armCircle() },
   circlesBackward: { node: armCircle({ direction: 'backward' }) },
   circlesBent: { node: armCircle({ style: 'bent' }) },
