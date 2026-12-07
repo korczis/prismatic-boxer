@@ -7,6 +7,7 @@ import p5 from '../landing/p5';
 import type { Ambient } from './index';
 import { lookOf, MOTIONS } from './kinds';
 import { toCss } from './palette';
+import { IDLE_MS } from './policy';
 import { flow, PULSE_MS, Signal, STALE_MS, stage, TRAIL } from './signal';
 
 export interface Sketch {
@@ -162,6 +163,7 @@ export function startSketch(host: HTMLElement, a: Ambient): Sketch {
           p.noLoop();
           return;
         }
+        if (began - a.lastActive > IDLE_MS) return a.rest();
         const dt = Math.min(p.deltaTime || 1000 / a.plan.fps, 100);
         step(p, ctx, began, dt);
       } catch {

@@ -30,13 +30,13 @@
 /* The public pages' full-width sections let the background through: their own surface stays,
    at 80 %, so a section still reads as one band. The app's own sections (#app) keep theirs. The
    contrast budget counts the bare surface, the worse case. Unlayered, these win over Tailwind's
-   utilities; the dark rules are more specific than the light ones. */
-html:is([data-ambient='live'], [data-ambient='still'], [data-ambient='css'])
+   utilities, so each rule names its theme: a light surface must never reach a dark page. */
+html:not(.dark):is([data-ambient='live'], [data-ambient='still'], [data-ambient='css'])
   section.bg-white:not(#app *) {
   background-color: color-mix(in srgb, var(--color-white, #fff) 80%, transparent);
 }
 
-html:is([data-ambient='live'], [data-ambient='still'], [data-ambient='css'])
+html:not(.dark):is([data-ambient='live'], [data-ambient='still'], [data-ambient='css'])
   section.bg-gray-50:not(#app *) {
   background-color: color-mix(in srgb, var(--color-gray-50) 80%, transparent);
 }

@@ -5,7 +5,7 @@ import { ambient, MIN_INTENSITY, readPref } from './index';
 import { lookOf, LOOKS, MOTION_TEXT, type AmbientKind, type PageKind } from './kinds';
 import { AA } from './palette';
 import {
-  FRAME_BUDGET_MS, LOW_CORES, LOW_MEMORY_GB, MEASURE_FRAMES, tierText,
+  FRAME_BUDGET_MS, IDLE_MS, LOW_CORES, LOW_MEMORY_GB, MEASURE_FRAMES, tierText,
 } from './policy';
 import { PULSE_GAP_MS, PULSE_SPEED, STALE_MS } from './signal';
 
@@ -79,7 +79,9 @@ export function ambientSettings(): string {
             ${STALE_MS / 1000} s, pozadí se vrátí k ukázkovému sportovci.</p>
           <p>Průhlednost vrstvy se počítá z barev motivu tak, aby každý text na ní měl kontrast
             aspoň ${AA} : 1 (WCAG AA). Ve světlém motivu jsou proto barvy jen pastelové.</p>
-          <p>Když je karta prohlížeče skrytá, animace stojí. Při omezeném pohybu v systému se
+          <p>Když je karta prohlížeče skrytá, animace stojí. Stojí také, když ${IDLE_MS / 1000} s
+            nikdo nesáhne na obrazovku, myš ani klávesnici a nepřijde póza z kamery; další pohyb
+            ji zase rozběhne. Při omezeném pohybu v systému se
             ukáže jen jeden statický snímek a při úspoře dat se animace vůbec nestahuje.</p>
         </div>
       </details>

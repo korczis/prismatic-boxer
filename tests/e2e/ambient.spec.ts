@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { FRAME_BUDGET_MS, TIERS } from '../../src/ambient/policy';
+import { FRAME_BUDGET_MS, IDLE_MS, TIERS } from '../../src/ambient/policy';
 import { LOOKS } from '../../src/ambient/kinds';
 import { AA } from '../../src/ambient/palette';
 import { expect, test } from './fixtures';
@@ -165,12 +165,28 @@ test.describe('the living background', () => {
     }, hidden);
     await flip(true);
     await expect(host(page)).toHaveAttribute('data-state', 'paused');
+    // A frame already under way may still land; after it nothing does.
+    await page.waitForTimeout(200);
     const before = await ink(page);
     await page.waitForTimeout(700);
     expect((await ink(page)).hash).toBe(before.hash);
     await flip(false);
     await expect(host(page)).toHaveAttribute('data-state', 'running');
     await expect.poll(async () => (await ink(page)).hash).not.toBe(before.hash);
+  });
+
+  test('rests when nothing happens, and wakes at the next touch', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('./app/');
+    await page.clock.runFor(2000);
+    await expect(host(page)).toHaveAttribute('data-state', 'running');
+    await page.clock.runFor(IDLE_MS + 2000);
+    await expect(host(page)).toHaveAttribute('data-idle', 'true');
+    await expect(host(page)).toHaveAttribute('data-state', 'paused');
+    await page.mouse.move(10, 10);
+    await page.mouse.move(40, 60);
+    await expect(host(page)).toHaveAttribute('data-idle', 'false');
+    await expect(host(page)).toHaveAttribute('data-state', 'running');
   });
 
   test('shows one still under reduced motion, from the start or when asked later', async ({

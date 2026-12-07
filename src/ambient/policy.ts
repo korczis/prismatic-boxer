@@ -41,6 +41,11 @@ export const TIERS: Record<Tier, Pick<Plan, 'scale' | 'fps' | 'particles' | 'blu
 
 /** The layer's own work per frame may average this much before it steps down a tier. */
 export const FRAME_BUDGET_MS = 4;
+/**
+ * With no touch, pointer, key or scroll (and no live pose) for this long, the animation rests
+ * until the next one: a page nobody looks at should not spend a battery.
+ */
+export const IDLE_MS = 30_000;
 /** Frames measured before the average is trusted. */
 export const MEASURE_FRAMES = 45;
 

@@ -50,7 +50,8 @@ Cost and respect (`decide()` and `degrade()` of `src/ambient/policy.ts`): the fu
 cores or `LOW_MEMORY_GB` GB gets the lite tier; a run whose own frames average more than
 `FRAME_BUDGET_MS` over `MEASURE_FRAMES` steps down a tier, and lite steps down to a still.
 Reduced motion draws one still; save-data paints a CSS gradient and never downloads the sketch;
-a hidden tab or an off-screen layer pauses; an exception in the sketch removes the layer.
+a hidden tab, an off-screen layer or `IDLE_MS` without any input or live pose pauses it; an
+exception in the sketch removes the layer.
 
 The settings (`src/ambient/settings.ts`, a card in `#/nastaveni`) switch it off, set its
 intensity (`AMBIENT_KEY`, applied at once and kept), say what it does now and why, and explain

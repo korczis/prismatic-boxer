@@ -56,6 +56,9 @@ export class Ambient {
   source: Source = 'demo';
   intensity = 1;
   live: LivePose | null = null;
+  /** When the person (or a live pose) last did something; IDLE_MS later the animation rests. */
+  lastActive = performance.now();
+  private idle = false;
   private sketch: Sketch | null = null;
   private hidden = false;
 
@@ -70,6 +73,13 @@ export class Ambient {
   /** The newest live pose (null: nobody in view); a 'live' page follows it while it comes. */
   pose(frame: PoseFrame | null): void {
     this.live = { frame, at: performance.now() };
+    this.wake();
+  }
+
+  /** The sketch saw nothing happen for IDLE_MS: it rests until the next sign of life. */
+  rest(): void {
+    this.idle = true;
+    this.pause();
   }
 
   /** The settings' switch and slider: stored, and applied at once. */
@@ -94,6 +104,9 @@ export class Ambient {
     this.host = host;
     this.intensity = readPref().intensity;
     document.addEventListener('visibilitychange', () => this.pause());
+    for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll', 'touchstart']) {
+      window.addEventListener(type, this.wake, { capture: true, passive: true });
+    }
     new IntersectionObserver(([e]) => {
       this.hidden = !e.isIntersecting;
       this.pause();
@@ -116,6 +129,14 @@ export class Ambient {
   fail(): void {
     this.adopt({ ...this.plan, mode: 'off', reason: 'error' });
   }
+
+  private readonly wake = (): void => {
+    this.lastActive = performance.now();
+    if (this.idle) {
+      this.idle = false;
+      this.pause();
+    }
+  };
 
   private replan(): void {
     const nav = navigator as Navigator & { connection?: { saveData?: boolean };
@@ -159,8 +180,9 @@ export class Ambient {
   }
 
   private pause(): void {
-    const paused = document.hidden || this.hidden || this.plan.mode !== 'live';
-    this.host!.dataset.state = paused ? 'paused' : 'running';
+    const paused = document.hidden || this.hidden || this.idle || this.plan.mode !== 'live';
+    Object.assign(this.host!.dataset, { state: paused ? 'paused' : 'running',
+      idle: String(this.idle) });
     this.sketch?.pause(paused);
   }
 }
