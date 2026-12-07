@@ -12,3 +12,5 @@ public/mediapipe/
 .ai/repo/**/.tmp.*
 crates/kernel/target/
 public/wasm/
+# Landmarks of a real person are personal data, picture or not: never in this public repository.
+*.landmarks.json

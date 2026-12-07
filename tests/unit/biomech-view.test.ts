@@ -305,7 +305,8 @@ describe('HUD layers', () => {
     return { ctx, texts, dashes };
   }
   const view = {
-    width: 800, height: 600, dpr: 1, fit: FULL, mirror: false, reducedMotion: false, massKg: 75,
+    width: 800, height: 600, dpr: 1, fit: FULL, guide: false, mirror: false, reducedMotion: false,
+    massKg: 75,
   };
   const draw = (f: ReturnType<typeof pose>, v = view) => {
     const s = surface();
@@ -319,6 +320,7 @@ describe('HUD layers', () => {
   it('draws every layer for a seen body and nothing for nobody or half a pose', () => {
     const f = pose('shadowbox', 100)!;
     expect(draw(f).hud.drawn).toEqual(LAYERS.map((l) => l.id));
+    expect(draw(f, { ...view, guide: true }).hud.drawn).not.toContain('panel');
     expect(draw(null).hud.drawn).toEqual([]);
     expect(draw({ ...f, image: f.image.slice(0, 10) }).hud.drawn).toEqual([]);
   });

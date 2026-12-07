@@ -2,7 +2,7 @@ import type { Coach } from '../analysis/coach';
 import type { Kernel } from '../kernel';
 import { at, createTsBiomech, S, type Biomech } from '../kernel/biomech';
 import { drawPose } from '../vision/draw';
-import { coverFit } from '../vision/fit';
+import type { Fit } from '../vision/fit';
 import type { PoseFrame } from '../vision/types';
 import type { BiomechCharts } from './charts';
 import { diagnose, Hint } from './diagnose';
@@ -23,8 +23,11 @@ export interface FrameInfo {
   t: number;
   /** performance.now() when the frame arrived. */
   began: number;
-  /** The picture under the overlay; null for the demo athlete. */
-  video: HTMLVideoElement | null;
+  mirror: boolean;
+  /** How the box crops the picture under the overlay. */
+  fit: Fit;
+  /** The framing guide is shown: its labels take the picture's corners. */
+  guide: boolean;
   /** The pose model's time on this frame (ms); null for the demo athlete. */
   detectMs: number | null;
   coach: Coach | null;
@@ -178,13 +181,11 @@ export function mountBiomech(o: ViewOptions): BiomechView {
   function paint(frame: PoseFrame | null, info: FrameInfo): void {
     if (!ctx) return;
     const { width, height } = o.canvas;
-    const v = info.video;
-    const fit = coverFit(v?.videoWidth ?? 0, v?.videoHeight ?? 0, width, height);
-    const mirror = v !== null;
+    const { mirror, fit, guide } = info;
     if (on && bio) {
       const dpr = width / Math.max(1, o.canvas.clientWidth);
       hud.draw(ctx, frame, bio.out, tel, {
-        width, height, dpr, mirror, fit, reducedMotion: still.matches,
+        width, height, dpr, mirror, fit, guide, reducedMotion: still.matches,
         massKg: bio.out[at(S.MASS)],
       }, info.t);
     } else {

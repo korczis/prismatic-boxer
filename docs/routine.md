@@ -97,6 +97,17 @@ same content returns *duplicate*, never a second record. The same id with differ
 do not add up to their blocks are refused ([`validateSession`](../src/store/journal.ts)), so a
 record in the history is a record you can trust.
 
+## Training plans
+
+A plan is a series of trainings with targets for each recognised exercise. The catalogue is data,
+[`src/workout/plans.json`](../src/workout/plans.json); [`plans.ts`](../src/workout/plans.ts)
+validates it when it loads and refuses an unknown exercise, naming the plan and the day. A day runs
+through the same programme builder and runner as the routine above.
+
+Nothing but the journal stores progress. The record of a plan's training carries
+`plan:<id>:<day>` as its routine id, and a day is met when a record reached every planned set and
+rep. The app shows the plans under [`#/plany`](../src/ui/plans.ts).
+
 ## See also
 
 - [Recognition rules](recognition.md): how the camera fills in reps, circles and punches.

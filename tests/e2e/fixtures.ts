@@ -32,9 +32,14 @@ export const test = base.extend<{ flushCoverage: () => Promise<void> }>({
     async ({ page, browserName }, use) => {
       const on = collect && browserName === 'chromium';
       const report = new CoverageReport(coverageOptions);
+      // Before the first page there is nothing to add; an empty list is logged as an error.
+      const add = async () => {
+        const list = await page.coverage.stopJSCoverage();
+        if (list.length) await report.add(list);
+      };
       const flush = async () => {
         if (!on) return;
-        await report.add(await page.coverage.stopJSCoverage());
+        await add();
         await page.coverage.startJSCoverage({ resetOnNavigation: false });
       };
       if (on) {
@@ -51,7 +56,7 @@ export const test = base.extend<{ flushCoverage: () => Promise<void> }>({
         };
       }
       await use(flush);
-      if (on) await report.add(await page.coverage.stopJSCoverage());
+      if (on) await add();
     },
     { auto: true },
   ],

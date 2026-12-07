@@ -29,6 +29,8 @@ export interface HudView {
   /** Canvas pixels per CSS pixel, so text keeps its size on a phone. */
   dpr: number;
   fit: Fit;
+  /** The framing guide covers the corners: the corner layers are left out. */
+  guide: boolean;
   mirror: boolean;
   /** prefers-reduced-motion: no trails, no eased meter. */
   reducedMotion: boolean;
@@ -56,6 +58,8 @@ interface Layer {
   /** Czech, for the in-app help. */
   label: string;
   motion: boolean;
+  /** Drawn in a corner the framing guide uses. */
+  corner?: boolean;
   draw(h: Hud, c: Ctx): void;
 }
 
@@ -293,8 +297,9 @@ export const LAYERS: readonly Layer[] = [
   },
   {
     id: 'spark',
-    label: 'Živá křivka kinetické energie',
+    label: 'Živá křivka kinetické energie (bez průvodce záběrem)',
     motion: false,
+    corner: true,
     draw(h, c) {
       const { ctx, s, view } = c;
       const w = Math.min(view.width * 0.42, 220 * s);
@@ -330,8 +335,9 @@ export const LAYERS: readonly Layer[] = [
   },
   {
     id: 'panel',
-    label: 'Souhrn: údery, kliky, hmotnost, MET, kcal',
+    label: 'Souhrn: údery, kliky, hmotnost, MET, kcal (bez průvodce záběrem)',
     motion: false,
+    corner: true,
     draw(h, c) {
       const lines: string[] = [];
       for (const m of PANEL) {
@@ -449,7 +455,7 @@ export class Hud {
     };
     this.record(c);
     for (const layer of LAYERS) {
-      if (layer.motion && view.reducedMotion) continue;
+      if ((layer.motion && view.reducedMotion) || (layer.corner && view.guide)) continue;
       layer.draw(this, c);
       this.drawn.push(layer.id);
     }
