@@ -1,0 +1,23 @@
+id: "I037"
+milestone: "M010"
+title: "The first domain moved to one file per definition"
+slug: "data-per-file-first-domain"
+priority: "p1"
+profile: "implementation"
+objective: "One uncontended domain is loaded from content/, one file per definition, and its TypeScript table is derived from those files."
+why: "Owner request 2026-12-07, relayed by p2: everything per file."
+scope:
+  - "content"
+  - "src"
+  - "scripts"
+  - "tests"
+depends_on:
+  - "I036"
+acceptance_criteria:
+  - "The domain's tables are generated from content/ and a gate refuses a hand edit of the generated output"
+  - "Every page that shows the domain passes its Playwright suite unchanged"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
