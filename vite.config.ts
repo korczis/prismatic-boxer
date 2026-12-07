@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import { landingHtml } from './src/landing/html';
+import { withCsp } from './src/privacy/local';
 
 // GitHub Pages serves the project under /prismatic-boxer/; BASE overrides it (e2e uses /).
 const base = process.env.BASE ?? '/prismatic-boxer/';
@@ -15,7 +16,10 @@ if (existsSync('embed/index.html')) input.embed = 'embed/index.html';
 
 export default defineConfig({
   base,
-  plugins: [landingHtml(), tailwindcss()],
+  // Every built page carries the Content Security Policy (roadmap R07); the dev server does not,
+  // so its module reloading keeps working.
+  plugins: [landingHtml(), tailwindcss(),
+    { name: 'boxer-csp', apply: 'build', transformIndexHtml: (html: string) => withCsp(html) }],
   build: {
     target: 'es2022',
     rollupOptions: { input },

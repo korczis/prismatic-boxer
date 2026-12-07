@@ -27,6 +27,7 @@ drawer and linked from the overview.
 | **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every entry by group, with its figure, its signal and its limits | [`ui/glossary.ts`](../src/ui/glossary.ts) | drawer |
 | **3D galerie** | [`#/galerie`](https://korczis.github.io/prismatic-boxer/app/#/galerie) | The 3D gallery: every technique as a transparent skeleton that plays by itself, each card a link into the laboratory, and how to embed it | [`viz3d/gallery.ts`](../src/viz3d/gallery.ts) (loaded when opened) | drawer |
 | **3D laboratoř** | [`#/laborator`](https://korczis.github.io/prismatic-boxer/app/#/laborator) | The 3D laboratory: one skeleton with every control and layer, a live chart that seeks it, the values of the shown layers, and the demo athlete live | [`viz3d/lab.ts`](../src/viz3d/lab.ts) (loaded when opened) | drawer |
+| **Analyzátor** | [`#/analyzator`](https://korczis.github.io/prismatic-boxer/app/#/analyzator) | The analyser laboratory: each exercise replayed through its real analyser and overlay, every threshold a slider that recounts the run, the tuning kept in the address | [`ui/analyser.ts`](../src/ui/analyser.ts) | drawer |
 <!-- boxer:derived:end views -->
 
 The training view takes its mode from the address: `mode=auto` recognises whatever you do,
@@ -46,10 +47,10 @@ plan or a glossary entry does, and each card leads to that item's own page
 <!-- boxer:derived:begin library -->
 | Shelf | Kind | Items | Read from |
 | --- | --- | --- | --- |
-| **Cviky** | `exercise` | 3 | [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |
+| **Cviky** | `exercise` | 4 | [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |
 | **Plány** | `plan` | 9 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Techniky** | `technique` | 17 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Chyby** | `fault` | 7 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Chyby** | `fault` | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Měření** | `metric` | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Známky** | `grade` | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Hodnosti** | `rank` | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |

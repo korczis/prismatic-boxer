@@ -146,7 +146,8 @@ export class Journal {
       const d = JSON.parse(raw) as Partial<Data>;
       if (d.version !== 1) return empty;
       const sessions = (d.sessions ?? []).filter((s) => !validateSession(s).length);
-      return { ...empty, ...d, sessions };
+      // A journal saved before an exercise existed lacks its settings: defaults fill them.
+      return { ...empty, ...d, sessions, settings: { ...DEFAULT_SETTINGS, ...d.settings } };
     } catch {
       return empty;
     }

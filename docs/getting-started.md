@@ -29,6 +29,7 @@ Where to put the phone, read from the guides the app shows ([`GUIDES`](../src/gu
 | Arm circles | the upper body is enough | front-on | [`#/navody?ex=armCircles`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=armCircles) |
 | Push-ups | the whole body | side-on | [`#/navody?ex=pushups`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=pushups) |
 | Shadowboxing | the upper body is enough | front-on | [`#/navody?ex=shadowbox`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=shadowbox) |
+| squats | the whole body | front-on | [`#/navody?ex=squats`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=squats) |
 <!-- boxer:derived:end camera -->
 
 While the camera runs, an overlay over the picture says whether to step back, come closer or

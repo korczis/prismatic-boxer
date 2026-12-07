@@ -71,6 +71,10 @@
     "path": "src/analysis/armCircles.ts",
     "line": 36
   },
+  "CIRCLE_TUNING": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 139
+  },
   "CIRCLING_SPEED": {
     "path": "src/analysis/armCircles.ts",
     "line": 31
@@ -89,7 +93,7 @@
   },
   "DETECT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 9
+    "line": 10
   },
   "EDGE": {
     "path": "src/vision/framing.ts",
@@ -97,7 +101,7 @@
   },
   "END_IDLE": {
     "path": "src/analysis/coach.ts",
-    "line": 11
+    "line": 14
   },
   "EXTENDED": {
     "path": "src/analysis/shadowbox.ts",
@@ -134,6 +138,10 @@
   "HOME_SPEED": {
     "path": "src/analysis/shadowbox.ts",
     "line": 71
+  },
+  "LEG_VISIBILITY": {
+    "path": "src/analysis/squats.ts",
+    "line": 28
   },
   "LINE_VISIBILITY": {
     "path": "src/analysis/pushups.ts",
@@ -186,6 +194,10 @@
   "PUSHUP_SHALLOW": {
     "path": "src/analysis/pushups.ts",
     "line": 25
+  },
+  "PUSHUP_TUNING": {
+    "path": "src/analysis/pushups.ts",
+    "line": 35
   },
   "PUSHUP_UP": {
     "path": "src/analysis/pushups.ts",
@@ -243,6 +255,10 @@
     "path": "src/vision/framing.ts",
     "line": 10
   },
+  "SHADOWBOX_TUNING": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 129
+  },
   "SIGNAL_FRAMES": {
     "path": "src/analysis/quality.ts",
     "line": 12
@@ -263,6 +279,26 @@
     "path": "src/analysis/grading.ts",
     "line": 24
   },
+  "SQUAT_DOWN": {
+    "path": "src/analysis/squats.ts",
+    "line": 24
+  },
+  "SQUAT_HOLD": {
+    "path": "src/analysis/coach.ts",
+    "line": 12
+  },
+  "SQUAT_SHALLOW": {
+    "path": "src/analysis/squats.ts",
+    "line": 26
+  },
+  "SQUAT_TUNING": {
+    "path": "src/analysis/squats.ts",
+    "line": 47
+  },
+  "SQUAT_UP": {
+    "path": "src/analysis/squats.ts",
+    "line": 23
+  },
   "STANCE_MARGIN": {
     "path": "src/analysis/stance.ts",
     "line": 9
@@ -278,6 +314,10 @@
   "SWING": {
     "path": "src/analysis/shadowbox.ts",
     "line": 52
+  },
+  "TUNING": {
+    "path": "src/analysis/coach.ts",
+    "line": 49
   },
   "TURN_BACK": {
     "path": "src/analysis/armCircles.ts",
