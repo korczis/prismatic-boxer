@@ -44,7 +44,7 @@ for (const w of WIDTHS) {
   }, info) => {
     test.skip(info.project.name !== 'desktop', 'the widths are set here, not by the project');
     await page.setViewportSize({ width: w.width, height: w.height });
-    for (const [path, id] of [['plany', 'plans'], ['slovnik', 'glossary'], ['', 'overview']]) {
+    for (const [path, id] of [['plany', 'plans'], ['slovnik', 'glossary'], ['', 'overview'], ['nastaveni', 'settings']]) {
       await page.goto(`${APP}#/${path}`);
       for (const s of SECTIONS) {
         await page.getByTestId(`explain-${id}-${s}`).locator('summary').click();
@@ -77,4 +77,19 @@ test('the home page explains itself below the page, with the goal from the journ
   await page.getByTestId('explain-overview-example').locator('summary').click();
   await page.getByTestId('explain-overview-run').click();
   await expect(page.getByTestId('stage')).toHaveAttribute('data-mode', 'auto');
+});
+
+test('the settings explain themselves and a wrong goal is refused with the range they quote', async ({
+  page,
+}) => {
+  await page.goto(`${APP}#/nastaveni`);
+  await page.getByTestId('explain-settings-elements').locator('summary').click();
+  const text = await page.getByTestId('explain-settings-elements').innerText();
+  const [, max] = /1 až (\d+) dní/.exec(text)!;
+  await page.getByTestId('f-goal').fill(String(Number(max) + 1));
+  await page.getByTestId('save-settings').click();
+  await expect(page.getByTestId('settings-error')).toContainText(`od 1 do ${max}`);
+  await page.getByTestId('explain-settings-example').locator('summary').click();
+  await page.getByTestId('explain-settings-run').click();
+  await expect(page.getByTestId('stage')).toHaveAttribute('data-mode', 'routine');
 });

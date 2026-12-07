@@ -88,3 +88,23 @@ describe('the home page explained', () => {
     expect(e.example.href).toContain('src=demo');
   });
 });
+
+describe('the settings explained', () => {
+  it('quotes every exercise default, the goal and the mass ranges from the code', async () => {
+    const { settingsExplanation } = await import('../../src/ui/settings-explain');
+    const { settingsLine } = await import('../../src/ui/overview');
+    const { EXERCISES } = await import('../../src/vision/types');
+    const { DEFAULT_SETTINGS } = await import('../../src/workout/types');
+    const { GOAL_DAYS } = await import('../../src/store/journal');
+    const { MAX_MASS_KG, MIN_MASS_KG } = await import('../../src/kernel/biomech');
+    const e = settingsExplanation(6);
+    expect(e.intro).toContain('6 zvukových signálů');
+    for (const ex of EXERCISES) {
+      expect(e.elements.some((x) => x.meaning.includes(settingsLine(ex, DEFAULT_SETTINGS))))
+        .toBe(true);
+    }
+    const text = e.elements.map((x) => x.meaning).join(' ');
+    expect(text).toContain(`${GOAL_DAYS.min} až ${GOAL_DAYS.max} dní`);
+    expect(text).toContain(`${MIN_MASS_KG} až ${MAX_MASS_KG} kg`);
+  });
+});

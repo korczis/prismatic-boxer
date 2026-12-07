@@ -133,6 +133,8 @@ The glossary carries the same explainer
 the analysers' constants.
 The home page ends with one too ([`overview-explain.ts`](../src/ui/overview-explain.ts)): the weekly
 goal from the journal, the plans and exercises counted, and the ranks read from the grading table.
+The settings open with one ([`settings-explain.ts`](../src/ui/settings-explain.ts)) that quotes each
+exercise's defaults, the goal range the form accepts (`GOAL_DAYS`) and the body-mass range.
 
 Nothing but the journal stores progress. The record of a plan's training carries
 `plan:<id>:<day>` as its routine id, and a day is met when a record reached every planned set and
