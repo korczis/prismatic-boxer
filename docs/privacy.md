@@ -9,15 +9,49 @@ storage. The site is static: GitHub Pages serves files and receives nothing back
 ## What runs where
 
 - **Camera frames** go from `getUserMedia` straight into MediaPipe Pose Landmarker running in
-  WebAssembly (GPU when available). The model file and the runtime are served from this site
-  ([`scripts/assets.mjs`](../scripts/assets.mjs) pins the model by its SHA-256).
+  WebAssembly (GPU when available). The model file and the runtime are served from this site.
 - **Landmarks** are read by the analysers in memory and dropped with the frame. The one
   exception is opt-in: `?record=1` in the address keeps the poses (landmarks only, never a
   picture) on `window.boxerFrames` in that tab, for replaying a training through the analysers;
   closing the tab drops them, and nothing sends them anywhere.
+- **The per-frame arithmetic** (smoothing, angles, biomechanics) runs in the
+  [Rust kernel](wasm.md) compiled to WebAssembly, or in its TypeScript twin, in the same tab.
 - **Sound cues** are synthesised locally (Web Audio); spoken corrections use the browser's own
-  speech synthesis.
-- **No analytics, no accounts, no third-party scripts.**
+  speech synthesis (see [the limits](#what-this-does-not-protect) for what that can mean).
+- **No analytics, no accounts, no third-party scripts, no cookies.**
+
+## The network, file by file
+
+A visit loads files and then talks to nobody:
+
+1. The page itself, its scripts and styles, from GitHub Pages
+   (`korczis.github.io/prismatic-boxer/`).
+2. When the camera or the demo starts, the pose model and its runtime, from the same site:
+
+<!-- boxer:derived:begin assets -->
+The pose model is `pose_landmarker_full.task`. The build downloads it from <https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task> and refuses it unless its SHA-256 is `5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1`; the site then serves it as `models/pose_landmarker_full.task`, and the browser loads it from there, together with the MediaPipe WebAssembly runtime copied from the pinned `@mediapipe/tasks-vision` package.
+<!-- boxer:derived:end assets -->
+
+3. The kernel, `wasm/boxer_kernel.wasm`, from the same site.
+
+That is all. No request carries anything about you: they are requests for files, the same for
+everyone.
+
+## How the promise is held
+
+A promise in a README is worth what checks it. These do, on every change:
+
+- **The code.** [`scripts/gates/local-only.mjs`](../scripts/gates/local-only.mjs) refuses any
+  `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or `sendBeacon` under `src/` that does not
+  say why on the line (`// network: <reason>`), and any script or stylesheet of the built site
+  loaded from another origin. It runs in `yarn gates` and in CI.
+- **The browser.** The end-to-end suite fails a page that requests anything from another origin
+  ([`landing.spec.ts`](../tests/e2e/landing.spec.ts)), in a real Chromium.
+- **The rule.** [`project.user-data-stays-local`](../.ai/repo/rules/project/user-data-stays-local.v1.md)
+  binds every change, by people and agents alike; the decision is
+  [ADR 0001](../.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md).
+- **Production.** After every deploy, [`prod.spec.ts`](../tests/e2e/prod.spec.ts) loads the live
+  site in a browser, including the model from its own origin ([testing](testing.md)).
 
 ## What is stored, and where
 
@@ -27,15 +61,100 @@ Everything persistent is in `localStorage`, under these keys:
 | Key | Holds | Defined at |
 | --- | --- | --- |
 | `boxer.hud.v1` | The overlay switch, the open panel and the body mass, if the person set one | [`biomech/prefs.ts:4`](../src/biomech/prefs.ts#L4) |
+| `color-theme` | Light or dark, once the person chose one | [`landing/main.ts:210`](../src/landing/main.ts#L210) |
+| `<language>-<P5_VERSION>` | An empty p5.js translation table, stored so that p5 does not fetch one from another origin (the landing only) | [`landing/p5-offline.ts:8`](../src/landing/p5-offline.ts#L8) |
 | `boxer.journal.v1` | The journal: records, weekly goal, settings and routines | [`store/journal.ts:8`](../src/store/journal.ts#L8) |
+| `boxer.draft.ui.v1` | The training view of a draft (mode, exercise, camera or demo), so it reopens as it was | [`ui/adapters.ts:56`](../src/ui/adapters.ts#L56) |
+| `boxer.sound.v1` | Sound on or off, and spoken corrections on or off | [`ui/adapters.ts:119`](../src/ui/adapters.ts#L119) |
 | `boxer.draft.v1` | The training in progress, so a reload resumes it | [`workout/draft.ts:11`](../src/workout/draft.ts#L11) |
 <!-- boxer:derived:end storage -->
 
-Export and import are JSON files you download and choose yourself. Clearing the site's data in
-the browser deletes everything.
+The body mass is optional. It is set in Settings, kept only under `boxer.hud.v1`, and used
+only for the estimates with a mass in them ([biomechanics](biomechanics.md)).
+
+### One record, as it is stored
+
+The owner's control routine, run by the engine the way the generator runs it
+([the routine and its accounting](routine.md#the-control-routine)), saved as the journal would
+save it. This is everything a training leaves behind: what was done, when, and how much; never a
+picture, a landmark or a sound.
+
+<!-- boxer:derived:begin record -->
+```json
+{
+  "id": "control-routine",
+  "startedAt": "2026-12-07T08:00:00.000Z",
+  "day": "2026-12-07",
+  "source": "routine",
+  "routineId": "default",
+  "blocks": [
+    {
+      "exercise": "armCircles",
+      "sets": 3,
+      "workMs": 540000,
+      "restMs": 120000,
+      "reps": null
+    },
+    {
+      "exercise": "pushups",
+      "sets": 2,
+      "workMs": null,
+      "restMs": 45000,
+      "reps": 20
+    },
+    {
+      "exercise": "shadowbox",
+      "sets": 3,
+      "workMs": 360000,
+      "restMs": 120000,
+      "reps": null
+    }
+  ],
+  "totals": {
+    "workMs": 900000,
+    "restMs": 285000,
+    "reps": 20,
+    "sets": 8,
+    "workIncomplete": true
+  },
+  "hash": "9d513b50"
+}
+```
+<!-- boxer:derived:end record -->
+
+`id` is the run's id, which makes saving idempotent; `hash` is a content hash, so a retry with
+the same content is recognised as the same record. A training recognised by the camera adds
+counts by kind under `detail` and `faults` of a block.
+
+## Taking it with you, and deleting it
+
+- **Export** (Historie → Stáhnout zálohu) downloads the whole journal as one JSON file. Where it
+  goes from there is up to you.
+- **Import** reads such a file back; each record is validated, and a record that is already
+  there is not duplicated.
+- **Delete one record** in its detail in the history; the button asks twice.
+- **Delete everything** by clearing this site's data in the browser's settings.
+
+## What this does not protect
+
+- **The host sees the visit.** Like any web server, GitHub Pages sees that a file was requested,
+  from which address and with which browser. It sees nothing of what happens after the files
+  have loaded.
+- **Spoken corrections.** The browser picks the Czech voice. Some browsers offer online voices,
+  which receive the text they speak (a short correction such as a fault's name), never a picture
+  or a landmark. Turning speech off in Settings keeps the beeps and avoids it.
+- **Anyone at this browser.** `localStorage` is readable by whoever uses this browser profile, and
+  a private window forgets the journal when it closes. There is no password and no encryption.
+- **No backup and no sync.** If the browser's data is cleared, the journal is gone unless you
+  exported it.
+- **A recording you make.** `?record=1` keeps landmarks in the tab; if you save them yourself, a
+  landmark dump is personal data. The repository's tests refuse a real recording stored inside
+  the tree ([testing](testing.md#the-camera-path)).
 
 ## See also
 
 - [Architecture](architecture.md): the whole path from camera to journal.
-- [The routine and its accounting](routine.md): what a record contains.
+- [The routine and its accounting](routine.md): what a record's numbers mean.
+- [The app, view by view](app.md): where export, import and deletion live.
 - [Testing](testing.md): the production check that loads the model from the live site.
+- [SECURITY.md](../SECURITY.md): how to report a vulnerability.
