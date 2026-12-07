@@ -321,6 +321,22 @@ end-to-end suite.
 | `squats` | Koleno (°) | `SQUAT_DOWN` 100, `SQUAT_SHALLOW` 135, `SQUAT_UP` 160 | Dřepy: oblouk úhlu kolena v pásmu, kam ho analyzátor řadí, a vodorovná čára hloubky kolenem, kam má dojít bok; zelená, když koleno dosáhne hloubky. |
 <!-- boxer:derived:end overlays -->
 
+### The analyser laboratory
+
+Every threshold on a gauge is also a knob. The app's `#/analyzator` view replays the demo
+athlete doing one exercise well and then with each fault it can show, through a coach fixed on
+that exercise, and draws every frame with the same overlay the training draws
+(`src/analyser/run.ts`). Each analyser takes its thresholds as a parameter whose defaults are its
+own constants (`PUSHUP_TUNING`, `SQUAT_TUNING`, `CIRCLE_TUNING`, `SHADOWBOX_TUNING`, gathered as
+`TUNING` in `src/analysis/coach.ts`), so moving a slider recounts the whole run at once and the
+gauge's ticks move with it. The page compares the count and every fault with the analyser as
+the code has it, marks each count and fault on an ECharts curve of the gauge's signal over the
+programme's parts, warns when a tuning breaks the order the analyser relies on (deep below
+shallow below up, retracted below extended), and keeps the exercise, the moment and every moved
+knob in its address, so a tuned run is a link. `validateTunables()` in `src/analyser/tunables.ts`
+refuses a knob that is not a quoted threshold, a default off its own scale, or a tunable constant
+without a knob; the unit suite runs it.
+
 ## Embedding the live charts
 
 ```ts

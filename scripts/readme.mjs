@@ -56,6 +56,8 @@ const IMG = 'docs/img';
 export const FOLDERS = {
   analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
     + 'recognises the exercise',
+  analyser: 'The analyser laboratory: each exercise replayed through its tuned analyser and '
+    + 'overlay, the knobs, the run and its chart',
   biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',
   demo: 'The kinematic athlete that drives the demo and the tests',
   device: 'Sound cues, wake lock, full screen',
@@ -67,7 +69,7 @@ export const FOLDERS = {
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
   ui: 'The app\'s views on Flowbite Pro: overview, training, plans, library, guides, glossary, '
-    + 'history, settings',
+    + 'history, settings, the analyser laboratory',
   vision: 'Landmark types, the camera with the pose model, the demo source, drawing, framing',
   workout: 'Routine programme, phase runner, draft restore, accounting, training plans',
 };

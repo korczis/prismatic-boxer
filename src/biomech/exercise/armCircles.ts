@@ -1,4 +1,4 @@
-import { CIRCLE_RADIUS, CIRCLE_REST, CIRCLING_SPEED } from '../../analysis/armCircles';
+import { CIRCLE_REST } from '../../analysis/armCircles';
 import { LM } from '../../vision/types';
 import { MARK_VISIBILITY, seen, type ExerciseOverlay, type Mark } from './marks';
 
@@ -19,6 +19,8 @@ export const armCirclesOverlay: ExerciseOverlay = {
   help: 'Točení rukama: kolem ramene nejmenší kruh, který analyzátor uzná (čárkovaně), a skutečný '
     + 'dosah zápěstí; oranžová, když je kruh malý. Šipka ukazuje směr točení.',
   marks(i) {
+    // The analyser's own thresholds: a laboratory may have tuned them.
+    const { CIRCLE_RADIUS, CIRCLING_SPEED } = i.coach.armCircles.tuning;
     const s = i.coach.armCircles.snapshot();
     const out: Mark[] = [];
     const { x, y } = i.pose;
