@@ -1,0 +1,165 @@
+// Synthetic evaluation (src/replay/synthetic.ts): engine scenarios through the observer into the
+// coach the app ships, compared with the truth the engine knows by construction. These are
+// deterministic regression cases of the recognisers on synthetic input, not a measure of
+// accuracy on people: every report carries `synthetic: true`.
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  armCircle, athlete, compile, cross, defaultObserver, defineScenario, guard, hook, idle, jab,
+  parallel, pushup, repeat, ScenarioError, seq, serialiseScenario, uppercut, type ObserverSpec, type Scenario,
+} from '../../src/athlete';
+import { compareScenario, scenarioTrace, truthLabels } from '../../src/replay/synthetic';
+import { score } from '../../src/replay/score';
+import { decodeFrame } from '../../src/replay/trace';
+
+const run = (s: Scenario, o?: Partial<ObserverSpec>, fps = 30) => {
+  const c = compile(s);
+  return compareScenario(c, o ? defaultObserver(o) : c.scenario.observer, fps);
+};
+const pushups = (n = 8) => defineScenario({ id: 'pushups', motion: seq(idle(1000),
+  repeat(n, pushup())) });
+const combo = (stance: 'orthodox' | 'southpaw') => defineScenario({
+  id: `combo-${stance}`, seed: 5, athlete: athlete({ stance }),
+  motion: seq(idle(1500), repeat(4, seq(jab(), guard(300), cross(), guard(400),
+    hook({ hand: 'lead' }), guard(500), uppercut({ hand: 'rear' }), guard(800)))),
+});
+
+describe('synthetic regression cases through the coach', () => {
+  it('ideal push-ups: every rep recognised, nothing extra', () => {
+    const r = run(pushups());
+    expect(r.synthetic).toBe(true);
+    expect(r.generated).toHaveLength(8);
+    expect(r.matched).toHaveLength(8);
+    expect(r.missed).toEqual([]);
+    expect(r.extra).toEqual([]);
+    expect(r.falseStarts).toBe(0);
+    expect(r.sessions.map((s) => [s.exercise, s.count])).toEqual([['pushups', 8]]);
+  });
+
+  it('arm circles: recognised once detection has settled, nothing extra', () => {
+    const r = run(defineScenario({ motion: seq(idle(1000), repeat(10, armCircle())) }));
+    expect(r.matched.length).toBeGreaterThanOrEqual(8);
+    expect(r.matched.every((m) => m.agrees)).toBe(true);
+    expect(r.extra).toEqual([]);
+  });
+
+  it.each(['orthodox', 'southpaw'] as const)('%s combination: kinds and roles agree', (st) => {
+    const r = run(combo(st));
+    expect(r.extra).toEqual([]);
+    expect(r.matched.length).toBeGreaterThanOrEqual(14);
+    expect(r.matched.every((m) => m.agrees)).toBe(true);
+    // The coach reads the stance, so a southpaw's lead straight is still a jab.
+    for (const m of r.matched.filter((x) => x.recognised.label === 'straight')) {
+      expect(m.recognised.technique).toBe(m.truth.action);
+    }
+    expect(r.sessions.map((s) => s.exercise)).toEqual(['shadowbox']);
+  });
+
+  it('a hidden rear wrist: its punches go unseen, the truth is unchanged', () => {
+    const clean = run(combo('orthodox'));
+    const r = run(combo('orthodox'), { occlude: [{ joint: 'rearWrist', visibility: 0.05 }] });
+    expect(r.generated).toEqual(clean.generated);
+    expect(r.matched.every((m) => m.truth.role === 'lead')).toBe(true);
+    expect(r.missed.filter((a) => a.role === 'rear').length).toBe(8);
+    expect(r.frames.withHidden).toBe(r.frames.total);
+  });
+
+  it('a slow camera (10 fps) still counts nearly every rep', () => {
+    const r = run(pushups(), undefined, 10);
+    expect(r.frames.total).toBe(170);
+    expect(r.matched.length).toBeGreaterThanOrEqual(6);
+    expect(r.extra).toEqual([]);
+  });
+
+  it('lost frames are skipped, not taken for an empty room', () => {
+    const r = run(pushups(), { dropout: 0.3 });
+    expect(r.frames.dropped).toBeGreaterThan(100);
+    expect(r.matched).toHaveLength(8);
+    expect(scenarioTrace(compile(pushups()), defaultObserver({ dropout: 0.3 })).frames.length)
+      .toBe(r.frames.total - r.frames.dropped);
+  });
+
+  it('an interrupted set opens two sessions', () => {
+    const r = run(defineScenario({ motion: seq(idle(1000), repeat(4, pushup()), idle(9000),
+      repeat(4, pushup())) }));
+    expect(r.sessions.map((s) => s.count)).toEqual([4, 4]);
+    expect(r.missed).toEqual([]);
+  });
+
+  it('a camera that crops the body away recognises nothing, and says why', () => {
+    const r = run(pushups(), { camera: { cx: 0.5, cy: 0.9, scale: 0.9 }, crop: true });
+    expect(r.recognised).toEqual([]);
+    expect(r.missed).toHaveLength(8);
+    expect(r.frames.withHidden).toBe(r.frames.total);
+    expect(r.falseStarts).toBe(0);
+  });
+
+  it('a conflicting motion is refused before anything runs', () => {
+    expect(() => run(defineScenario({ motion: parallel(jab(), seq(guard(100), jab())) })))
+      .toThrow(ScenarioError);
+  });
+});
+
+describe('a scenario as a replay trace', () => {
+  it('labels runs of counted actions and the stretches between them', () => {
+    const c = compile(defineScenario({ motion: seq(idle(1000), repeat(3, pushup()), idle(5000),
+      repeat(2, cross())) }));
+    expect(truthLabels(c)).toEqual([
+      { exercise: null, from: 0, to: 1000, count: 0 },
+      { exercise: 'pushups', from: 1000, to: 7000, count: 3 },
+      { exercise: null, from: 7000, to: 12000, count: 0 },
+      { exercise: 'shadowbox', from: 12000, to: 12600, count: 2 },
+    ]);
+  });
+
+  it('is scored by the same scorer as a recording', () => {
+    const t = scenarioTrace(compile(pushups()));
+    expect(t.source).toBe('synthetic');
+    expect(t.name).toBe('pushups');
+    expect(decodeFrame(t.frames[40])!.world).toHaveLength(33);
+    const report = score(t);
+    expect(report.byExercise.pushups.recall).toBe(1);
+    expect(report.falseStarts).toBe(0);
+  });
+});
+
+describe('the committed example scenario and the replay command', () => {
+  const file = 'tests/fixtures/scenarios/southpaw-combination.json';
+  const example = () => defineScenario({
+    id: 'southpaw-combination', seed: 1885281454,
+    athlete: athlete({ stance: 'southpaw', handedness: 'right' }),
+    motion: seq(idle(1500), repeat(3, seq(jab({ hand: 'lead' }), guard(300),
+      cross({ hand: 'rear' }), guard(400), hook({ hand: 'lead' }), guard(800)))),
+  });
+
+  it('is what the builders make, byte for byte', () => {
+    const text = serialiseScenario(example());
+    if (process.env.UPDATE_SCENARIOS) writeFileSync(file, text);
+    expect(readFileSync(file, 'utf8'), 'UPDATE_SCENARIOS=1 yarn test athlete-replay').toBe(text);
+  });
+
+  it('is scored by node scripts/replay.mjs --scenario, and an invalid one refused', () => {
+    const ok = spawnSync('node', ['scripts/replay.mjs', '--scenario', file], { encoding: 'utf8' });
+    expect(ok.status, ok.stderr).toBe(0);
+    expect(ok.stdout).toMatch(/synthetic: not a measure of accuracy on people/);
+    expect(ok.stdout).toMatch(/generated\s+9\s+recognised/);
+    const bad = join(tmpdir(), `boxer-bad-${process.pid}.json`);
+    writeFileSync(bad, JSON.stringify({ schema: 'boxer.scenario/v1', motion: { op: 'dance' } }));
+    const no = spawnSync('node', ['scripts/replay.mjs', '--scenario', bad], { encoding: 'utf8' });
+    expect(no.status).toBe(2);
+    expect(no.stderr).toMatch(/unknown operator "dance"/);
+  });
+
+  it('reports what it missed and what it added, line by line', async () => {
+    // @ts-expect-error: a plain ES module without types
+    const { scenarioReport } = await import('../../scripts/replay.mjs');
+    const r = run(combo('orthodox'), { occlude: [{ joint: 'rearWrist', visibility: 0.05 }] });
+    const lines: string[] = scenarioReport({ ...r, extra: [{ t: 10.4, exercise: 'shadowbox',
+      label: 'hook' }] });
+    expect(lines.some((l) => /missed cross \(rear, right\)/.test(l))).toBe(true);
+    expect(lines).toContain('  extra hook at 10 ms');
+  });
+});

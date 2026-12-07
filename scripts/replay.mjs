@@ -8,6 +8,10 @@
 //   node scripts/replay.mjs --record     record the demo athlete into demo.trace.json
 //   node scripts/replay.mjs --baseline   write baseline.json from today's replay: a reviewed
 //                                        commit, never a quiet edit (docs/roadmap.md)
+//   node scripts/replay.mjs --scenario <file.json>
+//                                        a Synthetic Athlete Engine scenario (docs/athlete.md)
+//                                        through its observer into the coach: truth against
+//                                        what was recognised; exit 2 on an invalid scenario
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,9 +26,37 @@ export function traceFiles(root = ROOT) {
   return readdirSync(join(root, DIR)).filter((f) => f.endsWith('.trace.json')).sort();
 }
 
+/** One scenario's comparison as text lines: synthetic, and said to be. */
+export function scenarioReport(c) {
+  const n = (xs) => String(xs.length).padStart(4);
+  return [
+    `scenario ${c.hash} (synthetic: not a measure of accuracy on people)`,
+    `generated ${n(c.generated)}  recognised ${n(c.recognised)}  matched ${n(c.matched)}`
+      + `  missed ${n(c.missed)}  extra ${n(c.extra)}  false starts ${c.falseStarts}`,
+    `frames ${c.frames.total}  dropped ${c.frames.dropped}  with a hidden joint `
+      + `${c.frames.withHidden}`,
+    ...c.missed.map((a) => `  missed ${a.action} (${a.role ?? '-'}, ${a.hand ?? '-'}) at ${a.at} ms`),
+    ...c.extra.map((r) => `  extra ${r.label} at ${Math.round(r.t)} ms`),
+  ];
+}
+
 async function main(argv) {
   const loader = await openLoader(ROOT);
   try {
+    const at = argv.indexOf('--scenario');
+    if (at >= 0) {
+      const athlete = await loader.load('/src/athlete/index.ts');
+      const synthetic = await loader.load('/src/replay/synthetic.ts');
+      let compiled;
+      try {
+        compiled = athlete.compile(JSON.parse(readFileSync(resolve(argv[at + 1]), 'utf8')));
+      } catch (e) {
+        console.error(`replay: ${e.message}`);
+        return 2;
+      }
+      for (const line of scenarioReport(synthetic.compareScenario(compiled))) console.log(line);
+      return 0;
+    }
     const trace = await loader.load('/src/replay/trace.ts');
     const score = await loader.load('/src/replay/score.ts');
     if (argv.includes('--record')) {

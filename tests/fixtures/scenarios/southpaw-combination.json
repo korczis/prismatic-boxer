@@ -1,0 +1,107 @@
+{
+  "schema": "boxer.scenario/v1",
+  "id": "southpaw-combination",
+  "seed": 1885281454,
+  "loop": false,
+  "athlete": {
+    "id": "athlete",
+    "skeleton": "humanoid33",
+    "handedness": "right",
+    "stance": "southpaw",
+    "proportions": {
+      "upperArm": 0.28,
+      "forearm": 0.27
+    },
+    "rest": "guard"
+  },
+  "motion": {
+    "op": "sequence",
+    "children": [
+      {
+        "op": "motion",
+        "id": "body/idle",
+        "params": {
+          "ms": 1500
+        }
+      },
+      {
+        "op": "repeat",
+        "count": 3,
+        "child": {
+          "op": "sequence",
+          "children": [
+            {
+              "op": "motion",
+              "id": "boxing/jab",
+              "params": {
+                "ms": 300,
+                "hand": "lead",
+                "form": "clean"
+              }
+            },
+            {
+              "op": "motion",
+              "id": "boxing/guard",
+              "params": {
+                "ms": 300,
+                "form": "clean",
+                "lean": "none"
+              }
+            },
+            {
+              "op": "motion",
+              "id": "boxing/cross",
+              "params": {
+                "ms": 300,
+                "hand": "rear",
+                "form": "clean"
+              }
+            },
+            {
+              "op": "motion",
+              "id": "boxing/guard",
+              "params": {
+                "ms": 400,
+                "form": "clean",
+                "lean": "none"
+              }
+            },
+            {
+              "op": "motion",
+              "id": "boxing/hook",
+              "params": {
+                "ms": 450,
+                "hand": "lead"
+              }
+            },
+            {
+              "op": "motion",
+              "id": "boxing/guard",
+              "params": {
+                "ms": 800,
+                "form": "clean",
+                "lean": "none"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "observer": {
+    "noise": "hash/v1",
+    "jitter": 0.004,
+    "imageJitter": 0,
+    "depth": 1,
+    "visibility": 0.95,
+    "unmodelled": 0.1,
+    "occlude": [],
+    "dropout": 0,
+    "camera": {
+      "cx": 0.5,
+      "cy": 0.52,
+      "scale": 0.45
+    },
+    "crop": false
+  }
+}
