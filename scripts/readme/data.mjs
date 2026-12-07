@@ -248,7 +248,8 @@ export function coachSummary(m) {
   const s = a.snapshot();
   return {
     sessions: sessions.map((x) => ({
-      name: NAMES[x.exercise], count: x.count, seconds: r(x.durationMs / 1000),
+      exercise: x.exercise, name: NAMES[x.exercise], count: x.count,
+      seconds: r(x.durationMs / 1000),
     })),
     kinds: s.byKind,
     hands: s.byHand,

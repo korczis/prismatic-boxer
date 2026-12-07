@@ -26,9 +26,8 @@ export function pipelineSvg(steps: Step[], vertical: boolean, label: string): st
   const arrow = `pl-arrow-${vertical ? 'v' : 'h'}`;
   const nodes = steps.map((s, i) => {
     const { x, y } = pos(i);
-    const open = s.path
-      ? `<a href="${esc(sourceUrl(s.path))}" aria-label="${esc(`${s.name}: ${s.path}`)}">`
-      : '';
+    // The link's name is its visible text (number, name, detail); the path is its tooltip.
+    const open = s.path ? `<a href="${esc(sourceUrl(s.path))}"><title>${esc(s.path)}</title>` : '';
     return `${open}<g class="pl-node" data-step="${esc(s.id)}">`
       + `<rect x="${x}" y="${y}" width="${box.w}" height="${box.h}" rx="12" />`
       + `<text class="pl-index" x="${x + 14}" y="${y + 26}">`

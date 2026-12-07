@@ -16,7 +16,7 @@ gates:
   - id: e2e
     job: verify
     runs: COVERAGE=1 BASE=/ yarn build && COVERAGE=1 yarn test:e2e
-    summary: Playwright in Chromium with the fake camera, desktop and phone, with V8 coverage
+    summary: Playwright in Chromium with the fake camera, desktop and phone, with V8 coverage; includes the mobile-first gate (rule project.mobile-first)
   - id: new-code-tested
     job: verify
     runs: node scripts/coverage.mjs
@@ -28,7 +28,7 @@ gates:
   - id: gates
     job: verify
     runs: node scripts/gates/run.mjs
-    summary: offline gates - Flowbite signals, user data stays local, no NDA name
+    summary: offline gates - Flowbite signals (the full Pro verifier where installed), user data stays local, head and social card, mobile-first styles, no NDA name
   - id: kernel
     job: verify
     runs: cargo test --manifest-path crates/kernel/Cargo.toml && node scripts/wasm.mjs
@@ -37,6 +37,11 @@ gates:
     job: verify
     runs: yarn readme:check
     summary: README and docs figures and derived regions are what the repository gives (rule project.readme-derived)
+  - id: algoglyph-links
+    job: verify
+    network: true
+    runs: yarn algoglyph:check
+    summary: every algoglyph plate the site links is live on algoglyph's own catalogue (12 = it could not be read)
   - id: doctor
     job: verify
     runs: majordomus doctor

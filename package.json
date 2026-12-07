@@ -22,9 +22,14 @@
     "wasm": "node scripts/wasm.mjs",
     "readme": "node scripts/readme.mjs --with-raster",
     "readme:check": "node scripts/readme.mjs --check",
+    "algoglyph": "node scripts/algoglyph.mjs",
+    "algoglyph:check": "node scripts/algoglyph.mjs --check",
     "gates": "node scripts/gates/run.mjs",
+    "gates:head": "node scripts/gates/head.mjs",
     "published": "node scripts/gates/published.mjs",
-    "verify": "yarn typecheck && yarn test --coverage && COVERAGE=1 BASE=/ yarn build && COVERAGE=1 yarn test:e2e && node scripts/coverage.mjs && node scripts/gates/run.mjs && node scripts/readme.mjs --check"
+    "verify": "yarn typecheck && yarn test --coverage && COVERAGE=1 BASE=/ yarn build && COVERAGE=1 yarn test:e2e && node scripts/coverage.mjs && node scripts/gates/run.mjs && node scripts/readme.mjs --check",
+    "quick": "yarn typecheck && yarn test && node scripts/readme.mjs --check && node scripts/gates/run.mjs",
+    "figures": "node scripts/readme.mjs --with-raster"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
