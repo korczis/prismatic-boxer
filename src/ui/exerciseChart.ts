@@ -53,7 +53,7 @@ export const LIVE: Partial<Record<Exercise, LiveSpec>> = {
       + 'nad čárou; když klesne pod ni, čas stojí.',
     lines: [
       { name: 'Linie těla', unit: '°', read: (c) => c.plank.snapshot().bodyLine },
-      { name: 'Výdrž', unit: 's', read: (c) => Math.floor(c.plank.snapshot().heldMs / 1000) },
+      { name: 'Výdrž', unit: 's', read: (c) => Math.floor(c.heldMs / 1000) },
     ],
     thresholds: [{ name: 'rovná linie', value: PLANK_LINE }],
   },

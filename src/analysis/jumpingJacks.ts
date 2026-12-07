@@ -1,5 +1,5 @@
 import { LM, type PoseFrame } from '../vision/types';
-import { arm, present, torsoTilt } from './body';
+import { arm, POSE_GAP, present, torsoTilt } from './body';
 import { angleDeg, dist, dot, sub, unit, visibility } from './geometry';
 import { LEG_VISIBILITY } from './squats';
 import { PLANK_TILT } from './pushups';
@@ -35,6 +35,10 @@ export const JACK_FEET_OPEN = 2;
 /** Ankles apart, in hip widths, at or below which the feet are together. */
 export const JACK_FEET_CLOSED = 1.5;
 
+/** The longest jack (ms), closed to closed: arms and feet open and close together. Feet that stay
+ *  apart for longer are a stance (boxing, arm circles), not a jack. */
+export const JACK_MAX_MS = 2500;
+
 /** Arm elevation from hanging down, degrees; the lower of the arms seen, null when none is. */
 export function armElevation(f: PoseFrame): number | null {
   const down = { x: 0, y: 1, z: 0 };
@@ -68,7 +72,7 @@ export type JackTuning = typeof JACK_TUNING;
  * together is one. A jack whose arms rose past JACK_ARMS_HALF while the feet left the closed
  * stance, but that never reached both ends at once, is incomplete: not counted, and it names what
  * was missing (the arms, the feet, or both). Arms raised with the feet together (arm circles,
- * a stretch) are no attempt at a jack.
+ * a stretch) are no attempt at a jack, and neither is anything slower than JACK_MAX_MS.
  */
 export class JumpingJackAnalyzer {
   constructor(readonly tuning: JackTuning = JACK_TUNING) {}
@@ -83,6 +87,7 @@ export class JumpingJackAnalyzer {
   private feet: number | null = null;
   private times: number[] = [];
   private repStart = 0;
+  private lastT = -Infinity;
   private lastRepMs: number | null = null;
 
   update(f: PoseFrame | null): JackEvent[] {
@@ -95,14 +100,15 @@ export class JumpingJackAnalyzer {
     }
     const arms = armElevation(f);
     const feet = feetApart(f);
-    if (arms === null || feet === null) {
-      this.lose();
-      return [];
-    }
+    // A joint lost for a picture or two does not end the jack; a longer gap does.
+    if (f.t - this.lastT > POSE_GAP) this.lose();
+    if (arms === null || feet === null) return [];
+    this.lastT = f.t;
     this.arms = arms;
     this.feet = feet;
     const closed = arms <= JACK_ARMS_DOWN && feet <= JACK_FEET_CLOSED;
     const events: JackEvent[] = [];
+    if (f.t - this.repStart > JACK_MAX_MS) this.phase = 'unknown';
     if (this.phase === 'unknown') {
       if (closed) this.start(f.t);
       return events;

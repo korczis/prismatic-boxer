@@ -1,5 +1,5 @@
 import { LM, type Landmark, type PoseFrame } from '../vision/types';
-import { angleDeg, dist, mid, visibility } from './geometry';
+import { angleDeg, dist, dot, mid, norm, scale, sub, unit, visibility } from './geometry';
 
 export type Side = 'left' | 'right';
 
@@ -27,6 +27,35 @@ export function arm(f: PoseFrame, side: Side): Arm {
     elbowAngle: angleDeg(s, e, r),
     visibility: Math.min(visibility(s), visibility(e), visibility(r)),
   };
+}
+
+/** How long (ms) a joint may drop out of view, or a frame be missing, before a movement in
+ *  progress is forgotten: the model loses a far leg for a frame or two all the time. */
+export const POSE_GAP = 500;
+
+/** Whether the forearm lies along the floor (a forearm plank) rather than standing on the hand. */
+export function onForearm(a: Arm): boolean {
+  return a.wrist.y - a.elbow.y < 0.25 * dist(a.elbow, a.wrist);
+}
+
+/** Whether the arm carries the body: the upper arm, or the whole straight arm, under the shoulder
+ *  and no more than about 50 degrees off vertical. Lying flat, whatever the arms do, it does not. */
+export function armSupports(a: Arm): boolean {
+  return a.elbow.y - a.shoulder.y >= 0.6 * dist(a.shoulder, a.elbow)
+    || a.wrist.y - a.shoulder.y >= 0.6 * a.length;
+}
+
+/**
+ * One foot ahead of the other: the ankles' distance across the hip line, over the floor, as a
+ * share of the shin. Feet side by side, however wide, read 0.
+ */
+export function footSplit(f: PoseFrame): number {
+  const w = f.world;
+  const level = (a: Landmark, b: Landmark) => ({ ...sub(a, b), y: 0 });
+  const step = level(w[LM.lAnkle], w[LM.rAnkle]);
+  const hips = unit(level(w[LM.rHip], w[LM.lHip]));
+  const shin = Math.max(dist(w[LM.lKnee], w[LM.lAnkle]), dist(w[LM.rKnee], w[LM.rAnkle]));
+  return norm(sub(step, scale(hips, dot(step, hips)))) / (shin || 1);
 }
 
 /** The side whose arm the camera sees better. */

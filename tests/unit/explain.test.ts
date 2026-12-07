@@ -93,6 +93,8 @@ describe('the settings explained', () => {
   it('quotes every exercise default, the goal and the mass ranges from the code', async () => {
     const { settingsExplanation } = await import('../../src/ui/settings-explain');
     const { settingsLine } = await import('../../src/ui/overview');
+    expect(settingsLine('plank', DEFAULT_SETTINGS)).toMatch(/^\d+ séri\S+ · \d+ s · pauza \d+ s$/);
+    expect(settingsLine('shadowbox', DEFAULT_SETTINGS)).toMatch(/ kol/);
     const { EXERCISES } = await import('../../src/vision/types');
     const { DEFAULT_SETTINGS } = await import('../../src/workout/types');
     const { GOAL_DAYS } = await import('../../src/store/journal');

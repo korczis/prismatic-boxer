@@ -75,7 +75,8 @@ export function describePhase(p: Phase | undefined): string {
   if (p.exercise === 'armCircles') {
     return `${name} ${DIRECTION_TEXT[p.direction ?? 'forward']} · ${p.durationS} s`;
   }
-  return `${name}: kolo ${p.set} · ${clock((p.durationS ?? 0) * 1000)}`;
+  const unit = p.exercise === 'shadowbox' ? 'kolo' : 'série';
+  return `${name}: ${unit} ${p.set} · ${clock((p.durationS ?? 0) * 1000)}`;
 }
 
 /** How many sets (or rounds) an exercise has in a programme. */
@@ -114,6 +115,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   let frameT = 0;
   const frames = createFrameClock();
   let sessionCount = 0;
+  /** The work phase the plank's unbroken hold is measured in. */
+  let heldIn = -1;
   let endArmed: ReturnType<typeof setTimeout> | null = null;
   const detail: Partial<Record<Exercise, Record<string, number>>> = {};
   const faults: Partial<Record<Exercise, Record<string, number>>> = {};
@@ -352,9 +355,10 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (e.type === 'presence') setPresence(e.present);
     else if (e.type === 'detected') setDetected(e.exercise);
     else if (e.type === 'start') {
-      sessionCount = 0;
+      // The reps that proved the exercise are already in it.
+      sessionCount = coach!.count;
       play('start');
-    } else if (e.type === 'action') sessionCount++;
+    } else if (e.type === 'action') sessionCount = coach!.count;
     else if (e.type === 'fault') warn(e.fault);
     else if (e.type === 'end') saveAuto(e);
   }
@@ -410,6 +414,11 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       coachFor = phase.exercise;
     }
     const working = phase.kind === 'work' && runner.state.status === 'running';
+    // A plank's longest hold is measured within its set, not from the countdown before it.
+    if (working && phase.index !== heldIn) {
+      heldIn = phase.index;
+      coach!.plank.restart();
+    }
     coach!.shadowbox.scoring = scoring;
     coach!.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
     for (const e of coach!.update(frame, frameT)) {
@@ -451,6 +460,10 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (COUNTS_REPS.includes(ex)) runner.addRep(1);
     // A lunge says its front leg; a jack is a plain rep, already in the set's count.
     if (label !== 'rep') bump(detail, ex, label);
+    if (ex === 'plank') {
+      const run = Math.floor(coach!.plank.snapshot().runMs / 1000);
+      detail.plank!.bestS = Math.max(detail.plank!.bestS ?? 0, run);
+    }
     runner.annotate(ex, note(ex));
     if (ex === 'armCircles' && phase.direction && label !== phase.direction) {
       say('direction', `Teď ${DIRECTION_TEXT[phase.direction]}`, 'info');

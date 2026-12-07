@@ -92,14 +92,14 @@ export const FAULTS: ReadonlyArray<{ id: Fault; name: string; text: string; sour
       + 'k pravému úhlu, nebo zadní koleno nesjelo k zemi.',
     source: 'src/analysis/lunges.ts',
     constants: ['LUNGE_SHALLOW', 'LUNGE_DOWN', 'LUNGE_KNEE_DROP'], doc: DOC.lunges },
-  { id: 'kneeForward', name: 'Koleno před špičkou', text: 'Ve spodní pozici výpadu je přední '
+  { id: 'kneeForward', name: 'Koleno daleko před kotníkem', text: 'Ve spodní pozici výpadu je přední '
       + 'koleno daleko před kotníkem: krok byl krátký a váha jde na koleno.',
     source: 'src/analysis/lunges.ts', constants: ['LUNGE_KNEE_AHEAD'], doc: DOC.lunges },
   { id: 'kneeValgus', name: 'Koleno padá dovnitř', text: 'Přední koleno uhýbá ve spodní pozici '
-      + 'dovnitř od spojnice kyčle a kotníku (valgozita).',
+      + 'dovnitř od spojnice kyčle a kotníku (valgozita). Posuzuje se jen čelem ke kameře.',
     source: 'src/analysis/lunges.ts', constants: ['LUNGE_VALGUS'], doc: DOC.lunges },
-  { id: 'torsoLean', name: 'Předklon ve výpadu', text: 'Trup se ve spodní pozici výpadu '
-      + 'naklání dopředu víc, než je tolerance.',
+  { id: 'torsoLean', name: 'Náklon trupu ve výpadu', text: 'Trup se ve spodní pozici výpadu '
+      + 'odklání od svislice, kterýmkoli směrem, víc, než je tolerance.',
     source: 'src/analysis/lunges.ts', constants: ['LUNGE_LEAN'], doc: DOC.lunges },
   { id: 'armsLow', name: 'Ruce nedošly nad hlavu', text: 'Panák, při kterém se ruce zvedly, '
       + 'ale nedostaly se nad hlavu: nepočítá se.',
@@ -320,7 +320,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
       + 'a po toleranci padne chyba; s rovnou linií čas zase běží.',
     signal: 'Úhel rameno–bok–kotník na straně, kterou kamera vidí lépe.',
     limits: 'Mezera mezi snímky se započítá nejvýš do limitu; zaseklá kamera plank nedrží.',
-    constants: ['PLANK_LINE', 'PLANK_GAP'],
+    constants: ['PLANK_LINE', 'PLANK_PROOF'],
     source: 'src/analysis/plank.ts',
     docs: [DOC.plank],
     related: ['plankSag', 'plankPike'],

@@ -1,15 +1,19 @@
 import { ARMS_STRAIGHT, CIRCLE_RADIUS, CIRCLING_SPEED, PLANE_REACH, UPRIGHT_TILT } from
   '../analysis/armCircles';
-import { Coach, DETECT_HOLD, END_IDLE, REP_RECENT, SQUAT_HOLD, type Fault } from '../analysis/coach';
+import { POSE_GAP } from '../analysis/body';
+import {
+  Coach, DETECT_HOLD, END_IDLE, PUSHUP_REST, REP_RECENT, SQUAT_HOLD, type Fault,
+} from '../analysis/coach';
 import {
   JACK_ARMS_DOWN, JACK_ARMS_HALF, JACK_ARMS_UP, JACK_FEET_CLOSED, JACK_FEET_OPEN,
+  JACK_MAX_MS,
 } from '../analysis/jumpingJacks';
 import {
-  LUNGE_DOWN, LUNGE_KNEE_AHEAD, LUNGE_KNEE_DROP, LUNGE_LEAN, LUNGE_SHALLOW,
-  LUNGE_SPLIT, LUNGE_UP, LUNGE_VALGUS,
+  LUNGE_DOWN, LUNGE_KNEE_AHEAD, LUNGE_KNEE_DROP, LUNGE_LEAN, LUNGE_MAX_MS,
+  LUNGE_SHALLOW, LUNGE_UP, LUNGE_VALGUS,
 } from '../analysis/lunges';
 import {
-  PLANK_GAP, PLANK_GRACE, PLANK_LINE, PLANK_STILL_MS, PLANK_STILL_RANGE,
+  PLANK_GRACE, PLANK_LINE, PLANK_PROOF, PLANK_STILL_MS, PLANK_STILL_RANGE,
 } from '../analysis/plank';
 import { PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW, PUSHUP_UP } from
   '../analysis/pushups';
@@ -27,7 +31,8 @@ import {
   GUARD_GRACE, GUARD_REACH, OVERHAND_RISE, PUNCH_WINDOW, REFRACTORY, RETRACTED, STRAIGHT_ELBOW,
   STRAIGHT_LEVEL, SWING, UPPERCUT_TOP,
 } from '../analysis/shadowbox';
-import { LEG_VISIBILITY, SQUAT_DOWN, SQUAT_SHALLOW, SQUAT_UP } from '../analysis/squats';
+import { LEG_VISIBILITY, LUNGE_SPLIT, SQUAT_DOWN, SQUAT_SHALLOW, SQUAT_UP } from
+  '../analysis/squats';
 import { STANCE_MARGIN, STANCE_SMOOTH } from '../analysis/stance';
 import { pose, type Motion } from '../demo/synth';
 import {
@@ -92,7 +97,11 @@ export const THRESHOLDS: Record<string, { value: number; unit: Unit }> = {
   JACK_FEET_CLOSED: { value: JACK_FEET_CLOSED, unit: 'hips' },
   PLANK_LINE: { value: PLANK_LINE, unit: 'deg' },
   PLANK_GRACE: { value: PLANK_GRACE, unit: 'ms' },
-  PLANK_GAP: { value: PLANK_GAP, unit: 'ms' },
+  LUNGE_MAX_MS: { value: LUNGE_MAX_MS, unit: 'ms' },
+  JACK_MAX_MS: { value: JACK_MAX_MS, unit: 'ms' },
+  POSE_GAP: { value: POSE_GAP, unit: 'ms' },
+  PUSHUP_REST: { value: PUSHUP_REST, unit: 'ms' },
+  PLANK_PROOF: { value: PLANK_PROOF, unit: 'ms' },
   PLANK_STILL_MS: { value: PLANK_STILL_MS, unit: 'ms' },
   PLANK_STILL_RANGE: { value: PLANK_STILL_RANGE, unit: 'deg' },
   // Boxing techniques, footwork and grading (src/guides/techniques.ts quotes them).
@@ -414,29 +423,32 @@ export const GUIDES: Record<Exercise, ExerciseGuide> = {
         + 'k zemi, nejvýš {LUNGE_KNEE_DROP} délky bérce nad podlahou.',
       'Přední koleno drž nad kotníkem (před ním nejvýš o {LUNGE_KNEE_AHEAD} délky bérce) '
         + 'a v ose chodidla, ne dovnitř.',
-      'Trup zpříma: předklon nad {LUNGE_LEAN} aplikace ohlásí.',
+      'Trup zpříma: náklon od svislice nad {LUNGE_LEAN}, kterýmkoli směrem, aplikace ohlásí.',
       'Odraz se přední nohou zpět do stoje, obě kolena propnutá nad {LUNGE_UP}. Teprve pak se '
         + 'výpad počítá. Další výpad veď druhou nohou.',
     ],
     recognition: [
       'Výpad se pozná podle nohou: přední koleno pod {LUNGE_DOWN}, zadní koleno u země '
         + 'a jedno chodidlo před druhým aspoň o {LUNGE_SPLIT} délky bérce. Dřep (chodidla vedle '
-        + 'sebe) ani úkrok v boxu výpad nejsou.',
+        + 'sebe) ani úkrok v boxu výpad nejsou. Chůze také ne: boky při ní zůstávají nahoře.',
       'Počítá se celý cyklus stoj, výpad, stoj. Přední noha je ta, jejíž koleno zůstalo výš; '
         + 'podle ní se výpad zapíše jako levý, nebo pravý.',
-      'Výpad, ve kterém se přední koleno ohnulo pod {LUNGE_SHALLOW}, ale ne do hloubky, je '
-        + 'neúplný: nepočítá se a aplikace řekne „Jdi níž“.',
-      'Technika se posuzuje jen ve spodní pozici, dokud je přední koleno pod {LUNGE_DOWN}.',
+      'Výpad, ve kterém boky klesly a přední koleno se ohnulo pod {LUNGE_SHALLOW}, ale ne do '
+        + 'hloubky, je neúplný: nepočítá se a aplikace řekne „Jdi níž“. Sám o sobě sérii '
+        + 'neotevře, tu začne až první celý výpad.',
+      'Výpad delší než {LUNGE_MAX_MS} se nepočítá: to už je klek, třeba kvůli tkaničce.',
+      'Technika se posuzuje jen ve spodní pozici, dokud je přední koleno pod {LUNGE_DOWN}, '
+        + 'a rozhoduje střední hodnota z její hlubší poloviny, ne jeden roztřesený snímek.',
       'Cvik zůstává poznaný, dokud poslední výpad není starší než {REP_RECENT}; série se uloží '
         + 'sama po {END_IDLE} bez výpadu.',
-      'Když kamera ztratí jednu nohu (jistota pod {LEG_VISIBILITY}), rozdělaný výpad se zahodí '
-        + 'a počítání začne znovu ze stoje.',
+      'Když kamera ztratí jednu nohu (jistota pod {LEG_VISIBILITY}) na déle než {POSE_GAP}, '
+        + 'rozdělaný výpad se zahodí a počítání začne znovu ze stoje.',
     ],
     reliability: [
       'Úhly kolen se měří v prostorových souřadnicích modelu. Z boku jsou spolehlivé; zepředu '
         + 'se krok do hloubky zkracuje a úhel může vyjít větší, takže se výpad nemusí započítat.',
-      'Koleno padající dovnitř se čte z hloubky obrazu, kterou kamera odhaduje nejhůř. Z boku je '
-        + 'to jen orientační hlášení.',
+      'Koleno padající dovnitř se posuzuje jen čelem ke kameře. Z boku by se četlo z hloubky '
+        + 'obrazu, kterou kamera odhaduje nejhůř, takže se nehlásí ani neukládá.',
       'Prahy jsou vyladěné na syntetickém sportovci, ne na lidech: ber je jako vodítko.',
     ],
     variations: [
@@ -489,13 +501,14 @@ export const GUIDES: Record<Exercise, ExerciseGuide> = {
     ],
     recognition: [
       'Panák jsou ruce nahoře s nohama od sebe a pak ruce dole s nohama u sebe. Obojí musí '
-        + 'přijít najednou, jinak se nepočítá.',
+        + 'přijít najednou a celé do {JACK_MAX_MS}, jinak se nepočítá.',
       'Úhel paže se měří od visu: 0° ruka podél těla, 180° rovně nad hlavou. Platí paže, '
         + 'která je níž.',
       'Rozkročení se měří přes boky: vzdálenost kotníků podél spojnice kyčlí dělená šířkou '
         + 'boků. Na vzdálenosti od kamery tak nezáleží.',
       'Panák, při kterém se ruce zvedly nad {JACK_ARMS_HALF} a nohy se rozjely, ale obě krajní '
-        + 'polohy nepřišly zároveň, je neúplný: nepočítá se a aplikace řekne, co chybělo. Ruce '
+        + 'polohy nepřišly zároveň, je neúplný: nepočítá se a aplikace řekne, co chybělo. Sérii '
+        + 'otevře až první celý panák. Ruce '
         + 'nad hlavou s nohama u sebe (točení rukama, protažení) pokus o panáka nejsou.',
       'Tempo (panáky za minutu) se počítá z posledních pěti panáků.',
       'Cvik zůstává poznaný, dokud poslední panák není starší než {REP_RECENT}.',
@@ -504,8 +517,8 @@ export const GUIDES: Record<Exercise, ExerciseGuide> = {
       'Zepředu kamera vidí paže i rozkročení naplno, panáky se čtou spolehlivě.',
       'Při rychlém tempu a pomalém telefonu může horní poloha proklouznout mezi snímky. Zpomal, '
         + 'nebo přisvětli místnost.',
-      'Točení rukama se za panáky nepovažuje: paže se při panácích nikdy neotočí dokola, jen '
-        + 'nahoru a dolů, a nohy se nerozkročí.',
+      'Točení rukama ani box v širokém postoji se za panáky nepovažují: nohy při nich zůstávají '
+        + 'rozkročené, kdežto panák se do {JACK_MAX_MS} otevře i zavře.',
     ],
     variations: [
       'Lehčí bez výskoku: krok stranou místo skoku, ruce stejně nad hlavu.',
@@ -554,12 +567,15 @@ export const GUIDES: Record<Exercise, ExerciseGuide> = {
     ],
     recognition: [
       'Plank se pozná podle trupu a loktů: trup leží víc než {PLANK_TILT} od svislice a lokty '
-        + 'se za posledních {PLANK_STILL_MS} pohnuly nejvýš o {PLANK_STILL_RANGE}. Jakmile se '
-        + 'lokty začnou ohýbat, jsou to kliky.',
+        + 'se za posledních {PLANK_STILL_MS} pohnuly nejvýš o {PLANK_STILL_RANGE}, z toho aspoň '
+        + '{PLANK_PROOF} v linii. Kliky to jsou, až když se lokty ohnou a zase propnou.',
+      'Tělo musí nést ruce: rameno zřetelně nad loktem nebo zápěstím. Ležení na zemi ani opora '
+        + 'o kolena se nepočítají.',
       'Čas se přičítá snímek po snímku, jen když úhel rameno–bok–kotník drží aspoň '
-        + '{PLANK_LINE}. Mezera mezi dvěma snímky se započítá nejvýš {PLANK_GAP}.',
+        + '{PLANK_LINE}. Mezera mezi snímky delší než {POSE_GAP} se nezapočítá.',
       'Linie zlomená déle než {PLANK_GRACE} je chyba: boky pod linií se hlásí jako propadlé, '
-        + 'nad ní jako zvednuté. Každé zlomení se ohlásí jen jednou.',
+        + 'nad ní jako zvednuté. Každé zlomení se ohlásí jen jednou; '
+        + 'cesta do planku a z něj přes kolena chyba není.',
       'Velké číslo ukazuje sekundy výdrže v linii. Do deníku se zapíše i nejdelší nepřerušená '
         + 'výdrž.',
     ],
@@ -568,11 +584,12 @@ export const GUIDES: Record<Exercise, ExerciseGuide> = {
         + 'stojí a chyba se nehlásí.',
       'Zepředu linii těla kamera nevidí: vždy se postav bokem.',
       'Plank na natažených rukou se od klidné horní polohy kliku liší jen tím, že se lokty '
-        + 'nehýbou; po {PLANK_STILL_MS} klidu ho aplikace přepne na plank.',
+        + 'nehýbou: aplikace ho pozná po {PLANK_STILL_MS} klidu. Pauza nahoře mezi kliky patří '
+        + 'do série kliků, plank z ní je až po {PUSHUP_REST} od posledního kliku.',
     ],
     variations: [
-      'Lehčí: kratší výdrže a víc sérií. Plank na kolenou aplikace nehodnotí, protože čte '
-        + 'linii až ke kotníkům.',
+      'Lehčí: kratší výdrže a víc sérií. Plank na kolenou aplikace nehodnotí: koleno '
+        + 'na zemi čas zastaví.',
       'Těžší: delší výdrž, zvednutá noha nebo ruka (linii drž dál), plank na natažených rukou.',
       'Boční plank aplikace zatím nepozná.',
     ],
@@ -651,14 +668,14 @@ export const FAULT_GUIDES: Record<Fault, FaultGuide> = {
   },
   kneeValgus: {
     why: 'Přední koleno uhnulo dovnitř od spojnice kyčle a kotníku o víc než {LUNGE_VALGUS} '
-      + 'délky stehna.',
+      + 'délky stehna. Posuzuje se jen čelem ke kameře.',
     fix: 'Tlač koleno ven nad malíček, chodidlo celou plochou na zemi; zkrať rozsah, dokud '
       + 'koleno nedrží v ose.',
     motion: 'lungesValgus',
     joints: ['lHip', 'lKnee', 'lAnkle'],
   },
   torsoLean: {
-    why: 'Trup se ve spodní pozici výpadu naklonil dopředu víc než {LUNGE_LEAN}.',
+    why: 'Trup se ve spodní pozici výpadu odklonil od svislice o víc než {LUNGE_LEAN}.',
     fix: 'Hrudník nahoru, ramena nad boky; pomůže ruce v bok a pohled vpřed.',
     motion: 'lungesLean',
     joints: ['lShoulder', 'lHip', 'lKnee'],

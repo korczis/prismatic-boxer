@@ -4,7 +4,8 @@ import {
   armElevation, feetApart, JACK_FEET_OPEN, JumpingJackAnalyzer,
 } from '../../src/analysis/jumpingJacks';
 import { leg, LungeAnalyzer, lungeShape, LUNGE_DOWN } from '../../src/analysis/lunges';
-import { PLANK_GAP, PlankAnalyzer } from '../../src/analysis/plank';
+import { PlankAnalyzer } from '../../src/analysis/plank';
+import { POSE_GAP } from '../../src/analysis/body';
 import { truthCount, PROGRAMMES, pose, type Motion, type Segment } from '../../src/demo/synth';
 import { formatThreshold, GUIDES } from '../../src/guides/catalogue';
 import { Journal } from '../../src/store/journal';
@@ -74,9 +75,10 @@ describe('lunges', () => {
 
   it('drops a lunge whose legs were lost, and starts again from standing', () => {
     const fs = frames('lunges', 4800);
-    // Nobody in the middle of the first lunge, then a leg the model is unsure of.
-    for (let k = 20; k < 30; k++) fs[k] = null;
-    for (let k = 90; k < 95; k++) {
+    // Nobody in the middle of the first lunge, then a leg the model is unsure of: each for
+    // longer than POSE_GAP.
+    for (let k = 20; k < 40; k++) fs[k] = null;
+    for (let k = 90; k < 110; k++) {
       const g = structuredClone(fs[k]!);
       g.world[27].visibility = 0.2;
       fs[k] = g;
@@ -144,9 +146,9 @@ describe('plank', () => {
       const ev = feed(a, frames(motion, 8000));
       const s = a.snapshot();
       expect(s.heldMs, motion).toBeGreaterThan(7900);
-      expect(s.bestMs).toBe(s.heldMs);
+      expect(s.runMs).toBe(s.heldMs);
       expect(ev.filter((e) => e.type === 'second')).toHaveLength(7);
-      expect(s).toMatchObject({ holding: true, still: true, moving: false, faults:
+      expect(s).toMatchObject({ holding: true, still: true, faults:
         { plankSag: 0, plankPike: 0 } });
     }
   });
@@ -157,31 +159,37 @@ describe('plank', () => {
       const a = new PlankAnalyzer();
       const ev = feed(a, frames(motion, 8000));
       const s = a.snapshot();
-      expect(faultsOf(ev), motion).toEqual([fault, fault]);
+      // The first break is before the body was ever in line: the way in, not a fault.
+      expect(faultsOf(ev), motion).toEqual([fault]);
       expect(s.heldMs).toBeGreaterThan(3900);
       expect(s.heldMs).toBeLessThan(4100);
-      expect(s.bestMs).toBeLessThan(2100);
+      expect(s.runMs).toBeLessThan(2100);
     }
   });
 
-  it('credits no gap longer than PLANK_GAP, nothing unseen, and nothing standing', () => {
+  it('credits no gap longer than POSE_GAP, nothing unseen, and nothing standing', () => {
     const a = new PlankAnalyzer();
     a.update(pose('plank', 0, 0));
     a.update(pose('plank', 5000, 5000));
-    expect(a.snapshot().heldMs).toBe(PLANK_GAP);
+    expect(a.snapshot().heldMs).toBe(0);
+    // One picture without the person is a dropout, not the end of the hold.
+    a.update(null);
+    expect(a.snapshot().holding).toBe(false);
+    a.update(pose('plank', 5000 + POSE_GAP, 5000 + POSE_GAP));
+    expect(a.snapshot()).toMatchObject({ holding: true, heldMs: POSE_GAP });
     // The hips seen (still lying), the shoulders and ankles not: the line is not judged.
-    const blind = structuredClone(pose('plank', 5100, 5100)!);
-    for (const k of [11, 12, 27, 28]) blind.world[k].visibility = 0.3;
+    const blind = structuredClone(pose('plank', 5600, 5600)!);
+    for (const k of [12, 27, 28]) blind.world[k].visibility = 0.3;
     a.update(blind);
     expect(a.snapshot()).toMatchObject({ holding: false, bodyLine: null });
-    a.update(pose('idle', 5200, 5200));
-    expect(a.snapshot()).toMatchObject({ heldMs: PLANK_GAP, still: false, moving: false });
+    a.update(pose('idle', 5700, 5700));
+    expect(a.snapshot()).toMatchObject({ heldMs: POSE_GAP, still: false });
   });
 
   it('sees push-ups move their elbows', () => {
     const a = new PlankAnalyzer();
-    feed(a, frames('pushups', 2000));
-    expect(a.snapshot()).toMatchObject({ moving: true, still: false });
+    feed(a, frames('pushups', 6000));
+    expect(a.snapshot().still).toBe(false);
   });
 });
 
@@ -225,7 +233,7 @@ describe('the coach tells the exercises apart', () => {
     expect(sessions('squats')).toEqual(['squats']);
     // The squat analyser counts the same knee bends; once the lunges stop, they stay lunges.
     expect(sessions('lunges')).toEqual(['lunges']);
-    expect(sessions('lungesShallow')).toEqual(['lunges']);
+    expect(sessions('lungesShallow')).toEqual([]);
     expect(starts(coach([...after('lunges', 7200), { motion: 'idle', ms: 8000 },
       { motion: 'squats', ms: 10000 }]).events)).toEqual(['lunges', 'squats']);
   });
@@ -246,10 +254,10 @@ describe('the coach tells the exercises apart', () => {
     expect(s.map((x) => x.exercise)).toEqual(['lunges', 'jumpingJacks', 'plank']);
     expect(s[0]).toMatchObject({ count: 3, faults: { kneeForward: 3 } });
     expect(s[0].detail).toMatchObject({ left: 2, right: 1 });
-    expect(s[1]).toMatchObject({ count: 0, faults: { armsLow: 6 } });
+    expect(s[1]).toMatchObject({ count: 2, faults: { armsLow: 4 } });
     expect(s[2].faults).toEqual({ plankSag: 2 });
     expect(s[2].detail.heldS).toBe(s[2].count);
-    expect(s[2].detail.bestS).toBeLessThanOrEqual(2);
+    expect(s[2].detail.bestS).toBeLessThanOrEqual(4);
     const spoken = events.flatMap((e) => (e.type === 'action' ? [e.label] : []));
     expect(spoken).toContain('left');
     expect(spoken).toContain('heldS');

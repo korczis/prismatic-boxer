@@ -60,8 +60,8 @@ test('lunge, jack and plank faults are shown in Czech while they happen', async 
   await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise', 'lunges');
   await expect(page.locator('[data-testid="form-alert"][data-fault="kneeForward"]').first())
     .toContainText('Koleno');
-  // The low-armed jacks start at 14.2 s; each incomplete one raises the alert again.
-  await page.clock.runFor(11000);
+  // Two whole jacks open the set at 14.2 s; from 16.2 s each low-armed one raises the alert.
+  await page.clock.runFor(13000);
   await expect(page.locator('[data-testid="form-alert"][data-fault="armsLow"]').first())
     .toBeVisible();
 });
@@ -79,6 +79,10 @@ test('a single set of lunges counts the camera\'s reps into the set', async ({ p
   await page.getByTestId('end').click();
   await expect(page.getByTestId('final-table')).toContainText('Výpady');
   expect(Number(await page.getByTestId('total-reps').textContent())).toBeGreaterThanOrEqual(3);
+  // The diary counts lunges as lunges, not as push-ups.
+  await page.getByTestId('open-entry').click();
+  await expect(page.getByTestId('session-block')).toContainText(/\d+ výpad/);
+  await expect(page.getByTestId('session-block')).not.toContainText('kliků');
 });
 
 test('a single plank set holds for its seconds', async ({ page }) => {
@@ -92,6 +96,7 @@ test('a single plank set holds for its seconds', async ({ page }) => {
   await page.getByTestId('end').click();
   await page.getByTestId('end').click();
   await expect(page.getByTestId('final-table')).toContainText('Plank');
+  await expect(page.getByTestId('final-table')).toContainText(/Nejdelší výdrž \(s\) \d+/);
 });
 
 test('the guide list shows every exercise of the table as a whole-card link', async ({

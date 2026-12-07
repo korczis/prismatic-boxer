@@ -41,7 +41,7 @@ How reliable any of it is: every entry is tested on the synthetic athlete
 | Group | In the app | Entries | Experimental |
 | --- | --- | --- | --- |
 | Techniques | **Techniky** | [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross) · [Hák](#hook) · [Zvedák](#uppercut) · [Hák na tělo](#bodyHook) · [Zvedák na tělo](#bodyUppercut) · [Overhand](#overhand) · [Úklon](#slip) · [Rolování](#roll) · [Podsed](#duck) · [Kryt](#block) · [Odraz](#parry) · [Kombinace 1-2](#1-2) · [Kombinace 1-2-3](#1-2-3) · [Kombinace 1-1-2](#1-1-2) · [Ortodoxní postoj](#orthodox) · [Postoj southpaw](#southpaw) · [Direkt přední rukou na tělo](#bodyJab) · [Direkt zadní rukou na tělo](#bodyCross) · [Kombinace 1-2-3-2](#1-2-3-2) · [Kombinace 1-6-3-2](#1-6-3-2) · [Kombinace 1-2 a otočka](#1-2-pivot) · [Direkt a krok vzad](#1-back) · [Krok vpřed](#stepForward) · [Krok vzad](#stepBack) · [Úkrok vlevo](#stepLeft) · [Úkrok vpravo](#stepRight) · [Přísunový poskok](#shuffle) · [Kyvadlový krok](#pendulum) · [Změna postoje](#switchStance) · [Krok do úhlu](#angleStep) · [Obcházení](#circling) · [Otočka na přední noze](#leadPivot) · [Otočka na zadní noze](#rearPivot) · [Hák s otočkou](#checkHook) | 22 |
-| Faults | **Chyby** | [Mělký klik](#shallow) · [Propadlá záda](#hipsSag) · [Zvednutý zadek](#hipsPike) · [Mělký dřep](#shallowSquat) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Spadlý kryt](#guardDown) · [Nedopnutý úder](#bentPunch) · [Mělký výpad](#lungeShallow) · [Koleno před špičkou](#kneeForward) · [Koleno padá dovnitř](#kneeValgus) · [Předklon ve výpadu](#torsoLean) · [Ruce nedošly nad hlavu](#armsLow) · [Nohy zůstaly u sebe](#feetNarrow) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike) | 0 |
+| Faults | **Chyby** | [Mělký klik](#shallow) · [Propadlá záda](#hipsSag) · [Zvednutý zadek](#hipsPike) · [Mělký dřep](#shallowSquat) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Spadlý kryt](#guardDown) · [Nedopnutý úder](#bentPunch) · [Mělký výpad](#lungeShallow) · [Koleno daleko před kotníkem](#kneeForward) · [Koleno padá dovnitř](#kneeValgus) · [Náklon trupu ve výpadu](#torsoLean) · [Ruce nedošly nad hlavu](#armsLow) · [Nohy zůstaly u sebe](#feetNarrow) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike) | 0 |
 | Score and its parts | **Měření** | [Technické skóre](#score) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Údery za minutu](#ppm) · [Čas v gardě](#guardShare) · [Výdrž v planku](#heldS) | 2 |
 | Grades | **Známky** | [Známka 1: výborně](#grade-1) · [Známka 2: chvalitebně](#grade-2) · [Známka 3: dobře](#grade-3) · [Známka 4: dostatečně](#grade-4) · [Známka 5: nedostatečně](#grade-5) | 0 |
 | Ranks | **Hodnosti** | [Nováček](#rank-novacek) · [Učeň](#rank-ucen) · [Amatér](#rank-amater) · [Borec](#rank-borec) · [Mistr techniky](#rank-mistr) | 0 |
@@ -525,25 +525,25 @@ Přímý úder na plném dosahu s lokty pod hranicí propnutí.
 
 Přední koleno se ve výpadu neohnulo až k pravému úhlu, nebo zadní koleno nesjelo k zemi.
 
-[`LUNGE_SHALLOW` = 135](../src/analysis/lunges.ts#L34), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L32), [`LUNGE_KNEE_DROP` = 0.5](../src/analysis/lunges.ts#L36) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_SHALLOW` = 135](../src/analysis/lunges.ts#L35), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L33), [`LUNGE_KNEE_DROP` = 0.5](../src/analysis/lunges.ts#L37) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
-### <a id="kneeForward"></a>Koleno před špičkou
+### <a id="kneeForward"></a>Koleno daleko před kotníkem
 
 Ve spodní pozici výpadu je přední koleno daleko před kotníkem: krok byl krátký a váha jde na koleno.
 
-[`LUNGE_KNEE_AHEAD` = 0.3](../src/analysis/lunges.ts#L43) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_KNEE_AHEAD` = 0.3](../src/analysis/lunges.ts#L39) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="kneeValgus"></a>Koleno padá dovnitř
 
-Přední koleno uhýbá ve spodní pozici dovnitř od spojnice kyčle a kotníku (valgozita).
+Přední koleno uhýbá ve spodní pozici dovnitř od spojnice kyčle a kotníku (valgozita). Posuzuje se jen čelem ke kameře.
 
-[`LUNGE_VALGUS` = 0.15](../src/analysis/lunges.ts#L45) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_VALGUS` = 0.15](../src/analysis/lunges.ts#L41) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
-### <a id="torsoLean"></a>Předklon ve výpadu
+### <a id="torsoLean"></a>Náklon trupu ve výpadu
 
-Trup se ve spodní pozici výpadu naklání dopředu víc, než je tolerance.
+Trup se ve spodní pozici výpadu odklání od svislice, kterýmkoli směrem, víc, než je tolerance.
 
-[`LUNGE_LEAN` = 25](../src/analysis/lunges.ts#L47) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_LEAN` = 25](../src/analysis/lunges.ts#L43) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="armsLow"></a>Ruce nedošly nad hlavu
 
@@ -561,13 +561,13 @@ Panák, při kterém se chodidla nerozjela do stran dost daleko: nepočítá se.
 
 Boky klesly pod linii ramena–kotníky na déle, než je tolerance; výdrž se mezitím nepočítá.
 
-[`PLANK_LINE` = 160](../src/analysis/plank.ts#L30), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L32) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
+[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L35) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
 
 ### <a id="plankPike"></a>Zvednuté boky v planku
 
 Boky jsou nad linií ramena–kotníky déle, než je tolerance; výdrž se mezitím nepočítá.
 
-[`PLANK_LINE` = 160](../src/analysis/plank.ts#L30), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L32) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
+[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L35) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
 
 ## Měření
 
@@ -645,7 +645,7 @@ Sekundy, kdy ramena, boky a kotníky drží jednu linii. Když se linie zlomí, 
 
 **Co nerozliší:** Mezera mezi snímky se započítá nejvýš do limitu; zaseklá kamera plank nedrží.
 
-[`PLANK_LINE` = 160](../src/analysis/plank.ts#L30), [`PLANK_GAP` = 250](../src/analysis/plank.ts#L34) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike)
+[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_PROOF` = 1000](../src/analysis/plank.ts#L42) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike)
 
 ## Známky
 

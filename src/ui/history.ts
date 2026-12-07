@@ -4,7 +4,7 @@ import { journal } from './adapters';
 import { ecInit, themeTokens, type Chart } from './charts';
 import { $, BTN, CARD, esc, icon, onAction, pageHeader } from './dom';
 import { clock, duration, isDay, longDate, parseDay, shortDate, timeOf } from './format';
-import { EXERCISE_NAME, FAULT_TEXT, SOURCE_TEXT } from './labels';
+import { countOf, EXERCISE_NAME, FAULT_TEXT, SOURCE_TEXT } from './labels';
 import { go, href, type Route } from './router';
 import { dailyMinutes, repsOf, weeklyByExercise } from './stats';
 import { toast } from './stores';
@@ -267,8 +267,8 @@ function sessionCard(s: Session): string {
       </p>
       <p class="digits text-sm text-gray-500 dark:text-gray-400">Práce ${b.workMs === null
         ? 'neměřeno' : esc(clock(b.workMs))} · pauza ${esc(clock(b.restMs))} · ${b.sets}
-        ${b.exercise === 'shadowbox' ? 'kol' : 'sérií'}${b.reps !== null ? ` · ${b.reps}
-        kliků` : ''}</p>
+        ${b.exercise === 'shadowbox' ? 'kol' : 'sérií'}${b.reps !== null
+        ? ` · ${countOf(b.exercise, b.reps)}` : ''}</p>
       ${detail ? `<p class="mt-1 flex flex-wrap gap-1">${detail}</p>` : ''}
       ${faults ? `<ul class="mt-1 list-inside list-disc text-sm text-yellow-700
         dark:text-yellow-300">${faults}</ul>` : ''}

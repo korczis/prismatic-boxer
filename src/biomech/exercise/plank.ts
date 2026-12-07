@@ -38,7 +38,7 @@ export const plankOverlay: ExerciseOverlay = {
         { from: PLANK_LINE, to: 180, tone: 'ok' },
       ],
       ticks: [{ at: PLANK_LINE, name: 'PLANK_LINE' }],
-      status: `${Math.floor(s.heldMs / 1000)} s${s.holding ? ' · drží' : ''}`, tone,
+      status: `${Math.floor(i.coach.heldMs / 1000)} s${s.holding ? ' · drží' : ''}`, tone,
     });
     return out;
   },

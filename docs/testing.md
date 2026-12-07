@@ -21,6 +21,7 @@ a real browser after every deploy.
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
 | [`tests/unit/exercise-overlay.test.ts`](../tests/unit/exercise-overlay.test.ts) | the exercise overlay · the mark renderer |
+| [`tests/unit/exercise-robustness.test.ts`](../tests/unit/exercise-robustness.test.ts) | push-ups and planks · lunges · jumping jacks · the squat analyser · smoothing |
 | [`tests/unit/exercises.test.ts`](../tests/unit/exercises.test.ts) | lunges · jumping jacks · plank · the demo athlete of the new exercises · the coach tells the exercises apart · every exercise appears everywhere through the tables · timed sets of the new exercises · the live exercise chart |
 | [`tests/unit/explain.test.ts`](../tests/unit/explain.test.ts) | the page explainer · the plans explained · the glossary explained · the home page explained · the settings explained |
 | [`tests/unit/figures.test.ts`](../tests/unit/figures.test.ts) | figure helpers · site text files · README link check · algoglyph snapshot |

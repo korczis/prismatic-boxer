@@ -198,8 +198,10 @@ export const PROGRAMMES: Record<string, Segment[]> = {
   legFaults: [
     { motion: 'lungesKneeForward', ms: 7200 },
     { motion: 'idle', ms: 7000 },
-    { motion: 'jacksLowArms', ms: 6000 },
+    { motion: 'jacks', ms: 2000 },
+    { motion: 'jacksLowArms', ms: 4000 },
     { motion: 'idle', ms: 7000 },
+    { motion: 'plank', ms: 4000 },
     { motion: 'plankSag', ms: 8000 },
     { motion: 'idle', ms: 8000 },
   ],
@@ -1131,6 +1133,13 @@ function lunge(motion: Motion, t: number): Joints {
       j[ids[i]] = pt;
       j.vis![ids[i]] = side > 0 ? 0.95 : 0.8;
     });
+  }
+  // A caving knee is seen facing the camera only: the athlete turns to step towards it.
+  if (motion === 'lungesValgus') {
+    for (const id of Object.values(LM)) {
+      const p = j[id];
+      if (p) j[id] = v(-p.z, p.y, p.x);
+    }
   }
   return j;
 }
