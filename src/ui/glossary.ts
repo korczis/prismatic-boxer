@@ -12,7 +12,9 @@ import * as stance from '../analysis/stance';
 import * as framing from '../vision/framing';
 import { sourceUrl } from '../landing/story';
 import { BTN, CARD, esc, icon, INPUT, onAction, pageHeader } from './dom';
+import { explainer } from './explain';
 import { FIGURE_AT, figureSvg } from './figure';
+import { glossaryExplanation } from './glossary-explain';
 import { matches } from './format';
 import { setParams, type Route } from './router';
 
@@ -173,6 +175,7 @@ export function renderGlossary(root: HTMLElement, route: Route): () => void {
       z kódu rozpoznávání, takže slovník vždy říká, s čím aplikace opravdu běží. Jak cvik
       provést, ukazují <a href="#/navody" data-testid="glossary-guides" class="font-medium
       text-primary-800 underline dark:text-primary-400">návody</a>.</p>
+    ${term ? '' : explainer(glossaryExplanation(Object.keys(CONSTANTS).length))}
     <form role="search" class="mb-3" data-testid="glossary-form">
       <label for="glossary-q" class="sr-only">Hledat ve slovníku</label>
       <div class="relative">
