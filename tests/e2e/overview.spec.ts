@@ -123,3 +123,42 @@ test('controls used in training are at least 48 by 48 at 360 px', async ({ page 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(overflow).toBeLessThanOrEqual(360);
 });
+
+test('with no plan, the overview suggests three to begin with, each one tap away', async ({
+  page,
+}) => {
+  await page.goto(APP);
+  const picks = page.getByTestId('overview-suggest');
+  await expect(picks).toHaveCount(3);
+  expect(await picks.evaluateAll((els) => els.map((e) => e.getAttribute('data-plan'))))
+    .toEqual(['zacatecnik', 'ranni-rozcvicka', 'prestavka-u-stolu']);
+  await expect(page.getByTestId('overview-plan')).toContainText('9 plánů na výběr');
+  await picks.nth(1).click();
+  await expect(page.getByTestId('plan-detail')).toHaveAttribute('data-plan', 'ranni-rozcvicka');
+});
+
+test('with a plan under way, the overview leads with the next training and starts it', async ({
+  page,
+}) => {
+  const day = today();
+  // One record of the desk-break plan's first day: the plan is the person's, day 2 is next.
+  await page.addInitScript((j) => localStorage.setItem('boxer.journal.v1', j), JSON.stringify({
+    version: 1, goal: { daysPerWeek: 3 }, routines: [], sessions: [{
+      id: 'plan-1', startedAt: `${day}T08:30:00.000Z`, day, source: 'routine', hash: 'seed',
+      routineId: 'plan:prestavka-u-stolu:1',
+      blocks: [
+        { exercise: 'armCircles', sets: 1, workMs: 90000, restMs: 15000, reps: null },
+        { exercise: 'shadowbox', sets: 1, workMs: 60000, restMs: 0, reps: null },
+      ],
+      totals: { workMs: 150000, restMs: 15000, reps: 0, sets: 2, workIncomplete: false },
+    }],
+  }));
+  await page.goto(APP);
+  const next = page.getByTestId('overview-next');
+  await expect(next).toHaveAttribute('data-day', '2');
+  await expect(page.getByTestId('overview-next-focus'))
+    .toHaveText('Dnes: Lehké údery bez napětí: uvolnit krk a ramena po sezení.');
+  await expect(page.getByTestId('overview-next-step')).toHaveCount(2);
+  await page.getByTestId('overview-plan-start').click();
+  await expect(page.getByTestId('stage-title')).toHaveText('Přestávka u stolu · trénink 2');
+});

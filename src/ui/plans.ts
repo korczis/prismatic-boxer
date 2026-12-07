@@ -9,6 +9,8 @@ import { clock, duration, shortDate, parseDay } from './format';
 import {
   CAMERA_TEXT, counted, countOf, countWord, EXERCISE_NAME, LEVEL_TEXT,
 } from './labels';
+import { explainer } from './explain';
+import { plansExplanation } from './plans-explain';
 import { href, type Route } from './router';
 
 /** A step's targets in a line: "2 série · 30 s dopředu + 30 s dozadu · pauza 30 s". */
@@ -34,7 +36,8 @@ export function resultText(r: StepResult): string {
     : `${sets} · ${r.reps ?? 0}/${countOf('pushups', r.plannedReps)}`;
 }
 
-const start = (plan: Plan, day: number) =>
+/** The address that starts a day (0-based) of a plan as a guided routine. */
+export const planStartHref = (plan: Plan, day: number): string =>
   href('/trenink', { mode: 'routine', plan: plan.id, day: String(day + 1) });
 
 function badges(plan: Plan): string {
@@ -86,7 +89,7 @@ function planCard(plan: Plan, sessions: Session[]): string {
       ${next === null
         ? `<span class="${BTN.secondary} pointer-events-none opacity-70 sm:flex-1"
             data-testid="plan-done-${plan.id}">${icon('check', 'mr-2 h-5 w-5')}Hotovo</span>`
-        : `<a href="${start(plan, next)}" role="button" class="${BTN.primary} sm:flex-1"
+        : `<a href="${planStartHref(plan, next)}" role="button" class="${BTN.primary} sm:flex-1"
             data-testid="plan-start-${plan.id}">${icon('play', 'mr-2 h-5 w-5')}Trénink
             ${next + 1}</a>`}
     </div>
@@ -136,7 +139,7 @@ function dayItem(plan: Plan, d: DayProgress, next: number | null): string {
       * 1000))}${t.restS ? ` · pauzy ${esc(duration(t.restS * 1000))}` : ''}${t.reps
       ? ` · ${esc(countOf('pushups', t.reps))}` : ''}</p>
     <ul class="mt-2 divide-y divide-gray-200 dark:divide-gray-700">${steps}</ul>
-    <a href="${start(plan, d.day)}" role="button" class="${primary ? BTN.primary
+    <a href="${planStartHref(plan, d.day)}" role="button" class="${primary ? BTN.primary
       : BTN.secondary} mt-3 w-full sm:w-auto" data-testid="plan-day-start"
       >${icon('play', 'mr-2 h-5 w-5')}${d.session ? 'Znovu' : 'Začít'}</a>
   </li>`;
@@ -146,6 +149,7 @@ function renderPlan(root: HTMLElement, plan: Plan): void {
   const p = planProgress(plan, journal.list());
   root.innerHTML = `${pageHeader(plan.name, [['Plány', '#/plany'], [plan.name,
     href('/plany', { plan: plan.id })]])}
+    ${explainer(plansExplanation(plan))}
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <section class="${CARD} flex flex-col gap-3 lg:col-span-1" data-testid="plan-detail"
         data-plan="${plan.id}">
@@ -174,9 +178,7 @@ export function renderPlans(root: HTMLElement, route: Route): () => void {
   }
   const sessions = journal.list();
   root.innerHTML = `${pageHeader('Tréninkové plány', [['Plány', '#/plany']])}
-    <p class="mb-4 max-w-2xl text-base text-gray-600 dark:text-gray-300">Plán je řada
-      tréninků s cíli pro každý cvik. Spustíš ho jako sestavu; kamera počítá, deník
-      zapisuje a postup se ukáže tady.</p>
+    ${explainer(plansExplanation())}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4" data-testid="plan-list">
       ${PLANS.map((p) => planCard(p, sessions)).join('')}</div>`;
   return () => undefined;

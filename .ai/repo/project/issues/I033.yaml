@@ -1,0 +1,24 @@
+id: "I033"
+milestone: "M008"
+title: "Pages explain themselves: purpose, use, elements, method and limits, mistakes, links, example"
+slug: "pages-explain-themselves"
+priority: "p1"
+profile: "implementation"
+objective: "One explainer component (src/ui/explain.ts) that every page opens with: the lead always shown, then how to use it, what each element and number means, how it is worked out and its limits, mistakes with fixes, links and a runnable example, each a disclosure of its own, every number computed by the page from the code. Applied to the plans pages first, then the glossary, the home page and the settings."
+why: "Owner quality bar relayed on 2026-12-07: 'vse poradne rozepis, strohe stranky jsou k nicemu'. A terse page leaves a newcomer guessing what a badge or a number means."
+scope:
+  - "src/ui"
+  - "docs/routine.md"
+  - "tests/unit"
+  - "tests/e2e"
+depends_on:
+  - "I020"
+acceptance_criteria:
+  - "The plans list and each plan's page open with the explainer; Playwright opens every section and runs the example on the demo athlete"
+  - "axe passes and every control is thumb-sized at 360 and 1440 px with every section open"
+  - "The glossary, home and settings pages carry it too"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
