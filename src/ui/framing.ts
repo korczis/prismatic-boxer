@@ -31,7 +31,7 @@ export function framingHtml(f: Framing, fit: Fit = FULL): string {
     const tone = n === all ? TONE.ok : n > 0 ? TONE.warn : TONE.off;
     // A phone's picture is small: there only what is missing is worth covering it.
     return `<span class="rounded-md px-2 py-0.5 text-xs font-medium ${tone}${n === all
-      ? ' max-sm:hidden' : ''}" data-joint="${g}"
+      ? ' hidden sm:inline' : ''}" data-joint="${g}"
       data-seen="${n}">${esc(JOINT_TEXT[g])}${all > 1 ? ` ${n}/${all}` : ''}</span>`;
   }).join('');
   const fits = EXERCISES.filter((ex) => f.missing[ex].length === 0);
@@ -47,7 +47,7 @@ export function framingHtml(f: Framing, fit: Fit = FULL): string {
     </div>
     <div class="absolute inset-x-2 bottom-2 flex flex-col gap-1">
       <p class="w-fit max-w-full rounded-md bg-gray-900/70 px-2 py-0.5 text-xs text-white
-        max-sm:truncate"
+        truncate sm:whitespace-normal"
         data-testid="framing-fits" data-fits="${fits.join(' ')}">${fits.length
         ? `Stačí pro: ${esc(names)}`
         : 'Zatím nestačí pro žádný cvik'}</p>
