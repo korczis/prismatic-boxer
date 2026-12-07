@@ -45,9 +45,19 @@ export class PushupAnalyzer {
   private line: number | null = null;
 
   update(f: PoseFrame | null): PushupEvent[] {
-    if (!present(f) || torsoTilt(f) < PLANK_TILT) return [];
+    if (!present(f) || torsoTilt(f) < PLANK_TILT) {
+      this.resetTracking();
+      return [];
+    }
+    const observedArm = arm(f, bestSide(f));
+    if (observedArm.visibility < LINE_VISIBILITY) {
+      // Do not advance a repetition from a model-guessed elbow or wrist. Reacquire from the
+      // extended phase so a dropout cannot complete a cycle across missing evidence.
+      this.resetTracking();
+      return [];
+    }
     const events: PushupEvent[] = [];
-    const a = this.elbow.next(arm(f, bestSide(f)).elbowAngle);
+    const a = this.elbow.next(observedArm.elbowAngle);
     const line = bodyLine(f);
     this.line = line?.angle ?? null;
 
@@ -85,6 +95,17 @@ export class PushupAnalyzer {
       this.repStart = f.t;
     }
     return events;
+  }
+
+  /** A repetition cannot be completed from phases separated by an unobserved interval. */
+  private resetTracking(): void {
+    this.elbow.reset();
+    this.phase = 'unknown';
+    this.minElbow = 180;
+    this.minLine = 180;
+    this.lineSign = 0;
+    this.repStart = 0;
+    this.line = null;
   }
 
   snapshot(): PushupSnapshot {

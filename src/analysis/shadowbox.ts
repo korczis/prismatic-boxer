@@ -2,7 +2,7 @@ import { LM, type PoseFrame } from '../vision/types';
 import { arm, present, torsoTilt, type Side } from './body';
 import { UPRIGHT_TILT } from './armCircles';
 import { DefenceReader, type DefenceEvent } from './defence';
-import { dist } from './geometry';
+import { dist, visibility } from './geometry';
 import { scorePunch, type PunchScore, RETURN_SLOW } from './grading';
 import { shoulderYaw, StanceReader, turnBetween } from './stance';
 import {
@@ -39,7 +39,7 @@ export interface ShadowboxSnapshot {
   ppm: number | null;
   /** Share of the time between punches spent with both hands up, 0..1. */
   guard: number | null;
-  guardUp: boolean;
+  guardUp: boolean | null;
   faults: Record<ShadowboxFault, number>;
 }
 
@@ -143,7 +143,7 @@ export class ShadowboxAnalyzer {
   private faults: Record<ShadowboxFault, number> = { guardDown: 0, bentPunch: 0 };
   private guardUpMs = 0;
   private idleMs = 0;
-  private guardUp = false;
+  private guardUp: boolean | null = null;
   private downSince: number | null = null;
   private faulted = false;
   private prevT: number | null = null;
@@ -160,6 +160,7 @@ export class ShadowboxAnalyzer {
       // Nobody boxing: forget half-thrown punches, so getting up is never a punch.
       this.prevT = null;
       this.run = null;
+      this.guardUp = null;
       this.defence.reset();
       for (const h of Object.values(this.hands)) {
         h.retractedAt = null;
@@ -180,7 +181,7 @@ export class ShadowboxAnalyzer {
       this.shownStance = this.stance.stance;
       events.push({ type: 'stance', t: f.t, stance: this.shownStance });
     }
-    events.push(...this.defence.update(f, this.guardUp));
+    events.push(...this.defence.update(f, this.guardUp === true));
     for (const e of events) if (e.type === 'defence') this.defences[e.defence]++;
     events.push(...this.closeRun(f.t));
     this.prevT = f.t;
@@ -340,6 +341,10 @@ export class ShadowboxAnalyzer {
 
   private handUp(f: PoseFrame, side: Side): boolean {
     const w = f.world;
+    const [wristId, shoulderId] = side === 'left'
+      ? [LM.lWrist, LM.lShoulder]
+      : [LM.rWrist, LM.rShoulder];
+    if ([LM.nose, wristId, shoulderId].some((id) => visibility(w[id]) < 0.5)) return false;
     const chin = w[LM.nose].y + 0.12;
     const [wrist, shoulder] = side === 'left'
       ? [w[LM.lWrist], w[LM.lShoulder]]
@@ -352,6 +357,13 @@ export class ShadowboxAnalyzer {
     const { left, right } = this.hands;
     const punching = Math.max(left.last, right.last) > f.t - 300
       || left.reach >= RETRACTED || right.reach >= RETRACTED;
+    const required = [LM.nose, LM.lWrist, LM.rWrist, LM.lShoulder, LM.rShoulder];
+    if (required.some((id) => visibility(f.world[id]) < 0.5)) {
+      // Occlusion is not evidence that the athlete dropped their guard.
+      this.guardUp = null;
+      this.downSince = null;
+      return [];
+    }
     this.guardUp = this.handUp(f, 'left') && this.handUp(f, 'right');
     const dt = this.prevT === null ? 0 : f.t - this.prevT;
     if (punching) return [];

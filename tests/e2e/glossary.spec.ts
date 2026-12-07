@@ -187,3 +187,25 @@ test('a single exercise keeps techniques and grades in its record', async ({ pag
   await expect(page.getByTestId('final-table').getByTestId('block-grade')).toBeVisible();
   await expect(page.getByTestId('final-table').getByTestId('detail-chip').first()).toBeVisible();
 });
+
+test('the words of training and measuring have their own group, with live thresholds', async ({
+  page,
+}) => {
+  await page.goto(`${APP}#/slovnik`);
+  await page.getByTestId('group-term').click();
+  await expect(page).toHaveURL(/group=term/);
+  const entries = page.getByTestId('glossary-entry');
+  await expect(entries.first()).toBeVisible();
+  const ids = await entries.evaluateAll((els) => els.map((e) => e.getAttribute('data-term')));
+  expect(ids).toEqual(expect.arrayContaining(['rep', 'round', 'guard', 'fps', 'oneEuro']));
+  await page.goto(`${APP}#/slovnik?term=fps`);
+  const term = page.getByTestId('term-detail');
+  await expect(term).toHaveAttribute('data-term', 'fps');
+  await expect(term.getByTestId('term-signal')).toContainText('Pod 24 snímků za sekundu');
+  await expect(term.locator('[data-constant="SCORE_MIN_FPS"]')).toHaveText('24');
+  await term.locator('[data-testid="term-related"][data-term="latency"]').click();
+  await expect(page.getByTestId('term-detail')).toHaveAttribute('data-term', 'latency');
+  await page.goto(`${APP}#/slovnik?term=framing`);
+  await expect(page.getByTestId('term-detail').locator('[data-constant="EDGE"]'))
+    .not.toHaveText('—');
+});

@@ -18,6 +18,8 @@ export const LEVELS = ['beginner', 'intermediate', 'advanced', 'break'] as const
 export type Level = (typeof LEVELS)[number];
 
 export interface PlanDay {
+  /** The one thing to concentrate on that day, in a sentence. */
+  focus: string;
   steps: PlanStep[];
 }
 
@@ -80,8 +82,9 @@ export function validatePlans(raw: unknown): string[] {
       errors.push(`${where}: no days`);
       return;
     }
-    p.days.forEach((d: { steps?: unknown }, k: number) => {
+    p.days.forEach((d: { steps?: unknown; focus?: unknown }, k: number) => {
       const at = `${where} day ${k + 1}`;
+      if (typeof d?.focus !== 'string' || !d.focus.trim()) errors.push(`${at}: no focus`);
       if (!Array.isArray(d?.steps) || d.steps.length === 0) {
         errors.push(`${at}: no steps`);
         return;
