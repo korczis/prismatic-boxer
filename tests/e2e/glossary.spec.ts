@@ -1,4 +1,4 @@
-import { expectUsable, WIDTHS } from './a11y';
+import { expectUsable, expectWideFigure, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
@@ -100,6 +100,7 @@ test('an entry says what it cannot tell apart, links to its source and drives it
   await expect(page).toHaveURL(/max=1/);
   const box = (await page.getByTestId('figure-wrap').boundingBox())!;
   expect(box.width).toBe(page.viewportSize()!.width);
+  await expectWideFigure(page, 'figure');
   await expect(page.getByTestId('figure-play')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('figure-play').click();
   await expect(page.getByTestId('figure-play')).toHaveAttribute('aria-pressed', 'false');

@@ -1,4 +1,3 @@
-import { SQUAT_DOWN, SQUAT_SHALLOW, SQUAT_UP } from '../../analysis/squats';
 import { LM } from '../../vision/types';
 import {
   betterSide, depthTone, jointArc, PHASE, type ExerciseOverlay, type Mark,
@@ -17,6 +16,8 @@ export const squatsOverlay: ExerciseOverlay = {
   help: 'Dřepy: oblouk úhlu kolena v pásmu, kam ho analyzátor řadí, a vodorovná čára hloubky '
     + 'kolenem, kam má dojít bok; zelená, když koleno dosáhne hloubky.',
   marks(i) {
+    // The analyser's own thresholds: a laboratory may have tuned them.
+    const { SQUAT_DOWN, SQUAT_SHALLOW, SQUAT_UP } = i.coach.squats.tuning;
     const s = i.coach.squats.snapshot();
     const out: Mark[] = [];
     const tone = depthTone(s.kneeAngle, SQUAT_DOWN, SQUAT_SHALLOW);
