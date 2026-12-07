@@ -64,6 +64,10 @@ Generated from the conventional commits since the previous release
 
 ### Documentation
 
+- every page written out; storage keys, gates, projects and the glossary index derived
+- **app** what the app does at the edges, the signal limits derived
+- **getting-started** link the reliability audit
+- newcomer path, app and replay pages, derived counts, generator fixes
 - **plan** the roadmap becomes milestones and issues
 - **audit** one audit folder, every finding re-checked against main
 - **library** feature record, README entry and derived figures for the library
