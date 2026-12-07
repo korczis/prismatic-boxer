@@ -1,5 +1,5 @@
 import { add, dot, norm, scale, sub, unit, type Vec } from '../analysis/geometry';
-import { LANDMARK_COUNT, LM, type Landmark, type PoseFrame } from '../vision/types';
+import { LANDMARK_COUNT, LM, type Exercise, type Landmark, type PoseFrame } from '../vision/types';
 
 /**
  * A kinematic athlete: poses computed from joint angles over time, in the same shape the pose
@@ -44,6 +44,42 @@ export type Drill =
 export interface Segment {
   motion: Motion;
   ms: number;
+}
+
+/** One push-up, top to top (ms). */
+export const PUSHUP_MS = 2000;
+/** One arm circle (ms). */
+export const CIRCLE_MS = 1000;
+/** The shadowbox combination repeats every COMBO_MS: left jab, right cross, left hook, right
+ *  uppercut, each from `at` for `dur` ms. */
+export const COMBO_MS = 3000;
+const COMBO = { jab: { at: 0, dur: 300 }, cross: { at: 500, dur: 300 },
+  hook: { at: 1100, dur: 450 }, upper: { at: 1700, dur: 400 } } as const;
+
+/**
+ * What a person labelling `ms` of a motion would count: the reps and circles it completes, and
+ * the punches it throws. It is the truth of the demo athlete's trace labels (src/replay/demo.ts).
+ */
+export function truthCount(motion: Motion, ms: number): { exercise: Exercise | null;
+  count: number } {
+  const done = (period: number, ends: number[]) => {
+    let n = 0;
+    for (let c = 0; c < ms; c += period) n += ends.filter((e) => c + e <= ms).length;
+    return n;
+  };
+  if (motion === 'idle' || motion === 'absent') return { exercise: null, count: 0 };
+  if (motion.startsWith('pushups')) {
+    return { exercise: 'pushups', count: done(PUSHUP_MS, [PUSHUP_MS]) };
+  }
+  if (motion.startsWith('circles')) {
+    return { exercise: 'armCircles', count: done(CIRCLE_MS, [CIRCLE_MS]) };
+  }
+  if (motion.startsWith('shadowbox')) {
+    // A punch counts once it is thrown: half way along its path, out and back.
+    const ends = Object.values(COMBO).map((p) => p.at + p.dur / 2);
+    return { exercise: 'shadowbox', count: done(COMBO_MS, ends) };
+  }
+  throw new Error(`no labelled truth for the drill ${motion}`);
 }
 
 const UPPER = 0.28;
@@ -137,14 +173,14 @@ function hand(motion: Motion, t: number, side: 1 | -1, s: Vec): [Vec, Vec] {
   if (motion === 'circlesSide') {
     // Windmills in the frontal plane: each wrist rises on the outside, over the top, down the
     // middle. The camera sees them face on, with no depth at all.
-    const th = 2 * Math.PI * (t / 1000);
+    const th = 2 * Math.PI * (t / CIRCLE_MS);
     return [add(s, v(side * Math.sin(th) * REACH, Math.cos(th) * REACH, 0)), v(0, 0, -1)];
   }
   if (motion.startsWith('circles')) {
     const dir = motion === 'circlesBackward' ? -1 : 1;
     // Alternating arms: the right arm half a circle behind the left.
     const lag = motion === 'circlesAlternate' && side < 0 ? Math.PI : 0;
-    const th = dir * 2 * Math.PI * (t / 1000) + lag;
+    const th = dir * 2 * Math.PI * (t / CIRCLE_MS) + lag;
     const r = motion === 'circlesBent' ? 0.36 : REACH;
     // A phone camera sees depth poorly: the pose model's z of a forward circle comes back
     // squeezed to a fraction of the truth.
@@ -155,20 +191,19 @@ function hand(motion: Motion, t: number, side: 1 | -1, s: Vec): [Vec, Vec] {
   const guard = motion === 'shadowboxGuardDown'
     ? add(s, v(-side * 0.03, 0.25, -0.15))
     : v(side * 0.08, -0.62, -0.18);
-  const cycle = t % 3000;
-  // A combination every 3 s: left jab, right cross, left hook, right uppercut.
+  const cycle = t % COMBO_MS;
   const punch = (start: number, dur: number) => (cycle >= start && cycle < start + dur
     ? (cycle - start) / dur
     : null);
   if (side === 1) {
-    const jab = punch(0, 300);
+    const jab = punch(COMBO.jab.at, COMBO.jab.dur);
     if (jab !== null) return [mix(guard, straight(s, side), Math.sin(Math.PI * jab)), out];
-    const hook = punch(1100, 450);
+    const hook = punch(COMBO.hook.at, COMBO.hook.dur);
     if (hook !== null) return [hookPath(s, side, guard, hook), v(side * 0.2, 0.5, 0.2)];
   } else {
-    const cross = punch(500, 300);
+    const cross = punch(COMBO.cross.at, COMBO.cross.dur);
     if (cross !== null) return [mix(guard, straight(s, side), Math.sin(Math.PI * cross)), out];
-    const upper = punch(1700, 400);
+    const upper = punch(COMBO.upper.at, COMBO.upper.dur);
     if (upper !== null) return [uppercutPath(s, side, guard, upper), v(side * 0.2, 0.4, 0.4)];
   }
   return [guard, out];
@@ -197,7 +232,7 @@ function plank(motion: Motion, t: number): Joints {
   const floor = 0.3;
   const up = 0.545;
   const down = motion === 'pushupsShallow' ? 0.45 : 0.2;
-  const h = down + (up - down) * (0.5 + 0.5 * Math.cos((2 * Math.PI * t) / 2000));
+  const h = down + (up - down) * (0.5 + 0.5 * Math.cos((2 * Math.PI * t) / PUSHUP_MS));
   const sag = motion === 'pushupsSag' ? 0.16 : 0;
   const j: Joints = { vis: {} };
   for (const side of [1, -1] as const) {

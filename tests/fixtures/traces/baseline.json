@@ -1,0 +1,10 @@
+{
+  "demo": {
+    "recall": {
+      "armCircles": 1,
+      "pushups": 1,
+      "shadowbox": 1
+    },
+    "falseStarts": 0
+  }
+}
