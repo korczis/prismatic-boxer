@@ -30,6 +30,7 @@ a real browser after every deploy.
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
 | [`tests/unit/landing-honest.test.ts`](../tests/unit/landing-honest.test.ts) | the evidence the page states · the address keeps the interactive models · the virtual camera · the honest landing markup |
 | [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
+| [`tests/unit/landing-viewfinder.test.ts`](../tests/unit/landing-viewfinder.test.ts) | the virtual camera's loop · the framing overlay |
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner's projects BoxER is built on |
 | [`tests/unit/library.test.ts`](../tests/unit/library.test.ts) | library |
 | [`tests/unit/low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) | a slow device: poses far apart (#18) |
