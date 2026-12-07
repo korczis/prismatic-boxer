@@ -2,12 +2,15 @@ import type { Session } from '../store/types';
 import { EXERCISES, type Exercise } from '../vision/types';
 import { loadDraft } from '../workout/draft';
 import { restoreState } from '../workout/runner';
-import { activePlan, planProgress, PLANS } from '../workout/plans';
+import { activePlan, dayTotals, planProgress, PLANS, type Plan } from '../workout/plans';
 import type { ExerciseSettings } from '../workout/types';
 import { currentRoutine, journal, loadMeta } from './adapters';
 import { BTN, CARD, esc, icon } from './dom';
+import { explainer } from './explain';
+import { overviewExplanation } from './overview-explain';
 import { clock, duration, longDate, parseDay, plural, shortDate, timeOf } from './format';
 import { counted, countWord, EXERCISE_NAME, EXERCISE_TAG, SOURCE_TEXT } from './labels';
+import { planStartHref, stepText } from './plans';
 import { href } from './router';
 import { rankCard } from './rank';
 import { weekDays, weekStats } from './stats';
@@ -222,7 +225,8 @@ export function renderOverview(root: HTMLElement): () => void {
           : `<p class="text-sm text-gray-500 dark:text-gray-400" data-testid="no-entries">
               Zatím žádný trénink. První dokončený trénink se objeví tady.</p>`}
       </div>
-    </section>`;
+    </section>
+    <div class="mt-6">${explainer(overviewExplanation(goal))}</div>`;
   return () => undefined;
 }
 
@@ -230,18 +234,35 @@ export function renderOverview(root: HTMLElement): () => void {
 const LIBRARY_LINK = `<a href="#/knihovna" class="${BTN.secondary}"
   data-testid="overview-library">${icon('book', 'mr-2 h-5 w-5')}Knihovna cviků a technik</a>`;
 
+/** One plan of each kind to begin with, when the person follows none yet. */
+export const SUGGESTED: readonly string[] = ['zacatecnik', 'ranni-rozcvicka', 'prestavka-u-stolu'];
+
+function suggestion(plan: Plan): string {
+  const mins = Math.round(dayTotals(plan, 0).workS / 60);
+  return `<li><a href="${href('/plany', { plan: plan.id })}" data-testid="overview-suggest"
+      data-plan="${plan.id}" class="flex min-h-11 flex-col rounded-lg border border-gray-200 p-3
+      hover:border-primary-400 dark:border-gray-700 dark:hover:border-primary-400">
+      <span class="font-semibold text-gray-900 dark:text-white">${esc(plan.name)}</span>
+      <span class="text-sm text-gray-600 dark:text-gray-300">${esc(plan.summary)}</span>
+      <span class="mt-1 text-xs text-gray-500 dark:text-gray-400">${esc(counted('training',
+        plan.days.length))} · první ${mins} min práce</span></a></li>`;
+}
+
 /** The plan the person follows (read from the journal), or the way to choose one. */
 function planCard(sessions: Session[]): string {
   const plan = activePlan(sessions);
   if (!plan) {
+    const picks = SUGGESTED.map((id) => PLANS.find((p) => p.id === id)).filter(Boolean) as Plan[];
     return `<div class="${CARD} flex flex-col gap-3" data-testid="overview-plan" data-plan="">
       <h2 class="text-xl font-bold text-gray-900 dark:text-white">Tréninkový plán</h2>
-      <p class="text-sm text-gray-600 dark:text-gray-300">Na výběr: ${esc(PLANS
-        .map((p) => p.name).join(', '))}. Každý je řada tréninků s cíli pro každý cvik.</p>
+      <p class="text-sm text-gray-600 dark:text-gray-300">${esc(counted('plan', PLANS.length))}
+        na výběr, každý je řada tréninků s cíli pro každý cvik. Pro začátek:</p>
+      <ul class="flex flex-col gap-2">${picks.map(suggestion).join('')}</ul>
       <a href="#/plany" class="${BTN.primary}" data-testid="overview-plans">${icon('routine',
         'mr-2 h-5 w-5')}Vybrat plán</a>${LIBRARY_LINK}</div>`;
   }
   const p = planProgress(plan, sessions);
+  const next = p.next === null ? '' : nextDay(plan, p.next);
   return `<div class="${CARD} flex flex-col gap-3" data-testid="overview-plan"
       data-plan="${plan.id}">
     <p class="text-xs font-semibold tracking-widest text-primary-800 uppercase
@@ -249,9 +270,29 @@ function planCard(sessions: Session[]): string {
     <h2 class="text-xl font-bold text-gray-900 dark:text-white">${esc(plan.name)}</h2>
     <p class="text-sm text-gray-600 dark:text-gray-300">Splněno ${p.met} z ${esc(counted('trainingOf',
       plan.days.length))}</p>
-    <a href="${href('/plany', { plan: plan.id })}" class="${BTN.primary}"
-      data-testid="overview-plans">${p.next === null ? 'Plán je hotový: otevřít'
-        : `Pokračovat: trénink ${p.next + 1}`}</a>${LIBRARY_LINK}</div>`;
+    ${next}
+    <a href="${href('/plany', { plan: plan.id })}" class="${p.next === null ? BTN.primary
+      : BTN.secondary}" data-testid="overview-plans">${p.next === null
+        ? 'Plán je hotový: otevřít' : `Pokračovat: trénink ${p.next + 1}`}</a>${LIBRARY_LINK}</div>`;
+}
+
+/** The next training of a plan: its focus, its steps and a tap that starts it. */
+function nextDay(plan: Plan, day: number): string {
+  const d = plan.days[day];
+  const mins = Math.round(dayTotals(plan, day).workS / 60);
+  return `<div class="rounded-lg bg-gray-50 p-3 dark:bg-gray-700" data-testid="overview-next"
+      data-day="${day + 1}">
+    <p class="text-sm font-semibold text-gray-900 dark:text-white">Trénink ${day + 1} ·
+      ${mins} min práce</p>
+    <p class="mt-1 text-sm text-gray-900 dark:text-white" data-testid="overview-next-focus"><span
+      class="text-primary-800 dark:text-primary-400">Dnes:</span> ${esc(d.focus)}</p>
+    <ul class="mt-2 text-sm text-gray-600 dark:text-gray-300">${d.steps.map((s) => `<li
+      data-testid="overview-next-step">${esc(EXERCISE_NAME[s.exercise])}: ${esc(stepText(s))
+      }</li>`).join('')}</ul>
+    <a href="${planStartHref(plan, day)}" role="button" class="${BTN.primary} mt-3 w-full"
+      data-testid="overview-plan-start">${icon('play', 'mr-2 h-5 w-5')}Začít trénink
+      ${day + 1}</a>
+  </div>`;
 }
 
 function stat(label: string, value: string, id: string): string {

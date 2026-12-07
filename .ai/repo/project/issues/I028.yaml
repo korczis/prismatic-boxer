@@ -1,0 +1,20 @@
+id: "I028"
+milestone: "M008"
+title: "An analyses page: trends per exercise and punch tempo from the journal"
+slug: "an-analyses-page-trends-per-exercise-and-punch-tempo-from-the-journal"
+priority: "p2"
+profile: "implementation"
+owner: "p2 (session prismatic-boxer-e0), branch feat/analyses"
+objective: "A new route that draws per-exercise trends and punch speed and tempo distributions from the journal alone."
+why: "Owner request 2026-12-07: more visualisations."
+scope:
+  - "src/ui/analysis.ts"
+  - "tests/e2e"
+depends_on: []
+acceptance_criteria:
+  - "Playwright opens the page over a seeded journal and reads each chart's data"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
