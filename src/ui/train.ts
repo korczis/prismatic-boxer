@@ -346,6 +346,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     coach.shadowbox.scoring = scoring;
     coach.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
     for (const e of coach.update(frame, frameT)) handleAuto(e);
+    // The open session's own count: the reps that proved the exercise are already in it.
+    if (coach.exercise) sessionCount = coach.count;
     paint();
   }
 
@@ -354,13 +356,12 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     footwork.note(e);
     if (e.type === 'presence') setPresence(e.present);
     else if (e.type === 'detected') setDetected(e.exercise);
-    else if (e.type === 'start') {
-      // The reps that proved the exercise are already in it.
-      sessionCount = coach!.count;
-      play('start');
-    } else if (e.type === 'action') sessionCount = coach!.count;
+    else if (e.type === 'start') play('start');
     else if (e.type === 'fault') warn(e.fault);
-    else if (e.type === 'end') saveAuto(e);
+    else if (e.type === 'end') {
+      sessionCount = e.summary.count;
+      saveAuto(e);
+    }
   }
 
   function saveAuto(e: Extract<CoachEvent, { type: 'end' }>) {
