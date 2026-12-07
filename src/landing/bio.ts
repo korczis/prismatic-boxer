@@ -37,8 +37,6 @@ export class LiveBio {
     this.charts!.clear();
     this.params = p;
     this.bio = createTsBiomech();
-    // Arm circles are as fast as punches: only boxing is measured as boxing.
-    this.bio.setBoxing(p.motion === 'shadowbox');
     this.kernel = createTsKernel();
     this.t = 0;
     if (this.still) while (this.t < WINDOW_S * 1000) this.step();
@@ -49,7 +47,7 @@ export class LiveBio {
     const { motion, speed, noise } = this.params;
     const f = programmeAt(programmeOf(motion), this.t * speed)!;
     const frame = this.kernel.smooth(shake({ ...f, t: this.t }, this.t, noise));
-    this.charts!.push(this.t, this.bio.step(frame));
+    this.charts!.push(this.t, this.bio.step(frame), motion === 'shadowbox');
     this.t += FRAME_MS;
   }
 }

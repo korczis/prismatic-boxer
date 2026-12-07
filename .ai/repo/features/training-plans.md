@@ -11,6 +11,7 @@ weight: 25
 domain: training
 rules: [project.user-data-stays-local, project.new-code-tested, project.e2e-covers-ui]
 docs: [docs/routine.md]
+adrs: [adr-0002]
 related: [guided-routine, journal-history]
 tags: [plans, routine, journal]
 ---

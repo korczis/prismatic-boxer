@@ -171,7 +171,6 @@ interface KernelExports {
   kernel_filter(t: number): void;
   kernel_angles(offset: number): void;
   kernel_bio_mass(kg: number): void;
-  kernel_bio_boxing(on: number): void;
   kernel_bio_reset(): void;
   kernel_bio_ptr(): number;
   kernel_bio_len(): number;
@@ -219,7 +218,6 @@ export function wasmKernel(
       return bio;
     },
     setMass: (kg) => k.kernel_bio_mass(kg),
-    setBoxing: (on) => k.kernel_bio_boxing(on ? 1 : 0),
     reset: () => k.kernel_bio_reset(),
   };
   return {

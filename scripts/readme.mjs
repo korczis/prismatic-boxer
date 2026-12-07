@@ -16,7 +16,9 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { policySummary, rules, workflows } from './readme/ai.mjs';
+import {
+  adrs, knowledgeNotes, ownerDecisions, policySummary, productFeatures, rules, workflows,
+} from './readme/ai.mjs';
 import { biomechRegions, punchSeries, punchSvg, repSeries, repSvg } from './readme/biomech.mjs';
 import { bodyMapSvg, helperJoints, jointLabel, jointsRead } from './readme/bodymap.mjs';
 import {
@@ -33,6 +35,9 @@ import { cards, FIGURES, figPath, illustrations } from './readme/illustrations.m
 import { checkLinks } from './readme/links.mjs';
 import { openLoader } from './readme/load.mjs';
 import { renderChartJs, renderMotions, renderSvgs } from './readme/raster.mjs';
+import {
+  decisionsRegion, ecosystemRegion, featuresRegion, knowledgeRegion,
+} from './readme/records.mjs';
 import { replaceRegions, table } from './readme/regions.mjs';
 import { fitter, project } from './readme/skeleton.mjs';
 import { stackTable } from './readme/stack.mjs';
@@ -44,12 +49,14 @@ const IMG = 'docs/img';
 
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
-  analysis: 'Geometry, the three analysers, and the coach that recognises the exercise',
+  analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
+    + 'recognises the exercise',
   biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',
   demo: 'The kinematic athlete that drives the demo and the tests',
   device: 'Sound cues, wake lock, full screen',
   guides: 'In-app guides: camera, form, faults, overlay tips; every number from the code',
-  kernel: 'The pose kernel: One Euro filter and joint angles, Rust→WASM with a TypeScript twin',
+  kernel: 'The pose kernel: One Euro filter, joint angles and biomechanics, Rust→WASM with a '
+    + 'TypeScript twin',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
   ui: 'The app\'s views on Flowbite Pro: overview, training, plans, guides, history, settings',
@@ -222,7 +229,13 @@ export function figuresRegion() {
 /** The derived regions of every Markdown page, by path. */
 function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, analysers, groups,
-    m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head } = d;
+    m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
+    notes, products, owner } = d;
+  const registers = (b) => ({
+    decisions: decisionsRegion(adrList, owner, b),
+    features: featuresRegion(products, adrList, b),
+    ecosystem: ecosystemRegion(m.ecosystem, root, b),
+  });
   const params = m.kernel.DEFAULT_PARAMS;
   const paramText = `\`minCutoff\` ${params.minCutoff} Hz, \`beta\` ${params.beta}, `
     + `\`dCutoff\` ${params.dCutoff} Hz`;
@@ -271,6 +284,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       figures: figuresRegion(),
       accounting: accountingRegion(base('README.md')),
       stack: stackTable(pkg),
+      ...registers(''),
       docs: table(['Page', 'What it explains'], docsIndex.map((p) =>
         [`[${p.title}](docs/${p.file})`, p.first])),
       ai: [
@@ -404,6 +418,8 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         x.source,
       ])),
       ci: ciRegion('../'),
+      ...registers('../'),
+      knowledge: knowledgeRegion(notes, '../'),
     },
   };
 }
@@ -426,6 +442,7 @@ export async function build(root = ROOT) {
     m.framing = await loader.load('/src/vision/framing.ts');
     m.guides = await loader.load('/src/guides/catalogue.ts');
     m.labels = await loader.load('/src/ui/labels.ts');
+    m.ecosystem = await loader.load('/src/landing/ecosystem.ts');
     Object.assign(out, guideFigures(m));
 
     // How each motion is looked at: turned so the movement is visible, not foreshortened.
@@ -536,6 +553,11 @@ export async function build(root = ROOT) {
       constants: constantRows(files, analysisModules),
       synthetic: corpus(m),
       features: featureLayout(m, analysers),
+      root,
+      adrList: adrs(root),
+      notes: knowledgeNotes(root),
+      products: productFeatures(root),
+      owner: ownerDecisions(root),
     });
     for (const [path, regions] of Object.entries(pages)) {
       const abs = join(root, path);

@@ -1,4 +1,5 @@
 import { PUSHUP_DOWN, PUSHUP_SHALLOW, PUSHUP_UP } from '../../src/analysis/pushups';
+import { ECOSYSTEM } from '../../src/landing/ecosystem';
 import { appHref } from '../../src/landing/render';
 import { expect, test } from './fixtures';
 
@@ -158,6 +159,21 @@ test('the vital-sign charts take their settled size once the layout has moved', 
   });
   const width = () => elbow.locator('canvas').evaluate((c) => c.getBoundingClientRect().width);
   await expect.poll(width, { timeout: 5_000 }).toBe(320);
+});
+
+test('the footer links the owner\'s projects BoxER is built on', async ({ page }) => {
+  await page.goto('./');
+  const nav = page.getByTestId('footer-ecosystem');
+  await nav.scrollIntoViewIfNeeded();
+  await expect(nav).toBeVisible();
+  await expect(nav.getByRole('link')).toHaveCount(ECOSYSTEM.length);
+  for (const e of ECOSYSTEM) {
+    const link = page.getByTestId(`eco-${e.id}`);
+    await expect(link).toHaveAttribute('href', e.url);
+    await expect(link).toContainText(e.name);
+    const box = await link.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
 });
 
 test('every call to action leads into the app', async ({ page, request }) => {

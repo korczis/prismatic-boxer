@@ -45,8 +45,8 @@ into these phases:
 - **Work** without a length is a push-up set: it ends on *Hotovo*, or when the camera counts
   the target. Its reps count; its duration does not, because nobody pressed a stopwatch.
 - **Rest** between sets is measured and counts as rest, once the next set has started.
-- **Ready** waits for *Připraven* between exercises ("Nasaď rukavice"). However long it takes,
-  it is neither work nor rest.
+- **Ready** waits for *Jsem připraven* between exercises ("Připrav se: Kliky", and "Nasaď
+  rukavice" before shadowboxing). However long it takes, it is neither work nor rest.
 
 ## The runner
 

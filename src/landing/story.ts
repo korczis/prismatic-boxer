@@ -661,5 +661,6 @@ export const STORY = {
       { label: 'Testování', path: 'docs/testing.md' },
     ],
     status: 'Stav nasazení',
+    ecosystem: 'Postaveno na',
   },
 } as const;

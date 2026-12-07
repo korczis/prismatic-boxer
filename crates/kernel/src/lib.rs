@@ -242,13 +242,7 @@ pub extern "C" fn kernel_bio_mass(kg: f64) {
     kernel().bio.set_mass(kg);
 }
 
-/// Says whether a fast hand is a punch now (1) or not (0, arm circles); 1 until told otherwise.
-#[no_mangle]
-pub extern "C" fn kernel_bio_boxing(on: u32) {
-    kernel().bio.set_boxing(on != 0);
-}
-
-/// Forgets the biomechanics' history (keeps the body mass and the boxing switch).
+/// Forgets the biomechanics' history (keeps the body mass).
 #[no_mangle]
 pub extern "C" fn kernel_bio_reset() {
     kernel().bio.reset();
@@ -373,8 +367,6 @@ mod tests {
         let a = unsafe { core::slice::from_raw_parts(kernel_angles_ptr(), 10) };
         assert!(a.iter().all(|v| *v == 0.0));
         kernel_bio_mass(90.0);
-        kernel_bio_boxing(0);
-        kernel_bio_boxing(1);
         assert_eq!(kernel_bio_len() as usize, biomech::OUT_LEN);
         kernel_bio_step(0.0, 0);
         kernel_bio_step(33.0, 250);

@@ -5,20 +5,26 @@
 
 BoxER is a static site with no server of its own: the camera, the pose model, the analysers,
 the routine engine and the journal all run in your browser. Data flows one way, from frames to
-landmarks to recognised exercises to measured phases to one record, and every step is a plain
-TypeScript module with tests of its own.
+landmarks to recognised exercises to measured phases to one record. Every step is a module
+with tests of its own: TypeScript, and Rust compiled to WebAssembly for the per-frame
+arithmetic ([the kernel](wasm.md)).
 
 ```mermaid
 flowchart LR
   cam[Camera<br/>getUserMedia] --> pose[MediaPipe Pose Landmarker<br/>WASM / GPU]
   demo[Demo athlete<br/>src/demo/synth.ts] --> lm
   pose --> lm[33 landmarks<br/>image + world]
-  lm --> coach[Coach<br/>recognise · count · diagnose]
-  coach --> runner[Runner<br/>routine phases · restore]
+  lm --> framing[Framing<br/>step back · come closer]
+  lm --> kernel[Rust kernel, WASM<br/>One Euro · angles]
+  kernel --> coach[Coach<br/>recognise · count · grade]
+  kernel --> bio[Biomechanics<br/>speed · energy · sway]
+  coach --> runner[Runner<br/>routine · plans · restore]
   runner --> journal[(Journal<br/>localStorage)]
   runner --> sound[Sound cues<br/>Web Audio + speech]
-  journal --> history[History<br/>ECharts]
-  coach --> ui[Training view<br/>Flowbite Pro]
+  journal --> history[History · rank<br/>ECharts]
+  coach --> ui[Training view + HUD<br/>Flowbite Pro]
+  bio --> ui
+  framing --> ui
 ```
 
 ## The module graph
@@ -31,13 +37,13 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
 <!-- boxer:derived:begin modules -->
 | Folder | Owns | Files |
 | --- | --- | --- |
-| [`src/analysis/`](../src/analysis) | Geometry, the three analysers, and the coach that recognises the exercise | [`armCircles.ts`](../src/analysis/armCircles.ts) [`body.ts`](../src/analysis/body.ts) [`coach.ts`](../src/analysis/coach.ts) [`defence.ts`](../src/analysis/defence.ts) [`geometry.ts`](../src/analysis/geometry.ts) [`glossary.ts`](../src/analysis/glossary.ts) [`grading.ts`](../src/analysis/grading.ts) [`pushups.ts`](../src/analysis/pushups.ts) [`quality.ts`](../src/analysis/quality.ts) [`shadowbox.ts`](../src/analysis/shadowbox.ts) [`stance.ts`](../src/analysis/stance.ts) [`techniques.ts`](../src/analysis/techniques.ts) |
+| [`src/analysis/`](../src/analysis) | Geometry, the analysers, boxing techniques and grading, and the coach that recognises the exercise | [`armCircles.ts`](../src/analysis/armCircles.ts) [`body.ts`](../src/analysis/body.ts) [`coach.ts`](../src/analysis/coach.ts) [`defence.ts`](../src/analysis/defence.ts) [`geometry.ts`](../src/analysis/geometry.ts) [`glossary.ts`](../src/analysis/glossary.ts) [`grading.ts`](../src/analysis/grading.ts) [`pushups.ts`](../src/analysis/pushups.ts) [`quality.ts`](../src/analysis/quality.ts) [`shadowbox.ts`](../src/analysis/shadowbox.ts) [`stance.ts`](../src/analysis/stance.ts) [`techniques.ts`](../src/analysis/techniques.ts) |
 | [`src/biomech/`](../src/biomech) | The metric table and what it drives: overlay, live charts, panels, hints | [`charts.ts`](../src/biomech/charts.ts) [`diagnose.ts`](../src/biomech/diagnose.ts) [`hud.ts`](../src/biomech/hud.ts) [`metrics.ts`](../src/biomech/metrics.ts) [`panel.ts`](../src/biomech/panel.ts) [`prefs.ts`](../src/biomech/prefs.ts) [`series.ts`](../src/biomech/series.ts) [`skeleton.ts`](../src/biomech/skeleton.ts) [`telemetry.ts`](../src/biomech/telemetry.ts) [`view.ts`](../src/biomech/view.ts) |
 | [`src/demo/`](../src/demo) | The kinematic athlete that drives the demo and the tests | [`synth.ts`](../src/demo/synth.ts) |
 | [`src/device/`](../src/device) | Sound cues, wake lock, full screen | [`audio.ts`](../src/device/audio.ts) [`fullscreen.ts`](../src/device/fullscreen.ts) [`types.ts`](../src/device/types.ts) [`wakelock.ts`](../src/device/wakelock.ts) |
 | [`src/guides/`](../src/guides) | In-app guides: camera, form, faults, overlay tips; every number from the code | [`catalogue.ts`](../src/guides/catalogue.ts) |
-| [`src/kernel/`](../src/kernel) | The pose kernel: One Euro filter and joint angles, Rust→WASM with a TypeScript twin | [`biomech.ts`](../src/kernel/biomech.ts) [`index.ts`](../src/kernel/index.ts) |
-| [`src/landing/`](../src/landing) | The landing page: story, live hero athlete, vital-sign charts | [`algoglyph-catalogue.ts`](../src/landing/algoglyph-catalogue.ts) [`bio.ts`](../src/landing/bio.ts) [`charts.ts`](../src/landing/charts.ts) [`family.ts`](../src/landing/family.ts) [`figures.ts`](../src/landing/figures.ts) [`hero.ts`](../src/landing/hero.ts) [`html.ts`](../src/landing/html.ts) [`lab.ts`](../src/landing/lab.ts) [`live.ts`](../src/landing/live.ts) [`main.ts`](../src/landing/main.ts) [`motions.ts`](../src/landing/motions.ts) [`p5-offline.ts`](../src/landing/p5-offline.ts) [`p5.ts`](../src/landing/p5.ts) [`pipeline.ts`](../src/landing/pipeline.ts) [`project-page.ts`](../src/landing/project-page.ts) [`project.ts`](../src/landing/project.ts) [`render.ts`](../src/landing/render.ts) [`story.ts`](../src/landing/story.ts) [`technique-illustrations.ts`](../src/landing/technique-illustrations.ts) [`vitals.ts`](../src/landing/vitals.ts) |
+| [`src/kernel/`](../src/kernel) | The pose kernel: One Euro filter, joint angles and biomechanics, Rust→WASM with a TypeScript twin | [`biomech.ts`](../src/kernel/biomech.ts) [`index.ts`](../src/kernel/index.ts) |
+| [`src/landing/`](../src/landing) | The landing page: story, live hero athlete, vital-sign charts | [`algoglyph-catalogue.ts`](../src/landing/algoglyph-catalogue.ts) [`bio.ts`](../src/landing/bio.ts) [`charts.ts`](../src/landing/charts.ts) [`ecosystem.ts`](../src/landing/ecosystem.ts) [`family.ts`](../src/landing/family.ts) [`figures.ts`](../src/landing/figures.ts) [`hero.ts`](../src/landing/hero.ts) [`html.ts`](../src/landing/html.ts) [`lab.ts`](../src/landing/lab.ts) [`live.ts`](../src/landing/live.ts) [`main.ts`](../src/landing/main.ts) [`motions.ts`](../src/landing/motions.ts) [`p5-offline.ts`](../src/landing/p5-offline.ts) [`p5.ts`](../src/landing/p5.ts) [`pipeline.ts`](../src/landing/pipeline.ts) [`project-page.ts`](../src/landing/project-page.ts) [`project.ts`](../src/landing/project.ts) [`render.ts`](../src/landing/render.ts) [`story.ts`](../src/landing/story.ts) [`technique-illustrations.ts`](../src/landing/technique-illustrations.ts) [`vitals.ts`](../src/landing/vitals.ts) |
 | [`src/store/`](../src/store) | The journal: idempotent records, weekly goal, settings, routines | [`journal.ts`](../src/store/journal.ts) [`types.ts`](../src/store/types.ts) |
 | [`src/ui/`](../src/ui) | The app's views on Flowbite Pro: overview, training, plans, guides, history, settings | [`adapters.ts`](../src/ui/adapters.ts) [`charts.ts`](../src/ui/charts.ts) [`clock.ts`](../src/ui/clock.ts) [`dom.ts`](../src/ui/dom.ts) [`figure.ts`](../src/ui/figure.ts) [`format.ts`](../src/ui/format.ts) [`framing.ts`](../src/ui/framing.ts) [`glossary.ts`](../src/ui/glossary.ts) [`guides.ts`](../src/ui/guides.ts) [`history.ts`](../src/ui/history.ts) [`labels.ts`](../src/ui/labels.ts) [`overview.ts`](../src/ui/overview.ts) [`plans.ts`](../src/ui/plans.ts) [`rank.ts`](../src/ui/rank.ts) [`router.ts`](../src/ui/router.ts) [`settings.ts`](../src/ui/settings.ts) [`shell.ts`](../src/ui/shell.ts) [`stats.ts`](../src/ui/stats.ts) [`stores.ts`](../src/ui/stores.ts) [`technique.ts`](../src/ui/technique.ts) [`train.ts`](../src/ui/train.ts) |
 | [`src/vision/`](../src/vision) | Landmark types, the camera with the pose model, the demo source, drawing, framing | [`camera.ts`](../src/vision/camera.ts) [`demo.ts`](../src/vision/demo.ts) [`draw.ts`](../src/vision/draw.ts) [`fit.ts`](../src/vision/fit.ts) [`framing.ts`](../src/vision/framing.ts) [`pose.ts`](../src/vision/pose.ts) [`source.ts`](../src/vision/source.ts) [`types.ts`](../src/vision/types.ts) |
@@ -55,6 +61,8 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
   model ([`types.ts`](../src/workout/types.ts)) and the journal record
   ([`types.ts`](../src/store/types.ts)) were fixed before the parallel streams wrote against
   them.
+- **Every decision on record** is in the register of [AI supervision](ai.md#architecture-decisions),
+  with its context, the alternatives rejected and its cost.
 - **The source of the earlier version was not available**, so this one was rebuilt
   ([decision 0001](decisions/0001-source-and-visibility.md)).
 

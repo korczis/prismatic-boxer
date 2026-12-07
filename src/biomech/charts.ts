@@ -133,8 +133,9 @@ export function optionFor(spec: ChartSpec, rec: Recorder, t: Tokens): EChartsOpt
 }
 
 export interface BiomechCharts {
-  /** Offers one frame's output; the charts redraw at CHART_HZ unless paused. */
-  push(tMs: number, out: ArrayLike<number>): void;
+  /** Offers one frame's output; the charts redraw at CHART_HZ unless paused. Punches are
+   *  marked unless `boxing` is false (arm circles move as fast). */
+  push(tMs: number, out: ArrayLike<number>, boxing?: boolean): void;
   pause(on?: boolean): void;
   maximise(on?: boolean): void;
   /** Forgets the recorded window: a new source starts an empty chart. */
@@ -215,8 +216,8 @@ export function mountBiomechCharts(
   };
 
   const handle: BiomechCharts = {
-    push(tMs, out) {
-      if (rec.push(tMs, out) && !paused && seen) redraw();
+    push(tMs, out, boxing) {
+      if (rec.push(tMs, out, boxing) && !paused && seen) redraw();
     },
     pause(on = !paused) {
       paused = on;

@@ -53,7 +53,6 @@ function fakeInstance(opts: { capacity?: number; grow?: boolean } = {}) {
     kernel_bio_len: () => OUT_LEN,
     kernel_bio_ptr: () => BIO,
     kernel_bio_mass: (kg: number) => ts.biomech.setMass(kg),
-    kernel_bio_boxing: (on: number) => ts.biomech.setBoxing(on === 1),
     kernel_bio_reset: () => ts.biomech.reset(),
     kernel_bio_step: (t: number, offset: number) => {
       const buf = f32();
@@ -195,7 +194,6 @@ describe('kernel (WebAssembly wrapper)', () => {
     // The biomechanics go through the same buffers: the world half of the input, then out.
     const twin = createTsKernel().biomech;
     k.biomech.setMass(82);
-    k.biomech.setBoxing(true);
     twin.setMass(82);
     for (let i = 0; i < 5; i++) {
       const g = jittered(300 + i * 33);

@@ -2,6 +2,7 @@
 // into index.html), so the page is complete before any script runs. Alpine directives in the
 // markup are bound by src/landing/main.ts. Class lists are adapted from the Flowbite Pro
 // marketing blocks (header, hero, feature, FAQ, footer).
+import { byRole, ROLE_NAME } from './ecosystem';
 import { pipelines } from './pipeline';
 import { MOTIONS } from './motions';
 import { techniqueIllustration } from './technique-illustrations';
@@ -628,7 +629,24 @@ export function footer(base: string): string {
       link(`${REPO_URL}/actions/workflows/pages.yml`, f.status),
     ])
     + col(f.columns.family, FAMILY.map((x) => link(x.url, x.name, `footer-family-${x.id}`)))
-    + '</div></div>' + FOOTER_CLOSE;
+    + '</div></div>' + ecosystem() + FOOTER_CLOSE;
+}
+
+/** What BoxER is built on and stands beside, from src/landing/ecosystem.ts. */
+export function ecosystem(): string {
+  const label = esc(STORY.footer.ecosystem);
+  return `<nav aria-label="${label}" data-testid="footer-ecosystem" class="mx-auto `
+    + 'max-w-screen-xl border-t border-gray-800 px-4 py-6">'
+    + '<p class="mb-3 text-center font-mono text-xs uppercase tracking-[0.2em] text-gray-400 '
+    + `md:text-left">${label}</p>`
+    + '<ul class="flex flex-wrap justify-center gap-2 md:justify-start">'
+    + byRole().map((e) => `<li><a href="${esc(e.url)}" data-testid="eco-${esc(e.id)}" `
+      + `data-role="${e.role}" title="${esc(e.cs)}" rel="noopener" class="flex min-h-12 `
+      + 'items-center gap-2 rounded-lg border border-gray-800 px-3 text-sm text-gray-300 '
+      + 'hover:border-gray-600 hover:text-white focus:ring-4 focus:ring-gray-800">'
+      + `<span class="text-gray-400">${esc(ROLE_NAME[e.role].cs)}</span>`
+      + `<span class="font-medium text-white">${esc(e.name)}</span></a></li>`).join('')
+    + '</ul></nav>';
 }
 
 /** The page's main content, between the navbar and the footer. */

@@ -3,7 +3,7 @@
 ## v1.0.0 — 2026-12-06
 
 The first release: live at https://korczis.github.io/prismatic-boxer/. Generated from the
-conventional commits since the first one (`git log --no-merges e26ce7b^..HEAD`).
+conventional commits from the first one to the tag (`git log --no-merges v1.0.0`).
 
 ### Features
 

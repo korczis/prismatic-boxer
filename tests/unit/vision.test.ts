@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PROGRAMMES } from '../../src/demo/synth';
-import { CameraSource, mapMediaError, MAX_FRAME_FAILURES } from '../../src/vision/camera';
+import {
+  CameraSource, FrameClock, mapMediaError, MAX_FRAME_FAILURES, MAX_LATE_MS,
+} from '../../src/vision/camera';
 import { DemoSource } from '../../src/vision/demo';
 import { drawPose } from '../../src/vision/draw';
 import { detectorFrom, toPoseFrame, type PoseDetector } from '../../src/vision/pose';
@@ -113,6 +115,29 @@ function rig(opts: RigOptions) {
   const setClock = (c: number) => (clock = c);
   return { make, step, video, media, stopped, times, callbacks, setClock };
 }
+
+describe('frame clock', () => {
+  it('spaces frames as the camera did, however late the page calls back', () => {
+    const c = new FrameClock();
+    const late = [4, 0, 12, 7, 3, 15, 1];
+    const ts = late.map((l, i) => c.at(5000 + i * 40 + l, 2 + i * 0.04));
+    const gaps = ts.slice(2).map((t, i) => t - ts[i + 1]);
+    for (const g of gaps) expect(Math.abs(g - 40)).toBeLessThan(0.1);
+    ts.forEach((t, i) => expect(t).toBeLessThanOrEqual(5000 + i * 40 + late[i]));
+  });
+
+  it('falls back to the page when the stream has no clock, stops or starts over', () => {
+    const c = new FrameClock();
+    expect(c.at(100)).toBe(100);
+    expect(c.at(140, 1)).toBe(140);
+    expect(c.at(190, 1)).toBe(190);
+    expect(c.at(230, 1.04)).toBe(230);
+    expect(c.at(270, 0)).toBe(270);
+    expect(c.at(310, 0.04)).toBe(310);
+    // The page slept: the stream's clock is taken anew instead of dating the frame in the past.
+    expect(c.at(350 + MAX_LATE_MS + 1, 0.08)).toBe(350 + MAX_LATE_MS + 1);
+  });
+});
 
 describe('camera source', () => {
   it('analyses a picture once when the screen asks for it twice', async () => {

@@ -106,3 +106,65 @@ export function workflows(root) {
       return { path, name: name ? name[1].trim() : path, jobs: workflowJobs(text) };
     });
 }
+
+/** An inline YAML list (`[a, b]`) as an array; anything else as an empty one. */
+export function inlineList(value) {
+  const m = /^\[(.*)\]$/.exec((value ?? '').trim());
+  return m ? m[1].split(',').map((s) => s.trim()).filter(Boolean) : [];
+}
+
+/** The Markdown records of one directory (README.md excluded), with their front matter. */
+const records = (root, dir, name = /\.md$/) => walk(root, dir)
+  .filter((p) => !p.slice(dir.length + 1).includes('/'))
+  .filter((p) => name.test(p.split('/').pop()) && !p.endsWith('/README.md'))
+  .map((path) => ({ path, fm: frontmatter(readFileSync(join(root, path), 'utf8')) }));
+
+/** Every architecture decision under .ai/repo/adrs, in identity order. */
+export function adrs(root) {
+  return records(root, '.ai/repo/adrs', /^\d{4}-.*\.md$/)
+    .filter((x) => x.fm.kind === 'adr' && x.fm.id)
+    .map(({ path, fm }) => ({
+      id: fm.id, title: fm.title ?? '', status: fm.status ?? '', date: fm.date ?? '', path,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** Every curated knowledge note, newest first, then by identity. */
+export function knowledgeNotes(root) {
+  return records(root, '.ai/repo/knowledge/curated')
+    .filter((x) => x.fm.kind === 'knowledge' && x.fm.id)
+    .map(({ path, fm }) => ({
+      id: fm.id, title: fm.title ?? '', class: fm.class ?? '', date: fm.date ?? '',
+      when: fm.description ?? '', path,
+    }))
+    .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+}
+
+/** Every product feature, by weight, then by identity. */
+export function productFeatures(root) {
+  return records(root, '.ai/repo/features')
+    .filter((x) => x.fm.kind === 'feature' && x.fm.id)
+    .map(({ path, fm }) => ({
+      id: fm.id,
+      name: fm.short_title || fm.title || fm.id,
+      headline: fm.headline ?? '',
+      status: fm.status ?? '',
+      domain: fm.domain ?? '',
+      weight: Number(fm.weight ?? 100),
+      adrs: inlineList(fm.adrs),
+      path,
+    }))
+    .sort((a, b) => a.weight - b.weight || a.id.localeCompare(b.id));
+}
+
+/** The owner's decision records under docs/decisions: the first heading and the date line. */
+export function ownerDecisions(root) {
+  return walk(root, 'docs/decisions').filter((p) => p.endsWith('.md')).map((path) => {
+    const text = readFileSync(join(root, path), 'utf8');
+    return {
+      path,
+      title: /^#\s+(.+)$/m.exec(text)?.[1].trim() ?? path,
+      date: /^Date:\s*(\d{4}-\d{2}-\d{2})/m.exec(text)?.[1] ?? '',
+    };
+  });
+}

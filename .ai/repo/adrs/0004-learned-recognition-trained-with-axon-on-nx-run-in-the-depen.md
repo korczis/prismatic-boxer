@@ -3,7 +3,7 @@ schema: adr/v1
 id: adr-0004
 kind: adr
 title: Learned recognition trained with Axon on Nx, run in the dependency-free WebAssembly kernel
-status: proposed
+status: accepted
 date: 2026-12-06
 tags:
   - recognition
