@@ -5,7 +5,7 @@ kind: feature
 title: Turn on the camera and everything is diagnosed
 short_title: Camera recognition
 headline: The camera recognises push-ups, arm circles and shadowboxing, counts them and names form faults, all inside the browser.
-summary: MediaPipe Pose Landmarker in WebAssembly gives 33 landmarks per frame; the coach recognises the exercise and opens and closes a session around it; the analysers count reps, circles and punches and diagnose depth, body line, arm straightness, guard and punch extension.
+summary: MediaPipe Pose Landmarker in WebAssembly gives the body's landmarks for every frame (docs/recognition.md lists those each analyser reads); the coach recognises the exercise and opens and closes a session around it; the analysers count reps, circles and punches and diagnose depth, body line, arm straightness, guard and punch extension.
 status: stable
 weight: 10
 domain: training
