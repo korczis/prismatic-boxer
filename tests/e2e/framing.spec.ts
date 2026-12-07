@@ -8,9 +8,12 @@ import { camera, keepTrace, startCamera, video } from './synthetic-video';
  * the body in it, the analysers count, and the framing overlay judges the picture.
  */
 // A person at a desk, framed well, circling the arms: windmills face on, the upper body filling
-// the picture as a laptop camera frames it.
+// the picture as a laptop camera frames it. One circle every two seconds (pace 0.5): a CI runner
+// returns a pose only every 370 to 600 ms, and a circle a second would then be half a turn on at
+// every pose, which has no direction (#18). Six seconds hold three whole circles, so the loop
+// has no seam.
 test.use(camera(video('desk-windmill', {
-  motion: 'circlesSide', seconds: 6, zoom: 1.6, centre: { x: 0.5, y: 0.35 },
+  motion: 'circlesSide', seconds: 6, zoom: 1.6, centre: { x: 0.5, y: 0.35 }, pace: 0.5,
 })));
 
 test.describe('a person at a desk, framed well, circling the arms', () => {
@@ -41,20 +44,10 @@ test.describe('a person at a desk, framed well, circling the arms', () => {
     } finally {
       // What the analysers were fed, kept as a replay trace in the evidence.
       const times = await keepTrace(page, test.info(), 'desk-windmill').catch(() => []);
-      const gaps = times.slice(1).map((t, i) => t - times[i]).sort((x, y) => x - y);
-      // TEMPORARY diagnostics for #18
-      const q = await page.evaluate(() => {
-        const v = document.querySelector('video');
-        const pq = v?.getVideoPlaybackQuality();
-        return `video ${pq?.totalVideoFrames} shown ${pq?.droppedVideoFrames} dropped`
-          + ` at ${v?.currentTime.toFixed(1)} s`;
-      }).catch(() => '');
-      console.log(`framing-diag: ${q}; detected ${await page.getByTestId('detected-exercise')
-        .getAttribute('data-exercise').catch(() => '?')}; hint ${await page
-        .getByTestId('hud-hint').getAttribute('data-reason').catch(() => '?')}; `
-        + `framing-diag: ${times.length} frames over ${Math.round(times.at(-1) ?? 0)}`
-        + ` ms; gap p50 ${gaps[gaps.length >> 1]} p90 ${gaps[Math.floor(gaps.length * 0.9)]}`
-        + ` max ${gaps.at(-1)}`);
+      if (times.length > 1) {
+        test.info().annotations.push({ type: 'poses', description: `${times.length} poses in `
+          + `${Math.round(times.at(-1)!)} ms` });
+      }
     }
 
     // The overlay can be turned off, and the choice is in the address.

@@ -61,8 +61,6 @@ export default defineConfig({
         name: 'pose',
         testMatch: pose,
         workers: 1,
-        // TEMPORARY for #18: repeat the pose specs to sample the flake.
-        repeatEach: ci ? 4 : 1,
         use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
       },
     ],

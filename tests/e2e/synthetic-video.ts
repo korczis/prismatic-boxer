@@ -25,6 +25,12 @@ export interface VideoSpec {
   zoom?: number;
   /** Image point (demo frame coordinates) placed at the picture's centre. */
   centre?: { x: number; y: number };
+  /**
+   * How fast the athlete moves: 1 as the demo, 0.5 half as fast. A CI runner draws a pose only
+   * every 370 to 600 ms; arms circling once a second are then half a turn on at every pose,
+   * which has no direction (#18, tests/unit/low-frame-rate.test.ts).
+   */
+  pace?: number;
 }
 
 type Rgb = readonly [number, number, number];
@@ -91,7 +97,8 @@ export function renderFrame(spec: VideoSpec, t: number): Uint8Array {
   const centre = spec.centre ?? { x: 0.5, y: 0.5 };
   const rgb = new Uint8Array(W * H * 3);
   for (let i = 0; i < W * H; i++) rgb.set(WALL, i * 3);
-  const f = pose(spec.motion, t, t);
+  const local = t * (spec.pace ?? 1);
+  const f = pose(spec.motion, local, local);
   if (!f) return rgb;
   // Demo image coordinates are 0.45 per metre; a metre is this many pixels in the picture.
   const unit = 0.45 * zoom * H;
