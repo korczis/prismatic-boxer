@@ -153,6 +153,13 @@ describe('the virtual camera', () => {
     const f = programmeAt(viewProgramme('pushups'), 0)!;
     const svg = skeletonSvg(f);
     expect(svg.match(/<line /g)).toHaveLength(BONES.length);
+    // A joint with no, NaN or infinite confidence is unknown, so its bones are not drawn.
+    const [ja] = BONES[0];
+    const bonesOf = BONES.filter((b) => b.includes(ja)).length;
+    for (const visibility of [undefined, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const blind = { ...f, image: f.image.map((l, i) => (i === ja ? { ...l, visibility } : l)) };
+      expect(skeletonSvg(blind).match(/<line /g)).toHaveLength(BONES.length - bonesOf);
+    }
     const [a] = BONES[0];
     expect(svg).toContain(`x1="${((1 - f.image[a].x) * 100).toFixed(1)}"`);
   });

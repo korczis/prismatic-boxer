@@ -7,7 +7,7 @@
 import { programmeAt, type Segment } from '../demo/synth';
 import { framingOverlay } from '../ui/framing';
 import { BONES, type Landmark, type PoseFrame } from '../vision/types';
-import { framing as boxOf, type Framing } from './live';
+import { framing as boxOf, seen, type Framing } from './live';
 import { programmeOf } from './motions';
 import { type ViewMotion, type ViewParams } from './controls';
 
@@ -32,11 +32,14 @@ export function virtualFrame(f: PoseFrame, box: Framing, p: ViewParams): PoseFra
   return { ...f, image: f.image.map(move) };
 }
 
-/** The skeleton as SVG lines in a 100 × 75 picture, mirrored as a selfie preview is. */
+/**
+ * The skeleton as SVG lines in a 100 × 75 picture, mirrored as a selfie preview is. A bone is
+ * drawn only when both its joints are seen; a missing or NaN confidence is not seen.
+ */
 export function skeletonSvg(f: PoseFrame | null): string {
   if (!f) return '';
   const pt = (l: Landmark) => [((1 - l.x) * 100).toFixed(1), (l.y * 75).toFixed(1)];
-  return BONES.map(([a, b]) => {
+  return BONES.filter(([a, b]) => seen(f.image[a]) && seen(f.image[b])).map(([a, b]) => {
     const [x1, y1] = pt(f.image[a]);
     const [x2, y2] = pt(f.image[b]);
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
