@@ -22,6 +22,12 @@ export const FIGURE_AT = 0.55;
 /** Poses per figure strip. */
 export const FIGURE_STEPS = 6;
 
+/** The box a page draws a figure in: a card's width, or (filling the screen) as wide as a page of
+ *  text and as tall as the screen leaves, so the controls under it stay in sight. */
+export const figureSlotClass = (max: boolean): string => `mx-auto w-full flex-1 text-gray-900
+  dark:text-white [&>svg]:w-full ${max ? 'min-h-0 max-w-3xl [&>svg]:h-full'
+  : 'max-w-sm [&>svg]:h-auto'}`;
+
 type P2 = [number, number];
 
 /** A punch is drawn from the hips up, so the hand is large; a head movement with its legs. */
