@@ -81,7 +81,7 @@ describe('the kernel without a Rust build', () => {
 describe('the budget of the shipped kernel', () => {
   it('measures the kernel here', async () => {
     const now = await measure(readFileSync('public/wasm/boxer_kernel.wasm'),
-      { frames: 300, warmup: 30 });
+      { frames: 300, warmup: 30, quality: 1 });
     expect(now.brotli).toBeLessThan(now.raw);
     expect(now.p50).toBeLessThanOrEqual(now.p95);
   });

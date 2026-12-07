@@ -26,7 +26,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brotliCompressSync, gzipSync } from 'node:zlib';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 const ROOT = process.env.WASM_ROOT || resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KERNEL = 'boxer_kernel.wasm';
@@ -130,7 +130,7 @@ function pushupFrames(count) {
 }
 
 /** Size of the kernel, time to compile its scripts, and the cost of a frame of the push-ups. */
-export async function measure(bytes, { frames = 45_000, warmup = 900 } = {}) {
+export async function measure(bytes, { frames = 45_000, warmup = 900, quality = 11 } = {}) {
   const { instance } = await WebAssembly.instantiate(bytes, {});
   const k = instance.exports;
   const started = performance.now();
@@ -152,7 +152,8 @@ export async function measure(bytes, { frames = 45_000, warmup = 900 } = {}) {
   return {
     raw: bytes.length,
     gzip: gzipSync(bytes, { level: 9 }).length,
-    brotli: brotliCompressSync(bytes).length,
+    brotli: brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: quality } })
+      .length,
     compileMs: Number(compileMs.toFixed(2)),
     frames,
     p50: p(50),

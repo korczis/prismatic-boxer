@@ -105,5 +105,11 @@ describe('a kernel that does not load', () => {
     const { frame, diagnosis } = new LiveDiagnosis(PROGRAMMES.pushups).step(5000);
     expect(frame).not.toBeNull();
     expect(diagnosis).toEqual({ detected: null, count: 0, faults: [] });
+    // The entity pages still stand, without a chart titled by an exercise nobody recognised.
+    const { buildWorld } = await import('../../src/entities/registry');
+    const world = buildWorld({ sessions: [] });
+    expect(world.broken).toEqual([]);
+    expect(world.kinds.flatMap((k) => world.rows(k.id)).flatMap((e) => e.charts)
+      .filter((c) => c.title.includes('undefined'))).toEqual([]);
   });
 });

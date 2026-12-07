@@ -29,8 +29,9 @@ test('the analyser laboratory without the kernel says so and draws nothing', asy
   await page.goto('app/#/analyzator?ex=pushups');
   await expect(page.getByTestId('kernel-failed')).toContainText('se nenačetlo');
   await expect(page.getByTestId('analyser-canvas')).toHaveCount(0);
-  // Leaving the view runs its empty clean-up.
-  await page.goto('app/#/slovnik');
+  // Leaving the view runs its empty clean-up; a threshold's page needs no kernel.
+  await page.goto('app/#/k/constant/PUSHUP_DOWN');
+  await expect(page.getByRole('heading', { name: 'PUSHUP_DOWN' }).first()).toBeVisible();
   await expect(page.getByTestId('kernel-failed')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
