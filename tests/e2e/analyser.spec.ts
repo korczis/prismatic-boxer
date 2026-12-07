@@ -91,6 +91,25 @@ test('a tuning that never sees the arms locked out counts nothing, and says so',
   await expect(page.getByTestId('analyser-events')).toHaveText('Nic nenapočítáno.');
 });
 
+test('leaving an exercise leaves nothing of it behind', async ({ page }) => {
+  await open(page, '?ex=squats');
+  await page.getByTestId('analyser-tab-pushups').click();
+  await expect(page.getByTestId('analyser-knob-PUSHUP_DOWN')).toBeVisible();
+  await expect(root(page)).toHaveAttribute('data-chart', 'ready');
+  // Count how often one slider step rewrites the result: a listener left by the squats would too.
+  await page.getByTestId('analyser-result').evaluate((el) => {
+    const w = window as unknown as { writes: number };
+    w.writes = 0;
+    new MutationObserver((ms) => { w.writes += ms.length; }).observe(el, { childList: true });
+  });
+  await page.getByTestId('analyser-knob-PUSHUP_DOWN').fill('120');
+  await expect(page.getByTestId('analyser-count')).toHaveText('10');
+  expect(await page.evaluate(() => (window as unknown as { writes: number }).writes)).toBe(1);
+  await page.goto(`${APP}#/slovnik`);
+  await expect(page.getByTestId('glossary-search')).toBeVisible();
+  await expect(root(page)).not.toHaveAttribute('data-count');
+});
+
 test('the events, the time slider and the chart move the moment shown', async ({ page }) => {
   await open(page, '?ex=squats');
   const first = page.getByTestId('analyser-event').first();
@@ -106,6 +125,29 @@ test('the events, the time slider and the chart move the moment shown', async ({
   await chart.click({ position: { x: box.width * 0.2, y: box.height / 2 } });
   await expect.poll(async () => Number(await root(page).getAttribute('data-t')))
     .toBeLessThan(12000);
+});
+
+test('the chart maximises to the viewport, by a link too, and Escape restores it', async ({
+  page,
+}) => {
+  await open(page, '?ex=squats');
+  const frame = page.locator('[data-frame="analyser-signal"]');
+  const button = page.getByTestId('max-analyser-signal');
+  const before = (await page.getByTestId('analyser-chart').boundingBox())!.height;
+  await button.click();
+  await expect(frame).toHaveClass(/viz-max/);
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect((await page.getByTestId('analyser-chart').boundingBox())!.height).toBeGreaterThan(before);
+  expect(page.url()).toContain('max=1');
+  await page.keyboard.press('Escape');
+  await expect(frame).not.toHaveClass(/viz-max/);
+  await expect(button).toBeFocused();
+  expect(page.url()).not.toContain('max=');
+  // Escape with nothing maximised changes nothing; the link opens it maximised.
+  await page.keyboard.press('Escape');
+  await page.goto('about:blank');
+  await open(page, '?ex=squats&max=1');
+  await expect(frame).toHaveClass(/viz-max/);
 });
 
 test('the run plays, at the speed chosen, and pausing keeps the moment', async ({ page }) => {

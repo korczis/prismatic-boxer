@@ -109,12 +109,19 @@ function skeleton(ex: Exercise, tuning: Partial<Tuning>, duration: number): stri
         <p class="mt-2 min-h-6 text-sm text-gray-700 dark:text-gray-300" role="status"
           data-testid="analyser-status"></p>
       </section>
-      <section class="${CARD}" aria-labelledby="analyser-chart-title">
-        <h2 id="analyser-chart-title" class="mb-2 text-lg font-semibold text-gray-900
-          dark:text-white">Signál, prahy a co analyzátor napočítal</h2>
+      <section class="${CARD} flex flex-col" aria-labelledby="analyser-chart-title"
+        data-frame="analyser-signal">
+        <div class="mb-2 flex items-start justify-between gap-2">
+          <h2 id="analyser-chart-title" class="text-lg font-semibold text-gray-900
+            dark:text-white">Signál, prahy a co analyzátor napočítal</h2>
+          <button type="button" class="glove inline-flex shrink-0 items-center justify-center
+            rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+            aria-pressed="false" aria-label="Zvětšit graf (Esc vrátí)"
+            data-testid="max-analyser-signal">${icon('expand', 'h-5 w-5')}</button>
+        </div>
         <p class="mb-2 text-sm text-gray-600 dark:text-gray-400">Klepnutím do grafu skočíš na
           ten okamžik. Zbarvené úseky jsou chyby, čárkované čáry prahy.</p>
-        <div class="h-72 w-full" data-testid="analyser-chart" role="img"
+        <div class="min-h-72 w-full flex-1" data-testid="analyser-chart" role="img"
           aria-label="Signál analyzátoru v čase s prahy a značkami započítaných opakování a
           chyb"></div>
       </section>
@@ -134,7 +141,7 @@ function skeleton(ex: Exercise, tuning: Partial<Tuning>, duration: number): stri
         </div>
         <div class="hidden mb-3 rounded-lg bg-orange-50 p-3 text-sm text-orange-800
           dark:bg-gray-900 dark:text-orange-300" role="alert" data-testid="analyser-order"></div>
-        <div class="space-y-4">${knobs(ex, tuning)}</div>
+        <div class="space-y-4" data-testid="analyser-knobs">${knobs(ex, tuning)}</div>
       </section>
       <section class="${CARD}" aria-labelledby="analyser-events-title">
         <h2 id="analyser-events-title" class="mb-2 text-lg font-semibold text-gray-900
@@ -293,10 +300,11 @@ export function renderAnalyser(root: HTMLElement, route: Route): () => void {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-seek]');
     if (b) seek(Number(b.dataset.seek));
   });
-  root.addEventListener('input', (e) => {
+  // On the knobs, never on the root: the root outlives the view, and a listener left on it would
+  // go on recounting the exercise the visitor has left.
+  $('analyser-knobs').addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement;
-    const name = el.dataset.knob as keyof Tuning | undefined;
-    if (!name) return;
+    const name = el.dataset.knob as keyof Tuning;
     tuning = { ...tuning, [name]: Number(el.value) };
     if (tuning[name] === TUNING[name]) delete tuning[name];
     $(`analyser-knob-value-${name}`).textContent = formatKnob(name, Number(el.value));
@@ -312,6 +320,24 @@ export function renderAnalyser(root: HTMLElement, route: Route): () => void {
     setParams(tuningParams(ex, tuning));
     recount();
   });
+
+  // Maximised, the chart fills the viewport; the address keeps it (?max=1), Escape restores it.
+  const frame = root.querySelector<HTMLElement>('[data-frame="analyser-signal"]')!;
+  const maxBtn = $<HTMLButtonElement>('max-analyser-signal');
+  const isMax = () => frame.classList.contains('viz-max');
+  function maximise(on: boolean): void {
+    frame.classList.toggle('viz-max', on);
+    maxBtn.setAttribute('aria-pressed', String(on));
+    setParams({ max: on ? '1' : null });
+  }
+  const onKey = (ev: KeyboardEvent) => {
+    if (ev.key !== 'Escape' || !isMax()) return;
+    maximise(false);
+    maxBtn.focus();
+  };
+  maxBtn.addEventListener('click', () => maximise(!isMax()));
+  document.addEventListener('keydown', onKey);
+  if (route.params.get('max') === '1') maximise(true);
 
   // ECharts is large: the chart loads after the page is drawn, as the history's does.
   void Promise.all([import('./charts'), import('../analyser/chart')]).then(([c, l]) => {
@@ -333,6 +359,8 @@ export function renderAnalyser(root: HTMLElement, route: Route): () => void {
   return () => {
     gone = true;
     cancelAnimationFrame(raf);
+    document.removeEventListener('keydown', onKey);
     chart?.dispose();
+    for (const k of ['t', 'value', 'tone', 'count', 'base', 'chart']) delete root.dataset[k];
   };
 }
