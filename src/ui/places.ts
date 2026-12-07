@@ -1,3 +1,4 @@
+import { renderAnalyser } from './analyser';
 import { renderGlossary } from './glossary';
 import { renderGuides } from './guides';
 import { renderLibrary } from './library';
@@ -34,6 +35,7 @@ const VIEWS: Record<RoutePath, View> = {
   '/knihovna': renderLibrary,
   '/navody': renderGuides,
   '/slovnik': renderGlossary,
+  '/analyzator': renderAnalyser,
   '/nastaveni': (root) => renderSettings(root),
 };
 

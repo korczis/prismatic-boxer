@@ -9,7 +9,7 @@ import type { Session } from '../store/types';
 import type { CameraSource } from '../vision/camera';
 import { coverFit, FULL } from '../vision/fit';
 import { FrameSourceError, type FrameSource } from '../vision/source';
-import { EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
+import { countsReps, EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
 import { clearDraft, loadDraft, saveDraft } from '../workout/draft';
 import { parsePlanRoutineId, planById, planRoutine } from '../workout/plans';
 import type { Runner } from '../workout/runner';
@@ -69,7 +69,7 @@ export function describePhase(p: Phase | undefined): string {
   }
   if (p.kind === 'rest') return `Pauza ${clock((p.durationS ?? 0) * 1000)}`;
   if (p.kind === 'countdown') return `Odpočet ${p.durationS} s`;
-  if (p.exercise === 'pushups') return `${name}: ${countOf('pushups', p.targetReps ?? 0)}`;
+  if (countsReps(p.exercise)) return `${name}: ${countOf(p.exercise, p.targetReps ?? 0)}`;
   if (p.exercise === 'armCircles') {
     return `${name} ${DIRECTION_TEXT[p.direction ?? 'forward']} · ${p.durationS} s`;
   }
@@ -424,7 +424,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   function onRunAction(phase: Phase, label: string) {
     if (!runner) return;
     const ex = phase.exercise;
-    if (ex === 'pushups') {
+    if (countsReps(ex)) {
       runner.addRep(1);
       const reps = runner.state.reps[phase.index] ?? 0;
       if (phase.targetReps && reps >= phase.targetReps) confirmPhase(phase.index);
@@ -600,9 +600,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       : phase.exercise === 'armCircles' && phase.kind === 'work'
         ? `${EXERCISE_NAME.armCircles} ${DIRECTION_TEXT[phase.direction ?? 'forward']}`
         : EXERCISE_NAME[phase.exercise];
-    bind('set').textContent = phase.kind === 'work' && phase.exercise === 'pushups'
-      ? `Cíl ${countOf('pushups', phase.targetReps ?? 0)}` : '';
-    if (phase.kind === 'work' && phase.exercise === 'pushups') {
+    bind('set').textContent = phase.kind === 'work' && countsReps(phase.exercise)
+      ? `Cíl ${countOf(phase.exercise, phase.targetReps ?? 0)}` : '';
+    if (phase.kind === 'work' && countsReps(phase.exercise)) {
       const reps = st.reps[phase.index] ?? 0;
       setBig(String(reps), `z ${phase.targetReps ?? '–'} · ${clock(elapsedMs)}`, reps);
     } else if (phase.kind === 'ready') {
@@ -642,13 +642,14 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
         data-action="confirm" data-index="${phase.index}" data-testid="confirm">
         ${icon('check', 'mr-2 h-7 w-7')}Jsem připraven</button>`;
     }
-    if (phase.kind === 'work' && phase.exercise === 'pushups') {
+    if (phase.kind === 'work' && countsReps(phase.exercise)) {
+      const one = countWord(phase.exercise, 1);
       return `<button type="button" class="${BTN.primary} min-h-28 w-full text-3xl"
-          data-action="rep" data-testid="add-rep" aria-label="Přičíst klik">
+          data-action="rep" data-testid="add-rep" aria-label="Přičíst ${one}">
           ${icon('plus', 'mr-2 h-8 w-8')}1</button>
         <div class="grid grid-cols-2 gap-3">
           <button type="button" class="${BTN.secondary}" data-action="unrep"
-            data-testid="remove-rep" aria-label="Odečíst klik">−1</button>
+            data-testid="remove-rep" aria-label="Odečíst ${one}">−1</button>
           <button type="button" class="${BTN.secondary}" data-action="confirm"
             data-index="${phase.index}" data-testid="confirm">
             ${icon('check', 'mr-2 h-5 w-5')}Hotovo</button>

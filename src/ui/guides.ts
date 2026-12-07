@@ -13,7 +13,7 @@ import { href, type Route } from './router';
 
 /** The demo programme that shows each exercise without a camera (src/demo/synth.ts). */
 const DEMO: Record<Exercise, string> = { armCircles: 'circles', pushups: 'pushups',
-  shadowbox: 'shadowbox' };
+  shadowbox: 'shadowbox', squats: 'squats' };
 
 const figureUrl = (name: string) => `${import.meta.env.BASE_URL}guides/${name}.svg`;
 

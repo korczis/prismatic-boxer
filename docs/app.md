@@ -24,6 +24,7 @@ drawer and linked from the overview.
 | **Knihovna** | [`#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) | The library: one searchable shelf over the exercises, the plans and every entry of the glossary | [`ui/library.ts`](../src/ui/library.ts) | drawer |
 | **Návody** | [`#/navody`](https://korczis.github.io/prismatic-boxer/app/#/navody) | Exercise guides: where the camera goes, what good form looks like, the faults watched for and the thresholds behind them | [`ui/guides.ts`](../src/ui/guides.ts) | drawer |
 | **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every entry by group, with its figure, its signal and its limits | [`ui/glossary.ts`](../src/ui/glossary.ts) | drawer |
+| **Analyzátor** | [`#/analyzator`](https://korczis.github.io/prismatic-boxer/app/#/analyzator) | The analyser laboratory: each exercise replayed through its real analyser and overlay, every threshold a slider that recounts the run, the tuning kept in the address | [`ui/analyser.ts`](../src/ui/analyser.ts) | drawer |
 | **Nastavení** | [`#/nastaveni`](https://korczis.github.io/prismatic-boxer/app/#/nastaveni) | Settings: each exercise's sets and lengths, the routine's order, the weekly goal, the body mass, sound and appearance | [`ui/settings.ts`](../src/ui/settings.ts) | bottom bar |
 <!-- boxer:derived:end views -->
 
@@ -44,10 +45,10 @@ plan or a glossary entry does, and each card leads to that item's own page
 <!-- boxer:derived:begin library -->
 | Shelf | Kind | Items | Read from |
 | --- | --- | --- | --- |
-| **Cviky** | `exercise` | 3 | [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |
+| **Cviky** | `exercise` | 4 | [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |
 | **Plány** | `plan` | 9 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Techniky** | `technique` | 17 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Chyby** | `fault` | 7 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Chyby** | `fault` | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Měření** | `metric` | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Známky** | `grade` | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Hodnosti** | `rank` | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |

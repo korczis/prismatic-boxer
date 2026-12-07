@@ -22,6 +22,8 @@ export const VIEW_TEXT = {
   '/nastaveni': 'Settings: each exercise\'s sets and lengths, the routine\'s order, the weekly '
     + 'goal, the body mass, sound and appearance',
   '/slovnik': 'The glossary: every entry by group, with its figure, its signal and its limits',
+  '/analyzator': 'The analyser laboratory: each exercise replayed through its real analyser and '
+    + 'overlay, every threshold a slider that recounts the run, the tuning kept in the address',
 };
 
 const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();

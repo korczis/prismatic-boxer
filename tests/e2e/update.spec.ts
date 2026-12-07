@@ -7,7 +7,8 @@ import { expect, test } from './fixtures';
 // answers 404 for those chunks, as Pages does once the next build replaced them. Playwright does
 // not route a worker's update check, so B arrives as a second script address for the same scope,
 // which the browser installs by the same steps (installing, waiting, active); once "deployed",
-// every page that registers sw.js gets that address.
+// every page that registers sw.js gets that address. The server has no such script, so the
+// browser's own update checks of B find nothing to install.
 test.use({ serviceWorkers: 'allow' });
 
 test('after a deploy the open pages keep their build: history and camera still open', async ({
@@ -19,7 +20,8 @@ test('after a deploy the open pages keep their build: history and camera still o
     localStorage.setItem(k, 'on');
     const real = ServiceWorkerContainer.prototype.register;
     ServiceWorkerContainer.prototype.register = function register(url, o) {
-      return real.call(this, `${url}${localStorage.getItem('test.deployed') ?? ''}`, o);
+      return real.call(this, String(url).replace('sw.js',
+        localStorage.getItem('test.deployed') ?? 'sw.js'), o);
     };
   }, LOCAL_FLAG);
   const caches = () => page.evaluate(async () => (await window.caches.keys())
@@ -44,7 +46,7 @@ test('after a deploy the open pages keep their build: history and camera still o
   const b: SwManifest = {
     ...a, version: 'next-00000000', files: a.files.filter((f) => !lost.includes(f.url)),
   };
-  await context.route('**/sw.js?next', (r) => r.fulfill({
+  await context.route('**/sw-next.js', (r) => r.fulfill({
     contentType: 'text/javascript',
     body: `const __SW_MANIFEST__ = ${JSON.stringify(b)};\n${worker.slice(line[0].length)}`,
   }));
@@ -54,7 +56,7 @@ test('after a deploy the open pages keep their build: history and camera still o
     return r.fulfill({ status: 404, body: 'gone' });
   });
   await third.evaluate(async () => {
-    localStorage.setItem('test.deployed', '?next');
+    localStorage.setItem('test.deployed', 'sw-next.js');
     const { scope } = await navigator.serviceWorker.ready;
     await navigator.serviceWorker.register(`${scope}sw.js`, { scope });
   });
@@ -74,7 +76,7 @@ test('after a deploy the open pages keep their build: history and camera still o
   ]);
   await expect(third.locator('body[data-old]')).toHaveCount(0);
   expect(await third.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
-    .toContain('sw.js?next');
+    .toContain('sw-next.js');
 
   for (const p of [page, known]) {
     await p.evaluate(() => {

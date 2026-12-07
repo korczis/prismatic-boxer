@@ -1,5 +1,5 @@
 import type { Session } from '../store/types';
-import { EXERCISES, type Exercise } from '../vision/types';
+import { countsReps, EXERCISES, type Exercise } from '../vision/types';
 import { loadDraft } from '../workout/draft';
 import { restoreState } from '../workout/runner';
 import { activePlan, dayTotals, planProgress, PLANS, type Plan } from '../workout/plans';
@@ -23,11 +23,11 @@ export function settingsLine(ex: Exercise, s: ExerciseSettings): string {
     const c = s.armCircles;
     return `${counted('set', c.sets)} · ${c.forwardS} + ${c.backwardS} s`;
   }
-  if (ex === 'pushups') {
-    const sets = s.pushups.sets;
+  if (countsReps(ex)) {
+    const { sets, restS } = s[ex];
     // The counted word agrees with the last number read: "12 + 8 kliků", "3 + 2 kliky".
-    return `${sets.join(' + ')} ${countWord('pushups', sets[sets.length - 1] ?? 0)} · pauza `
-      + `${s.pushups.restS} s`;
+    return `${sets.join(' + ')} ${countWord(ex, sets[sets.length - 1] ?? 0)} · pauza `
+      + `${restS} s`;
   }
   const b = s.shadowbox;
   return `${counted('round', b.rounds)} · ${clock(b.roundS * 1000)} min`;
@@ -36,7 +36,7 @@ export function settingsLine(ex: Exercise, s: ExerciseSettings): string {
 /** A session in one line: what it was and how much. */
 export function sessionLine(s: Session): string {
   const parts = s.blocks.map((b) => {
-    const n = b.exercise === 'pushups'
+    const n = countsReps(b.exercise)
       ? `${b.reps ?? 0}×`
       : b.workMs !== null ? clock(b.workMs) : '';
     return `${EXERCISE_NAME[b.exercise]} ${n}`.trim();
@@ -210,6 +210,7 @@ export function renderOverview(root: HTMLElement): () => void {
           ${stat('Tréninky', String(week.trainings), 'stat-trainings')}
           ${stat('Čas práce', duration(week.workMs), 'stat-work')}
           ${stat('Kliky', String(week.reps), 'stat-reps')}
+          ${week.squats ? stat('Dřepy', String(week.squats), 'stat-squats') : ''}
           ${stat('Údery', String(week.punches), 'stat-punches')}
         </dl>
       </a>

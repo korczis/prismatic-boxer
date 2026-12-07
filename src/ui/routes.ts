@@ -34,6 +34,10 @@ export const ROUTES = [
     blurb: 'Pojmy tréninku a měření, každý s vysvětlením a odkazy.',
   },
   {
+    path: '/analyzator', label: 'Analyzátor', icon: 'chart', tab: false, group: 1,
+    blurb: 'Přehraj si cvik skutečným analyzátorem a sleduj, jak jeho prahy mění výsledek.',
+  },
+  {
     path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true, group: 2,
     blurb: 'Série a opakování cviků, sestava, týdenní cíl, údaje o těle, zvuk a vzhled.',
   },

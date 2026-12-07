@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { PUSHUP_DOWN, PUSHUP_LINE } from '../../src/analysis/pushups';
+import { EXERCISES } from '../../src/vision/types';
 import { expectFiguresFit, expectUsable, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
 
@@ -10,7 +11,7 @@ const sources = JSON.parse(readFileSync(new URL('../../src/guides/sources.json',
 
 test('the guides list every exercise and explain the framing overlay', async ({ page }) => {
   await page.goto(`${APP}#/navody`);
-  await expect(page.getByTestId('guide-list').locator('a')).toHaveCount(3);
+  await expect(page.getByTestId('guide-list').locator('a')).toHaveCount(EXERCISES.length);
   await expect(page.getByTestId('guide-card-pushups')).toContainText('hlídá 3 chyby');
   await expect(page.getByTestId('guide-card-armCircles')).toContainText('Horní polovina těla');
   // Every piece of advice the overlay can give is explained.

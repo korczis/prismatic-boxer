@@ -50,7 +50,7 @@ function stepErrors(s: Record<string, unknown>, where: string): string[] {
       ...(['forwardS', 'backwardS', 'restS'] as const).filter((k) => !seconds(s[k])).map(bad),
     ];
   }
-  if (s.exercise === 'pushups') {
+  if (s.exercise === 'pushups' || s.exercise === 'squats') {
     const sets = s.sets;
     const ok = Array.isArray(sets) && sets.length > 0 && sets.length <= 20
       && sets.every((n) => posInt(n, 500));
@@ -145,21 +145,27 @@ export function planRoutine(plan: Plan, day: number): Routine {
 
 /** Where a plan needs the camera: the upper body at a desk, or the whole body in a room. */
 export const planCamera = (plan: Plan): 'desk' | 'room' =>
-  plan.days.some((d) => d.steps.some((s) => s.exercise === 'pushups')) ? 'room' : 'desk';
+  plan.days.some((d) => d.steps.some((s) => s.exercise === 'pushups' || s.exercise === 'squats'))
+    ? 'room' : 'desk';
 
 /** Planned sets (or rounds) and reps of one step. */
 export function stepTarget(s: PlanStep): { sets: number; reps: number | null } {
-  if (s.exercise === 'pushups') return { sets: s.sets.length, reps: s.sets.reduce((a, b) => a + b) };
+  if (s.exercise === 'pushups' || s.exercise === 'squats') {
+    return { sets: s.sets.length, reps: s.sets.reduce((a, b) => a + b) };
+  }
   return { sets: s.exercise === 'armCircles' ? s.sets : s.rounds, reps: null };
 }
 
 /** What a day of a plan amounts to, run through the real programme builder. */
-export function dayTotals(plan: Plan, day: number): { workS: number; restS: number; reps: number } {
+export function dayTotals(plan: Plan, day: number): { workS: number; restS: number; reps: number;
+  squats: number } {
   const phases = buildProgram({ routine: planRoutine(plan, day) }, { countdownS: 0 });
   const sum = (kind: string) => phases.filter((p) => p.kind === kind)
     .reduce((s, p) => s + (p.durationS ?? 0), 0);
-  const reps = plan.days[day].steps.reduce((s, x) => s + (stepTarget(x).reps ?? 0), 0);
-  return { workS: sum('work'), restS: sum('rest'), reps };
+  const repsOf = (ex: Exercise) => plan.days[day].steps.filter((x) => x.exercise === ex)
+    .reduce((s, x) => s + (stepTarget(x).reps ?? 0), 0);
+  return { workS: sum('work'), restS: sum('rest'), reps: repsOf('pushups'),
+    squats: repsOf('squats') };
 }
 
 export interface StepResult {
