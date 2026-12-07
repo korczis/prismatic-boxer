@@ -1,0 +1,26 @@
+id: "I039"
+milestone: "M010"
+title: "A Markdown sweep after the wave lands"
+slug: "markdown-sweep-after-the-wave"
+priority: "p2"
+profile: "implementation"
+objective: "Every README, doc, CONTRIBUTING, CLAUDE/AGENTS and .ai document names the release train, the version in the UI and the content/ tree, with counts derived rather than typed."
+why: "Owner request 2026-12-07, relayed by p2: update all Markdown and .ai."
+scope:
+  - "README.md"
+  - "docs"
+  - "CONTRIBUTING.md"
+  - ".ai"
+  - "scripts/readme"
+depends_on:
+  - "I034"
+  - "I035"
+  - "I037"
+acceptance_criteria:
+  - "node scripts/readme.mjs --check passes and every capability of M010 is named in README.md and docs/"
+  - "majordomus doctor reports no failure"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

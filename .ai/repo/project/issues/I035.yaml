@@ -1,0 +1,21 @@
+id: "I035"
+milestone: "M010"
+title: "The UI shows the version it runs"
+slug: "version-in-the-ui"
+priority: "p1"
+profile: "implementation"
+objective: "The app and the landing page show the released version and the commit they were built from, each linked to its release notes."
+why: "Owner request 2026-12-07, relayed by p2: show the version in the UI."
+scope:
+  - "src/ui/version.ts"
+  - "src/landing"
+  - "tests/e2e"
+depends_on:
+  - "I034"
+acceptance_criteria:
+  - "Playwright reads the version and the commit in the app and on the landing page, on desktop and phone, and both match package.json and revision.txt"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
