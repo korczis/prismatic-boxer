@@ -10,6 +10,10 @@ import { findings, THEMES, WIDTHS } from './mobile-first';
 const STATES = [
   'app/#/trenink?mode=auto&src=demo&demo=faults&go=1',
   'app/#/trenink?mode=routine&src=demo&go=1',
+  'app/#/trenink?mode=auto&src=demo&demo=shadowbox&panel=charts&go=1',
+  'app/#/navody?ex=armCircles',
+  'app/#/slovnik?term=jab',
+  'app/#/plany?plan=boxerska-kondice',
 ];
 
 /** The HTML pages of the build, as paths under the site ('' is the landing). */
@@ -50,11 +54,11 @@ test.describe('mobile first', () => {
   for (const theme of THEMES) {
     for (const width of WIDTHS) {
       test(`every page holds at ${width} px, ${theme}`, async ({ page }) => {
-        test.setTimeout(180_000);
+        test.setTimeout(300_000);
         await page.setViewportSize({ width, height: 900 });
         await page.addInitScript((t) => localStorage.setItem('color-theme', t), theme);
         const app = await views(page);
-        expect(app.length).toBeGreaterThan(3);
+        expect(app).toEqual(expect.arrayContaining(['app/#/plany', 'app/#/navody', 'app/#/slovnik']));
         const report: Record<string, string[]> = {};
         for (const url of [...entries().filter((e) => e !== 'app/'), ...app, ...STATES]) {
           await open(page, url);

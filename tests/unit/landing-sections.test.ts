@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { programmeAt, PROGRAMMES } from '../../src/demo/synth';
 import { ALGOGLYPH_CATALOGUE } from '../../src/landing/algoglyph-catalogue';
 import {
-  ALGOGLYPH_LIVE, COMING, FAMILY, PLATES, plateTitle, plateUrl, pullUrl, SHARED,
+  ALGOGLYPH_LIVE, FAMILY, NEWS, PLATES, plateTitle, plateUrl, SHARED,
 } from '../../src/landing/family';
 import { figure } from '../../src/landing/figures';
 import {
@@ -19,7 +19,7 @@ import {
 import {
   carousel, esc, externalChip, renderPage, slides,
 } from '../../src/landing/render';
-import { REPO_URL, SITE_URL, STORY } from '../../src/landing/story';
+import { SITE_URL, STORY } from '../../src/landing/story';
 import { EXERCISES } from '../../src/vision/types';
 
 // The landing's newer sections (laboratory, carousel, news, family, algoglyph) and the "under
@@ -97,22 +97,18 @@ describe('family, algoglyph and what is new', () => {
     }
     expect(() => plateTitle('nope')).toThrow(/not in the algoglyph snapshot/);
     expect(plateUrl('x')).toBe('https://korczis.github.io/algoglyph/#/p/x');
-    expect(pullUrl(REPO_URL, 3)).toBe(`${REPO_URL}/pull/3`);
   });
 
-  it('links documentation only for what is on main, at headings it has', () => {
+  it('links each novelty to a documentation heading and a picture that exist', () => {
     const slug = (h: string) => h.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '')
       .replace(/ /g, '-');
-    for (const c of COMING) {
-      expect(existsSync(`public/fig/${c.figure.replace('.svg', '.cs.svg')}`)).toBe(true);
-      if (c.status === 'coming') {
-        expect(c.doc).toBeUndefined();
-        continue;
-      }
-      const [file, anchor] = c.doc!.split('#');
+    for (const x of NEWS) {
+      const image = x.figure ? `public/fig/${x.figure.name}.cs.svg` : x.image!.path;
+      expect(existsSync(image), image).toBe(true);
+      const [file, anchor] = x.doc.split('#');
       const headings = readFileSync(file, 'utf8').split('\n').filter((l) => /^#{1,6} /.test(l))
         .map((l) => slug(l.replace(/^#+ /, '')));
-      expect(headings).toContain(anchor);
+      if (anchor) expect(headings).toContain(anchor);
     }
   });
 
@@ -128,7 +124,7 @@ describe('the landing page markup', () => {
 
   it('renders the teaser, the laboratory, the carousel and every new section', () => {
     for (const id of ['teaser', 'lab', 'carousel', 'algoglyph-visit', 'hero-promise',
-      'footer-project', ...LAB_CHARTS, ...COMING.map((c) => `coming-${c.id}`),
+      'footer-project', ...LAB_CHARTS, ...NEWS.map((x) => `news-${x.id}`),
       ...FAMILY.map((f) => `family-${f.id}`), ...PLATES.map((p) => `plate-${p.id}`)]) {
       expect(page, id).toContain(`data-testid="${id}"`);
     }

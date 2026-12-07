@@ -2,7 +2,7 @@
 // the modules the generator loaded: the demo athlete, the kernel, the routine engine, the coach,
 // the landing's own copy (src/landing/story.ts, live.ts, family.ts). Returns {path: svg}.
 import {
-  bridgeSvg, cardSvg, deskSvg, familySvg, hudSvg, journeySvg, planesSvg, timelineSvg,
+  bridgeSvg, cardSvg, deskSvg, familySvg, journeySvg, planesSvg, timelineSvg,
 } from './figures.mjs';
 import { project } from './skeleton.mjs';
 import { r } from './svg.mjs';
@@ -28,14 +28,6 @@ export const WORDS = {
       front: 'From the front', circle: 'circle', line: 'line',
       note: 'One turn of the demo athlete\'s left wrist around its shoulder; the windmill is the '
         + 'same path turned a quarter turn.',
-    },
-    hud: {
-      label: 'A preview of the biomechanics display on the demo athlete\'s jab',
-      title: 'Biomechanics preview', subtitle: 'demo athlete · jab · one frame',
-      elbowL: 'ELBOW L', elbowR: 'ELBOW R', shoulderL: 'SHOULDER L', reach: 'REACH',
-      speed: 'WRIST SPEED',
-      note: 'Angles from the kernel\'s TypeScript twin, speed from two frames a thirtieth of a '
-        + 'second apart. The live display is being built.',
     },
     timeline: {
       label: 'The default routine, phase by phase', title: 'The default routine, phase by phase',
@@ -73,14 +65,6 @@ export const WORDS = {
       note: 'Jedna otáčka levého zápěstí ukázkového sportovce kolem ramene; mlýnek je tatáž '
         + 'dráha otočená o čtvrt otáčky.',
     },
-    hud: {
-      label: 'Náhled biomechanického displeje na direktu ukázkového sportovce',
-      title: 'Náhled biomechaniky', subtitle: 'ukázkový sportovec · direkt · jeden snímek',
-      elbowL: 'LOKET L', elbowR: 'LOKET P', shoulderL: 'RAMENO L', reach: 'DOSAH',
-      speed: 'RYCHLOST ZÁPĚSTÍ',
-      note: 'Úhly z dvojčete jádra v TypeScriptu, rychlost ze dvou snímků třicetinu sekundy od '
-        + 'sebe. Živý displej se staví.',
-    },
     timeline: {
       label: 'Výchozí sestava fázi po fázi', title: 'Výchozí sestava fázi po fázi',
       work: 'práce', rest: 'pauza', wait: 'čekání nebo odpočet (neměří se)',
@@ -100,7 +84,7 @@ export const WORDS = {
 };
 
 /** The figures' file names, in the order the README and the landing show them. */
-export const FIGURES = ['journey', 'desk-view', 'arm-planes', 'hud', 'routine-timeline',
+export const FIGURES = ['journey', 'desk-view', 'arm-planes', 'routine-timeline',
   'family', 'algoglyph-bridge'];
 
 /** `${FIG}/<name>.svg` for English, `${FIG}/<name>.cs.svg` for Czech. */
@@ -113,19 +97,11 @@ export const figPath = (name, lang) => `${FIG}/${name}${lang === 'cs' ? '.cs' : 
 export function measure(x) {
   const { m } = x;
   const LM = m.types.LM;
-  const fps = 30;
-  const dt = 1000 / fps;
-  const jabAt = 90;
   const pose = (motion, t) => m.synth.pose(motion, t, t);
   const reach = (f) => {
     const a = m.body.arm(f, 'left');
     return m.geometry.dist(a.wrist, a.shoulder) / a.length;
   };
-  const speedAt = (t) => m.geometry.dist(pose('shadowbox', t + dt).world[LM.lWrist],
-    pose('shadowbox', t).world[LM.lWrist]) / (dt / 1000);
-  const jabSpeeds = Array.from({ length: 9 }, (_, i) => speedAt(i * dt));
-  const frame = pose('shadowbox', jabAt);
-  const angles = m.kernel.createTsKernel().angles(frame);
   const wristPath = [];
   for (let t = 0; t <= 1000; t += 20) {
     const f = pose('circlesForward', t).world;
@@ -144,25 +120,19 @@ export function measure(x) {
     hips.push([t / 1000, -pose('pushups', t).image[LM.lShoulder].y]);
   }
   return {
-    view: { jab: project(frame, 70, 6), next: project(pose('shadowbox', jabAt + dt), 70, 6) },
     guard: project(pose('shadowbox', 900), 20, 6),
     desk: project(pose('shadowbox', 900), 20, 6),
     hidden: new Set([LM.lHip, LM.rHip, LM.lKnee, LM.rKnee, LM.lAnkle, LM.rAnkle]),
     shoulders: [LM.lShoulder, LM.rShoulder],
-    angles,
-    speed: r(speedAt(jabAt), 1),
-    maxSpeed: Math.max(...jabSpeeds),
-    reach: reach(frame),
     wristPath,
     jab: jabReach.map(([t, v]) => [t, r((v - lo) / (hi - lo || 1), 3)]),
     hips: hips.map(([t, v]) => [r(t, 2), r(v, 3)]),
-    LM,
   };
 }
 
 /** Every illustrated figure in both languages, as {path: svg}. */
 export function illustrations(x) {
-  const { m, kern, analysers, sessions, acc, phases, family, live, secs, story } = x;
+  const { m, kern, analysers, sessions, acc, phases, family, live, secs } = x;
   const d = measure(x);
   const bones = m.types.BONES;
   const out = {};
@@ -196,25 +166,6 @@ export function illustrations(x) {
       frame: d.desk, bones, hidden: d.hidden, shoulders: d.shoulders,
     }, W.desk);
     out[figPath('arm-planes', lang)] = planesSvg({ path: d.wristPath }, W.planes);
-    const a = d.angles;
-    out[figPath('hud', lang)] = hudSvg({
-      frame: d.view.jab,
-      next: d.view.next,
-      bones,
-      wrist: d.LM.lWrist,
-      speed: d.speed,
-      callouts: [
-        { at: d.LM.lElbow, label: W.hud.elbowL, value: r(a.elbowLeft, 0) },
-        { at: d.LM.rElbow, label: W.hud.elbowR, value: r(a.elbowRight, 0) },
-      ],
-      rows: [
-        [W.hud.elbowL, r(a.elbowLeft, 0), '°', a.elbowLeft / 180],
-        [W.hud.elbowR, r(a.elbowRight, 0), '°', a.elbowRight / 180],
-        [W.hud.shoulderL, r(a.shoulderLeft, 0), '°', a.shoulderLeft / 180],
-        [W.hud.reach, r(d.reach * 100, 0), ' %', d.reach],
-        [W.hud.speed, d.speed, ' m/s', d.speed / d.maxSpeed],
-      ],
-    }, W.hud);
     out[figPath('routine-timeline', lang)] = timelineSvg({ phases, names }, W.timeline);
     out[figPath('family', lang)] = familySvg({
       family: family.FAMILY, shared: family.SHARED, lang,
@@ -227,7 +178,6 @@ export function illustrations(x) {
       plates: family.PLATES.map((p) => ({ ...p, title: family.plateTitle(p.id) })),
     }, W.bridge);
   }
-  void story;
   return { files: out, measured: d };
 }
 

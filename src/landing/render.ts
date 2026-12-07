@@ -6,8 +6,8 @@ import { pipelines } from './pipeline';
 import { MOTIONS } from './motions';
 import { techniqueIllustration } from './technique-illustrations';
 import {
-  ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_URL, COMING, FAMILY, PLATES, plateTitle, plateUrl,
-  pullUrl, SHARED,
+  ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_URL, FAMILY, NEWS, PLATES, plateTitle, plateUrl,
+  SHARED,
 } from './family';
 import { figure } from './figures';
 import { LAB_CHARTS, NOISE_MAX, NOISE_STEP, SPEEDS } from './lab';
@@ -289,12 +289,12 @@ export function pipeline(base: string): string {
 
 export function techniques(): string {
   const t = STORY.techniques;
-  const cards = t.items.map((x) => '<article class="overflow-hidden rounded-xl border '
+  const cards = t.items.map((x) => '<article class="flex flex-col overflow-hidden rounded-xl border '
     + 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900" '
     + `data-testid="technique-${x.id}"><figure class="bg-gray-950 p-3 sm:p-4">`
     + `${techniqueIllustration(x.id)}<figcaption class="sr-only">${esc(t.label)}: `
     + `${esc(x.name)}. ${esc(x.position)}.</figcaption></figure>`
-    + '<div class="flex h-full flex-col p-5 sm:p-6">'
+    + '<div class="flex flex-1 flex-col p-5 sm:p-6">'
     + `<p class="mb-2 font-mono text-xs font-semibold uppercase tracking-widest `
     + `text-primary-800 dark:text-primary-400">${esc(x.position)}</p>`
     + `<h3 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">${esc(x.name)}</h3>`
@@ -316,7 +316,7 @@ export function techniques(): string {
     + 'px-4 py-12 lg:py-20"><div class="mb-8 max-w-3xl"><h2 id="techniques-title" '
     + 'class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white md:text-4xl">'
     + `${esc(t.title)}</h2><p class="text-lg text-gray-600 dark:text-gray-300">${esc(t.lead)}</p>`
-    + '</div><div class="grid items-stretch gap-4 lg:grid-cols-3">' + cards
+    + '</div><div class="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">' + cards
     + '</div></div></section>';
 }
 
@@ -434,13 +434,15 @@ export function laboratory(): string {
     + `:aria-label="labMax ? '${esc(l.exitFullscreen)}' : '${esc(l.fullscreen)}'">`
     + `${icon('expand')}</button></div></div>`
     + `<div class="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="lab-charts">${charts.join('')}</div>`
+    + `<p class="text-sm text-gray-600 dark:text-gray-400">${esc(l.live)}</p>`
+    + '<div id="lab-live" data-testid="lab-live" class="min-h-96"></div>'
     + '</div></div></section>';
 }
 
 /** The slides of the carousel: every derived figure the page has, each with its caption. */
 export const slides = (): Array<{ name: string; caption: string }> => [
   { name: STORY.journey.figure, caption: STORY.journey.alt },
-  ...COMING.map((c) => ({ name: c.figure.replace(/\.svg$/, ''), caption: c.alt.cs })),
+  ...NEWS.flatMap((x) => (x.figure ? [{ name: x.figure.name, caption: x.figure.alt.cs }] : [])),
   { name: STORY.algoglyph.figure, caption: STORY.algoglyph.alt },
   { name: STORY.family.figure, caption: STORY.family.alt },
 ];
@@ -493,28 +495,25 @@ export function carousel(base: string): string {
     + '</div></div></div></section>';
 }
 
-/** What is on its way, illustrated, each with its pull request when it has one. */
-export function coming(base: string): string {
-  const c = STORY.coming;
+/** What landed lately: each with the app pages that hold it and its documentation. */
+export function news(base: string): string {
+  const c = STORY.news;
   return '<section id="novinky" class="bg-white dark:bg-gray-950"><div class="mx-auto '
     + 'max-w-screen-xl px-4 py-12 lg:py-20">'
     + `<div class="mb-8 max-w-3xl"><h2 class="${H2}">${esc(c.title)}</h2>`
     + `<p class="${LEAD}">${esc(c.lead)}</p></div>`
     + '<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">'
-    + COMING.map((x) => `<article data-testid="coming-${esc(x.id)}" class="flex flex-col `
+    + NEWS.map((x) => `<article data-testid="news-${esc(x.id)}" class="flex flex-col `
       + 'rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 '
-      + 'sm:p-6"><span class="mb-3 w-fit rounded-md bg-primary-100 px-2.5 py-0.5 text-xs '
-      + 'font-semibold uppercase tracking-wider text-primary-800 dark:bg-primary-950 '
-      + `dark:text-primary-400">${esc(c.badge[x.status])}</span>`
-      + `<h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">${esc(x.title.cs)}</h3>`
-      + `<p class="mb-4 text-gray-600 dark:text-gray-300">${esc(x.body.cs)}</p>`
-      + figureImg(base, x.figure.replace(/\.svg$/, ''), x.alt.cs, 'mt-auto')
-      + '<div class="mt-2 flex flex-wrap gap-1">'
-      + (x.doc ? sourceChip({ label: `${c.doc}: ${x.doc.split('#')[0]}`, path: x.doc }) : '')
-      + (x.pr ? externalChip(`${c.pr} #${x.pr}`, pullUrl(REPO_URL, x.pr), `coming-pr-${x.id}`)
-        : '')
-      + '</div>'
-      + '</article>').join('')
+      + `sm:p-6"><h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">`
+      + `${esc(x.title.cs)}</h3><p class="mb-4 text-gray-600 dark:text-gray-300">`
+      + `${esc(x.body.cs)}</p>`
+      + (x.figure ? figureImg(base, x.figure.name, x.figure.alt.cs, 'mt-auto') : '')
+      + '<div class="mt-auto flex flex-wrap items-center gap-2 pt-4">'
+      + (x.routes ?? []).map((r) => `<a href="${esc(appHref(base, r))}" class="${BTN_SECONDARY}" `
+        + `data-testid="news-open-${r}">${esc(c.open[r])}</a>`).join('')
+      + sourceChip({ label: `${c.doc}: ${x.doc.split('#')[0]}`, path: x.doc })
+      + '</div></article>').join('')
     + '</div></div></section>';
 }
 
@@ -620,6 +619,8 @@ export function footer(base: string): string {
       link(appHref(base, 'overview'), f.app),
       link(appHref(base, 'demo'), STORY.hero.demo),
       link(appHref(base, 'routine'), STORY.hero.routine),
+      ...(['plans', 'guides', 'glossary'] as const).map((r) => link(appHref(base, r),
+        STORY.news.open[r])),
       link(`${base}projekt/`, f.project, 'footer-project'),
     ])
     + col(f.columns.docs, [
@@ -633,7 +634,7 @@ export function footer(base: string): string {
 /** The page's main content, between the navbar and the footer. */
 export function renderMain(base: string): string {
   return `<main id="prijem-top">${hero(base)}${teaser()}${why()}${chart()}${vitals()}`
-    + techniques() + pipeline(base) + laboratory() + carousel(base) + coming(base) + family(base)
+    + techniques() + pipeline(base) + laboratory() + carousel(base) + news(base) + family(base)
     + `${algoglyph(base)}${faq()}${cta(base)}</main>`;
 }
 

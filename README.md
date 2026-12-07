@@ -55,7 +55,7 @@ telemetry; a gate reads the code and the built site to keep it that way
 - [What each exercise looks at](#what-each-exercise-looks-at)
 - [The kernel: Rust, compiled to WebAssembly](#the-kernel-rust-compiled-to-webassembly)
 - [The routine, accounted](#the-routine-accounted)
-- [New and coming](#new-and-coming)
+- [New in the app](#new-in-the-app)
 - [Privacy](#privacy)
 - [Architecture](#architecture)
 - [Part of the Prismatic family](#part-of-the-prismatic-family)
@@ -237,36 +237,47 @@ sequenceDiagram
   Journal-->>App: saved (a retry returns duplicate, never a second record)
 ```
 
-## New and coming
+## New in the app
 
-What just landed and what is being built. The figures are computed by the real code from the
-demo athlete; only what is on `main` links its documentation.
+What landed lately. The figures are computed by the real code from the demo athlete.
 
-<!-- boxer:derived:begin coming -->
+<!-- boxer:derived:begin news -->
 ### A camera at a desk
 
-**New on main.** A laptop sees only the upper body. Presence now needs one visible shoulder; push-ups are never recognised from such a picture, arm circles and shadowboxing are. How it works: [docs/recognition.md](docs/recognition.md#presence-bodyts). Landed with [pull request #3](https://github.com/korczis/prismatic-boxer/pull/3).
+A laptop sees only the upper body. Presence now needs one visible shoulder; push-ups are never recognised from such a picture, arm circles and shadowboxing are. How it works: [docs/recognition.md](docs/recognition.md#presence-bodyts).
 
 ![The demo athlete in full view and the same pose at a desk, hips, knees and ankles out of frame](public/fig/desk-view.svg)
 
 ### Arm circles in both planes
 
-**New on main.** A circle you see whole from the side is a line from the front, and a windmill the other way round. Each arm is now read in both planes on its own, and the arms' turns are averaged, never their positions. How it works: [docs/recognition.md](docs/recognition.md#arm-circles-armcirclests). Landed with [pull request #3](https://github.com/korczis/prismatic-boxer/pull/3).
+A circle you see whole from the side is a line from the front, and a windmill the other way round. Each arm is now read in both planes on its own, and the arms' turns are averaged, never their positions. How it works: [docs/recognition.md](docs/recognition.md#arm-circles-armcirclests).
 
 ![The wrist's path in arm circles seen from the side and from the front, for forward circles and for a windmill](public/fig/arm-planes.svg)
 
 ### Biomechanics, live
 
-**In progress.** Joint angles, punch speed and reach as a see-through display over the camera picture, computed by the Rust and WebAssembly kernel. Its documentation is linked here once it is on `main`.
+Wrist speed, joint angles and the energy of the movement over the camera picture and in live charts, computed by the Rust kernel. Anything with a mass or a force in it is an estimate and marked as one; the camera sees no force. How it works: [docs/biomechanics.md](docs/biomechanics.md). In the app: <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera>, <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=demo&demo=shadowbox>.
 
-![A preview of the display: the demo athlete throwing a jab, with elbow angles and wrist speed](public/fig/hud.svg)
+![Wrist speed over four punches of the demo athlete, each with its estimated force](docs/img/biomech-punches.svg)
 
-### Training plans and guides
+### Training plans
 
-**In progress.** Plans built on today's routine, a camera framing guide and technique guides. The routine already runs as a programme of phases; this is what it looks like. Its documentation is linked here once it is on `main`.
+A series of trainings with targets for each exercise. A plan's day runs as a routine of phases like the one drawn here, and is met only when the journal's record says so. How it works: [docs/routine.md](docs/routine.md#training-plans). In the app: <https://korczis.github.io/prismatic-boxer/app/#/plany>.
 
 ![The default routine's timeline: work, rest and ready phases by exercise](public/fig/routine-timeline.svg)
-<!-- boxer:derived:end coming -->
+
+### Exercise guides
+
+Where the camera goes, what the exercise should look like, which faults BoxER watches for and how to fix them. The thresholds in the text are the ones the code uses. How it works: [docs/recognition.md](docs/recognition.md#guides-srcguidescataloguets). In the app: <https://korczis.github.io/prismatic-boxer/app/#/navody>.
+
+![The shadowboxing guide's figure](public/guides/shadowbox.svg)
+
+### Boxing glossary
+
+Every technique, fault, metric, grade and rank the app knows, with what it cannot tell apart. Recognition is tested on the synthetic athlete; accuracy on people is not measured. How it works: [docs/glossary.md](docs/glossary.md). In the app: <https://korczis.github.io/prismatic-boxer/app/#/slovnik>.
+
+![The glossary's drawing of a jab](docs/img/technique-jab.svg)
+<!-- boxer:derived:end news -->
 
 ## Privacy
 
@@ -420,7 +431,6 @@ a social card that is not a 1200 × 630 PNG, an icon or manifest entry that does
 | journey | [svg](public/fig/journey.svg) | [svg](public/fig/journey.cs.svg) |
 | desk-view | [svg](public/fig/desk-view.svg) | [svg](public/fig/desk-view.cs.svg) |
 | arm-planes | [svg](public/fig/arm-planes.svg) | [svg](public/fig/arm-planes.cs.svg) |
-| hud | [svg](public/fig/hud.svg) | [svg](public/fig/hud.cs.svg) |
 | routine-timeline | [svg](public/fig/routine-timeline.svg) | [svg](public/fig/routine-timeline.cs.svg) |
 | family | [svg](public/fig/family.svg) | [svg](public/fig/family.cs.svg) |
 | algoglyph-bridge | [svg](public/fig/algoglyph-bridge.svg) | [svg](public/fig/algoglyph-bridge.cs.svg) |

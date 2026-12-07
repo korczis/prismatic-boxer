@@ -56,6 +56,10 @@ export const APP_ROUTES = {
   camera: '#/trenink?mode=auto&src=camera',
   demo: '#/trenink?mode=auto&src=demo&demo=demo',
   routine: '#/trenink?mode=routine',
+  plans: '#/plany',
+  guides: '#/navody',
+  glossary: '#/slovnik',
+  technique: '#/trenink?mode=auto&src=demo&demo=shadowbox',
 } as const;
 
 export type AppRoute = keyof typeof APP_ROUTES;
@@ -80,7 +84,6 @@ export const STORY = {
   },
   nav: {
     links: [
-      { href: '#prijem', label: 'Příběh' },
       { href: '#cviky', label: 'Techniky' },
       { href: '#technika', label: 'Jak to funguje' },
       { href: '#laborator', label: 'Laboratoř' },
@@ -284,7 +287,7 @@ export const STORY = {
     title: 'Technika v pohybu',
     lead:
       'Tři pohyby, které BoxER právě umí rozpoznat. Každý nákres ukazuje jednoduchý průběh; '
-      + 'kamera sleduje klouby, ne rychlost ani sílu.',
+      + 'kamera sleduje klouby, sílu nevidí.',
     label: 'Schematické znázornění',
     try: 'Ukázat v simulátoru',
     items: [
@@ -493,6 +496,8 @@ export const STORY = {
           + 'do klidu.',
       },
     },
+    live: 'Tentýž sportovec živě: rychlost, úhly a energie, jak je počítá biomechanika aplikace. '
+      + 'Hodnoty se značkou ≈ jsou odhad, kamera sílu ani hmotnost nevidí.',
     words: {
       time: 's',
       angle: '°',
@@ -528,13 +533,17 @@ export const STORY = {
     figure: 'journey',
     alt: 'Šest stanic jednoho snímku: kamera, body těla, jádro, analyzátory, trenér, deník',
   },
-  coming: {
-    title: 'Nové a připravované',
-    lead: 'Co právě přibylo a na čem se pracuje. Obrázky počítá skutečný kód z ukázkového '
-      + 'sportovce; odkaz na dokumentaci má jen to, co už je hotové.',
-    badge: { new: 'Nově', coming: 'Připravujeme' },
-    pr: 'Pull request',
+  news: {
+    title: 'Novinky',
+    lead: 'Co v aplikaci přibylo. Všechno jde hned vyzkoušet a všechno má dokumentaci.',
     doc: 'Dokumentace',
+    open: {
+      camera: 'Zapnout kameru',
+      glossary: 'Otevřít slovník',
+      guides: 'Otevřít návody',
+      plans: 'Otevřít plány',
+      technique: 'Ukázka bez kamery',
+    },
   },
   family: {
     title: 'Rodina Prismatic',

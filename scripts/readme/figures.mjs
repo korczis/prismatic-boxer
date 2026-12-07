@@ -344,68 +344,6 @@ export function planesSvg({ path }, L) {
 }
 
 /**
- * A preview of the biomechanics display: one frame of the demo jab with the kernel's elbow and
- * shoulder angles, the wrist's speed from two frames, and the reach. `d` is {frame, next, dt,
- * bones, angles, speed, reach, view}.
- */
-export function hudSvg(d, L) {
-  const W = 1200;
-  const H = 520;
-  const out = canvas(W, H, L.label);
-  out.push('<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">'
-    + `<path d="M0 0H4" stroke="${CYAN}" stroke-opacity="0.07"/></pattern>`);
-  const box = { x: 60, y: 60, w: 640, h: 400 };
-  out.push(card(box.x - 20, box.y - 20, box.w + 40, box.h + 40, { fill: '#05070a' }));
-  out.push(`<rect x="${box.x - 20}" y="${box.y - 20}" width="${box.w + 40}" `
-    + `height="${box.h + 40}" rx="14" fill="url(#scan)"/>`);
-  const fit = fitter([d.frame, d.next], d.bones, box);
-  // Corner brackets around the frame.
-  const [x0, y0, x1, y1] = [box.x, box.y, box.x + box.w, box.y + box.h];
-  const c = 26;
-  out.push(`<path d="M${x0} ${y0 + c}V${y0}H${x0 + c}M${x1 - c} ${y0}H${x1}V${y0 + c}`
-    + `M${x1} ${y1 - c}V${y1}H${x1 - c}M${x0 + c} ${y1}H${x0}V${y1 - c}" fill="none" `
-    + `stroke="${CYAN}" stroke-width="2.5"/>`);
-  out.push(figure([d.frame], d.bones, box, { colour: BRAND.lime }));
-  // Angle callouts at the joints the kernel measures.
-  for (const a of d.callouts) {
-    const [x, y] = fit(d.frame.image[a.at]);
-    out.push(`<circle cx="${r(x)}" cy="${r(y)}" r="16" fill="none" stroke="${CYAN}" `
-      + 'stroke-width="2" stroke-dasharray="5 4"/>');
-    out.push(`<path d="M${r(x + 16)} ${r(y - 6)}L${r(x + 46)} ${r(y - 30)}H${r(x + 60)}" `
-      + `fill="none" stroke="${CYAN}" stroke-width="1.5"/>`);
-    out.push(text(x + 64, y - 26, `${a.label} ${a.value}°`, { size: 14, mono: true,
-      fill: CYAN }));
-  }
-  // The wrist's velocity, as an arrow from this frame towards the next.
-  const [wx, wy] = fit(d.frame.image[d.wrist]);
-  const [nx, ny] = fit(d.next.image[d.wrist]);
-  const k = 60 / Math.max(1e-6, Math.hypot(nx - wx, ny - wy));
-  out.push(`<path d="M${r(wx)} ${r(wy)}L${r(wx + (nx - wx) * k)} ${r(wy + (ny - wy) * k)}" `
-    + `stroke="${ORANGE}" stroke-width="3" marker-end="url(#arrow)"/>`);
-  out.push(text(wx + (nx - wx) * k, wy + (ny - wy) * k - 14, `${d.speed} m/s`, { size: 15,
-    mono: true, weight: 700, fill: ORANGE, anchor: 'middle' }));
-  // The readout panel.
-  const px = 760;
-  out.push(card(px, 40, 400, 440));
-  out.push(text(px + 24, 76, L.title, { size: 18, weight: 700 }));
-  out.push(text(px + 24, 100, L.subtitle, { size: 12, mono: true, fill: BRAND.muted }));
-  d.rows.forEach(([name, value, unit, frac], i) => {
-    const y = 140 + i * 56;
-    out.push(text(px + 24, y, name, { size: 12, mono: true, fill: BRAND.muted, spacing: 1 }));
-    out.push(text(px + 376, y, `${value}${unit}`, { size: 18, mono: true, weight: 700,
-      anchor: 'end', fill: i === d.rows.length - 1 ? ORANGE : BRAND.ink }));
-    out.push(`<rect x="${px + 24}" y="${y + 10}" width="352" height="6" rx="3" `
-      + `fill="${BRAND.border}"/>`);
-    out.push(`<rect x="${px + 24}" y="${y + 10}" width="${r(352 * Math.min(1, frac))}" `
-      + `height="6" rx="3" fill="${i === d.rows.length - 1 ? ORANGE : CYAN}"/>`);
-  });
-  wrap(L.note, 52).forEach((l, i) => out.push(text(px + 24, 444 + i * 16, l, { size: 11,
-    fill: BRAND.muted })));
-  out.push('</svg>');
-  return out.join('\n');
-}
-
-/**
  * The default routine as the engine builds it: one block per phase, its width its length (an
  * untimed phase drawn hatched at a fixed width), its colour the exercise, its height the kind.
  * `phases` is the program; `names` maps an exercise to its label.

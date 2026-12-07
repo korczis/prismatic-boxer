@@ -1,6 +1,6 @@
-import { COMING, FAMILY, PLATES, plateUrl } from '../../src/landing/family';
+import { FAMILY, NEWS, PLATES, plateUrl } from '../../src/landing/family';
 import { LAB_CHARTS } from '../../src/landing/lab';
-import { slides } from '../../src/landing/render';
+import { appHref, slides } from '../../src/landing/render';
 import { SITE_URL } from '../../src/landing/story';
 import { expect, test } from './fixtures';
 
@@ -85,6 +85,36 @@ test('the laboratory maximises, deep-links, follows the theme and Escape restore
   await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
 });
 
+test('the laboratory runs the live biomechanics with the same athlete', async ({ page }) => {
+  await page.goto('./?lab=shadowbox');
+  const live = page.getByTestId('lab-live');
+  await page.locator('#laborator').scrollIntoViewIfNeeded();
+  const charts = live.getByTestId('bio-charts');
+  await expect(charts).toHaveAttribute('data-charts', '4', { timeout: 15_000 });
+  await charts.scrollIntoViewIfNeeded();
+  const updates = async () => Number(await charts.getAttribute('data-updates'));
+  const before = await updates();
+  await expect.poll(updates, { timeout: 10_000 }).toBeGreaterThan(before + 3);
+  // Reduced motion: one window of the same data, drawn and left still.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./?lab=shadowbox');
+  await page.locator('#laborator').scrollIntoViewIfNeeded();
+  await expect(charts).toHaveAttribute('data-charts', '4', { timeout: 15_000 });
+  await charts.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(800);
+  const still = await updates();
+  await page.waitForTimeout(800);
+  expect(await updates()).toBe(still);
+});
+
+test('the glossary and the guides lead to each other', async ({ page }) => {
+  await page.goto('./app/#/slovnik');
+  await page.getByTestId('glossary-guides').click();
+  await page.getByTestId('guide-card-shadowbox').click();
+  await page.getByTestId('guide-glossary').click();
+  await expect(page).toHaveURL(/#\/slovnik$/);
+});
+
 test('the carousel moves by buttons, dots and keys, and pauses', async ({ page }) => {
   await page.goto('./');
   const n = slides().length;
@@ -132,7 +162,12 @@ test('news, family and algoglyph show their figures and link out', async ({ page
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     await expect.poll(() => imagesLoaded(page, `#${id}`), { timeout: 10_000 }).toBe(true);
   }
-  for (const c of COMING) await expect(page.getByTestId(`coming-${c.id}`)).toBeVisible();
+  for (const x of NEWS) {
+    const card = page.getByTestId(`news-${x.id}`);
+    for (const r of x.routes ?? []) {
+      await expect(card.getByTestId(`news-open-${r}`)).toHaveAttribute('href', appHref('/', r));
+    }
+  }
   for (const f of FAMILY) {
     await expect(page.getByTestId(`family-site-${f.id}`)).toHaveAttribute('href', f.url);
   }

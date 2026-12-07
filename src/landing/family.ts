@@ -1,5 +1,5 @@
 // Where BoxER belongs: the Prismatic family it is part of, algoglyph (its sister gallery of live
-// simulations), and the capabilities on their way. One module in two languages: the landing
+// simulations), and the capabilities that landed lately. One module in two languages: the landing
 // page reads the Czech half (src/landing/render.ts), the README the English one
 // (scripts/readme.mjs), so the two never tell different stories. Every claim links either to a
 // public page of the project it names or to the file of this repository that makes it true; no
@@ -39,20 +39,18 @@ export interface Plate {
   body: Bilingual;
 }
 
-/** A capability on its way: described, illustrated, linked once it exists on main. */
-export interface Coming {
+/** A capability that landed lately: what it does, where to use it and where it is explained. */
+export interface News {
   id: string;
   title: Bilingual;
   body: Bilingual;
-  /** The derived figure under public/fig/ that illustrates it. */
-  figure: string;
-  alt: Bilingual;
-  /** 'new' once it is on main (it then links its documentation), 'coming' until then. */
-  status: 'new' | 'coming';
-  /** The pull request that carried it, when there is one (a pull request page always exists). */
-  pr?: number;
-  /** Its documentation in this repository, only once it exists on main. */
-  doc?: string;
+  /** Its documentation in this repository. */
+  doc: string;
+  /** The pages of the app that hold it. */
+  routes?: Array<'camera' | 'glossary' | 'guides' | 'plans' | 'technique'>;
+  /** A derived figure of public/fig/ (landing and README), or one of docs/img/ (README only). */
+  figure?: { name: string; alt: Bilingual };
+  image?: { path: string; alt: string };
 }
 
 import { ALGOGLYPH_CATALOGUE } from './algoglyph-catalogue';
@@ -263,11 +261,9 @@ export const PLATES: Plate[] = [
   },
 ];
 
-export const COMING: Coming[] = [
+export const NEWS: News[] = [
   {
     id: 'desk',
-    status: 'new',
-    pr: 3,
     doc: 'docs/recognition.md#presence-bodyts',
     title: { cs: 'Kamera u stolu', en: 'A camera at a desk' },
     body: {
@@ -276,17 +272,17 @@ export const COMING: Coming[] = [
       en: 'A laptop sees only the upper body. Presence now needs one visible shoulder; push-ups '
         + 'are never recognised from such a picture, arm circles and shadowboxing are.',
     },
-    figure: 'desk-view.svg',
-    alt: {
-      cs: 'Ukázkový sportovec celý a tentýž za stolem, boky, kolena a kotníky mimo záběr',
-      en: 'The demo athlete in full view and the same pose at a desk, hips, knees and ankles out '
-        + 'of frame',
+    figure: {
+      name: 'desk-view',
+      alt: {
+        cs: 'Ukázkový sportovec celý a tentýž za stolem, boky, kolena a kotníky mimo záběr',
+        en: 'The demo athlete in full view and the same pose at a desk, hips, knees and ankles out '
+          + 'of frame',
+      },
     },
   },
   {
     id: 'planes',
-    status: 'new',
-    pr: 3,
     doc: 'docs/recognition.md#arm-circles-armcirclests',
     title: { cs: 'Točení v obou rovinách', en: 'Arm circles in both planes' },
     body: {
@@ -296,47 +292,78 @@ export const COMING: Coming[] = [
         + 'other way round. Each arm is now read in both planes on its own, and the arms\' '
         + 'turns are averaged, never their positions.',
     },
-    figure: 'arm-planes.svg',
-    alt: {
-      cs: 'Dráha zápěstí při točení z boku a zepředu, pro kruhy dopředu a pro mlýnek',
-      en: 'The wrist\'s path in arm circles seen from the side and from the front, for forward '
-        + 'circles and for a windmill',
+    figure: {
+      name: 'arm-planes',
+      alt: {
+        cs: 'Dráha zápěstí při točení z boku a zepředu, pro kruhy dopředu a pro mlýnek',
+        en: 'The wrist\'s path in arm circles seen from the side and from the front, for forward '
+          + 'circles and for a windmill',
+      },
     },
   },
   {
-    id: 'hud',
-    status: 'coming',
-    title: { cs: 'Biomechanika v reálném čase', en: 'Biomechanics, live' },
+    id: 'biomechanics',
+    doc: 'docs/biomechanics.md',
+    routes: ['camera', 'technique'],
+    title: { cs: 'Biomechanika živě', en: 'Biomechanics, live' },
     body: {
-      cs: 'Úhly kloubů, rychlost a dosah úderu jako průhledný displej přes obraz z kamery, '
-        + 'počítané jádrem v Rustu a WebAssembly.',
-      en: 'Joint angles, punch speed and reach as a see-through display over the camera '
-        + 'picture, computed by the Rust and WebAssembly kernel.',
+      cs: 'Rychlost zápěstí, úhly kloubů a energie pohybu přes obraz z kamery a v živých '
+        + 'grafech, počítané jádrem v Rustu. Co v sobě má hmotnost nebo sílu, je odhad a je '
+        + 'tak označené; kamera žádnou sílu nevidí.',
+      en: 'Wrist speed, joint angles and the energy of the movement over the camera picture and '
+        + 'in live charts, computed by the Rust kernel. Anything with a mass or a force in it is '
+        + 'an estimate and marked as one; the camera sees no force.',
     },
-    figure: 'hud.svg',
-    alt: {
-      cs: 'Náhled displeje: ukázkový sportovec při direktu s úhly loktů a rychlostí zápěstí',
-      en: 'A preview of the display: the demo athlete throwing a jab, with elbow angles and wrist '
-        + 'speed',
+    image: {
+      path: 'docs/img/biomech-punches.svg',
+      alt: 'Wrist speed over four punches of the demo athlete, each with its estimated force',
     },
   },
   {
     id: 'plans',
-    status: 'coming',
-    title: { cs: 'Tréninkové plány a průvodci', en: 'Training plans and guides' },
+    doc: 'docs/routine.md#training-plans',
+    routes: ['plans'],
+    title: { cs: 'Tréninkové plány', en: 'Training plans' },
     body: {
-      cs: 'Plány nad dnešní sestavou, průvodce postavením kamery a návody k technice. Sestava '
-        + 'už dnes běží jako program fází; tak vypadá.',
-      en: 'Plans built on today\'s routine, a camera framing guide and technique guides. The '
-        + 'routine already runs as a programme of phases; this is what it looks like.',
+      cs: 'Série tréninků s cíli pro každý cvik. Den plánu běží jako sestava z fází, jakou '
+        + 'ukazuje osa, a splněný je, až když to dokládá záznam v deníku.',
+      en: 'A series of trainings with targets for each exercise. A plan\'s day runs as a routine '
+        + 'of phases like the one drawn here, and is met only when the journal\'s record says so.',
     },
-    figure: 'routine-timeline.svg',
-    alt: {
-      cs: 'Časová osa výchozí sestavy: fáze práce, pauzy a čekání po cvicích',
-      en: 'The default routine\'s timeline: work, rest and ready phases by exercise',
+    figure: {
+      name: 'routine-timeline',
+      alt: {
+        cs: 'Časová osa výchozí sestavy: fáze práce, pauzy a čekání po cvicích',
+        en: 'The default routine\'s timeline: work, rest and ready phases by exercise',
+      },
     },
   },
+  {
+    id: 'guides',
+    doc: 'docs/recognition.md#guides-srcguidescataloguets',
+    routes: ['guides'],
+    title: { cs: 'Návody ke cvikům', en: 'Exercise guides' },
+    body: {
+      cs: 'Kam dát kameru, jak má cvik vypadat, jaké chyby BoxER hlídá a jak je opravit. Prahy '
+        + 'v textu jsou ty, se kterými počítá kód.',
+      en: 'Where the camera goes, what the exercise should look like, which faults BoxER watches '
+        + 'for and how to fix them. The thresholds in the text are the ones the code uses.',
+    },
+    image: { path: 'public/guides/shadowbox.svg', alt: 'The shadowboxing guide\'s figure' },
+  },
+  {
+    id: 'glossary',
+    doc: 'docs/glossary.md',
+    routes: ['glossary'],
+    title: { cs: 'Slovník boxu', en: 'Boxing glossary' },
+    body: {
+      cs: 'Každá technika, chyba, měření, známka a hodnost, kterou aplikace zná, i s tím, co od '
+        + 'sebe odlišit neumí. Rozpoznávání je ověřené na syntetickém sportovci; přesnost na '
+        + 'lidech změřená není.',
+      en: 'Every technique, fault, metric, grade and rank the app knows, with what it cannot tell '
+        + 'apart. Recognition is tested on the synthetic athlete; accuracy on people is not '
+        + 'measured.',
+    },
+    image: { path: 'docs/img/technique-jab.svg', alt: 'The glossary\'s drawing of a jab' },
+  },
 ];
-
-/** The repository's pull request page. */
-export const pullUrl = (repo: string, n: number): string => `${repo}/pull/${n}`;

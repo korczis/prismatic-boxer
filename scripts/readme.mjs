@@ -155,18 +155,21 @@ export function exercisesRegion({ analysers, constants, m }) {
     ]));
 }
 
-/** The capabilities on their way, illustrated, each with its pull request when it has one. */
-export function comingRegion(family, repo) {
-  return family.COMING.map((c) => [
-    `### ${c.title.en}`,
-    '',
-    `**${c.status === 'new' ? 'New on main' : 'In progress'}.** ${c.body.en}`
-      + (c.doc ? ` How it works: [${c.doc.split('#')[0]}](${c.doc}).` : '')
-      + (c.pr ? ` Landed with [pull request #${c.pr}](${family.pullUrl(repo, c.pr)}).` : '')
-      + (c.status === 'coming' ? ' Its documentation is linked here once it is on `main`.' : ''),
-    '',
-    `![${c.alt.en}](${figPath(c.figure.replace(/\.svg$/, ''), 'en')})`,
-  ].join('\n')).join('\n\n');
+/** What landed lately, illustrated, each with its documentation and its pages of the app. */
+export function newsRegion(family, story) {
+  return family.NEWS.map((x) => {
+    const image = x.figure
+      ? { path: figPath(x.figure.name, 'en'), alt: x.figure.alt.en } : x.image;
+    const open = (x.routes ?? []).map((k) => `<${story.SITE_URL}app/${story.APP_ROUTES[k]}>`);
+    return [
+      `### ${x.title.en}`,
+      '',
+      `${x.body.en} How it works: [${x.doc.split('#')[0]}](${x.doc}).`
+        + (open.length ? ` In the app: ${open.join(', ')}.` : ''),
+      '',
+      `![${image.alt}](${image.path})`,
+    ].join('\n');
+  }).join('\n\n');
 }
 
 /** The Prismatic family, with the public site and source of each sibling. */
@@ -261,7 +264,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
     'README.md': {
       journey: journeyRegion(d),
       exercises: exercisesRegion(d),
-      coming: comingRegion(family, story.REPO_URL),
+      news: newsRegion(family, story),
       family: familyRegion(family),
       algoglyph: algoglyphRegion(family),
       head: headRegion(head),

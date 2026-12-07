@@ -3,6 +3,7 @@
 @source '../../index.html';
 @source '../../projekt/index.html';
 @source './**/*.ts';
+@source '../biomech/charts.ts';
 @source '../../node_modules/flowbite/lib/esm/components';
 
 @plugin 'flowbite/plugin';
@@ -133,6 +134,14 @@
 .sim-max .sim-stage {
   aspect-ratio: auto;
   height: min(78vh, 100vw);
+}
+
+/* The biomechanics charts, maximised (src/biomech/charts.ts; the app has the same class). */
+.viz-max {
+  position: fixed;
+  inset: 0.5rem;
+  z-index: 60;
+  overflow: auto;
 }
 
 .chart-box {

@@ -7,6 +7,7 @@ import {
   readMaximised, readMotion, writeMaximised, writeMotion, type MotionId,
 } from './motions';
 import { LAB_DEFAULTS, readLab, SPEEDS, writeLab, type LabParams } from './lab';
+import type { LiveBio } from './bio';
 import { STORY } from './story';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -15,6 +16,7 @@ const SLIDE_MS = 7000;
 // Not reactive on purpose: p5 must never be wrapped in Alpine's proxies.
 let hero: Hero | null = null;
 let refreshCharts: (() => void) | null = null;
+let bio: LiveBio | null = null;
 
 const replaceQuery = (query: string) =>
   history.replaceState(null, '', `${location.pathname}${query}${location.hash}`);
@@ -110,8 +112,11 @@ Alpine.data('landing', () => ({
 
   drawLab() {
     const root = document.getElementById('laborator')!;
-    void import('./charts').then(({ renderLab }) => renderLab(root, { dark: this.dark },
-      { ...this.lab }));
+    void Promise.all([import('./charts'), import('./bio')]).then(([{ renderLab }, { LiveBio }]) => {
+      renderLab(root, { dark: this.dark }, { ...this.lab });
+      bio ??= new LiveBio(document.getElementById('lab-live')!, reducedMotion);
+      bio.run({ ...this.lab }, this.dark);
+    });
   },
 
   toggleLabMax() {

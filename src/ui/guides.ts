@@ -128,6 +128,8 @@ function renderGuide(root: HTMLElement, g: ExerciseGuide): void {
         <a href="${href('/trenink', { mode: 'auto', src: 'demo', demo: DEMO[ex] })}"
           role="button" class="${BTN.secondary}" data-testid="guide-demo">${icon('user',
           'mr-2 h-5 w-5')}Ukázka bez kamery</a>
+        <a href="#/slovnik" class="${BTN.secondary}" data-testid="guide-glossary">${icon('book',
+          'mr-2 h-5 w-5')}Techniky a chyby ve slovníku</a>
       </section>
     </div>`;
 }
