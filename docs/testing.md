@@ -162,3 +162,4 @@ README and these pages; `--check` refuses a stale one, and
 - [Recognition rules](recognition.md): the rules the analyser tests hold.
 - [AI supervision](ai.md): the completion rules that require these checks.
 - [The replay harness](replay.md): recognition scored on recorded traces.
+- [Reliability audit](audit/README.md): what these suites prove about recognition, and what not.

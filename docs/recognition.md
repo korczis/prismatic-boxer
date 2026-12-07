@@ -293,3 +293,5 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 - [Privacy](privacy.md): why none of this leaves the browser.
 - [Learned recognition (plan)](ml.md): how a model trained with Axon would be measured against
   these rules.
+- [Reliability audit](audit/README.md): the verified gaps in these rules, their corrections, and
+  what stays unmeasured.

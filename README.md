@@ -617,6 +617,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [AI supervision](docs/ai.md) | Agents write much of this code, so the repository tells them how. |
 | [The app, view by view](docs/app.md) | The app is one page with a view for each place, chosen by the address after `#`. |
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
+| [BoxER reliability audit](docs/audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](docs/biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, with what it cannot tell apart. |
