@@ -6,9 +6,13 @@ import { corpus, outcome, type Outcome } from './pushup-corpus';
 // The golden outcomes were written by the push-up analyser as it stood before its definition
 // moved to content/ (ADR 0012): the TypeScript table and state machine of
 // src/analysis/pushups.ts at a22252e. The test holds every later analyser to them, frame by
-// frame (the digest covers every frame's events and snapshot). BOXER_GOLDEN=write rewrites
+// frame (the digest and the gauge sums cover every frame). BOXER_GOLDEN=write rewrites
 // the file, which is only right when a change of behaviour is intended and reviewed.
 const GOLDEN = 'tests/fixtures/content/pushups.golden.json';
+
+/** Equal angles (or sums of 30 of them) on any processor: within a thousandth of a degree. */
+const near = (a: number, b: number, what: string) =>
+  expect(Math.abs(a - b), what).toBeLessThan(1e-3);
 
 describe('push-ups from content/ (ADR 0012)', () => {
   const runs = Object.entries(corpus()).map(([name, fs]) =>
@@ -24,8 +28,14 @@ describe('push-ups from content/ (ADR 0012)', () => {
     expect(Object.keys(now).sort()).toEqual(Object.keys(golden).sort());
     for (const [name, o] of Object.entries(golden)) {
       expect(now[name].events, name).toEqual(o.events);
-      expect(now[name].final, name).toEqual(o.final);
+      const { elbowAngle, bodyLine, ...counts } = o.final;
+      expect(now[name].final, name).toMatchObject(counts);
+      near(now[name].final.elbowAngle ?? -1, elbowAngle ?? -1, name);
+      near(now[name].final.bodyLine ?? -1, bodyLine ?? -1, name);
       expect(now[name].digest, name).toBe(o.digest);
+      expect(now[name].gauges.length, name).toBe(o.gauges.length);
+      o.gauges.forEach((g, w) => g.forEach((v, k) =>
+        near(now[name].gauges[w][k], v, `${name}, window ${w}, gauge ${k}`)));
     }
   });
 

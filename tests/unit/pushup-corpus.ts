@@ -62,10 +62,19 @@ export function corpus(): Record<string, Array<PoseFrame | null>> {
   };
 }
 
-/** What a run of the push-up analyser said: every event, every frame's snapshot as a digest. */
+/** Frames summed into one value of `Outcome.gauges`. */
+const WINDOW = 30;
+
+/**
+ * What a run of the push-up analyser said on every frame. The digest covers what is discrete:
+ * the events, the counts, the phase and whether each gauge is shown. The gauges themselves are
+ * angles, whose last bits differ between processors (arm64, x64), so they are kept as sums over
+ * WINDOW frames, [elbow, body line] each, and compared with a tolerance.
+ */
 export interface Outcome {
   frames: number;
   digest: string;
+  gauges: Array<[number, number]>;
   events: string[];
   final: PushupSnapshot;
 }
@@ -77,14 +86,22 @@ export function outcome(
 ): Outcome {
   const hash = createHash('sha256');
   const events: string[] = [];
-  for (const f of fs) {
+  const gauges: Array<[number, number]> = [];
+  for (const [i, f] of fs.entries()) {
     const ev = analyser.update(f);
     for (const e of ev) {
       events.push(e.type === 'rep'
         ? `rep@${Math.round(e.t)} depth ${e.depth} ${Math.round(e.durationMs)} ms`
         : `${e.fault}@${Math.round(e.t)}`);
     }
-    hash.update(`${JSON.stringify([f?.t ?? null, ev, analyser.snapshot()])}\n`);
+    const { elbowAngle, bodyLine, ...counts } = analyser.snapshot();
+    const shown = [elbowAngle !== null, bodyLine !== null];
+    hash.update(`${JSON.stringify([f?.t ?? null, ev, counts, shown])}\n`);
+    if (i % WINDOW === 0) gauges.push([0, 0]);
+    const sum = gauges[gauges.length - 1];
+    sum[0] += elbowAngle ?? 0;
+    sum[1] += bodyLine ?? 0;
   }
-  return { frames: fs.length, digest: hash.digest('hex'), events, final: analyser.snapshot() };
+  return { frames: fs.length, digest: hash.digest('hex'), events, final: analyser.snapshot(),
+    gauges: gauges.map(([a, b]) => [Number(a.toFixed(4)), Number(b.toFixed(4))]) };
 }
