@@ -1,5 +1,5 @@
 import Alpine from 'alpinejs';
-import { CUE_PATTERNS } from '../device/audio';
+import { CUE_PATTERNS, localCzechVoice } from '../device/audio';
 import { boxerKeys, deleteAll, traffic } from '../privacy/local';
 import { loadPrefs, savePrefs, validMass } from '../biomech/prefs';
 import { DEFAULT_MASS_KG, MAX_MASS_KG, MIN_MASS_KG } from '../kernel/biomech';
@@ -190,6 +190,7 @@ export function renderSettings(root: HTMLElement): () => void {
         <section class="${CARD}" data-testid="privacy-card">
           <h2 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Soukromí</h2>
           <p class="text-sm text-gray-900 dark:text-white" data-bind="sent"></p>
+          <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" data-bind="voice"></p>
           <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" data-bind="kept"></p>
           <div class="mt-4 flex flex-wrap gap-2" data-bind="delete"></div>
         </section>
@@ -252,6 +253,17 @@ export function renderSettings(root: HTMLElement): () => void {
           data-testid="delete-all">${icon('trash', 'mr-2 h-5 w-5')}Smazat všechna data</button>`;
   };
   showPrivacy();
+  // The list of voices may arrive after the page.
+  const speech = globalThis.speechSynthesis ?? null;
+  const showVoice = () => {
+    const local = localCzechVoice(speech) !== null;
+    bind('voice').innerHTML = `<span data-testid="privacy-voice" data-local="${local}">${local
+      ? 'Opravy nahlas říká český hlas uložený v tomto zařízení.'
+      : `Tento prohlížeč nenabízí český hlas uložený v zařízení, proto BoxER opravy jen ukazuje.
+        Online hlasu by musel jejich text poslat.`}</span>`;
+  };
+  showVoice();
+  speech?.addEventListener?.('voiceschanged', showVoice);
 
   const unbind = onAction(root, {
     'delete-all-ask': () => showPrivacy(true),
@@ -273,6 +285,7 @@ export function renderSettings(root: HTMLElement): () => void {
   });
   return () => {
     unbind();
+    speech?.removeEventListener?.('voiceschanged', showVoice);
     form.removeEventListener('submit', onSubmit);
     themeSel.removeEventListener('change', onTheme);
   };

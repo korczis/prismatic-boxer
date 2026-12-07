@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
@@ -50,19 +51,38 @@ test('a saved session can be taken back from the toast', async ({ page }) => {
   expect(n).toBe(0);
 });
 
-test('form faults are shown and spoken in Czech', async ({ page }) => {
-  await page.addInitScript(() => {
+/** A browser with one Czech voice, on the device or online, that records what it is told to say. */
+async function oneVoice(page: Page, localService: boolean) {
+  await page.addInitScript((local) => {
     const said: string[] = [];
     (window as unknown as { said: string[] }).said = said;
+    // The real utterance takes only a real voice; headless Chromium has none.
+    window.SpeechSynthesisUtterance = class {
+      constructor(readonly text: string) {}
+    } as unknown as typeof SpeechSynthesisUtterance;
+    window.speechSynthesis.getVoices = () =>
+      [{ lang: 'cs-CZ', localService: local }] as SpeechSynthesisVoice[];
     window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
       said.push(u.text);
     };
+  }, localService);
+}
+const saidBy = (page: Page) => page.evaluate(() => (window as unknown as { said: string[] }).said);
+
+for (const [spoken, local] of [['spoken in Czech', true],
+  ['never handed to an online voice', false]] as const) {
+  test(`form faults are shown and ${spoken}`, async ({ page }) => {
+    await oneVoice(page, local);
+    await page.clock.install();
+    await page.goto(`${APP}#/trenink?mode=auto&src=demo&demo=faults`);
+    await page.clock.runFor(4500);
+    await expect(page.getByTestId('form-alert').first())
+      .toContainText('Propadlá záda — zpevni střed');
+    if (local) expect(await saidBy(page)).toContain('Propadlá záda — zpevni střed');
+    else expect(await saidBy(page)).toEqual([]);
+    await page.goto(`${APP}#/nastaveni`);
+    await expect(page.getByTestId('privacy-voice')).toHaveAttribute('data-local', String(local));
+    await expect(page.getByTestId('privacy-voice')).toContainText(local
+      ? 'uložený v tomto zařízení' : 'opravy jen ukazuje');
   });
-  await page.clock.install();
-  await page.goto(`${APP}#/trenink?mode=auto&src=demo&demo=faults`);
-  await page.clock.runFor(4500);
-  await expect(page.getByTestId('form-alert').first())
-    .toContainText('Propadlá záda — zpevni střed');
-  const said = await page.evaluate(() => (window as unknown as { said: string[] }).said);
-  expect(said).toContain('Propadlá záda — zpevni střed');
-});
+}
