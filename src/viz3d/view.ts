@@ -512,23 +512,29 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
       t = clamp(track.start + ms, track.start, track.end);
       dirty = true;
       loop.wake();
+      notify(true);
     },
     setSpeed(x) {
       speed = clamp(x, SPEED_RANGE[0], SPEED_RANGE[1]);
+      notify(true);
     },
     setLayers(ids) {
       stage.setLayers(knownLayers(ids));
       dirty = true;
       loop.wake();
+      // A view scrolled away draws nothing, but its state is read at once.
+      notify(true);
     },
     setStyle(style) {
       stage.setStyle(style);
       dirty = true;
       loop.wake();
+      notify(true);
     },
     setCamera(c) {
       setCamera(c);
       loop.wake();
+      notify(true);
     },
     setMirror(on) {
       mirror = on;
