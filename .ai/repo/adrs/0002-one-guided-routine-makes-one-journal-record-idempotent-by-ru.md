@@ -3,7 +3,7 @@ schema: adr/v1
 id: adr-0002
 kind: adr
 title: One guided routine makes one journal record, idempotent by run id
-status: proposed
+status: accepted
 date: 2026-12-06
 tags:
   - routine

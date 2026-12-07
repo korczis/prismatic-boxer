@@ -1,3 +1,4 @@
+import { ECOSYSTEM } from '../../src/landing/ecosystem';
 import { expect, test } from './fixtures';
 
 // Production verification (project 'production', BASE_URL = the Pages URL): the live host
@@ -20,6 +21,16 @@ test('the landing page diagnoses its live athlete and leads into the app', async
   }).toBeGreaterThan(0);
   await page.getByTestId('landing-start-demo').first().click();
   await expect(page).toHaveURL(/\/app\//);
+});
+
+test('the landing links the owner\'s projects BoxER is built on', async ({ page }) => {
+  await page.goto('./');
+  const nav = page.getByTestId('footer-ecosystem');
+  await nav.scrollIntoViewIfNeeded();
+  await expect(nav).toBeVisible();
+  for (const e of ECOSYSTEM) {
+    await expect(page.getByTestId(`eco-${e.id}`)).toHaveAttribute('href', e.url);
+  }
 });
 
 test('the demo athlete is recognised and counted', async ({ page }) => {

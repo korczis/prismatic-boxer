@@ -24,9 +24,9 @@ a real browser after every deploy.
 | [`tests/unit/guides.test.ts`](../tests/unit/guides.test.ts) | the guides |
 | [`tests/unit/kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) | kernel (Rust compiled to WebAssembly) |
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
-| [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell |
+| [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner\ |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
-| [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the body map · the measurements behind the figures |
+| [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
 | [`tests/unit/strokes.test.ts`](../tests/unit/strokes.test.ts) | punches of a known speed · the kinetic chain · what the camera only guesses · sway · push-ups of a known work |
@@ -84,8 +84,33 @@ person are personal data even without a picture, so `*.landmarks.json` is ignore
 browser's V8 coverage (mapped back through source maps by Monocart,
 [`fixtures.ts`](../tests/e2e/fixtures.ts)) and refuses any changed executable line under
 `src/` that neither ran. A line that cannot run under the tests carries
-`// untested: <reason>`; every exemption is printed in every run. `--self-test` proves on a
+`// untested: <reason>`, or sits between `// untested-begin: <reason>` and `// untested-end`;
+every exemption is printed in every run. `--self-test` proves on a
 throwaway repository that the gate refuses what it must.
+
+## The browser projects
+
+[`playwright.config.ts`](../playwright.config.ts) runs the end-to-end suite as three local
+projects and one production project:
+
+- **desktop** (1280 × 800) and **mobile** (390 × 844, touch), every spec but the pose specs;
+- **pose**, one worker: the specs that run the real pose model on a video for as long as they
+  last, which in parallel starve each other of the processor;
+- **production**, only [`prod.spec.ts`](../tests/e2e/prod.spec.ts), against `BASE_URL`, after
+  every deploy.
+
+Every view is checked with axe ([`a11y.ts`](../tests/e2e/a11y.ts)), and the controls used while
+training must take a thumb (at least 48 CSS px). How to run them in a worktree:
+[`running-the-suites-locally`](../.ai/repo/knowledge/curated/running-the-suites-locally.md).
+
+## The offline gates
+
+[`scripts/gates/run.mjs`](../scripts/gates/run.mjs) (`yarn gates`, a CI step) runs, from the tree
+alone: the Flowbite gate (the UI is built on Flowbite Pro), the local-only gate (no network
+request in the app's code without a stated reason; no script from another origin in the built
+site) and the NDA scan (its denylist lives outside the repository, so CI runs it when present).
+The publication gate, [`published.mjs`](../scripts/gates/published.mjs), runs at finish: it
+passes only when production serves the task's commit.
 
 ## The README is tested too
 

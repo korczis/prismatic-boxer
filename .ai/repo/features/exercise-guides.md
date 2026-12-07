@@ -11,6 +11,7 @@ weight: 26
 domain: training
 rules: [project.user-data-stays-local, project.new-code-tested, project.e2e-covers-ui]
 docs: [docs/recognition.md]
+adrs: [adr-0005, adr-0010]
 related: [camera-recognition]
 tags: [guides, framing, overlay]
 ---

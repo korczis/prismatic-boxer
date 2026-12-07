@@ -3,7 +3,7 @@ schema: adr/v1
 id: adr-0001
 kind: adr
 title: Camera-first recognition in the browser: MediaPipe in WebAssembly, no frame leaves the device
-status: proposed
+status: accepted
 date: 2026-12-06
 tags:
   - recognition

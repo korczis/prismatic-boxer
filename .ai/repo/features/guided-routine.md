@@ -10,8 +10,8 @@ status: stable
 weight: 20
 domain: training
 rules: [project.new-code-tested, project.e2e-covers-ui]
-docs: [README.md]
-adrs: [adr-0002]
+docs: [docs/routine.md]
+adrs: [adr-0002, adr-0008]
 related: [camera-recognition, journal-history]
 tags: [routine, timer, journal, accessibility]
 ---

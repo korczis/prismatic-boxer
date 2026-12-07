@@ -40,7 +40,7 @@ and the journal holds only what was measured.
 
 | Try it | |
 |---|---|
-| **Turn on the camera** | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera> |
+| **Turn on the camera** | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera&go=1> |
 | **Watch the demo athlete** (no camera) | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=demo&demo=demo> |
 | **Run the routine** | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=routine> |
 | **The story** | <https://korczis.github.io/prismatic-boxer/> |
@@ -107,6 +107,8 @@ constants. Every rule, with the line that defines it: [docs/recognition.md](docs
 
 Between the pose model and the analysers runs a Rust kernel with no dependencies, compiled to
 WebAssembly and driven over shared memory, with a TypeScript twin as fallback and test oracle.
+It smooths the landmarks, measures the joint angles and computes the biomechanics the HUD
+draws ([ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md)).
 How it filters, the angle table, the ABI and the dated benchmark: [docs/wasm.md](docs/wasm.md).
 
 ![The kernel: a jab's reach clean, with jitter, and smoothed](docs/img/kernel.svg)
@@ -146,11 +148,11 @@ sequenceDiagram
   App->>Runner: countdown (never counted)
   Runner-->>App: start · turn · rest (one cue per tick)
   Note over Runner: Točení rukama: forward, backward, rest between sets
-  Runner-->>App: ready: "Nasaď rukavice"
-  You->>App: Připraven (the wait is not work)
+  Runner-->>App: ready: "Připrav se: Kliky"
+  You->>App: Jsem připraven (the wait is not work)
   Note over Runner: Kliky: a set ends on "Hotovo" or when the camera counts the target
-  Runner-->>App: ready
-  You->>App: Připraven
+  Runner-->>App: ready: "Nasaď rukavice"
+  You->>App: Jsem připraven
   Note over Runner: Shadowboxing: rounds and rest
   Runner-->>App: done
   You->>App: Uložit do deníku
@@ -171,12 +173,17 @@ flowchart LR
   cam[Camera<br/>getUserMedia] --> pose[MediaPipe Pose Landmarker<br/>WASM / GPU]
   demo[Demo athlete<br/>src/demo/synth.ts] --> lm
   pose --> lm[33 landmarks<br/>image + world]
-  lm --> coach[Coach<br/>recognise · count · diagnose]
-  coach --> runner[Runner<br/>routine phases · restore]
+  lm --> framing[Framing<br/>step back · come closer]
+  lm --> kernel[Rust kernel, WASM<br/>One Euro · angles]
+  kernel --> coach[Coach<br/>recognise · count · grade]
+  kernel --> bio[Biomechanics<br/>speed · energy · sway]
+  coach --> runner[Runner<br/>routine · plans · restore]
   runner --> journal[(Journal<br/>localStorage)]
   runner --> sound[Sound cues<br/>Web Audio + speech]
-  journal --> history[History<br/>ECharts]
-  coach --> ui[Training view<br/>Flowbite Pro]
+  journal --> history[History · rank<br/>ECharts]
+  coach --> ui[Training view + HUD<br/>Flowbite Pro]
+  bio --> ui
+  framing --> ui
 ```
 
 The module graph is parsed from the `import` statements under `src/` and laid out by
@@ -193,7 +200,7 @@ Cytoscape, so it shows the code as it is. Folder by folder, file by file:
 | [AI supervision](docs/ai.md) | Agents write much of this code, so the repository tells them how. |
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [Biomechanics](docs/biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
-| [Glossary](docs/glossary.md) | Every technique, fault, metric, grade and rank the app recognises, with what it cannot tell apart. |
+| [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, with what it cannot tell apart. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |
 | [Recognition rules](docs/recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
@@ -237,17 +244,27 @@ build of this page.
 
 ## Commands
 
+Prerequisites: Node 22 or newer with Yarn, and Rust with the `wasm32-unknown-unknown` target
+for the kernel. On the owner's machine the kernel builds only above the disk floor
+([`disk-floors`](.ai/repo/knowledge/curated/disk-floors.md)); CI always builds it.
+
 ```sh
 yarn install
-yarn dev                    # model + runtime assets, then the Vite dev server
-yarn build                  # assets, types, production build (base /prismatic-boxer/), revision.txt
+yarn dev                    # model + runtime assets, the Rust kernel, then the Vite dev server
+yarn wasm                   # build the kernel alone (public/wasm/boxer_kernel.wasm)
+yarn build                  # assets, kernel check, types, production build, revision.txt
 yarn typecheck
-yarn test                   # Vitest unit suite (add --coverage for coverage/unit/)
-BASE=/ yarn build && yarn test:e2e   # Playwright, Chromium with a fake camera, desktop + mobile
+yarn test                   # Vitest unit suite (the kernel tests need yarn wasm first)
+BASE=/ yarn build && yarn test:e2e   # Playwright: desktop, mobile, and the pose specs alone
 node scripts/coverage.mjs   # the new-code coverage gate
+yarn gates                  # offline gates: Flowbite, local-only, NDA
 yarn readme                 # regenerate this README, docs/ and their figures
 yarn readme:check           # refuse a stale copy (CI)
+yarn verify                 # the whole chain CI runs, in order
 ```
+
+Running the suites in a worktree, beside another checkout, or against production:
+[`running-the-suites-locally`](.ai/repo/knowledge/curated/running-the-suites-locally.md).
 
 `scripts/assets.mjs` downloads the pose model from a versioned URL and refuses it unless it
 matches the pinned `MODEL_SHA256`; it also copies the MediaPipe WebAssembly runtime into
@@ -255,10 +272,12 @@ matches the pinned `MODEL_SHA256`; it also copies the MediaPipe WebAssembly runt
 
 ## Quality
 
-- **Unit (Vitest).** Analysers, coach, runner and journal run against the demo athlete, with
-  the expected values written by hand. The owner's control routine above is one of them.
-- **End to end (Playwright, Chromium).** Real pages, real clicks, a real camera stream from
-  Chromium's fake device, desktop and mobile.
+- **Unit (Vitest).** Analysers, techniques, grading, the coach, both kernels, biomechanics,
+  the routine engine, plans, the journal, the gates and this generator, against the demo
+  athlete, with the expected values written by hand. The owner's control routine is one of them.
+- **End to end (Playwright, Chromium).** Real pages, real clicks, axe accessibility checks, and
+  the real pose model watching the athlete rendered into Chromium's fake camera, on desktop and
+  mobile.
 - **New code is tested.** The coverage gate refuses any changed line under `src/` no suite ran.
 - **This page is derived.** Every figure and table is regenerated from the repository; CI
   refuses a stale copy. No test count is written down: it moves with every change.
@@ -267,10 +286,69 @@ Suites, gates and the production check: [docs/testing.md](docs/testing.md).
 
 ## Deployment
 
-A push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/pages.yml): CI (types,
-unit, end to end, the coverage gate), then the deploy to GitHub Pages, then a production check
-in a real browser once <https://korczis.github.io/prismatic-boxer/revision.txt> serves the
-commit. A change is done when it is on `main`, production serves it, and that check passed.
+A push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/pages.yml): CI (the
+derived-docs check, `cargo test` and the WebAssembly build, types, unit and end-to-end suites
+with coverage, the new-code gate, the offline gates), then the deploy of the very artefact CI
+built, then a production check in a real browser once
+<https://korczis.github.io/prismatic-boxer/revision.txt> serves the commit. A change is done
+when it is on `main`, production serves it, and that check passed
+([ADR 0006](.ai/repo/adrs/0006-a-static-site-on-github-pages-the-deployed-artefact-is-the-o.md)).
+
+## What it does
+
+Every feature, read from [`.ai/repo/features/`](.ai/repo/features/) with the decisions it
+rests on:
+
+<!-- boxer:derived:begin features -->
+| Feature | What it does | Decisions | Status |
+| --- | --- | --- | --- |
+| [Camera recognition](.ai/repo/features/camera-recognition.md) | The camera recognises push-ups, arm circles and shadowboxing, counts them and names form faults, all inside the browser. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
+| [Landing](.ai/repo/features/landing.md) | Pohotovost pro tvou techniku - the story told as a hospital chart, with the synthetic athlete and the real analysers running live on the page. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0007](.ai/repo/adrs/0007-one-ui-layer-flowbite-pro-on-tailwind-with-alpine-js-echarts.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
+| [Biomechanics HUD](.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
+| [Guided routine](.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
+| [README figures](.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [Training plans](.ai/repo/features/training-plans.md) | Four plans, from a desk break to boxing conditioning, run as guided routines and tick themselves off from the journal. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
+| [Guides and framing](.ai/repo/features/exercise-guides.md) | A guide for each exercise quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move. | [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [Boxing techniques](.ai/repo/features/boxing-techniques.md) | Punches, defences, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
+| [Journal and history](.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the six-week history are derived from those records alone. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
+| [WASM kernel](.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a dependency-free Rust WebAssembly kernel, held equal to its TypeScript oracle by a test. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) | `stable` |
+| [Glossary](.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade and rank, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+<!-- boxer:derived:end features -->
+
+## Decisions
+
+Why it is built this way. Every architecture decision has its context, the alternatives
+rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md).
+
+<!-- boxer:derived:begin decisions -->
+| Decision | What was decided | Status | Date |
+| --- | --- | --- | --- |
+| [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) | Camera-first recognition in the browser: MediaPipe in WebAssembly, no frame leaves the device | `accepted` | 2026-12-06 |
+| [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | One guided routine makes one journal record, idempotent by run id | `accepted` | 2026-12-06 |
+| [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) | A dependency-free Rust WebAssembly kernel with a TypeScript oracle | `accepted` | 2026-12-06 |
+| [ADR 0004](.ai/repo/adrs/0004-learned-recognition-trained-with-axon-on-nx-run-in-the-depen.md) | Learned recognition trained with Axon on Nx, run in the dependency-free WebAssembly kernel | `accepted` | 2026-12-06 |
+| [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | One source of poses: the kinematic athlete drives the demo, the landing and every test | `accepted` | 2026-12-07 |
+| [ADR 0006](.ai/repo/adrs/0006-a-static-site-on-github-pages-the-deployed-artefact-is-the-o.md) | A static site on GitHub Pages: the deployed artefact is the one CI tested, and production is checked in a browser | `accepted` | 2026-12-07 |
+| [ADR 0007](.ai/repo/adrs/0007-one-ui-layer-flowbite-pro-on-tailwind-with-alpine-js-echarts.md) | One UI layer: Flowbite Pro on Tailwind with Alpine.js; ECharts for charts, p5 for the athlete | `accepted` | 2026-12-07 |
+| [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | The product speaks Czech; code, documents and records are English | `accepted` | 2026-12-07 |
+| [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | One metric table declares every biomechanical measure, and every surface is generated from it | `accepted` | 2026-12-07 |
+| [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | Documentation is derived from the repository and refused in CI when stale | `accepted` | 2026-12-07 |
+
+10 decisions (10 accepted), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
+<!-- boxer:derived:end decisions -->
+
+## Built on the owner's projects
+
+<!-- boxer:derived:begin ecosystem -->
+| Project | Role | What BoxER takes from it | Where it shows here |
+| --- | --- | --- | --- |
+| [Majordomus](https://majordomus.dev/) | Supervision | Owns the .ai layer: one policy for every agent, scoped tasks, decisions, and a finish that needs production to serve the change | [`.ai/manifest.yaml`](.ai/manifest.yaml) [`.ai/repo/policy.yaml`](.ai/repo/policy.yaml) [`docs/ai.md`](docs/ai.md) |
+| [Flowbite Pro](https://flowbite.com/pro/) | UI layer | Every view of the app and the landing, on the owner's licence, held by the Flowbite gate | [`scripts/gates/flowbite.mjs`](scripts/gates/flowbite.mjs) [`.ai/repo/skills/fleet-flowbite-pro/SKILL.md`](.ai/repo/skills/fleet-flowbite-pro/SKILL.md) |
+| [korczis.github.io](https://korczis.github.io/) | Hub | The owner's hub: BoxER among the live projects, and the home of the interlinking, NDA and deployed-is-current rules this repository adopted | [`.ai/repo/rules/project/everything-interlinked.v1.md`](.ai/repo/rules/project/everything-interlinked.v1.md) [`.ai/repo/rules/project/nda-never-named.v1.md`](.ai/repo/rules/project/nda-never-named.v1.md) [`.ai/repo/rules/project/production-verified.v1.md`](.ai/repo/rules/project/production-verified.v1.md) |
+| [Sonic Playground](https://github.com/korczis/sonic-playground) | Template | The new-code coverage gate: every changed line must run under a test, the UI in a real browser | [`scripts/coverage.mjs`](scripts/coverage.mjs) [`.ai/repo/rules/project/new-code-tested.v1.md`](.ai/repo/rules/project/new-code-tested.v1.md) |
+| [Oscilla](https://korczis.github.io/oscilla/) | Sibling | A zero-install acoustic laboratory in the browser: the same no-server, measured, honest stance | a shared stance, no code |
+| [Algoglyph](https://korczis.github.io/algoglyph/) | Sibling | Algorithms and physics as seeded, interactive p5.js glyphs, on the same p5 layer that draws BoxER's athlete | a shared stance, no code |
+<!-- boxer:derived:end ecosystem -->
 
 ## Supervised by Majordomus (.ai)
 

@@ -13,8 +13,8 @@ tags: [ci, github, pull-requests, evidence, integration]
 
 # Rationale
 
-On 2026-12-06 one repository of the fleet lost hours to CI results that were misread, and none
-of the misreadings was a broken test:
+On 2026-12-06 one repository of the fleet showed three states in which GitHub's summary of a
+pull request does not say what was judged:
 
 - A pull request the forge called CONFLICTING showed no validate run. Its head had three runs,
   all of them a `pull_request_target` workflow that runs on the base. GitHub documents this:
@@ -47,8 +47,10 @@ refuses the trunk merged into an upper link, enforces it where it exists.
   completed. Read the failed job's log with `gh api --allow-escape-sequences
   repos/<owner>/<repo>/actions/jobs/<job>/logs`, with the escape codes stripped, before the
   run is called red for a reason or rerun.
-- **A rerun follows a reading.** A run is rerun only when no step of it failed anywhere (a lost
-  runner, a cancel from outside). A failed step is fixed, and a rerun of it only repeats it.
+- **A rerun follows a reading.** A run is rerun when no step of it failed (a lost runner, a
+  cancel from outside), or when the failed step is a flake whose cause is named with its
+  evidence and recorded. Any other failed step is fixed. Where a run cancels itself at its
+  first red, one attempt shows one red, so a rerun after a flake can still meet a real one.
 - **The trunk enters a stack at its bottom link.** Merge the trunk into the lowest open link.
   Then each link above merges the new head of the link below it, one at a time going up. An
   upper link never takes the trunk directly: that stands it on two bases and leaves the bottom

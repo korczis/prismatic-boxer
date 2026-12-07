@@ -3,7 +3,7 @@ schema: adr/v1
 id: adr-0003
 kind: adr
 title: A dependency-free Rust WebAssembly kernel with a TypeScript oracle
-status: proposed
+status: accepted
 date: 2026-12-06
 tags:
   - wasm

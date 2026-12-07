@@ -108,6 +108,8 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
 
 ## Boxing techniques (`techniques.ts`)
 
+The constants of this section are exported by [`shadowbox.ts`](../src/analysis/shadowbox.ts),
+which reads the techniques; [`techniques.ts`](../src/analysis/techniques.ts) holds their table.
 One table, `TECHNIQUES`, holds every technique: its names, its boxing number, its signal, what it
 cannot be told apart from, and the drill that shows it. The analyser, the app and the
 [glossary](glossary.md) read the same table.
@@ -278,6 +280,8 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 ## See also
 
 - [Glossary](glossary.md): every technique, fault, metric, grade and rank, with its figure.
+- [Biomechanics](biomechanics.md): speeds, angles and energy from the kernel, including its own
+  punch detection for the speed readout.
 - [The routine and its accounting](routine.md): what happens after an exercise is recognised.
 - [Architecture](architecture.md): where the analysers sit between the camera and the journal.
 - [Testing](testing.md): the suites that hold these rules, and the coverage gate.

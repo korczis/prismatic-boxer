@@ -451,5 +451,6 @@ export const STORY = {
     note: 'Prismatic BoxER. Otevřený kód pod licencí MIT.',
     source: 'Zdrojový kód na GitHubu',
     app: 'Aplikace',
+    ecosystem: 'Postaveno na',
   },
 } as const;

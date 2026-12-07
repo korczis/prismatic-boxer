@@ -310,6 +310,14 @@ const bio = createTsBiomech(); // or (await bestKernel(url)).kernel.biomech
 onFrame((frame) => charts.push(frame.t, bio.step(frame)));
 ```
 
+## Turning it on and off
+
+The overlay is on by default in the training view. `?hud=0` in the address, or the switch in the
+view, turns it off, and the choice is kept in the `boxer.hud.v1` preference with the body mass.
+The live charts and the developer panel never open by themselves: drawing them competes with the
+pose model for the main thread. `?panel=<id>` opens one
+([`src/biomech/view.ts`](../src/biomech/view.ts)).
+
 ## See also
 
 - [The pose kernel](wasm.md): the filter, the ABI and the build.
