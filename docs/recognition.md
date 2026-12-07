@@ -275,6 +275,13 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 | `FROM_GUARD` | `700` | [`analysis/shadowbox.ts:85`](../src/analysis/shadowbox.ts#L85) |
 | `STANCE_MARGIN` | `0.08` | [`analysis/stance.ts:9`](../src/analysis/stance.ts#L9) |
 | `STANCE_SMOOTH` | `0.05` | [`analysis/stance.ts:11`](../src/analysis/stance.ts#L11) |
+| `SEEN_VISIBILITY` | `0.5` | [`vision/framing.ts:10`](../src/vision/framing.ts#L10) |
+| `EDGE` | `0.02` | [`vision/framing.ts:12`](../src/vision/framing.ts#L12) |
+| `ARM_TO_SHOULDERS` | `1.5` | [`vision/framing.ts:18`](../src/vision/framing.ts#L18) |
+| `REACH_SLACK` | `0.1` | [`vision/framing.ts:20`](../src/vision/framing.ts#L20) |
+| `MIN_SHOULDERS` | `0.08` | [`vision/framing.ts:22`](../src/vision/framing.ts#L22) |
+| `CENTRE_BAND` | `0.22` | [`vision/framing.ts:24`](../src/vision/framing.ts#L24) |
+| `LYING_TILT` | `55` | [`vision/framing.ts:26`](../src/vision/framing.ts#L26) |
 <!-- boxer:derived:end constants -->
 
 ## See also
