@@ -17,31 +17,33 @@
 - Identified confirmed code-path gaps and separated hypotheses in `docs/audit/`.
 - M1 committed as `2047f72` (`docs(audit): record forensic baseline`).
 - M2 reproduced a false push-up completion across a missing-pose interval: the new regression failed before the fix with one phantom repetition and passed after transient phase/filter reset was added.
-- After M2, the full unit suite, TypeScript typecheck, changed-line coverage, offline privacy/product gates and derived documentation passed.
+- M3 reliability correction: missing/non-finite visibility and coordinates now fail closed; push-ups abandon tracking when the selected arm is below visibility threshold; guard state becomes unknown during wrist/shoulder/nose occlusion rather than accumulating a false guard-down fault. Added deterministic regressions for each.
+- After M3, `yarn test --coverage` passed (271 passed, 1 skipped; 62.30% lines, 62.42% statements, 58.94% branches, 58.95% functions); `yarn typecheck`, `node scripts/coverage.mjs`, `node scripts/gates/run.mjs --ci`, `majordomus usecase impact`, and `majordomus usecase coverage --check` passed. The repository has no declared product use cases, so impact is 0 and there are no required coverage gaps.
 
 ## Commits
 
-- M1 audit documentation: pending commit after the baseline gate review.
+- M1 audit documentation: `f1eb71a` after rebase (`docs(audit): record forensic baseline`).
+- M2 push-up dropout reset: `a0bfac6` after rebase (`fix(pushups): reset phase after tracking loss`).
+- M3 confidence and occlusion reliability correction: implemented and verified locally; commit pending review.
 
 ## Known failures and limits
 
 - No human-labelled pose/video dataset or subject-disjoint evaluation is present; recognition accuracy outside synthetic data remains unverified.
 - Rust `cargo test` and local WASM rebuild are blocked by the repository's local disk floors; CI evidence exists for the unchanged baseline only.
-- A post-M2 `yarn verify` attempt stopped at the NDA gate because three report sentences matched the private denylist. The prose was rewritten without revealing the match; a direct offline gate run now passes. Full build/E2E stages remain pending because available disk is 30 GiB, below the repository's 35 GiB build floor.
+- A post-M2 `yarn verify` attempt initially stopped at the NDA gate; the prose was revised without exposing the protected match, and the offline gate passes. Full build/E2E stages remain pending because available disk is now 23 GiB, below the repository's 35 GiB build floor. Request branch CI rather than bypassing the local floor.
 - Product validation currently reports a pre-existing schema warning for `.ai/repo/features/wasm-kernel.md` status `beta`; do not silently modify unrelated feature metadata.
 
 ## Current objective
 
-M1 audit and the M2 push-up dropout correction are implemented. Commit M2 after review, then request branch CI and continue with explicit missing-confidence handling as the next smallest verified defect.
+M1 audit, M2 push-up dropout correction, and M3 confidence/occlusion corrections are implemented. Review and commit M3, push the isolated branch to obtain full CI evidence, then continue with the validation harness and current user-facing pose-quality status.
 
 ## Remaining work
 
-1. Commit M2 push-up reset and regression; post the feature branch for CI because the local build floor is blocked.
-2. Address missing-confidence semantics only with explicit compatibility tests and rerun `majordomus usecase impact`.
-3. Add deterministic adversarial replay and metric tooling; keep synthetic and human results separate.
-4. Inspect current diagnostics/UI and improve “person present / pose insufficient” messaging if the signal supports it.
-5. Re-run applicable full verification, inspect diff/secrets, commit coherent milestones, run Majordomus check/use-case obligations, and push only if the existing workflow permits.
+1. Commit M3 after review; obtain branch CI because the local build floor is blocked.
+2. Add deterministic adversarial replay and metric tooling; keep synthetic and human results separate.
+3. Inspect current diagnostics/UI and improve “person present / pose insufficient” messaging if the signal supports it.
+4. Re-run applicable full verification, inspect diff/secrets, commit coherent milestones, run Majordomus check/use-case obligations, and open a draft PR if supported.
 
 ## Resume instructions
 
-Read this file, then run `majordomus context`, `majordomus worktree`, and `git status --short` in this worktree. Read `docs/audit/technical-assessment.md`, `docs/audit/risk-register.md`, `docs/audit/quality-baseline.md`, and `docs/audits/baseline.md`. Continue with M2 review/commit and branch CI; do not repeat already recorded baseline commands unless needed to diagnose a later change.
+Read this file, then run `majordomus context`, `majordomus worktree`, and `git status --short` in this worktree. Read `docs/audit/technical-assessment.md`, `docs/audit/risk-register.md`, `docs/audit/quality-baseline.md`, and `docs/audits/baseline.md`. Review/commit M3 and push the branch for CI; do not repeat already recorded baseline commands unless needed to diagnose a later change.

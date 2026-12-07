@@ -33,6 +33,23 @@ describe('body', () => {
     expect(present({ t: 0, image: [], world: [] })).toBe(false);
     expect(present(pose('pushups', 0))).toBe(true);
   });
+
+  it('does not treat missing or non-finite landmark confidence as visible', () => {
+    const missing = structuredClone(pose('idle', 0)!);
+    delete missing.world[11].visibility;
+    delete missing.world[12].visibility;
+    expect(present(missing)).toBe(false);
+
+    const invalid = structuredClone(pose('idle', 0)!);
+    invalid.world[11].visibility = Number.NaN;
+    invalid.world[12].visibility = Number.NaN;
+    expect(present(invalid)).toBe(false);
+
+    const malformed = structuredClone(pose('idle', 0)!);
+    malformed.world[11].x = Number.NaN;
+    malformed.world[12].x = Number.NaN;
+    expect(present(malformed)).toBe(false);
+  });
 });
 
 describe('push-ups', () => {
@@ -114,6 +131,18 @@ describe('push-ups', () => {
       a.update(pose('pushups', t, t));
     }
     expect(a.snapshot().reps).toBe(0);
+  });
+
+  it('does not count push-ups while the visible arm landmarks are occluded', () => {
+    const a = new PushupAnalyzer();
+    const occluded = frames('pushups', 6000).map((f) => {
+      const g = structuredClone(f!);
+      for (const id of [13, 14, 15, 16]) g.world[id].visibility = 0.1;
+      return g;
+    });
+    feed(a, occluded);
+    expect(a.snapshot().reps).toBe(0);
+    expect(a.snapshot().phase).toBe('unknown');
   });
 });
 
@@ -292,5 +321,18 @@ describe('shadowboxing', () => {
     for (const k of [13, 14, 15, 16]) hidden.world[k].visibility = 0.1;
     a.update(hidden);
     expect(a.snapshot()).toMatchObject({ punches: 0, ppm: null, guard: null });
+  });
+
+  it('does not diagnose a dropped guard while both wrists are occluded', () => {
+    const a = new ShadowboxAnalyzer();
+    const hidden = frames('shadowboxGuardDown', 4000).map((f) => {
+      const g = structuredClone(f!);
+      g.world[15].visibility = 0.1;
+      g.world[16].visibility = 0.1;
+      return g;
+    });
+    const events = feed(a, hidden);
+    expect(events.filter((e) => e.type === 'fault' && e.fault === 'guardDown')).toEqual([]);
+    expect(a.snapshot().guardUp).toBeNull();
   });
 });

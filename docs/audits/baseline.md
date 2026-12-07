@@ -15,13 +15,13 @@ This is the concise audit entry point requested by the engineering mission. It s
 
 `PushupAnalyzer` now abandons transient repetition state when the pose is missing or no longer plank-like. A regression reproduces the baseline failure (the old state machine counted a rep across an unobserved bottom-to-top gap); the corrected implementation emits no complete rep across that gap. Cumulative counts are preserved. The tradeoff is conservative loss of an in-progress rep after tracking loss.
 
-The focused regression, complete analysis unit file, Coach unit file, TypeScript typecheck, unit suite, changed-line coverage, offline gates and derived docs pass after the change. A full post-change `yarn verify` attempt stopped at the offline NDA gate because three audit sentences matched the private denylist; the wording was revised without exposing the match and `node scripts/gates/run.mjs --ci` now passes. The later build and browser stages were not rerun: free disk fell to 30 GiB, below the repository's 35 GiB build floor. Run full CI on the feature branch to complete build and E2E validation.
+The focused regression, complete analysis/Coach coverage, TypeScript typecheck, unit suite, changed-line coverage and offline gates pass after the change. The new input-quality regressions also prove that missing/non-finite confidence is not treated as visible, push-ups do not count while both arm chains are occluded, and occluded wrists do not trigger a guard-down fault. The full post-change build/browser suite remains pending: free disk is below the repository's 35 GiB build floor, so request branch CI for that evidence.
 
 ## Current boundaries
 
 - The demonstrated correction is one deterministic synthetic failure, not a population-level accuracy improvement.
 - No calibration dataset supports probability semantics. Existing event classes remain heuristic classifications without explicit abstention.
-- Pose quality remains a binary presence proxy; missing confidence defaults to fully visible pending a separately tested correction.
+- Pose quality remains a binary presence proxy; this change adds conservative confidence handling but not a full person/pose/exercise observability state model. MediaPipe's actual missing-confidence rate and human performance remain unmeasured.
 - Camera FPS is accepted detector calls per second, not end-to-end latency.
 - Feature-branch changes are not deployed; production remains the independently verified baseline revision until repository CI and publication gates complete.
 

@@ -4,15 +4,15 @@ This register distinguishes **verified** code behavior from **hypotheses** about
 
 ## Verified risks
 
-### R-01 — Unknown landmark confidence is accepted as fully visible
+### R-01 — Missing or malformed landmark evidence could be accepted as visible
 
-- **Status / severity / finding confidence:** Verified code behavior / High / High.
-- **User impact:** A landmark with no confidence field can qualify as visible and contribute to counts or form judgments. This is most relevant to partial/custom/replayed inputs; the frequency from the current MediaPipe result is unmeasured.
-- **Root cause:** `visibility(l)` returns `l?.visibility ?? 1`; callers use this value for presence and joint visibility thresholds.
-- **Evidence:** [`geometry.ts:40`](../../src/analysis/geometry.ts#L40), [`body.ts:17-24`](../../src/analysis/body.ts#L17), [`body.ts:54-64`](../../src/analysis/body.ts#L54), [`pose.ts:18-23`](../../src/vision/pose.ts#L18).
-- **Reproduction:** `visibility({x:0,y:0,z:0})` returns `1`; remove visibility from shoulder/elbow/wrist values in a valid `PoseFrame` and analyzer thresholds continue to treat those landmarks as fully visible. Existing test helper frames normally provide visibility, so this adversarial input is not currently a regression test.
-- **Proposed correction:** Define missing confidence as unknown/zero at the observation boundary; distinguish model-produced confidence from missing metadata. Validate finite coordinates and array shape before analysis.
-- **Acceptance criteria:** Tests prove missing confidence cannot upgrade a landmark to reliable; valid existing MediaPipe-shaped and upper-body frames retain intended behavior; Rust and TS paths remain equivalent; no synthetic recognition regressions.
+- **Status / severity / finding confidence:** Corrected and regression-tested / High / High. Current MediaPipe metadata frequency remains unmeasured.
+- **User impact:** Before correction, absent/non-finite confidence could be treated as full visibility, and non-finite world coordinates could enter geometry. The occurrence rate in current detector results is not measured.
+- **Root cause:** `visibility(l)` previously defaulted missing confidence to `1`; framing had the same fallback. Push-up state could also advance using a model-guessed arm, and guard-down timing treated occluded wrists as a fault.
+- **Evidence:** [`geometry.ts`](../../src/analysis/geometry.ts), [`pushups.ts`](../../src/analysis/pushups.ts), [`shadowbox.ts`](../../src/analysis/shadowbox.ts), [`framing.ts`](../../src/vision/framing.ts), and regressions in [`analysis.test.ts`](../../tests/unit/analysis.test.ts) and [`framing.test.ts`](../../tests/unit/framing.test.ts).
+- **Reproduction:** Remove confidence from both shoulder landmarks or set their coordinates/confidence to non-finite values; `present()` now rejects them. Hide both push-up arms throughout a synthetic drill; no repetition is counted. Hide both wrists during a guard-down sequence; no guard fault is emitted and the snapshot reports unknown guard state.
+- **Correction implemented:** Missing/non-finite confidence and non-finite coordinates now yield zero measurement visibility; framing and guide shot selection no longer assume missing confidence is visible. Push-up tracking resets if the selected arm is not sufficiently observed. Guard state is nullable and occlusion pauses guard-down judgments.
+- **Acceptance evidence:** `yarn test --coverage`: 271 passed, 1 skipped; TypeScript typecheck and changed-line coverage pass. This verifies deterministic synthetic/input-contract behavior only; it does not establish how often MediaPipe omits confidence or real-world detection accuracy.
 
 ### R-02 — Push-up phase crosses unobserved or non-plank intervals
 
@@ -79,7 +79,7 @@ This register distinguishes **verified** code behavior from **hypotheses** about
 
 ## Prioritization
 
-1. **M2:** push-up discontinuity reset/recovery plus missing-confidence semantics, with adversarial unit regressions.
+1. **M2:** push-up discontinuity reset/recovery and missing-confidence/occlusion semantics now have adversarial unit regressions.
 2. **M3:** pose quality and versioned event/decision trace contract; correct presence messaging.
 3. **M4:** deterministic replay/evaluation harness and synthetic metrics, kept distinct from human validation.
 4. **M5:** per-hand boxing and UX work only after evidence contract and independent adversarial sequences exist.

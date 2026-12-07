@@ -49,8 +49,15 @@ export class PushupAnalyzer {
       this.resetTracking();
       return [];
     }
+    const observedArm = arm(f, bestSide(f));
+    if (observedArm.visibility < LINE_VISIBILITY) {
+      // Do not advance a repetition from a model-guessed elbow or wrist. Reacquire from the
+      // extended phase so a dropout cannot complete a cycle across missing evidence.
+      this.resetTracking();
+      return [];
+    }
     const events: PushupEvent[] = [];
-    const a = this.elbow.next(arm(f, bestSide(f)).elbowAngle);
+    const a = this.elbow.next(observedArm.elbowAngle);
     const line = bodyLine(f);
     this.line = line?.angle ?? null;
 
