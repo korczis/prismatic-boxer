@@ -190,6 +190,10 @@ movements with the hands down. A replay at 15, 24 and 30 fps measures punch reca
 frame rate that is scored with a recall below 90 %. All of this is the synthetic athlete;
 accuracy on people is not measured.
 
+Recorded landmark traces are replayed through the coach and scored against the counts a person
+labelled, and CI holds recall to a committed baseline: [the replay harness](replay.md). Today its
+only trace is the demo athlete; the pilot's recordings join it.
+
 ## Framing (`src/vision/framing.ts`)
 
 While a camera runs, [`assessFraming`](../src/vision/framing.ts) judges each picture: which joints
@@ -275,6 +279,13 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 | `FROM_GUARD` | `700` | [`analysis/shadowbox.ts:85`](../src/analysis/shadowbox.ts#L85) |
 | `STANCE_MARGIN` | `0.08` | [`analysis/stance.ts:9`](../src/analysis/stance.ts#L9) |
 | `STANCE_SMOOTH` | `0.05` | [`analysis/stance.ts:11`](../src/analysis/stance.ts#L11) |
+| `SEEN_VISIBILITY` | `0.5` | [`vision/framing.ts:10`](../src/vision/framing.ts#L10) |
+| `EDGE` | `0.02` | [`vision/framing.ts:12`](../src/vision/framing.ts#L12) |
+| `ARM_TO_SHOULDERS` | `1.5` | [`vision/framing.ts:18`](../src/vision/framing.ts#L18) |
+| `REACH_SLACK` | `0.1` | [`vision/framing.ts:20`](../src/vision/framing.ts#L20) |
+| `MIN_SHOULDERS` | `0.08` | [`vision/framing.ts:22`](../src/vision/framing.ts#L22) |
+| `CENTRE_BAND` | `0.22` | [`vision/framing.ts:24`](../src/vision/framing.ts#L24) |
+| `LYING_TILT` | `55` | [`vision/framing.ts:26`](../src/vision/framing.ts#L26) |
 <!-- boxer:derived:end constants -->
 
 ## See also
@@ -285,6 +296,9 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 - [The routine and its accounting](routine.md): what happens after an exercise is recognised.
 - [Architecture](architecture.md): where the analysers sit between the camera and the journal.
 - [Testing](testing.md): the suites that hold these rules, and the coverage gate.
+- [The replay harness](replay.md): the coach scored on recorded landmark traces.
 - [Privacy](privacy.md): why none of this leaves the browser.
 - [Learned recognition (plan)](ml.md): how a model trained with Axon would be measured against
   these rules.
+- [Reliability audit](audit/README.md): the verified gaps in these rules, their corrections, and
+  what stays unmeasured.

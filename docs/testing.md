@@ -26,10 +26,11 @@ a real browser after every deploy.
 | [`tests/unit/kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) | kernel (Rust compiled to WebAssembly) |
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
 | [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
-| [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner\ |
+| [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner's projects BoxER is built on |
 | [`tests/unit/library.test.ts`](../tests/unit/library.test.ts) | library |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
-| [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
+| [`tests/unit/readme-pages.test.ts`](../tests/unit/readme-pages.test.ts) | the suites table of docs/testing.md · the views of docs/app.md · the catalogues of docs/routine.md and docs/getting-started.md · the edge cases of docs/app.md · the replay report of docs/replay.md · counts typed into a feature record · the index of the docs · the privacy page · the gates and browser projects of docs/testing.md · the glossary index · the storage keys of docs/privacy.md |
+| [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
@@ -38,53 +39,37 @@ a real browser after every deploy.
 | [`tests/unit/ui.test.ts`](../tests/unit/ui.test.ts) | frame clock · Czech plurals · days in the address · counted words |
 | [`tests/unit/vision.test.ts`](../tests/unit/vision.test.ts) | pose detector · camera errors · frame clock · camera source · demo source · drawing |
 | [`tests/unit/workout.test.ts`](../tests/unit/workout.test.ts) | buildProgram · Runner: the whole routine, accounted · Runner: restore and double confirmation · totals and cues |
-| [`tests/e2e/biomech-camera.spec.ts`](../tests/e2e/biomech-camera.spec.ts) | — |
-| [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | — |
-| [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | — |
-| [`tests/e2e/demo.spec.ts`](../tests/e2e/demo.spec.ts) | — |
+| [`tests/e2e/biomech-camera.spec.ts`](../tests/e2e/biomech-camera.spec.ts) | <details><summary>its tests</summary>the HUD lies on the body the camera shows, crop included</details> |
+| [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | <details><summary>its tests</summary>the HUD draws from the kernel and switches off and on, across a reload · a push-up shows its work at the centre of mass · arm circles show no punch force · nothing flashes: the overlay never jumps in brightness · reduced motion leaves the trails out · the charts draw, pause, go on and maximise · panels switch, close and survive leaving the training and coming back · someone out of sight is told why nothing counts · the body mass is set in settings, checked, and used · … at … px: axe, no sideways scroll, thumb-sized · a frame is drawn well inside 60 fps · the live charts leave the main thread mostly idle</details> |
+| [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | <details><summary>its tests</summary>the camera starts, the model loads, nobody is in view, and it stops · a refused camera is explained in Czech and the demo takes over · a deep link without go waits for a tap · the camera counts push-ups into the set and ends it at the target · a sagging plank is diagnosed during the set, and a miscount can be taken back · arm circles the wrong way round are corrected · the stage goes full screen and Escape brings it back</details> |
+| [`tests/e2e/demo.spec.ts`](../tests/e2e/demo.spec.ts) | <details><summary>its tests</summary>the demo athlete is recognised, counted and saved by itself · a saved session can be taken back from the toast · form faults are shown and spoken in Czech</details> |
 | [`tests/e2e/framing-close.spec.ts`](../tests/e2e/framing-close.spec.ts) | a person too close to the camera |
 | [`tests/e2e/framing.spec.ts`](../tests/e2e/framing.spec.ts) | a person at a desk, framed well, circling the arms |
-| [`tests/e2e/glossary.spec.ts`](../tests/e2e/glossary.spec.ts) | — |
-| [`tests/e2e/guides.spec.ts`](../tests/e2e/guides.spec.ts) | — |
-| [`tests/e2e/history.spec.ts`](../tests/e2e/history.spec.ts) | — |
-| [`tests/e2e/landing.spec.ts`](../tests/e2e/landing.spec.ts) | — |
-| [`tests/e2e/library.spec.ts`](../tests/e2e/library.spec.ts) | — |
-| [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | — |
+| [`tests/e2e/glossary.spec.ts`](../tests/e2e/glossary.spec.ts) | <details><summary>its tests</summary>the glossary list, an entry, the rank and the graded entry are usable · the live technique line is usable · the menu opens the glossary; search and groups narrow it · an entry says what it cannot tell apart, links to its source and drives its figure · a figure plays by itself, stops off screen, and stands still for reduced motion · the rank comes from the person's graded punches, never from the demo · a good signal shows the score, the combination and the stance · … hide the score and grade nothing · a single exercise keeps techniques and grades in its record · the words of training and measuring have their own group, with live thresholds</details> |
+| [`tests/e2e/guides.spec.ts`](../tests/e2e/guides.spec.ts) | <details><summary>its tests</summary>the guides list every exercise and explain the framing overlay · a guide quotes the analysers' own thresholds and links each to its line · the arm-circle guide shows a good and a too-close camera picture · guides at …: figures scale, mobile first, axe</details> |
+| [`tests/e2e/history.spec.ts`](../tests/e2e/history.spec.ts) | <details><summary>its tests</summary>a day on the calendar opens its trainings, a training opens its detail · a week bar opens that week · deleting needs a second tap and can be undone · a chart maximises to the viewport and Escape restores it · the diary is exported and imported as JSON · the charts follow the theme</details> |
+| [`tests/e2e/landing.spec.ts`](../tests/e2e/landing.spec.ts) | <details><summary>its tests</summary>the hero simulator draws the athlete and counts push-ups · the motion picker keeps its state in the address · the faults programme shows a diagnosis · technique cards show their diagrams and start the matching live motion · pause freezes the count, play resumes it · the simulator maximises, deep-links, and Escape restores it · reduced motion shows a still, drawn athlete · the vital signs hold the analyser thresholds and follow the theme · the vital-sign charts take their settled size once the layout has moved · the footer links the owner's projects BoxER is built on · every call to action leads into the app · it fits the screen and every control takes a thumb · the mobile menu opens</details> |
+| [`tests/e2e/library.spec.ts`](../tests/e2e/library.spec.ts) | <details><summary>its tests</summary>the library is usable · the overview leads to the library, and its cards to their own pages · one search covers every kind and lives in the address · an unknown kind in the address shows the whole library</details> |
+| [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | <details><summary>its tests</summary>a double tap on the camera leaves one camera running (review 2) · stopping while the model loads closes the camera it opened (review 1) · a frame that fails stops the camera and says so (review 4) · the screen wake lock is taken once and again only on return (review 5) · a draft left for hours comes back paused, without phantom work (review 3) · resuming a draft from another page continues it as what it was (review 10) · reloading the saved screen shows the record, not a new training (review 11) · leaving automatic mode mid-set saves the set (review 12) · a malformed day in the address shows the history, not a blank page (review 13a)</details> |
 | [`tests/e2e/mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts) | mobile first |
-| [`tests/e2e/overview.spec.ts`](../tests/e2e/overview.spec.ts) | — |
-| [`tests/e2e/plans.spec.ts`](../tests/e2e/plans.spec.ts) | — |
-| [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | — |
-| [`tests/e2e/real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts) | — |
-| [`tests/e2e/routine.spec.ts`](../tests/e2e/routine.spec.ts) | — |
-| [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | — |
-| [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | — |
-| [`tests/e2e/shell.spec.ts`](../tests/e2e/shell.spec.ts) | — |
+| [`tests/e2e/overview.spec.ts`](../tests/e2e/overview.spec.ts) | <details><summary>its tests</summary>an empty diary offers the camera, the routine and the demo · the week, the goal and the latest entries come from the journal · the theme cycles dark, light, system and survives a reload · every place is one tap away · on a phone the Pro sidebar opens as a drawer from the menu · controls used in training are at least 48 by 48 at 360 px</details> |
+| [`tests/e2e/plans.spec.ts`](../tests/e2e/plans.spec.ts) | <details><summary>its tests</summary>every plan of the catalogue is listed with its derived camera and progress · a plan day runs as a guided routine and its record moves the plan on · a training cut short is recorded but does not meet the plan · a finished plan says so, and an unknown plan falls back to the list · plans at …: mobile first, Flowbite Pro, axe · the longest plan opens with its six days, each with its focus</details> |
+| [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | <details><summary>its tests</summary>production serves the expected commit · the landing page diagnoses its live athlete and leads into the app · the landing links the owner's projects BoxER is built on · the demo athlete is recognised and counted · the camera starts and the pose model loads · the social card, the figures and the project page are served</details> |
+| [`tests/e2e/real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts) | <details><summary>its tests</summary>a real recording through the camera path is recognised</details> |
+| [`tests/e2e/routine.spec.ts`](../tests/e2e/routine.spec.ts) | <details><summary>its tests</summary>the whole routine is one guided run and one journal record · ending shadowboxing early keeps exactly the work done · one tap on end does nothing; it disarms by itself · a run ended before any work writes nothing · a hidden tab lands in the right phase with one cue, not a burst · a draft is offered back, or discarded on purpose · discarding a finished run needs a second tap and writes nothing · a failed write keeps the run and says what to do · a record changed elsewhere is a conflict the person settles: …</details> |
+| [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | <details><summary>its tests</summary>the laboratory draws four charts and follows its controls · the laboratory maximises, deep-links, follows the theme and Escape restores it · the laboratory runs the live biomechanics with the same athlete · the glossary and the guides lead to each other · the carousel moves by buttons, dots and keys, and pauses · the carousel plays by itself, and never under reduced motion · news, family and algoglyph show their figures and link out · the head carries the card a link preview reads, and its files exist · under the hood lists features, decisions, rules and lessons</details> |
+| [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | <details><summary>its tests</summary>settings change the exercises, the routine and the goal · a wrong value is refused with a Czech explanation · every cue can be heard before training, sound and speech are switchable · the theme can be chosen in settings · damaged saved preferences fall back to the defaults instead of breaking the app</details> |
+| [`tests/e2e/shell.spec.ts`](../tests/e2e/shell.spec.ts) | <details><summary>its tests</summary>the skip link stays on the page and moves focus to the content · the sidebar is in the accessibility tree exactly when it is on screen</details> |
 <!-- boxer:derived:end suites -->
 
 No test count is written here: it moves with every change. The suites report their own.
 
 ## The replay harness
 
-Recognition is judged on recorded landmark traces, not only on motions generated inside a test
-(roadmap R02). A trace ([`src/replay/trace.ts`](../src/replay/trace.ts), format
-`boxer.trace/v1`) keeps the 13 landmarks the analysers read, frame by frame, world coordinates
-to the millimetre, and labels: stretches of an exercise with the reps, circles or punches a
-person counted in them, and negative stretches in which nothing may open or count. It never
-holds a picture.
-
-[`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) replays every trace in
-[`tests/fixtures/traces/`](../tests/fixtures/traces/) through the coach three times, requires
-identical sessions each time, and fails when recall for any exercise falls more than 2 points
-below [`baseline.json`](../tests/fixtures/traces/baseline.json) or false starts rise above it.
-The first trace is the demo athlete (`demo.trace.json`), labelled from the motion's own truth;
-the same test proves the recording is still what the athlete records today. The pilot's
-traces (R01) join the folder as they are labelled.
-
-```bash
-yarn replay               # precision, recall and false starts of every trace
-yarn replay --record      # re-record the demo athlete
-yarn replay --baseline    # write the baseline: a reviewed commit, never a quiet edit
-```
+[`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) replays every recorded landmark trace
+in [`tests/fixtures/traces/`](../tests/fixtures/traces/) through the coach and fails when recall
+falls below the committed baseline or false starts rise above it. What a trace holds, how it is
+scored and today's numbers: [the replay harness](replay.md); `yarn replay` prints the report.
 
 ## Rules the suites keep
 
@@ -121,14 +106,19 @@ throwaway repository that the gate refuses what it must.
 
 ## The browser projects
 
-[`playwright.config.ts`](../playwright.config.ts) runs the end-to-end suite as three local
-projects and one production project:
+[`playwright.config.ts`](../playwright.config.ts) runs the end-to-end suite as these projects,
+read from the file. The pose specs run the real pose model on a video for as long as they last;
+in parallel they starve each other of the processor, so they get one worker. The production
+project runs alone, after every deploy, and starts no server.
 
-- **desktop** (1280 × 800) and **mobile** (390 × 844, touch), every spec but the pose specs;
-- **pose**, one worker: the specs that run the real pose model on a video for as long as they
-  last, which in parallel starve each other of the processor;
-- **production**, only [`prod.spec.ts`](../tests/e2e/prod.spec.ts), against `BASE_URL`, after
-  every deploy.
+<!-- boxer:derived:begin projects -->
+| Project | Viewport | Touch | Runs | Workers |
+| --- | --- | --- | --- | --- |
+| **production** | 1280 × 800 | no | only `prod.spec.ts`, against `BASE_URL` | parallel |
+| **desktop** | 1280 × 800 | no | every spec but `prod.spec.ts` and the pose specs | parallel |
+| **mobile** | 390 × 844 | yes | every spec but `prod.spec.ts` and the pose specs | parallel |
+| **pose** | 1280 × 800 | no | only the specs that run the pose model on a video | 1 |
+<!-- boxer:derived:end projects -->
 
 Every view is checked with axe ([`a11y.ts`](../tests/e2e/a11y.ts)), and the controls used while
 training must take a thumb (at least 48 CSS px). How to run them in a worktree:
@@ -136,12 +126,26 @@ training must take a thumb (at least 48 CSS px). How to run them in a worktree:
 
 ## The offline gates
 
-[`scripts/gates/run.mjs`](../scripts/gates/run.mjs) (`yarn gates`, a CI step) runs, from the tree
-alone: the Flowbite gate (the UI is built on Flowbite Pro), the local-only gate (no network
-request in the app's code without a stated reason; no script from another origin in the built
-site) and the NDA scan (its denylist lives outside the repository, so CI runs it when present).
-The publication gate, [`published.mjs`](../scripts/gates/published.mjs), runs at finish: it
-passes only when production serves the task's commit.
+[`scripts/gates/run.mjs`](../scripts/gates/run.mjs) (`yarn gates`, a CI step) runs the gates that
+need only the tree; each also runs on its own. Read from
+[`scripts/gates/`](../scripts/gates/), each with the first sentence of its own header:
+
+<!-- boxer:derived:begin gates -->
+| Gate | What it holds | Runs in |
+| --- | --- | --- |
+| [`flowbite.mjs`](../scripts/gates/flowbite.mjs) | The CI-side half of fleet.ui-uses-flowbite-pro (rule project.flowbite-gate): the signals a runner without the owner's ~/.claude can judge from the tree alone. | `yarn gates`, CI |
+| [`head.mjs`](../scripts/gates/head.mjs) | The landing's head and the files a browser, a crawler or a link preview asks for (HTML5 Boilerplate, Open Graph, Twitter cards): every tag present, every address absolute where a crawler needs it, the social card a real 1200 x 630 PNG, every icon and manifest entry a file. | `yarn gates`, CI |
+| [`local-only.mjs`](../scripts/gates/local-only.mjs) | Rule project.user-data-stays-local: camera frames, landmarks and the journal never leave the device. | `yarn gates`, CI |
+| [`mobile-first.mjs`](../scripts/gates/mobile-first.mjs) | Rule project.mobile-first, the half that needs no browser: styles start at the smallest screen and grow. | `yarn gates`, CI |
+| [`nda.mjs`](../scripts/gates/nda.mjs) | Rule project.nda-never-named: no client or person under a non-disclosure agreement is named in this public repository: not in a tracked file, not in the built site, not in a commit message. | `yarn gates`, CI |
+| [`published.mjs`](../scripts/gates/published.mjs) | Is this work done? Majordomus asks it when a task finishes (gate `published`, at-finish, .ai/repo/ci/gates.yaml; rules fleet.done-means-deployed-and-verified and project.production-verified). | on its own (`node scripts/gates/published.mjs`) |
+<!-- boxer:derived:end gates -->
+
+The mobile-first gate has a browser half, [`mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts),
+which measures every page at the widths of [`mobile-first.ts`](../tests/e2e/mobile-first.ts) in
+both themes. The NDA scan's denylist lives outside the repository, so CI reports a missing list
+instead of refusing. The publication gate, `published.mjs`, runs at finish: it passes only when
+production serves the task's commit.
 
 ## The README is tested too
 
@@ -172,3 +176,5 @@ README and these pages; `--check` refuses a stale one, and
 - [The routine and its accounting](routine.md): the control routine the suite asserts.
 - [Recognition rules](recognition.md): the rules the analyser tests hold.
 - [AI supervision](ai.md): the completion rules that require these checks.
+- [The replay harness](replay.md): recognition scored on recorded traces.
+- [Reliability audit](audit/README.md): what these suites prove about recognition, and what not.
