@@ -17,3 +17,6 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-07"
+started_at: 2026-12-07T19:11:53Z
+started_event: sha256:b295b5968c8b3c0b9cc68d6c9403ee2eac55f3c551fbc273adb61643c8160ffb
+updated_at: 2026-12-07T19:11:53Z
