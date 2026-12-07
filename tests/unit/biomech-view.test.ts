@@ -260,6 +260,23 @@ describe('skeleton', () => {
     p.smooth({ ...f, t: 2033, image: f.image.slice(0, 20) }, 1000, 1000, true, FULL);
     expect(p.x[15]).toBeCloseTo(1000 - x, 2);
   });
+
+  it('draws a joint of unknown confidence as unseen (#19)', () => {
+    const p = new ScreenPose();
+    const f = structuredClone(pose('idle', 0)!);
+    delete f.image[11].visibility;
+    f.image[13].visibility = Number.NaN;
+    f.image[15].visibility = Number.POSITIVE_INFINITY;
+    f.image[16].visibility = 2;
+    p.smooth(f, 1000, 1000, false, FULL);
+    expect([p.vis[11], p.vis[13], p.vis[15], p.vis[16]]).toEqual([0, 0, 0, 1]);
+    // Smoothed on: a joint whose confidence turns unknown fades out, never towards 1.
+    const g = structuredClone(f);
+    g.image[16].visibility = Number.NaN;
+    p.smooth({ ...g, t: 33 }, 1000, 1000, false, FULL);
+    expect(p.vis[16]).toBeLessThan(1);
+    expect(Number.isFinite(p.vis[16])).toBe(true);
+  });
 });
 
 describe('overlay over a cropped picture', () => {
