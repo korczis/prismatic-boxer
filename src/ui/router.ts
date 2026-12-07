@@ -26,7 +26,12 @@ export function setParams(changes: Record<string, string | null>): void {
     else r.params.set(k, v);
   }
   const qs = r.params.toString();
-  history.replaceState(null, '', `#${r.path}${qs ? `?${qs}` : ''}`);
+  try {
+    history.replaceState(null, '', `#${r.path}${qs ? `?${qs}` : ''}`);
+  } catch {
+    // Safari refuses more than about a hundred changes in a short time. The view goes on; its next
+    // change writes the address.
+  }
 }
 
 export function go(path: string, params: Record<string, string | undefined> = {}): void {
