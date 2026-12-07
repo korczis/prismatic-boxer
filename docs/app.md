@@ -60,6 +60,35 @@ biomechanics readouts (speeds, angles, energy) belong to the training view and h
 of their own, so they are not on the shelf ([biomechanics](biomechanics.md)). The feature
 record: [`library`](../.ai/repo/features/library.md).
 
+## When something is missing
+
+What the app does at the edges, each with the code or test that holds it:
+
+- **No camera, or the camera refused.** The refusal is explained in Czech and the demo athlete
+  takes over, so the training view still shows recognition at work
+  ([`camera.spec.ts`](../tests/e2e/camera.spec.ts)).
+- **No GPU.** The pose model starts on the GPU and falls back to the CPU
+  ([`detectorFrom`](../src/vision/pose.ts)); it is slower, which the signal check below notices.
+- **No WebAssembly kernel.** The TypeScript twin computes the same numbers
+  ([`bestKernel`](../src/kernel/index.ts), [the pose kernel](wasm.md)).
+- **A slow device or a starved camera.** Punches are still counted, but no technique score, grade
+  or rank progress is given while the signal is too poor
+  ([`quality.ts`](../src/analysis/quality.ts)):
+
+<!-- boxer:derived:begin signal -->
+Below `SCORE_MIN_FPS` (24 poses a second), or above `SCORE_MAX_LATENCY` (100 ms at the 95th percentile of pose latency), judged over the last `SIGNAL_FRAMES` (60) frames once `SIGNAL_WARMUP` (15) have arrived, a punch counts and gets no score.
+<!-- boxer:derived:end signal -->
+
+- **No data yet.** The overview and the history say that there is no training yet instead of
+  drawing empty charts; the journal starts empty and nothing is sent anywhere to fill it.
+- **Reduced motion.** Under `prefers-reduced-motion` the charts do not animate, the overlay's
+  trails and eased meter are off, and the landing's carousel does not play by itself
+  ([biomechanics](biomechanics.md#the-overlay)).
+- **Offline.** Not supported yet: the pages, the pose model and its runtime are loaded from the
+  site on each visit. An installable app is on the plan (roadmap R14).
+- **A reload mid-training.** The routine resumes where it was from its draft
+  ([the routine and its accounting](routine.md#the-runner)).
+
 ## What every view keeps to
 
 - **Flowbite Pro on Tailwind**, held by the Flowbite gate

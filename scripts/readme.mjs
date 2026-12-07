@@ -35,8 +35,8 @@ import { cards, FIGURES, figPath, illustrations } from './readme/illustrations.m
 import { checkLinks } from './readme/links.mjs';
 import { openLoader } from './readme/load.mjs';
 import {
-  appViews, cameraRegion, featureCounts, libraryRegion, plansRegion, replayRegion, suiteCell,
-  testGroups, viewsRegion,
+  appViews, cameraRegion, featureCounts, libraryRegion, plansRegion, replayRegion, signalRegion,
+  suiteCell, testGroups, viewsRegion,
 } from './readme/pages.mjs';
 import { renderChartJs, renderMotions, renderSvgs } from './readme/raster.mjs';
 import {
@@ -396,6 +396,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
     'docs/app.md': {
       views: viewsRegion(views, story.SITE_URL),
       library: libraryRegion(m.library.LIBRARY, m.library.KIND_NAME),
+      signal: signalRegion(analysisModules['src/analysis/quality.ts']),
     },
     'docs/replay.md': { replay: replayRegion(replays) },
     'docs/getting-started.md': {

@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  appViews, cameraRegion, featureCounts, libraryRegion, plansRegion, replayRegion, suiteCell,
-  testGroups, testTitles, typedCounts, VIEW_TEXT, viewsRegion,
+  appViews, cameraRegion, featureCounts, libraryRegion, plansRegion, replayRegion, signalRegion,
+  suiteCell, testGroups, testTitles, typedCounts, VIEW_TEXT, viewsRegion,
   // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
 } from '../../scripts/readme/pages.mjs';
 // @ts-expect-error -- see above
@@ -127,6 +127,16 @@ describe('the catalogues of docs/routine.md and docs/getting-started.md', () => 
       `| Push-ups | the whole body | side-on | ${guide('pushups')} |`,
       `| other | the upper body is enough | front-on | ${guide('other')} |`,
     ]);
+  });
+});
+
+describe('the edge cases of docs/app.md', () => {
+  it('quotes the signal constants a technique score needs', () => {
+    expect(signalRegion({
+      SCORE_MIN_FPS: 24, SCORE_MAX_LATENCY: 100, SIGNAL_FRAMES: 60, SIGNAL_WARMUP: 15,
+    })).toBe('Below `SCORE_MIN_FPS` (24 poses a second), or above `SCORE_MAX_LATENCY` (100 ms at '
+      + 'the 95th percentile of pose latency), judged over the last `SIGNAL_FRAMES` (60) frames '
+      + 'once `SIGNAL_WARMUP` (15) have arrived, a punch counts and gets no score.');
   });
 });
 

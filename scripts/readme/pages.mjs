@@ -189,3 +189,11 @@ export function cameraRegion(guides, names, site) {
       `[\`#/navody?ex=${ex}\`](${site}app/#/navody?ex=${ex})`,
     ]));
 }
+
+/** When a technique score is withheld, from the signal constants of src/analysis/quality.ts. */
+export function signalRegion(q) {
+  return `Below \`SCORE_MIN_FPS\` (${q.SCORE_MIN_FPS} poses a second), or above `
+    + `\`SCORE_MAX_LATENCY\` (${q.SCORE_MAX_LATENCY} ms at the 95th percentile of pose latency), `
+    + `judged over the last \`SIGNAL_FRAMES\` (${q.SIGNAL_FRAMES}) frames once `
+    + `\`SIGNAL_WARMUP\` (${q.SIGNAL_WARMUP}) have arrived, a punch counts and gets no score.`;
+}
