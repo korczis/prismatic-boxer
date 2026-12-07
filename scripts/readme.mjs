@@ -28,6 +28,7 @@ import {
   abi, accounting, circleSeries, coachSummary, corpus, earlyStop, featureLayout, kernelMeasure,
   loadModules, NAMES, networkLayers, programPhases, pushupSeries, shadowSeries, trail,
 } from './readme/data.mjs';
+import { entitiesRegion } from './readme/entities.mjs';
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
 import { constantSources, guideFigures } from './readme/guides.mjs';
@@ -58,6 +59,8 @@ export const FOLDERS = {
     + 'recognises the exercise',
   biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',
   demo: 'The kinematic athlete that drives the demo and the tests',
+  entities: 'The entity pages: every row of every table (exercise, technique, fault, metric, '
+    + 'plan, term, session ...) as derived page data, and the relation graph between them',
   device: 'Sound cues, wake lock, full screen',
   guides: 'In-app guides: camera, form, faults, overlay tips; every number from the code',
   replay: 'Landmark traces and the replay harness that scores the coach against their '
@@ -282,7 +285,7 @@ export function figuresRegion() {
 function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, analysers, groups,
     m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
-    notes, products, owner, views, replays } = d;
+    notes, products, owner, views, replays, world } = d;
   const registers = (b) => ({
     decisions: decisionsRegion(adrList, owner, b),
     features: featuresRegion(products, adrList, b),
@@ -423,6 +426,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       index: glossaryIndex(m.glossary, GROUP_EN),
       entries: glossaryRegion(m, constantRows(files, analysisModules)),
     },
+    'docs/entities.md': { kinds: entitiesRegion(world) },
     'docs/routine.md': {
       program: table(['#', 'Exercise', 'Phase', 'Length', 'Counts as'], phases.map((p) => [
         String(p.index),
@@ -443,7 +447,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
     },
     'docs/app.md': {
       views: viewsRegion(views, story.SITE_URL),
-      library: libraryRegion(m.library.LIBRARY, m.library.KIND_NAME),
+      library: libraryRegion(m.library.library(), m.library.kindNames(), world),
       signal: signalRegion(analysisModules['src/analysis/quality.ts']),
     },
     'docs/replay.md': { replay: replayRegion(replays) },
@@ -676,6 +680,7 @@ export async function build(root = ROOT) {
       views,
       replays,
       owner: ownerDecisions(root),
+      world: (await loader.load('/src/entities/registry.ts')).buildWorld({ sessions: [] }),
     });
     for (const [path, regions] of Object.entries(pages)) {
       const abs = join(root, path);

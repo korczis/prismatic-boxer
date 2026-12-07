@@ -88,15 +88,24 @@ describe('the views of docs/app.md', () => {
     expect(region).toMatch(/\(loaded when opened\) \| bottom bar \|/);
   });
 
-  it('counts the library\'s shelves and names the file each is read from', () => {
+  it('counts the library\'s shelves and names the table each kind is read from', () => {
+    const sources: Record<string, string> = {
+      exercise: 'src/vision/types.ts', plan: 'src/workout/plans.json',
+      rank: 'src/analysis/glossary.ts',
+    };
+    const world = { kind: (id: string) => ({ source: sources[id] }) };
     const region = libraryRegion(
       [{ kind: 'exercise' }, { kind: 'plan' }, { kind: 'plan' }, { kind: 'rank' }],
       { exercise: 'Cviky', plan: 'Plány', rank: 'Hodnosti' },
+      world,
     );
     expect(region.split('\n').slice(2)).toEqual([
-      '| **Cviky** | `exercise` | 1 | [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |',
-      '| **Plány** | `plan` | 2 | [`src/workout/plans.json`](../src/workout/plans.json) |',
-      '| **Hodnosti** | `rank` | 1 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |',
+      '| **Cviky** | [`exercise`](entities.md) | 1 '
+        + '| [`src/vision/types.ts`](../src/vision/types.ts) |',
+      '| **Plány** | [`plan`](entities.md) | 2 '
+        + '| [`src/workout/plans.json`](../src/workout/plans.json) |',
+      '| **Hodnosti** | [`rank`](entities.md) | 1 '
+        + '| [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |',
     ]);
   });
 });

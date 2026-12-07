@@ -69,6 +69,22 @@ export const REGISTRY = [
     drill: 'none: a live stream',
     params: ['charts'],
   },
+  {
+    id: 'entity-demo',
+    page: '/k',
+    kind: 'line',
+    hierarchy: 'time → metric → side; threshold lines from the constants',
+    drill: 'none: a live stream of the synthetic athlete; metric and side switch, pause, Esc',
+    params: ['m', 'side', 'max'],
+  },
+  {
+    id: 'entity-journal',
+    page: '/k',
+    kind: 'bar',
+    hierarchy: 'training → value of the page\'s row',
+    drill: 'a bar opens that training\'s page (#/k/session/<id>)',
+    params: ['max'],
+  },
 ] as const;
 
 /** The validated 8-slot palette (dark, light). */

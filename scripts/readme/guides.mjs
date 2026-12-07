@@ -9,13 +9,35 @@ import { BRAND, esc, r } from './svg.mjs';
 export const GUIDE_DIR = 'public/guides';
 
 /** `export const NAME =` lines of the analysers and the framing, as {NAME: {path, line}}. */
+/**
+ * The comment that explains the constant on line `i`: the block or line comments right above it,
+ * or above the run of constants it opens with (`EXTENSION_MIN` explains `EXTENSION_FULL` too).
+ */
+export function docAbove(lines, i) {
+  let k = i - 1;
+  while (k >= 0 && /^export const [A-Z][A-Z_]+ = /.test(lines[k])) k--;
+  const out = [];
+  if (k >= 0 && /\*\/\s*$/.test(lines[k])) {
+    while (k >= 0) {
+      out.unshift(lines[k]);
+      if (/^\s*\/\*\*?/.test(lines[k])) break;
+      k--;
+    }
+  } else {
+    while (k >= 0 && /^\s*\/\//.test(lines[k])) out.unshift(lines[k--]);
+  }
+  return out.join(' ').replace(/\/\*\*?|\*\/|^\s*\/\/|\s\/\/\s/g, ' ')
+    .replace(/\s\*\s/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export function constantSources(files) {
   const out = {};
   const scope = (p) => p.startsWith('src/analysis/') || p === 'src/vision/framing.ts';
   for (const f of files.filter((x) => scope(x.path))) {
-    f.text.split('\n').forEach((line, i) => {
+    const lines = f.text.split('\n');
+    lines.forEach((line, i) => {
       const m = /^export const ([A-Z][A-Z_]+) = /.exec(line);
-      if (m) out[m[1]] = { path: f.path, line: i + 1 };
+      if (m) out[m[1]] = { path: f.path, line: i + 1, doc: docAbove(lines, i) };
     });
   }
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
