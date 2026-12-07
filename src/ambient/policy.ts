@@ -39,14 +39,21 @@ export const TIERS: Record<Tier, Pick<Plan, 'scale' | 'fps' | 'particles' | 'blu
   lite: { scale: 1 / 8, fps: 20, particles: 90, blurPx: 0 },
 };
 
-/** The layer's own work per frame may average this much before it steps down a tier. */
+/** The layer's own work per frame may take this much (the median) before it steps down a tier. */
 export const FRAME_BUDGET_MS = 4;
 /**
- * With no touch, pointer, key or scroll (and no live pose) for this long, the animation rests
+ * Frames this many times further apart than the tier asks also step it down: the blur is the
+ * compositor's work, which the sketch's own clock cannot see.
+ */
+export const LATE_FACTOR = 2;
+/** The first frames are not measured: they compile the sketch and fill its caches. */
+export const WARMUP_FRAMES = 10;
+/**
+ * With no touch, pointer, key or scroll for this long, the animation rests
  * until the next one: a page nobody looks at should not spend a battery.
  */
 export const IDLE_MS = 30_000;
-/** Frames measured before the average is trusted. */
+/** The median is taken over this many latest frames, and trusted once there are as many. */
 export const MEASURE_FRAMES = 45;
 
 const plan = (mode: Mode, tier: Tier, reason: Reason): Plan => ({ mode, tier, ...TIERS[tier],
@@ -63,21 +70,31 @@ export function decide(env: Env): Plan {
 }
 
 /**
- * A page that is itself heavy (the training view runs the pose model and live charts) leaves
- * the main thread to its own work: a full-tier animation takes the lite tier there.
+ * Recognising the pose outranks decoration: on a page that needs the processor itself (the
+ * training view) the animation stands, as one still without the blur.
  */
 export function lighten(p: Plan): Plan {
-  return p.mode === 'live' && p.tier === 'full' ? plan('live', 'lite', 'busy') : p;
+  return p.mode === 'live' ? plan('still', 'lite', 'busy') : p;
 }
 
 /**
  * After a measured run: the full tier steps down to lite when its frames cost more than the
- * budget, and lite steps down to a still. Null keeps the plan.
+ * budget or come late, and lite steps down to a still. Null keeps the plan.
  */
-export function degrade(current: Plan, avgMs: number, frames: number): Plan | null {
-  if (current.mode !== 'live' || frames < MEASURE_FRAMES || avgMs <= FRAME_BUDGET_MS) return null;
+export function degrade(current: Plan, m: { costMs: number; gapMs: number; measured: number }):
+  Plan | null {
+  if (current.mode !== 'live' || m.measured < MEASURE_FRAMES) return null;
+  if (m.costMs <= FRAME_BUDGET_MS && m.gapMs <= LATE_FACTOR * 1000 / current.fps) return null;
   return current.tier === 'full' ? plan('live', 'lite', 'slow') : plan('still', 'lite', 'slow');
 }
+
+/** How much a plan asks of the device. */
+const weight = (p: Plan): number =>
+  (p.mode === 'live' ? (p.tier === 'full' ? 4 : 3) : { still: 2, css: 1, off: 0 }[p.mode]);
+
+/** A fresh decision never asks more than what the device has already shown it can do. */
+export const limit = (p: Plan, learned: Plan | null): Plan =>
+  (learned && weight(p) > weight(learned) ? learned : p);
 
 /** Czech: what a tier draws, from its numbers. */
 export const tierText = (t: Tier): string => `rozlišení 1/${Math.round(1 / TIERS[t].scale)} `
@@ -92,8 +109,9 @@ export const REASON_TEXT: Record<Reason, string> = {
   'save-data': 'Prohlížeč šetří data, proto se animace nestahuje a pozadí je jen barevný '
     + 'přechod.',
   'low-end': `Slabší zařízení, proto úsporně: ${tierText('lite')}.`,
-  'busy': `Trénink sám vytěžuje procesor (model pózy, grafy), proto pozadí běží úsporně: `
-    + `${tierText('lite')}.`,
-  'slow': 'Snímky byly na tomto zařízení příliš drahé, proto pozadí přešlo na úspornější režim.',
-  'error': 'Kreslení selhalo, proto se pozadí vypnulo. Aplikace běží dál beze změny.',
+  'busy': 'Trénink potřebuje procesor pro rozpoznávání pózy, proto tu pozadí stojí jako jeden '
+    + 'statický snímek.',
+  'slow': 'Snímky byly na tomto zařízení příliš drahé nebo chodily pozdě, proto pozadí přešlo na '
+    + 'úspornější režim.',
+  'error': 'Kreslení selhalo nebo se nestáhlo, proto se pozadí vypnulo. Aplikace běží dál beze změny.',
 };

@@ -102,7 +102,7 @@ derives.
 | [Journal and history](../.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the history are derived from those records alone. | [ADR 0001](../.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](../.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [WASM kernel](../.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a dependency-free Rust WebAssembly kernel, held equal to its TypeScript oracle by a test. | [ADR 0003](../.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) | `stable` |
 | [Glossary](../.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade, rank and training term, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
-| [Living background](../.ai/repo/features/ambient-background.md) | Živé pozadí - a blurred p5 field behind every page that moves with the demo athlete, follows the live pose while training, and takes the hue of the page's kind. | — | `stable` |
+| [Living background](../.ai/repo/features/ambient-background.md) | Živé pozadí - a blurred p5 field behind every page that moves with the demo athlete, stands still while training, and takes the hue of the page's kind. | — | `stable` |
 <!-- boxer:derived:end features -->
 
 ## Curated knowledge

@@ -110,12 +110,24 @@ export function budget(colours: readonly Rgb[], surfaces: readonly Rgb[],
   return Math.floor(lo * 100) / 100;
 }
 
+/**
+ * The darkest and the lightest a pixel of the layer may get, channel by channel: the sketch
+ * clamps its canvas to them after every frame, because hundreds of translucent strokes rounded
+ * to 8 bits drift past the colours they were drawn in. The budget counts these two.
+ */
+export const bounds = (colours: readonly Rgb[]): [lo: Rgb, hi: Rgb] =>
+  [[Math.min, Math.floor], [Math.max, Math.ceil]].map(([pick, whole]) => [0, 1, 2].map((i) =>
+    whole(pick(...colours.map((c) => c[i]))))) as unknown as [Rgb, Rgb];
+
 /** What the layer draws with: the field of particles, and the athlete's streaks and pulses. */
 export interface Palette {
   theme: Theme;
   field: Rgb;
   accent: Rgb;
   surface: Rgb;
+  /** bounds() of the three. */
+  lo: Rgb;
+  hi: Rgb;
   /** The share of the hue in its pastel (1 in the dark theme). */
   tint: number;
   opacity: number;
@@ -131,8 +143,9 @@ export function palette(theme: Theme, hue: Rgb, accent: Rgb, surface: Rgb,
   const at = (tint: number): Palette => {
     const field = over(hue, surface, tint);
     const glow = over(accent, surface, tint);
-    return { theme, field, accent: glow, surface, tint,
-      opacity: budget([field, glow], [surface, ...surfaces], texts) };
+    const [lo, hi] = bounds([field, glow, surface]);
+    return { theme, field, accent: glow, surface, lo, hi, tint,
+      opacity: budget([lo, hi], [surface, ...surfaces], texts) };
   };
   if (theme === 'dark') return at(1);
   let best = at(TINT_STEP);

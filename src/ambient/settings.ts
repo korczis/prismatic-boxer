@@ -1,13 +1,13 @@
 import { BTN, CARD, esc, LABEL } from '../ui/dom';
 import { docUrl } from '../ui/glossary';
 import { kindNames } from '../ui/library';
-import { ambient, MIN_INTENSITY, readPref } from './index';
+import { ambient, CHANGE_EVENT, MIN_INTENSITY } from './index';
 import { lookOf, LOOKS, MOTION_TEXT, type AmbientKind, type PageKind } from './kinds';
 import { AA } from './palette';
 import {
-  FRAME_BUDGET_MS, IDLE_MS, LOW_CORES, LOW_MEMORY_GB, MEASURE_FRAMES, tierText,
+  FRAME_BUDGET_MS, IDLE_MS, LATE_FACTOR, LOW_CORES, LOW_MEMORY_GB, MEASURE_FRAMES, tierText,
 } from './policy';
-import { PULSE_GAP_MS, PULSE_SPEED, STALE_MS } from './signal';
+import { PULSE_GAP_MS, PULSE_SPEED } from './signal';
 
 // The settings' card of the living background: the switch, the intensity, what it is doing now
 // and why, and what every colour and motion means. Every number comes from the constants.
@@ -41,18 +41,17 @@ function legend(): string {
 }
 
 export function ambientSettings(): string {
-  const pref = readPref();
-  const pct = Math.round(pref.intensity * 100);
+  const pct = Math.round(ambient.intensity * 100);
   return `
     <section class="${CARD}" data-testid="ambient-settings">
       <h2 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Živé pozadí</h2>
       <p class="${P}">Za obsahem stránek běží rozmazaná animace, která kreslí data aplikace.
         Částice proudí podle pohybu ukázkového sportovce, toho, který cvičí v ukázce tréninku.
-        Při tréninku se řídí tvou skutečnou pozou: zápěstí za sebou nechávají světelné stopy a
-        každý rychlý úder vyšle měkký puls. Barva a pohyb pole říkají, na jakém druhu stránky
-        jsi.</p>
+        Jeho zápěstí za sebou nechávají světelné stopy a každý rychlý úder vyšle měkký puls.
+        Barva a pohyb pole říkají, na jakém druhu stránky jsi. Na stránce tréninku pozadí stojí,
+        aby měl procesor výkon na rozpoznávání tvého pohybu.</p>
       <label class="mt-4 flex min-h-12 items-center gap-3"><input type="checkbox"
-        name="ambient" ${pref.on ? 'checked' : ''} class="h-6 w-6 rounded"
+        name="ambient" ${ambient.on ? 'checked' : ''} class="h-6 w-6 rounded"
         data-testid="f-ambient" aria-describedby="ambient-status" />
         <span class="text-sm text-gray-900 dark:text-white">Zobrazovat živé pozadí</span></label>
       <label for="f-ambientIntensity" class="${LABEL} mt-4">Síla pozadí:
@@ -70,25 +69,26 @@ export function ambientSettings(): string {
         <div class="mt-2 space-y-2 ${P}">
           <p>Animace se kreslí v nízkém rozlišení a prohlížeč ji rozostří: ${esc(tierText('full'))}.
             Na zařízení s nejvýš ${LOW_CORES} jádry procesoru nebo ${LOW_MEMORY_GB} GB paměti
-            ${esc(tierText('lite'))}. Aplikace měří, kolik každý snímek stojí: když průměr přes
-            ${MEASURE_FRAMES} snímků překročí ${FRAME_BUDGET_MS} ms, přejde o stupeň níž, až
-            ke statickému snímku.</p>
+            ${esc(tierText('lite'))}. Aplikace měří, kolik každý snímek stojí a jestli
+            přichází včas: když medián posledních ${MEASURE_FRAMES} snímků překročí
+            ${FRAME_BUDGET_MS} ms, nebo když jsou od sebe víc než ${LATE_FACTOR}krát dál, než
+            mají být, přejde o stupeň níž, až ke statickému snímku. Zůstane tam, dokud stránku
+            neotevřeš znovu nebo pozadí nevypneš a nezapneš.</p>
           <p>Puls vyšle zápěstí, jehož rychlost vrcholí nad ${PULSE_SPEED} šířkami ramen za
             sekundu, nejvýš jednou za ${PULSE_GAP_MS} ms na ruku. Je to špička rychlosti, ne
-            rozpoznaný úder: údery počítá a hodnotí trénink. Když póza z kamery nepřijde déle než
-            ${STALE_MS / 1000} s, pozadí se vrátí k ukázkovému sportovci.</p>
+            rozpoznaný úder: údery počítá a hodnotí trénink.</p>
           <p>Průhlednost vrstvy se počítá z barev motivu tak, aby každý text na ní měl kontrast
             aspoň ${AA} : 1 (WCAG AA). Ve světlém motivu jsou proto barvy jen pastelové.</p>
           <p>Když je karta prohlížeče skrytá, animace stojí. Stojí také, když ${IDLE_MS / 1000} s
-            nikdo nesáhne na obrazovku, myš ani klávesnici a nepřijde póza z kamery; další pohyb
-            ji zase rozběhne. Při omezeném pohybu v systému se
+            nikdo nesáhne na obrazovku, myš ani klávesnici; další pohyb ji zase rozběhne. Při omezeném pohybu v systému se
             ukáže jen jeden statický snímek a při úspoře dat se animace vůbec nestahuje.</p>
         </div>
       </details>
       <details class="mt-2">
         <summary class="${SUMMARY}">Časté potíže</summary>
         <ul class="mt-2 list-disc space-y-2 pl-5 ${P}">
-          <li>Pozadí ruší při čtení: sniž sílu, nebo ho vypni. Volba platí v tomto prohlížeči.</li>
+          <li>Pozadí ruší při čtení: sniž sílu, nebo ho vypni. Volba platí v tomto prohlížeči
+            pro celý web; na úvodní stránce a na stránce projektu je stejný vypínač nahoře.</li>
           <li>Telefon se zahřívá: aplikace sama přejde na úspornější režim; vypnutím ušetříš
             nejvíc.</li>
           <li>Žádné pozadí nevidíš: podívej se na stav výše, omezený pohyb nebo úspora dat ho
@@ -96,8 +96,6 @@ export function ambientSettings(): string {
         </ul>
       </details>
       <div class="mt-4 flex flex-wrap gap-2">
-        <a href="#/trenink?mode=auto&src=demo&go=1" class="${BTN.secondary}"
-          data-testid="ambient-try">Vyzkoušet v ukázce tréninku</a>
         <a href="${esc(docUrl('docs/architecture.md#ambient-background'))}" target="_blank"
           rel="noopener" class="${BTN.ghost} min-h-11">Jak je to postavené</a>
       </div>
@@ -112,18 +110,21 @@ export function bindAmbientSettings(root: HTMLElement): () => void {
   const status = root.querySelector<HTMLElement>('[data-testid="ambient-status"]')!;
   const show = () => {
     const s = ambient.status();
+    const pct = String(Math.round(ambient.intensity * 100));
+    box.checked = ambient.on;
+    if (range.value !== pct) range.value = pct;
+    out.textContent = `${pct} %`;
     status.dataset.mode = s.mode;
     status.textContent = `Teď: ${s.text}`;
   };
-  const apply = () => {
-    ambient.choose(box.checked, Number(range.value) / 100);
-    out.textContent = `${range.value} %`;
-    show();
-  };
+  const apply = () => ambient.choose(box.checked, Number(range.value) / 100);
   box.addEventListener('change', apply);
   range.addEventListener('input', apply);
+  // Also when the layer steps down by itself, or another tab changes the choice.
+  document.addEventListener(CHANGE_EVENT, show);
   show();
   return () => {
+    document.removeEventListener(CHANGE_EVENT, show);
     box.removeEventListener('change', apply);
     range.removeEventListener('input', apply);
   };

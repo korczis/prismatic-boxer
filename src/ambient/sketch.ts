@@ -6,14 +6,17 @@ import { DEMO, programmeAt } from '../demo/synth';
 import p5 from '../landing/p5';
 import type { Ambient } from './index';
 import { lookOf, MOTIONS } from './kinds';
+import { Meter } from './meter';
 import { toCss } from './palette';
 import { IDLE_MS } from './policy';
-import { flow, PULSE_MS, Signal, STALE_MS, stage, TRAIL } from './signal';
+import { flow, PULSE_MS, Signal, stage, TRAIL } from './signal';
 
 export interface Sketch {
   /** Re-reads the plan and the palette (a tier, a theme or a page changed). */
   refresh(): void;
   pause(paused: boolean): void;
+  /** Takes the canvas and the loop away. */
+  remove(): void;
 }
 
 /** The still (reduced motion) shows the demo athlete this far into its shadowboxing. */
@@ -24,70 +27,92 @@ export const STILL_STEPS = 45;
 /** Share of the picture that fades per frame at 30 fps: the length of the trails. */
 const FADE = 0.12;
 
+/** A phone's address bar hides and shows: a height change within this share keeps the canvas. */
+export const KEEP_HEIGHT = 0.2;
+
+/** `n` particles spread evenly over w x h, always the same way (the R2 sequence), as x, y pairs. */
+export const scatter = (n: number, w: number, h: number) =>
+  Float32Array.from({ length: n * 2 }, (_, i) => (i % 2
+    ? (((i >> 1) * 0.5698402909980532) % 1) * h : (((i >> 1) * 0.7548776662466927) % 1) * w));
+
+/** Whether a canvas of w x h still serves a window that asks for pw x ph. */
+export const fits = (w: number, h: number, pw: number, ph: number): boolean =>
+  pw === w && Math.abs(ph - h) <= h * KEEP_HEIGHT;
+
 export function startSketch(host: HTMLElement, a: Ambient): Sketch {
   const signal = new Signal();
+  const meter = new Meter();
   let parts = new Float32Array(0);
   let clock = 0;
-  let fed = -1;
-  let frames = 0;
-  let avgMs = 0;
-  let avgDt = 1000 / 30;
   let paused = true;
   let w = 0;
   let h = 0;
   let canvas: HTMLCanvasElement | null = null;
   let tier = a.plan.tier;
-  let drawn: 'live' | 'demo' = 'demo';
+  /** The surface the canvas is painted on now, as CSS. */
+  let ground = '';
+  /** Every other canvas of the page with its own touch-action, until the first frame. */
+  let touch: [HTMLCanvasElement, string][] = [];
 
-  const fit = (p: P5) => {
+  /**
+   * Sizes the canvas to the window and the tier; the picture and the particles stretch along.
+   * True when the size changed.
+   */
+  const fit = (p: P5): boolean => {
     const pw = Math.max(16, Math.round(innerWidth * a.plan.scale));
     const ph = Math.max(16, Math.round(innerHeight * a.plan.scale));
-    if (pw !== w || ph !== h) {
+    const resize = !fits(w, h, pw, ph);
+    if (resize) {
+      const old = document.createElement('canvas');
+      old.width = canvas!.width;
+      old.height = canvas!.height;
+      old.getContext('2d')!.drawImage(canvas!, 0, 0);
+      parts = parts.map((v, i) => (i % 2 ? (v * ph) / h : (v * pw) / w));
       w = pw;
       h = ph;
-      p.resizeCanvas(w, h);
+      p.resizeCanvas(w, h, true);
+      (p.drawingContext as CanvasRenderingContext2D).drawImage(old, 0, 0, w, h);
       canvas!.style.width = '100%';
       canvas!.style.height = '100%';
     }
-    if (parts.length !== a.plan.particles * 2) {
-      parts = Float32Array.from({ length: a.plan.particles * 2 }, (_, i) =>
-        Math.random() * (i % 2 ? h : w));
-    }
+    if (parts.length !== a.plan.particles * 2) parts = scatter(a.plan.particles, w, h);
     p.frameRate(a.plan.fps);
+    return resize;
   };
 
-  /** Feeds the signal its next pose: the live one while it is fresh, else the demo athlete. */
-  const feed = (now: number, dt: number) => {
-    const live = a.live;
-    drawn = a.source === 'live' && live && now - live.at < STALE_MS ? 'live' : 'demo';
-    if (drawn === 'live') {
-      if (live!.at !== fed) signal.feed(live!.frame, now);
-      fed = live!.at;
-      return;
-    }
-    clock += dt;
-    signal.feed(programmeAt(DEMO, clock), now);
+  const fill = (ctx: CanvasRenderingContext2D, colour: string,
+    how: GlobalCompositeOperation = 'source-over') => {
+    ctx.globalCompositeOperation = how;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, w, h);
   };
 
-  const step = (p: P5, ctx: CanvasRenderingContext2D, now: number, dt: number) => {
-    feed(now, dt);
+  /** A canvas painted on another theme's surface starts again on this one's. */
+  const onSurface = (ctx: CanvasRenderingContext2D) => {
+    const surface = toCss(a.palette!.surface);
+    if (surface !== ground) fill(ctx, surface);
+    ground = surface;
+  };
+
+  /** One frame: `sig`'s athlete stirs the particles `ps`. */
+  const step = (p: P5, ctx: CanvasRenderingContext2D, sig: Signal, ps: Float32Array, now: number,
+    dt: number) => {
     const pal = a.palette!;
     const m = MOTIONS[lookOf(a.kind).motion];
     const s = stage(w, h);
     const sec = dt / 1000;
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = `rgba(0, 0, 0, ${1 - (1 - FADE) ** (sec * 30)})`;
-    ctx.fillRect(0, 0, w, h);
-    ctx.globalCompositeOperation = 'source-over';
+    fill(ctx, toCss(pal.surface, 1 - (1 - FADE) ** (sec * 30)));
     // The particles: each moves with the field and draws its path since the last frame.
+    ctx.lineCap = 'round';
     ctx.lineWidth = 1;
     ctx.strokeStyle = toCss(pal.field);
     const intensity = a.intensity;
-    for (let i = 0; i < parts.length; i += 2) {
-      const x = parts[i];
-      const y = parts[i + 1];
+    for (let i = 0; i < ps.length; i += 2) {
+      const x = ps[i];
+      const y = ps[i + 1];
       const n = p.noise(x * 0.02, y * 0.02, now * 0.0001);
-      const [vx, vy] = flow(x, y, signal.joints, s, m, n, intensity);
+      const [vx, vy] = flow(x, y, sig.joints, s, m, n, intensity);
       const nx = (((x + vx * sec) % w) + w) % w;
       const ny = (((y + vy * sec) % h) + h) % h;
       ctx.globalAlpha = Math.min(1, 0.35 + Math.hypot(vx, vy) / s.size);
@@ -95,15 +120,15 @@ export function startSketch(host: HTMLElement, a: Ambient): Sketch {
       ctx.moveTo(x, y);
       ctx.lineTo(Math.abs(nx - x) < w / 2 ? nx : x, Math.abs(ny - y) < h / 2 ? ny : y);
       ctx.stroke();
-      parts[i] = nx;
-      parts[i + 1] = ny;
+      ps[i] = nx;
+      ps[i + 1] = ny;
     }
     // A glow over the athlete's hips that swells with the work.
-    const hips = signal.joints[7];
+    const hips = sig.joints[7];
     if (hips) {
       const gx = s.x + hips.x * s.size;
       const gy = s.y + hips.y * s.size;
-      const r = s.size * (0.22 + Math.min(0.2, signal.energy * 0.05));
+      const r = s.size * (0.22 + Math.min(0.2, sig.energy * 0.05));
       const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);
       g.addColorStop(0, toCss(pal.accent, Math.min(1, 0.25 * sec * 30)));
       g.addColorStop(1, toCss(pal.accent, 0));
@@ -113,8 +138,7 @@ export function startSketch(host: HTMLElement, a: Ambient): Sketch {
     }
     // The wrists' light streaks and the pulses of their peaks.
     ctx.strokeStyle = toCss(pal.accent);
-    ctx.lineCap = 'round';
-    for (const trail of signal.trails) {
+    for (const trail of sig.trails) {
       for (let k = 1; k < trail.length; k++) {
         ctx.globalAlpha = (k / TRAIL) * intensity;
         ctx.lineWidth = Math.max(1, s.size * 0.012 * (k / TRAIL));
@@ -124,8 +148,10 @@ export function startSketch(host: HTMLElement, a: Ambient): Sketch {
         ctx.stroke();
       }
     }
-    for (const pulse of signal.pulses) {
+    for (const pulse of sig.pulses) {
       const age = (now - pulse.t) / PULSE_MS;
+      // Only within its life: an arc of a negative radius throws.
+      if (age < 0 || age > 1) continue;
       ctx.globalAlpha = (1 - age) * pulse.strength;
       ctx.lineWidth = Math.max(1, s.size * 0.02 * (1 - age));
       ctx.beginPath();
@@ -133,73 +159,101 @@ export function startSketch(host: HTMLElement, a: Ambient): Sketch {
         Math.PI * 2);
       ctx.stroke();
     }
-    ctx.globalAlpha = 1;
+    // Per channel, exactly: the contrast budget holds whatever the blending rounded to.
+    fill(ctx, toCss(pal.lo), 'lighten');
+    fill(ctx, toCss(pal.hi), 'darken');
+    ctx.globalCompositeOperation = 'source-over';
   };
 
-  /** The still: the demo athlete mid-combination, simulated for a moment and drawn once. */
+  /**
+   * The still: the demo athlete mid-combination, simulated for a moment and drawn once. Its
+   * signal and particles are its own, so it is the same picture every time and leaves the live
+   * ones alone.
+   */
   const still = (p: P5, ctx: CanvasRenderingContext2D) => {
-    clock = STILL_AT;
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, w, h);
-    for (let k = 0; k < STILL_STEPS; k++) step(p, ctx, STILL_AT + k * 33, 33);
+    const sig = new Signal();
+    const ps = scatter(a.plan.particles, w, h);
+    fill(ctx, toCss(a.palette!.surface));
+    for (let k = 1; k <= STILL_STEPS; k++) {
+      const t = STILL_AT + k * 33;
+      sig.feed(programmeAt(DEMO, t), t);
+      step(p, ctx, sig, ps, t, 33);
+    }
     host.dataset.frames = '1';
+  };
+
+  const live = (p: P5, ctx: CanvasRenderingContext2D) => {
+    const began = performance.now();
+    if (!paused && began - a.lastActive > IDLE_MS) return a.rest();
+    const dt = Math.min(p.deltaTime || 1000 / a.plan.fps, 100);
+    clock += dt;
+    signal.feed(programmeAt(DEMO, clock), began);
+    step(p, ctx, signal, parts, began, dt);
+    meter.add(performance.now() - began, p.deltaTime);
+    if (meter.frames % 15) return;
+    const m = meter.read();
+    Object.assign(host.dataset, { frames: String(meter.frames), frameMs: m.costMs.toFixed(2),
+      fps: (1000 / m.gapMs).toFixed(1) });
+    a.measured(m);
   };
 
   const inst = new p5((p: P5) => {
     p.setup = () => {
-      canvas = p.createCanvas(16, 16).elt as HTMLCanvasElement;
-      canvas.dataset.testid = 'ambient-canvas';
-      p.pixelDensity(1);
-      fit(p);
-      if (paused) p.noLoop();
+      try {
+        canvas = p.createCanvas(16, 16).elt as HTMLCanvasElement;
+        canvas.dataset.testid = 'ambient-canvas';
+        p.pixelDensity(1);
+        w = canvas.width;
+        h = canvas.height;
+        fit(p);
+        onSurface(p.drawingContext as CanvasRenderingContext2D);
+        if (paused) p.noLoop();
+        // After setup() p5 sets touch-action: none on every canvas of the document, which would
+        // stop a finger from scrolling over the page's own: the first frame gives it back.
+        touch = [...document.querySelectorAll('canvas')].filter((c) => c !== canvas)
+          .map((c) => [c, c.style.touchAction]);
+      } catch {
+        p.noLoop();
+        a.fail();
+      }
     };
     p.draw = () => {
-      const began = performance.now();
+      for (const [c, own] of touch) c.style.touchAction = own;
+      touch = [];
       const ctx = p.drawingContext as CanvasRenderingContext2D;
+      // Read afresh each time: the live frame's own measurement may turn the plan into a still.
+      const mode = () => a.plan.mode;
       try {
-        if (a.plan.mode === 'still') {
-          still(p, ctx);
-          p.noLoop();
-          return;
-        }
-        if (began - a.lastActive > IDLE_MS) return a.rest();
-        const dt = Math.min(p.deltaTime || 1000 / a.plan.fps, 100);
-        step(p, ctx, began, dt);
+        if (mode() === 'live') live(p, ctx);
+        if (mode() === 'still') still(p, ctx);
       } catch {
         a.fail();
-        return;
-      }
-      frames += 1;
-      const ms = performance.now() - began;
-      avgMs = frames === 1 ? ms : avgMs + (ms - avgMs) * 0.05;
-      avgDt += (p.deltaTime - avgDt) * 0.05;
-      if (frames % 15 === 0) {
-        Object.assign(host.dataset, { frames: String(frames), frameMs: avgMs.toFixed(2),
-          fps: (1000 / avgDt).toFixed(1), drawn });
-        a.measured(avgMs, frames);
       }
     };
     p.windowResized = () => {
-      fit(p);
-      p.redraw();
+      // A resting picture is drawn once at its new size.
+      if (canvas && fit(p) && paused) void p.redraw();
     };
   }, host);
 
   return {
     refresh() {
-      if (!canvas) return;
+      if (!canvas || a.plan.mode === 'off') return;
       // A new tier is measured afresh.
-      if (a.plan.tier !== tier) frames = 0;
+      if (a.plan.tier !== tier) meter.reset();
       tier = a.plan.tier;
       fit(inst);
-      if (a.plan.mode === 'still') inst.redraw();
+      onSurface(inst.drawingContext as CanvasRenderingContext2D);
+      if (a.plan.mode === 'still') void inst.redraw();
     },
     pause(on: boolean) {
       paused = on;
       if (!canvas) return;
-      if (on) inst.noLoop();
-      else inst.loop();
+      if (!on) return inst.loop();
+      inst.noLoop();
+      // noLoop() leaves the frame already asked for, and loop() would start a second chain.
+      cancelAnimationFrame((inst as unknown as { _requestAnimId: number })._requestAnimId);
     },
+    remove: () => void inst.remove(),
   };
 }

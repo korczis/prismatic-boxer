@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { withoutLayer } from './a11y';
 
 // What the mobile-first gate measures on a page (rule project.mobile-first), shared by the spec
 // that judges every page and the one that proves a bad build is refused.
@@ -12,6 +13,15 @@ export const LG = 1024;
 const MIN_TARGET = 44;
 const MIN_TEXT = 14;
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+/** The app's views, read from its navigation. */
+export async function views(page: Page): Promise<string[]> {
+  await page.goto('./app/');
+  await page.locator('[data-nav="sidebar"] a').first().waitFor({ state: 'attached' });
+  const hrefs = await page.locator('[data-nav="sidebar"] a')
+    .evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
+  return hrefs.map((h) => `app/${h}`);
+}
 
 /** Layout findings at the current width, one readable line each. */
 async function layout(page: Page): Promise<string[]> {
@@ -64,7 +74,7 @@ async function layout(page: Page): Promise<string[]> {
 
 /** Everything wrong with the page as it stands: layout, then axe (any impact). */
 export async function findings(page: Page): Promise<string[]> {
-  const axe = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const axe = await withoutLayer(page, () => new AxeBuilder({ page }).withTags(TAGS).analyze());
   return [...new Set([
     ...await layout(page),
     ...axe.violations.flatMap((v) => v.nodes.map((n) =>

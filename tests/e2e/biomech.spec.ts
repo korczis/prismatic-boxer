@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { withoutLayer } from './a11y';
 import { expect, test } from './fixtures';
 
 // The overlay, the live charts, the metric panel and the help, on the synthetic athlete: the
@@ -219,7 +220,8 @@ for (const width of [360, 1440]) {
       }
       for (const dark of [true, false]) {
         await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark);
-        const axe = await new AxeBuilder({ page }).include('[data-bind="biomech"]').analyze();
+        const axe = await withoutLayer(page, () =>
+          new AxeBuilder({ page }).include('[data-bind="biomech"]').analyze());
         expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 160)} `
           + `${v.nodes[0].failureSummary}`)).toEqual([]);
       }

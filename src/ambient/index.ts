@@ -1,15 +1,15 @@
 import './ambient.css';
-import type { PoseFrame } from '../vision/types';
 import { lookOf } from './kinds';
+import type { Meter } from './meter';
 import { stillGradient, type Palette } from './palette';
 import {
-  decide, degrade, lighten, REASON_TEXT, type Mode, type Plan, type Reason,
+  decide, degrade, lighten, limit, REASON_TEXT, type Mode, type Plan, type Reason,
 } from './policy';
 import type { Sketch } from './sketch';
 import { resolvePalette } from './tokens';
 
 // The living background of every page: a p5 sketch at low resolution behind the content, blurred,
-// drawn from the app's own signal (the demo athlete, or the live pose while training) in the hue
+// drawn from the app's own signal (the motion of the demo athlete) in the hue
 // of the page's kind. This file is small and loads with the page; the sketch and p5 load lazily.
 
 /** Where the settings keep the person's choice: the intensity (0.2..1), after 'off:' when off. */
@@ -17,22 +17,18 @@ export const AMBIENT_KEY = 'boxer.ambient';
 /** The weakest intensity the settings offer: below it the field barely moves. */
 export const MIN_INTENSITY = 0.2;
 
-export type Source = 'demo' | 'live';
+/** Dispatched on the document whenever the plan or the person's choice changed. */
+export const CHANGE_EVENT = 'ambientchange';
+/** The sketch is fetched when the page is idle, at the latest this many ms after it is wanted. */
+export const LOAD_WITHIN_MS = 2000;
 
 export interface AmbientOptions {
-  /** 'demo': the synthetic athlete; 'live': the poses given to pose(), the demo between them. */
-  source?: Source;
   /** A kind (src/ambient/kinds.ts) whose hue and motion the page takes. */
   palette?: string;
   /** MIN_INTENSITY..1: how strongly the athlete stirs the field and how bright its streaks. */
   intensity?: number;
-  /** The page is heavy itself (the training view): the layer takes the lite tier. */
+  /** The page needs the processor itself (the training view): the layer is one still. */
   busy?: boolean;
-}
-
-export interface LivePose {
-  frame: PoseFrame | null;
-  at: number;
 }
 
 export interface Status {
@@ -44,9 +40,17 @@ export interface Status {
 export const clampIntensity = (x: number): number =>
   (Number.isFinite(x) ? Math.max(MIN_INTENSITY, Math.min(1, x)) : 1);
 
+/** The stored text; null when there is none or the browser blocks storage. */
+function stored(): string | null {
+  try {
+    return localStorage.getItem(AMBIENT_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /** The stored choice: on or off, and the intensity. */
-export function readPref(raw: string | null = localStorage.getItem(AMBIENT_KEY)): { on: boolean;
-  intensity: number } {
+export function readPref(raw: string | null = stored()): { on: boolean; intensity: number } {
   const off = raw?.startsWith('off') ?? false;
   return { on: !off, intensity: clampIntensity(raw === null ? 1 : Number(raw.replace(/^off:?/,
     '') || 1)) };
@@ -57,32 +61,26 @@ export class Ambient {
   plan: Plan = decide({ enabled: false, reducedMotion: false, saveData: false });
   palette: Palette | null = null;
   kind = 'brand';
-  source: Source = 'demo';
+  /** The person's switch. */
+  on = true;
   intensity = 1;
   busy = false;
-  live: LivePose | null = null;
-  /** When the person (or a live pose) last did something; IDLE_MS later the animation rests. */
+  /** When the person last did something; IDLE_MS later the animation rests. */
   lastActive = performance.now();
+  /** The step down (slow) or the failure this page has seen: kept until the switch is used. */
+  private learned: Plan | null = null;
   private idle = false;
   private sketch: Sketch | null = null;
   private hidden = false;
 
   /** A page sets what the background shows; unset keys keep their value. */
-  set(o: AmbientOptions): void {
-    if (o.source) this.source = o.source;
-    if (o.palette) this.kind = o.palette;
-    if (o.intensity !== undefined) this.intensity = clampIntensity(o.intensity);
-    if (o.busy !== undefined && o.busy !== this.busy) {
-      this.busy = o.busy;
-      if (this.host) return this.replan();
-    }
-    this.repaint();
-  }
-
-  /** The newest live pose (null: nobody in view); a 'live' page follows it while it comes. */
-  pose(frame: PoseFrame | null): void {
-    this.live = { frame, at: performance.now() };
-    this.wake();
+  set({ palette = this.kind, intensity = this.intensity, busy = this.busy }: AmbientOptions): void {
+    // An address that only changes a parameter must not draw the training page's still again.
+    if (palette === this.kind && intensity === this.intensity && busy === this.busy) return;
+    this.kind = palette;
+    this.intensity = clampIntensity(intensity);
+    this.busy = busy;
+    if (this.host) this.replan();
   }
 
   /** The sketch saw nothing happen for IDLE_MS: it rests until the next sign of life. */
@@ -91,11 +89,14 @@ export class Ambient {
     this.pause();
   }
 
-  /** The settings' switch and slider: stored, and applied at once. */
-  choose(on: boolean, intensity: number): void {
-    localStorage.setItem(AMBIENT_KEY, `${on ? '' : 'off:'}${clampIntensity(intensity)}`);
-    this.intensity = clampIntensity(intensity);
-    this.replan();
+  /** The person's switch and slider: applied at once, and stored where the browser allows it. */
+  choose(on: boolean, intensity = this.intensity): void {
+    this.prefer(on, clampIntensity(intensity));
+    try {
+      localStorage.setItem(AMBIENT_KEY, `${on ? '' : 'off:'}${this.intensity}`);
+    } catch {
+      // Storage is blocked: the choice holds for this page.
+    }
   }
 
   status(): Status {
@@ -111,7 +112,7 @@ export class Ambient {
     host.setAttribute('aria-hidden', 'true');
     root.prepend(host);
     this.host = host;
-    this.intensity = readPref().intensity;
+    Object.assign(this, readPref());
     document.addEventListener('visibilitychange', () => this.pause());
     for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll', 'touchstart']) {
       window.addEventListener(type, this.wake, { capture: true, passive: true });
@@ -124,19 +125,44 @@ export class Ambient {
     new MutationObserver(() => this.repaint()).observe(document.documentElement, {
       attributeFilter: ['class'],
     });
+    // Another tab of the site changed the choice (a null key: it cleared the storage).
+    window.addEventListener('storage', (e) => {
+      if (e.key !== null && e.key !== AMBIENT_KEY) return;
+      const { on, intensity } = readPref();
+      this.prefer(on, intensity);
+    });
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => this.replan());
     this.replan();
   }
 
-  /** The sketch measured its own frames: one tier down when they cost too much. */
-  measured(avgMs: number, frames: number): void {
-    const next = degrade(this.plan, avgMs, frames);
-    if (next) this.adopt(next);
+  /** The sketch measured its own frames: one tier down when they cost too much or come late. */
+  measured(m: ReturnType<Meter['read']>): void {
+    const next = degrade(this.plan, m);
+    if (next) this.learn(next);
   }
 
-  /** The sketch failed: the background goes away and the page carries on. */
+  /** The sketch failed, or never arrived: the background goes away and the page carries on. */
   fail(): void {
-    this.adopt({ ...this.plan, mode: 'off', reason: 'error' });
+    this.learn({ ...this.plan, mode: 'off', reason: 'error' });
+  }
+
+  private learn(plan: Plan): void {
+    this.learned = plan;
+    this.replan();
+  }
+
+  private prefer(on: boolean, intensity: number): void {
+    if (on !== this.on) {
+      // The switch is a fresh start: a failed sketch is built again, a slow one measured again.
+      if (this.learned?.reason === 'error') {
+        this.sketch?.remove();
+        this.sketch = null;
+      }
+      this.learned = null;
+    }
+    this.on = on;
+    this.intensity = intensity;
+    this.replan();
   }
 
   private readonly wake = (): void => {
@@ -151,13 +177,13 @@ export class Ambient {
     const nav = navigator as Navigator & { connection?: { saveData?: boolean };
       deviceMemory?: number };
     const plan = decide({
-      enabled: readPref().on,
+      enabled: this.on,
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       saveData: nav.connection?.saveData === true,
       cores: nav.hardwareConcurrency,
       memoryGb: nav.deviceMemory,
     });
-    this.adopt(this.busy ? lighten(plan) : plan);
+    this.adopt(limit(this.busy ? lighten(plan) : plan, this.learned));
   }
 
   private adopt(plan: Plan): void {
@@ -167,22 +193,39 @@ export class Ambient {
     Object.assign(host.dataset, { mode: plan.mode, tier: plan.tier, reason: plan.reason });
     host.hidden = plan.mode === 'off';
     host.style.setProperty('--ambient-blur', `${plan.blurPx}px`);
-    if ((plan.mode === 'live' || plan.mode === 'still') && !this.sketch) {
-      // A normal lazy chunk: the service worker precaches it from the build manifest.
-      void import('./sketch').then(({ startSketch }) => {
-        this.sketch ??= startSketch(host, this);
-        this.pause();
-      });
+    if (this.draws() && !this.sketch) {
+      // After the page's own first render, which must not wait for the animation's code.
+      const load = () => { if (this.draws()) void this.load(); };
+      if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: LOAD_WITHIN_MS });
+      else setTimeout(load, LOAD_WITHIN_MS / 4);
     }
     this.repaint();
     this.pause();
+    document.dispatchEvent(new Event(CHANGE_EVENT));
+  }
+
+  private draws(): boolean {
+    return this.plan.mode === 'live' || this.plan.mode === 'still';
+  }
+
+  /** Fetches and starts the sketch, unless it runs already or is no longer wanted. */
+  private async load(): Promise<void> {
+    try {
+      // A normal lazy chunk: the service worker precaches it from the build manifest.
+      const { startSketch } = await import('./sketch');
+      if (this.sketch || !this.draws()) return;
+      this.sketch = startSketch(this.host!, this);
+      this.pause();
+    } catch {
+      this.fail();
+    }
   }
 
   private repaint(): void {
     const host = this.host;
     if (!host) return;
     this.palette = resolvePalette(lookOf(this.kind).family);
-    Object.assign(host.dataset, { kind: this.kind, source: this.source,
+    Object.assign(host.dataset, { kind: this.kind,
       intensity: String(this.intensity) });
     host.style.opacity = String(this.palette.opacity);
     host.style.backgroundImage = this.plan.mode === 'css' ? stillGradient(this.palette) : '';
@@ -200,8 +243,17 @@ export class Ambient {
 /** The one background of the page. */
 export const ambient = new Ambient();
 
-/** One line per page: the layer behind everything under `root` (the body). */
+/**
+ * One line per page: the layer behind everything under `root` (the body), and every
+ * [data-ambient-toggle] button there wired to switch it. A button holds both its faces,
+ * [data-when="on"] and [data-when="off"]; the one that applies is shown.
+ */
 export function mountAmbient(root: HTMLElement): Ambient {
+  const buttons = root.querySelectorAll<HTMLElement>('[data-ambient-toggle]');
+  const show = () => buttons.forEach((b) => b.querySelectorAll<HTMLElement>('[data-when]')
+    .forEach((face) => { face.hidden = (face.dataset.when === 'on') !== ambient.on; }));
+  buttons.forEach((b) => b.addEventListener('click', () => ambient.choose(!ambient.on)));
+  document.addEventListener(CHANGE_EVENT, show);
   ambient.mount(root);
   return ambient;
 }

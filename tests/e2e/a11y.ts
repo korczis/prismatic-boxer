@@ -8,6 +8,22 @@ export const WIDTHS = [
   { name: 'desktop 1440', width: 1440, height: 900 },
 ] as const;
 
+/**
+ * Runs `judge` (axe) with the living background out of the way: over a canvas axe calls a text's
+ * contrast "incomplete" and judges nothing. The layer itself is judged by worstContrast() in
+ * ambient.spec.ts.
+ */
+export async function withoutLayer<T>(page: Page, judge: () => Promise<T>): Promise<T> {
+  const display = (v: string) => page.evaluate((d) => {
+    const layer = document.getElementById('ambient');
+    if (layer) layer.style.display = d;
+  }, v);
+  await display('none');
+  const out = await judge();
+  await display('');
+  return out;
+}
+
 /** Controls a thumb must hit: buttons, button-like links and the shell's glove targets. */
 const CONTROLS = '#app button:visible, #app a[role="button"]:visible, #app .glove:visible';
 
@@ -28,8 +44,8 @@ export async function expectUsable(page: Page, min = 44): Promise<void> {
   expect(small, `controls under ${min} px`).toEqual([]);
   for (const dark of [false, true]) {
     await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark);
-    const axe = await new AxeBuilder({ page }).include('#main')
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    const axe = await withoutLayer(page, () => new AxeBuilder({ page }).include('#main')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze());
     expect(axe.violations.map((v) => `${dark ? 'dark' : 'light'} ${v.id}: ${v.nodes
       .map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   }

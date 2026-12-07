@@ -1,5 +1,6 @@
 /* The living background (src/ambient): one fixed layer behind every page's content. Its opacity
-   is the contrast budget src/ambient/palette.ts computes, set inline by src/ambient/index.ts. */
+   is the contrast budget src/ambient/palette.ts computes, set inline by src/ambient/index.ts and
+   never eased: halfway between two themes' opacities the new colours would break it. */
 #ambient {
   position: fixed;
   inset: 0;
@@ -7,7 +8,6 @@
   overflow: hidden;
   pointer-events: none;
   background-repeat: no-repeat;
-  transition: opacity 0.6s ease;
 }
 
 #ambient canvas {
@@ -21,9 +21,9 @@
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media print {
   #ambient {
-    transition: none;
+    display: none;
   }
 }
 

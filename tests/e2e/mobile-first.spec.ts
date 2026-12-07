@@ -1,7 +1,7 @@
 import { readdirSync, existsSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { findings, THEMES, WIDTHS } from './mobile-first';
+import { findings, THEMES, views, WIDTHS } from './mobile-first';
 
 // The repository's one mobile-first and accessibility gate (rule project.mobile-first): every
 // page of the build and every view of the app, at six widths, dark and light. The pages are the
@@ -26,15 +26,6 @@ const STATES = [
 const entries = () => ['', ...readdirSync('dist', { withFileTypes: true })
   .filter((d) => d.isDirectory() && existsSync(`dist/${d.name}/index.html`))
   .map((d) => `${d.name}/`)];
-
-/** The app's views, read from its navigation. */
-async function views(page: Page): Promise<string[]> {
-  await page.goto('./app/');
-  await page.locator('[data-nav="sidebar"] a').first().waitFor({ state: 'attached' });
-  const hrefs = await page.locator('[data-nav="sidebar"] a')
-    .evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
-  return hrefs.map((h) => `app/${h}`);
-}
 
 /** Opens `url` as a new document and brings lazy images and charts to their final size. */
 async function open(page: Page, url: string): Promise<void> {

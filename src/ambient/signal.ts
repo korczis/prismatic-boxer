@@ -23,8 +23,6 @@ export const PULSE_SPEED = 4;
 export const PULSE_GAP_MS = 250;
 /** A pulse lives this many ms. */
 export const PULSE_MS = 900;
-/** A live pose older than this (ms) is gone: the demo athlete takes over again. */
-export const STALE_MS = 1500;
 /** Smoothing of joint velocities, 0..1 (share of the newest measurement). */
 const SMOOTH = 0.5;
 

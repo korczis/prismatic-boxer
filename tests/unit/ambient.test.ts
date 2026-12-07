@@ -6,19 +6,20 @@ import { clampIntensity, MIN_INTENSITY, readPref } from '../../src/ambient/index
 import {
   FALLBACK, lookOf, LOOKS, MOTIONS, MOTION_TEXT, type AmbientKind,
 } from '../../src/ambient/kinds';
+import { Meter } from '../../src/ambient/meter';
 import {
-  AA, AA_MARGIN, budget, contrast, LIGHT_TINT, TINT_STEP, luminance, MAX_OPACITY, mixes, over, palette,
+  AA, AA_MARGIN, bounds, budget, contrast, LIGHT_TINT, TINT_STEP, luminance, MAX_OPACITY, mixes, over, palette,
   parseRgb, readable, stillGradient, SURFACE_TOKENS, TEXT_TOKENS, toCss, type Rgb, type Theme,
 } from '../../src/ambient/palette';
 import {
-  decide, degrade, FRAME_BUDGET_MS, lighten, LOW_CORES, LOW_MEMORY_GB, MEASURE_FRAMES, REASON_TEXT, TIERS,
-  tierText, type Env, type Reason,
+  decide, degrade, FRAME_BUDGET_MS, LATE_FACTOR, lighten, limit, LOW_CORES, LOW_MEMORY_GB,
+  MEASURE_FRAMES, REASON_TEXT, TIERS, tierText, WARMUP_FRAMES, type Env, type Reason,
 } from '../../src/ambient/policy';
 import { kindName, PAGE_NAME } from '../../src/ambient/settings';
 import {
   flow, PULSE_GAP_MS, PULSE_MS, Signal, stage, TRACKED, TRAIL, type Joint,
 } from '../../src/ambient/signal';
-import { STILL_AT, STILL_STEPS } from '../../src/ambient/sketch';
+import { fits, KEEP_HEIGHT, scatter, STILL_AT, STILL_STEPS } from '../../src/ambient/sketch';
 import { COMBO_MS, DEMO, pose, programmeAt } from '../../src/demo/synth';
 import { kinds } from '../../src/entities/registry';
 
@@ -110,6 +111,11 @@ describe('palette: colour maths', () => {
     expect(readable([[255, 255, 0]], [0, 0, 0], [[150, 150, 150]], b + 0.02)).toBe(false);
   });
 
+  it('bounds colours channel by channel', () => {
+    expect(bounds([[1, 200, 30.4], [90, 20, 30], [5, 50, 250]])).toEqual([[1, 20, 30],
+      [90, 200, 250]]);
+  });
+
   it('draws a still for save-data in the palette', () => {
     const { p } = paletteOf('app', 'dark', 'primary');
     const g = stillGradient(p);
@@ -130,14 +136,14 @@ describe('palette: every kind on every page and theme keeps text at AA', () => {
     // hundredths more opaque than the text allows.
     expect(p.tint * p.opacity).toBeGreaterThanOrEqual(theme === 'dark' ? 0.1 : 0.04);
     for (const s of surfaces) {
-      for (const c of mixes([p.field, p.accent])) {
+      for (const c of [...mixes([p.field, p.accent]), ...mixes([p.lo, p.hi])]) {
         for (const t of texts) {
           expect(contrast(t, over(c, s, p.opacity))).toBeGreaterThanOrEqual(AA + AA_MARGIN);
         }
       }
     }
     if (p.opacity < MAX_OPACITY) {
-      expect(surfaces.every((s) => readable([p.field, p.accent], s, texts, p.opacity + 0.02)))
+      expect(surfaces.every((s) => readable([p.lo, p.hi], s, texts, p.opacity + 0.02)))
         .toBe(false);
     }
   });
@@ -154,7 +160,7 @@ describe('palette: every kind on every page and theme keeps text at AA', () => {
       const { surfaces, texts } = paletteOf('app', 'light', 'red');
       const field = over(t.get('red-400')!, t.get('gray-50')!, k);
       const glow = over(t.get('primary-400')!, t.get('gray-50')!, k);
-      expect(k * budget([field, glow], surfaces, texts))
+      expect(k * budget(bounds([field, glow, t.get('gray-50')!]), surfaces, texts))
         .toBeLessThanOrEqual(light.tint * light.opacity + 1e-9);
     }
   });
@@ -189,25 +195,66 @@ describe('policy', () => {
       .toMatchObject({ tier: 'full' });
   });
 
-  it('lightens a full animation on a heavy page, and nothing else', () => {
-    expect(lighten(decide(env()))).toMatchObject({ mode: 'live', tier: 'lite', reason: 'busy',
-      ...TIERS.lite });
-    const lite = decide(env({ cores: 1 }));
-    expect(lighten(lite)).toBe(lite);
+  it('stands still on a page that needs the processor, and changes nothing else', () => {
+    for (const cores of [1, 8]) {
+      expect(lighten(decide(env({ cores })))).toMatchObject({ mode: 'still', tier: 'lite',
+        reason: 'busy', ...TIERS.lite });
+    }
+    expect(TIERS.lite.blurPx).toBe(0);
     const still = decide(env({ reducedMotion: true }));
     expect(lighten(still)).toBe(still);
   });
 
-  it('steps down a tier only on a measured, too expensive run', () => {
+  it('steps down a tier only on a measured run that is too expensive or late', () => {
     const full = decide(env());
     const lite = decide(env({ cores: 1 }));
-    const slow = FRAME_BUDGET_MS + 1;
-    expect(degrade(full, slow, MEASURE_FRAMES - 1)).toBeNull();
-    expect(degrade(full, FRAME_BUDGET_MS, MEASURE_FRAMES)).toBeNull();
-    expect(degrade(decide(env({ reducedMotion: true })), slow, MEASURE_FRAMES)).toBeNull();
-    expect(degrade(full, slow, MEASURE_FRAMES)).toMatchObject({ mode: 'live', tier: 'lite',
-      reason: 'slow' });
-    expect(degrade(lite, slow, MEASURE_FRAMES)).toMatchObject({ mode: 'still', reason: 'slow' });
+    const run = (o: Partial<Parameters<typeof degrade>[1]> = {}) => ({ costMs: FRAME_BUDGET_MS,
+      gapMs: LATE_FACTOR * 1000 / TIERS.full.fps, measured: MEASURE_FRAMES, ...o });
+    const slow = run({ costMs: FRAME_BUDGET_MS + 1 });
+    const late = run({ gapMs: LATE_FACTOR * 1000 / TIERS.full.fps + 1 });
+    expect(degrade(full, run())).toBeNull();
+    for (const bad of [slow, late]) {
+      expect(degrade(full, { ...bad, measured: MEASURE_FRAMES - 1 })).toBeNull();
+      expect(degrade(decide(env({ reducedMotion: true })), bad)).toBeNull();
+      expect(degrade(full, bad)).toMatchObject({ mode: 'live', tier: 'lite', reason: 'slow' });
+    }
+    expect(degrade(lite, slow)).toMatchObject({ mode: 'still', reason: 'slow' });
+    // The lite tier asks for fewer frames, so it is late later.
+    expect(degrade(lite, late)).toBeNull();
+  });
+
+  it('never asks more of the device than it has shown it can do', () => {
+    const full = decide(env());
+    const off = decide(env({ enabled: false }));
+    const css = decide(env({ saveData: true }));
+    const m = { costMs: FRAME_BUDGET_MS + 1, gapMs: 0, measured: MEASURE_FRAMES };
+    const lite = degrade(full, m)!;
+    const still = degrade(lite, m)!;
+    expect(limit(full, null)).toBe(full);
+    expect(limit(full, lite)).toBe(lite);
+    expect(limit(full, still)).toBe(still);
+    expect(limit(decide(env({ cores: 1 })), still)).toBe(still);
+    // What asks no more keeps its own reason.
+    const reduced = decide(env({ reducedMotion: true }));
+    expect(limit(reduced, still)).toBe(reduced);
+    expect(limit(css, still)).toBe(css);
+    expect(limit(off, { ...full, mode: 'off', reason: 'error' })).toBe(off);
+    expect(limit(full, { ...full, mode: 'off', reason: 'error' }).reason).toBe('error');
+  });
+
+  it('measures medians after a warm-up, so one stall is not a slow device', () => {
+    const meter = new Meter();
+    expect(meter.read()).toEqual({ costMs: 0, gapMs: 0, measured: 0 });
+    for (let k = 0; k < WARMUP_FRAMES; k++) meter.add(500, 900);
+    expect(meter.read().measured).toBe(0);
+    for (let k = 0; k < MEASURE_FRAMES; k++) meter.add(k === 3 ? 800 : 1, k === 3 ? 800 : 33);
+    expect(meter.read()).toEqual({ costMs: 1, gapMs: 33, measured: MEASURE_FRAMES });
+    // The window moves with the frames.
+    for (let k = 0; k < MEASURE_FRAMES; k++) meter.add(9, 70);
+    expect(meter.read()).toEqual({ costMs: 9, gapMs: 70, measured: MEASURE_FRAMES });
+    meter.reset();
+    expect(meter.frames).toBe(0);
+    expect(meter.read().measured).toBe(0);
   });
 
   it('explains every reason in Czech, with the tiers\' own numbers', () => {
@@ -347,6 +394,27 @@ describe('signal', () => {
     expect(seg.motion).toBe('shadowbox');
     expect(STILL_AT + STILL_STEPS * 33).toBeLessThan(end);
     expect(programmeAt(DEMO, STILL_AT)).not.toBeNull();
+  });
+});
+
+describe('the canvas', () => {
+  it('keeps its size while only the height changes a little', () => {
+    expect(fits(100, 200, 100, 200 * (1 - KEEP_HEIGHT))).toBe(true);
+    expect(fits(100, 200, 100, 200 * (1 + KEEP_HEIGHT) + 1)).toBe(false);
+    expect(fits(100, 200, 101, 200)).toBe(false);
+  });
+
+  it('scatters the particles evenly and always the same way', () => {
+    const p = scatter(200, 100, 50);
+    expect(p).toHaveLength(400);
+    expect(scatter(200, 100, 50)).toEqual(p);
+    const quarter = [0, 0, 0, 0];
+    for (let i = 0; i < p.length; i += 2) {
+      expect(p[i]).toBeLessThan(100);
+      expect(p[i + 1]).toBeLessThan(50);
+      quarter[(p[i] < 50 ? 0 : 1) + (p[i + 1] < 25 ? 0 : 2)] += 1;
+    }
+    for (const n of quarter) expect(n).toBeGreaterThan(40);
   });
 });
 

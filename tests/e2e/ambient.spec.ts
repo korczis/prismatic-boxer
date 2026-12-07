@@ -3,29 +3,52 @@ import type { Page } from '@playwright/test';
 import { FRAME_BUDGET_MS, IDLE_MS, TIERS } from '../../src/ambient/policy';
 import { LOOKS } from '../../src/ambient/kinds';
 import { AA } from '../../src/ambient/palette';
+import { withoutLayer } from './a11y';
 import { expect, test } from './fixtures';
+import { THEMES, views } from './mobile-first';
 
 // The living background (src/ambient) in a real Chromium: it renders behind every page, follows
-// the page's kind and the live pose, pauses when hidden, honours reduced motion, save-data and a
+// the page's kind, stands still while training, pauses when hidden, honours reduced motion, save-data and a
 // weak device, keeps the person's choice, never costs a text its contrast, and measures itself.
 
 const host = (page: Page) => page.getByTestId('ambient');
 const data = (page: Page, key: string) => host(page).evaluate((h, k) => h.dataset[k] ?? '', key);
 const frames = (page: Page) => data(page, 'frames').then(Number);
 
-/** How many of the background canvas' pixels are not fully transparent, and a hash of them. */
+/** How many of the background canvas' pixels differ from the page's surface, and a hash of all. */
 const ink = (page: Page) => page.evaluate(() => {
   const c = document.querySelector<HTMLCanvasElement>('[data-testid="ambient-canvas"]');
   if (!c) return { n: 0, hash: 0, w: 0 };
   const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+  const probe = Object.assign(document.createElement('canvas'), { width: 1, height: 1 })
+    .getContext('2d')!;
+  probe.fillStyle = getComputedStyle(document.body).backgroundColor;
+  probe.fillRect(0, 0, 1, 1);
+  const bare = probe.getImageData(0, 0, 1, 1).data;
   let n = 0;
   let hash = 0;
   for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3] > 0) n++;
+    if ([0, 1, 2].some((k) => Math.abs(d[i + k] - bare[k]) > 2)) n++;
     hash = (hash * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7 + d[i + 3] * 11) % 1_000_000_007;
   }
   return { n, hash, w: c.width };
 });
+
+/** The layer has drawn something, moving or still. */
+const inked = (page: Page) => expect.poll(async () => (await ink(page)).n, { timeout: 15_000 })
+  .toBeGreaterThan(50);
+
+/** From now on every reading of the clock seems `ms` later: each frame looks that slow. */
+const slowDown = (page: Page) => page.evaluate((ms) => {
+  const real = performance.now.bind(performance);
+  let skew = 0;
+  performance.now = () => real() + (skew += ms);
+}, FRAME_BUDGET_MS + 2);
+
+const flip = (page: Page, hidden: boolean) => page.evaluate((h) => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, hidden);
 
 const running = async (page: Page) => {
   await expect(host(page)).toHaveAttribute('data-state', 'running');
@@ -35,7 +58,9 @@ const running = async (page: Page) => {
 /**
  * The worst contrast of any text that sits over the background, against what the layer shows
  * under it now: every pixel of the canvas at the layer's opacity over the page's surface, then
- * every translucent background between the body and the text.
+ * every background between the body and the text, each at its own alpha times the opacity of
+ * the elements around it. A text's alpha counts the same way. A background picture is looked
+ * through, not trusted to cover the layer. Disabled controls are exempt, as in WCAG.
  */
 const worstContrast = (page: Page) => page.evaluate(() => {
   // A computed colour may be rgb(), oklab() or color(srgb ...): the browser itself paints it.
@@ -76,22 +101,25 @@ const worstContrast = (page: Page) => page.evaluate(() => {
   const combos = new Map<string, { fg: number[]; layers: number[][]; where: string }>();
   let texts = 0;
   for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
-    if (!el.checkVisibility() || el.closest('#ambient, svg, [aria-hidden="true"]')) continue;
+    if (!el.checkVisibility() || el.closest('#ambient, svg, [aria-hidden="true"], :disabled, '
+      + '[aria-disabled="true"]')) continue;
     if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) continue;
-    const fg = rgba(getComputedStyle(el).color);
-    // An opaque background, or a picture, between the text and the body hides the layer.
+    const chain: HTMLElement[] = [];
+    for (let e = el; e !== document.body; e = e.parentElement!) chain.unshift(e);
     const layers: number[][] = [];
+    let shown = 1;
     let hidden = false;
-    for (let e: HTMLElement | null = el; e && e !== document.body; e = e.parentElement) {
+    for (const e of chain) {
       const s = getComputedStyle(e);
+      shown *= Number(s.opacity);
       const bg = rgba(s.backgroundColor);
-      if (s.backgroundImage !== 'none' || bg[3] === 1) {
-        hidden = true;
-        break;
-      }
-      if (bg[3] > 0) layers.unshift(bg);
+      // An opaque background between the text and the body hides the layer.
+      if (bg[3] * shown === 1) hidden = true;
+      else if (bg[3] > 0) layers.push([bg[0], bg[1], bg[2], bg[3] * shown]);
     }
-    if (hidden || fg[3] < 1) continue;
+    const c4 = rgba(getComputedStyle(el).color);
+    const fg = [c4[0], c4[1], c4[2], c4[3] * shown];
+    if (hidden || fg[3] === 0) continue;
     texts += 1;
     combos.set(JSON.stringify([fg, layers]), { fg, layers,
       where: `${el.tagName.toLowerCase()} "${el.textContent!.trim().slice(0, 30)}"` });
@@ -101,7 +129,7 @@ const worstContrast = (page: Page) => page.evaluate(() => {
   for (const { fg, layers, where: w } of combos.values()) {
     for (const u of under.values()) {
       const bg = layers.reduce((b, l) => over(l, b, l[3]), u);
-      const [x, y] = [lum(fg), lum(bg)];
+      const [x, y] = [lum(over(fg, bg, fg[3])), lum(bg)];
       const ratio = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
       if (ratio < worst) {
         worst = ratio;
@@ -109,7 +137,9 @@ const worstContrast = (page: Page) => page.evaluate(() => {
       }
     }
   }
-  return { worst, where, texts, colours: under.size };
+  const lums = [...under.values()].map(lum);
+  return { worst, where, texts, colours: under.size, surface,
+    darkest: Math.min(...lums), lightest: Math.max(...lums) };
 });
 
 test.describe('the living background', () => {
@@ -158,36 +188,72 @@ test.describe('the living background', () => {
     await running(page);
   });
 
-  test('follows the live pose while training and the demo athlete elsewhere', async ({ page }) => {
+  test('stands still on the training page, and moves again elsewhere', async ({ page }) => {
     await page.goto('./app/#/trenink?mode=auto&src=demo&demo=shadowbox&go=1');
-    await expect(host(page)).toHaveAttribute('data-source', 'live');
-    // The training view is heavy itself: the layer leaves it the main thread.
-    await expect(host(page)).toHaveAttribute('data-tier', 'lite');
+    // Recognising the pose needs the processor: one still, no blur, no loop.
+    await expect(host(page)).toHaveAttribute('data-mode', 'still');
     await expect(host(page)).toHaveAttribute('data-reason', 'busy');
-    await expect.poll(() => data(page, 'drawn'), { timeout: 15_000 }).toBe('live');
+    await expect(host(page)).toHaveAttribute('data-state', 'paused');
+    await inked(page);
+    const still = await ink(page);
+    await page.waitForTimeout(700);
+    expect(await ink(page)).toEqual(still);
     await page.evaluate(() => { location.hash = '#/'; });
-    await expect(host(page)).toHaveAttribute('data-source', 'demo');
-    await expect(host(page)).not.toHaveAttribute('data-reason', 'busy');
-    await expect.poll(() => data(page, 'drawn'), { timeout: 15_000 }).toBe('demo');
+    await expect(host(page)).toHaveAttribute('data-reason', 'ok');
+    await running(page);
+    // Coming back from a moving page, pulses and all, draws the still and not a failure.
+    await page.evaluate(() => { location.hash = '#/trenink'; });
+    await expect(host(page)).toHaveAttribute('data-frames', '1');
+    await expect(host(page)).toHaveAttribute('data-mode', 'still');
+    await expect.poll(() => ink(page)).toEqual(still);
   });
 
   test('pauses while the tab is hidden and resumes when it is back', async ({ page }) => {
     await page.goto('./app/');
     await running(page);
-    const flip = (hidden: boolean) => page.evaluate((h) => {
-      Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, hidden);
-    await flip(true);
+    await flip(page, true);
     await expect(host(page)).toHaveAttribute('data-state', 'paused');
     // A frame already under way may still land; after it nothing does.
     await page.waitForTimeout(200);
     const before = await ink(page);
     await page.waitForTimeout(700);
     expect((await ink(page)).hash).toBe(before.hash);
-    await flip(false);
+    await flip(page, false);
     await expect(host(page)).toHaveAttribute('data-state', 'running');
     await expect.poll(async () => (await ink(page)).hash).not.toBe(before.hash);
+  });
+
+  test('ten tab switches leave one animation loop, not eleven', async ({ page }) => {
+    await page.goto('./app/#/nastaveni');
+    await running(page);
+    for (let k = 0; k < 10; k++) {
+      await flip(page, true);
+      await flip(page, false);
+    }
+    // p5 asks for every frame with its own bound _draw.
+    const perFrame = await page.evaluate(async () => {
+      const real = window.requestAnimationFrame.bind(window);
+      let asked = 0;
+      window.requestAnimationFrame = (f) => {
+        if (f.name === 'bound _draw') asked += 1;
+        return real(f);
+      };
+      for (let k = 0; k < 30; k++) await new Promise((done) => { real(done); });
+      window.requestAnimationFrame = real;
+      return asked / 30;
+    });
+    expect(perFrame).toBeGreaterThan(0.5);
+    expect(perFrame).toBeLessThan(1.5);
+  });
+
+  test('leaves a finger free to scroll over the training overlay', async ({ page }) => {
+    await page.goto('./app/#/trenink?mode=auto&src=demo&demo=shadowbox&go=1');
+    await inked(page);
+    const touch = (sel: string) => page.locator(sel).first()
+      .evaluate((c) => getComputedStyle(c).touchAction);
+    // p5 has put its touch-action on the document's canvases: only its own keeps it.
+    expect(await touch('#ambient canvas')).toBe('none');
+    expect(await touch('[data-testid="overlay"]')).toBe('auto');
   });
 
   test('rests when nothing happens, and wakes at the next touch', async ({ page }) => {
@@ -195,6 +261,7 @@ test.describe('the living background', () => {
     await page.goto('./app/');
     await page.clock.runFor(2000);
     await expect(host(page)).toHaveAttribute('data-state', 'running');
+    await expect(page.getByTestId('ambient-canvas')).toBeAttached();
     await page.clock.runFor(IDLE_MS + 2000);
     await expect(host(page)).toHaveAttribute('data-idle', 'true');
     await expect(host(page)).toHaveAttribute('data-state', 'paused');
@@ -211,6 +278,7 @@ test.describe('the living background', () => {
     await running(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(host(page)).toHaveAttribute('data-mode', 'still');
+    await expect(host(page)).toHaveAttribute('data-frames', '1');
     await page.goto('about:blank');
     await page.goto('./app/#/slovnik');
     await expect(host(page)).toHaveAttribute('data-mode', 'still');
@@ -243,41 +311,54 @@ test.describe('the living background', () => {
   test('a weak device gets the lite tier, and a slow one steps down by measurement', async ({
     page,
   }) => {
-    await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', {
-      configurable: true, get: () => 2,
-    }));
+    // And a browser without requestIdleCallback (Safari): a timer loads the sketch.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => 2 });
+      Reflect.deleteProperty(window, 'requestIdleCallback');
+    });
     await page.goto('./app/');
     await expect(host(page)).toHaveAttribute('data-tier', 'lite');
     await expect(host(page)).toHaveAttribute('data-reason', 'low-end');
     await expect.poll(async () => (await ink(page)).w).toBe(Math.max(16,
       Math.round(await page.evaluate(() => innerWidth) * TIERS.lite.scale)));
     // Every frame now seems to cost more than the budget: lite steps down to the still.
-    await page.evaluate((ms) => {
-      const real = performance.now.bind(performance);
-      let skew = 0;
-      performance.now = () => real() + (skew += ms);
-    }, FRAME_BUDGET_MS + 2);
+    await slowDown(page);
     await expect(host(page)).toHaveAttribute('data-mode', 'still', { timeout: 20_000 });
     await expect(host(page)).toHaveAttribute('data-reason', 'slow');
+    await expect(host(page)).toHaveAttribute('data-frames', '1');
   });
 
-  test('the full tier steps down to lite when its frames are too slow', async ({ page }) => {
-    await page.goto('./app/');
+  test('steps down when its frames are too slow, says so, and remembers it', async ({ page }) => {
+    await page.goto('./app/#/nastaveni');
     await running(page);
-    await page.evaluate((ms) => {
-      const real = performance.now.bind(performance);
-      let skew = 0;
-      performance.now = () => real() + (skew += ms);
-    }, FRAME_BUDGET_MS + 2);
-    await expect(host(page)).toHaveAttribute('data-tier', 'lite', { timeout: 20_000 });
-    await expect(host(page)).toHaveAttribute('data-reason', 'slow');
+    await slowDown(page);
+    // Full to lite to the still; the open settings follow without being touched.
+    await expect(page.getByTestId('ambient-status')).toContainText('příliš drahé', {
+      timeout: 20_000 });
+    await expect(host(page)).toHaveAttribute('data-mode', 'still', { timeout: 20_000 });
+    // Neither another page nor the training view's own replanning brings the cost back.
+    for (const path of ['#/trenink', '#/nastaveni']) {
+      await page.evaluate((p) => { location.hash = p; }, path);
+      await expect(page.locator('html')).toHaveAttribute('data-route', path.slice(1));
+      await expect(host(page)).toHaveAttribute('data-mode', 'still');
+      await expect(host(page)).toHaveAttribute('data-reason', path === '#/trenink' ? 'busy'
+        : 'slow');
+    }
+    // The person's switch does.
+    await page.getByTestId('f-ambient').uncheck();
+    await page.getByTestId('f-ambient').check();
+    await expect(host(page)).toHaveAttribute('data-mode', 'live');
+    await expect(host(page)).toHaveAttribute('data-reason', 'ok');
   });
 
   test('a failing sketch takes itself away and the app carries on', async ({ page }) => {
     await page.goto('./app/');
     await running(page);
     await page.evaluate(() => {
-      CanvasRenderingContext2D.prototype.lineTo = () => {
+      const proto = CanvasRenderingContext2D.prototype;
+      const real = proto.lineTo;
+      proto.lineTo = () => {
+        proto.lineTo = real;
         throw new Error('broken canvas');
       };
     });
@@ -286,13 +367,116 @@ test.describe('the living background', () => {
     await expect(host(page)).toBeHidden();
     await page.evaluate(() => { location.hash = '#/nastaveni'; });
     await expect(page.getByTestId('ambient-status')).toContainText('Kreslení selhalo');
+    // Moving to another page does not retry it; the person's switch builds a new one.
+    await expect(host(page)).toHaveAttribute('data-mode', 'off');
+    await page.getByTestId('f-ambient').uncheck();
+    await page.getByTestId('f-ambient').check();
+    await running(page);
+    await expect(page.getByTestId('ambient-canvas')).toHaveCount(1);
   });
 
-  test('follows a resized window', async ({ page }) => {
+  test('a sketch that cannot set itself up is reported as failed', async ({ page }) => {
+    await page.addInitScript(() => {
+      CanvasRenderingContext2D.prototype.drawImage = () => {
+        throw new Error('broken canvas');
+      };
+    });
+    await page.goto('./app/#/nastaveni');
+    await expect(page.getByTestId('ambient-status')).toContainText('Kreslení selhalo');
+    await expect(host(page)).toBeHidden();
+  });
+
+  test.describe('without the service worker', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    test('a sketch that never arrives is reported as failed', async ({
+      page,
+    }) => {
+      // Offline, or an old page after a deploy.
+      await page.route(/\/sketch-[^/]*\.js/, (r) => r.abort());
+      await page.goto('./app/#/nastaveni');
+      await expect(page.getByTestId('ambient-status')).toContainText('nestáhlo');
+      await expect(host(page)).toHaveAttribute('data-reason', 'error');
+      await expect(page.getByTestId('ambient-canvas')).toHaveCount(0);
+    });
+  });
+
+  test('follows a resized window, keeping the picture', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 800, height: 800 });
     await page.goto('./app/');
+    await inked(page);
+    const before = await ink(page);
+    expect(before.w).toBe(Math.round(800 * TIERS.full.scale));
+    // A phone's address bar hides: nothing is drawn again.
+    await page.setViewportSize({ width: 800, height: 700 });
+    await page.waitForTimeout(300);
+    expect(await ink(page)).toEqual(before);
+    // Turned: the still is drawn at the new size, and back again it is the same picture.
+    await page.setViewportSize({ width: 600, height: 800 });
+    await expect.poll(async () => (await ink(page)).w).toBe(Math.round(600 * TIERS.full.scale));
+    await inked(page);
+    await page.setViewportSize({ width: 800, height: 800 });
+    await expect.poll(() => ink(page)).toEqual(before);
+    // The moving one, paused, is not left blank either.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await running(page);
-    await page.setViewportSize({ width: 800, height: 600 });
-    await expect.poll(async () => (await ink(page)).w).toBe(Math.round(800 * TIERS.full.scale));
+    await flip(page, true);
+    await page.setViewportSize({ width: 600, height: 800 });
+    await expect.poll(async () => (await ink(page)).w).toBe(Math.round(600 * TIERS.full.scale));
+    await inked(page);
+  });
+
+  test('is not printed', async ({ page }) => {
+    await page.goto('./');
+    await expect(host(page)).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    await expect(host(page)).toBeHidden();
+  });
+
+  test('the public pages stop and start it from their navbar, at every width', async ({
+    page,
+  }) => {
+    for (const [url, width] of [['./', 1280], ['./projekt/', 375], ['./', 320]] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(url);
+      await running(page);
+      // The narrowest phones have it in the menu.
+      if (width < 375) await page.getByTestId('nav-menu-toggle').click();
+      const nav = page.getByRole('navigation', { name: 'Hlavní navigace' });
+      expect((await nav.boundingBox())!.height).toBeLessThan(width < 375 ? 800 : 70);
+      await nav.getByRole('button', { name: 'Vypnout živé pozadí' }).click();
+      await expect(host(page)).toBeHidden();
+      await expect(host(page)).toHaveAttribute('data-state', 'paused');
+      await page.reload();
+      await expect(host(page)).toHaveAttribute('data-reason', 'user-off');
+      if (width < 375) await page.getByTestId('nav-menu-toggle').click();
+      await nav.getByRole('button', { name: 'Zapnout živé pozadí' }).click();
+      await running(page);
+    }
+  });
+
+  test('works with the storage blocked: the choice holds for the page', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+      get: () => { throw new DOMException('blocked', 'SecurityError'); },
+    }));
+    await page.goto('./projekt/');
+    await running(page);
+    await page.getByTestId('ambient-toggle').click();
+    await expect(host(page)).toBeHidden();
+  });
+
+  test('a choice made in another tab applies in this one', async ({ page, context }) => {
+    await page.goto('./app/#/nastaveni');
+    await running(page);
+    const other = await context.newPage();
+    await other.goto('./projekt/');
+    // Another key is not its business.
+    await other.evaluate(() => localStorage.setItem('color-theme', 'dark'));
+    await other.getByTestId('ambient-toggle').click();
+    await expect(page.getByTestId('f-ambient')).not.toBeChecked();
+    await expect(page.getByTestId('ambient-status')).toContainText('Vypnuto');
+    await expect(host(page)).toHaveAttribute('data-mode', 'off');
   });
 
   test('the settings switch and intensity apply at once and persist', async ({ page }) => {
@@ -324,28 +508,67 @@ test.describe('the living background', () => {
     await expect(host(page)).toHaveAttribute('data-mode', 'off');
   });
 
-  test('every text over the layer keeps AA contrast, and axe agrees, in both themes', async ({
-    page,
-  }, info) => {
-    test.setTimeout(120_000);
-    for (const theme of ['dark', 'light']) {
-      for (const url of ['./', './app/', './app/#/slovnik?group=fault', './app/#/nastaveni',
-        './projekt/']) {
-        await page.addInitScript((t) => localStorage.setItem('color-theme', t), theme);
-        await page.goto(url);
-        await running(page);
-        for (let k = 0; k < 3; k++) {
+  for (const theme of THEMES) {
+    test(`every text over the layer keeps AA contrast, and axe agrees, ${theme}`, async ({
+      page,
+    }, info) => {
+      test.setTimeout(240_000);
+      await page.addInitScript((t) => localStorage.setItem('color-theme', t), theme);
+      for (const url of ['', 'projekt/', 'app/#/slovnik?group=fault', ...await views(page)]) {
+        await page.goto('about:blank');
+        await page.goto(`./${url}`);
+        await inked(page);
+        for (let k = 0; k < 2; k++) {
           const r = await worstContrast(page);
-          info.annotations.push({ type: 'contrast', description: `${theme} ${url}: worst `
+          info.annotations.push({ type: 'contrast', description: `${theme} /${url}: worst `
             + `${r.worst.toFixed(2)} (${r.where}) over ${r.colours} colours, ${r.texts} texts` });
-          expect(r.worst, `${theme} ${url} ${r.where}`).toBeGreaterThanOrEqual(AA);
+          expect(r.worst, `${theme} /${url} ${r.where}`).toBeGreaterThanOrEqual(AA);
           await page.waitForTimeout(400);
         }
-        const axe = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+        const axe = await withoutLayer(page, () =>
+          new AxeBuilder({ page }).withRules(['color-contrast']).analyze());
         expect(axe.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' '))),
-          `${theme} ${url}`).toEqual([]);
+          `${theme} /${url}`).toEqual([]);
       }
-    }
+    });
+  }
+
+  test('the screen shows no colour the contrast check did not count', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./app/');
+    await inked(page);
+    // Past the layer's and the charts' own transitions.
+    await page.waitForTimeout(1500);
+    const model = await worstContrast(page);
+    const on = (await page.screenshot()).toString('base64');
+    const off = await withoutLayer(page, async () => (await page.screenshot()).toString('base64'));
+    const real = await page.evaluate(async ({ shots, surface }) => {
+      const [a, b] = await Promise.all(shots.map(async (s) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${s}`;
+        await img.decode();
+        const ctx = Object.assign(document.createElement('canvas'), { width: img.width,
+          height: img.height }).getContext('2d')!;
+        ctx.drawImage(img, 0, 0);
+        return ctx.getImageData(0, 0, img.width, img.height).data;
+      }));
+      const lin = (v: number) => (v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+      let changed = 0;
+      let darkest = 1;
+      let lightest = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        // Only the bare surface: the pixels that show the body's own colour without the layer.
+        if ([0, 1, 2].some((c) => Math.abs(b[i + c] - surface[c]) > 1)) continue;
+        if ([0, 1, 2].some((c) => Math.abs(a[i + c] - b[i + c]) > 1)) changed += 1;
+        const l = 0.2126 * lin(a[i]) + 0.7152 * lin(a[i + 1]) + 0.0722 * lin(a[i + 2]);
+        darkest = Math.min(darkest, l);
+        lightest = Math.max(lightest, l);
+      }
+      return { changed, darkest, lightest };
+    }, { shots: [on, off], surface: model.surface });
+    expect(real.changed).toBeGreaterThan(50);
+    expect(real.darkest).toBeGreaterThan(model.darkest - 0.005);
+    expect(real.lightest).toBeLessThan(model.lightest + 0.005);
   });
 
   test('the contrast check refuses a layer that is too strong', async ({ page }) => {
