@@ -24,7 +24,7 @@ export function glossaryRegion({ glossary }, constants) {
     [
       e.constants.map((n) => {
         const c = at.get(n);
-        if (!c) throw new Error(`glossary: ${e.id} names ${n}, which src/analysis does not export`);
+        if (!c) throw new Error(`glossary: ${e.id} names ${n}, which no threshold file exports`);
         return `[\`${n}\` = ${c.value}](../${c.path}#L${c.line})`;
       }).join(', '),
       `[\`${e.source}\`](../${e.source})`,

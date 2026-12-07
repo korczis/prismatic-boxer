@@ -1,0 +1,22 @@
+id: "I021"
+milestone: "M008"
+title: "An extended glossary: training and measurement terms"
+slug: "an-extended-glossary-training-and-measurement-terms"
+priority: "p1"
+profile: "implementation"
+objective: "Add a glossary group of the terms the app uses without explaining them (round, set, rep, rest, guard, stance, cadence, progression, landmark, visibility, frame rate, latency, One Euro filter, precision, recall), each with its source and the constants it depends on."
+why: "Owner request 2026-12-07: more explained terms, an extended glossary."
+scope:
+  - "src/analysis/glossary.ts"
+  - "src/ui/glossary.ts"
+  - "tests/unit/grading.test.ts"
+  - "tests/e2e/glossary.spec.ts"
+depends_on: []
+acceptance_criteria:
+  - "Every new entry names the file that implements it and resolves its related entries"
+  - "Playwright finds the new group and opens a term by its deep link"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
