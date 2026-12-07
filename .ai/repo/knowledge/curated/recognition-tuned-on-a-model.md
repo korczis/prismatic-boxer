@@ -67,10 +67,18 @@ provenance:
   (`CIRCLE_REST`). Write the negative motion, and run it for a minute, before trusting a
   threshold.
 
+- 2026-12-07, the replay harness (roadmap R02, PR #16): landmark traces under
+  `tests/fixtures/traces/` are replayed through the coach and scored against labelled counts, and
+  CI holds recall to `baseline.json`. Its only trace is the demo athlete, labelled from the
+  motion's own truth, so its perfect score measures nothing about people; it is where the pilot's
+  traces (R01) will be measured (`docs/replay.md`).
+
 ## How to apply
 
 - A threshold change ships with a synthetic case that fails before it and passes after.
 - When the owner reports a miscount, reproduce it as a synthetic motion in `synth.ts` first.
-- Record real-world measurements here (date, phone, distance, exercise, counted vs true).
+- Record real-world measurements here (date, phone, distance, exercise, counted vs true), and
+  with the person's consent add the labelled trace beside the demo athlete's, so the replay
+  keeps measuring it.
 
-See also: `docs/recognition.md`, rule `project.new-code-tested`.
+See also: `docs/recognition.md`, `docs/replay.md`, rule `project.new-code-tested`.

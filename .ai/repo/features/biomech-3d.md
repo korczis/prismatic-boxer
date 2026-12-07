@@ -5,7 +5,7 @@ kind: feature
 title: A transparent 3D skeleton of every technique, embeddable, data driven and animated
 short_title: 3D skeleton
 headline: Every technique as a glass body with its bones, joints, hand trails and hits, turnable in 3D, in a gallery, a laboratory with live charts, and any page through <boxer-skeleton> or an iframe.
-summary: src/viz3d/ turns landmarks (a technique of the table through the demo athlete, a recording, or frames given as data) into an animated three.js scene; layers select their metrics from the metric table, and one shared WebGL renderer draws every skeleton on a page.
+summary: src/viz3d/ turns landmarks (a technique of the table through the demo athlete, a recording, or frames given as data) into an animated `three.js` scene; layers select their metrics from the metric table, and one shared WebGL renderer draws every skeleton on a page.
 status: beta
 weight: 25
 domain: training
