@@ -236,7 +236,9 @@ function browser(net: Net) {
     const sw = {
       registration: b.reg,
       caches,
-      fetch: async (r: Request) => {
+      fetch: async (r: Request, o?: RequestInit) => {
+        // A redirect the worker followed could leave the site; a navigation's is the browser's.
+        if (r.mode !== 'navigate') expect(o?.redirect ?? r.redirect).toBe('error');
         b.fetched.push(r.url.slice(BASE.length));
         if (b.offline) throw new TypeError('Failed to fetch');
         const body = b.net[r.url.slice(BASE.length).replace(/\?.*$/, '')];
@@ -458,10 +460,20 @@ describe('service worker', () => {
       await expect(a.ask('assets/new.js')).rejects.toThrow('Failed to fetch');
     });
 
-  it('lets revision.txt, other sites and other methods through', async () => {
+  it('refuses every request to another origin, whatever its method, and fetches none', async () => {
+    const { b, a } = await onA();
+    b.fetched.length = 0;
+    for (const o of [{}, { method: 'POST' }, nav]) {
+      // Response.error(): the page sees a failed request.
+      expect(await a.ask('https://elsewhere.test/b/x', o)).toEqual([0, '']);
+    }
+    expect(b.fetched).toEqual([]);
+  });
+
+  it('leaves revision.txt, the origin\'s other sites and other methods to the browser', async () => {
     const { a } = await onA();
     expect(await a.ask('revision.txt?nocache=1')).toBeUndefined();
-    expect(await a.ask('https://elsewhere.test/b/x')).toBeUndefined();
+    expect(await a.ask('https://x.test/else/x')).toBeUndefined();
     expect(await a.ask('fig/x.svg', { method: 'POST' })).toBeUndefined();
   });
 

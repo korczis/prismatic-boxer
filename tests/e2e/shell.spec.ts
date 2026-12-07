@@ -1,3 +1,4 @@
+import { GROUPS, ROUTES } from '../../src/ui/routes';
 import { expectUsable } from './a11y';
 import { expect, test } from './fixtures';
 
@@ -45,11 +46,11 @@ test('the sidebar groups training, knowledge and the app, each place with its ow
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/app/#/knihovna');
   const groups = page.locator('[data-nav="sidebar"] ul');
-  await expect(groups).toHaveCount(3);
-  await expect(groups.nth(0).getByRole('link')).toHaveText(['Přehled', 'Trénink', 'Plány',
-    'Historie']);
-  await expect(groups.nth(1).getByRole('link')).toHaveText(['Knihovna', 'Návody', 'Slovník']);
-  await expect(groups.nth(2).getByRole('link')).toHaveText(['Nastavení']);
+  await expect(groups).toHaveCount(GROUPS);
+  for (let g = 0; g < GROUPS; g++) {
+    await expect(groups.nth(g).getByRole('link'))
+      .toHaveText(ROUTES.filter((r) => r.group === g).map((r) => r.label));
+  }
   await expect(page.getByTestId('side-knihovna')).toHaveAttribute('aria-current', 'page');
   const icons = await page.locator('[data-nav="sidebar"] a svg path')
     .evaluateAll((ps) => ps.map((p) => p.getAttribute('d')));

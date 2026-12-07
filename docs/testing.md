@@ -76,6 +76,7 @@ a real browser after every deploy.
 | [`tests/e2e/shell.spec.ts`](../tests/e2e/shell.spec.ts) | <details><summary>its tests</summary>the skip link stays on the page and moves focus to the content · the sidebar is in the accessibility tree exactly when it is on screen · an address no view answers is a 404 inside the shell, with its own title · the sidebar groups training, knowledge and the app, each place with its own icon · the phone drawer takes focus in, gives it back, and hands it to a chosen place · the browser's install offer shows the install buttons, used once</details> |
 | [`tests/e2e/squats.spec.ts`](../tests/e2e/squats.spec.ts) | <details><summary>its tests</summary>the camera counts squats into the set, and a miscount can be taken back · the automatic mode recognises squats and the journal keeps them as squats · settings carry the squat sets, and refuse a wrong one in Czech · a journal from before squats still opens, and squats count apart from push-ups · the squat guide quotes the depth threshold and starts the demo · a recognised squat session is saved to the journal as squats (I022)</details> |
 | [`tests/e2e/update.spec.ts`](../tests/e2e/update.spec.ts) | <details><summary>its tests</summary>after a deploy the open pages keep their build: history and camera still open · a chunk the server lost reloads the page once, then the view says so</details> |
+| [`tests/e2e/worker-origin.spec.ts`](../tests/e2e/worker-origin.spec.ts) | <details><summary>its tests</summary>with the service worker in control, a request to another origin fails and none leaves</details> |
 <!-- boxer:derived:end suites -->
 
 No test count is written here: it moves with every change. The suites report their own.
@@ -202,6 +203,11 @@ trains from the cache, with the demo and with the camera.
 [`update.spec.ts`](../tests/e2e/update.spec.ts) deploys a next build under open pages whose lazy
 chunks the server then no longer has: the new version waits and is offered, one tab accepts it,
 and the others still open the history and start the camera.
+[`worker-origin.spec.ts`](../tests/e2e/worker-origin.spec.ts) holds the promise that nothing
+leaves the device where the pages' policy does not reach: a same-origin worker file does not
+inherit a meta policy, and with the service worker in control its requests to another origin are
+refused, counted by a real second server. Without a service worker that limit is not there, so
+the pose model must not move into a worker file of its own.
 
 The rest of the suite runs with service workers blocked (`serviceWorkers: 'block'` in
 [`playwright.config.ts`](../playwright.config.ts)), because a worker answers requests that

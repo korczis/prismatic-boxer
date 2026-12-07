@@ -13,6 +13,9 @@ import type { SwFile, SwManifest } from './precache';
  *   also after a newer worker took over and the server dropped the old chunks; a cache goes only
  *   when no open page can need it.
  * - The pose model and its runtime are stored on first use, or on `warm` (the installed app).
+ * - Nothing goes to another origin. The pages' Content Security Policy is a meta element, which
+ *   neither this worker nor a same-origin worker file inherits, so the worker keeps the promise
+ *   itself: it refuses every request to another origin, and its own fetches follow no redirect.
  *
  * The DOM library has no service-worker types; these are the few members the worker uses.
  */
@@ -32,7 +35,7 @@ export interface SwScope {
   registration: { scope: string; active: unknown; waiting: unknown; installing: unknown };
   caches: CacheStorage;
   // network: the worker's own fetch, same origin only (the site's files, within its scope).
-  fetch(r: Request): Promise<Response>;
+  fetch(r: Request, o?: RequestInit): Promise<Response>;
   skipWaiting(): Promise<void>;
   clients: {
     claim(): Promise<void>;
@@ -99,7 +102,9 @@ export function serve(sw: SwScope, m: SwManifest): void {
       try {
         // The hash in the query asks the CDN for this build's file, not the one it has cached.
         // network: a file of this build, from this site.
-        await keep(f, await sw.fetch(new Request(`${at(f.url)}?v=${f.hash}`, { cache: 'reload' })));
+        await keep(f, await sw.fetch(new Request(`${at(f.url)}?v=${f.hash}`, {
+          cache: 'reload', redirect: 'error',
+        })));
         return;
       } catch (err) {
         if (tried === TRIES) throw err;
@@ -141,6 +146,7 @@ export function serve(sw: SwScope, m: SwManifest): void {
       return hit;
     }
     try {
+      // A navigation's redirect goes back to the browser, which follows it as it would without us.
       // network: a page of this site the build does not know.
       return await sw.fetch(e.request);
     } catch (err) {
@@ -158,7 +164,7 @@ export function serve(sw: SwScope, m: SwManifest): void {
       if (hit) return hit;
     }
     // network: a file of this site, asked for by the page, within the worker's scope.
-    const res = await sw.fetch(e.request);
+    const res = await sw.fetch(e.request, { redirect: 'error' });
     const f = lazy.get(url);
     // The page has its answer whether or not it can be stored (a full disk).
     if (f && res.status === 200) e.waitUntil(keep(f, res.clone()).catch(() => undefined));
@@ -193,6 +199,10 @@ export function serve(sw: SwScope, m: SwManifest): void {
 
   sw.addEventListener('fetch', (e) => {
     const { method, mode, url } = e.request;
+    if (new URL(url).origin !== new URL(base).origin) {
+      e.respondWith(Promise.resolve(Response.error()));
+      return;
+    }
     // revision.txt is how production is asked which commit it serves: never from a cache.
     if (method !== 'GET' || !url.startsWith(base) || /\/revision\.txt(?:\?|$)/.test(url)) return;
     e.respondWith(mode === 'navigate' ? page(e) : file(e));

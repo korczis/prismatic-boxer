@@ -52,8 +52,9 @@ tags: [pwa, service-worker, offline, install, shell, route-table, cards]
 
 ## What it does not do
 
-It sends nothing: the worker only fetches the site's own files. It does not cache other
-origins. It does not switch an open page to a new version by itself. On this machine's own host
+It sends nothing: the worker only fetches the site's own files, follows no redirect for them and
+refuses every request to another origin, also one from a worker file, which the pages' meta
+policy does not reach (`tests/e2e/worker-origin.spec.ts`). It does not switch an open page to a new version by itself. On this machine's own host
 it registers only when asked (`docs/testing.md`).
 
 ## Acceptance (plan issue I014)
