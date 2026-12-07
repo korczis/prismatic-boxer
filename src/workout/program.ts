@@ -45,8 +45,8 @@ function phasesOf(exercise: Exercise, s: ExerciseSettings): Draft[] {
         out.push({ exercise, kind: 'work', durationS, set, direction, measured: true });
       }
     }
-  } else if (exercise === 'pushups') {
-    const p = s.pushups;
+  } else if (exercise === 'pushups' || exercise === 'squats') {
+    const p = s[exercise];
     p.sets.forEach((targetReps, k) => {
       if (k > 0) rest(k, p.restS);
       const set = k + 1;

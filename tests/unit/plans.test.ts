@@ -127,9 +127,9 @@ describe('a plan day', () => {
     expect(planCamera(desk)).toBe('desk');
     // Day 1 of the desk break: 45 s forward + 45 s backward, one 60 s round; no rest between
     // sets of one set, none after the last.
-    expect(dayTotals(desk, 0)).toEqual({ workS: 150, restS: 0, reps: 0 });
+    expect(dayTotals(desk, 0)).toEqual({ workS: 150, restS: 0, reps: 0, squats: 0 });
     expect(dayTotals(beginner, 0)).toEqual({ workS: 2 * 60 + 2 * 60, restS: 30 + 60 + 45,
-      reps: 10 });
+      reps: 10, squats: 0 });
     expect(stepTarget({ exercise: 'shadowbox', rounds: 3, roundS: 60, restS: 30 }))
       .toEqual({ sets: 3, reps: null });
   });

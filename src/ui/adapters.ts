@@ -10,7 +10,7 @@ import { dayKey, Journal, type NewSession } from '../store/journal';
 import { CameraSource } from '../vision/camera';
 import { DemoSource } from '../vision/demo';
 import type { FrameSource, FrameSourceError } from '../vision/source';
-import type { Exercise, PoseFrame } from '../vision/types';
+import { countsReps, type Exercise, type PoseFrame } from '../vision/types';
 import { bestKernel, type Kernel } from '../kernel';
 import { buildProgram, COUNTDOWN_S } from '../workout/program';
 import { Runner } from '../workout/runner';
@@ -73,7 +73,7 @@ export function sessionFromSummary(
   const block: Block = {
     exercise: s.exercise,
     sets: 1,
-    workMs: s.exercise === 'pushups' ? null : Math.round(s.durationMs),
+    workMs: countsReps(s.exercise) ? null : Math.round(s.durationMs),
     restMs: 0,
     reps: COUNTS_REPS.includes(s.exercise) ? s.count : null,
     detail: s.detail,

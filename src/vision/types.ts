@@ -44,6 +44,7 @@ export type Exercise =
   | 'armCircles'
   | 'pushups'
   | 'shadowbox'
+  | 'squats'
   | 'lunges'
   | 'jumpingJacks'
   | 'plank';
@@ -52,7 +53,12 @@ export const EXERCISES: readonly Exercise[] = [
   'armCircles',
   'pushups',
   'shadowbox',
+  'squats',
   'lunges',
   'jumpingJacks',
   'plank',
 ];
+
+/** The exercises counted in reps, set by set to a target, with the work not timed. */
+export type RepExercise = 'pushups' | 'squats';
+export const countsReps = (e: Exercise): e is RepExercise => e === 'pushups' || e === 'squats';

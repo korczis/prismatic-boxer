@@ -1,6 +1,7 @@
 import type { Fault } from '../analysis/coach';
 import { LUNGE_DOWN } from '../analysis/lunges';
 import { PUSHUP_DOWN } from '../analysis/pushups';
+import { SQUAT_DOWN } from '../analysis/squats';
 import { TECHNIQUES } from '../analysis/techniques';
 import type { Exercise } from '../vision/types';
 import type { Cue, PhaseKind } from '../workout/types';
@@ -9,6 +10,7 @@ export const EXERCISE_NAME: Record<Exercise, string> = {
   armCircles: 'Točení rukama',
   pushups: 'Kliky',
   shadowbox: 'Shadowboxing',
+  squats: 'Dřepy',
   lunges: 'Výpady',
   jumpingJacks: 'Panáky',
   plank: 'Plank',
@@ -19,6 +21,7 @@ export const COUNT_WORDS: Record<Exercise, readonly [string, string, string]> = 
   pushups: ['klik', 'kliky', 'kliků'],
   armCircles: ['kruh', 'kruhy', 'kruhů'],
   shadowbox: ['úder', 'údery', 'úderů'],
+  squats: ['dřep', 'dřepy', 'dřepů'],
   lunges: ['výpad', 'výpady', 'výpadů'],
   jumpingJacks: ['panák', 'panáky', 'panáků'],
   /** A plank counts the seconds it was held with the body in line. */
@@ -35,6 +38,7 @@ export const EXERCISE_TAG: Record<Exercise, string> = {
   armCircles: 'Mobilita',
   pushups: 'Síla',
   shadowbox: 'Box',
+  squats: 'Nohy',
   lunges: 'Nohy',
   jumpingJacks: 'Kondice',
   plank: 'Střed těla',
@@ -49,6 +53,7 @@ export const FAULT_TEXT: Record<Fault, string> = {
   smallCircles: 'Větší kruhy',
   guardDown: 'Kryt nahoru — ruce k bradě',
   bentPunch: 'Dopnout úder',
+  shallowSquat: `Níž do dřepu — koleno pod ${SQUAT_DOWN}°`,
   lungeShallow: `Jdi níž — přední koleno k ${LUNGE_DOWN}°`,
   kneeForward: 'Koleno nad kotník, ne před špičku',
   kneeValgus: 'Koleno ven — nepadat dovnitř',

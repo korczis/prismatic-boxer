@@ -6,10 +6,13 @@ import { LungeAnalyzer } from './lunges';
 import { PlankAnalyzer } from './plank';
 import { PLANK_TILT, PushupAnalyzer } from './pushups';
 import { ShadowboxAnalyzer } from './shadowbox';
+import { SquatAnalyzer } from './squats';
 import { techniqueOf, type PunchKind, type Stance } from './techniques';
 
 /** How long evidence for an exercise must hold before it counts as detected (ms). */
 export const DETECT_HOLD = 800;
+/** How long after a squat the squats stay recognised (ms): longer than one slow rep. */
+export const SQUAT_HOLD = 3500;
 /** How long without the exercise ends an automatic session (ms). */
 export const END_IDLE = 6000;
 /** How recent (ms) a lunge or a jumping jack must be to keep its exercise detected. */
@@ -19,6 +22,7 @@ export type Fault =
   | 'shallow' | 'hipsSag' | 'hipsPike'
   | 'bentArms' | 'smallCircles'
   | 'guardDown' | 'bentPunch'
+  | 'shallowSquat'
   | 'lungeShallow' | 'kneeForward' | 'kneeValgus' | 'torsoLean'
   | 'armsLow' | 'feetNarrow'
   | 'plankSag' | 'plankPike';
@@ -61,6 +65,7 @@ export class Coach {
   readonly pushups = new PushupAnalyzer();
   readonly armCircles = new ArmCircleAnalyzer();
   readonly shadowbox = new ShadowboxAnalyzer();
+  readonly squats = new SquatAnalyzer();
   readonly lunges = new LungeAnalyzer();
   readonly jumpingJacks = new JumpingJackAnalyzer();
   readonly plank = new PlankAnalyzer();
@@ -73,6 +78,7 @@ export class Coach {
   private detected: Exercise | null = null;
   private lastPunch = -Infinity;
   private lastCircle = -Infinity;
+  private lastSquat = -Infinity;
   private lastLunge = -Infinity;
   private lastJack = -Infinity;
   private session: {
@@ -113,6 +119,7 @@ export class Coach {
       ...this.pushups.update(f).map((e) => ({ exercise: 'pushups' as const, e })),
       ...this.armCircles.update(f).map((e) => ({ exercise: 'armCircles' as const, e })),
       ...this.shadowbox.update(f).map((e) => ({ exercise: 'shadowbox' as const, e })),
+      ...this.squats.update(f).map((e) => ({ exercise: 'squats' as const, e })),
       ...this.lunges.update(f).map((e) => ({ exercise: 'lunges' as const, e })),
       ...this.jumpingJacks.update(f).map((e) => ({ exercise: 'jumpingJacks' as const, e })),
       ...this.plank.update(f).map((e) => ({ exercise: 'plank' as const, e })),
@@ -120,6 +127,7 @@ export class Coach {
     for (const { exercise, e } of raw) {
       if (e.type === 'punch') this.lastPunch = e.t;
       if (e.type === 'circle') this.lastCircle = e.t;
+      if (exercise === 'squats' && e.type === 'rep') this.lastSquat = e.t;
       // An incomplete lunge or jack (a fault) is evidence too: it is the exercise, done badly.
       if (exercise === 'lunges') this.lastLunge = e.t;
       if (exercise === 'jumpingJacks') this.lastJack = e.t;
@@ -234,6 +242,11 @@ export class Coach {
     // Punches swing the arms fast too; only whole circles, still turning, are arm circles.
     const turning = Math.abs(this.armCircles.snapshot().speed) >= CIRCLING_SPEED;
     if (turning && t - this.lastCircle <= 2000) return 'armCircles';
+    // A squat is slow: a rep every two or three seconds keeps it recognised.
+    // The knee bends in a lunge too: a bend that ended together with one was the lunge.
+    if (t - this.lastSquat <= SQUAT_HOLD && this.lastSquat - this.lastLunge > DETECT_HOLD) {
+      return 'squats';
+    }
     if (t - this.lastPunch <= 2500 || this.shadowbox.snapshot().guardUp) return 'shadowbox';
     return null;
   }
@@ -243,6 +256,7 @@ export class Coach {
       pushups: this.counts('pushups'),
       armCircles: this.counts('armCircles'),
       shadowbox: this.counts('shadowbox'),
+      squats: this.counts('squats'),
       lunges: this.counts('lunges'),
       jumpingJacks: this.counts('jumpingJacks'),
       plank: this.counts('plank'),
@@ -252,6 +266,10 @@ export class Coach {
   counts(exercise: Exercise): Counts {
     if (exercise === 'pushups') {
       const s = this.pushups.snapshot();
+      return { count: s.reps, detail: { reps: s.reps, partials: s.partials }, faults: s.faults };
+    }
+    if (exercise === 'squats') {
+      const s = this.squats.snapshot();
       return { count: s.reps, detail: { reps: s.reps, partials: s.partials }, faults: s.faults };
     }
     if (exercise === 'armCircles') {

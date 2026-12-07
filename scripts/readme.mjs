@@ -543,12 +543,13 @@ export async function build(root = ROOT) {
     const out = {};
 
     // The guides: where each constant they quote is defined, and their figures.
-    out['src/guides/sources.json'] = `${JSON.stringify(constantSources(files), null, 2)}\n`;
+    const sources = constantSources(files);
+    out['src/guides/sources.json'] = `${JSON.stringify(sources, null, 2)}\n`;
     m.framing = await loader.load('/src/vision/framing.ts');
     m.guides = await loader.load('/src/guides/catalogue.ts');
     m.labels = await loader.load('/src/ui/labels.ts');
     m.ecosystem = await loader.load('/src/landing/ecosystem.ts');
-    Object.assign(out, guideFigures(m));
+    Object.assign(out, guideFigures(m, sources));
 
     // How each motion is looked at: turned so the movement is visible, not foreshortened.
     const VIEW = { pushups: [25, 12], circlesForward: [62, 8], shadowbox: [48, 8] };

@@ -1,19 +1,25 @@
 import { rankOf, type RankState } from '../analysis/grading';
 import { PUNCH_KINDS } from '../analysis/techniques';
 import type { Session } from '../store/types';
-import { EXERCISES, type Exercise } from '../vision/types';
+import { EXERCISES, type Exercise, type RepExercise } from '../vision/types';
 import { addDays, dayOf, weekStart } from './format';
 
 export interface WeekStats {
   trainings: number;
   days: number;
   workMs: number;
+  /** Push-ups. */
   reps: number;
+  squats: number;
   punches: number;
   circles: number;
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+/** Reps of one exercise in a session: a record's totals add every exercise's reps together. */
+export const repsOf = (s: Session, ex: RepExercise): number =>
+  sum(s.blocks.filter((b) => b.exercise === ex).map((b) => b.reps ?? 0));
 
 /** Punches and circles live in block details; reps in the block itself. */
 export function countOf(s: Session, key: 'punches' | 'circles'): number {
@@ -34,7 +40,8 @@ export function weekStats(sessions: Session[], today: Date): WeekStats {
     trainings: week.length,
     days: new Set(week.map((s) => s.day)).size,
     workMs: sum(week.map((s) => s.totals.workMs)),
-    reps: sum(week.map((s) => s.totals.reps)),
+    reps: sum(week.map((s) => repsOf(s, 'pushups'))),
+    squats: sum(week.map((s) => repsOf(s, 'squats'))),
     punches: sum(week.map((s) => countOf(s, 'punches'))),
     circles: sum(week.map((s) => countOf(s, 'circles'))),
   };

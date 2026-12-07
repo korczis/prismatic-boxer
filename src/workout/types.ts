@@ -13,6 +13,8 @@ export interface ExerciseSettings {
   /** One target per set (12 and 8 = two sets); the work of a push-up set is not timed. */
   pushups: { sets: number[]; restS: number };
   shadowbox: { rounds: number; roundS: number; restS: number };
+  /** Like push-ups: one target per set, the work not timed. */
+  squats: { sets: number[]; restS: number };
   lunges: TimedSets;
   jumpingJacks: TimedSets;
   /** Each set is one hold; the camera counts only the seconds held with the body in line. */
@@ -23,16 +25,19 @@ export const DEFAULT_SETTINGS: ExerciseSettings = {
   armCircles: { sets: 3, forwardS: 90, backwardS: 90, restS: 60 },
   pushups: { sets: [12, 8], restS: 45 },
   shadowbox: { rounds: 3, roundS: 120, restS: 60 },
+  squats: { sets: [15, 12], restS: 60 },
   lunges: { sets: 3, workS: 45, restS: 30 },
   jumpingJacks: { sets: 3, workS: 40, restS: 20 },
   plank: { sets: 3, workS: 30, restS: 30 },
 };
 
 /**
- * Exercises whose camera count is reps that go into a block's reps (lunges, jumping jacks);
+ * Exercises whose camera count goes into a block's reps: sets to a target (countsReps in
+ * vision/types.ts) and timed sets of lunges and jumping jacks;
  * the others count circles, punches or held seconds, kept in the block's detail.
  */
-export const COUNTS_REPS: readonly Exercise[] = ['pushups', 'lunges', 'jumpingJacks'];
+export const COUNTS_REPS: readonly Exercise[] = ['pushups', 'squats', 'lunges',
+  'jumpingJacks'];
 
 /** Settings saved before an exercise existed, completed with its defaults. */
 export const withDefaults = (s: Partial<ExerciseSettings> | undefined): ExerciseSettings =>
@@ -62,7 +67,7 @@ export interface Phase {
   set: number;
   /** Arm circles: which way this work phase turns. */
   direction?: 'forward' | 'backward';
-  /** Push-ups: reps targeted in this set. */
+  /** Push-ups and squats: reps targeted in this set. */
   targetReps?: number;
   /** Whether a measured duration of this phase counts towards work or rest totals. */
   measured: boolean;
@@ -73,7 +78,7 @@ export interface Block {
   exercise: Exercise;
   /** Completed sets or rounds (both arm-circle directions make one set). */
   sets: number;
-  /** Measured work in ms; null when the work was not timed (push-ups). */
+  /** Measured work in ms; null when the work was not timed (push-ups, squats). */
   workMs: number | null;
   /** Measured rest between sets in ms (rest after the last set and countdowns excluded). */
   restMs: number;

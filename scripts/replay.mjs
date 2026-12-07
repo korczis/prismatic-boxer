@@ -5,7 +5,8 @@
 // way a person reads the report and the only writer of the fixtures.
 //
 //   node scripts/replay.mjs              the report; exit 1 when a trace breaks the baseline
-//   node scripts/replay.mjs --record     record the demo athlete's traces (DEMO_TRACES)
+//   node scripts/replay.mjs --record     record every synthetic programme (RECORDINGS) into
+//                                        <name>.trace.json
 //   node scripts/replay.mjs --baseline   write baseline.json from today's replay: a reviewed
 //                                        commit, never a quiet edit (docs/roadmap.md)
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,10 +29,10 @@ async function main(argv) {
     const trace = await loader.load('/src/replay/trace.ts');
     const score = await loader.load('/src/replay/score.ts');
     if (argv.includes('--record')) {
-      const { demoTrace, DEMO_FPS, DEMO_TRACES } = await loader.load('/src/replay/demo.ts');
-      for (const [name, programme] of Object.entries(DEMO_TRACES)) {
+      const { demoTrace, RECORDINGS } = await loader.load('/src/replay/demo.ts');
+      for (const [name, programme] of Object.entries(RECORDINGS)) {
         writeFileSync(join(ROOT, DIR, `${name}.trace.json`),
-          trace.serialise(demoTrace(programme, DEMO_FPS, name)));
+          trace.serialise(demoTrace(programme, undefined, name)));
         console.log(`replay: recorded ${DIR}/${name}.trace.json`);
       }
     }

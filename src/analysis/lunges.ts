@@ -3,6 +3,7 @@ import { present, torsoTilt, type Side } from './body';
 import { angleDeg, dist, dot, Ema, mid, norm, scale, sub, unit, visibility, type Vec } from
   './geometry';
 import { PLANK_TILT } from './pushups';
+import { LEG_VISIBILITY } from './squats';
 
 export type LungeFault = 'lungeShallow' | 'kneeForward' | 'kneeValgus' | 'torsoLean';
 
@@ -33,14 +34,17 @@ export const LUNGE_DOWN = 105;
 export const LUNGE_SHALLOW = 135;
 /** Rear knee height above the floor, as a share of its shin, at or below which it is down. */
 export const LUNGE_KNEE_DROP = 0.5;
+/**
+ * How far one foot must be ahead of the other, across the hip line, as a share of the shin: the
+ * split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level.
+ */
+export const LUNGE_SPLIT = 0.7;
 /** How far the front knee may travel ahead of its ankle, as a share of the shin. */
 export const LUNGE_KNEE_AHEAD = 0.3;
 /** How far the front knee may cave inside the hip-ankle line, as a share of the thigh. */
 export const LUNGE_VALGUS = 0.15;
 /** Forward lean of the torso from vertical (degrees) above which the lunge leans. */
 export const LUNGE_LEAN = 25;
-/** Landmark confidence below which a leg is not read: the lunge waits for both legs. */
-export const LEG_VISIBILITY = 0.5;
 
 interface Leg {
   side: Side;
@@ -78,6 +82,8 @@ export function lungeShape(f: PoseFrame): {
   rear: Leg;
   /** Rear knee height above the floor (the lower ankle), as a share of its shin. */
   drop: number;
+  /** One ankle ahead of the other, perpendicular to the hip line, as a share of the shin. */
+  split: number;
   /** Front knee ahead of its ankle along the stride, as a share of the shin. */
   ahead: number;
   /** Front knee inside its hip-ankle line, as a share of the thigh (negative: outside). */
@@ -91,7 +97,11 @@ export function lungeShape(f: PoseFrame): {
   const [rear, front] = l.knee.y >= r.knee.y ? [l, r] : [r, l];
   const floor = Math.max(l.ankle.y, r.ankle.y);
   const drop = (floor - rear.knee.y) / (dist(rear.knee, rear.ankle) || 1);
-  const stride = unit(flat(sub(front.ankle, rear.ankle)));
+  const step = flat(sub(front.ankle, rear.ankle));
+  const stride = unit(step);
+  const hips = unit(flat(sub(r.hip, l.hip)));
+  const split = norm(sub(step, scale(hips, dot(step, hips))))
+    / (dist(front.knee, front.ankle) || 1);
   const ahead = dot(sub(front.knee, front.ankle), stride) / (dist(front.knee, front.ankle) || 1);
   // Out is along the hip line, away from the body on the front leg's own side.
   const across = unit(sub(r.hip, l.hip));
@@ -104,7 +114,7 @@ export function lungeShape(f: PoseFrame): {
   const torso = sub(mid(w[LM.lShoulder], w[LM.rShoulder]), mid(w[LM.lHip], w[LM.rHip]));
   const lean = (Math.acos(Math.min(1, Math.max(-1, -torso.y / (norm(torso) || 1)))) * 180)
     / Math.PI;
-  return { front, rear, drop, ahead, valgus, lean };
+  return { front, rear, drop, split, ahead, valgus, lean };
 }
 
 /**
@@ -125,6 +135,7 @@ export class LungeAnalyzer {
   };
   private front: Side | null = null;
   private minFront = 180;
+  private maxSplit = 0;
   private worst = { ahead: -Infinity, valgus: -Infinity, lean: 0 };
   private repStart = 0;
   private lastRepMs: number | null = null;
@@ -150,7 +161,9 @@ export class LungeAnalyzer {
     const shape = lungeShape(f);
     const frontKnee = k[shape.front.side];
     this.minFront = Math.min(this.minFront, frontKnee);
-    if (this.phase === 'up' && frontKnee <= LUNGE_DOWN && shape.drop <= LUNGE_KNEE_DROP) {
+    this.maxSplit = Math.max(this.maxSplit, shape.split);
+    if (this.phase === 'up' && frontKnee <= LUNGE_DOWN && shape.drop <= LUNGE_KNEE_DROP
+      && shape.split >= LUNGE_SPLIT) {
       this.phase = 'down';
       this.front = shape.front.side;
     }
@@ -175,7 +188,7 @@ export class LungeAnalyzer {
         ['torsoLean', this.worst.lean > LUNGE_LEAN],
       ];
       for (const [fault, bad] of judged) if (bad) this.fault(events, f.t, fault);
-    } else if (this.minFront <= LUNGE_SHALLOW) {
+    } else if (this.minFront <= LUNGE_SHALLOW && this.maxSplit >= LUNGE_SPLIT) {
       this.partials++;
       this.fault(events, f.t, 'lungeShallow');
     }
@@ -193,6 +206,7 @@ export class LungeAnalyzer {
     this.phase = 'up';
     this.front = null;
     this.minFront = 180;
+    this.maxSplit = 0;
     this.worst = { ahead: -Infinity, valgus: -Infinity, lean: 0 };
     this.repStart = t;
   }

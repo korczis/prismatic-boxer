@@ -1,12 +1,12 @@
 import { ARMS_STRAIGHT, CIRCLE_RADIUS, CIRCLING_SPEED, PLANE_REACH, UPRIGHT_TILT } from
   '../analysis/armCircles';
-import { Coach, DETECT_HOLD, END_IDLE, REP_RECENT, type Fault } from '../analysis/coach';
+import { Coach, DETECT_HOLD, END_IDLE, REP_RECENT, SQUAT_HOLD, type Fault } from '../analysis/coach';
 import {
   JACK_ARMS_DOWN, JACK_ARMS_HALF, JACK_ARMS_UP, JACK_FEET_CLOSED, JACK_FEET_OPEN,
 } from '../analysis/jumpingJacks';
 import {
-  LEG_VISIBILITY, LUNGE_DOWN, LUNGE_KNEE_AHEAD, LUNGE_KNEE_DROP, LUNGE_LEAN, LUNGE_SHALLOW,
-  LUNGE_UP, LUNGE_VALGUS,
+  LUNGE_DOWN, LUNGE_KNEE_AHEAD, LUNGE_KNEE_DROP, LUNGE_LEAN, LUNGE_SHALLOW,
+  LUNGE_SPLIT, LUNGE_UP, LUNGE_VALGUS,
 } from '../analysis/lunges';
 import {
   PLANK_GAP, PLANK_GRACE, PLANK_LINE, PLANK_STILL_MS, PLANK_STILL_RANGE,
@@ -16,6 +16,7 @@ import { PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW, PUSHUP_UP } from
 import {
   EXTENDED, GUARD_GRACE, PUNCH_WINDOW, RETRACTED, STRAIGHT_ELBOW, SWING,
 } from '../analysis/shadowbox';
+import { LEG_VISIBILITY, SQUAT_DOWN, SQUAT_SHALLOW, SQUAT_UP } from '../analysis/squats';
 import { pose, type Motion } from '../demo/synth';
 import {
   ARM_TO_SHOULDERS, assessFraming, MIN_SHOULDERS, NEEDS, REACH_SLACK, SEEN_VISIBILITY,
@@ -46,6 +47,11 @@ export const THRESHOLDS: Record<string, { value: number; unit: Unit }> = {
   PUSHUP_SHALLOW: { value: PUSHUP_SHALLOW, unit: 'deg' },
   PUSHUP_LINE: { value: PUSHUP_LINE, unit: 'deg' },
   PLANK_TILT: { value: PLANK_TILT, unit: 'deg' },
+  SQUAT_UP: { value: SQUAT_UP, unit: 'deg' },
+  SQUAT_DOWN: { value: SQUAT_DOWN, unit: 'deg' },
+  SQUAT_SHALLOW: { value: SQUAT_SHALLOW, unit: 'deg' },
+  LEG_VISIBILITY: { value: LEG_VISIBILITY, unit: 'share' },
+  SQUAT_HOLD: { value: SQUAT_HOLD, unit: 'ms' },
   EXTENDED: { value: EXTENDED, unit: 'share' },
   RETRACTED: { value: RETRACTED, unit: 'share' },
   STRAIGHT_ELBOW: { value: STRAIGHT_ELBOW, unit: 'deg' },
@@ -64,8 +70,8 @@ export const THRESHOLDS: Record<string, { value: number; unit: Unit }> = {
   LUNGE_KNEE_DROP: { value: LUNGE_KNEE_DROP, unit: 'share' },
   LUNGE_KNEE_AHEAD: { value: LUNGE_KNEE_AHEAD, unit: 'share' },
   LUNGE_VALGUS: { value: LUNGE_VALGUS, unit: 'share' },
+  LUNGE_SPLIT: { value: LUNGE_SPLIT, unit: 'share' },
   LUNGE_LEAN: { value: LUNGE_LEAN, unit: 'deg' },
-  LEG_VISIBILITY: { value: LEG_VISIBILITY, unit: 'share' },
   JACK_ARMS_UP: { value: JACK_ARMS_UP, unit: 'deg' },
   JACK_ARMS_DOWN: { value: JACK_ARMS_DOWN, unit: 'deg' },
   JACK_ARMS_HALF: { value: JACK_ARMS_HALF, unit: 'deg' },
@@ -282,6 +288,37 @@ export const GUIDES: Record<Exercise, ExerciseGuide> = {
       'Kryt se hodnotí jen mezi údery: obě pěsti doma, žádný úder v posledních chvílích.',
     ],
   },
+  squats: {
+    exercise: 'squats',
+    camera: {
+      body: 'full',
+      facing: 'front',
+      place: 'Telefon dva až tři metry před sebe, ve výšce boků. V záběru celé tělo od hlavy po '
+        + 'kotníky, i v nejnižším bodě dřepu.',
+    },
+    motion: 'squats',
+    view: [20, 10],
+    shots: [
+      { name: 'camera', motion: 'squats', t: 1250, zoom: 1.1,
+        title: 'Čelem: celé tělo, kolena i kotníky v záběru' },
+    ],
+    form: [
+      'Chodidla na šířku ramen, špičky mírně ven, ruce sepnuté před hrudníkem.',
+      'Dolů, dokud koleno nemá méně než {SQUAT_DOWN}: stehna zhruba vodorovně.',
+      'Nahoru až do stoje, koleno nad {SQUAT_UP}. Teprve pak se dřep počítá.',
+    ],
+    recognition: [
+      'Dřep se pozná podle úhlu kolena (bok–koleno–kotník) na noze, kterou kamera vidí lépe.',
+      'Nohy se nesoudí, vidí-li model bok, koleno nebo kotník s jistotou pod {LEG_VISIBILITY}.',
+      'Dokud dřepy přicházejí aspoň jednou za {SQUAT_HOLD}, cvik zůstává rozpoznaný.',
+    ],
+    ar: [
+      'Překryv vypíše, které klouby kamera vidí. Dřepy potřebují ramena, boky, kolena a '
+        + 'kotníky; chybí-li kotníky, posuň telefon dál.',
+      'Zepředu je ohyb kolena vidět dobře, protože kolena jdou dopředu ke kameře a model to '
+        + 'pozná z hloubky.',
+    ],
+  },
   lunges: {
     exercise: 'lunges',
     camera: {
@@ -318,8 +355,9 @@ export const GUIDES: Record<Exercise, ExerciseGuide> = {
         + 'výpad počítá. Další výpad veď druhou nohou.',
     ],
     recognition: [
-      'Výpad se pozná podle nohou: přední koleno pod {LUNGE_DOWN} a zadní koleno u země. Dřep '
-        + '(obě kolena vysoko) ani úkrok v boxu výpad nejsou.',
+      'Výpad se pozná podle nohou: přední koleno pod {LUNGE_DOWN}, zadní koleno u země '
+        + 'a jedno chodidlo před druhým aspoň o {LUNGE_SPLIT} délky bérce. Dřep (chodidla vedle '
+        + 'sebe) ani úkrok v boxu výpad nejsou.',
       'Počítá se celý cyklus stoj, výpad, stoj. Přední noha je ta, jejíž koleno zůstalo výš; '
         + 'podle ní se výpad zapíše jako levý, nebo pravý.',
       'Výpad, ve kterém se přední koleno ohnulo pod {LUNGE_SHALLOW}, ale ne do hloubky, je '
@@ -520,6 +558,12 @@ export const FAULT_GUIDES: Record<Fault, FaultGuide> = {
     fix: 'Po každém úderu vrať pěst k bradě. Lokty u těla, ramena nahoru.',
     motion: 'shadowboxGuardDown',
     joints: ['lWrist', 'rWrist', 'lShoulder', 'rShoulder'],
+  },
+  shallowSquat: {
+    why: 'Koleno se ohnulo jen pod {SQUAT_SHALLOW}, ne pod {SQUAT_DOWN}: dřep byl mělký.',
+    fix: 'Jdi níž, jako by sis sedal na židli; váha na patách, hrudník nahoře.',
+    motion: 'squatsShallow',
+    joints: ['lHip', 'lKnee', 'lAnkle'],
   },
   bentPunch: {
     why: 'Přímý úder skončil s loktem pod {STRAIGHT_ELBOW}.',

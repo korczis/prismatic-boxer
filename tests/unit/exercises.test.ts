@@ -199,6 +199,21 @@ describe('the coach tells the exercises apart', () => {
     }
   });
 
+  it('tells a lunge from a squat by the split stance, deep or shallow', () => {
+    for (const motion of ['squats', 'squatsShallow'] as const) {
+      const a = new LungeAnalyzer();
+      for (let t = 0; t < 8000; t += 1000 / 30) expect(a.update(pose(motion, t, t))).toEqual([]);
+    }
+    const sessions = (motion: Motion) =>
+      starts(coach([...after(motion, 9600), { motion: 'idle', ms: 9000 }]).events);
+    expect(sessions('squats')).toEqual(['squats']);
+    // The squat analyser counts the same knee bends; once the lunges stop, they stay lunges.
+    expect(sessions('lunges')).toEqual(['lunges']);
+    expect(sessions('lungesShallow')).toEqual(['lunges']);
+    expect(starts(coach([...after('lunges', 7200), { motion: 'idle', ms: 8000 },
+      { motion: 'squats', ms: 10000 }]).events)).toEqual(['lunges', 'squats']);
+  });
+
   it('keeps push-ups, arm circles and shadowboxing what they were', () => {
     const cases: Array<[Motion, Exercise]> = [
       ['pushups', 'pushups'], ['circlesForward', 'armCircles'], ['circlesSide', 'armCircles'],
@@ -292,7 +307,7 @@ describe('timed sets of the new exercises', () => {
     now = 30_000;
     r.tick();
     expect(r.blocks()[0]).toMatchObject({ exercise: 'lunges', sets: 1, reps: 3 });
-    expect(COUNTS_REPS).toEqual(['pushups', 'lunges', 'jumpingJacks']);
+    expect(COUNTS_REPS).toEqual(['pushups', 'squats', 'lunges', 'jumpingJacks']);
     const plank = new Runner(buildProgram({ exercise: 'plank', settings }, { countdownS: 0 }),
       { now: () => 0 });
     expect(plank.blocks()[0]).toMatchObject({ exercise: 'plank', reps: null });

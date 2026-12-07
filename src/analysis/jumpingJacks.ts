@@ -1,7 +1,7 @@
 import { LM, type PoseFrame } from '../vision/types';
 import { arm, present, torsoTilt } from './body';
 import { angleDeg, dist, dot, sub, unit, visibility } from './geometry';
-import { LEG_VISIBILITY } from './lunges';
+import { LEG_VISIBILITY } from './squats';
 import { PLANK_TILT } from './pushups';
 
 export type JackFault = 'armsLow' | 'feetNarrow';
