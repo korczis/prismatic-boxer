@@ -5,7 +5,7 @@ kind: feature
 title: Exercises are scripts and thresholds are files, one per definition
 short_title: Content per file
 headline: One file per threshold and per exercise; push-ups are a Rhai script the WebAssembly kernel runs, and the analyser laboratory turns its thresholds.
-summary: content/ holds the definitions, scripts/content.mjs checks them and derives the kernel's and the app's tables, and the kernel runs each exercise script in a sandbox once per frame. Push-ups are the first domain; ADR 0012 plans the rest.
+summary: content/ holds the definitions, scripts/content.mjs checks them and derives the kernel's and the app's tables, and the kernel runs each exercise script in a sandbox once per frame. Push-ups are the first domain; its decision record plans the rest.
 status: stable
 weight: 35
 domain: project

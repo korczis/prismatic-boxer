@@ -152,7 +152,7 @@ read from its source, not from this page:
 <!-- boxer:derived:begin exercises -->
 | Exercise | Analyser | Landmarks it reads | Thresholds (defined at) |
 | --- | --- | --- | --- |
-| Push-ups | [`pushups.ts`](src/analysis/pushups.ts) | lAnkle (27), lElbow (13), lHip (23), lShoulder (11), lWrist (15), rAnkle (28), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`PUSHUP_UP` 150](src/analysis/pushups.ts#L22), [`PUSHUP_DOWN` 100](src/analysis/pushups.ts#L23), [`PUSHUP_SHALLOW` 130](src/analysis/pushups.ts#L25), [`PUSHUP_LINE` 165](src/analysis/pushups.ts#L27), [`LINE_VISIBILITY` 0.5](src/analysis/pushups.ts#L29), [`PLANK_TILT` 55](src/analysis/pushups.ts#L31) |
+| Push-ups | [`pushups.ts`](src/analysis/pushups.ts) | lAnkle (27), lElbow (13), lHip (23), lShoulder (11), lWrist (15), rAnkle (28), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`LINE_VISIBILITY` 0.5](content/thresholds/LINE_VISIBILITY.json#L4), [`PLANK_TILT` 55](content/thresholds/PLANK_TILT.json#L4), [`PUSHUP_DOWN` 100](content/thresholds/PUSHUP_DOWN.json#L4), [`PUSHUP_LINE` 165](content/thresholds/PUSHUP_LINE.json#L4), [`PUSHUP_SHALLOW` 130](content/thresholds/PUSHUP_SHALLOW.json#L4), [`PUSHUP_SMOOTHING` 0.5](content/thresholds/PUSHUP_SMOOTHING.json#L4), [`PUSHUP_UP` 150](content/thresholds/PUSHUP_UP.json#L4) |
 | Arm circles | [`armCircles.ts`](src/analysis/armCircles.ts) | lElbow (13), lHip (23), lShoulder (11), lWrist (15), nose (0), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`ARMS_STRAIGHT` 145](src/analysis/armCircles.ts#L25), [`CIRCLE_RADIUS` 0.6](src/analysis/armCircles.ts#L27), [`UPRIGHT_TILT` 35](src/analysis/armCircles.ts#L29), [`CIRCLING_SPEED` 2](src/analysis/armCircles.ts#L31), [`CIRCLE_REST` 0.5](src/analysis/armCircles.ts#L36), [`PLANE_REACH` 0.25](src/analysis/armCircles.ts#L41), [`BRIDGE_MS` 400](src/analysis/armCircles.ts#L65), [`BRIDGE_TURN` 2.5](src/analysis/armCircles.ts#L67), [`TURN_BACK` 1.2](src/analysis/armCircles.ts#L69) |
 | Shadowboxing | [`shadowbox.ts`](src/analysis/shadowbox.ts) | lElbow (13), lHip (23), lShoulder (11), lWrist (15), nose (0), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`RETRACTED` 0.6](src/analysis/shadowbox.ts#L47), [`EXTENDED` 0.85](src/analysis/shadowbox.ts#L48), [`STRAIGHT_ELBOW` 150](src/analysis/shadowbox.ts#L50), [`SWING` 0.25](src/analysis/shadowbox.ts#L52), [`PUNCH_WINDOW` 350](src/analysis/shadowbox.ts#L53), [`REFRACTORY` 300](src/analysis/shadowbox.ts#L55), [`GUARD_GRACE` 1500](src/analysis/shadowbox.ts#L57), [`GUARD_REACH` 0.45](src/analysis/shadowbox.ts#L59), [`UPPERCUT_TOP` 0.16](src/analysis/shadowbox.ts#L61), [`BODY_TOP` 0.15](src/analysis/shadowbox.ts#L63), [`BODY_LOW` 0.45](src/analysis/shadowbox.ts#L64), [`BODY_RISE` 0.15](src/analysis/shadowbox.ts#L66), [`BODY_DRIVE` 0.2](src/analysis/shadowbox.ts#L67), [`OVERHAND_RISE` 0.22](src/analysis/shadowbox.ts#L69), [`HOME_SPEED` 1](src/analysis/shadowbox.ts#L71), [`COMBO_GAP` 800](src/analysis/shadowbox.ts#L73), [`FORESHORTENED` 0.7](src/analysis/shadowbox.ts#L79), [`FROM_GUARD` 700](src/analysis/shadowbox.ts#L85) |
 <!-- boxer:derived:end exercises -->
@@ -200,7 +200,7 @@ the dated benchmark: [docs/wasm.md](docs/wasm.md); the decision:
 ![The kernel: a jab's reach clean, with jitter, and smoothed](docs/img/kernel.svg)
 
 <!-- boxer:derived:begin kernel -->
-A One Euro filter over 198 coordinates per frame (33 landmarks × xyz × image and world; `minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and 10 joint angles, behind 14 C functions. On a still pose it cuts frame-to-frame jitter **4.5×**; a jab's peak reach stays 0.976 against 0.987 clean.
+A One Euro filter over 198 coordinates per frame (33 landmarks × xyz × image and world; `minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and 10 joint angles, behind 26 C functions. On a still pose it cuts frame-to-frame jitter **4.5×**; a jab's peak reach stays 0.976 against 0.987 clean.
 <!-- boxer:derived:end kernel -->
 
 ## The routine, accounted
@@ -544,7 +544,8 @@ rests on:
 | [Library](.ai/repo/features/library.md) | Knihovna - every exercise, plan and glossary entry on one shelf, searched without accents, each card leading to its own page. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Boxing techniques](.ai/repo/features/boxing-techniques.md) | Punches, defences, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
 | [Journal and history](.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the history are derived from those records alone. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
-| [WASM kernel](.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a dependency-free Rust WebAssembly kernel, held equal to its TypeScript oracle by a test. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) | `stable` |
+| [WASM kernel](.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a Rust WebAssembly kernel held equal to its TypeScript oracle by a test; the kernel also runs the exercise scripts. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | `stable` |
+| [Content per file](.ai/repo/features/content-per-file.md) | One file per threshold and per exercise; push-ups are a Rhai script the WebAssembly kernel runs, and the analyser laboratory turns its thresholds. | [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | `stable` |
 | [Glossary](.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade, rank and training term, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 <!-- boxer:derived:end features -->
 
@@ -566,8 +567,9 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 | [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | The product speaks Czech; code, documents and records are English | `accepted` | 2026-12-07 |
 | [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | One metric table declares every biomechanical measure, and every surface is generated from it | `accepted` | 2026-12-07 |
 | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | Documentation is derived from the repository and refused in CI when stale | `accepted` | 2026-12-07 |
+| [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | One file per definition, and exercise logic as Rhai scripts in the WebAssembly kernel | `accepted` | 2026-12-07 |
 
-10 decisions (10 accepted), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
+11 decisions (11 accepted), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
 <!-- boxer:derived:end decisions -->
 
 ## Built on the owner's projects
@@ -586,7 +588,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 76 rules in force (project: 12, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 77 rules in force (project: 13, vendor/fleet: 3, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->
@@ -622,6 +624,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [BoxER reliability audit](docs/audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](docs/biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
+| [Definitions, one file each](docs/content.md) | A threshold or an exercise is one file under `content/`. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |

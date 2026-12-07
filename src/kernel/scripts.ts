@@ -134,6 +134,7 @@ export async function kernelBytes(): Promise<BufferSource> {
     return readFileSync('public/wasm/boxer_kernel.wasm');
   }
   // The page waits for this module, so a request that hangs gives up and the page says so.
+  // network: the kernel, a static file of this same site; nothing of the user is sent
   const response = await fetch(`${import.meta.env.BASE_URL}wasm/boxer_kernel.wasm`,
     { signal: AbortSignal.timeout(KERNEL_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);

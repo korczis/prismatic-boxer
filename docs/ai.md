@@ -72,8 +72,9 @@ costs. `majordomus adr propose` writes one as `proposed`; only the owner accepts
 | [ADR 0008](../.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | The product speaks Czech; code, documents and records are English | `accepted` | 2026-12-07 |
 | [ADR 0009](../.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | One metric table declares every biomechanical measure, and every surface is generated from it | `accepted` | 2026-12-07 |
 | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | Documentation is derived from the repository and refused in CI when stale | `accepted` | 2026-12-07 |
+| [ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | One file per definition, and exercise logic as Rhai scripts in the WebAssembly kernel | `accepted` | 2026-12-07 |
 
-10 decisions (10 accepted), read from [`.ai/repo/adrs/`](../.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](../docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](../docs/decisions/0002-ai-layer-records.md).
+11 decisions (11 accepted), read from [`.ai/repo/adrs/`](../.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](../docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](../docs/decisions/0002-ai-layer-records.md).
 <!-- boxer:derived:end decisions -->
 
 ## Product features
@@ -99,7 +100,8 @@ derives.
 | [Library](../.ai/repo/features/library.md) | Knihovna - every exercise, plan and glossary entry on one shelf, searched without accents, each card leading to its own page. | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Boxing techniques](../.ai/repo/features/boxing-techniques.md) | Punches, defences, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned. | [ADR 0001](../.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](../.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
 | [Journal and history](../.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the history are derived from those records alone. | [ADR 0001](../.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](../.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
-| [WASM kernel](../.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a dependency-free Rust WebAssembly kernel, held equal to its TypeScript oracle by a test. | [ADR 0003](../.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) | `stable` |
+| [WASM kernel](../.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a Rust WebAssembly kernel held equal to its TypeScript oracle by a test; the kernel also runs the exercise scripts. | [ADR 0003](../.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | `stable` |
+| [Content per file](../.ai/repo/features/content-per-file.md) | One file per threshold and per exercise; push-ups are a Rhai script the WebAssembly kernel runs, and the analyser laboratory turns its thresholds. | [ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | `stable` |
 | [Glossary](../.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade, rank and training term, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 <!-- boxer:derived:end features -->
 
@@ -124,6 +126,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 <!-- boxer:derived:begin rules -->
 | Rule | Title | Class | Source |
 | --- | --- | --- | --- |
+| [`project.content-per-file`](../.ai/repo/rules/project/content-per-file.v1.md) | One file per definition, and no definition outside its file | blocking | project |
 | [`project.e2e-covers-ui`](../.ai/repo/rules/project/e2e-covers-ui.v1.md) | Every page and view is exercised in a real browser, and again in production | blocking | project |
 | [`project.everything-interlinked`](../.ai/repo/rules/project/everything-interlinked.v1.md) | Every rule, term, chart and claim links to where it is defined | blocking | project |
 | [`project.flowbite-gate`](../.ai/repo/rules/project/flowbite-gate.v1.md) | The Flowbite Pro rule is checked in CI from the tree alone | blocking | project |
@@ -211,7 +214,7 @@ What a change has to pass before it reaches production, read from the workflows:
 
 | Job | Needs | Steps |
 | --- | --- | --- |
-| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → Offline gates → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → Content is valid and its derived files current (ADR 0012) → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → The kernel's sources → Upload the kernel → The kernel's size and cost per frame → README and docs are derived → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → Offline gates → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
 

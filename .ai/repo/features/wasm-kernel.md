@@ -24,4 +24,4 @@ the One Euro filter, the joint angles and the biomechanics (`crates/kernel/src/b
 ## What it does not do
 
 It does not yet run every analyser: push-ups are a script in the kernel, the other exercises'
-state machines are still TypeScript (ADR 0012).
+state machines are still TypeScript.

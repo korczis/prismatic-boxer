@@ -144,8 +144,8 @@
     "line": 28
   },
   "LINE_VISIBILITY": {
-    "path": "src/analysis/pushups.ts",
-    "line": 29
+    "path": "content/thresholds/LINE_VISIBILITY.json",
+    "line": 4
   },
   "LYING_TILT": {
     "path": "src/vision/framing.ts",
@@ -176,32 +176,40 @@
     "line": 41
   },
   "PLANK_TILT": {
-    "path": "src/analysis/pushups.ts",
-    "line": 31
+    "path": "content/thresholds/PLANK_TILT.json",
+    "line": 4
   },
   "PUNCH_WINDOW": {
     "path": "src/analysis/shadowbox.ts",
     "line": 53
   },
   "PUSHUP_DOWN": {
-    "path": "src/analysis/pushups.ts",
-    "line": 23
+    "path": "content/thresholds/PUSHUP_DOWN.json",
+    "line": 4
   },
   "PUSHUP_LINE": {
-    "path": "src/analysis/pushups.ts",
-    "line": 27
+    "path": "content/thresholds/PUSHUP_LINE.json",
+    "line": 4
   },
   "PUSHUP_SHALLOW": {
-    "path": "src/analysis/pushups.ts",
-    "line": 25
+    "path": "content/thresholds/PUSHUP_SHALLOW.json",
+    "line": 4
+  },
+  "PUSHUP_SMOOTHING": {
+    "path": "content/thresholds/PUSHUP_SMOOTHING.json",
+    "line": 4
   },
   "PUSHUP_TUNING": {
     "path": "src/analysis/pushups.ts",
-    "line": 35
+    "line": 38
   },
   "PUSHUP_UP": {
+    "path": "content/thresholds/PUSHUP_UP.json",
+    "line": 4
+  },
+  "PUSHUPS": {
     "path": "src/analysis/pushups.ts",
-    "line": 22
+    "line": 29
   },
   "RANK_RECENT": {
     "path": "src/analysis/grading.ts",

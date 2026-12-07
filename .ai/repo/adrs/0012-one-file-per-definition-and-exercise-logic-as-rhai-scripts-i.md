@@ -73,8 +73,11 @@ twin, with Rhai only where a machine would not do. The owner was asked (AskUserQ
   kind, a broken schema, a name the interface does not declare or never uses, a number in a
   script, and a derived file that is stale or edited by hand. Rule `project.content-per-file`.
 - **Budget.** CI measures the shipped kernel (`node scripts/wasm.mjs --measure`) and refuses more
-  than 5 % growth over `crates/kernel/measured.json` or a p95 above 100 µs a frame. The recorded
-  numbers are in [docs/wasm.md](../../../docs/wasm.md#the-exercise-scripts).
+  than 5 % growth over `crates/kernel/measured.json` or a p95 above 100 µs a frame. The kernel
+  first shipped with the scripts has 519 060 bytes (167 059 gzip, 130 986 brotli), compiles them in
+  8.21 ms and spends p50 4.5, p95 8.26 and p99 11.82 µs on a frame of push-ups
+  ([run 47933877133](https://github.com/korczis/prismatic-boxer/actions/runs/47933877133)); the
+  current record is in [docs/wasm.md](../../../docs/wasm.md#the-exercise-scripts).
 
 ADR 0003 stands for the filter, the angles and the biomechanics: their TypeScript twin stays the
 fallback and the oracle. Its "dependency-free" no longer holds: the crate has one dependency,

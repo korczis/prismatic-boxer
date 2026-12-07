@@ -69,20 +69,32 @@ from the crate:
 <!-- boxer:derived:begin abi -->
 | Function | Arguments | Returns | Defined at |
 | --- | --- | --- | --- |
-| `kernel_init` | `channels: u32, min_cutoff: f64, beta: f64, d_cutoff: f64` | — | [`lib.rs:185`](../crates/kernel/src/lib.rs#L185) |
-| `kernel_reset` | — | — | [`lib.rs:190`](../crates/kernel/src/lib.rs#L190) |
-| `kernel_capacity` | — | `u32` | [`lib.rs:195`](../crates/kernel/src/lib.rs#L195) |
-| `kernel_input_ptr` | — | `*mut f32` | [`lib.rs:200`](../crates/kernel/src/lib.rs#L200) |
-| `kernel_output_ptr` | — | `*const f32` | [`lib.rs:205`](../crates/kernel/src/lib.rs#L205) |
-| `kernel_angles_ptr` | — | `*const f32` | [`lib.rs:210`](../crates/kernel/src/lib.rs#L210) |
-| `kernel_angle_count` | — | `u32` | [`lib.rs:215`](../crates/kernel/src/lib.rs#L215) |
-| `kernel_filter` | `t_ms: f64` | — | [`lib.rs:221`](../crates/kernel/src/lib.rs#L221) |
-| `kernel_angles` | `offset: u32` | — | [`lib.rs:228`](../crates/kernel/src/lib.rs#L228) |
-| `kernel_bio_mass` | `kg: f64` | — | [`lib.rs:241`](../crates/kernel/src/lib.rs#L241) |
-| `kernel_bio_reset` | — | — | [`lib.rs:247`](../crates/kernel/src/lib.rs#L247) |
-| `kernel_bio_ptr` | — | `*const f32` | [`lib.rs:252`](../crates/kernel/src/lib.rs#L252) |
-| `kernel_bio_len` | — | `u32` | [`lib.rs:257`](../crates/kernel/src/lib.rs#L257) |
-| `kernel_bio_step` | `t_ms: f64, offset: u32` | — | [`lib.rs:264`](../crates/kernel/src/lib.rs#L264) |
+| `kernel_init` | `channels: u32, min_cutoff: f64, beta: f64, d_cutoff: f64` | — | [`lib.rs:191`](../crates/kernel/src/lib.rs#L191) |
+| `kernel_reset` | — | — | [`lib.rs:196`](../crates/kernel/src/lib.rs#L196) |
+| `kernel_capacity` | — | `u32` | [`lib.rs:201`](../crates/kernel/src/lib.rs#L201) |
+| `kernel_input_ptr` | — | `*mut f32` | [`lib.rs:206`](../crates/kernel/src/lib.rs#L206) |
+| `kernel_output_ptr` | — | `*const f32` | [`lib.rs:211`](../crates/kernel/src/lib.rs#L211) |
+| `kernel_angles_ptr` | — | `*const f32` | [`lib.rs:216`](../crates/kernel/src/lib.rs#L216) |
+| `kernel_angle_count` | — | `u32` | [`lib.rs:221`](../crates/kernel/src/lib.rs#L221) |
+| `kernel_filter` | `t_ms: f64` | — | [`lib.rs:227`](../crates/kernel/src/lib.rs#L227) |
+| `kernel_angles` | `offset: u32` | — | [`lib.rs:234`](../crates/kernel/src/lib.rs#L234) |
+| `kernel_bio_mass` | `kg: f64` | — | [`lib.rs:247`](../crates/kernel/src/lib.rs#L247) |
+| `kernel_bio_reset` | — | — | [`lib.rs:253`](../crates/kernel/src/lib.rs#L253) |
+| `kernel_bio_ptr` | — | `*const f32` | [`lib.rs:258`](../crates/kernel/src/lib.rs#L258) |
+| `kernel_bio_len` | — | `u32` | [`lib.rs:263`](../crates/kernel/src/lib.rs#L263) |
+| `kernel_bio_step` | `t_ms: f64, offset: u32` | — | [`lib.rs:270`](../crates/kernel/src/lib.rs#L270) |
+| `kernel_script_init` | — | `i32` | [`lib.rs:296`](../crates/kernel/src/lib.rs#L296) |
+| `kernel_script_count` | — | `u32` | [`lib.rs:316`](../crates/kernel/src/lib.rs#L316) |
+| `kernel_script_id_ptr` | `i: u32` | `*const u8` | [`lib.rs:322`](../crates/kernel/src/lib.rs#L322) |
+| `kernel_script_id_len` | `i: u32` | `u32` | [`lib.rs:327`](../crates/kernel/src/lib.rs#L327) |
+| `kernel_script_open` | `i: u32, tuned: u32` | `i32` | [`lib.rs:334`](../crates/kernel/src/lib.rs#L334) |
+| `kernel_script_close` | `handle: u32` | — | [`lib.rs:347`](../crates/kernel/src/lib.rs#L347) |
+| `kernel_script_input_ptr` | — | `*mut f64` | [`lib.rs:354`](../crates/kernel/src/lib.rs#L354) |
+| `kernel_script_out_ptr` | — | `*const f64` | [`lib.rs:359`](../crates/kernel/src/lib.rs#L359) |
+| `kernel_script_caps` | — | `u32` | [`lib.rs:365`](../crates/kernel/src/lib.rs#L365) |
+| `kernel_script_step` | `handle: u32, t_ms: f64, input_len: u32` | `i32` | [`lib.rs:372`](../crates/kernel/src/lib.rs#L372) |
+| `kernel_script_error_ptr` | — | `*const u8` | [`lib.rs:386`](../crates/kernel/src/lib.rs#L386) |
+| `kernel_script_error_len` | — | `u32` | [`lib.rs:391`](../crates/kernel/src/lib.rs#L391) |
 <!-- boxer:derived:end abi -->
 
 ## The exercise scripts
@@ -95,6 +107,14 @@ nothing ([`kernel-failed.spec.ts`](../tests/e2e/kernel-failed.spec.ts)). Why scr
 [ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md).
 
 <!-- boxer:derived:begin scripts -->
+Measured on 2026-12-07 in [CI run 47933877133](https://github.com/korczis/prismatic-boxer/actions/runs/47933877133):
+
+| What | Measured | Refused above |
+| --- | --- | --- |
+| `boxer_kernel.wasm` | 519 060 bytes | 5 % more |
+| over the network | 167 059 bytes gzip, 130 986 brotli | — |
+| compiling the scripts, once | 8.21 ms | — |
+| a frame of the push-ups (45 000 frames) | p50 4.5 µs, p95 8.26 µs, p99 11.82 µs | p95 100 µs |
 <!-- boxer:derived:end scripts -->
 
 Every CI run measures again (`node scripts/wasm.mjs --measure`) and refuses a kernel over budget.
