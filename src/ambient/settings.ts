@@ -1,6 +1,6 @@
 import { BTN, CARD, esc, LABEL } from '../ui/dom';
 import { docUrl } from '../ui/glossary';
-import { KIND_NAME } from '../ui/library';
+import { kindNames } from '../ui/library';
 import { ambient, MIN_INTENSITY, readPref } from './index';
 import { lookOf, LOOKS, MOTION_TEXT, type AmbientKind, type PageKind } from './kinds';
 import { AA } from './palette';
@@ -23,7 +23,7 @@ export const PAGE_NAME: Record<PageKind, string> = {
 };
 
 export const kindName = (k: AmbientKind): string =>
-  (PAGE_NAME as Record<string, string>)[k] ?? KIND_NAME[k as keyof typeof KIND_NAME] ?? k;
+  (PAGE_NAME as Record<string, string>)[k] ?? kindNames()[k] ?? k;
 
 const P = 'text-sm text-gray-600 dark:text-gray-300';
 const SUMMARY = 'flex min-h-11 cursor-pointer items-center font-semibold text-gray-900 '

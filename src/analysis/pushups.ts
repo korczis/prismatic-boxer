@@ -31,7 +31,13 @@ export const LINE_VISIBILITY = 0.5;
 export const PLANK_TILT = 55;
 
 /** Counts push-ups from the elbow angle and judges depth and the body line. */
+/** The push-up analyser's thresholds: the constants above, or a laboratory's own values. */
+export const PUSHUP_TUNING = { PUSHUP_UP, PUSHUP_DOWN, PUSHUP_SHALLOW, PUSHUP_LINE };
+export type PushupTuning = typeof PUSHUP_TUNING;
+
 export class PushupAnalyzer {
+  constructor(readonly tuning: PushupTuning = PUSHUP_TUNING) {}
+
   private elbow = new Ema(0.5);
   private phase: 'up' | 'down' | 'unknown' = 'unknown';
   private reps = 0;
@@ -45,6 +51,7 @@ export class PushupAnalyzer {
   private line: number | null = null;
 
   update(f: PoseFrame | null): PushupEvent[] {
+    const t = this.tuning;
     if (!present(f) || torsoTilt(f) < PLANK_TILT) {
       this.resetTracking();
       return [];
@@ -62,7 +69,7 @@ export class PushupAnalyzer {
     this.line = line?.angle ?? null;
 
     if (this.phase === 'unknown') {
-      if (a >= PUSHUP_UP) this.phase = 'up';
+      if (a >= t.PUSHUP_UP) this.phase = 'up';
       this.repStart = f.t;
       return events;
     }
@@ -71,20 +78,20 @@ export class PushupAnalyzer {
       this.minLine = line.angle;
       this.lineSign = line.sign;
     }
-    if (this.phase === 'up' && a <= PUSHUP_DOWN) {
+    if (this.phase === 'up' && a <= t.PUSHUP_DOWN) {
       this.phase = 'down';
-    } else if (a >= PUSHUP_UP) {
+    } else if (a >= t.PUSHUP_UP) {
       if (this.phase === 'down') {
         this.reps++;
         this.lastRepMs = f.t - this.repStart;
         const depth = Math.round(this.minElbow);
         events.push({ type: 'rep', t: f.t, depth, durationMs: this.lastRepMs });
-        if (this.minLine < PUSHUP_LINE) {
+        if (this.minLine < t.PUSHUP_LINE) {
           const fault: PushupFault = this.lineSign > 0 ? 'hipsSag' : 'hipsPike';
           this.faults[fault]++;
           events.push({ type: 'fault', t: f.t, fault });
         }
-      } else if (this.minElbow <= PUSHUP_SHALLOW) {
+      } else if (this.minElbow <= t.PUSHUP_SHALLOW) {
         this.partials++;
         this.faults.shallow++;
         events.push({ type: 'fault', t: f.t, fault: 'shallow' });

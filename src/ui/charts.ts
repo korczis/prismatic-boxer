@@ -6,15 +6,15 @@
 import { BarChart, HeatmapChart, LineChart, ScatterChart } from 'echarts/charts';
 import {
   AriaComponent, CalendarComponent, DataZoomComponent, GridComponent, LegendComponent,
-  TooltipComponent, VisualMapComponent,
+  MarkAreaComponent, MarkLineComponent, TooltipComponent, VisualMapComponent,
 } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 
 echarts.use([
   BarChart, HeatmapChart, LineChart, ScatterChart, AriaComponent, CalendarComponent,
-  DataZoomComponent, GridComponent, LegendComponent, TooltipComponent, VisualMapComponent,
-  CanvasRenderer,
+  DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent,
+  TooltipComponent, VisualMapComponent, CanvasRenderer,
 ]);
 
 export type EChartsOption = echarts.EChartsCoreOption;
@@ -36,6 +36,14 @@ export const REGISTRY = [
     hierarchy: 'week → exercise',
     drill: 'a week opens its Monday (#/historie?day=)',
     params: ['day'],
+  },
+  {
+    id: 'analyser-signal',
+    page: '/analyzator',
+    kind: 'line',
+    hierarchy: 'time → programme part; thresholds as levels, counts and faults as marks',
+    drill: 'a click seeks the run to that moment (#/analyzator?t=)',
+    params: ['ex', 't'],
   },
   {
     id: 'bio-speed',
@@ -68,6 +76,22 @@ export const REGISTRY = [
     hierarchy: 'elbow angle × angular velocity → side',
     drill: 'none: a live stream',
     params: ['charts'],
+  },
+  {
+    id: 'entity-demo',
+    page: '/k',
+    kind: 'line',
+    hierarchy: 'time → metric → side; threshold lines from the constants',
+    drill: 'none: a live stream of the synthetic athlete; metric and side switch, pause, Esc',
+    params: ['m', 'side', 'max'],
+  },
+  {
+    id: 'entity-journal',
+    page: '/k',
+    kind: 'bar',
+    hierarchy: 'training → value of the page\'s row',
+    drill: 'a bar opens that training\'s page (#/k/session/<id>)',
+    params: ['max'],
   },
 ] as const;
 

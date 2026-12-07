@@ -20,7 +20,7 @@ import {
 } from '../../src/ambient/signal';
 import { STILL_AT, STILL_STEPS } from '../../src/ambient/sketch';
 import { COMBO_MS, DEMO, pose, programmeAt } from '../../src/demo/synth';
-import { KIND_NAME } from '../../src/ui/library';
+import { kinds } from '../../src/entities/registry';
 
 // ---- Theme tokens, read from the very stylesheets the pages ship ------------------------------
 
@@ -226,9 +226,10 @@ describe('policy', () => {
 });
 
 describe('kinds', () => {
-  it('gives every library kind and every page a look whose motion exists', () => {
-    const kinds = [...Object.keys(KIND_NAME), ...Object.keys(PAGE_NAME)] as AmbientKind[];
-    for (const k of kinds) {
+  it('gives every entity kind and every page a look whose motion exists', () => {
+    const all = [...kinds().map((k) => k.id), ...Object.keys(PAGE_NAME)] as AmbientKind[];
+    expect(Object.keys(LOOKS).sort()).toEqual([...new Set(all)].sort());
+    for (const k of all) {
       expect(LOOKS[k], k).toBeDefined();
       expect(MOTIONS[lookOf(k).motion]).toBeDefined();
       expect(MOTION_TEXT[lookOf(k).motion]).toBeTruthy();
@@ -254,7 +255,10 @@ describe('kinds', () => {
     expect(appKind('#/knihovna?kind=bogus')).toBe('library');
     expect(appKind('#/slovnik?group=metric')).toBe('metric');
     for (const e of GLOSSARY) expect(appKind(`#/slovnik?term=${e.id}`)).toBe(e.group);
-    expect(appKind('#/technique/jab')).toBe('technique');
+    expect(appKind('#/k/technique/jab')).toBe('technique');
+    expect(appKind('#/k/constant/PUSHUP_DOWN')).toBe('constant');
+    expect(appKind('#/k')).toBe('library');
+    expect(appKind('#/k/nic')).toBe('library');
   });
 });
 

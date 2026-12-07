@@ -1,0 +1,25 @@
+id: "I032"
+milestone: "M009"
+title: "One analyser overlay per exercise, with its thresholds on a gauge"
+slug: "one-analyser-overlay-per-exercise"
+priority: "p1"
+profile: "implementation"
+objective: "A HUD layer that draws the running exercise's analyser: one module per exercise in src/biomech/exercise/ turns the snapshot into marks (joint-angle arcs in the analyser's zones, the push-up body line, the squat depth line, the arm-circle minimum and reach with the turn, the shadowbox guard zones and reach), and a gauge on top shows the driving signal with a tick at every threshold constant."
+why: "Owner order 2026-12-07: 'poradne rozvin analyzatory - 1 per cvik v overlay top notch'. A count without the reason behind it cannot be trusted or trained against."
+scope:
+  - "src/biomech"
+  - "scripts/readme"
+  - "docs/biomechanics.md"
+  - "tests/unit"
+  - "tests/e2e"
+depends_on:
+  - "I022"
+acceptance_criteria:
+  - "Record<Exercise, ExerciseOverlay> holds one overlay per exercise; a unit test compares it with EXERCISES"
+  - "Playwright sees the exercise layer of every exercise on the demo athlete (data-exercise, data-gauge, data-marks), a sagging plank turning the body line red, and the help listing every exercise's layer"
+  - "docs/biomechanics.md carries the derived overlay table, checked by readme --check"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

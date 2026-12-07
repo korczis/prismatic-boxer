@@ -1,12 +1,14 @@
-import type { LibraryKind } from '../ui/library';
-
 // What the background looks like on a page of each kind: its hue (a Tailwind colour family whose
-// 400 token the layer resolves) and how its field moves. An entity's kind is a library kind (an
-// exercise, a plan, or a glossary group: technique, fault, metric, grade, rank, term); the
-// other kinds are the app's own pages and the public pages.
+// 400 token the layer resolves) and how its field moves. An entity's kind is its
+// registry's (src/entities/registry.ts: exercise, technique, fault, metric, constant and so on);
+// the other kinds are the app's own pages and the public pages. A unit test holds that every
+// registered kind has a look here.
 
 export type PageKind = 'brand' | 'overview' | 'training' | 'library' | 'session' | 'settings';
-export type AmbientKind = LibraryKind | PageKind;
+export type EntityKind = 'exercise' | 'technique' | 'combo' | 'defence' | 'stance' | 'fault'
+  | 'metric' | 'measure' | 'grade' | 'rank' | 'term' | 'plan' | 'planDay' | 'joint'
+  | 'segment' | 'constant';
+export type AmbientKind = EntityKind | PageKind;
 
 /**
  * How the field moves. `follow`: how much of a joint's velocity the particles near it take;
@@ -49,7 +51,7 @@ export interface Look {
 }
 
 /** The look of each kind. A kind missing here (a new one) gets FALLBACK. */
-export const LOOKS: Partial<Record<AmbientKind, Look>> = {
+export const LOOKS: Record<AmbientKind, Look> = {
   brand: { family: 'primary', motion: 'swirl' },
   overview: { family: 'primary', motion: 'drift' },
   training: { family: 'primary', motion: 'drift' },
@@ -58,9 +60,17 @@ export const LOOKS: Partial<Record<AmbientKind, Look>> = {
   settings: { family: 'primary', motion: 'calm' },
   exercise: { family: 'green', motion: 'drift' },
   plan: { family: 'blue', motion: 'laminar' },
+  planDay: { family: 'blue', motion: 'drift' },
   technique: { family: 'primary', motion: 'swirl' },
+  combo: { family: 'primary', motion: 'swirl' },
+  defence: { family: 'sky', motion: 'swirl' },
+  stance: { family: 'green', motion: 'calm' },
   fault: { family: 'red', motion: 'jitter' },
   metric: { family: 'sky', motion: 'laminar' },
+  measure: { family: 'sky', motion: 'laminar' },
+  joint: { family: 'green', motion: 'swirl' },
+  segment: { family: 'sky', motion: 'calm' },
+  constant: { family: 'sky', motion: 'calm' },
   grade: { family: 'green', motion: 'rise' },
   rank: { family: 'blue', motion: 'rise' },
   term: { family: 'primary', motion: 'calm' },
@@ -68,4 +78,4 @@ export const LOOKS: Partial<Record<AmbientKind, Look>> = {
 
 export const FALLBACK: Look = { family: 'primary', motion: 'drift' };
 
-export const lookOf = (kind: string): Look => LOOKS[kind as AmbientKind] ?? FALLBACK;
+export const lookOf = (kind: string): Look => (LOOKS as Record<string, Look>)[kind] ?? FALLBACK;

@@ -20,11 +20,12 @@ drawer and linked from the overview.
 | **Přehled** | [`#/`](https://korczis.github.io/prismatic-boxer/app/#/) | The overview: the weekly goal, a quick start, this week, the latest records, the active plan and the rank, with the way into everything else | [`ui/overview.ts`](../src/ui/overview.ts) | bottom bar |
 | **Trénink** | [`#/trenink`](https://korczis.github.io/prismatic-boxer/app/#/trenink) | The training view: the camera (or the demo athlete), the live diagnosis, the biomechanics overlay, and the guided routine | [`ui/train.ts`](../src/ui/train.ts) | bottom bar |
 | **Plány** | [`#/plany`](https://korczis.github.io/prismatic-boxer/app/#/plany) | Training plans: a series of days with targets, ticked off from the journal | [`ui/plans.ts`](../src/ui/plans.ts) | bottom bar |
-| **Knihovna** | [`#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) | The library: one searchable shelf over the exercises, the plans and every entry of the glossary | [`ui/library.ts`](../src/ui/library.ts) | drawer |
+| **Knihovna** | [`#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) | The library: one searchable shelf over every page the app has (exercises, techniques, faults, metrics, thresholds, plans, terms), each card leading to its page | [`ui/library.ts`](../src/ui/library.ts) | drawer |
 | **Návody** | [`#/navody`](https://korczis.github.io/prismatic-boxer/app/#/navody) | Exercise guides: where the camera goes, what good form looks like, the faults watched for and the thresholds behind them | [`ui/guides.ts`](../src/ui/guides.ts) | drawer |
 | **Historie** | [`#/historie`](https://korczis.github.io/prismatic-boxer/app/#/historie) | The history: a calendar and weekly bars of the journal, down to one session; backup export and import, deleting a record | [`ui/history.ts`](../src/ui/history.ts) (loaded when opened) | bottom bar |
 | **Nastavení** | [`#/nastaveni`](https://korczis.github.io/prismatic-boxer/app/#/nastaveni) | Settings: each exercise's sets and lengths, the routine's order, the weekly goal, the body mass, sound and appearance | [`ui/settings.ts`](../src/ui/settings.ts) | bottom bar |
 | **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every entry by group, with its figure, its signal and its limits | [`ui/glossary.ts`](../src/ui/glossary.ts) | drawer |
+| **Analyzátor** | [`#/analyzator`](https://korczis.github.io/prismatic-boxer/app/#/analyzator) | The analyser laboratory: each exercise replayed through its real analyser and overlay, every threshold a slider that recounts the run, the tuning kept in the address | [`ui/analyser.ts`](../src/ui/analyser.ts) | drawer |
 <!-- boxer:derived:end views -->
 
 The training view takes its mode from the address: `mode=auto` recognises whatever you do,
@@ -35,30 +36,41 @@ draws the [biomechanics](biomechanics.md) overlay and, while the camera runs, th
 
 ## The library
 
-Knihovna is one shelf over what the app already knows: the exercises from the guides, the
-training plans from the plan catalogue, and every entry of the glossary, shelf by glossary
-group. It describes nothing itself, so an item exists here only because a guide, a
-plan or a glossary entry does, and each card leads to that item's own page
-([`src/ui/library.ts`](../src/ui/library.ts)).
+Knihovna is one shelf over what the app already knows: every row of every table the app reads,
+one shelf per kind of [entity page](entities.md) (exercises, techniques, faults, metrics,
+thresholds, plans, plan days, terms and the rest). It describes nothing itself, so an item exists
+here only because a row of a source table does, and each card leads to that row's own page at
+`#/k/<kind>/<id>` ([`src/ui/library.ts`](../src/ui/library.ts),
+[`src/entities/`](../src/entities/registry.ts)). A shelf shows its first cards and a card that
+opens the kind's own index; `#/k` lists every kind.
 
 <!-- boxer:derived:begin library -->
 | Shelf | Kind | Items | Read from |
 | --- | --- | --- | --- |
-| **Cviky** | `exercise` | 3 | [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |
-| **Plány** | `plan` | 9 | [`src/workout/plans.json`](../src/workout/plans.json) |
-| **Techniky** | `technique` | 17 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Chyby** | `fault` | 7 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Měření** | `metric` | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Známky** | `grade` | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Hodnosti** | `rank` | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Pojmy** | `term` | 15 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Cviky** | [`exercise`](entities.md) | 4 | [`src/vision/types.ts`](../src/vision/types.ts) |
+| **Techniky** | [`technique`](entities.md) | 7 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
+| **Obrana** | [`defence`](entities.md) | 5 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
+| **Kombinace** | [`combo`](entities.md) | 3 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
+| **Postoje** | [`stance`](entities.md) | 2 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
+| **Chyby** | [`fault`](entities.md) | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Veličiny** | [`metric`](entities.md) | 89 | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) |
+| **Měření** | [`measure`](entities.md) | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Známky** | [`grade`](entities.md) | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Hodnosti** | [`rank`](entities.md) | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Pojmy** | [`term`](entities.md) | 15 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Plány** | [`plan`](entities.md) | 9 | [`src/workout/plans.json`](../src/workout/plans.json) |
+| **Dny plánů** | [`planDay`](entities.md) | 34 | [`src/workout/plans.json`](../src/workout/plans.json) |
+| **Klouby** | [`joint`](entities.md) | 7 | [`src/vision/framing.ts`](../src/vision/framing.ts) |
+| **Segmenty těla** | [`segment`](entities.md) | 14 | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) |
+| **Prahy a konstanty** | [`constant`](entities.md) | 77 | [`src/guides/sources.json`](../src/guides/sources.json) |
 <!-- boxer:derived:end library -->
 
 The search matches every word of the query in any order, with case and accents ignored (`hak`
 finds *hák*), and the query and the chosen shelf live in the address
-(`#/knihovna?q=&kind=`). The metrics shelf holds the technique score and its parts; the
-biomechanics readouts (speeds, angles, energy) belong to the training view and have no address
-of their own, so they are not on the shelf ([biomechanics](biomechanics.md)). The feature
+(`#/knihovna?q=&kind=`). The biomechanics readouts (speeds, angles, energy) have pages of their
+own under the `metric` kind, each with a live chart of the kernel ([biomechanics](biomechanics.md)).
+Trainings stay off the shelf: they live in the journal of one device and are listed at
+`#/k/session`. The feature
 record: [`library`](../.ai/repo/features/library.md).
 
 ## When something is missing

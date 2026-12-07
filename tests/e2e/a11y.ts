@@ -53,3 +53,14 @@ export async function expectFiguresFit(page: Page, selector: string): Promise<nu
   expect(bad, 'figures that did not load or overflow').toEqual([]);
   return figs.count();
 }
+
+/** A figure filling the screen is as wide as the screen allows, up to max-w-3xl (768 px), and its
+ *  controls are still on the screen. */
+export async function expectWideFigure(page: Page, testid: string): Promise<void> {
+  const { width, height } = page.viewportSize()!;
+  // The frame pads 16 px on each side.
+  await expect.poll(async () => Math.round((await page.getByTestId(testid).boundingBox())!.width))
+    .toBe(Math.min(768, width - 32));
+  const button = (await page.getByTestId('figure-max').boundingBox())!;
+  expect(button.y + button.height).toBeLessThanOrEqual(height);
+}

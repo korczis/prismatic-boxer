@@ -49,6 +49,17 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
 
 ![Push-ups: elbow angle with the thresholds, body line clean and sagging](img/pushups.svg)
 
+## Squats (`squats.ts`)
+
+- Analysed only while the torso tilt is below `PLANK_TILT`: a plank is not a squat.
+- The knee angle (hip-knee-ankle) of the leg the camera sees better drives a state machine. A
+  leg counts only with its hip, knee and ankle at `LEG_VISIBILITY` or better, so a camera at a
+  desk, which sees no legs, counts nothing.
+- Standing is a knee angle of `SQUAT_UP` or more. A descent to `SQUAT_DOWN` or less (thighs
+  about parallel to the floor) is a full squat, counted when the person stands up again.
+- A descent that passed `SQUAT_SHALLOW` but not `SQUAT_DOWN` is a **shallow squat**. It is not
+  counted; it adds a partial and the fault.
+
 ## Arm circles (`armCircles.ts`)
 
 - Analysed only while standing (torso tilt at most `UPRIGHT_TILT`).
@@ -185,8 +196,10 @@ Every analyser sees every frame. Evidence is taken from the first rule that matc
 1. Torso tilt at least `PLANK_TILT`: push-ups.
 2. Arms still turning at `CIRCLING_SPEED`, with a whole circle in the last 2 s: arm circles.
    Punches swing the arms fast too, but never through a full turn.
-3. A punch in the last 2.5 s, or the guard up: shadowboxing.
-4. Otherwise nothing.
+3. A squat counted in the last `SQUAT_HOLD`: squats. A squat is slow, so the hold is longer
+   than one rep.
+4. A punch in the last 2.5 s, or the guard up: shadowboxing.
+5. Otherwise nothing.
 
 Evidence must hold for `DETECT_HOLD` before it counts as detected. In automatic mode, a
 detection opens a session. Counts are measured from where the previous stretch began, so the
@@ -240,8 +253,9 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 | `BRIDGE_MS` | `400` | [`analysis/armCircles.ts:65`](../src/analysis/armCircles.ts#L65) |
 | `BRIDGE_TURN` | `2.5` | [`analysis/armCircles.ts:67`](../src/analysis/armCircles.ts#L67) |
 | `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
-| `DETECT_HOLD` | `800` | [`analysis/coach.ts:9`](../src/analysis/coach.ts#L9) |
-| `END_IDLE` | `6000` | [`analysis/coach.ts:11`](../src/analysis/coach.ts#L11) |
+| `DETECT_HOLD` | `800` | [`analysis/coach.ts:10`](../src/analysis/coach.ts#L10) |
+| `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:12`](../src/analysis/coach.ts#L12) |
+| `END_IDLE` | `6000` | [`analysis/coach.ts:14`](../src/analysis/coach.ts#L14) |
 | `SLIP_SHIFT` | `0.3` | [`analysis/defence.ts:7`](../src/analysis/defence.ts#L7) |
 | `ROLL_DIP` | `0.5` | [`analysis/defence.ts:9`](../src/analysis/defence.ts#L9) |
 | `ROLL_SHIFT` | `0.4` | [`analysis/defence.ts:11`](../src/analysis/defence.ts#L11) |
@@ -294,6 +308,10 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 | `COMBO_GAP` | `800` | [`analysis/shadowbox.ts:73`](../src/analysis/shadowbox.ts#L73) |
 | `FORESHORTENED` | `0.7` | [`analysis/shadowbox.ts:79`](../src/analysis/shadowbox.ts#L79) |
 | `FROM_GUARD` | `700` | [`analysis/shadowbox.ts:85`](../src/analysis/shadowbox.ts#L85) |
+| `SQUAT_UP` | `160` | [`analysis/squats.ts:23`](../src/analysis/squats.ts#L23) |
+| `SQUAT_DOWN` | `100` | [`analysis/squats.ts:24`](../src/analysis/squats.ts#L24) |
+| `SQUAT_SHALLOW` | `135` | [`analysis/squats.ts:26`](../src/analysis/squats.ts#L26) |
+| `LEG_VISIBILITY` | `0.5` | [`analysis/squats.ts:28`](../src/analysis/squats.ts#L28) |
 | `STANCE_MARGIN` | `0.08` | [`analysis/stance.ts:9`](../src/analysis/stance.ts#L9) |
 | `STANCE_SMOOTH` | `0.05` | [`analysis/stance.ts:11`](../src/analysis/stance.ts#L11) |
 | `SEEN_VISIBILITY` | `0.5` | [`vision/framing.ts:10`](../src/vision/framing.ts#L10) |
