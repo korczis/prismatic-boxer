@@ -2,11 +2,12 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import { cameraArgs } from './chromium';
 import { expect } from './fixtures';
 import { pose, type Motion } from '../../src/demo/synth';
-import { LM, type Landmark } from '../../src/vision/types';
+import { record, serialise } from '../../src/replay/trace';
+import { LM, type Landmark, type PoseFrame } from '../../src/vision/types';
 
 /**
  * A camera picture of the synthetic athlete, written as a Y4M file Chromium's fake camera plays
@@ -170,6 +171,23 @@ export function video(name: string, spec: VideoSpec): string {
 }
 
 export const camera = (file: string) => ({ launchOptions: { args: cameraArgs(file) } });
+
+/**
+ * Keeps what the page's analysers were fed under `?record=1` as a replay trace
+ * (src/replay/trace.ts) in the test's output folder, which CI uploads as evidence: a run that
+ * fails on a slow runner can be replayed offline, frame times included. Returns the frame times.
+ */
+export async function keepTrace(page: Page, info: TestInfo, name: string): Promise<number[]> {
+  const frames = await page.evaluate(() =>
+    (globalThis as unknown as { boxerFrames?: PoseFrame[] }).boxerFrames ?? []);
+  const t0 = frames[0]?.t ?? 0;
+  const span = (frames.at(-1)?.t ?? t0) - t0;
+  const fps = span > 0 ? Math.round(((frames.length - 1) * 10000) / span) / 10 : 0;
+  const trace = record({ source: 'synthetic', name, fps, labels: [] },
+    frames.map((f) => ({ t: f.t - t0, frame: f })));
+  writeFileSync(info.outputPath(`${name}.trace.json`), serialise(trace));
+  return frames.map((f) => f.t - t0);
+}
 
 /** Opens the training stage on the fake camera and waits for the pose model. */
 export async function startCamera(page: Page, extra = ''): Promise<void> {
