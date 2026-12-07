@@ -1,3 +1,5 @@
+import { ENTITY_ROOT, parseEntityPath } from '../entities/route';
+
 /**
  * The route table: every address of the app, read by the navigation, the page titles, the
  * breadcrumb, the 404 page, the card gate (tests/e2e/cards.spec.ts) and the mobile-first gate.
@@ -38,6 +40,11 @@ export const ROUTES = [
     blurb: 'Přehraj si cvik skutečným analyzátorem a sleduj, jak jeho prahy mění výsledek.',
   },
   {
+    // Every row of every table has a page under it (src/entities): the library leads there.
+    path: '/k', label: 'Rejstřík', icon: 'library', tab: false, group: null,
+    blurb: 'Každý cvik, technika, chyba, veličina i práh na vlastní stránce, provázané odkazy.',
+  },
+  {
     path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true, group: 2,
     blurb: 'Série a opakování cviků, sestava, týdenní cíl, údaje o těle, zvuk a vzhled.',
   },
@@ -60,8 +67,12 @@ export type RoutePath = (typeof ROUTES)[number]['path'];
 /** The sidebar's lists, in order: training, knowledge, the app itself. */
 export const GROUPS = 1 + Math.max(...ROUTES.map((r) => r.group ?? 0));
 
-/** The route of a hash address (`#/plany?plan=x` -> `/plany`), or undefined when none. */
-export function routeOf(hash: string): RouteInfo | undefined {
-  const path = hash.replace(/^#/, '').replace(/\?.*$/, '') || '/';
-  return ROUTES.find((r) => r.path === path);
+/** The route of a path, or undefined when none: an entity's page belongs to `/k`. */
+export function routeAt(path: string): RouteInfo | undefined {
+  const own = parseEntityPath(path) ? ENTITY_ROOT : path;
+  return ROUTES.find((r) => r.path === own);
 }
+
+/** The route of a hash address (`#/plany?plan=x` -> `/plany`), or undefined when none. */
+export const routeOf = (hash: string): RouteInfo | undefined =>
+  routeAt(hash.replace(/^#/, '').replace(/\?.*$/, '') || '/');

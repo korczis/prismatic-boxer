@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { entryById } from '../../src/analysis/glossary';
+import { parseEntityPath } from '../../src/entities/route';
 import { routeOf } from '../../src/ui/routes';
 import { EXERCISES } from '../../src/vision/types';
 
@@ -16,8 +17,8 @@ import { EXERCISES } from '../../src/vision/types';
 //   3. free of other controls inside (a link in a link is no link),
 //   4. visibly changed by keyboard focus (an outline or a ring the browser draws),
 //   5. at least 44 x 44 CSS px,
-//   6. leading somewhere: a hash address to a route of src/ui/routes.ts whose exercise, plan or
-//      term exists, any other address to a file the site serves; a button, when pressed, to
+//   6. leading somewhere: a hash address to a route of src/ui/routes.ts whose exercise, plan,
+//      term or entity exists, any other address to a file the site serves; a button, when pressed, to
 //      such an address.
 // A surface that holds controls, a chart or a form is no card: it is a flat section (PANEL).
 
@@ -30,6 +31,7 @@ const CONTROLS = ['a', 'button', 'input', 'select', 'textarea', 'summary', 'labe
   '[tabindex]', ...['button', 'link', 'checkbox', 'switch', 'radio', 'tab', 'menuitem', 'option',
     'slider', 'textbox', 'combobox'].map((r) => `[role="${r}"]`)].join(', ');
 
+// Read as a file: Playwright's loader does not import JSON the way the app does.
 const PLANS = (JSON.parse(readFileSync(new URL('../../src/workout/plans.json', import.meta.url),
   'utf8')) as { plans: Array<{ id: string }> }).plans.map((p) => p.id);
 
@@ -40,9 +42,36 @@ const NAMES: Record<string, (id: string) => boolean> = {
   term: (id) => entryById(id) !== undefined,
 };
 
+/** The ids a kind's own index page (#/k/<kind>) lists, null for an unknown kind; asked once. */
+const listed = new Map<string, Set<string> | null>();
+
+async function idsOf(page: Page, kind: string): Promise<Set<string> | null> {
+  const known = listed.get(kind);
+  if (known !== undefined) return known;
+  const tab = await page.context().newPage();
+  await tab.goto(`${page.url().replace(/#.*$/, '')}#/k/${kind}`);
+  await tab.locator('[data-testid="entity-index"], [data-testid="entity-missing"]').waitFor();
+  const ids = await tab.getByTestId('entity-index').count() === 0 ? null
+    : new Set(await tab.getByTestId('entity-card').evaluateAll((as) =>
+      as.map((a) => (a as HTMLElement).dataset.id!)));
+  await tab.close();
+  listed.set(kind, ids);
+  return ids;
+}
+
+/** An entity address names a kind and a row of its table (a session: of this journal). */
+async function entityExists(page: Page, path: string): Promise<boolean> {
+  const { kind, id } = parseEntityPath(path) ?? {};
+  if (!kind) return true;
+  const ids = await idsOf(page, kind);
+  return ids !== null && (id === undefined || ids.has(id));
+}
+
 /** What is wrong with a hash address, or null: its route and everything it names exist. */
-export function deadHash(hash: string): string | null {
+async function deadHash(page: Page, hash: string): Promise<string | null> {
   if (!hash.startsWith('#/') || !routeOf(hash)) return `a dead route ${hash || '(none)'}`;
+  const path = hash.slice(1).replace(/\?.*$/, '');
+  if (!await entityExists(page, path)) return `a dead target ${path}`;
   for (const [key, id] of new URLSearchParams(hash.split('?')[1] ?? '')) {
     if (NAMES[key] && !NAMES[key](id)) return `a dead target ${key}=${id}`;
   }
@@ -183,7 +212,7 @@ export async function cardFindings(page: Page): Promise<CardReport> {
     const url = new URL(href);
     if (url.origin !== here.origin) continue;
     if (url.pathname === here.pathname) {
-      const dead = deadHash(url.hash);
+      const dead = await deadHash(page, url.hash);
       if (dead) findings.push(`${dead}: ${who}`);
       continue;
     }

@@ -1,5 +1,6 @@
 import 'flowbite';
 import './styles.css';
+import { ENTITY_ROOT } from './entities/route';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
 import { NOT_FOUND, renderNotFound } from './ui/notfound';
@@ -56,7 +57,9 @@ function route(): void {
   const first = shownPath === '';
   if (moved) window.scrollTo(0, 0);
   shownPath = r.path;
-  paintNav(here ? r.path : '');
+  // An entity page sits under the library, the shelf that leads to it.
+  const entity = here?.path === ENTITY_ROOT;
+  paintNav(entity ? '/knihovna' : here?.path ?? '');
   // On a phone the sidebar is a Flowbite drawer: a chosen place closes it.
   const fb = (window as unknown as { FlowbiteInstances?: { getInstance(t: string, id: string):
     { hide(): void; isVisible(): boolean } | undefined } }).FlowbiteInstances;
@@ -71,9 +74,10 @@ function route(): void {
     : here.path === '/' ? [] : [[here.label, `#${here.path}`]]);
   cleanup = view(root, r);
   const label = here?.label ?? NOT_FOUND;
-  document.title = `${label} · Prismatic BoxER`;
+  // An entity page names itself once its row is known (src/ui/entity.ts).
+  if (!entity) document.title = `${label} · Prismatic BoxER`;
   // A hash route loads no document, so a screen reader is told where it went.
-  if (moved && !first) document.getElementById('announce')!.textContent = label;
+  if (moved && !first && !entity) document.getElementById('announce')!.textContent = label;
   document.documentElement.dataset.route = r.path;
 }
 

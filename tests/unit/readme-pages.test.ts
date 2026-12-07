@@ -10,9 +10,31 @@ import {
   // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
 } from '../../scripts/readme/pages.mjs';
 // @ts-expect-error -- see above
+import { constantSources } from '../../scripts/readme/guides.mjs';
+// @ts-expect-error -- see above
 import { docPages, docsTable, KEYS, storageKeys } from '../../scripts/readme.mjs';
 
 const SITE = 'https://example.org/boxer/';
+
+describe('the unit of a constant', () => {
+  const unit = (text: string) =>
+    constantSources([{ path: 'src/analysis/x.ts', text }]).PROBE?.unit;
+
+  it('is the one its line ends with, else the one its comment names or describes', () => {
+    expect(unit('/** Height (m) and hold (ms). */\nexport const PROBE = 110; // degrees'))
+      .toBe('degrees');
+    expect(unit('/** How long (ms) it lasts. */\nexport const PROBE = 2;')).toBe('ms');
+    expect(unit('/** Elbow angle of a punch. */\nexport const PROBE = 2;')).toBe('degrees');
+    expect(unit('/** Frames to wait. */\nexport const PROBE = 2;')).toBe('frames');
+    expect(unit('/** A table. */\nexport const PROBE = {};')).toBeUndefined();
+  });
+
+  it('refuses a shared comment with two units, and a number without any', () => {
+    expect(() => unit('/** Height (m) and hold (ms). */\nexport const PROBE = 110;'))
+      .toThrow('names m and ms');
+    expect(() => unit('/** Something. */\nexport const PROBE = 110;')).toThrow('no unit');
+  });
+});
 
 describe('the suites table of docs/testing.md', () => {
   it('reads the groups that open a line, escapes and all, and no describe inside a string', () => {
@@ -69,6 +91,19 @@ describe('the views of docs/app.md', () => {
     ]);
   });
 
+  it('says which view the menu leaves out', () => {
+    const out = appViews(main.replace(/(path: '\/b'[^}]*tab: (?:true|false))/, '$1, group: null'));
+    expect(out.map((v: { menu?: boolean }) => v.menu)).toContain(false);
+    expect(appViews(main).map((v: { menu?: boolean }) => v.menu)).not.toContain(false);
+  });
+
+  it('ends a view at the next key even when that key is computed', () => {
+    const computed = main.replace("  '/b': renderB,\n",
+      "  '/b': renderB,\n  [ROOT]: () => { void import('./ui/other'); },\n");
+    expect(computed).not.toBe(main);
+    expect(appViews(computed)).toEqual(appViews(main));
+  });
+
   it('refuses a source it cannot read, a view without a module and one nobody described', () => {
     expect(() => appViews('const NAV = [];')).toThrow(/no NAV entries/);
     expect(() => appViews(main.replace("  '/b': renderB,\n", ''))).toThrow(/\/b is in NAV/);
@@ -89,15 +124,24 @@ describe('the views of docs/app.md', () => {
     expect(region).toMatch(/\(loaded when opened\) \| bottom bar \|/);
   });
 
-  it('counts the library\'s shelves and names the file each is read from', () => {
+  it('counts the library\'s shelves and names the table each kind is read from', () => {
+    const sources: Record<string, string> = {
+      exercise: 'src/vision/types.ts', plan: 'src/workout/plans.json',
+      rank: 'src/analysis/glossary.ts',
+    };
+    const world = { kind: (id: string) => ({ source: sources[id] }) };
     const region = libraryRegion(
       [{ kind: 'exercise' }, { kind: 'plan' }, { kind: 'plan' }, { kind: 'rank' }],
       { exercise: 'Cviky', plan: 'Plány', rank: 'Hodnosti' },
+      world,
     );
     expect(region.split('\n').slice(2)).toEqual([
-      '| **Cviky** | `exercise` | 1 | [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |',
-      '| **Plány** | `plan` | 2 | [`src/workout/plans.json`](../src/workout/plans.json) |',
-      '| **Hodnosti** | `rank` | 1 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |',
+      '| **Cviky** | [`exercise`](entities.md) | 1 '
+        + '| [`src/vision/types.ts`](../src/vision/types.ts) |',
+      '| **Plány** | [`plan`](entities.md) | 2 '
+        + '| [`src/workout/plans.json`](../src/workout/plans.json) |',
+      '| **Hodnosti** | [`rank`](entities.md) | 1 '
+        + '| [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |',
     ]);
   });
 });

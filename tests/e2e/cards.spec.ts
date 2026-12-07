@@ -28,6 +28,11 @@ const STATES = [
   '#/historie?day=2026-12-01',
   '#/historie?day=2026-12-01&session=seeded',
   '#/trenink?mode=auto&src=demo&demo=demo&go=1',
+  '#/k/fault',
+  '#/k/technique/jab',
+  '#/k/exercise/pushups',
+  '#/k/session/seeded',
+  '#/k/fault/nic',
   '#/neexistuje',
 ];
 
@@ -85,9 +90,10 @@ test.describe('cards', () => {
     };
     const links: Record<string, string> = {
       'bad-route': '#/nikam', 'bad-ex': '#/navody?ex=nikdo', 'bad-plan': '#/plany?plan=nic',
-      'bad-term': '#/slovnik?term=nic', 'bad-hash': '#', 'bad-empty': '',
+      'bad-term': '#/slovnik?term=nic', 'bad-kind': '#/k/nic', 'bad-entity': '#/k/fault/nic',
+      'bad-hash': '#', 'bad-empty': '',
       'bad-script': 'javascript:void 0', 'bad-link': '../no-such-page/',
-      'ok-route': '#/plany?plan=boxerska-kondice',
+      'ok-route': '#/plany?plan=boxerska-kondice', 'ok-entity': '#/k/fault/shallow',
     };
     await page.evaluate(({ raised: r, nested: n, links: l }) => {
       const pad = 'display: block; padding: 24px';
@@ -143,6 +149,8 @@ test.describe('cards', () => {
       'a dead target ex=nikdo: a "bad-ex"',
       'a dead target plan=nic: a "bad-plan"',
       'a dead target term=nic: a "bad-term"',
+      'a dead target /k/nic: a "bad-kind"',
+      'a dead target /k/fault/nic: a "bad-entity"',
       'leads nowhere ("#"): a "bad-hash"',
       'leads nowhere (""): a "bad-empty"',
       'leads nowhere ("javascript:void 0"): a "bad-script"',

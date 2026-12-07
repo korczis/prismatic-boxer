@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ENTITY_ROOT } from '../../src/entities/route';
 import { GROUPS, ROUTES, routeOf } from '../../src/ui/routes';
 
 describe('route table', () => {
@@ -18,6 +19,11 @@ describe('route table', () => {
   it('reads the route of a hash address, its query aside', () => {
     expect(routeOf('#/plany?plan=x')?.label).toBe('Plány');
     expect(routeOf('#/')?.path).toBe('/');
+    // Every entity's page belongs to one route, which is out of the menu.
+    for (const h of ['#/k', '#/k/fault', '#/k/technique/jab?t=0.5']) {
+      expect(routeOf(h)).toMatchObject({ path: ENTITY_ROOT, group: null });
+    }
+    expect(routeOf('#/kdovi')).toBeUndefined();
     expect(routeOf('')?.path).toBe('/');
     expect(routeOf('#?x=1')?.path).toBe('/');
     expect(routeOf('#/nikam')).toBeUndefined();
