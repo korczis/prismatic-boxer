@@ -37,7 +37,14 @@ export function wrapPi(d: number): number {
   return r;
 }
 
-export const visibility = (l: Landmark | undefined): number => l?.visibility ?? 1;
+/** Missing or malformed confidence is unknown, never evidence that a joint is visible. */
+export const visibility = (l: Landmark | undefined): number => {
+  const confidence = l?.visibility;
+  return l && Number.isFinite(l.x) && Number.isFinite(l.y) && Number.isFinite(l.z)
+    && typeof confidence === 'number' && Number.isFinite(confidence)
+    ? Math.max(0, Math.min(1, confidence))
+    : 0;
+};
 
 /** Exponential moving average; the first sample sets the value. */
 export class Ema {

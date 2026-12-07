@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { ArmCircleAnalyzer, sagittal } from '../../src/analysis/armCircles';
 import { hipsSeen, present, torsoTilt } from '../../src/analysis/body';
-import { angleDeg, Ema, unit, wrapPi } from '../../src/analysis/geometry';
+import { angleDeg, Ema, unit, visibility, wrapPi } from '../../src/analysis/geometry';
 import { bodyLine, PushupAnalyzer } from '../../src/analysis/pushups';
 import { ShadowboxAnalyzer, type ShadowboxEvent } from '../../src/analysis/shadowbox';
 import { pose } from '../../src/demo/synth';
 import { feed, frames, modelWindmill, upperBody } from './helpers';
 
 describe('geometry', () => {
+  it('reads landmark confidence as 0..1 and unknown confidence as unseen', () => {
+    const at = { x: 0, y: 0, z: 0 };
+    expect(visibility({ ...at, visibility: 0.7 })).toBe(0.7);
+    expect(visibility({ ...at, visibility: 2 })).toBe(1);
+    expect(visibility({ ...at, visibility: -0.5 })).toBe(0);
+    expect(visibility(undefined)).toBe(0);
+    expect(visibility(at)).toBe(0);
+    expect(visibility({ ...at, visibility: Number.NaN })).toBe(0);
+    expect(visibility({ ...at, z: Number.POSITIVE_INFINITY, visibility: 1 })).toBe(0);
+  });
+
   it('measures angles, wraps them and smooths', () => {
     const o = { x: 0, y: 0, z: 0 };
     expect(angleDeg({ x: 1, y: 0, z: 0 }, o, { x: 0, y: 1, z: 0 })).toBeCloseTo(90);
@@ -32,6 +43,23 @@ describe('body', () => {
     expect(present(null)).toBe(false);
     expect(present({ t: 0, image: [], world: [] })).toBe(false);
     expect(present(pose('pushups', 0))).toBe(true);
+  });
+
+  it('does not treat missing or non-finite landmark confidence as visible', () => {
+    const missing = structuredClone(pose('idle', 0)!);
+    delete missing.world[11].visibility;
+    delete missing.world[12].visibility;
+    expect(present(missing)).toBe(false);
+
+    const invalid = structuredClone(pose('idle', 0)!);
+    invalid.world[11].visibility = Number.NaN;
+    invalid.world[12].visibility = Number.NaN;
+    expect(present(invalid)).toBe(false);
+
+    const malformed = structuredClone(pose('idle', 0)!);
+    malformed.world[11].x = Number.NaN;
+    malformed.world[12].x = Number.NaN;
+    expect(present(malformed)).toBe(false);
   });
 });
 
@@ -101,6 +129,40 @@ describe('push-ups', () => {
   it('ignores standing people and missing frames', () => {
     const a = new PushupAnalyzer();
     feed(a, [...frames('shadowbox', 3000), null]);
+    expect(a.snapshot().phase).toBe('unknown');
+  });
+
+  it('does not complete a repetition across a lost-pose interval', () => {
+    const a = new PushupAnalyzer();
+    feed(a, frames('pushups', 1000));
+    a.update(pose('pushups', 1000, 1000));
+    expect(a.snapshot().phase).toBe('down');
+    a.update(null);
+    for (let t = 2000; t <= 2200; t += 1000 / 30) {
+      a.update(pose('pushups', t, t));
+    }
+    expect(a.snapshot().reps).toBe(0);
+  });
+
+  it('keeps the reps before a tracking loss and counts again once the pose returns', () => {
+    const a = new PushupAnalyzer();
+    // One second without a pose in the middle of ten reps in twenty seconds.
+    const gapped = frames('pushups', 20000).map((f) => (f!.t >= 9000 && f!.t < 10000 ? null : f));
+    const reps = feed(a, gapped).filter((e) => e.type === 'rep');
+    expect(reps.filter((e) => e.t < 9000)).toHaveLength(4);
+    expect(reps.filter((e) => e.t >= 10000).length).toBeGreaterThanOrEqual(4);
+    expect(a.snapshot().reps).toBeLessThan(10);
+  });
+
+  it('does not count push-ups while the visible arm landmarks are occluded', () => {
+    const a = new PushupAnalyzer();
+    const occluded = frames('pushups', 6000).map((f) => {
+      const g = structuredClone(f!);
+      for (const id of [13, 14, 15, 16]) g.world[id].visibility = 0.1;
+      return g;
+    });
+    feed(a, occluded);
+    expect(a.snapshot().reps).toBe(0);
     expect(a.snapshot().phase).toBe('unknown');
   });
 });
@@ -281,5 +343,18 @@ describe('shadowboxing', () => {
     for (const k of [13, 14, 15, 16]) hidden.world[k].visibility = 0.1;
     a.update(hidden);
     expect(a.snapshot()).toMatchObject({ punches: 0, ppm: null, guard: null });
+  });
+
+  it('does not diagnose a dropped guard while both wrists are occluded', () => {
+    const a = new ShadowboxAnalyzer();
+    const hidden = frames('shadowboxGuardDown', 4000).map((f) => {
+      const g = structuredClone(f!);
+      g.world[15].visibility = 0.1;
+      g.world[16].visibility = 0.1;
+      return g;
+    });
+    const events = feed(a, hidden);
+    expect(events.filter((e) => e.type === 'fault' && e.fault === 'guardDown')).toEqual([]);
+    expect(a.snapshot().guardUp).toBeNull();
   });
 });
