@@ -1,4 +1,4 @@
-import { exercise, thresholds } from '../content';
+import { exercise, threshold, thresholds } from '../content';
 import { EVENT, scripts, type ScriptInstance } from '../kernel/scripts';
 import { LM, type PoseFrame } from '../vision/types';
 import { arm, bestSide, present, torsoTilt } from './body';
@@ -33,6 +33,10 @@ export const {
   PUSHUP_UP, PUSHUP_DOWN, PUSHUP_SHALLOW, PUSHUP_LINE, LINE_VISIBILITY, PLANK_TILT,
 } = thresholds(['PUSHUP_UP', 'PUSHUP_DOWN', 'PUSHUP_SHALLOW', 'PUSHUP_LINE', 'LINE_VISIBILITY',
   'PLANK_TILT'] as const);
+
+/** The thresholds an analyser may be given in place of the files' (the script's parameters). */
+export const PUSHUP_TUNING = { PUSHUP_UP, PUSHUP_DOWN, PUSHUP_SHALLOW, PUSHUP_LINE };
+export type PushupTuning = typeof PUSHUP_TUNING;
 
 /**
  * The signals of one frame, by the names of the interface: whether a shoulder is seen, the
@@ -70,8 +74,11 @@ export class PushupAnalyzer {
   private elbow: number | null = null;
   private line: number | null = null;
 
+  constructor(readonly tuning: PushupTuning = PUSHUP_TUNING) {}
+
   update(f: PoseFrame | null): PushupEvent[] {
-    this.script ??= scripts().open(PUSHUPS.id);
+    this.script ??= scripts().open(PUSHUPS.id,
+      PUSHUPS.constants.map((n) => this.tuning[n as keyof PushupTuning] ?? threshold(n)));
     const s = signals(f);
     const t = f?.t ?? 0;
     const frame = this.script.step(PUSHUPS.signals.map((n) => s[n]), t, PUSHUPS.gauges.length);

@@ -14,5 +14,3 @@ crates/kernel/target/
 public/wasm/
 # Landmarks of a real person are personal data, picture or not: never in this public repository.
 *.landmarks.json
-crates/rhai-probe/target/
-crates/rhai-probe/out/

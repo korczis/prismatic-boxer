@@ -139,3 +139,9 @@ export const ADVICE_TEXT = {
   right: 'Posuň se doprava',
   ok: 'Záběr sedí',
 } as const;
+
+/** Shown wherever the kernel that runs the exercise scripts did not load (ADR 0012). */
+export const KERNEL_FAILED = {
+  title: 'Jádro pro počítání se nenačetlo',
+  text: 'Bez něj BoxER cviky nepočítá, a nic neodhaduje. Zkontroluj připojení a obnov stránku.',
+} as const;

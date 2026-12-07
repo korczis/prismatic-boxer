@@ -8,6 +8,8 @@ import {
 } from './motions';
 import { LAB_DEFAULTS, readLab, SPEEDS, writeLab, type LabParams } from './lab';
 import type { LiveBio } from './bio';
+import { scriptFailure } from '../kernel/scripts';
+import { KERNEL_FAILED } from '../ui/labels';
 import { STORY } from './story';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -75,7 +77,8 @@ Alpine.data('landing', () => ({
   },
 
   show(d: Diagnosis) {
-    this.detectedLabel = d.detected ? EXERCISE_LABEL[d.detected] : STORY.simulator.nothing;
+    const nothing = scriptFailure() ? KERNEL_FAILED.title : STORY.simulator.nothing;
+    this.detectedLabel = d.detected ? EXERCISE_LABEL[d.detected] : nothing;
     this.count = d.count;
     this.faults = d.faults.map((f) => FAULT_LABEL[f]);
   },

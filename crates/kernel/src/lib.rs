@@ -330,10 +330,16 @@ pub extern "C" fn kernel_script_id_len(i: u32) -> u32 {
     content::DEFINITIONS.get(i as usize).map_or(0, |d| d.id.len() as u32)
 }
 
-/// Opens an instance of definition `i`: its handle, or -1.
+/// Opens an instance of definition `i`: its handle, or -1. With `tuned` 0 it takes the files'
+/// thresholds, otherwise the first `tuned` inputs, one per threshold in the interface's order.
 #[no_mangle]
-pub extern "C" fn kernel_script_open(i: u32) -> i32 {
-    match script_io().host.as_mut().and_then(|h| h.open(i as usize)) {
+pub extern "C" fn kernel_script_open(i: u32, tuned: u32) -> i32 {
+    let io = script_io();
+    let values = io.input.get(..tuned as usize).filter(|v| !v.is_empty());
+    if tuned > 0 && values.is_none() {
+        return -1;
+    }
+    match io.host.as_mut().and_then(|h| h.open(i as usize, values)) {
         Some(handle) => handle as i32,
         None => -1,
     }
@@ -497,7 +503,7 @@ mod tests {
 
     #[test]
     fn the_script_abi_round_trips() {
-        assert_eq!(kernel_script_open(0), -1, "nothing opens before init");
+        assert_eq!(kernel_script_open(0, 0), -1, "nothing opens before init");
         assert_eq!(kernel_script_step(0, 0.0, 0), scripts::StepError::Handle as i32);
         assert_eq!(kernel_script_error_len(), 0);
         assert!(kernel_script_error_ptr().is_null());
@@ -512,7 +518,7 @@ mod tests {
         assert_eq!(id, b"pushups");
         assert!(kernel_script_id_ptr(99).is_null());
         assert_eq!(kernel_script_id_len(99), 0);
-        let h = kernel_script_open(0);
+        let h = kernel_script_open(0, 0);
         assert!(h >= 0);
         let plank = [1.0, 80.0, 0.9, 160.0, 175.0, 1.0];
         unsafe { core::ptr::copy_nonoverlapping(plank.as_ptr(), kernel_script_input_ptr(), 6) };
@@ -522,6 +528,9 @@ mod tests {
         assert_eq!(kernel_script_step(h as u32, 0.0, 2), scripts::StepError::Input as i32);
         kernel_script_close(h as u32);
         assert_eq!(kernel_script_step(h as u32, 0.0, 6), scripts::StepError::Handle as i32);
-        assert_eq!(kernel_script_open(99), -1);
+        assert_eq!(kernel_script_open(99, 0), -1);
+        assert_eq!(kernel_script_open(0, 1), -1, "one value per threshold");
+        assert_eq!(kernel_script_open(0, 99), -1, "more than the input holds");
+        assert!(kernel_script_open(0, content::DEFINITIONS[0].constants.len() as u32) >= 0);
     }
 }

@@ -7,7 +7,8 @@
  *
  * This module loads its own instance of the kernel when it is first imported (top-level await),
  * so every analyser that imports it can step synchronously: from the site in a browser, from
- * public/wasm/boxer_kernel.wasm (or BOXER_KERNEL) in Node, for the tests and the generators.
+ * public/wasm/boxer_kernel.wasm in Node, for the tests and the generators (`node scripts/wasm.mjs
+ * --fetch` puts it there without a Rust build).
  */
 
 /** Why the kernel refused a frame (crates/kernel/src/scripts.rs, StepError). */
@@ -46,7 +47,8 @@ export interface ScriptInstance {
 export interface ScriptHost {
   /** The scripts the kernel holds, by id. */
   readonly ids: readonly string[];
-  open(id: string): ScriptInstance;
+  /** An instance with the files' thresholds, or with `tuned`, one value per threshold. */
+  open(id: string, tuned?: ArrayLike<number>): ScriptInstance;
 }
 
 interface ScriptExports {
@@ -55,7 +57,7 @@ interface ScriptExports {
   kernel_script_count(): number;
   kernel_script_id_ptr(i: number): number;
   kernel_script_id_len(i: number): number;
-  kernel_script_open(i: number): number;
+  kernel_script_open(i: number, tuned: number): number;
   kernel_script_close(handle: number): void;
   kernel_script_input_ptr(): number;
   kernel_script_out_ptr(): number;
@@ -81,19 +83,24 @@ export function scriptHost(instance: WebAssembly.Instance): ScriptHost {
   const outCap = caps & 0xff;
   const ids = Array.from({ length: k.kernel_script_count() },
     (_, i) => text(k.kernel_script_id_ptr(i), k.kernel_script_id_len(i)));
+  const send = (id: string, values: ArrayLike<number>) => {
+    if (values.length > inputCap) throw new Error(`${id}: more than ${inputCap} inputs`);
+    new Float64Array(k.memory.buffer, k.kernel_script_input_ptr(), values.length).set(values);
+  };
   // An analyser the page forgets frees its instance in the kernel.
   // untested: runs only when the garbage collector frees an analyser
   const freed = new FinalizationRegistry<number>((h) => k.kernel_script_close(h));
   return {
     ids,
-    open(id) {
+    open(id, tuned = []) {
       const i = ids.indexOf(id);
       if (i < 0) throw new Error(`the kernel holds no script ${id}; rebuild it`);
-      const handle = k.kernel_script_open(i);
+      send(id, tuned);
+      const handle = k.kernel_script_open(i, tuned.length);
+      if (handle < 0) throw new Error(`${id}: ${tuned.length} is not its number of thresholds`);
       const instance: ScriptInstance = {
         step(input, t, gauges) {
-          if (input.length > inputCap) throw new Error(`${id}: more than ${inputCap} signals`);
-          new Float64Array(k.memory.buffer, k.kernel_script_input_ptr(), input.length).set(input);
+          send(id, input);
           const code = k.kernel_script_step(handle, t, input.length);
           if (code !== 0) {
             throw new Error(`${id}: ${STEP_ERRORS[code] ?? code}`
@@ -116,14 +123,19 @@ export function scriptHost(instance: WebAssembly.Instance): ScriptHost {
   };
 }
 
+/** How long a page waits for the kernel before it goes on without counting. */
+const KERNEL_TIMEOUT_MS = 15_000;
+
 /** The kernel's bytes: the built file in Node, the site's copy in a browser. */
 export async function kernelBytes(): Promise<BufferSource> {
   if (typeof window === 'undefined') {
     const fs = 'node:fs';
     const { readFileSync } = (await import(/* @vite-ignore */ fs)) as typeof import('node:fs');
-    return readFileSync(globalThis.process?.env?.BOXER_KERNEL ?? 'public/wasm/boxer_kernel.wasm');
+    return readFileSync('public/wasm/boxer_kernel.wasm');
   }
-  const response = await fetch(`${import.meta.env.BASE_URL}wasm/boxer_kernel.wasm`);
+  // The page waits for this module, so a request that hangs gives up and the page says so.
+  const response = await fetch(`${import.meta.env.BASE_URL}wasm/boxer_kernel.wasm`,
+    { signal: AbortSignal.timeout(KERNEL_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.arrayBuffer();
 }

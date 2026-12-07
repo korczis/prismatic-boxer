@@ -25,6 +25,8 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
+    // The exercise scripts run only in the kernel: fetched from CI where none was built.
+    globalSetup: 'tests/unit/global-setup.ts',
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],

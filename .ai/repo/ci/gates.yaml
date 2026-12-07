@@ -31,7 +31,7 @@ gates:
     summary: offline gates - Flowbite signals (the full Pro verifier where installed), user data stays local, head and social card, mobile-first styles, no NDA name
   - id: kernel
     job: verify
-    runs: cargo test --manifest-path crates/kernel/Cargo.toml && node scripts/wasm.mjs
+    runs: cargo test --locked --manifest-path crates/kernel/Cargo.toml && node scripts/wasm.mjs
     summary: the Rust pose kernel's tests, and its WebAssembly build (rule project.wasm-kernel-tested)
   - id: readme
     job: verify

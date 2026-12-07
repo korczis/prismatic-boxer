@@ -31,6 +31,7 @@ import {
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
 import { loadContent, usedBy } from './content.mjs';
+import { ensureKernel } from './wasm.mjs';
 import { constantSources, guideFigures } from './readme/guides.mjs';
 import { cards, FIGURES, figPath, illustrations } from './readme/illustrations.mjs';
 import { checkLinks } from './readme/links.mjs';
@@ -733,6 +734,7 @@ export const SVG_RASTERS = [
 async function main() {
   const args = process.argv.slice(2);
   const check = args.includes('--check');
+  ensureKernel();
   const { motion, summary, bones, ...files } = await build();
   const stale = [];
   for (const [path, content] of Object.entries(files)) {

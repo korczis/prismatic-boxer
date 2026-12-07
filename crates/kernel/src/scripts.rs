@@ -129,11 +129,12 @@ pub fn engine() -> Engine {
     e
 }
 
-/// A definition's scope as the script first sees it.
-pub fn fresh_scope(d: &Definition) -> Scope<'static> {
+/// A definition's scope as the script first sees it: its thresholds as the files give them, or
+/// as `tuned`, one value per threshold in the interface's order.
+pub fn fresh_scope(d: &Definition, tuned: Option<&[f64]>) -> Scope<'static> {
     let mut s = Scope::new();
-    for (name, value) in d.constants {
-        s.push_constant(*name, *value);
+    for (i, (name, value)) in d.constants.iter().enumerate() {
+        s.push_constant(*name, tuned.map_or(*value, |t| t[i]));
     }
     for name in d.signals {
         s.push(*name, 0.0_f64);
@@ -171,7 +172,7 @@ impl Host {
         let mut asts = Vec::with_capacity(DEFINITIONS.len());
         for (i, d) in DEFINITIONS.iter().enumerate() {
             let ast = engine
-                .compile_with_scope(&fresh_scope(d), d.source)
+                .compile_with_scope(&fresh_scope(d, None), d.source)
                 .map_err(|e| (i, format!("{}: {e}", d.id)))?;
             asts.push(ast);
         }
@@ -183,13 +184,18 @@ impl Host {
         Self { engine: engine(), asts: Vec::new(), instances: Vec::new(), error: String::new() }
     }
 
-    /// Opens an instance of definition `def`; its handle, or None for no such definition.
-    pub fn open(&mut self, def: usize) -> Option<usize> {
+    /// Opens an instance of definition `def` with the files' thresholds, or with `tuned`, one
+    /// value per threshold (the compiled script is shared: constants are not folded into it).
+    /// Its handle, or None for no such definition or a wrong number of thresholds.
+    pub fn open(&mut self, def: usize, tuned: Option<&[f64]>) -> Option<usize> {
         if def >= self.asts.len() {
             return None;
         }
         let d = &DEFINITIONS[def];
-        let inst = Instance { def, scope: fresh_scope(d) };
+        if tuned.is_some_and(|t| t.len() != d.constants.len()) {
+            return None;
+        }
+        let inst = Instance { def, scope: fresh_scope(d, tuned) };
         if let Some(h) = self.instances.iter().position(Option::is_none) {
             self.instances[h] = Some(inst);
             Some(h)
@@ -261,7 +267,12 @@ mod tests {
 
     /// Runs frames 100 ms apart through a fresh push-up instance; every frame's output.
     fn run(host: &mut Host, frames: &[[f64; 6]]) -> Vec<[f64; OUT_CAP]> {
-        let h = host.open(PUSHUPS).unwrap();
+        run_tuned(host, frames, None)
+    }
+
+    fn run_tuned(host: &mut Host, frames: &[[f64; 6]], tuned: Option<&[f64]>)
+        -> Vec<[f64; OUT_CAP]> {
+        let h = host.open(PUSHUPS, tuned).unwrap();
         let outs = frames
             .iter()
             .enumerate()
@@ -353,8 +364,8 @@ mod tests {
     #[test]
     fn instances_keep_their_own_state_and_handles_are_reused() {
         let mut host = Host::new().unwrap();
-        let a = host.open(PUSHUPS).unwrap();
-        let b = host.open(PUSHUPS).unwrap();
+        let a = host.open(PUSHUPS, None).unwrap();
+        let b = host.open(PUSHUPS, None).unwrap();
         assert_ne!(a, b);
         let mut out = [0.0; OUT_CAP];
         host.step(a, 0.0, &plank(160.0, 175.0, 1.0), &mut out).unwrap();
@@ -364,9 +375,24 @@ mod tests {
         host.step(a, 100.0, &plank(120.0, 175.0, 1.0), &mut out).unwrap();
         assert_eq!(out[O_PHASE], 1.0, "a still remembers its locked-out arms");
         host.close(a);
-        assert_eq!(host.open(PUSHUPS), Some(a));
-        assert_eq!(host.open(99), None);
-        assert_eq!(Host::empty().open(PUSHUPS), None, "nothing compiled, nothing opens");
+        assert_eq!(host.open(PUSHUPS, None), Some(a));
+        assert_eq!(host.open(99, None), None);
+        assert_eq!(Host::empty().open(PUSHUPS, None), None, "nothing compiled, nothing opens");
+    }
+
+    #[test]
+    fn thresholds_are_parameters_of_an_instance() {
+        let mut host = Host::new().unwrap();
+        let frames: Vec<_> = DESCENT.iter().map(|e| plank(*e, 175.0, 1.0)).collect();
+        let mut tuned: Vec<f64> = DEFINITIONS[PUSHUPS].constants.iter().map(|c| c.1).collect();
+        let down = DEFINITIONS[PUSHUPS].constants.iter().position(|c| c.0 == "PUSHUP_DOWN");
+        tuned[down.unwrap()] = 80.0;
+        let deeper: Vec<_> =
+            run_tuned(&mut host, &frames, Some(&tuned)).iter().flat_map(events).collect();
+        assert_eq!(deeper, vec![(EVENT_PARTIAL, 0.0, 0.0), (EVENT_FAULT, 0.0, 0.0)]);
+        let files: Vec<_> = run(&mut host, &frames).iter().flat_map(events).collect();
+        assert_eq!(files[0].0, EVENT_REP, "another instance keeps the files' thresholds");
+        assert_eq!(host.open(PUSHUPS, Some(&[1.0])), None, "one value per threshold");
     }
 
     #[test]
@@ -374,7 +400,7 @@ mod tests {
         let mut host = Host::new().unwrap();
         let mut out = [0.0; OUT_CAP];
         assert_eq!(host.step(7, 0.0, &plank(1.0, 1.0, 1.0), &mut out), Err(StepError::Handle));
-        let h = host.open(PUSHUPS).unwrap();
+        let h = host.open(PUSHUPS, None).unwrap();
         assert_eq!(host.step(h, 0.0, &[1.0], &mut out), Err(StepError::Input));
         let mut tiny = [0.0; 3];
         let refused = host.step(h, 0.0, &plank(160.0, 1.0, 1.0), &mut tiny);

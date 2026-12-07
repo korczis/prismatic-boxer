@@ -1,5 +1,6 @@
 import { Coach, type Fault } from '../analysis/coach';
 import { programmeAt, programmeLength, type Segment } from '../demo/synth';
+import { scriptFailure } from '../kernel/scripts';
 import { EXERCISE_NAME, FAULT_TEXT } from '../ui/labels';
 import { BONES, type Exercise, type Landmark, type PoseFrame } from '../vision/types';
 
@@ -50,7 +51,8 @@ export class LiveDiagnosis {
     for (; this.t <= target; this.t += dt) {
       this.fed = this.t;
       this.frame = programmeAt(this.programme, this.t);
-      for (const e of this.coach.update(this.frame, this.t)) {
+      // Without the kernel's scripts the athlete still moves, and nothing is diagnosed.
+      for (const e of scriptFailure() ? [] : this.coach.update(this.frame, this.t)) {
         if (e.type === 'fault') this.faults = [e.fault, ...this.faults].slice(0, 3);
       }
     }
