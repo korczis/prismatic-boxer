@@ -3,6 +3,7 @@ import { ArmCircleAnalyzer, CIRCLING_SPEED } from './armCircles';
 import { present, torsoTilt } from './body';
 import { PLANK_TILT, PushupAnalyzer } from './pushups';
 import { ShadowboxAnalyzer } from './shadowbox';
+import { techniqueOf, type PunchKind, type Stance } from './techniques';
 
 /** How long evidence for an exercise must hold before it counts as detected (ms). */
 export const DETECT_HOLD = 800;
@@ -28,8 +29,13 @@ export type CoachEvent =
   | { type: 'presence'; t: number; present: boolean }
   | { type: 'detected'; t: number; exercise: Exercise | null }
   | { type: 'start'; t: number; exercise: Exercise }
-  | { type: 'action'; t: number; exercise: Exercise; label: string }
+  | { type: 'action'; t: number; exercise: Exercise; label: string; technique?: string }
   | { type: 'fault'; t: number; exercise: Exercise; fault: Fault }
+  /** A defensive move or a combination: recognised, never counted as a punch. */
+  | { type: 'technique'; t: number; exercise: Exercise; label: string }
+  /** A punch's technique score, once its fist is back in guard. */
+  | { type: 'grade'; t: number; exercise: Exercise; kind: PunchKind; score: number }
+  | { type: 'stance'; t: number; stance: Stance | null }
   | { type: 'end'; t: number; summary: SessionSummary };
 
 interface Counts {
@@ -127,13 +133,30 @@ export class Coach {
 
     const active = this.session?.exercise;
     for (const { exercise, e } of raw) {
+      // The stance is read in guard, before the first punch has opened a session.
+      if (e.type === 'stance') {
+        events.push({ type: 'stance', t: e.t, stance: e.stance });
+        continue;
+      }
       if (exercise !== active) continue;
       if (e.type === 'fault') {
         events.push({ type: 'fault', t: e.t, exercise, fault: e.fault });
         continue;
       }
+      if (e.type === 'defence' || e.type === 'combo') {
+        const label = e.type === 'defence' ? e.defence : e.combo;
+        events.push({ type: 'technique', t: e.t, exercise, label });
+        continue;
+      }
+      if (e.type === 'grade') {
+        events.push({ type: 'grade', t: e.t, exercise, kind: e.kind, score: e.score });
+        continue;
+      }
       const label = e.type === 'punch' ? e.kind : e.type === 'circle' ? e.direction : 'rep';
-      events.push({ type: 'action', t: e.t, exercise, label });
+      events.push({
+        type: 'action', t: e.t, exercise, label,
+        ...(e.type === 'punch' ? { technique: techniqueOf(e.kind, e.role).id } : {}),
+      });
       this.session!.lastAction = e.t;
     }
     const ongoing = this.fixed || this.detected === this.session?.exercise;
@@ -207,7 +230,10 @@ export class Coach {
     const s = this.shadowbox.snapshot();
     return {
       count: s.punches,
-      detail: { ...s.byKind, left: s.byHand.left, right: s.byHand.right },
+      detail: {
+        ...s.byKind, left: s.byHand.left, right: s.byHand.right, ...s.byRole, ...s.defences,
+        ...s.combos, formPoints: s.formPoints, graded: s.graded,
+      },
       faults: s.faults,
     };
   }

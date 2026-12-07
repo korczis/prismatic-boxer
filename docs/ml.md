@@ -64,10 +64,11 @@ the right-hand column is the baseline the first model must reproduce:
 <!-- boxer:derived:begin corpus -->
 | Programme | Segments | Length | Frames | Rules count today |
 | --- | --- | --- | --- | --- |
-| `demo` | idle 2 s · pushups 12 s · idle 7 s · circlesForward 8.5 s · circlesBackward 8.5 s · idle 7 s · shadowbox 14 s · idle 10 s | 69 s | 2070 | Push-ups 6 · Arm circles 16 · Shadowboxing 19 |
+| `demo` | idle 2 s · pushups 12 s · idle 7 s · circlesForward 8.5 s · circlesBackward 8.5 s · idle 7 s · shadowbox 14 s · idle 10 s | 69 s | 2070 | Push-ups 6 · Arm circles 16 · Shadowboxing 20 |
+| `techniques` | boxOrthodox 9 s · combos 6 s · bodyShots 5.2 s · overhand 4.8 s · slips 4.8 s · rolls 4.8 s · ducks 4 s · blocks 4 s · parries 3 s | 45.6 s | 1368 | Shadowboxing 28 |
 | `pushups` | idle 1 s · pushups 20 s | 21 s | 630 | Push-ups 10 |
 | `circles` | idle 1 s · circlesForward 20 s | 21 s | 630 | Arm circles 19 |
-| `shadowbox` | idle 1 s · shadowbox 20 s | 21 s | 630 | Shadowboxing 27 |
+| `shadowbox` | idle 1 s · shadowbox 20 s | 21 s | 630 | Shadowboxing 28 |
 | `faults` | pushupsSag 9 s · idle 7 s · shadowboxGuardDown 9 s · idle 10 s | 35 s | 1050 | Push-ups 4 · Shadowboxing 12 |
 <!-- boxer:derived:end corpus -->
 

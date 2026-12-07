@@ -30,6 +30,11 @@ export const UPRIGHT_TILT = 35;
 /** Angular speed (rad/s) above which the arms count as circling. */
 export const CIRCLING_SPEED = 2;
 /**
+ * Angular speed (rad/s) under which the arms rest and a circle in progress is forgotten: the
+ * loops of separate punches would otherwise add up to a circle over a round.
+ */
+export const CIRCLE_REST = 0.5;
+/**
  * In-plane reach, as a share of arm length, under which an arm's angle in that plane is noise:
  * the wrist then sits near the plane's centre and a millimetre swings the angle by half a turn.
  */
@@ -75,7 +80,7 @@ class Winding {
     const speed = this.speed.next((d / dt) * 1000);
     // A change of direction starts a new circle: what was turned the other way is dropped.
     if (Math.abs(speed) >= CIRCLING_SPEED && Math.sign(speed) !== Math.sign(this.acc)) this.acc = 0;
-    this.acc += d;
+    this.acc = Math.abs(speed) < CIRCLE_REST ? 0 : this.acc + d;
     return d;
   }
 

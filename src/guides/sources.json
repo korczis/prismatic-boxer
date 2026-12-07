@@ -7,6 +7,50 @@
     "path": "src/analysis/armCircles.ts",
     "line": 25
   },
+  "BENT_BEST_MAX": {
+    "path": "src/analysis/grading.ts",
+    "line": 14
+  },
+  "BENT_BEST_MIN": {
+    "path": "src/analysis/grading.ts",
+    "line": 13
+  },
+  "BENT_TOLERANCE": {
+    "path": "src/analysis/grading.ts",
+    "line": 16
+  },
+  "BLOCK_ELBOW": {
+    "path": "src/analysis/defence.ts",
+    "line": 20
+  },
+  "BLOCK_HOLD": {
+    "path": "src/analysis/defence.ts",
+    "line": 21
+  },
+  "BLOCK_REACH": {
+    "path": "src/analysis/defence.ts",
+    "line": 19
+  },
+  "BLOCK_RISE": {
+    "path": "src/analysis/defence.ts",
+    "line": 18
+  },
+  "BODY_DRIVE": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 67
+  },
+  "BODY_LOW": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 64
+  },
+  "BODY_RISE": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 66
+  },
+  "BODY_TOP": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 63
+  },
   "CENTRE_BAND": {
     "path": "src/vision/framing.ts",
     "line": 24
@@ -15,13 +59,29 @@
     "path": "src/analysis/armCircles.ts",
     "line": 27
   },
+  "CIRCLE_REST": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 36
+  },
   "CIRCLING_SPEED": {
     "path": "src/analysis/armCircles.ts",
     "line": 31
   },
+  "COMBO_GAP": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 73
+  },
+  "DEFENCE_GUARD": {
+    "path": "src/analysis/defence.ts",
+    "line": 15
+  },
+  "DEFENCE_WINDOW": {
+    "path": "src/analysis/defence.ts",
+    "line": 13
+  },
   "DETECT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 8
+    "line": 9
   },
   "EDGE": {
     "path": "src/vision/framing.ts",
@@ -29,11 +89,27 @@
   },
   "END_IDLE": {
     "path": "src/analysis/coach.ts",
-    "line": 10
+    "line": 11
   },
   "EXTENDED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 27
+    "line": 48
+  },
+  "EXTENSION_FULL": {
+    "path": "src/analysis/grading.ts",
+    "line": 11
+  },
+  "EXTENSION_MIN": {
+    "path": "src/analysis/grading.ts",
+    "line": 10
+  },
+  "FORESHORTENED": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 79
+  },
+  "FROM_GUARD": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 85
   },
   "GROUPS": {
     "path": "src/vision/framing.ts",
@@ -41,7 +117,15 @@
   },
   "GUARD_GRACE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 36
+    "line": 57
+  },
+  "GUARD_REACH": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 59
+  },
+  "HOME_SPEED": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 71
   },
   "LINE_VISIBILITY": {
     "path": "src/analysis/pushups.ts",
@@ -55,9 +139,25 @@
     "path": "src/vision/framing.ts",
     "line": 22
   },
+  "OVERHAND_RISE": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 69
+  },
+  "PARRY_CROSS": {
+    "path": "src/analysis/defence.ts",
+    "line": 24
+  },
+  "PARRY_SWEEP": {
+    "path": "src/analysis/defence.ts",
+    "line": 25
+  },
+  "PARRY_WINDOW": {
+    "path": "src/analysis/defence.ts",
+    "line": 26
+  },
   "PLANE_REACH": {
     "path": "src/analysis/armCircles.ts",
-    "line": 36
+    "line": 41
   },
   "PLANK_TILT": {
     "path": "src/analysis/pushups.ts",
@@ -65,7 +165,7 @@
   },
   "PUNCH_WINDOW": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 32
+    "line": 53
   },
   "PUSHUP_DOWN": {
     "path": "src/analysis/pushups.ts",
@@ -83,29 +183,97 @@
     "path": "src/analysis/pushups.ts",
     "line": 22
   },
+  "RANK_RECENT": {
+    "path": "src/analysis/grading.ts",
+    "line": 140
+  },
   "REACH_SLACK": {
     "path": "src/vision/framing.ts",
     "line": 20
   },
   "REFRACTORY": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 34
+    "line": 55
   },
   "RETRACTED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 26
+    "line": 47
+  },
+  "RETURN_FAST": {
+    "path": "src/analysis/grading.ts",
+    "line": 18
+  },
+  "RETURN_SLOW": {
+    "path": "src/analysis/grading.ts",
+    "line": 19
+  },
+  "ROLL_DIP": {
+    "path": "src/analysis/defence.ts",
+    "line": 9
+  },
+  "ROLL_SHIFT": {
+    "path": "src/analysis/defence.ts",
+    "line": 11
+  },
+  "ROTATION_FULL": {
+    "path": "src/analysis/grading.ts",
+    "line": 22
+  },
+  "ROTATION_MIN": {
+    "path": "src/analysis/grading.ts",
+    "line": 21
+  },
+  "SCORE_MAX_LATENCY": {
+    "path": "src/analysis/quality.ts",
+    "line": 10
+  },
+  "SCORE_MIN_FPS": {
+    "path": "src/analysis/quality.ts",
+    "line": 8
   },
   "SEEN_VISIBILITY": {
     "path": "src/vision/framing.ts",
     "line": 10
   },
+  "SIGNAL_FRAMES": {
+    "path": "src/analysis/quality.ts",
+    "line": 12
+  },
+  "SIGNAL_WARMUP": {
+    "path": "src/analysis/quality.ts",
+    "line": 13
+  },
+  "SLIP_SHIFT": {
+    "path": "src/analysis/defence.ts",
+    "line": 7
+  },
+  "SPEED_FAST": {
+    "path": "src/analysis/grading.ts",
+    "line": 25
+  },
+  "SPEED_SLOW": {
+    "path": "src/analysis/grading.ts",
+    "line": 24
+  },
+  "STANCE_MARGIN": {
+    "path": "src/analysis/stance.ts",
+    "line": 9
+  },
+  "STANCE_SMOOTH": {
+    "path": "src/analysis/stance.ts",
+    "line": 11
+  },
   "STRAIGHT_ELBOW": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 29
+    "line": 50
   },
   "SWING": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 31
+    "line": 52
+  },
+  "UPPERCUT_TOP": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 61
   },
   "UPRIGHT_TILT": {
     "path": "src/analysis/armCircles.ts",

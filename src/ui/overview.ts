@@ -9,6 +9,7 @@ import { BTN, CARD, esc, icon } from './dom';
 import { clock, duration, longDate, parseDay, plural, shortDate, timeOf } from './format';
 import { counted, countWord, EXERCISE_NAME, EXERCISE_TAG, SOURCE_TEXT } from './labels';
 import { href } from './router';
+import { rankCard } from './rank';
 import { weekDays, weekStats } from './stats';
 
 const DAY_SHORT = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
@@ -96,7 +97,7 @@ export function renderOverview(root: HTMLElement): () => void {
           : 'border-gray-200 text-gray-400 dark:border-gray-700'}
         ${d.today ? 'ring-2 ring-primary-400 ring-offset-2 ring-offset-white '
           + 'dark:ring-offset-gray-800' : ''}"
-        data-testid="day-${d.day}" data-trained="${d.trained}"
+        role="img" data-testid="day-${d.day}" data-trained="${d.trained}"
         aria-label="${esc(shortDate(parseDay(d.day)))}: ${d.trained
           ? 'odcvičeno' : 'bez tréninku'}"
         >${d.trained ? icon('check', 'h-4 w-4') : ''}</span>
@@ -209,6 +210,7 @@ export function renderOverview(root: HTMLElement): () => void {
           ${stat('Údery', String(week.punches), 'stat-punches')}
         </dl>
       </div>
+      ${rankCard(sessions)}
       <div class="${CARD}">
         <div class="mb-2 flex items-center justify-between">
           <h2 class="text-xl font-bold text-gray-900 dark:text-white">Poslední zápisy</h2>

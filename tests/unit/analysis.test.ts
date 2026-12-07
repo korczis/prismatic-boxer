@@ -224,7 +224,9 @@ describe('shadowboxing', () => {
     const s = a.snapshot();
     expect(s.punches).toBe(40);
     expect(s.byHand).toEqual({ left: 20, right: 20 });
-    expect(s.byKind).toEqual({ straight: 20, hook: 10, uppercut: 10 });
+    expect(s.byKind).toEqual({
+      straight: 20, hook: 10, uppercut: 10, bodyHook: 0, bodyUppercut: 0, overhand: 0,
+    });
     expect(s.ppm).toBeGreaterThan(70);
     expect(s.guard).toBeGreaterThan(0.7);
     expect(s.faults).toEqual({ guardDown: 0, bentPunch: 0 });
