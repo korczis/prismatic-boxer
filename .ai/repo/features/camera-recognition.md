@@ -11,7 +11,7 @@ weight: 10
 domain: training
 rules: [project.user-data-stays-local, project.new-code-tested, project.e2e-covers-ui]
 docs: [README.md]
-adrs: [adr-0001]
+adrs: [adr-0001, adr-0005]
 related: [guided-routine]
 tags: [recognition, mediapipe, wasm, privacy]
 ---

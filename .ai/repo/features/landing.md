@@ -11,7 +11,7 @@ weight: 10
 domain: project
 rules: [project.viz-ergonomics, project.everything-interlinked, project.flowbite-gate, project.e2e-covers-ui]
 docs: [README.md]
-adrs: [adr-0001]
+adrs: [adr-0001, adr-0005, adr-0007, adr-0008]
 related: [camera-recognition, readme-figures]
 tags: [landing, p5, echarts, alpine, flowbite]
 ---
