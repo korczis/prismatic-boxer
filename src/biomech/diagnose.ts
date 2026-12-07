@@ -1,5 +1,5 @@
 import { CIRCLING_SPEED, PLANE_REACH } from '../analysis/armCircles';
-import { at, OUT, PUNCH_ON, S, SEEN } from '../kernel/biomech';
+import { at, MAX_GAP_MS, OUT, PUNCH_ON, S, SEEN } from '../kernel/biomech';
 import type { Exercise, PoseFrame } from '../vision/types';
 
 /** What the "why nothing is counted" hint reads: the frame, the kernel, the analysers. */
@@ -12,7 +12,18 @@ export interface Evidence {
   detected: Exercise | null;
   /** The kernel counted a tracking jump in the last second. */
   jumpy: boolean;
+  /** Time since the source's previous frame arrived (ms, the page's clock), pose or not; 0 for
+   *  the first. */
+  gapMs: number;
 }
+
+/**
+ * The slowest frame rate (poses per second) the motion is measured at: a longer pause than
+ * MAX_GAP_MS between two frames restarts the kernel's derivatives, so the body reads as still,
+ * and arms circling at 1 Hz turn half a circle between two frames at 2 fps, which has no
+ * direction (tests/unit/low-frame-rate.test.ts).
+ */
+export const MIN_FPS = Math.round(1000 / MAX_GAP_MS);
 
 export interface Diagnosis {
   id: string;
@@ -45,6 +56,15 @@ export const DIAGNOSES: readonly Diagnosis[] = [
     text: 'Ramena nevidím dost jistě. Ustup dál a rozsviť, ať je vidět trup.',
     why: 'present() fails: neither shoulder has visibility 0.5',
     holds: (e) => e.state.present === 0,
+  },
+  {
+    id: 'fewFrames',
+    text: `Zařízení stíhá méně než ${MIN_FPS} snímky za sekundu, a tak pohyb mezi snímky `
+      + 'nezměřím: rychlé kroužení nebo úder se mezi nimi ztratí. Zavři ostatní karty a aplikace, '
+      + 'nech zařízení vychladnout, nebo cvič pomaleji.',
+    why: `poses arrive more than MAX_GAP_MS (${MAX_GAP_MS} ms) apart, under ${MIN_FPS} per second: `
+      + 'the kernel restarts on every frame and fast motion aliases between frames',
+    holds: (e) => e.gapMs > MAX_GAP_MS,
   },
   {
     id: 'wristsUnsure',
