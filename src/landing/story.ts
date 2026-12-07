@@ -110,7 +110,8 @@ export const STORY = {
     lead:
       'Telefon opřený o láhev, rukavice na rukou. Zapni kameru. BoxER pozná, co děláš, '
       + 'spočítá to a řekne, kde ti povoluje forma. Nic nevyplňuješ.',
-    promise: 'Zkus to hned: bez instalace, bez účtu, nic neopustí tvoje zařízení.',
+    promise: 'Zkus to hned: bez instalace, bez účtu. Obraz, body těla ani deník neopustí tvoje '
+      + 'zařízení.',
     /** Opens the training, where the app explains and the person starts the camera. */
     camera: 'Trénovat s kamerou',
     framing: 'Zkontrolovat záběr',
