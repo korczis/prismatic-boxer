@@ -31,8 +31,29 @@ Everything persistent is in `localStorage`, under these keys:
 | `boxer.draft.v1` | The training in progress, so a reload resumes it | [`workout/draft.ts:11`](../src/workout/draft.ts#L11) |
 <!-- boxer:derived:end storage -->
 
-Export and import are JSON files you download and choose yourself. Clearing the site's data in
-the browser deletes everything.
+Export and import are JSON files you download and choose yourself. **Settings → Soukromí →
+Smazat všechna data** deletes every `boxer.*` key after a second confirming tap
+([`deleteAll`](../src/privacy/local.ts)); clearing the site's data in the browser does the same.
+
+## How it is proved
+
+The promise is a test, not a sentence (roadmap R07):
+
+- **A policy on every page.** The build writes one Content Security Policy
+  ([`CSP`](../src/privacy/local.ts)) into each page's head. `connect-src 'self'` means no script
+  on the page can open a connection to another origin; every other load is limited to this site,
+  `data:` and `blob:`.
+- **A request audit in a real browser.**
+  [`tests/e2e/local-only.spec.ts`](../tests/e2e/local-only.spec.ts) records every request of the
+  landing page, the project page, the whole demo routine with `?record=1` keeping every pose, and
+  the camera path loading the pose model, on desktop and phone. Each must be this site's own, the
+  policy must be on the page, and the browser must report no violation of it.
+- **What left the device, on screen.** Settings show how many of the files the page loaded went
+  anywhere but this site, from the browser's own resource timing: zero, so not a byte left.
+- **Delete-all, proved.** The same suite saves data, deletes it, reloads, and finds no `boxer.*`
+  key and no IndexedDB database.
+- **The source, too.** The offline gate `scripts/gates/local-only.mjs` refuses a network call in
+  `src/` and a page that loads a script or stylesheet from another origin.
 
 ## See also
 
