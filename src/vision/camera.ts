@@ -2,8 +2,11 @@ import { createPoseDetector, type Delegate, type PoseDetector } from './pose';
 import { FrameSourceError, type FrameCallback, type FrameSource } from './source';
 import type { PoseFrame } from './types';
 
+/** What requestVideoFrameCallback says about a frame: its place in the stream (s). */
+type FrameMeta = { mediaTime?: number };
+
 type VideoWithFrames = HTMLVideoElement & {
-  requestVideoFrameCallback?: (cb: () => void) => number;
+  requestVideoFrameCallback?: (cb: (now?: number, meta?: FrameMeta) => void) => number;
   cancelVideoFrameCallback?: (id: number) => void;
 };
 
@@ -27,6 +30,36 @@ export interface CameraOptions {
 
 /** Frames in a row that may fail before the camera gives up (a third of a second at 30 fps). */
 export const MAX_FRAME_FAILURES = 10;
+
+/** A frame later than this against the stream's clock (ms) means the stream's clock moved. */
+export const MAX_LATE_MS = 250;
+/** How far the two clocks may drift apart per frame (ms). */
+const DRIFT_MS = 0.02;
+
+/**
+ * Frame times on the page's clock, spaced as the camera spaced the frames. A busy page calls back
+ * late by a different amount each time, and a speed over one frame would inherit that error.
+ */
+export class FrameClock {
+  /** The page's clock minus the stream's, as the promptest callback showed it. */
+  private offset: number | null = null;
+  private media = -Infinity;
+
+  at(now: number, mediaTime?: number): number {
+    const ms = (mediaTime ?? Number.NaN) * 1000;
+    if (!(ms > this.media)) {
+      // No stream clock, or one that stands still or starts over.
+      this.offset = null;
+      this.media = Number.isFinite(ms) ? ms : -Infinity;
+      return now;
+    }
+    this.media = ms;
+    const late = now - ms;
+    this.offset = this.offset === null || late - this.offset > MAX_LATE_MS ? late
+      : Math.min(late, this.offset + DRIFT_MS);
+    return ms + this.offset;
+  }
+}
 
 /** Maps a getUserMedia failure to the code the UI explains. */
 export function mapMediaError(err: unknown): FrameSourceError {
@@ -62,6 +95,7 @@ export class CameraSource implements FrameSource {
   /** Frames in a row that threw. */
   private failures = 0;
   private lastT = 0;
+  private clock = new FrameClock();
   private handle: { vfc: boolean; id: number } | null = null;
   private stamps: number[] = [];
   private onFrame!: FrameCallback;
@@ -161,21 +195,23 @@ export class CameraSource implements FrameSource {
 
   private schedule(): void {
     if (typeof this.video.requestVideoFrameCallback === 'function') {
-      this.handle = { vfc: true, id: this.video.requestVideoFrameCallback(() => this.tick()) };
+      this.handle = { vfc: true, id: this.video.requestVideoFrameCallback(
+        (_now, meta) => this.tick(meta?.mediaTime)) };
     } else {
       const raf = this.opts.raf ?? globalThis.requestAnimationFrame;
       this.handle = { vfc: false, id: raf(() => this.tick()) };
     }
   }
 
-  private tick(): void {
+  private tick(mediaTime?: number): void {
     if (!this.running || !this.detector) return;
     // HAVE_CURRENT_DATA: a frame to read. Skip while a detection is still running.
     if (!this.busy && this.video.readyState >= 2) {
       this.busy = true;
       try {
         // MediaPipe's VIDEO mode needs strictly increasing timestamps.
-        const t = Math.max((this.opts.now ?? (() => performance.now()))(), this.lastT + 1);
+        const now = (this.opts.now ?? (() => performance.now()))();
+        const t = Math.max(this.clock.at(now, mediaTime), this.lastT + 1);
         this.lastT = t;
         const d0 = performance.now();
         const raw = this.detector.detect(this.video, t);
