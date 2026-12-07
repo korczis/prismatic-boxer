@@ -37,6 +37,7 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
 <!-- boxer:derived:begin modules -->
 | Folder | Owns | Files |
 | --- | --- | --- |
+| [`src/ambient/`](../src/ambient) | The living background of every page: a lazy p5 field stirred by the athlete, in the hue of the page's kind, within a contrast budget | [`app.ts`](../src/ambient/app.ts) [`index.ts`](../src/ambient/index.ts) [`kinds.ts`](../src/ambient/kinds.ts) [`palette.ts`](../src/ambient/palette.ts) [`policy.ts`](../src/ambient/policy.ts) [`settings.ts`](../src/ambient/settings.ts) [`signal.ts`](../src/ambient/signal.ts) [`sketch.ts`](../src/ambient/sketch.ts) [`tokens.ts`](../src/ambient/tokens.ts) |
 | [`src/analysis/`](../src/analysis) | Geometry, the analysers, boxing techniques and grading, and the coach that recognises the exercise | [`armCircles.ts`](../src/analysis/armCircles.ts) [`body.ts`](../src/analysis/body.ts) [`coach.ts`](../src/analysis/coach.ts) [`defence.ts`](../src/analysis/defence.ts) [`geometry.ts`](../src/analysis/geometry.ts) [`glossary.ts`](../src/analysis/glossary.ts) [`grading.ts`](../src/analysis/grading.ts) [`pushups.ts`](../src/analysis/pushups.ts) [`quality.ts`](../src/analysis/quality.ts) [`shadowbox.ts`](../src/analysis/shadowbox.ts) [`stance.ts`](../src/analysis/stance.ts) [`techniques.ts`](../src/analysis/techniques.ts) |
 | [`src/biomech/`](../src/biomech) | The metric table and what it drives: overlay, live charts, panels, hints | [`charts.ts`](../src/biomech/charts.ts) [`diagnose.ts`](../src/biomech/diagnose.ts) [`hud.ts`](../src/biomech/hud.ts) [`metrics.ts`](../src/biomech/metrics.ts) [`panel.ts`](../src/biomech/panel.ts) [`prefs.ts`](../src/biomech/prefs.ts) [`series.ts`](../src/biomech/series.ts) [`skeleton.ts`](../src/biomech/skeleton.ts) [`telemetry.ts`](../src/biomech/telemetry.ts) [`view.ts`](../src/biomech/view.ts) |
 | [`src/demo/`](../src/demo) | The kinematic athlete that drives the demo and the tests | [`synth.ts`](../src/demo/synth.ts) |
@@ -50,6 +51,40 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
 | [`src/vision/`](../src/vision) | Landmark types, the camera with the pose model, the demo source, drawing, framing | [`camera.ts`](../src/vision/camera.ts) [`demo.ts`](../src/vision/demo.ts) [`draw.ts`](../src/vision/draw.ts) [`fit.ts`](../src/vision/fit.ts) [`framing.ts`](../src/vision/framing.ts) [`pose.ts`](../src/vision/pose.ts) [`source.ts`](../src/vision/source.ts) [`types.ts`](../src/vision/types.ts) |
 | [`src/workout/`](../src/workout) | Routine programme, phase runner, draft restore, accounting, training plans | [`draft.ts`](../src/workout/draft.ts) [`plans.ts`](../src/workout/plans.ts) [`program.ts`](../src/workout/program.ts) [`runner.ts`](../src/workout/runner.ts) [`totals.ts`](../src/workout/totals.ts) [`types.ts`](../src/workout/types.ts) |
 <!-- boxer:derived:end modules -->
+
+## Ambient background
+
+Every page (the landing, the app, the project page) has one living background:
+[`src/ambient/`](../src/ambient), mounted with `mountAmbient(document.body)`. It is a fixed,
+`aria-hidden` layer at `z-index: -1` that takes no pointer events, so it never covers content.
+
+- **What it draws.** A [p5](../src/landing/p5.ts) sketch ([`sketch.ts`](../src/ambient/sketch.ts),
+  a normal lazy chunk the service worker can precache) draws a field of particles whose flow is
+  the athlete's joints and their velocities ([`signal.ts`](../src/ambient/signal.ts): `flow()`),
+  a light streak behind each wrist, and a pulse wherever a wrist's speed peaks above
+  `PULSE_SPEED`. The athlete is the demo programme (`DEMO`) everywhere and the live pose on the
+  training page (`src/ui/train.ts` calls `ambient.pose(frame)`), with the demo back after
+  `STALE_MS` without a pose.
+- **What the page sets.** The hue and the motion come from the page's kind
+  ([`kinds.ts`](../src/ambient/kinds.ts): `LOOKS`, `MOTIONS`). An entity's kind is its library
+  kind, read from the address ([`app.ts`](../src/ambient/app.ts): `appKind()`); the app's places
+  map through `ROUTE_KIND`. A page can override with `ambient.set({ source, palette, intensity })`.
+- **Contrast, by construction.** Colours are theme tokens resolved in the browser
+  ([`tokens.ts`](../src/ambient/tokens.ts): any CSS colour syntax, painted on a 1x1 canvas and
+  read back). The layer's opacity is `budget()` of [`palette.ts`](../src/ambient/palette.ts):
+  the highest at which every mix of its colours, over every surface, keeps every text token at
+  WCAG AA plus a margin. In the light theme the hue is a pastel, chosen for the most colour that
+  budget allows. The public pages' full-width sections keep 80 % of their surface
+  ([`ambient.css`](../src/ambient/ambient.css)); the app's cards stay opaque.
+- **Cost.** [`policy.ts`](../src/ambient/policy.ts) decides once and again on evidence:
+  `TIERS` gives the resolution (a quarter or an eighth of the screen), the frame cap and the
+  particle count; a weak device (`LOW_CORES`, `LOW_MEMORY_GB`) starts on the lite tier; the
+  sketch times its own frames and steps down a tier when they average over `FRAME_BUDGET_MS`.
+  A hidden tab pauses it. The frame time and the main-thread share are recorded by
+  `tests/e2e/ambient.spec.ts` in CI and by `tests/e2e/prod.spec.ts` on production.
+- **Respect.** Reduced motion draws one still; save-data paints a CSS gradient and never
+  fetches the sketch; the settings switch it off or set its intensity (`AMBIENT_KEY`); an
+  exception in the sketch removes the layer and the page carries on.
 
 ## Decisions
 

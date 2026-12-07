@@ -26,6 +26,7 @@ Everything persistent is in `localStorage`, under these keys:
 <!-- boxer:derived:begin storage -->
 | Key | Holds | Defined at |
 | --- | --- | --- |
+| `boxer.ambient` | The living background: on or off, and its intensity | [`ambient/index.ts:14`](../src/ambient/index.ts#L14) |
 | `boxer.hud.v1` | The overlay switch, the open panel and the body mass, if the person set one | [`biomech/prefs.ts:4`](../src/biomech/prefs.ts#L4) |
 | `boxer.journal.v1` | The journal: records, weekly goal, settings and routines | [`store/journal.ts:8`](../src/store/journal.ts#L8) |
 | `boxer.draft.v1` | The training in progress, so a reload resumes it | [`workout/draft.ts:11`](../src/workout/draft.ts#L11) |
