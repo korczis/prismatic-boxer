@@ -8,7 +8,7 @@ date: 2026-12-07
 tags:
   - docs
 provenance:
-  origin: extracted
+  origin: authored
   derived_from:
     - file:scripts/readme.mjs
 ---

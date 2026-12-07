@@ -9,7 +9,7 @@ tags:
   - deploy
   - ci
 provenance:
-  origin: extracted
+  origin: authored
   derived_from:
     - file:.github/workflows/pages.yml
     - commit:9ce911e

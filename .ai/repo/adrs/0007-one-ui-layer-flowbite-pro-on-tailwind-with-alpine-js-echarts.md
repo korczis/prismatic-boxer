@@ -9,7 +9,7 @@ tags:
   - ui
   - viz
 provenance:
-  origin: extracted
+  origin: authored
   derived_from:
     - file:package.json
 ---

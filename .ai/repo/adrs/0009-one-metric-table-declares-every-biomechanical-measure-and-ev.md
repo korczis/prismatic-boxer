@@ -8,7 +8,7 @@ date: 2026-12-07
 tags:
   - biomech
 provenance:
-  origin: extracted
+  origin: authored
   derived_from:
     - file:src/biomech/metrics.ts
     - commit:58cf605

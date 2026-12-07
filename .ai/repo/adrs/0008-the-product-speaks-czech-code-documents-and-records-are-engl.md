@@ -9,7 +9,7 @@ tags:
   - ui
   - language
 provenance:
-  origin: extracted
+  origin: authored
   derived_from:
     - file:src/ui/labels.ts
 ---

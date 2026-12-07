@@ -9,7 +9,7 @@ tags:
   - testing
   - recognition
 provenance:
-  origin: extracted
+  origin: authored
   derived_from:
     - file:src/demo/synth.ts
     - file:docs/testing.md
