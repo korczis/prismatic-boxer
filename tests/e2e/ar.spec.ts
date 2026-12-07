@@ -124,7 +124,9 @@ test('the drill is set in the address and restarts with new settings', async ({ 
 test('the picture maximises in the page and Escape brings it back', async ({ page }) => {
   // No element full screen (Safari on iPhone): the page's own maximised layout takes over.
   await page.addInitScript(() => {
-    Object.defineProperty(Element.prototype, 'requestFullscreen', { value: undefined });
+    for (const name of ['requestFullscreen', 'webkitRequestFullscreen']) {
+      Object.defineProperty(Element.prototype, name, { value: undefined });
+    }
   });
   await page.goto(`${APP}#/ar`);
   await expect(page.getByTestId('ar-xr')).toBeHidden();

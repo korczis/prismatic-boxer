@@ -1,29 +1,6 @@
-import type { Pad } from '../ar/judge';
+import { kindRates, reactionBars, type Pad } from '../ar/judge';
 import { PAD_KINDS, PADS, padName, type PadKind } from '../ar/pads';
 import { ecInit, themeTokens } from './charts';
-
-/** The bars of the reaction chart: one per pad that came down, its reaction or, missed, its
- *  whole time. */
-export function reactionBars(pads: readonly Pad[]) {
-  return pads.filter((p) => p.state === 'hit' || p.state === 'miss').map((p) => ({
-    name: `${p.index + 1}·${PADS[p.kind].number}`,
-    value: p.state === 'hit' ? p.reactionMs! : p.expires - p.spawn,
-    hit: p.state === 'hit',
-    index: p.index,
-  }));
-}
-
-/** Hit rate (%) of each pad type of the drill so far, null before one came down. */
-export function kindRates(pads: readonly Pad[]): Array<{ kind: PadKind; hits: number;
-  shown: number; total: number; rate: number | null }> {
-  return PAD_KINDS.filter((k) => pads.some((p) => p.kind === k)).map((kind) => {
-    const all = pads.filter((p) => p.kind === kind);
-    const shown = all.filter((p) => p.state === 'hit' || p.state === 'miss').length;
-    const hits = all.filter((p) => p.state === 'hit').length;
-    return { kind, hits, shown, total: all.length,
-      rate: shown ? Math.round((100 * hits) / shown) : null };
-  });
-}
 
 /**
  * The live charts of a drill (REGISTRY ar-reaction and ar-accuracy): a bar per pad, lime for a

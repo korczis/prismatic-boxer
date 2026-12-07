@@ -1,5 +1,5 @@
 import {
-  ArSession, toPadHitEvent, type ArEvent, type ArSummary, type Pad, type PadHitEvent,
+  ArSession, kindRates, toPadHitEvent, type ArEvent, type ArSummary, type Pad, type PadHitEvent,
 } from '../ar/judge';
 import { detectionOf, drawPads } from '../ar/overlay';
 import {
@@ -18,7 +18,6 @@ import { coverFit, FULL } from '../vision/fit';
 import { FrameSourceError, type FrameSource } from '../vision/source';
 import type { PoseFrame } from '../vision/types';
 import { cameraSource, cues, journal, poseKernel } from './adapters';
-import { kindRates } from './ar-chart';
 import { arGuide } from './ar-guide';
 import { createFrameClock } from './clock';
 import { $, BTN, esc, icon, onAction } from './dom';
@@ -118,9 +117,9 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     });
     const tile = (label: string, value: string, id: string, what: string) => `<button
       type="button" class="${CARD}" data-action="explain" data-testid="ar-tile-${id}"
-      aria-label="${esc(`${label}: ${value}. ${what}`)}"><span class="block text-sm text-gray-500
-      dark:text-gray-400">${label}</span><span class="digits block text-2xl font-bold
-      text-gray-900 dark:text-white" data-testid="ar-${id}">${value}</span></button>`;
+      ><span class="block text-sm text-gray-500 dark:text-gray-400">${label}</span><span
+      class="digits block text-2xl font-bold text-gray-900 dark:text-white"
+      data-testid="ar-${id}">${value}</span><span class="sr-only">${esc(what)}</span></button>`;
     el.innerHTML = `<div class="grid grid-cols-2 gap-2">
       ${tile('Zásahy', String(s?.hits ?? 0), 'hits', 'Lapy trefené rozpoznaným úderem.')}
       ${tile('Minuté', String(s?.misses ?? 0), 'misses', 'Lapy, které spadly bez zásahu.')}
@@ -509,7 +508,7 @@ function skeleton(c: DrillConfig): string {
       <span class="ms-auto flex items-center gap-1">
         <button type="button" class="${headerBtn} px-3 text-sm font-semibold" data-action="xr"
           data-bind="xr" data-testid="ar-xr" aria-pressed="false" hidden
-          aria-label="Lapy v brýlích nebo v rozšířené realitě (WebXR)"
+          aria-label="XR: lapy v brýlích nebo v rozšířené realitě (WebXR)"
           title="Lapy v brýlích nebo v rozšířené realitě (WebXR)">XR</button>
         <button type="button" class="${headerBtn}" data-action="fullscreen"
           data-testid="ar-fullscreen" aria-label="Celá obrazovka"
@@ -557,12 +556,14 @@ function skeleton(c: DrillConfig): string {
     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Grafy a karty se mění s každou
       lapou. Sloupec, kombinace i typ lapy jdou rozkliknout.</p>
     <div class="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <figure><div class="h-56 w-full" data-bind="chart-reaction" data-testid="ar-chart-reaction" role="img"
+      <figure><div class="h-56 w-full" data-bind="chart-reaction" role="img"
+        data-testid="ar-chart-reaction"
         aria-label="Reakce na každou lapu v milisekundách"></div><figcaption class="mt-1 text-sm
         text-gray-600 dark:text-gray-300">Reakce na každou lapu (ms): limetkový sloupec je
         zásah, šedý minutá lapa po celou dobu, čárkovaná čára doba, po kterou lapa drží.
         Popisek je pořadí lapy a číslo úderu.</figcaption></figure>
-      <figure><div class="h-56 w-full" data-bind="chart-accuracy" data-testid="ar-chart-accuracy" role="img"
+      <figure><div class="h-56 w-full" data-bind="chart-accuracy" role="img"
+        data-testid="ar-chart-accuracy"
         aria-label="Úspěšnost podle typu lapy v procentech"></div><figcaption class="mt-1
         text-sm text-gray-600 dark:text-gray-300">Úspěšnost podle typu lapy (%): kolik lap
         daného úderu jsi trefil z těch, které už spadly. Klepnutí otevře úder ve Slovníku.

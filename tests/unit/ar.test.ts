@@ -17,7 +17,7 @@ import { browserXr, padPosition, xrMode, type XrSystem } from '../../src/ar/xr';
 import { pose } from '../../src/demo/synth';
 import { decodeFrame, encodeFrame } from '../../src/replay/trace';
 import { validateSession } from '../../src/store/journal';
-import { kindRates, reactionBars } from '../../src/ui/ar-chart';
+import { kindRates, reactionBars } from '../../src/ar/judge';
 import { arGuide } from '../../src/ui/ar-guide';
 import { DemoSource } from '../../src/vision/demo';
 import { drawDetection } from '../../src/vision/draw';
