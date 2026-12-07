@@ -33,7 +33,8 @@ The training view takes its mode from the address: `mode=auto` recognises whatev
 `mode=routine` runs the guided routine ([the routine and its accounting](routine.md)), `src=camera`
 or `src=demo` picks the camera or the demo athlete, and `go=1` starts at once. Over the picture it
 draws the [biomechanics](biomechanics.md) overlay and, while the camera runs, the framing hints
-([recognition rules](recognition.md#framing-srcvisionframingts)).
+([recognition rules](recognition.md#framing-srcvisionframingts)). When a set ends, a card over
+the picture sums it up ([after a set](routine.md#after-a-set)).
 
 ## The library
 
