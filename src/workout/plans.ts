@@ -1,6 +1,6 @@
 import type { Session } from '../store/types';
 import { EXERCISES, type Exercise } from '../vision/types';
-import catalogue from './plans.json';
+import catalogue from './plans.json' with { type: 'json' };
 import { buildProgram } from './program';
 import { DEFAULT_SETTINGS, type ExerciseSettings, type Routine } from './types';
 
