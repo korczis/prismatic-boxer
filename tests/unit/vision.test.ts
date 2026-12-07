@@ -432,6 +432,21 @@ describe('drawing', () => {
     expect(calls.at(-1)).toBe('globalAlpha=1');
   });
 
+  it('draws a joint whose confidence is missing or not a number fully transparent', () => {
+    const alphas = (set: (l: { visibility?: number }, i: number) => void) => {
+      const { ctx, calls } = canvas();
+      const f = structuredClone(pose('idle', 0)!);
+      f.image.forEach(set);
+      drawPose(ctx, f, { width: 640, height: 360, mirror: false, accent: '#fff' });
+      expect(calls.at(-1)).toBe('globalAlpha=1');
+      return new Set(calls.slice(0, -1).filter((c) => c.startsWith('globalAlpha=')));
+    };
+    expect(alphas((l) => delete l.visibility)).toEqual(new Set(['globalAlpha=0']));
+    expect(alphas((l, i) => (l.visibility = i % 2 ? Number.NaN : -1)))
+      .toEqual(new Set(['globalAlpha=0']));
+    expect(alphas((l) => (l.visibility = 3))).toEqual(new Set(['globalAlpha=1']));
+  });
+
   it('draws unmirrored with default highlights', () => {
     const { ctx, calls } = canvas();
     drawPose(ctx, pose('idle', 0), { width: 320, height: 240, mirror: false, accent: '#fff' });

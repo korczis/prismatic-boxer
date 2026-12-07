@@ -23,7 +23,7 @@ export function detectionOf(s: ArSession, f: PoseFrame | null, t: number): Detec
     return { hand, from: f.image[hand === 'left' ? LM.lShoulder : LM.rShoulder],
       to: at, r: at.r, hot: !!last && t - last.t <= TRAIL_MS && fast(last) };
   }) : [];
-  const chin = seen ? {
+  const chin = seen && s.guardUp !== null ? {
     x: f.image[LM.nose].x,
     y: f.image[LM.nose].y + 0.35 * ((f.image[LM.lShoulder].y + f.image[LM.rShoulder].y) / 2
       - f.image[LM.nose].y),
@@ -31,7 +31,7 @@ export function detectionOf(s: ArSession, f: PoseFrame | null, t: number): Detec
   return {
     trails: { left: trail('left'), right: trail('right') },
     cones,
-    guard: chin && { at: chin, up: s.guardUp },
+    guard: chin && { at: chin, up: s.guardUp === true },
   };
 }
 

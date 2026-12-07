@@ -114,7 +114,8 @@ export class ArSession {
   /** Frame time the drill started at (the first pad's beat 0), null before anyone was seen. */
   start: number | null = null;
   done = false;
-  guardUp = false;
+  /** Both fists up in guard, as the analyser reads it; null while it cannot tell. */
+  guardUp: boolean | null = null;
   stance: Stance | null = null;
   readonly trails: Record<Side, WristSample[]> = { left: [], right: [] };
   private prev: Record<Side, { t: number; x: number; y: number; z: number } | null> = {
@@ -136,7 +137,7 @@ export class ArSession {
     const recognised = this.analyzer.update(f);
     const snap = this.analyzer.snapshot();
     this.stance = snap.stance;
-    this.guardUp = present(f) && snap.guardUp;
+    this.guardUp = present(f) ? snap.guardUp : null;
     const events: ArEvent[] = [];
     const seen = anchorOf(f, this.stance);
     if (seen) this.anchor = follow(this.anchor, seen);

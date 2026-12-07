@@ -36,7 +36,13 @@ export function drawPose(
   if (!frame) return;
   const px = (i: number) => {
     const l = frame.image[i];
-    return { ...project(l, opts), a: Math.max(0, Math.min(1, l.visibility ?? 1)) };
+    const confidence = l.visibility;
+    return {
+      ...project(l, opts),
+      a: typeof confidence === 'number' && Number.isFinite(confidence)
+        ? Math.max(0, Math.min(1, confidence))
+        : 0,
+    };
   };
   const scale = Math.max(1, Math.min(width, height) / 360);
   ctx.lineCap = 'round';

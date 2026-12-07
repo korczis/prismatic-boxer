@@ -1,0 +1,21 @@
+id: "I025"
+milestone: "M008"
+title: "A better landing page"
+slug: "a-better-landing-page"
+priority: "p2"
+profile: "implementation"
+objective: "The landing page shows the plans, the glossary and the replay numbers it can back, each linked to the app."
+why: "Owner request 2026-12-07: improve the landing page."
+scope:
+  - "src/landing"
+  - "tests/e2e/landing.spec.ts"
+depends_on:
+  - "I020"
+  - "I021"
+acceptance_criteria:
+  - "Playwright finds the plan count, a glossary term and the replay numbers on the landing page, each linking into the app"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
