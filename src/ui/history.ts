@@ -36,6 +36,8 @@ export function renderHistory(root: HTMLElement, route: Route): () => void {
       ${frame('weekly', 'Cviky po týdnech', 'Kolikrát který cvik; klepni na týden.',
         'Počet cviků po týdnech za posledních šest týdnů')}
     </div>
+    <p class="mt-2"><a href="#/analyza" class="${BTN.ghost}" data-testid="to-analyses">Trendy,
+      chyby a rekordy v Analýzách</a></p>
     ${day ? dayCard(day, daySessions) : ''}
     ${session ? sessionCard(session) : ''}
     <div class="${CARD} mt-4">
