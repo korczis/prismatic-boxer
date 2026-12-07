@@ -71,7 +71,7 @@ the right-hand column is the baseline the first model must reproduce:
 | `pushups` | idle 1 s · pushups 20 s | 21 s | 630 | Push-ups 10 |
 | `circles` | idle 1 s · circlesForward 20 s | 21 s | 630 | Arm circles 19 |
 | `shadowbox` | idle 1 s · shadowbox 20 s | 21 s | 630 | Shadowboxing 28 |
-| `squats` | idle 1 s · squats 20 s | 21 s | 630 | undefined 8 |
+| `squats` | idle 1 s · squats 20 s | 21 s | 630 | Squats 8 |
 | `lunges` | idle 1 s · lunges 19.2 s | 20.2 s | 606 | Lunges 8 |
 | `jacks` | idle 1 s · jacks 20 s | 21 s | 630 | Jumping jacks 20 |
 | `plank` | idle 1 s · plank 20 s | 21 s | 630 | Plank (s held) 19 |
