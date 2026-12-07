@@ -353,7 +353,7 @@ What BoxER shares with them, and the file of this repository that holds it:
 - **Supervised by Majordomus** (from [Majordomus](https://majordomus.dev/)). An .ai layer of rules, gates and a task lifecycle; a task is done only when it is on main, deployed, and verified in a browser. [`.ai/README.md`](.ai/README.md)
 - **One visual system** (from [Prismatic](https://korczis.github.io/prismatic-site/)). Flowbite Pro on Tailwind, Alpine.js and ECharts: the same building blocks the Prismatic site is built from. [`.ai/repo/rules/project/flowbite-gate.v1.md`](.ai/repo/rules/project/flowbite-gate.v1.md)
 - **Derived documentation** (from [Prismatic](https://korczis.github.io/prismatic-site/)). Numbers and figures are generated from the code and CI refuses a stale copy, as the Prismatic site is mined from the platform's repository. [`scripts/readme.mjs`](scripts/readme.mjs)
-- **Data stays on the device** (from [Prismatic Pocket](https://korczis.github.io/prismatic-flipperzero/)). No server, no telemetry. A gate that reads the code and the built site holds the rule. [`.ai/repo/rules/project/user-data-stays-local.v1.md`](.ai/repo/rules/project/user-data-stays-local.v1.md)
+- **Data stays on the device** (from [Prismatic Pocket](https://korczis.github.io/prismatic-flipperzero/)). No server, no telemetry. Every page carries a CSP with connect-src 'self', and a browser test records every request of a whole training: none goes anywhere else. [`.ai/repo/rules/project/user-data-stays-local.v1.md`](.ai/repo/rules/project/user-data-stays-local.v1.md)
 - **Simulators over pictures** (from [algoglyph](https://korczis.github.io/algoglyph/)). p5.js in instance mode, state in the address, paused off screen, reduced motion respected, numbers measured from the running model. [`.ai/repo/rules/project/viz-ergonomics.v1.md`](.ai/repo/rules/project/viz-ergonomics.v1.md)
 - **Rust in WebAssembly** (from [algoglyph](https://korczis.github.io/algoglyph/)). A compute kernel in Rust compiled to WebAssembly with a TypeScript twin as its test oracle; algoglyph computes its path-finding experiment the same way. [`docs/wasm.md`](docs/wasm.md)
 <!-- boxer:derived:end family -->
@@ -542,10 +542,10 @@ a `BREAKING CHANGE:` footer) raises the major, `feat` the minor, anything else t
    with notes derived from the commits it holds and the deployed site as its asset.
 
 [`scripts/gates/semver.mjs`](scripts/gates/semver.mjs) refuses, each by name, a version that is
-not semver, a CHANGELOG that does not match it, a tag that is not vX.Y.Z, tags out of order, a
+not a plain X.Y.Z, a CHANGELOG that does not match it, a `v*` tag that is not vX.Y.Z, tags out of order, a
 skipped version and a bump smaller than the commits demand
 ([`project.semver-enforced`](.ai/repo/rules/project/semver-enforced.v1.md)). The app's sidebar
-and the landing's footer show the version, the commit and the build date
+and the landing's footer show the version, the commit and its date
 ([`src/ui/version.ts`](src/ui/version.ts)), and the production check compares them with
 `package.json` and `revision.txt`.
 
@@ -562,6 +562,7 @@ rests on:
 | [Biomechanics HUD](.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Guided routine](.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [README figures](.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [Analyser laboratory](.ai/repo/features/analyser-lab.md) | Analyzátor - each exercise done well and with each fault, counted by its real analyser and drawn by its overlay, every threshold a slider that recounts the run, the tuning in the address. | — | `stable` |
 | [Release train](.ai/repo/features/release-train.md) | The version follows the conventional commits under a blocking semver gate, every release is tagged on the commit production was verified to serve, and the app and landing show the version and commit they run. | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | `stable` |
 | [Training plans](.ai/repo/features/training-plans.md) | Plans from a morning warm-up and a desk break to boxing rounds, each day with its own focus, run as guided routines and tick themselves off from the journal. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [Guides and framing](.ai/repo/features/exercise-guides.md) | A guide for each exercise quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move. | [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
