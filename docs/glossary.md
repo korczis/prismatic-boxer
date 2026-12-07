@@ -1,6 +1,6 @@
 # Glossary
 
-Every technique, fault, score, grade and rank the app recognises, with what it cannot tell apart.
+Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart.
 The body's measurements (speeds, angles, energy) have their own page,
 [Biomechanics](biomechanics.md).
 The entries are in Czech, as the app shows them; the app's own view is
@@ -11,6 +11,42 @@ Names, thresholds and figures come from the tables the analysers run on
 [`glossary.ts`](../src/analysis/glossary.ts)). Each figure is the synthetic athlete
 ([`synth.ts`](../src/demo/synth.ts)) doing the drill the tests count: the whole movement in grey,
 the path of the fist or the head in green.
+
+## How to read an entry
+
+Each entry has the same parts, in this order:
+
+- **The name**, in Czech as the app shows it, then the English term and, for a punch, its boxing
+  number.
+- **The figure**: the synthetic athlete in the drill, the whole movement in grey and the path of
+  the fist or the head in green.
+- **What it is**, in a sentence.
+- **Jak se pozná** (*how it is recognised*): the signal the analyser reads, in the words of its
+  constants.
+- **Co nerozliší** (*what it cannot tell apart*): the movements the camera confuses with it, and
+  why. *Experimentální* marks what the camera reads less reliably, because it rests on depth or
+  on your own movement alone ([defence](recognition.md#defence-defencets),
+  [stance](recognition.md#stance-stancets)).
+- **The evidence line**: every constant it uses with its value and the line that defines it, the
+  file that implements it, the section of [recognition rules](recognition.md) that explains the
+  method, and the related entries.
+
+How reliable any of it is: every entry is tested on the synthetic athlete
+([recognition rules](recognition.md#how-the-rules-are-tested)); none is yet measured on people
+([the replay harness](replay.md), [the reliability audit](audit/README.md)).
+
+## Index
+
+<!-- boxer:derived:begin index -->
+| Group | In the app | Entries | Experimental |
+| --- | --- | --- | --- |
+| Techniques | **Techniky** | [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross) · [Hák](#hook) · [Zvedák](#uppercut) · [Hák na tělo](#bodyHook) · [Zvedák na tělo](#bodyUppercut) · [Overhand](#overhand) · [Úklon](#slip) · [Rolování](#roll) · [Podsed](#duck) · [Kryt](#block) · [Odraz](#parry) · [Kombinace 1-2](#1-2) · [Kombinace 1-2-3](#1-2-3) · [Kombinace 1-1-2](#1-1-2) · [Ortodoxní postoj](#orthodox) · [Postoj southpaw](#southpaw) | 8 |
+| Faults | **Chyby** | [Mělký klik](#shallow) · [Propadlá záda](#hipsSag) · [Zvednutý zadek](#hipsPike) · [Mělký dřep](#shallowSquat) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Spadlý kryt](#guardDown) · [Nedopnutý úder](#bentPunch) | 0 |
+| Score and its parts | **Měření** | [Technické skóre](#score) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Údery za minutu](#ppm) · [Čas v gardě](#guardShare) | 2 |
+| Grades | **Známky** | [Známka 1: výborně](#grade-1) · [Známka 2: chvalitebně](#grade-2) · [Známka 3: dobře](#grade-3) · [Známka 4: dostatečně](#grade-4) · [Známka 5: nedostatečně](#grade-5) | 0 |
+| Ranks | **Hodnosti** | [Nováček](#rank-novacek) · [Učeň](#rank-ucen) · [Amatér](#rank-amater) · [Borec](#rank-borec) · [Mistr techniky](#rank-mistr) | 0 |
+| Words of training and measuring | **Pojmy** | [Opakování](#rep) · [Kruh](#circle) · [Série](#set) · [Kolo](#round) · [Pauza](#rest) · [Garda](#guard) · [Rozpoznání cviku](#recognition) · [Bod těla](#landmark) · [Viditelnost](#visibility) · [Záběr](#framing) · [Snímková frekvence](#fps) · [Odezva](#latency) · [Filtr One Euro](#oneEuro) · [Progrese](#progression) · [Deník](#journal) | 0 |
+<!-- boxer:derived:end index -->
 
 <!-- boxer:derived:begin entries -->
 ## Techniky
