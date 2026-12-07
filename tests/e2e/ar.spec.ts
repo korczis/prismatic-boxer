@@ -102,10 +102,12 @@ test('the drill is set in the address and restarts with new settings', async ({ 
   await expect(page).toHaveURL(/level=hard/);
   await expect(page.locator('[data-bind="rules"]')).toContainText('Těžká obtížnost');
   await page.getByTestId('ar-combo').selectOption('3');
-  await page.getByTestId('ar-tempo').fill('120');
-  await page.getByTestId('ar-tempo').dispatchEvent('change');
-  await page.getByTestId('ar-rounds').fill('3');
-  await page.getByTestId('ar-rounds').dispatchEvent('change');
+  for (const [id, v] of [['ar-tempo', '120'], ['ar-rounds', '3']]) {
+    await page.getByTestId(id).evaluate((el: HTMLInputElement, value) => {
+      el.value = value;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, v);
+  }
   await expect(page).toHaveURL(/tempo=120/);
   await expect(page).toHaveURL(/combo=3/);
   await expect(page).toHaveURL(/rounds=3/);

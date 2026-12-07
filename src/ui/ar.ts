@@ -557,12 +557,12 @@ function skeleton(c: DrillConfig): string {
     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Grafy a karty se mění s každou
       lapou. Sloupec, kombinace i typ lapy jdou rozkliknout.</p>
     <div class="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <figure><div class="h-56 w-full" data-bind="chart-reaction" data-testid="ar-chart-reaction"
+      <figure><div class="h-56 w-full" data-bind="chart-reaction" data-testid="ar-chart-reaction" role="img"
         aria-label="Reakce na každou lapu v milisekundách"></div><figcaption class="mt-1 text-sm
         text-gray-600 dark:text-gray-300">Reakce na každou lapu (ms): limetkový sloupec je
         zásah, šedý minutá lapa po celou dobu, čárkovaná čára doba, po kterou lapa drží.
         Popisek je pořadí lapy a číslo úderu.</figcaption></figure>
-      <figure><div class="h-56 w-full" data-bind="chart-accuracy" data-testid="ar-chart-accuracy"
+      <figure><div class="h-56 w-full" data-bind="chart-accuracy" data-testid="ar-chart-accuracy" role="img"
         aria-label="Úspěšnost podle typu lapy v procentech"></div><figcaption class="mt-1
         text-sm text-gray-600 dark:text-gray-300">Úspěšnost podle typu lapy (%): kolik lap
         daného úderu jsi trefil z těch, které už spadly. Klepnutí otevře úder ve Slovníku.
