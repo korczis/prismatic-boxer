@@ -134,6 +134,8 @@ describe('telemetry', () => {
     rec.observe(null, null);
     expect(rec.snapshot()).toMatchObject({ missed: 1, present: 0, reach: 0, speedup: 0 });
     rec.observe(pose('circlesForward', 250), new Coach());
+    expect(rec.timed('draw', () => 'drawn')).toBe('drawn');
+    expect(rec.rings.draw.size).toBe(1);
     rec.time('twin', 4);
     rec.time('biomech', 2);
     expect(rec.snapshot()).toMatchObject({ posed: 1, present: 1, speedup: 2 });

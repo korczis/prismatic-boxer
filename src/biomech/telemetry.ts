@@ -84,6 +84,14 @@ export class Recorder {
     this.rings[step].push(ms);
   }
 
+  /** Runs a step and records how long it took. */
+  timed<T>(step: Timed, run: () => T): T {
+    const t0 = performance.now();
+    const out = run();
+    this.time(step, performance.now() - t0);
+    return out;
+  }
+
   /** Reads what the analysers make of a frame, without changing them. */
   observe(frame: PoseFrame | null, coach: Coach | null): void {
     if (frame) this.posed++;

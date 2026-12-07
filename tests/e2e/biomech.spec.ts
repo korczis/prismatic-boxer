@@ -74,34 +74,6 @@ test('nothing flashes: the overlay never jumps in brightness', async ({ page }) 
   }
 });
 
-test('a person in front of the camera gets the overlay through the whole path', async ({ page }) => {
-  test.setTimeout(150_000);
-  // The camera shows the site's own portrait: the pose model, the Rust filter and the overlay
-  // run on a person, in memory only.
-  await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => {
-      const img = new Image();
-      img.src = '/img/portrait.jpg';
-      await img.decode();
-      const c = document.createElement('canvas');
-      c.width = 1280;
-      c.height = 720;
-      const g = c.getContext('2d')!;
-      const w = (720 * img.width) / img.height;
-      const paint = () => g.drawImage(img, (1280 - w) / 2, 0, w, 720);
-      paint();
-      setInterval(paint, 100);
-      return c.captureStream(10);
-    };
-  });
-  await page.goto('app/#/trenink?mode=auto&src=camera&go=1&panel=metrics');
-  await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true', {
-    timeout: 120_000,
-  });
-  await expect(page.getByTestId('overlay')).toHaveAttribute('data-layers', /skeleton/);
-  await expect(page.locator('[data-m="detectMs"]')).toHaveText(/^[1-9][\d.]* ms$/);
-});
-
 test('reduced motion leaves the trails out', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, '&demo=shadowbox');

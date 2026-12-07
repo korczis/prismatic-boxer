@@ -35,8 +35,8 @@ export interface FrameInfo {
 export interface BiomechView {
   /** The kernel whose biomechanics the overlay reads, from now on. */
   use(kernel: Kernel): void;
-  /** Runs the kernel's filter and times it. */
-  smooth(kernel: Kernel, frame: PoseFrame): PoseFrame;
+  /** Runs a step of the frame and times it for the metric panel. */
+  timed: Recorder['timed'];
   frame(frame: PoseFrame | null, info: FrameInfo): void;
   /** A new source: forgets the motion seen so far. */
   reset(): void;
@@ -199,32 +199,20 @@ export function mountBiomech(o: ViewOptions): BiomechView {
       bio.reset();
       bio.setMass(massOf(loadPrefs()));
     },
-    smooth(kernel, frame) {
-      const t0 = performance.now();
-      const out = kernel.smooth(frame);
-      rec.time('smooth', performance.now() - t0);
-      return out;
-    },
+    timed: rec.timed.bind(rec),
     frame(frame, info) {
       if (info.detectMs !== null) rec.time('detect', info.detectMs);
       rec.observe(frame, info.coach);
-      if (bio && frame) {
-        const t0 = performance.now();
-        const out = bio.step(frame);
-        rec.time('biomech', performance.now() - t0);
+      const b = bio;
+      if (b && frame) {
+        const out = rec.timed('biomech', () => b.step(frame));
         // The TypeScript twin runs beside the kernel only while somebody reads the speed-up.
-        if (panel === 'metrics' && bio.kind === 'wasm') {
-          const t1 = performance.now();
-          twin.step(frame);
-          rec.time('twin', performance.now() - t1);
-        }
+        if (panel === 'metrics' && b.kind === 'wasm') rec.timed('twin', () => twin.step(frame));
         charts?.push(frame.t, out);
         if (out[at(S.JUMPS)] > jumps) jumpAt = info.t;
         jumps = out[at(S.JUMPS)];
       }
-      const d0 = performance.now();
-      paint(frame, info);
-      rec.time('draw', performance.now() - d0);
+      rec.timed('draw', () => paint(frame, info));
       if (bio) {
         const why = info.explain ? diagnose({
           frame, out: bio.out, state: rec, detected: info.coach?.detectedExercise ?? null,

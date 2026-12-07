@@ -221,7 +221,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       k.kernel.reset();
       biomech.use(k.kernel);
       bind('model').dataset.kernel = k.kernel.kind;
-      source = cameraSource(video, (f) => biomech.smooth(k.kernel, f), (e) => {
+      source = cameraSource(video, (f) => biomech.timed('smooth', () => k.kernel.smooth(f)), (e) => {
         if (current()) failSource(e.code);
       });
     } else {
