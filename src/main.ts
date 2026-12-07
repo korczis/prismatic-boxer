@@ -1,6 +1,7 @@
 import 'flowbite';
 import './styles.css';
 import { cues, soundPrefs } from './ui/adapters';
+import { renderAnalyser } from './ui/analyser';
 import { renderAr } from './ui/ar';
 import { esc, icon, setCrumbs } from './ui/dom';
 import { renderGuides } from './ui/guides';
@@ -16,8 +17,8 @@ import { renderTraining } from './ui/train';
 
 /**
  * The app's places, in the order the navigation shows them. The phone's bottom bar holds the
- * five a training needs at hand (`tab`); the library, the guides and the glossary are in the
- * drawer, linked too.
+ * five a training needs at hand (`tab`); the library, the guides, the glossary and the analyser
+ * laboratory are in the drawer, linked too.
  */
 export const NAV = [
   { path: '/', label: 'Přehled', icon: 'home', tab: true },
@@ -29,6 +30,7 @@ export const NAV = [
   { path: '/historie', label: 'Historie', icon: 'history', tab: true },
   { path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true },
   { path: '/slovnik', label: 'Slovník', icon: 'book', tab: false },
+  { path: '/analyzator', label: 'Analyzátor', icon: 'chart', tab: false },
 ] as const;
 
 const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
@@ -52,6 +54,7 @@ const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
   },
   '/nastaveni': (root) => renderSettings(root),
   '/slovnik': renderGlossary,
+  '/analyzator': renderAnalyser,
 };
 
 function paintNav(active: string): void {

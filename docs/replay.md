@@ -53,8 +53,13 @@ Every committed trace, replayed by the generator through the same scorer:
 | `demo` | armCircles | 16 | 16 | 100 % | 100 % | 100 % |
 | `demo` | pushups | 6 | 6 | 100 % | 100 % | 100 % |
 | `demo` | shadowbox | 20 | 20 | 100 % | 100 % | 100 % |
+| `demo` | squats | 0 | 0 | 100 % | 100 % | 100 % |
+| `squats` | armCircles | 0 | 0 | 100 % | 100 % | 100 % |
+| `squats` | pushups | 3 | 3 | 100 % | 100 % | 100 % |
+| `squats` | shadowbox | 0 | 0 | 100 % | 100 % | 100 % |
+| `squats` | squats | 6 | 6 | 100 % | 100 % | 100 % |
 
-`demo`: 0 false starts in 0.43 min of labelled idle (baseline 0). A replay fails when recall falls more than 2 points below its baseline or false starts rise above it.
+`demo`: 0 false starts in 0.43 min of labelled idle (baseline 0); `squats`: 0 false starts in 0.42 min of labelled idle (baseline 0). A replay fails when recall falls more than 2 points below its baseline or false starts rise above it.
 <!-- boxer:derived:end replay -->
 
 The first trace is the demo athlete (`demo.trace.json`), labelled from the motion's own truth, so

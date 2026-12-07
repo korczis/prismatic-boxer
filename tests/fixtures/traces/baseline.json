@@ -3,7 +3,17 @@
     "recall": {
       "armCircles": 1,
       "pushups": 1,
-      "shadowbox": 1
+      "shadowbox": 1,
+      "squats": 1
+    },
+    "falseStarts": 0
+  },
+  "squats": {
+    "recall": {
+      "armCircles": 1,
+      "pushups": 1,
+      "shadowbox": 1,
+      "squats": 1
     },
     "falseStarts": 0
   }

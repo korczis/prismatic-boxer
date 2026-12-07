@@ -24,6 +24,8 @@ export const VIEW_TEXT = {
   '/slovnik': 'The glossary: every entry by group, with its figure, its signal and its limits',
   '/ar': 'AR pads: targets placed from the shoulders, hit only by a recognised punch, scored '
     + 'live with charts per pad and saved as one training; WebXR where the browser offers it',
+  '/analyzator': 'The analyser laboratory: each exercise replayed through its real analyser and '
+    + 'overlay, every threshold a slider that recounts the run, the tuning kept in the address',
 };
 
 const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();

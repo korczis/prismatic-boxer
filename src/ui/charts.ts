@@ -6,15 +6,15 @@
 import { BarChart, HeatmapChart, LineChart, ScatterChart } from 'echarts/charts';
 import {
   AriaComponent, CalendarComponent, DataZoomComponent, GridComponent, LegendComponent,
-  TooltipComponent, VisualMapComponent,
+  MarkAreaComponent, MarkLineComponent, TooltipComponent, VisualMapComponent,
 } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 
 echarts.use([
   BarChart, HeatmapChart, LineChart, ScatterChart, AriaComponent, CalendarComponent,
-  DataZoomComponent, GridComponent, LegendComponent, TooltipComponent, VisualMapComponent,
-  CanvasRenderer,
+  DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent,
+  TooltipComponent, VisualMapComponent, CanvasRenderer,
 ]);
 
 export type EChartsOption = echarts.EChartsCoreOption;
@@ -36,6 +36,14 @@ export const REGISTRY = [
     hierarchy: 'week → exercise',
     drill: 'a week opens its Monday (#/historie?day=)',
     params: ['day'],
+  },
+  {
+    id: 'analyser-signal',
+    page: '/analyzator',
+    kind: 'line',
+    hierarchy: 'time → programme part; thresholds as levels, counts and faults as marks',
+    drill: 'a click seeks the run to that moment (#/analyzator?t=)',
+    params: ['ex', 't'],
   },
   {
     id: 'bio-speed',
