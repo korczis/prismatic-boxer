@@ -1,0 +1,383 @@
+{
+  "trace:demo": {
+    "frames": 2070,
+    "digest": "3e8d6aec56fb4c9d1d762bcb3f63e75985fefc6b21c3c676ca07ea53610bdf70",
+    "events": [
+      "rep@3933 depth 43 1800 ms",
+      "rep@5933 depth 43 1800 ms",
+      "rep@7933 depth 43 1800 ms",
+      "rep@9933 depth 43 1800 ms",
+      "rep@11933 depth 43 1800 ms",
+      "rep@13933 depth 43 1800 ms"
+    ],
+    "final": {
+      "reps": 6,
+      "partials": 0,
+      "phase": "unknown",
+      "elbowAngle": null,
+      "bodyLine": null,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 0,
+        "hipsPike": 0
+      },
+      "lastRepMs": 1800
+    }
+  },
+  "programme:demo": {
+    "frames": 2070,
+    "digest": "ac2fd94d4c9338230a21085ca987c3f92ce95630c4387502ca541b4fb5b85b1b",
+    "events": [
+      "rep@3933 depth 43 1800 ms",
+      "rep@5933 depth 43 1800 ms",
+      "rep@7933 depth 43 1800 ms",
+      "rep@9933 depth 43 1800 ms",
+      "rep@11933 depth 43 1800 ms",
+      "rep@13933 depth 43 1800 ms"
+    ],
+    "final": {
+      "reps": 6,
+      "partials": 0,
+      "phase": "unknown",
+      "elbowAngle": null,
+      "bodyLine": null,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 0,
+        "hipsPike": 0
+      },
+      "lastRepMs": 1800.0000000000327
+    }
+  },
+  "programme:pushups": {
+    "frames": 631,
+    "digest": "c2ed4e6fc3269142cf01dbf4b5ecebcc6bf7d8c24837982502faf8cf3242db85",
+    "events": [
+      "rep@2933 depth 43 1800 ms",
+      "rep@4933 depth 43 1800 ms",
+      "rep@6933 depth 43 1800 ms",
+      "rep@8933 depth 43 1800 ms",
+      "rep@10933 depth 43 1800 ms",
+      "rep@12933 depth 43 1800 ms",
+      "rep@14933 depth 43 1800 ms",
+      "rep@16933 depth 43 1800 ms",
+      "rep@18933 depth 43 1800 ms",
+      "rep@20933 depth 43 1800 ms"
+    ],
+    "final": {
+      "reps": 10,
+      "partials": 0,
+      "phase": "up",
+      "elbowAngle": 161.32517428699924,
+      "bodyLine": 179.75626553842895,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 0,
+        "hipsPike": 0
+      },
+      "lastRepMs": 1799.9999999999345
+    }
+  },
+  "programme:faults": {
+    "frames": 1051,
+    "digest": "d14ad5c35baed63559506074007efdf0c8840d16a27fe5ba427f45f4a9e41e18",
+    "events": [
+      "rep@1933 depth 43 1800 ms",
+      "hipsSag@1933",
+      "rep@3933 depth 43 1800 ms",
+      "hipsSag@3933",
+      "rep@5933 depth 43 1800 ms",
+      "hipsSag@5933",
+      "rep@7933 depth 43 1800 ms",
+      "hipsSag@7933"
+    ],
+    "final": {
+      "reps": 4,
+      "partials": 0,
+      "phase": "unknown",
+      "elbowAngle": null,
+      "bodyLine": null,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 4,
+        "hipsPike": 0
+      },
+      "lastRepMs": 1799.9999999999836
+    }
+  },
+  "programme:pushups@8fps": {
+    "frames": 168,
+    "digest": "dfec00532ce5e74802efa3cce6aab9eb6c59c6f9a8aded1977a2dcb7332d136e",
+    "events": [],
+    "final": {
+      "reps": 0,
+      "partials": 0,
+      "phase": "down",
+      "elbowAngle": 130.17987239175434,
+      "bodyLine": 179.6025940037251,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 0,
+        "hipsPike": 0
+      },
+      "lastRepMs": null
+    }
+  },
+  "programme:pushups@15fps": {
+    "frames": 315,
+    "digest": "525e05799f648aa36d85045caa89fe3d850956da1a4067985267bd197b473f50",
+    "events": [
+      "rep@3000 depth 44 1867 ms",
+      "rep@5000 depth 44 1867 ms",
+      "rep@7000 depth 45 1867 ms",
+      "rep@9000 depth 44 1867 ms",
+      "rep@11000 depth 45 1867 ms",
+      "rep@13000 depth 44 1867 ms",
+      "rep@15000 depth 45 1867 ms",
+      "rep@17000 depth 45 1867 ms",
+      "rep@19000 depth 45 1867 ms"
+    ],
+    "final": {
+      "reps": 9,
+      "partials": 0,
+      "phase": "down",
+      "elbowAngle": 148.55016531632754,
+      "bodyLine": 179.60835944261578,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 0,
+        "hipsPike": 0
+      },
+      "lastRepMs": 1866.6666666667006
+    }
+  },
+  "motion:pushupsSag": {
+    "frames": 601,
+    "digest": "76b714291755353ca56d7f73e9f70a78c956f110dcb7149c96ff7fa41e4bd197",
+    "events": [
+      "rep@1933 depth 43 1800 ms",
+      "hipsSag@1933",
+      "rep@3933 depth 43 1800 ms",
+      "hipsSag@3933",
+      "rep@5933 depth 43 1800 ms",
+      "hipsSag@5933",
+      "rep@7933 depth 43 1800 ms",
+      "hipsSag@7933",
+      "rep@9933 depth 43 1800 ms",
+      "hipsSag@9933",
+      "rep@11933 depth 43 1800 ms",
+      "hipsSag@11933",
+      "rep@13933 depth 43 1800 ms",
+      "hipsSag@13933",
+      "rep@15933 depth 43 1800 ms",
+      "hipsSag@15933",
+      "rep@17933 depth 43 1800 ms",
+      "hipsSag@17933",
+      "rep@19933 depth 43 1800 ms",
+      "hipsSag@19933"
+    ],
+    "final": {
+      "reps": 10,
+      "partials": 0,
+      "phase": "up",
+      "elbowAngle": 162.23857025818637,
+      "bodyLine": 156.20554919662328,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 10,
+        "hipsPike": 0
+      },
+      "lastRepMs": 1799.9999999999345
+    }
+  },
+  "motion:pushupsShallow": {
+    "frames": 601,
+    "digest": "75fca402045293ab8198329ad26729737c9a80dc08b7546cc96ab7be35efc3c8",
+    "events": [
+      "shallow@1800",
+      "shallow@3800",
+      "shallow@5800",
+      "shallow@7800",
+      "shallow@9800",
+      "shallow@11800",
+      "shallow@13800",
+      "shallow@15800",
+      "shallow@17800",
+      "shallow@19800"
+    ],
+    "final": {
+      "reps": 0,
+      "partials": 10,
+      "phase": "up",
+      "elbowAngle": 164.20693600424863,
+      "bodyLine": 179.58886028068576,
+      "faults": {
+        "shallow": 10,
+        "hipsSag": 0,
+        "hipsPike": 0
+      },
+      "lastRepMs": null
+    }
+  },
+  "motion:pushups:pike": {
+    "frames": 601,
+    "digest": "34cb24fefde8d078ff5445e531a30f063706c3ed78807f10c5fbea9650c42ad8",
+    "events": [
+      "rep@1933 depth 43 1800 ms",
+      "hipsPike@1933",
+      "rep@3933 depth 43 1800 ms",
+      "hipsPike@3933",
+      "rep@5933 depth 43 1800 ms",
+      "hipsPike@5933",
+      "rep@7933 depth 43 1800 ms",
+      "hipsPike@7933",
+      "rep@9933 depth 43 1800 ms",
+      "hipsPike@9933",
+      "rep@11933 depth 43 1800 ms",
+      "hipsPike@11933",
+      "rep@13933 depth 43 1800 ms",
+      "hipsPike@13933",
+      "rep@15933 depth 43 1800 ms",
+      "hipsPike@15933",
+      "rep@17933 depth 43 1800 ms",
+      "hipsPike@17933",
+      "rep@19933 depth 43 1800 ms",
+      "hipsPike@19933"
+    ],
+    "final": {
+      "reps": 10,
+      "partials": 0,
+      "phase": "up",
+      "elbowAngle": 162.23857025818637,
+      "bodyLine": 149.0937612191107,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 0,
+        "hipsPike": 10
+      },
+      "lastRepMs": 1799.9999999999345
+    }
+  },
+  "motion:pushups:farSideGuessed": {
+    "frames": 601,
+    "digest": "77d153004f3700d0241d2496713bd33e18430e0f949bdfee16ce0731c445ef10",
+    "events": [
+      "rep@1933 depth 43 1800 ms",
+      "rep@3933 depth 43 1800 ms",
+      "rep@5933 depth 43 1800 ms",
+      "rep@7933 depth 43 1800 ms",
+      "rep@9933 depth 43 1800 ms",
+      "rep@11933 depth 43 1800 ms",
+      "rep@13933 depth 43 1800 ms",
+      "rep@15933 depth 43 1800 ms",
+      "rep@17933 depth 43 1800 ms",
+      "rep@19933 depth 43 1800 ms"
+    ],
+    "final": {
+      "reps": 10,
+      "partials": 0,
+      "phase": "up",
+      "elbowAngle": 162.23857025818637,
+      "bodyLine": 179.58886028068576,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 0,
+        "hipsPike": 0
+      },
+      "lastRepMs": 1799.9999999999345
+    }
+  },
+  "motion:pushups:armsOccluded": {
+    "frames": 601,
+    "digest": "0d366b270c73eec0133f8cc45a47c77d6f3da1c92661cac327a06f5e6f3dccc8",
+    "events": [
+      "rep@5933 depth 43 1800 ms",
+      "rep@9933 depth 43 1800 ms",
+      "rep@13933 depth 43 1800 ms"
+    ],
+    "final": {
+      "reps": 3,
+      "partials": 0,
+      "phase": "unknown",
+      "elbowAngle": null,
+      "bodyLine": null,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 0,
+        "hipsPike": 0
+      },
+      "lastRepMs": 1800.0000000000327
+    }
+  },
+  "motion:pushups:lost": {
+    "frames": 601,
+    "digest": "5aab045b59fed261a4a4f29953a599992f4eacaf294d842a3b748c07379b86bd",
+    "events": [
+      "rep@1933 depth 43 1800 ms",
+      "rep@3933 depth 43 1800 ms",
+      "rep@5933 depth 43 1800 ms",
+      "rep@7933 depth 43 1800 ms",
+      "rep@11933 depth 43 1800 ms",
+      "rep@13933 depth 43 1800 ms",
+      "rep@15933 depth 43 1800 ms",
+      "rep@17933 depth 43 1800 ms",
+      "rep@19933 depth 43 1800 ms"
+    ],
+    "final": {
+      "reps": 9,
+      "partials": 0,
+      "phase": "up",
+      "elbowAngle": 162.23857025818637,
+      "bodyLine": 179.58886028068576,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 0,
+        "hipsPike": 0
+      },
+      "lastRepMs": 1799.9999999999345
+    }
+  },
+  "motion:pushups:desk": {
+    "frames": 601,
+    "digest": "3b400b315912506311e7a8845fb60c3e1e01800ed9c7e468ffe0127bc6206581",
+    "events": [],
+    "final": {
+      "reps": 0,
+      "partials": 0,
+      "phase": "unknown",
+      "elbowAngle": null,
+      "bodyLine": null,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 0,
+        "hipsPike": 0
+      },
+      "lastRepMs": null
+    }
+  },
+  "jitter:demo": {
+    "frames": 2070,
+    "digest": "a74de33f64b3346c9e335c5a50609db0830bfe74e7bcf23bed7b879788c010ea",
+    "events": [
+      "rep@3933 depth 41 1767 ms",
+      "rep@5933 depth 42 1767 ms",
+      "rep@7933 depth 42 1800 ms",
+      "rep@9900 depth 42 1767 ms",
+      "rep@11933 depth 42 1767 ms",
+      "rep@13933 depth 44 1800 ms"
+    ],
+    "final": {
+      "reps": 6,
+      "partials": 0,
+      "phase": "unknown",
+      "elbowAngle": null,
+      "bodyLine": null,
+      "faults": {
+        "shallow": 0,
+        "hipsSag": 0,
+        "hipsPike": 0
+      },
+      "lastRepMs": 1800
+    }
+  }
+}
