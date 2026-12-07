@@ -13,7 +13,9 @@ import {
 } from '../../src/ar/pads';
 import { sessionFromPads } from '../../src/ar/record';
 import { REACTIONS, sparringAt, throwsOf } from '../../src/ar/sparring';
-import { browserXr, padPosition, xrMode, type XrSystem } from '../../src/ar/xr';
+import {
+  browserXr, padPosition, startXr, xrMode, type XrFrame, type XrSystem,
+} from '../../src/ar/xr';
 import { pose } from '../../src/demo/synth';
 import { decodeFrame, encodeFrame } from '../../src/replay/trace';
 import { validateSession } from '../../src/store/journal';
@@ -415,6 +417,67 @@ describe('WebXR', () => {
     expect(await xrMode(xr([], true))).toBeNull();
     expect(await xrMode(undefined)).toBeNull();
     expect(browserXr()).toBeUndefined();
+  });
+
+  it('opens a session, draws each eye of every posed frame and reports its end', async () => {
+    const gl = new Proxy({} as Record<string, unknown>, {
+      get: (o, k) => (k in o ? o[k as string] : (...a: unknown[]) => {
+        o.calls = [...(o.calls as string[] ?? []), `${String(k)}(${a.length})`];
+        return {};
+      }),
+    });
+    const g = globalThis as unknown as Record<string, unknown>;
+    g.document = { createElement: () => ({ getContext: () => gl }) };
+    g.XRWebGLLayer = class {
+      framebuffer = null;
+      getViewport() {
+        return { x: 0, y: 0, width: 64, height: 64 };
+      }
+    };
+    const eye = new Float32Array(16).fill(0).map((_, i) => (i % 5 ? 0 : 1));
+    const view = { projectionMatrix: eye, transform: { inverse: { matrix: eye } } };
+    const queued: Array<(t: number, f: XrFrame) => void> = [];
+    class Session extends EventTarget {
+      renderState: { baseLayer?: unknown } = {};
+      updateRenderState(st: { baseLayer: unknown }) {
+        this.renderState = st;
+      }
+      requestReferenceSpace() {
+        return Promise.resolve({});
+      }
+      requestAnimationFrame(cb: (t: number, f: XrFrame) => void) {
+        return queued.push(cb);
+      }
+      end() {
+        this.dispatchEvent(new Event('end'));
+        return Promise.resolve();
+      }
+    }
+    const asked: string[] = [];
+    const sys: XrSystem = {
+      isSessionSupported: () => Promise.resolve(true),
+      requestSession: (m) => {
+        asked.push(m);
+        return Promise.resolve(new Session() as never);
+      },
+    };
+    let ended = 0;
+    try {
+      const h = await startXr(sys, 'immersive-ar', () => [{ kind: 'jab', left: 0.5 }],
+        () => ended++);
+      expect(asked).toEqual(['immersive-ar']);
+      queued.shift()!(0, { getViewerPose: () => null });
+      expect(h.frames).toBe(0);
+      queued.shift()!(16, { getViewerPose: () => ({ views: [view, view] }) });
+      expect(h.frames).toBe(1);
+      expect((gl.calls as string[]).filter((c) => c.startsWith('viewport'))).toHaveLength(2);
+      expect(h.mode).toBe('immersive-ar');
+      await h.end();
+      expect(ended).toBe(1);
+    } finally {
+      delete g.document;
+      delete g.XRWebGLLayer;
+    }
   });
 
   it('hangs the pads at arm\'s reach, the lead side on the left', () => {
