@@ -80,7 +80,7 @@ export interface Framing {
 const inside = (l: Landmark) =>
   l.x >= EDGE && l.x <= 1 - EDGE && l.y >= EDGE && l.y <= 1 - EDGE;
 const isSeen = (l: Landmark | undefined): l is Landmark =>
-  !!l && (l.visibility ?? 1) >= SEEN_VISIBILITY && inside(l);
+  !!l && Number.isFinite(l.visibility) && (l.visibility ?? 0) >= SEEN_VISIBILITY && inside(l);
 
 /**
  * Judges one frame. `aspect` is the picture's width over its height (a 1280x720 camera: 16/9),

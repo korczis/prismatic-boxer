@@ -400,6 +400,106 @@ Tři tisíce úderů, rotace i návrat do gardy jako zvyk. Aspoň 3000 hodnocen�
 Osm tisíc úderů s formou, která se dá ukazovat. Aspoň 8000 hodnocených úderů za celou historii a průměrné skóre aspoň 80 v posledních 5 hodnocených trénincích.
 
 [`RANK_RECENT` = 5](../src/analysis/grading.ts#L140) · [`src/analysis/grading.ts`](../src/analysis/grading.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Technické skóre](#score)
+
+## Pojmy
+
+### <a id="rep"></a>Opakování (rep)
+
+Jeden klik: z horní polohy dolů, dokud loket dost neklesne, a zpátky nahoru do propnutí. Klik bez dolní polohy se nepočítá.
+
+**Jak se pozná:** Loket pod 100° a potom znovu nad 150°.
+
+[`PUSHUP_DOWN` = 100](../src/analysis/pushups.ts#L23), [`PUSHUP_UP` = 150](../src/analysis/pushups.ts#L22) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Mělký klik](#shallow) · [Série](#set)
+
+### <a id="circle"></a>Kruh (arm circle)
+
+Jedna celá otáčka natažené paže kolem ramene, dopředu nebo dozadu. Počítá se, až zápěstí oběhne celý kruh.
+
+[`CIRCLE_RADIUS` = 0.6](../src/analysis/armCircles.ts#L27), [`CIRCLING_SPEED` = 2](../src/analysis/armCircles.ts#L31), [`ARMS_STRAIGHT` = 145](../src/analysis/armCircles.ts#L25) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Série](#set)
+
+### <a id="set"></a>Série (set)
+
+Opakování za sebou bez pauzy. Plán u kliků říká počet v každé sérii (6 + 6 + 5), u točení rukama délku dopředu a dozadu.
+
+[`src/workout/program.ts`](../src/workout/program.ts) · [phases](routine.md#phases) · [Opakování](#rep) · [Pauza](#rest) · [Progrese](#progression)
+
+### <a id="round"></a>Kolo (round)
+
+Časově vymezený úsek stínového boxu. V zápase trvá kolo tři minuty a po něm je minuta pauzy; plány začínají kratšími koly.
+
+[`src/workout/program.ts`](../src/workout/program.ts) · [phases](routine.md#phases) · [Pauza](#rest) · [Údery za minutu](#ppm) · [Garda](#guard)
+
+### <a id="rest"></a>Pauza (rest)
+
+Odpočinek mezi sériemi a koly. Počítá se zvlášť od práce; čekání na potvrzení mezi cviky (nasazení rukavic) se nepočítá do ničeho.
+
+[`src/workout/program.ts`](../src/workout/program.ts) · [phases](routine.md#phases) · [Série](#set) · [Kolo](#round)
+
+### <a id="guard"></a>Garda (guard)
+
+Krytý postoj: obě pěsti u brady, lokty u těla. Z gardy úder vychází a do ní se vrací; teprve návrat do gardy úder dokončí.
+
+[`GUARD_REACH` = 0.45](../src/analysis/shadowbox.ts#L59), [`GUARD_GRACE` = 1500](../src/analysis/shadowbox.ts#L57) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Spadlý kryt](#guardDown) · [Čas v gardě](#guardShare) · [Kolo](#round)
+
+### <a id="recognition"></a>Rozpoznání cviku (exercise recognition)
+
+Trenér pozná cvik sám: když důkaz pro jeden cvik chvíli vydrží, otevře záznam; když cvik ustane, záznam zavře a uloží do deníku.
+
+**Jak se pozná:** Důkaz musí vydržet 800 ms; 6 s bez cviku záznam zavře.
+
+[`DETECT_HOLD` = 800](../src/analysis/coach.ts#L10), [`END_IDLE` = 6000](../src/analysis/coach.ts#L14) · [`src/analysis/coach.ts`](../src/analysis/coach.ts) · [which-exercise-coachts](recognition.md#which-exercise-coachts) · [Bod těla](#landmark) · [Deník](#journal)
+
+### <a id="landmark"></a>Bod těla (landmark)
+
+Jeden z 33 bodů, které model MediaPipe Pose najde na těle: nos, ramena, lokty, zápěstí, boky, kolena, kotníky a další. Analyzátory čtou 13 z nich.
+
+[`src/vision/types.ts`](../src/vision/types.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Viditelnost](#visibility) · [Záběr](#framing) · [Filtr One Euro](#oneEuro)
+
+### <a id="visibility"></a>Viditelnost (visibility)
+
+Jak moc si je model jistý, že bod opravdu vidí, od 0 do 1. Bod pod hranicí se bere jako neviděný a nic se z něj nesoudí.
+
+[`LINE_VISIBILITY` = 0.5](../src/analysis/pushups.ts#L29), [`SEEN_VISIBILITY` = 0.5](../src/vision/framing.ts#L10) · [`src/analysis/geometry.ts`](../src/analysis/geometry.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Bod těla](#landmark) · [Záběr](#framing)
+
+### <a id="framing"></a>Záběr (framing)
+
+Kontrola před tréninkem: kamera vidí celé tělo a klouby, které cvik potřebuje, a úhel pohledu cviku sedí, třeba kliky z boku. Když ne, řekne jednu opravu.
+
+[`EDGE` = 0.02](../src/vision/framing.ts#L12), [`CENTRE_BAND` = 0.22](../src/vision/framing.ts#L24), [`MIN_SHOULDERS` = 0.08](../src/vision/framing.ts#L22) · [`src/vision/framing.ts`](../src/vision/framing.ts) · [framing-srcvisionframingts](recognition.md#framing-srcvisionframingts) · [Bod těla](#landmark) · [Viditelnost](#visibility)
+
+### <a id="fps"></a>Snímková frekvence (frame rate)
+
+Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, takže při nízké frekvenci z něj kamera vidí jen pár snímků.
+
+**Jak se pozná:** Pod 24 snímků za sekundu se údery počítají, ale nehodnotí.
+
+[`SCORE_MIN_FPS` = 24](../src/analysis/quality.ts#L8), [`SIGNAL_FRAMES` = 60](../src/analysis/quality.ts#L12) · [`src/analysis/quality.ts`](../src/analysis/quality.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Odezva](#latency) · [Technické skóre](#score)
+
+### <a id="latency"></a>Odezva (latency)
+
+Čas od snímku z kamery po hotovou pózu. Měří se 95. percentil z posledních snímků, aby jeden pomalý snímek nerozhodl.
+
+**Jak se pozná:** Nad 100 ms se údery počítají, ale nehodnotí.
+
+[`SCORE_MAX_LATENCY` = 100](../src/analysis/quality.ts#L10), [`SIGNAL_FRAMES` = 60](../src/analysis/quality.ts#L12) · [`src/analysis/quality.ts`](../src/analysis/quality.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Snímková frekvence](#fps) · [Technické skóre](#score)
+
+### <a id="oneEuro"></a>Filtr One Euro (One Euro filter)
+
+Vyhlazení polohy bodů: když se bod hýbe pomalu, filtr potlačí chvění; když rychle, pustí pohyb skoro bez zpoždění. Běží v jádře psaném v Rustu.
+
+[`src/kernel/index.ts`](../src/kernel/index.ts) · [the-filter](wasm.md#the-filter) · [Bod těla](#landmark) · [Odezva](#latency)
+
+### <a id="progression"></a>Progrese (progression)
+
+Plán roste den po dni: víc práce, víc kliků nebo kratší pauzy. Odlehčený den mezi těžšími je součást progrese, ne krok zpátky.
+
+[`src/workout/plans.ts`](../src/workout/plans.ts) · [training-plans](routine.md#training-plans) · [Série](#set) · [Kolo](#round) · [Pauza](#rest)
+
+### <a id="journal"></a>Deník (journal)
+
+Každý trénink je jeden záznam v tomto prohlížeči. Uložení je idempotentní: opakované uložení téhož tréninku nic nezdvojí.
+
+[`src/store/journal.ts`](../src/store/journal.ts) · [one-record](routine.md#one-record) · [Rozpoznání cviku](#recognition) · [Progrese](#progression)
 <!-- boxer:derived:end entries -->
 
 ## See also

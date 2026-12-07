@@ -60,6 +60,7 @@ a real browser after every deploy.
 | [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | — |
 | [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | — |
 | [`tests/e2e/shell.spec.ts`](../tests/e2e/shell.spec.ts) | — |
+| [`tests/e2e/squats.spec.ts`](../tests/e2e/squats.spec.ts) | — |
 <!-- boxer:derived:end suites -->
 
 No test count is written here: it moves with every change. The suites report their own.
@@ -173,3 +174,4 @@ README and these pages; `--check` refuses a stale one, and
 - [The routine and its accounting](routine.md): the control routine the suite asserts.
 - [Recognition rules](recognition.md): the rules the analyser tests hold.
 - [AI supervision](ai.md): the completion rules that require these checks.
+- [Reliability audit](audit/README.md): what these suites prove about recognition, and what not.
