@@ -59,7 +59,8 @@ export const FOLDERS = {
     + 'TypeScript twin',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
-  ui: 'The app\'s views on Flowbite Pro: overview, training, plans, guides, history, settings',
+  ui: 'The app\'s views on Flowbite Pro: overview, training, plans, library, guides, glossary, '
+    + 'history, settings',
   vision: 'Landmark types, the camera with the pose model, the demo source, drawing, framing',
   workout: 'Routine programme, phase runner, draft restore, accounting, training plans',
 };
