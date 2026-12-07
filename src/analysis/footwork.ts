@@ -14,8 +14,8 @@ import { leadHand, STANCE_DEFAULT, type FootworkKind, type Stance } from './tech
 /** A foot has moved once it is this far (torso lengths) from where it rested. */
 export const FOOT_MOVE = 0.1;
 /** Both feet are still again when neither moved more than this (torso lengths) in FOOT_SETTLE. */
-export const FOOT_STILL = 0.05;
-export const FOOT_SETTLE = 300;
+export const FOOT_STILL = 0.05; // torso lengths
+export const FOOT_SETTLE = 300; // ms
 /** Feet moving longer than this (ms) are walking about, not one step: nothing is read. */
 export const FOOTWORK_WINDOW = 2000;
 /** A planted foot (a pivot's axis) moves less than this (torso lengths) at its stillest point:
@@ -25,7 +25,7 @@ export const PLANT_STILL = 0.08;
 export const STEP_SHIFT = 0.25;
 /** A step towards or away from the camera grows or shrinks the body in the picture by at least
  *  this share. */
-export const STEP_SCALE = 0.05;
+export const STEP_SCALE = 0.05; // share
 /** Feet setting off at most this far apart (ms) move together: a shuffle or a pendulum step. */
 export const SHUFFLE_LAG = 100;
 /** A pivot turns the hips and the shoulders at least this far (degrees) about a planted foot. */
@@ -38,7 +38,7 @@ export const SWITCH_YAW = 8;
 /** A lead-foot pivot starting at most this long (ms) after a lead hook is a check hook. */
 export const CHECK_HOOK_GAP = 600;
 /** The joints of a foot count from this visibility up. */
-export const FOOT_VISIBILITY = 0.5;
+export const FOOT_VISIBILITY = 0.5; // share
 /** A gap this long (ms) in the view of the hips or feet is held over, not a reset: a single
  *  frame of a hidden ankle does not lose the step it falls in. */
 export const FOOT_GAP = 150;
