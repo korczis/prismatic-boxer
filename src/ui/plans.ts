@@ -134,6 +134,9 @@ function dayItem(plan: Plan, d: DayProgress, next: number | null): string {
         dark:text-gray-300" data-testid="plan-record">${esc(shortDate(parseDay(
           d.session.day)))}</a>` : ''}
     </div>
+    <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white"
+      data-testid="plan-day-focus"><span class="text-primary-800 dark:text-primary-400"
+      >Dnes:</span> ${esc(plan.days[d.day].focus)}</p>
     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Práce ${esc(duration(t.workS
       * 1000))}${t.restS ? ` · pauzy ${esc(duration(t.restS * 1000))}` : ''}${t.reps
       ? ` · ${esc(countOf('pushups', t.reps))}` : ''}</p>

@@ -1,5 +1,7 @@
-import type { Fault } from './coach';
+import { DETECT_HOLD, END_IDLE, type Fault } from './coach';
 import { GRADES, RANKS, RANK_RECENT, SCORE_PARTS } from './grading';
+import { PUSHUP_DOWN, PUSHUP_UP } from './pushups';
+import { SCORE_MAX_LATENCY, SCORE_MIN_FPS } from './quality';
 import { TECHNIQUES, type Reliability, type Technique } from './techniques';
 
 /**
@@ -8,7 +10,7 @@ import { TECHNIQUES, type Reliability, type Technique } from './techniques';
  * glossary view, its labels and docs/glossary.md (scripts/readme.mjs) all read this list, so a
  * name or an explanation exists once.
  */
-export type GlossaryGroup = 'technique' | 'fault' | 'metric' | 'grade' | 'rank';
+export type GlossaryGroup = 'technique' | 'fault' | 'metric' | 'grade' | 'rank' | 'term';
 
 export interface GlossaryEntry {
   /** The anchor: #/slovnik?term=<id> in the app, #<id> in docs/glossary.md. */
@@ -39,6 +41,7 @@ export const GROUP_NAME: Record<GlossaryGroup, string> = {
   metric: 'Měření',
   grade: 'Známky',
   rank: 'Hodnosti',
+  term: 'Pojmy',
 };
 
 const REC = 'docs/recognition.md';
@@ -105,6 +108,96 @@ export const FAULTS: ReadonlyArray<{ id: Fault; name: string; text: string; sour
   { id: 'plankPike', name: 'Zvednuté boky v planku', text: 'Boky jsou nad linií ramena–kotníky '
       + 'déle, než je tolerance; výdrž se mezitím nepočítá.',
     source: 'src/analysis/plank.ts', constants: ['PLANK_LINE', 'PLANK_GRACE'], doc: DOC.plank },
+];
+
+const ROUTINE = 'docs/routine.md';
+
+/**
+ * The words of training and of measuring it that the app uses everywhere and the tables above
+ * do not explain: what a rep, a set or a round is, and what the camera's numbers mean.
+ */
+export const TERMS: readonly GlossaryEntry[] = [
+  { id: 'rep', group: 'term', name: 'Opakování', en: 'rep',
+    text: 'Jeden klik: z horní polohy dolů, dokud loket dost neklesne, a zpátky nahoru do '
+      + 'propnutí. Klik bez dolní polohy se nepočítá.',
+    signal: `Loket pod ${PUSHUP_DOWN}° a potom znovu nad ${PUSHUP_UP}°.`,
+    constants: ['PUSHUP_DOWN', 'PUSHUP_UP'], source: 'src/analysis/pushups.ts',
+    docs: [DOC.pushups], related: ['shallow', 'set'] },
+  { id: 'circle', group: 'term', name: 'Kruh', en: 'arm circle',
+    text: 'Jedna celá otáčka natažené paže kolem ramene, dopředu nebo dozadu. Počítá se, až '
+      + 'zápěstí oběhne celý kruh.',
+    constants: ['CIRCLE_RADIUS', 'CIRCLING_SPEED', 'ARMS_STRAIGHT'],
+    source: 'src/analysis/armCircles.ts', docs: [DOC.circles],
+    related: ['bentArms', 'smallCircles', 'set'] },
+  { id: 'set', group: 'term', name: 'Série', en: 'set',
+    text: 'Opakování za sebou bez pauzy. Plán u kliků říká počet v každé sérii (6 + 6 + 5), '
+      + 'u točení rukama délku dopředu a dozadu.',
+    constants: [], source: 'src/workout/program.ts', docs: [`${ROUTINE}#phases`],
+    related: ['rep', 'rest', 'progression'] },
+  { id: 'round', group: 'term', name: 'Kolo', en: 'round',
+    text: 'Časově vymezený úsek stínového boxu. V zápase trvá kolo tři minuty a po něm je '
+      + 'minuta pauzy; plány začínají kratšími koly.',
+    constants: [], source: 'src/workout/program.ts', docs: [`${ROUTINE}#phases`],
+    related: ['rest', 'ppm', 'guard'] },
+  { id: 'rest', group: 'term', name: 'Pauza', en: 'rest',
+    text: 'Odpočinek mezi sériemi a koly. Počítá se zvlášť od práce; čekání na potvrzení mezi '
+      + 'cviky (nasazení rukavic) se nepočítá do ničeho.',
+    constants: [], source: 'src/workout/program.ts', docs: [`${ROUTINE}#phases`],
+    related: ['set', 'round'] },
+  { id: 'guard', group: 'term', name: 'Garda', en: 'guard',
+    text: 'Krytý postoj: obě pěsti u brady, lokty u těla. Z gardy úder vychází a do ní se '
+      + 'vrací; teprve návrat do gardy úder dokončí.',
+    constants: ['GUARD_REACH', 'GUARD_GRACE'], source: 'src/analysis/shadowbox.ts',
+    docs: [DOC.shadowbox], related: ['guardDown', 'guardShare', 'round'] },
+  { id: 'recognition', group: 'term', name: 'Rozpoznání cviku', en: 'exercise recognition',
+    text: 'Trenér pozná cvik sám: když důkaz pro jeden cvik chvíli vydrží, otevře záznam; když '
+      + 'cvik ustane, záznam zavře a uloží do deníku.',
+    signal: `Důkaz musí vydržet ${DETECT_HOLD} ms; ${END_IDLE / 1000} s bez cviku záznam `
+      + 'zavře.',
+    constants: ['DETECT_HOLD', 'END_IDLE'], source: 'src/analysis/coach.ts',
+    docs: [`${REC}#which-exercise-coachts`], related: ['landmark', 'journal'] },
+  { id: 'landmark', group: 'term', name: 'Bod těla', en: 'landmark',
+    text: 'Jeden z 33 bodů, které model MediaPipe Pose najde na těle: nos, ramena, lokty, '
+      + 'zápěstí, boky, kolena, kotníky a další. Analyzátory čtou 13 z nich.',
+    constants: [], source: 'src/vision/types.ts', docs: [`${REC}#presence-bodyts`],
+    related: ['visibility', 'framing', 'oneEuro'] },
+  { id: 'visibility', group: 'term', name: 'Viditelnost', en: 'visibility',
+    text: 'Jak moc si je model jistý, že bod opravdu vidí, od 0 do 1. Bod pod hranicí se bere '
+      + 'jako neviděný a nic se z něj nesoudí.',
+    constants: ['LINE_VISIBILITY', 'SEEN_VISIBILITY'], source: 'src/analysis/geometry.ts',
+    docs: [`${REC}#presence-bodyts`], related: ['landmark', 'framing'] },
+  { id: 'framing', group: 'term', name: 'Záběr', en: 'framing',
+    text: 'Kontrola před tréninkem: kamera vidí celé tělo a klouby, které cvik potřebuje, a úhel '
+      + 'pohledu cviku sedí, třeba kliky z boku. Když ne, řekne jednu opravu.',
+    constants: ['EDGE', 'CENTRE_BAND', 'MIN_SHOULDERS'], source: 'src/vision/framing.ts',
+    docs: [`${REC}#framing-srcvisionframingts`], related: ['landmark', 'visibility'] },
+  { id: 'fps', group: 'term', name: 'Snímková frekvence', en: 'frame rate',
+    text: 'Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, takže '
+      + 'při nízké frekvenci z něj kamera vidí jen pár snímků.',
+    signal: `Pod ${SCORE_MIN_FPS} snímků za sekundu se údery počítají, ale nehodnotí.`,
+    constants: ['SCORE_MIN_FPS', 'SIGNAL_FRAMES'], source: 'src/analysis/quality.ts',
+    docs: [DOC.grading], related: ['latency', 'score'] },
+  { id: 'latency', group: 'term', name: 'Odezva', en: 'latency',
+    text: 'Čas od snímku z kamery po hotovou pózu. Měří se 95. percentil z posledních snímků, '
+      + 'aby jeden pomalý snímek nerozhodl.',
+    signal: `Nad ${SCORE_MAX_LATENCY} ms se údery počítají, ale nehodnotí.`,
+    constants: ['SCORE_MAX_LATENCY', 'SIGNAL_FRAMES'], source: 'src/analysis/quality.ts',
+    docs: [DOC.grading], related: ['fps', 'score'] },
+  { id: 'oneEuro', group: 'term', name: 'Filtr One Euro', en: 'One Euro filter',
+    text: 'Vyhlazení polohy bodů: když se bod hýbe pomalu, filtr potlačí chvění; když rychle, '
+      + 'pustí pohyb skoro bez zpoždění. Běží v jádře psaném v Rustu.',
+    constants: [], source: 'src/kernel/index.ts', docs: ['docs/wasm.md#the-filter'],
+    related: ['landmark', 'latency'] },
+  { id: 'progression', group: 'term', name: 'Progrese', en: 'progression',
+    text: 'Plán roste den po dni: víc práce, víc kliků nebo kratší pauzy. Odlehčený den mezi '
+      + 'těžšími je součást progrese, ne krok zpátky.',
+    constants: [], source: 'src/workout/plans.ts', docs: [`${ROUTINE}#training-plans`],
+    related: ['set', 'round', 'rest'] },
+  { id: 'journal', group: 'term', name: 'Deník', en: 'journal',
+    text: 'Každý trénink je jeden záznam v tomto prohlížeči. Uložení je idempotentní: '
+      + 'opakované uložení téhož tréninku nic nezdvojí.',
+    constants: [], source: 'src/store/journal.ts', docs: [`${ROUTINE}#one-record`],
+    related: ['recognition', 'progression'] },
 ];
 
 const sourceOf = (t: Technique): string => (t.group === 'defence'
@@ -239,6 +332,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     docs: [DOC.grading],
     related: ['score', ...(RANKS[i + 1] ? [`rank-${RANKS[i + 1].id}`] : [])],
   })),
+  ...TERMS,
 ];
 
 export const entryById = (id: string): GlossaryEntry | undefined =>

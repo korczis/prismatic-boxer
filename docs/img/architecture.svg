@@ -35,6 +35,8 @@
 <path d="M1678 318C1880 318 1880 474 2082 474" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M1678 370C1706 370 1706 214 1678 214" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M1678 370C1706 370 1706 422 1678 422" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M1678 370C1706 370 1706 630 1678 630" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M1678 370C1706 370 1706 682 1678 682" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M1678 370C1706 370 1706 838 1678 838" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M1678 422C1706 422 1706 838 1678 838" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M1678 474C1706 474 1706 162 1678 162" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
@@ -252,6 +254,7 @@
 <path d="M574 526C602 526 602 370 574 370" fill="none" stroke="#199e70" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M574 526C602 526 602 422 574 422" fill="none" stroke="#199e70" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M574 526C602 526 602 942 574 942" fill="none" stroke="#199e70" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M574 526C1328 526 1328 318 2082 318" fill="none" stroke="#199e70" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M574 578C1052 578 1052 214 1530 214" fill="none" stroke="#199e70" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M574 578C684 578 684 110 794 110" fill="none" stroke="#199e70" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M574 578C776 578 776 1046 978 1046" fill="none" stroke="#199e70" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>

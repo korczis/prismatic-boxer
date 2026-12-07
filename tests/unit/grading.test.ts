@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Fault } from '../../src/analysis/coach';
-import { entryById, GLOSSARY, termOf } from '../../src/analysis/glossary';
+import { entryById, GLOSSARY, TERMS, termOf } from '../../src/analysis/glossary';
 import {
   gradeOf, GRADES, RANKS, rankOf, SCORE_PARTS, scorePunch, sessionScore,
 } from '../../src/analysis/grading';
@@ -94,7 +94,7 @@ describe('glossary', () => {
       expect(PUNCH_TEXT[k], k).toBeTruthy();
     }
     expect(ids.length).toBe(TECHNIQUES.length + Object.keys(FAULT_TEXT).length
-      + SCORE_PARTS.length + 4 + GRADES.length + RANKS.length);
+      + SCORE_PARTS.length + 4 + GRADES.length + RANKS.length + TERMS.length);
     expect(termOf('nothing')).toBeUndefined();
   });
 
@@ -111,6 +111,20 @@ describe('glossary', () => {
     }
     expect(docUrl('docs/a.md')).toMatch(/docs\/a\.md$/);
     expect(docUrl('docs/a.md#b')).toMatch(/docs\/a\.md#b$/);
+  });
+
+  it('explains the words of training and of measuring it, in Czech with the English term', () => {
+    expect(TERMS.map((t) => t.id)).toEqual(expect.arrayContaining(['rep', 'set', 'round', 'rest',
+      'guard', 'landmark', 'visibility', 'fps', 'latency', 'oneEuro']));
+    for (const t of TERMS) {
+      expect(t.group).toBe('term');
+      expect(t.en, t.id).toBeTruthy();
+      expect(t.text.length, t.id).toBeGreaterThan(60);
+      expect(t.related.length, t.id).toBeGreaterThan(0);
+    }
+    expect(search('snimkova', 'term').map((e) => e.id)).toEqual(['fps']);
+    expect(search('round', 'term').map((e) => e.id)).toEqual(['round']);
+    expect(entryById('rep')!.signal).toMatch(/^Loket pod \d+° a potom znovu nad \d+°\.$/);
   });
 
   it('says what every technique cannot tell apart', () => {

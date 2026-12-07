@@ -305,8 +305,8 @@ describe('timed sets of the new exercises', () => {
     expect(fullBody('armCircles')).toBe(false);
     expect(stepTarget(plan.days[0].steps[0])).toEqual({ sets: 2, reps: null });
     expect(planRoutine(plan, 0).settings.plank).toEqual({ sets: 2, workS: 20, restS: 30 });
-    const bad = { plans: [{ ...plan, days: [{ steps: [{ exercise: 'plank', sets: 0, workS: 5000,
-      restS: 10 }] }] }] };
+    const bad = { plans: [{ ...plan, days: [{ focus: 'Výdrž', steps: [{ exercise: 'plank',
+      sets: 0, workS: 5000, restS: 10 }] }] }] };
     expect(validatePlans(bad)).toEqual([
       'plan cele-telo day 1: plank.sets is not valid',
       'plan cele-telo day 1: plank.workS is not valid',

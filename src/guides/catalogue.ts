@@ -133,7 +133,8 @@ const BELOW_DESK = [LM.lHip, LM.rHip, LM.lKnee, LM.rKnee, LM.lAnkle, LM.rAnkle];
 export function shotFrame(shot: Shot, aspect = 4 / 3): PoseFrame {
   const f = structuredClone(pose(shot.motion, shot.t, shot.t)!);
   if (shot.desk) for (const i of BELOW_DESK) f.image[i].visibility = 0.05;
-  const seen = f.image.filter((p, i) => (p.visibility ?? 1) >= SEEN_VISIBILITY
+  const seen = f.image.filter((p, i) => Number.isFinite(p.visibility)
+    && (p.visibility ?? 0) >= SEEN_VISIBILITY
     && Object.values(LM).includes(i as never));
   const mid = (k: 'x' | 'y') =>
     (Math.min(...seen.map((p) => p[k])) + Math.max(...seen.map((p) => p[k]))) / 2;

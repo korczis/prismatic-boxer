@@ -1,0 +1,19 @@
+id: "I023"
+milestone: "M008"
+title: "A better home page in the app"
+slug: "a-better-home-page-in-the-app"
+priority: "p2"
+profile: "implementation"
+objective: "The app's overview leads with the next planned training, this week's progress against the goal, and the last session, each one tap away."
+why: "Owner request 2026-12-07: a better home page."
+scope:
+  - "src/ui/overview.ts"
+  - "tests/e2e/overview.spec.ts"
+depends_on: []
+acceptance_criteria:
+  - "Playwright finds the next plan day, the weekly goal and the last session on the overview and opens each"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

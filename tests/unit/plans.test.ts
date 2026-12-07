@@ -28,9 +28,30 @@ describe('the plan catalogue', () => {
   it('is valid, and every plan names only recognised exercises', () => {
     expect(validatePlans(catalogue)).toEqual([]);
     expect(PLANS.map((p) => p.level)).toEqual(['beginner', 'intermediate', 'advanced', 'break',
-      'beginner']);
+      'break', 'beginner', 'intermediate', 'intermediate', 'advanced', 'beginner']);
     for (const p of PLANS) {
       for (const d of p.days) for (const s of d.steps) expect(EXERCISES).toContain(s.exercise);
+    }
+  });
+
+  it('gives every day of every plan its own focus', () => {
+    for (const p of PLANS) {
+      const focus = p.days.map((d) => d.focus);
+      expect(new Set(focus).size, `${p.id}: no two days share a focus`).toBe(focus.length);
+      for (const f of focus) expect(f).toMatch(/^\S.{10,}[.:!]$/);
+    }
+    const bad = clone();
+    delete (bad.plans[0].days as Array<Record<string, unknown>>)[0].focus;
+    (bad.plans[0].days as Array<Record<string, unknown>>)[1].focus = ' ';
+    expect(validatePlans(bad)).toEqual(['plan zacatecnik day 1: no focus',
+      'plan zacatecnik day 2: no focus']);
+  });
+
+  it('grows within a plan: no plan ends easier than it starts', () => {
+    for (const p of PLANS) {
+      const first = dayTotals(p, 0);
+      const last = dayTotals(p, p.days.length - 1);
+      expect(last.workS + last.reps, p.id).toBeGreaterThanOrEqual(first.workS + first.reps);
     }
   });
 
@@ -80,7 +101,8 @@ describe('the plan catalogue', () => {
       'plan prestavka-u-stolu: no days',
     ]));
     expect(validatePlans({ plans: [{ id: 'x', name: 'x', summary: 'x', level: 'break',
-      confirmBetween: true, days: [{}] }] })).toEqual(['plan x day 1: no steps']);
+      confirmBetween: true, days: [{}] }] })).toEqual(['plan x day 1: no focus',
+      'plan x day 1: no steps']);
   });
 });
 

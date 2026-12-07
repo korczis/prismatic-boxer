@@ -1,6 +1,7 @@
 import {
   entryById, GLOSSARY, GROUP_NAME, type GlossaryEntry, type GlossaryGroup,
 } from '../analysis/glossary';
+import * as framing from '../vision/framing';
 import { sourceUrl } from '../landing/story';
 import { BTN, CARD, esc, icon, INPUT, onAction, pageHeader } from './dom';
 import { FIGURE_AT, figureSvg } from './figure';
@@ -14,7 +15,8 @@ import { setParams, type Route } from './router';
 const ANALYSIS: Record<string, Record<string, unknown>> = import.meta.glob('../analysis/*.ts',
   { eager: true });
 export const CONSTANTS: Record<string, number> = Object.fromEntries(
-  Object.values(ANALYSIS)
+  // The framing check's thresholds live with the camera, not the analysers.
+  [...Object.values(ANALYSIS), framing]
     .flatMap((m) => Object.entries(m))
     .filter(([k, v]) => /^[A-Z][A-Z_]+$/.test(k) && typeof v === 'number') as Array<
       [string, number]>,
