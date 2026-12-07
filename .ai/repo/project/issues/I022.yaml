@@ -1,0 +1,25 @@
+id: "I022"
+milestone: "M008"
+title: "Squats as a fourth recognised exercise"
+slug: "squats-as-a-fourth-recognised-exercise"
+priority: "p2"
+profile: "implementation"
+objective: "A squat analyser that counts reps from the hip and knee angles, a synthetic athlete motion with known truth, a replay trace, a guide, and plans that use it."
+why: "Owner request 2026-12-07: more exercises. Squats need only landmarks the analysers already read."
+scope:
+  - "src/analysis"
+  - "src/demo/synth.ts"
+  - "src/vision/types.ts"
+  - "src/guides/catalogue.ts"
+  - "tests/unit"
+  - "tests/e2e"
+depends_on:
+  - "I002"
+acceptance_criteria:
+  - "The demo trace with squats replays at recall and precision 1, with 0 false starts"
+  - "Playwright counts a synthetic squat session and saves it to the journal"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

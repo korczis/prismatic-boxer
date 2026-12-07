@@ -1,0 +1,22 @@
+id: "I024"
+milestone: "M008"
+title: "Polished charts and overlays"
+slug: "polished-charts-and-overlays"
+priority: "p2"
+profile: "implementation"
+objective: "History and live charts follow one ECharts layer with shared theme, tooltips, zoom and a maximise mode; the training overlay gains the joint angles the analysers judge."
+why: "Owner request 2026-12-07: polished charts, visualisation libraries, overlays."
+scope:
+  - "src/ui/charts.ts"
+  - "src/ui/history.ts"
+  - "src/biomech"
+  - "tests/e2e"
+depends_on: []
+acceptance_criteria:
+  - "Every chart is drawn by the one ECharts layer, can be maximised and leaves with Escape, in both themes"
+  - "The overlay shows the judged joint angle and Playwright reads it"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
