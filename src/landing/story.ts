@@ -4,7 +4,9 @@
 // links to the file or document that makes it true.
 import { ARMS_STRAIGHT, CIRCLE_RADIUS } from '../analysis/armCircles';
 import { DETECT_HOLD, END_IDLE } from '../analysis/coach';
-import { PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW } from '../analysis/pushups';
+import {
+  PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW, PUSHUP_UP,
+} from '../analysis/pushups';
 import { GUARD_GRACE, STRAIGHT_ELBOW } from '../analysis/shadowbox';
 import { LANDMARK_COUNT } from '../vision/types';
 
@@ -72,6 +74,7 @@ export const STORY = {
       { href: '#prijem', label: 'Příběh' },
       { href: '#simulator', label: 'Simulátor' },
       { href: '#vitalni-funkce', label: 'Vitální funkce' },
+      { href: '#cviky', label: 'Techniky' },
       { href: '#technika', label: 'Jak to funguje' },
       { href: '#faq', label: 'Otázky' },
     ],
@@ -264,6 +267,66 @@ export const STORY = {
     axisAngle: '°',
     turns: 'otáček',
     sourceLabel: 'Zdroj',
+  },
+  techniques: {
+    title: 'Technika v pohybu',
+    lead:
+      'Tři pohyby, které BoxER právě umí rozpoznat. Každý nákres ukazuje jednoduchý průběh; '
+      + 'kamera sleduje klouby, ne rychlost ani sílu.',
+    label: 'Schematické znázornění',
+    try: 'Ukázat v simulátoru',
+    items: [
+      {
+        id: 'pushups',
+        name: 'Kliky',
+        position: 'Záběr z boku',
+        summary:
+          'Začni v pevné opoře: dlaně pod rameny, hlava, trup i nohy v jedné linii. Lokty '
+          + 'pokrč kontrolovaně a vrať se do vzporu; neprohýbej bedra ani nezvedej pánev.',
+        phases: [
+          'Nahoře paže téměř propni a tělo drž jako prkno.',
+          `Klesni tak, aby úhel lokte prošel pod ${PUSHUP_DOWN}°. Mělčí pohyb se zapíše jako `
+            + 'částečné opakování, ne jako plný klik.',
+          `Po návratu nad ${PUSHUP_UP}° se klik započítá. Kamera současně sleduje linii `
+            + 'rameno–kyčel–kotník a rozliší propadlá nebo příliš vysoko zvednutá záda.',
+        ],
+        source: { label: 'Analyzátor kliků', path: 'src/analysis/pushups.ts' },
+        motion: 'pushups',
+      },
+      {
+        id: 'circles',
+        name: 'Kroužení pažemi',
+        position: 'Záběr zepředu nebo z boku',
+        summary:
+          'Postav se rovně a veď obě paže plynule do celého kruhu. Dělej několik otoček '
+          + 'jedním směrem a potom změň směr; pohyb nemusí být dokonale souměrný.',
+        phases: [
+          'Drž lokty co nejvíc otevřené a opisuj kruh celou paží od ramene.',
+          'Dokončená otočka se započítá jen jednou, v rovině, kterou model vidí nejlépe.',
+          `Když zápěstí zůstává blízko ramene (méně než ${num(CIRCLE_RADIUS * 100)} % délky `
+            + `paže), kruh je malý. Loket pod ${ARMS_STRAIGHT}° po většinu otočky znamená `
+            + 'pokrčené paže.',
+        ],
+        source: { label: 'Analyzátor kroužení', path: 'src/analysis/armCircles.ts' },
+        motion: 'circles',
+      },
+      {
+        id: 'shadowbox',
+        name: 'Shadowboxing',
+        position: 'Záběr zepředu',
+        summary:
+          'Stůj uvolněně, bradu chraň a mezi údery vracej ruce ke krytu. Střídej přímé údery, '
+          + 'hák a zvedák bez soupeře a bez kontaktu.',
+        phases: [
+          'Přímý úder veď přibližně ve výšce ramene a ruku vrať zpět před dalším úderem.',
+          'Hák opisuje oblouk dovnitř; zvedák vede pěst vzhůru k úrovni ramene.',
+          `BoxER rozlišuje tři druhy úderu, sleduje propnutí přímého úderu a podíl času s `
+            + `rukama u krytu. Kryt spuštěný déle než ${num(GUARD_GRACE / 1000)} s ohlásí.`,
+        ],
+        source: { label: 'Analyzátor úderů', path: 'src/analysis/shadowbox.ts' },
+        motion: 'shadowbox',
+      },
+    ],
   },
   pipeline: {
     title: 'Jak to funguje',

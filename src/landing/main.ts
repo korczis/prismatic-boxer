@@ -49,11 +49,15 @@ Alpine.data('landing', () => ({
     this.faults = d.faults.map((f) => FAULT_LABEL[f]);
   },
 
-  setMotion(motion: MotionId) {
+  setMotion(motion: MotionId, scroll = false) {
     this.motion = motion;
     replaceQuery(writeMotion(location.search, motion));
     this.show({ detected: null, count: 0, faults: [] });
     hero?.setMotion(motion);
+    if (scroll) document.getElementById('simulator')?.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'center',
+    });
   },
 
   togglePause() {
