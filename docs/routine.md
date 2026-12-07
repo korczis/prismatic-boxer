@@ -86,7 +86,7 @@ wait a minute long):
 ## Stopping early
 
 <!-- boxer:derived:begin early-stop -->
-Shadowboxing alone, after its countdown, stopped after one 120 s round, the 60 s rest and 17 s of round two: **137 s of work, 60 s of rest**, 1 rounds started. The rounds never started count nothing.
+Shadowboxing alone, after its countdown, stopped after one 120 s round, the 60 s rest and 17 s of round two: **137 s of work, 60 s of rest**, 1 round started. The rounds never started count nothing.
 <!-- boxer:derived:end early-stop -->
 
 ## One record
@@ -103,6 +103,23 @@ A plan is a series of trainings with targets for each recognised exercise. The c
 [`src/workout/plans.json`](../src/workout/plans.json); [`plans.ts`](../src/workout/plans.ts)
 validates it when it loads and refuses an unknown exercise, naming the plan and the day. A day runs
 through the same programme builder and runner as the routine above.
+
+Every plan in the catalogue, with its first and last day run through the real programme builder
+([`dayTotals`](../src/workout/plans.ts)); push-up sets are counted, not timed:
+
+<!-- boxer:derived:begin plans -->
+| Plan | Level | Days | Camera | First day | Last day |
+| --- | --- | --- | --- | --- | --- |
+| **Začátečník** (`zacatecnik`) | `beginner` | 3 | whole body, in a room | 4 min work, 2.3 min rest, 10 reps | 9 min work, 4.5 min rest, 20 reps |
+| **Pokročilý** (`pokrocily`) | `intermediate` | 3 | whole body, in a room | 15 min work, 5 min rest, 37 reps | 24 min work, 7.3 min rest, 62 reps |
+| **Boxerská kondice** (`boxerska-kondice`) | `advanced` | 3 | whole body, in a room | 14 min work, 4 min rest, 30 reps | 26 min work, 8 min rest, 45 reps |
+| **Přestávka u stolu** (`prestavka-u-stolu`) | `break` | 2 | upper body, at a desk | 2.5 min work, 0 min rest | 3.5 min work, 0.5 min rest |
+| **Ranní rozcvička** (`ranni-rozcvicka`) | `break` | 5 | whole body, in a room | 1.8 min work, 0 min rest | 4 min work, 0.5 min rest, 8 reps |
+| **Návrat po pauze** (`navrat-po-pauze`) | `beginner` | 4 | whole body, in a room | 2 min work, 1.5 min rest, 8 reps | 6 min work, 3.3 min rest, 17 reps |
+| **Žebříček kliků** (`kliky-zebricek`) | `intermediate` | 6 | whole body, in a room | 2.5 min work, 3 min rest, 22 reps | 3 min work, 3 min rest, 31 reps |
+| **Krátké intervaly** (`intervaly`) | `intermediate` | 4 | whole body, in a room | 4 min work, 3.3 min rest, 16 reps | 7 min work, 2.5 min rest, 22 reps |
+| **Boxerská kola** (`boxerska-kola`) | `advanced` | 4 | whole body, in a room | 12 min work, 3.5 min rest, 22 reps | 21 min work, 7.5 min rest, 37 reps |
+<!-- boxer:derived:end plans -->
 
 Nothing but the journal stores progress. The record of a plan's training carries
 `plan:<id>:<day>` as its routine id, and a day is met when a record reached every planned set and

@@ -239,7 +239,7 @@ describe('the generator', () => {
   it('reads storage keys, test groups and page summaries', () => {
     expect(storageKeys([{ path: 'src/a.ts', text: "x\nexport const DRAFT_KEY = 'k.v1';\n" }]))
       .toEqual([{ name: 'DRAFT_KEY', value: 'k.v1', path: 'src/a.ts', line: 2 }]);
-    expect(describes("describe('a', () => {}); describe( 'b', x)")).toEqual(['a', 'b']);
+    expect(describes("describe('a', () => {});\n  describe( 'b', x)")).toEqual(['a', 'b']);
     expect(pageSummary('<!-- c -->\n# Title\n\n![img](x)\n\nFirst one. Second.\n')).toEqual({
       title: 'Title', first: 'First one.',
     });
