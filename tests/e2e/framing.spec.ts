@@ -47,7 +47,7 @@ test.describe('a person at a desk, framed well, circling the arms', () => {
     await expect(page.getByTestId('framing-advice')).toBeVisible();
     await page.getByTestId('stop').click();
     await expect(page.getByTestId('framing')).toBeHidden();
-    await expect(page.getByTestId('toast')).toContainText('Točení rukama');
+    await expect(page.getByTestId('toast').last()).toContainText('Točení rukama');
   });
 
   test('an overlay turned off in the address stays off; turned on, it fits phone and desktop',

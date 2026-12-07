@@ -61,13 +61,17 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
   on the outside and down the middle, which a camera sees face on with no depth) are read there.
 - An arm counts in a plane only while its wrist reaches at least `PLANE_REACH` of the arm's
   length out in that plane: near the plane's centre a millimetre of noise would swing the angle
-  by half a turn. The arms' *turns* are averaged, never their positions, so arms circling out of
-  step add up instead of cancelling.
+  by half a turn. A wrist crossing the chest passes such a stretch in every circle, because the
+  pose model draws it in towards the shoulder, so a gap of up to `BRIDGE_MS` is joined up, unless
+  it turned more than `BRIDGE_TURN`: near half a turn has no direction. The arms' *turns* are
+  averaged, never their positions, so arms circling out of step add up instead of cancelling.
 - Each plane's angle is unwrapped and accumulated. Every full turn (2π) is one circle, counted
   in whichever plane completes it first; the other plane starts over, so no circle counts twice.
   A positive sign is **forward** (in the frontal plane: rising on the outside), a negative sign
-  **backward**. When the turning direction reverses at speed, the accumulator restarts, so half
-  a turn the other way is never credited.
+  **backward**. When the arms turn back by more than `TURN_BACK`, the accumulator restarts, so
+  half a turn the other way is never credited; a smaller step back is the model's noise.
+- A circle needs more than two pictures. Below about 8 pictures a second fast circles are
+  undercounted or read in the wrong direction.
 - Faults are judged per circle, from the frames turning at `CIRCLING_SPEED` or faster in the
   plane turning fastest. When most of them have an elbow angle below `ARMS_STRAIGHT`, the fault
   is **bent arms**. When most have an in-plane reach below `CIRCLE_RADIUS` of the arm's length,
@@ -210,6 +214,9 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 | `CIRCLING_SPEED` | `2` | [`analysis/armCircles.ts:31`](../src/analysis/armCircles.ts#L31) |
 | `CIRCLE_REST` | `0.5` | [`analysis/armCircles.ts:36`](../src/analysis/armCircles.ts#L36) |
 | `PLANE_REACH` | `0.25` | [`analysis/armCircles.ts:41`](../src/analysis/armCircles.ts#L41) |
+| `BRIDGE_MS` | `400` | [`analysis/armCircles.ts:65`](../src/analysis/armCircles.ts#L65) |
+| `BRIDGE_TURN` | `2.5` | [`analysis/armCircles.ts:67`](../src/analysis/armCircles.ts#L67) |
+| `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
 | `DETECT_HOLD` | `800` | [`analysis/coach.ts:9`](../src/analysis/coach.ts#L9) |
 | `END_IDLE` | `6000` | [`analysis/coach.ts:11`](../src/analysis/coach.ts#L11) |
 | `SLIP_SHIFT` | `0.3` | [`analysis/defence.ts:7`](../src/analysis/defence.ts#L7) |

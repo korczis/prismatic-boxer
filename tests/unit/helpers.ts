@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { Coach, type CoachEvent } from '../../src/analysis/coach';
 import { pose, programmeAt, type Motion, type Segment } from '../../src/demo/synth';
 import type { Exercise, PoseFrame } from '../../src/vision/types';
@@ -39,5 +40,25 @@ export function upperBody(fs: Array<PoseFrame | null>): Array<PoseFrame | null> 
       g.image[k] = { ...g.image[k], x: 0.5 + (k % 2 ? 0.3 : -0.3), y: 1.4, visibility: 0.08 };
     }
     return g;
+  });
+}
+
+/**
+ * Windmills of the drawn synthetic athlete as the real pose model read them, every `skip`th
+ * picture. A wrist crossing the chest comes back drawn in to its shoulder, with jitter, which the
+ * kinematic athlete's perfect landmarks never show.
+ */
+export function modelWindmill(skip = 1): PoseFrame[] {
+  const url = new URL('../fixtures/synthetic-windmill.json', import.meta.url);
+  const { joints, rows } = JSON.parse(readFileSync(url, 'utf8')) as {
+    joints: number[];
+    rows: number[][];
+  };
+  return rows.filter((_, i) => i % skip === 0).map(([t, ...p]) => {
+    const f = upperBody([pose('idle', t, t)])[0]!;
+    joints.forEach((j, k) => {
+      f.world[j] = { x: p[k * 3], y: p[k * 3 + 1], z: p[k * 3 + 2], visibility: 1 };
+    });
+    return f;
   });
 }

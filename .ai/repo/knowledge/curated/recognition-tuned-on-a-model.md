@@ -51,6 +51,15 @@ provenance:
   (`hipsSeen`). Every synthetic frame had shown the whole body, so no test could see this; the
   `upperBody()` test helper now hides the hips the way a desk does.
 
+- 2026-12-07, the real pose model on a rendered synthetic athlete (fake camera, 30 fps, 25 s of
+  windmills face on): 1 of 17 slow circles and 16 of 25 faster ones were counted. The model draws
+  a wrist crossing the chest in to its shoulder, where the angle is unreadable, and one jittery
+  picture there read as a change of direction and dropped the circle. Gaps are now joined
+  (`BRIDGE_MS`, `BRIDGE_TURN`) and a reversal is judged by the angle turned back (`TURN_BACK`):
+  17 of 17 and 25 of 25. The kinematic athlete's perfect landmarks could not show this;
+  `modelWindmill()` in the test helpers replays the model's own output. A CI failure that looked like a slow runner led
+  here: look at the model's landmarks before loosening a test.
+
 - 2026-12-06, boxing techniques: every technique came with a drill in `synth.ts` first, and the
   negatives found what the positives could not. Arm circles with squeezed depth read as body
   uppercuts until a body shot had to start from the guard (`FROM_GUARD`); the loops of separate
