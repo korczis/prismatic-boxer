@@ -5,7 +5,7 @@ kind: feature
 title: Lunges, jumping jacks and a plank, recognised and coached like the rest
 short_title: Legs and core
 headline: Lunges counted per leg, jumping jacks with their tempo and a plank timed only while the body line holds, each told apart from the other exercises by itself.
-summary: Three analysers (lunges.ts, jumpingJacks.ts, plank.ts) join the coach through the exercise table; their thresholds, faults, guides, plans, settings, live charts and demo motions all derive from the same tables.
+summary: The lunge, jumping-jack and plank analysers (lunges.ts, jumpingJacks.ts, plank.ts) join the coach through the exercise table; their thresholds, faults, guides, plans, settings, live charts and demo motions all derive from the same tables.
 status: beta
 weight: 12
 domain: training
@@ -23,7 +23,7 @@ the knee falling in and the torso leaning, at the bottom only. `src/analysis/jum
 counts arms over `JACK_ARMS_UP` with feet wider than `JACK_FEET_OPEN` hip widths and back,
 reports a jack that went half way as incomplete and keeps its tempo. `src/analysis/plank.ts`
 adds time only while the shoulder-hip-ankle line stays at `PLANK_LINE` or straighter and names a
-sagging or piked line after `PLANK_GRACE` ms. The coach tells all three apart from push-ups, arm
+sagging or piked line after `PLANK_GRACE` ms. The coach tells each of them apart from push-ups, arm
 circles and shadowboxing (`tests/unit/exercises.test.ts`, `tests/fixtures/traces/body.trace.json`);
 the training view charts the knees, the jack tempo and the plank line live
 (`src/ui/exerciseChart.ts`, `tests/e2e/exercises.spec.ts`).

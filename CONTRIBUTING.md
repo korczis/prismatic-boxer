@@ -3,6 +3,11 @@
 Short version: a change is done when it is merged on `main`, deployed by the Pages workflow and
 verified in production by the browser checks. A green branch is not done.
 
+New to the code? [docs/getting-started.md](docs/getting-started.md) gets it running and points to
+the page that explains each part. Before you push, `yarn quick` runs the checks that need no
+build (types, unit tests, the derived docs and their links, the offline gates); `yarn verify` runs
+everything CI runs.
+
 1. Read [AGENTS.md](AGENTS.md) (people too): this repository is supervised by
    [Majordomus](https://majordomus.dev); its rules live in [`.ai/repo/rules/`](.ai/repo/rules).
 2. Start work in a worktree, `majordomus worktree create <branch>`, on a branch named after
@@ -14,10 +19,15 @@ verified in production by the browser checks. A green branch is not done.
    `// untested: <reason>`, or sits in a block between `// untested-begin: <reason>` and
    `// untested-end`.
 4. Recognition thresholds are named constants. Change one only with a test that shows the motion
-   it now gets right, and say so in [docs/recognition.md](docs/recognition.md).
+   it now gets right, say so in [docs/recognition.md](docs/recognition.md), and replay the
+   recorded traces (`yarn replay`, [docs/replay.md](docs/replay.md)): recall may not fall below
+   the committed baseline.
 5. UI is built on Flowbite Pro; controls used while training are at least 48 × 48 CSS px.
-6. Numbers in the README and the docs are derived (`yarn readme`), never typed
+6. Numbers in the README and the docs are derived (`node scripts/readme.mjs`; `yarn readme` also
+   renders the raster figures in Chromium), never typed
    ([ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md)).
+   Edit prose outside the `boxer:derived` markers. A feature record under
+   [`.ai/repo/features/`](.ai/repo/features) types no count either: the generator refuses one.
 7. A decision that shapes the code is an architecture decision record:
    `majordomus adr propose "<title>"` writes it as `proposed`, and only the owner accepts it.
    A lesson nobody else wrote down is a curated note under

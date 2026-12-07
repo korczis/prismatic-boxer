@@ -27,6 +27,52 @@ flowchart LR
   framing --> ui
 ```
 
+## One frame, station by station
+
+Every number below is read from the code by the generator; the README draws the same path as a
+figure ([how it works](../README.md#how-it-works-one-frame-at-a-time)).
+
+<!-- boxer:derived:begin journey -->
+1. **Camera.** [`src/vision/camera.ts`](../src/vision/camera.ts) asks the browser for the camera with `getUserMedia` and hands each video frame to the pose model. The frame stays in memory; nothing is recorded or uploaded.
+2. **Landmarks.** [`src/vision/pose.ts`](../src/vision/pose.ts) runs MediaPipe Pose Landmarker in WebAssembly (GPU first, CPU as fallback) and returns 33 landmarks twice: in image coordinates and in metres around the hips ([`src/vision/types.ts`](../src/vision/types.ts)).
+3. **Kernel.** [`crates/kernel`](../crates/kernel/src/lib.rs) (Rust, compiled to WebAssembly) runs a One Euro filter over all 198 coordinates (`minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and measures 10 joint angles. On a still pose it cuts frame-to-frame jitter 4.5×. Its TypeScript twin [`src/kernel/index.ts`](../src/kernel/index.ts) is the fallback and the test oracle ([docs/wasm.md](wasm.md)).
+4. **Analysers.** 3 pure functions, one per exercise, read only the landmarks they need (Push-ups 10, Arm circles 9, Shadowboxing 9) and report counts and faults: [`src/analysis/pushups.ts`](../src/analysis/pushups.ts), [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts), [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts).
+5. **Coach.** [`src/analysis/coach.ts`](../src/analysis/coach.ts) feeds every frame to every analyser, accepts an exercise once its evidence has held for 0.8 s and closes the session after 6 s without it.
+6. **Routine and journal.** [`src/workout/runner.ts`](../src/workout/runner.ts) runs a routine phase by phase with sound cues ([`src/device/audio.ts`](../src/device/audio.ts)); [`src/store/journal.ts`](../src/store/journal.ts) saves one record per training under the run's id, so a retry never writes a second.
+<!-- boxer:derived:end journey -->
+
+## Three pages, one static site
+
+The site has three entry points, all static files built by Vite and served by GitHub Pages
+([ADR 0006](../.ai/repo/adrs/0006-a-static-site-on-github-pages-the-deployed-artefact-is-the-o.md)):
+
+- **The landing**, [`index.html`](../index.html), rendered at build time from
+  [`src/landing/`](../src/landing) by [`html.ts`](../src/landing/html.ts), so its text, title and
+  social cards exist before any script runs; its simulators then start in the browser.
+- **The app**, [`app/index.html`](../app/index.html) with [`src/main.ts`](../src/main.ts): one page,
+  one view per address after `#` ([the app, view by view](app.md)).
+- **Under the hood**, [`projekt/index.html`](../projekt/index.html), rendered from the `.ai/`
+  layer: features, decisions, rules and knowledge.
+
+The build (`yarn build`) fetches and pins the pose model, checks that the WebAssembly kernel is
+current, type-checks, bundles, and writes `revision.txt` with the commit it was built from;
+production is verified against that file after every deploy ([testing](testing.md),
+[README: deployment](../README.md#deployment)).
+
+## Boundaries
+
+- **Pure where it can be.** The analysers, the coach, the kernel, the routine engine and the
+  journal take data and return data; none touches the DOM. That is what lets the generator and
+  the unit suite run them in Node on the demo athlete.
+- **The DOM lives in `src/ui/`, `src/biomech/` and `src/landing/`.** Views render HTML strings on
+  Flowbite Pro and wire their own events; a view returns a function that tears it down.
+- **One source of poses.** The camera ([`camera.ts`](../src/vision/camera.ts)) and the demo
+  ([`demo.ts`](../src/vision/demo.ts)) deliver the same `PoseFrame`
+  ([`source.ts`](../src/vision/source.ts)), so nothing downstream knows which it got.
+- **Storage behind one class.** Only [`Journal`](../src/store/journal.ts), the draft
+  ([`draft.ts`](../src/workout/draft.ts)) and the overlay preferences
+  ([`prefs.ts`](../src/biomech/prefs.ts)) touch `localStorage` ([privacy](privacy.md)).
+
 ## The module graph
 
 Parsed from every `import` under [`src/`](../src) and laid out by Cytoscape, one column per
@@ -69,6 +115,8 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
 
 ## See also
 
+- [Getting started](getting-started.md): running it, and where to make a first change.
+- [The app, view by view](app.md): what each view under `src/ui/` shows, and the library.
 - [Recognition rules](recognition.md): what the analysers do with the landmarks.
 - [The routine and its accounting](routine.md): the runner and the journal.
 - [Testing](testing.md): how each layer is held.
