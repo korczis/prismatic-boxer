@@ -1,0 +1,21 @@
+id: "I027"
+milestone: "M008"
+title: "Lunges, jumping jacks and a plank hold"
+slug: "lunges-jumping-jacks-and-a-plank-hold"
+priority: "p2"
+profile: "implementation"
+owner: "p2 (session prismatic-boxer-e0), branch feat/more-exercises"
+objective: "Three more recognised exercises, each an analyser with a synthetic motion of known truth, merged on top of the squats registry (I022)."
+why: "Owner request 2026-12-07: more exercises."
+scope:
+  - "src/analysis"
+  - "tests/unit"
+depends_on:
+  - "I022"
+acceptance_criteria:
+  - "Each exercise replays at recall and precision 1 on its synthetic trace, with 0 false starts"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
