@@ -1,4 +1,5 @@
 import type { Fault } from '../analysis/coach';
+import { PUSHUP_DOWN } from '../analysis/pushups';
 import { TECHNIQUES } from '../analysis/techniques';
 import type { Exercise } from '../vision/types';
 import type { Cue, PhaseKind } from '../workout/types';
@@ -30,7 +31,7 @@ export const EXERCISE_TAG: Record<Exercise, string> = {
 
 /** Form corrections, short enough to read mid-set and to speak. */
 export const FAULT_TEXT: Record<Fault, string> = {
-  shallow: 'Jdi níž — loket pod 90°',
+  shallow: `Jdi níž — loket pod ${PUSHUP_DOWN}°`,
   hipsSag: 'Propadlá záda — zpevni střed',
   hipsPike: 'Zadek dolů — tělo v jedné linii',
   bentArms: 'Natáhni ruce',
@@ -80,3 +81,59 @@ export const SOURCE_TEXT: Record<string, string> = {
   demo: 'Ukázka',
   manual: 'Ruční zápis',
 };
+
+/** Other counted words, in the three Czech number forms. */
+export const UNIT_WORDS = {
+  set: ['série', 'série', 'sérií'],
+  round: ['kolo', 'kola', 'kol'],
+  training: ['trénink', 'tréninky', 'tréninků'],
+  /** Genitive, after "z": "1 z 3 tréninků", "0 z 1 tréninku". */
+  trainingOf: ['tréninku', 'tréninků', 'tréninků'],
+  minute: ['minuta', 'minuty', 'minut'],
+  /** Accusative: "hlídá 1 chybu, 2 chyby, 5 chyb". */
+  fault: ['chybu', 'chyby', 'chyb'],
+} as const satisfies Record<string, readonly [string, string, string]>;
+
+/** "1 série", "3 kola", "5 tréninků": the number and the word that agrees with it. */
+export function counted(unit: keyof typeof UNIT_WORDS, n: number): string {
+  const [one, few, many] = UNIT_WORDS[unit];
+  return `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
+}
+
+/** "3 kliky", "12 kliků": an exercise's count with its counted word. */
+export const countOf = (ex: Exercise, n: number): string => `${n} ${countWord(ex, n)}`;
+
+export const LEVEL_TEXT = {
+  beginner: 'Lehký',
+  intermediate: 'Střední',
+  advanced: 'Náročný',
+  break: 'Krátký',
+} as const;
+
+export const CAMERA_TEXT = {
+  desk: 'Kamera na stole stačí',
+  room: 'Celé tělo, kamera v místnosti',
+} as const;
+
+export const BODY_TEXT = { upper: 'Horní polovina těla', full: 'Celé tělo' } as const;
+export const FACING_TEXT = { front: 'čelem ke kameře', side: 'bokem ke kameře' } as const;
+
+export const JOINT_TEXT = {
+  head: 'Hlava',
+  shoulders: 'Ramena',
+  elbows: 'Lokty',
+  wrists: 'Zápěstí',
+  hips: 'Boky',
+  knees: 'Kolena',
+  ankles: 'Kotníky',
+} as const;
+
+/** What the framing overlay tells the person. */
+export const ADVICE_TEXT = {
+  nobody: 'Nikoho nevidím: postav se před kameru',
+  back: 'Ustup dál, ať jsi celý v záběru',
+  closer: 'Pojď blíž, v obraze jsi moc malý',
+  left: 'Posuň se doleva',
+  right: 'Posuň se doprava',
+  ok: 'Záběr sedí',
+} as const;
