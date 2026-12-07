@@ -104,6 +104,16 @@ describe('local-only gate', () => {
     quiet();
     expect(localMain(['--root', root])).toBe(1);
   });
+
+  it('refuses every way out the page policy does not stop, unless the line says why', () => {
+    for (const code of ['new RTCPeerConnection()', "new Worker('/w.js')",
+      "new SharedWorker('/w.js')", "window.open('https://example.com')"]) {
+      expect(localOnly(tree({ 'src/a.ts': `${code};\n` })), code).toEqual([
+        { path: 'src/a.ts', line: 1, message: 'a way out the page policy does not stop' },
+      ]);
+      expect(localOnly(tree({ 'src/a.ts': `${code}; // network: a test says why\n` }))).toEqual([]);
+    }
+  });
 });
 
 describe('nda gate', () => {

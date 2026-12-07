@@ -235,14 +235,15 @@ export function renderSettings(root: HTMLElement): () => void {
     const files = plural(t.requests, 'načtený soubor', 'načtené soubory', 'načtených souborů');
     bind('sent').innerHTML = `<span data-testid="privacy-sent" data-off-device="${t.offDevice}"
       data-requests="${t.requests}">${t.offDevice === 0
-        ? `Mimo toto zařízení neodešel <strong>žádný bajt</strong>: ${files}, všechno
-          z tohoto webu, nic jinam.`
+        ? `Od otevření stránky prohlížeč eviduje ${files}, <strong>všechno z tohoto
+          webu</strong>, žádný požadavek jinam.`
         : `<strong>${plural(t.offDevice, 'požadavek mířil', 'požadavky mířily',
           'požadavků mířilo')}</strong> jinam než na tento web (z ${files}).`}</span>`;
     const keys = boxerKeys(localStorage);
     bind('kept').innerHTML = `<span data-testid="privacy-kept" data-count="${keys.length}">V tomto
       prohlížeči BoxER drží ${plural(keys.length, 'záznam', 'záznamy', 'záznamů')}:
-      deník, nastavení a rozpracovaný trénink. Nic z toho neopouští zařízení.</span>`;
+      deník, nastavení a rozpracovaný trénink. BoxER nic z toho neposílá. Smazání odstraní
+      všechny; zůstane jen zvolený motiv a prázdná pomocná položka úvodní stránky.</span>`;
     bind('delete').innerHTML = confirming
       ? `<button type="button" class="${BTN.danger}" data-action="delete-all"
           data-testid="delete-all-confirm">${icon('trash', 'mr-2 h-5 w-5')}Opravdu smazat

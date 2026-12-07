@@ -145,7 +145,7 @@ test('settings show what left the device, and delete-all leaves nothing behind',
     const sent = page.getByTestId('privacy-sent');
     await expect(sent).toHaveAttribute('data-off-device', '0');
     expect(Number(await sent.getAttribute('data-requests'))).toBeGreaterThan(1);
-    await expect(sent).toContainText('neodešel žádný bajt');
+    await expect(sent).toContainText('žádný požadavek jinam');
     const kept = page.getByTestId('privacy-kept');
     expect(Number(await kept.getAttribute('data-count'))).toBeGreaterThan(0);
 
