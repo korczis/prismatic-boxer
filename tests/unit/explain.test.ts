@@ -71,3 +71,20 @@ describe('the glossary explained', () => {
     expect(e.example.href).toMatch(/term=.*max=1/);
   });
 });
+
+describe('the home page explained', () => {
+  it('quotes the goal, the plans, the exercises and the first rank from the code', async () => {
+    const { RANKS } = await import('../../src/analysis/grading');
+    const { EXERCISES } = await import('../../src/vision/types');
+    const { overviewExplanation } = await import('../../src/ui/overview-explain');
+    const e = overviewExplanation(4);
+    expect(e.intro).toContain('Cíl je 4 dny');
+    expect(overviewExplanation(5).intro).toContain('Cíl je 5 dní');
+    expect(overviewExplanation(1).intro).toContain('Cíl je 1 den');
+    expect(e.intro).toContain(`všech ${EXERCISES.length} cviků`);
+    const rank = e.elements.find((x) => x.term === 'Hodnost')!.meaning;
+    expect(rank).toContain(`${RANKS[0].name}, chce ${RANKS[0].punches}`);
+    expect(rank).toContain(`Hodností je ${RANKS.length}`);
+    expect(e.example.href).toContain('src=demo');
+  });
+});

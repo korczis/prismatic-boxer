@@ -131,6 +131,8 @@ trainings, work minutes, desk plans, exercises used) is computed from the catalo
 The glossary carries the same explainer
 ([`glossary-explain.ts`](../src/ui/glossary-explain.ts)), its counts read from the glossary and
 the analysers' constants.
+The home page ends with one too ([`overview-explain.ts`](../src/ui/overview-explain.ts)): the weekly
+goal from the journal, the plans and exercises counted, and the ranks read from the grading table.
 
 Nothing but the journal stores progress. The record of a plan's training carries
 `plan:<id>:<day>` as its routine id, and a day is met when a record reached every planned set and

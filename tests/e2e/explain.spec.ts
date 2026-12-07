@@ -44,7 +44,7 @@ for (const w of WIDTHS) {
   }, info) => {
     test.skip(info.project.name !== 'desktop', 'the widths are set here, not by the project');
     await page.setViewportSize({ width: w.width, height: w.height });
-    for (const [path, id] of [['plany', 'plans'], ['slovnik', 'glossary']]) {
+    for (const [path, id] of [['plany', 'plans'], ['slovnik', 'glossary'], ['', 'overview']]) {
       await page.goto(`${APP}#/${path}`);
       for (const s of SECTIONS) {
         await page.getByTestId(`explain-${id}-${s}`).locator('summary').click();
@@ -64,4 +64,17 @@ test('the glossary explains itself and opens its example full screen', async ({ 
   await expect(page).toHaveURL(/term=.*max=1/);
   // An open term keeps the page for itself: the explainer stays on the list.
   await expect(page.getByTestId('explain-glossary')).toHaveCount(0);
+});
+
+test('the home page explains itself below the page, with the goal from the journal', async ({
+  page,
+}) => {
+  await page.goto(APP);
+  await expect(page.getByTestId('hero')).toBeVisible();
+  await expect(page.getByTestId('explain-overview-intro')).toContainText(/Cíl je \d+ (den|dny|dní) /);
+  await page.getByTestId('explain-overview-elements').locator('summary').click();
+  await expect(page.getByTestId('explain-overview-elements')).toContainText('Hodnost');
+  await page.getByTestId('explain-overview-example').locator('summary').click();
+  await page.getByTestId('explain-overview-run').click();
+  await expect(page.getByTestId('stage')).toHaveAttribute('data-mode', 'auto');
 });
