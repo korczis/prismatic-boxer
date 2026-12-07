@@ -1,5 +1,6 @@
 import { ECOSYSTEM } from '../../src/landing/ecosystem';
 import { expect, test } from './fixtures';
+import { expectVersion } from './version';
 
 // Production verification (project 'production', BASE_URL = the Pages URL): the live host
 // serves this commit, the demo athlete is recognised and counted, and the real camera path
@@ -67,3 +68,13 @@ test('the social card, the figures and the project page are served', async ({ pa
   await page.goto('./projekt/');
   await expect(page.getByTestId('knowledge-recognition-tuned-on-a-model')).toBeVisible();
 });
+
+test('production shows the version it was released as, and the commit it serves',
+  async ({ page }) => {
+    const sha = process.env.EXPECTED_SHA;
+    await page.goto('./');
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await expectVersion(page, page.locator('footer'), sha);
+    await page.goto('./app/');
+    await expectVersion(page, page.locator('#sidebar'), sha);
+  });

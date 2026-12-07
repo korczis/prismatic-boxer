@@ -1,0 +1,388 @@
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  CASES, check, fixture, HEADING, main as semverMain, selfTest, topSection,
+} from '../../scripts/gates/semver.mjs';
+import { buildInfo } from '../../scripts/release/build-info.mjs';
+import { main as changelogMain, section } from '../../scripts/release/changelog.mjs';
+import {
+  bumpBetween, bumpOf, classify, commitsIn, compare, git, lastTag, parse, raise, releasable,
+  releaseTags, required, runner, tags,
+} from '../../scripts/release/lib.mjs';
+import {
+  asset, ci, dropTop, main as releaseMain, notes, plan, prepare, prepend, record, recordYaml,
+} from '../../scripts/release/release.mjs';
+import {
+  build, buildDay, commitUrl, FOOTER_STYLE, releaseUrl, versionHtml, type BuildInfo,
+} from '../../src/ui/version';
+
+const dirs: string[] = [];
+const repo = (spec: Parameters<typeof fixture>[0]) => {
+  const root = fixture(spec);
+  dirs.push(root);
+  return root;
+};
+afterEach(() => {
+  while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
+  vi.restoreAllMocks();
+  delete process.env.GITHUB_STEP_SUMMARY;
+});
+const quiet = () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+};
+
+const HISTORY = [
+  { subject: 'feat: the first', tag: 'v1.0.0' },
+  { subject: 'fix(x): a fix', tag: 'v1.0.1' },
+  { subject: 'feat(y): a feature' },
+  { subject: 'docs: how it works' },
+];
+
+describe('semantic versions', () => {
+  it('parses, orders and raises versions', () => {
+    expect(parse('v1.2.3')).toEqual({ major: 1, minor: 2, patch: 3, pre: null });
+    expect(parse('1.2.3-rc.1')?.pre).toBe('rc.1');
+    expect(parse('1.2')).toBeNull();
+    expect(parse('01.2.3')).toBeNull();
+    expect(compare('1.2.3', '1.2.3')).toBe(0);
+    expect(compare('1.2.3', '1.10.0')).toBe(-1);
+    expect(compare('2.0.0', '1.9.9')).toBe(1);
+    expect(compare('1.0.0-rc.1', '1.0.0')).toBe(-1);
+    expect(compare('1.0.0', '1.0.0-rc.1')).toBe(1);
+    expect(compare('1.0.0-a', '1.0.0-b')).toBe(-1);
+    expect(compare('1.0.0-b', '1.0.0-a')).toBe(1);
+    expect(compare(parse('1.0.0-a')!, parse('1.0.0-a')!)).toBe(0);
+    expect(raise('1.2.3', 'major')).toBe('2.0.0');
+    expect(raise('1.2.3', 'minor')).toBe('1.3.0');
+    expect(raise('1.2.3', 'patch')).toBe('1.2.4');
+    expect(raise('v1.2.3', 'none')).toBe('1.2.3');
+    expect(bumpBetween('v1.2.3', '1.2.4')).toBe('patch');
+    expect(bumpBetween('1.2.3', '1.3.0')).toBe('minor');
+    expect(bumpBetween('1.2.3', '2.0.0')).toBe('major');
+    expect(bumpBetween('1.2.3', '1.2.3')).toBe('none');
+    expect(bumpBetween('1.2.3', '1.4.0')).toBeNull();
+  });
+
+  it('reads the bump each conventional commit asks for', () => {
+    expect(classify({ subject: 'feat(ui)!: drop it' }))
+      .toEqual({ type: 'feat', scope: 'ui', description: 'drop it', breaking: true,
+        release: false });
+    expect(classify({ subject: 'not conventional' }).type).toBeNull();
+    expect(bumpOf({ subject: 'fix: x', body: 'BREAKING CHANGE: the journal' })).toBe('major');
+    expect(bumpOf({ subject: 'fix: x', body: 'BREAKING-CHANGE: the journal' })).toBe('major');
+    expect(bumpOf({ subject: 'feat: x' })).toBe('minor');
+    expect(bumpOf({ subject: 'fix: x' })).toBe('patch');
+    expect(bumpOf({ subject: 'perf: x' })).toBe('patch');
+    expect(bumpOf({ subject: 'docs: x' })).toBe('patch');
+    expect(bumpOf({ subject: 'chore(release): v1.2.0' })).toBe('none');
+    expect(required([])).toBe('none');
+    expect(required([{ subject: 'docs: a' }, { subject: 'feat: b' }, { subject: 'fix: c' }]))
+      .toBe('minor');
+    expect(releasable([{ subject: 'chore(release): v1' }, { subject: 'docs: a' }]))
+      .toEqual([{ subject: 'docs: a' }]);
+  });
+
+  it('reads tags and commits from git', () => {
+    const root = repo({ commits: [...HISTORY, { subject: 'x', tag: ['nightly', 'v0.9.0'] }],
+      version: '1.1.0' });
+    const run = git(root);
+    expect(tags(run).sort()).toEqual(['nightly', 'v0.9.0', 'v1.0.0', 'v1.0.1']);
+    expect(releaseTags(tags(run))).toEqual(['v0.9.0', 'v1.0.0', 'v1.0.1']);
+    expect(lastTag(['nightly'])).toBeNull();
+    const commits = commitsIn('v1.0.1..HEAD', run);
+    expect(commits.map((c) => c.subject)).toEqual(['feat(y): a feature', 'docs: how it works',
+      'x']);
+    expect(commits[0].sha).toMatch(/^[0-9a-f]{40}$/);
+    expect(() => commitsIn('nope..HEAD', run)).toThrow(/git log nope..HEAD failed/);
+    expect(tags(() => null)).toEqual([]);
+    expect(runner('node', root)(['-e', 'process.stdout.write("ok")'])).toBe('ok');
+  });
+});
+
+describe('the semver gate', () => {
+  it('refuses every fault by name and holds for a clean repository', () => {
+    expect(selfTest()).toEqual([]);
+    for (const c of CASES) {
+      const found = check(repo(c.repo)).map((f) => f.fault).sort();
+      expect(found, c.name).toEqual([...c.faults].sort());
+    }
+    const names = new Set(CASES.flatMap((c) => c.faults));
+    expect([...names].sort()).toEqual(['bump-too-small', 'changelog-mismatch', 'tag-not-semver',
+      'tags-not-monotonic', 'version-behind-tag', 'version-not-semver', 'version-skips']);
+  });
+
+  it('says why in every finding', () => {
+    const root = repo({ commits: HISTORY, version: '1.0.2' });
+    expect(check(root)).toEqual([{ fault: 'bump-too-small', path: 'package.json',
+      message: 'bump-too-small: v1.0.1 -> 1.0.2 is a patch; the commits since v1.0.1 demand a '
+        + 'minor' }]);
+    rmSync(join(root, 'CHANGELOG.md'));
+    expect(check(root).map((f) => f.message)).toContain(
+      'changelog-mismatch: no section "## v1.0.2 — <YYYY-MM-DD>"');
+    writeFileSync(join(root, 'CHANGELOG.md'), '# Changelog\n\n## 1.0.2\n');
+    expect(check(root).map((f) => f.fault)).toContain('changelog-mismatch');
+  });
+
+  it('reports a selftest that does not refuse what it must', () => {
+    expect(selfTest([{ name: 'wrong', faults: ['version-skips'], repo: CASES[0].repo }]))
+      .toEqual(['wrong: expected [version-skips] got []']);
+  });
+
+  it('reads CHANGELOG headings', () => {
+    expect(topSection('# Changelog\n\n## v1.1.0 — 2026-12-07\n\n## v1.0.0 — 2026-12-06'))
+      .toEqual({ line: '## v1.1.0 — 2026-12-07', version: '1.1.0' });
+    expect(topSection('# Changelog\n')).toBeNull();
+    expect(HEADING.test('## v1.1.0 - 2026-12-07')).toBe(false);
+  });
+
+  it('exits 0 when it holds, 1 when it refuses, and proves itself', () => {
+    quiet();
+    expect(semverMain(['--root', repo({ commits: HISTORY, version: '1.1.0' })])).toBe(0);
+    expect(semverMain(['--root', repo({ commits: HISTORY, version: '1.3.0' })])).toBe(1);
+    expect(semverMain(['--self-test'])).toBe(0);
+    // This repository's own version and tags follow its commits.
+    expect(semverMain([])).toBe(0);
+  });
+});
+
+describe('the CHANGELOG generator', () => {
+  it('groups conventional commits by type, breaking changes first', () => {
+    const text = section('v2.0.0', '2026-12-08', 'v1.1.0..v2.0.0', [
+      { subject: 'feat(ui)!: one shell' },
+      { subject: 'fix: a crash' },
+      { subject: 'refactor: tidy' },
+      { subject: 'chore(release): v1.1.0' },
+      { subject: 'style: spaces' },
+      { subject: 'whatever' },
+    ]);
+    expect(text).toBe([
+      '## v2.0.0 — 2026-12-08', '',
+      'Generated from the conventional commits since the previous release',
+      '(`git log --no-merges v1.1.0..v2.0.0`).', '',
+      '### Breaking changes', '', '- **ui** one shell', '',
+      '### Features', '', '- **ui** one shell', '',
+      '### Fixes', '', '- a crash', '',
+      '### Maintenance', '', '- tidy', ''].join('\n'));
+  });
+
+  it('runs from the command line over a git range', () => {
+    const root = repo({ commits: HISTORY, version: '1.1.0' });
+    let out = '';
+    expect(changelogMain(['v1.1.0', '2026-12-08', 'v1.0.1..HEAD'], git(root), (s) => {
+      out += s;
+    })).toBe(0);
+    expect(out).toContain('### Features\n\n- **y** a feature\n');
+    expect(out.indexOf('a feature')).toBeLessThan(out.indexOf('### Documentation'));
+    quiet();
+    expect(changelogMain(['v1.1.0', 'today', 'HEAD'])).toBe(2);
+  });
+});
+
+/** A fake `gh`: a release view, a download that writes the asset, and a create. */
+function fakeGh(published: Record<string, { assets: string[] }>, calls: string[][] = []) {
+  return (args: string[]) => {
+    calls.push(args);
+    const [, verb, tag] = args;
+    if (verb === 'view') {
+      const r = published[tag];
+      return r ? JSON.stringify({ tagName: tag, publishedAt: '2026-12-08T10:00:00.123Z',
+        url: `https://github.com/korczis/prismatic-boxer/releases/tag/${tag}`,
+        assets: r.assets.map((name) => ({ name })) }) : null;
+    }
+    if (verb === 'download') {
+      const dir = args[args.indexOf('--dir') + 1];
+      writeFileSync(join(dir, args[args.indexOf('--pattern') + 1]), 'site');
+      return '';
+    }
+    return verb === 'create' ? 'created' : null;
+  };
+}
+
+describe('the release train', () => {
+  it('plans: publish what package.json declares, else what is due, else nothing', () => {
+    expect(plan(repo({ commits: HISTORY, version: '1.1.0' }))).toMatchObject({
+      action: 'publish', version: '1.1.0', last: 'v1.0.1', bump: 'minor', commits: 2 });
+    expect(plan(repo({ commits: HISTORY, version: '1.0.1' }))).toMatchObject({
+      action: 'due', version: '1.1.0', declared: '1.0.1', range: 'v1.0.1..HEAD' });
+    expect(plan(repo({ commits: HISTORY.slice(0, 2), version: '1.0.1' }))).toMatchObject({
+      action: 'none', version: '1.0.1', bump: 'none' });
+    expect(plan(repo({ commits: [{ subject: 'feat: a' }], version: '0.1.0' }))).toMatchObject({
+      action: 'publish', version: '0.1.0', last: null, range: 'HEAD' });
+    expect(() => plan(repo({ commits: HISTORY, version: '1.0.0' }))).toThrow(/below v1.0.1/);
+  });
+
+  it('cuts sections out of the CHANGELOG and puts new ones on top', () => {
+    const log = '# Changelog\n\n## v1.1.0 — d\n\nnew\n\n## v1.0.0 — d\n\nold\n';
+    expect(notes('1.1.0', log)).toBe('new\n');
+    expect(notes('1.0.0', log)).toBe('old\n');
+    expect(notes('2.0.0', log)).toBeNull();
+    expect(prepend(log, '## v1.2.0 — d\n\nnewer\n')).toBe(
+      '# Changelog\n\n## v1.2.0 — d\n\nnewer\n\n## v1.1.0 — d\n\nnew\n\n## v1.0.0 — d\n\nold\n');
+    expect(prepend('# Changelog\n', '## v0.1.0 — d\n')).toBe('# Changelog\n\n## v0.1.0 — d\n\n');
+    expect(dropTop(log, '1.1.0')).toBe('# Changelog\n\n## v1.0.0 — d\n\nold\n');
+    expect(dropTop(log, '1.0.0')).toBe(log);
+    expect(dropTop('# Changelog\n\n## v1.1.0 — d\n', '1.1.0')).toBe('# Changelog\n\n');
+  });
+
+  it('prepares the due release, records the last one, and re-derives a stale declaration',
+    () => {
+      const root = repo({ commits: HISTORY, version: '1.0.1' });
+      const gh = fakeGh({ 'v1.0.1': { assets: [asset('v1.0.1')] } });
+      const p = prepare({ root, gh, date: '2026-12-08' });
+      expect(p).toMatchObject({ version: '1.1.0',
+        wrote: ['package.json', 'CHANGELOG.md', '.ai/repo/releases/v1.0.1.yaml'] });
+      expect(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version).toBe('1.1.0');
+      const log = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
+      expect(log).toMatch(/^# Changelog\n\n## v1\.1\.0 — 2026-12-08\n/);
+      expect(log).toContain('(`git log --no-merges v1.0.1..v1.1.0`)');
+      expect(check(root)).toEqual([]);
+      const yaml = readFileSync(join(root, '.ai/repo/releases/v1.0.1.yaml'), 'utf8');
+      expect(yaml).toContain(`sha256: ${createHash('sha256').update('site').digest('hex')}`);
+      expect(yaml).toContain('published_at: "2026-12-08T10:00:00Z"');
+
+      // main gained a breaking change before the release landed: prepare derives it again.
+      const g = (...a: string[]) => git(root)(['-c', 'core.hooksPath=/dev/null', '-c',
+        'commit.gpgsign=false', ...a]);
+      expect(g('add', '-A')).not.toBeNull();
+      expect(g('commit', '-q', '-m', 'chore(release): v1.1.0')).not.toBeNull();
+      expect(g('commit', '-q', '--allow-empty', '-m', 'feat!: a new journal')).not.toBeNull();
+      expect(check(root).map((f) => f.fault)).toEqual(['bump-too-small']);
+      expect(prepare({ root, gh, date: '2026-12-09' })).toMatchObject({ version: '2.0.0',
+        wrote: ['package.json', 'CHANGELOG.md'] });
+      const again = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
+      expect(again).not.toContain('## v1.1.0');
+      expect(again).toContain('### Breaking changes\n\n- a new journal\n');
+      expect(check(root)).toEqual([]);
+    });
+
+  it('prepares nothing when nothing shipped, and records only what has a site asset', () => {
+    const root = repo({ commits: HISTORY.slice(0, 2), version: '1.0.1' });
+    expect(prepare({ root, gh: fakeGh({}) }).wrote).toEqual([]);
+    const due = repo({ commits: HISTORY, version: '1.0.1' });
+    expect(prepare({ root: due, gh: fakeGh({ 'v1.0.1': { assets: [] } }) })).toMatchObject({
+      wrote: ['package.json', 'CHANGELOG.md'], unrecorded: 'v1.0.1 has no site asset' });
+    expect(record('v1.0.1', { root: due, gh: fakeGh({ 'v1.0.1': { assets: [] } }) })).toBeNull();
+    expect(() => record('v9.9.9', { root: due, gh: fakeGh({}) })).toThrow(/no GitHub release/);
+    const broken = (args: string[]) => (args[1] === 'download' ? null
+      : fakeGh({ 'v1.0.1': { assets: [asset('v1.0.1')] } })(args));
+    expect(() => record('v1.0.1', { root: due, gh: broken })).toThrow(/could not download/);
+    // A tree without a CHANGELOG starts one.
+    rmSync(join(due, 'CHANGELOG.md'));
+    writeFileSync(join(due, 'package.json'), '{"version": "1.0.1"}');
+    expect(prepare({ root: due, gh: fakeGh({}) }).unrecorded).toBe('no GitHub release v1.0.1');
+    expect(readFileSync(join(due, 'CHANGELOG.md'), 'utf8')).toMatch(/^# Changelog\n\n## v1\.1/);
+  });
+
+  it('writes a release record Majordomus reads', () => {
+    expect(recordYaml({ version: '1.2.0', tag: 'v1.2.0', commit: 'a'.repeat(40),
+      publishedAt: '2026-12-08T10:00:00Z', url: 'https://x', file: 'site-v1.2.0.tar.gz',
+      sha256: 'b'.repeat(64), size: 3 })).toContain('schema: release/v1\nversion: "1.2.0"\n');
+  });
+
+  it('the Release job publishes the declared release once, at the verified commit', () => {
+    const root = repo({ commits: HISTORY, version: '1.1.0' });
+    writeFileSync(join(root, 'CHANGELOG.md'), '# Changelog\n\n## v1.1.0 — d\n\nthe notes\n');
+    const site = join(root, 'site');
+    mkdirSync(site);
+    writeFileSync(join(site, 'revision.txt'), 'x');
+    const summary = join(root, 'summary.md');
+    process.env.GITHUB_STEP_SUMMARY = summary;
+    const calls: string[][] = [];
+    const said: string[] = [];
+    const say = (s: string) => said.push(s);
+    let packed: string[] = [];
+    const tar = (args: string[]) => {
+      packed = args;
+      return '';
+    };
+    const sha = 'c'.repeat(40);
+    expect(ci({ root, sha, site, gh: fakeGh({}, calls), tar, say }).action).toBe('publish');
+    const create = calls.find((c) => c[1] === 'create')!;
+    expect(create.slice(0, 7)).toEqual(['release', 'create', 'v1.1.0', '--repo',
+      'korczis/prismatic-boxer', '--target', sha]);
+    expect(create.at(-1)).toMatch(/site-v1\.1\.0\.tar\.gz$/);
+    expect(packed.slice(2)).toEqual(['-C', site, '.']);
+    expect(said.at(-1)).toContain('Published [v1.1.0]');
+    expect(readFileSync(summary, 'utf8')).toContain('## Release');
+
+    const again: string[][] = [];
+    ci({ root, sha, site, gh: fakeGh({ 'v1.1.0': { assets: [] } }, again), tar, say });
+    expect(again.some((c) => c[1] === 'create')).toBe(false);
+    expect(said.at(-1)).toBe('v1.1.0 is already published.');
+
+    expect(() => ci({ root, sha, site, gh: () => null, tar: () => null, say }))
+      .toThrow(/could not pack/);
+    expect(() => ci({ root, sha, site, gh: () => null, tar, say }))
+      .toThrow(/release create v1.1.0 failed/);
+    writeFileSync(join(root, 'CHANGELOG.md'), '# Changelog\n');
+    expect(() => ci({ root, sha, site, gh: () => null, tar, say })).toThrow(/no section/);
+  });
+
+  it('the Release job says what is due, or that nothing is', () => {
+    const said: string[] = [];
+    const say = (s: string) => said.push(s);
+    const due = repo({ commits: HISTORY, version: '1.0.1' });
+    expect(ci({ root: due, sha: 'x', site: 'x', gh: () => null, say }).action).toBe('due');
+    expect(said).toContain('::notice title=Release due::v1.1.0: 2 commit(s) since v1.0.1');
+    const none = repo({ commits: HISTORY.slice(0, 2), version: '1.0.1' });
+    expect(ci({ root: none, sha: 'x', site: 'x', gh: () => null, say }).action).toBe('none');
+    expect(said.at(-1)).toBe('Nothing landed since v1.0.1; nothing to release.');
+  });
+
+  it('runs every command from the command line', () => {
+    quiet();
+    const root = repo({ commits: HISTORY, version: '1.0.1' });
+    expect(releaseMain(['plan'], { root })).toBe(0);
+    expect(releaseMain(['notes', '9.9.9'], { root })).toBe(1);
+    const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    expect(releaseMain(['prepare', '--date', '2026-12-08'], { root, gh: fakeGh({}) })).toBe(0);
+    expect(releaseMain(['prepare'], { root, gh: fakeGh({}) })).toBe(0);
+    expect(releaseMain(['notes', '1.1.0'], { root })).toBe(0);
+    expect(out).toHaveBeenCalled();
+    expect(releaseMain(['record', 'v1.0.1'], { root, gh: fakeGh({ 'v1.0.1': { assets: [] } }) }))
+      .toBe(0);
+    expect(releaseMain(['ci', '--sha', 'x', '--site', 'x'], { root, gh: () => 'published' }))
+      .toBe(0);
+    expect(releaseMain(['ci'], { root })).toBe(2);
+    expect(releaseMain([], { root })).toBe(2);
+    const plain = repo({ commits: HISTORY.slice(0, 2), version: '1.0.1' });
+    expect(releaseMain(['prepare'], { root: plain })).toBe(0);
+    expect(existsSync(join(plain, '.ai'))).toBe(false);
+  });
+});
+
+describe('the version in the UI', () => {
+  const info: BuildInfo = { version: '1.2.0', sha: 'abcdef0'.padEnd(40, '1'),
+    date: '2026-12-08T23:30:00.000Z' };
+
+  it('is read from package.json and the commit at build time', () => {
+    const root = repo({ commits: HISTORY, version: '1.1.0' });
+    const head = git(root)(['rev-parse', 'HEAD'])!.trim();
+    const now = new Date('2026-12-08T00:00:00Z');
+    expect(buildInfo(root, {}, git(root), now))
+      .toEqual({ version: '1.1.0', sha: head, date: '2026-12-08T00:00:00.000Z' });
+    expect(buildInfo(root, { GITHUB_SHA: info.sha }, git(root), now).sha).toBe(info.sha);
+    expect(() => buildInfo(root, {}, () => null)).toThrow(/not a commit sha/);
+  });
+
+  it('links the release notes and the commit', () => {
+    expect(releaseUrl(info)).toBe('https://github.com/korczis/prismatic-boxer/releases/tag/v1.2.0');
+    expect(commitUrl(info)).toBe(`https://github.com/korczis/prismatic-boxer/commit/${info.sha}`);
+    expect(buildDay(info)).toBe('8. 12. 2026');
+    const html = versionHtml(info);
+    expect(html).toContain('data-version="1.2.0"');
+    expect(html).toContain('>abcdef0</a>');
+    expect(html).toContain('sestaveno <time datetime="2026-12-08T23:30:00.000Z">8. 12. 2026');
+    expect(versionHtml(info, FOOTER_STYLE)).toContain('class="mt-8 text-sm text-gray-400"');
+  });
+
+  it('is this build: vite.config injects it into every test run too', () => {
+    const b = build();
+    expect(b.version).toBe(JSON.parse(readFileSync('package.json', 'utf8')).version);
+    expect(b.sha).toMatch(/^[0-9a-f]{40}$/);
+    expect(versionHtml()).toContain(`data-sha="${b.sha}"`);
+  });
+});

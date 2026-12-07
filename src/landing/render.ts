@@ -4,6 +4,7 @@
 // marketing blocks (header, hero, feature, FAQ, footer).
 import { byRole, ROLE_NAME } from './ecosystem';
 import { pipelines } from './pipeline';
+import { build, FOOTER_STYLE, versionHtml } from '../ui/version';
 import { MOTIONS } from './motions';
 import { techniqueIllustration } from './technique-illustrations';
 import {
@@ -629,7 +630,8 @@ export function footer(base: string): string {
       link(`${REPO_URL}/actions/workflows/pages.yml`, f.status),
     ])
     + col(f.columns.family, FAMILY.map((x) => link(x.url, x.name, `footer-family-${x.id}`)))
-    + '</div></div>' + ecosystem() + FOOTER_CLOSE;
+    + `</div>${versionHtml(build(), FOOTER_STYLE)}</div>`
+    + ecosystem() + FOOTER_CLOSE;
 }
 
 /** What BoxER is built on and stands beside, from src/landing/ecosystem.ts. */

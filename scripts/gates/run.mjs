@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The offline gates of this repository in one run (gate `gates`, .ai/repo/ci/gates.yaml): the
-// Flowbite signals, the local-only rule, the head and social card, mobile-first styles and the
-// NDA scan. Each still runs on its own. The
+// Flowbite signals, the local-only rule, the head and social card, mobile-first styles, the NDA
+// scan and semantic versioning. Each still runs on its own. The
 // coverage gate, the README drift check and the at-finish publication gate run separately: they
 // need reports, a build or the network.
 //
@@ -14,14 +14,16 @@ import { main as head } from './head.mjs';
 import { main as localOnly } from './local-only.mjs';
 import { main as mobileFirst } from './mobile-first.mjs';
 import { main as nda } from './nda.mjs';
+import { main as semver } from './semver.mjs';
 
-export function main(argv, gates = { flowbite, localOnly, head, mobileFirst, nda }) {
+export function main(argv, gates = { flowbite, localOnly, head, mobileFirst, nda, semver }) {
   const codes = [
     gates.flowbite([]),
     gates.localOnly([]),
     gates.head([]),
     gates.mobileFirst([]),
     gates.nda(argv.includes('--ci') ? ['--optional'] : []),
+    gates.semver([]),
   ];
   return codes.find((c) => c !== 0) ?? 0;
 }

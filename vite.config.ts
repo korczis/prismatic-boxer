@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+import { buildInfo } from './scripts/release/build-info.mjs';
 import { landingHtml } from './src/landing/html';
 
 // GitHub Pages serves the project under /prismatic-boxer/; BASE overrides it (e2e uses /).
@@ -11,8 +12,14 @@ const input: Record<string, string> = { main: 'index.html' };
 if (existsSync('app/index.html')) input.app = 'app/index.html';
 if (existsSync('projekt/index.html')) input.projekt = 'projekt/index.html';
 
+// The version, commit and time of this build (ADR 0013), for src/ui/version.ts: injected into
+// the browser's code, and set on globalThis for the landing, which renders here in Node.
+const BUILD = buildInfo();
+(globalThis as { __BUILD__?: unknown }).__BUILD__ = BUILD;
+
 export default defineConfig({
   base,
+  define: { __BUILD__: JSON.stringify(BUILD) },
   plugins: [landingHtml(), tailwindcss()],
   build: {
     target: 'es2022',
