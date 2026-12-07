@@ -19,7 +19,7 @@ tags: [pwa, service-worker, offline, install, shell, route-table, cards]
 
 - **Precache, derived.** `swManifest` in `src/pwa/precache.ts` walks the build's entry chunks:
   every HTML page (`pages`) and everything it imports statically or dynamically with its CSS and
-  assets (`pageGraph`), so a lazy chunk a later change adds (three.js, p5) is cached without an
+  assets (`pageGraph`), so a lazy chunk a later change adds (a 3D or a generative-art library) is cached without an
   edit. From `public/` it takes every file but `PUBLIC_SKIP`: the MediaPipe runtime's ES-module
   twin, which FilesetResolver never loads, and the crawler files.
 - **Versioned per build.** The cache is `boxer-<commit 12>-<digest 8>`: the commit is CI's
@@ -33,9 +33,9 @@ tags: [pwa, service-worker, offline, install, shell, route-table, cards]
   (`tests/e2e/prod.spec.ts`).
 - **The shell.** An offline notice with what works without the network, install buttons that
   appear when the browser offers installing (header from md, drawer always), the route table
-  (`src/ui/routes.ts`) from which navigation, titles, breadcrumb and the 404 page derive, a 404
-  page that explains itself and lists every place as a card, a grouped Pro sidebar with an icon
-  per place, and a phone drawer that takes focus in and gives it back.
+  (`src/ui/routes.ts`) from which navigation, titles, breadcrumb and the not-found page derive,
+  a not-found page that explains itself and lists every place as a card, a grouped Pro sidebar
+  with an icon per place, and a phone drawer that takes focus in and gives it back.
 - **Cards.** Every card is one link (contract in `docs/testing.md`, rule
   `project.cards-clickable`, gate `tests/e2e/cards.spec.ts`).
 
