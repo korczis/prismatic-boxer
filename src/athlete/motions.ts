@@ -381,9 +381,9 @@ function defence(
       countAt: null }],
     arms: () => [],
     torso,
-    /* untested-begin: a move that owns no arm is never asked where a wrist is */
+    // untested-begin: a move that owns no arm is never asked where a wrist is
     wrist: (_p, _k, side, posture) => [posture.guard[side], out(side)],
-    /* untested-end */
+    // untested-end
   };
 }
 
@@ -450,9 +450,9 @@ const guard: LayerMotion = {
     sloppy: p.form === 'sloppy',
     head: v(p.lean === 'none' ? 0 : (p.lean === 'lead' ? ctx.lead : -ctx.lead) * WEAVE_X, 0, 0),
   }),
-  /* untested-begin: the guard owns no arm and is never asked where a wrist is */
+  // untested-begin: the guard owns no arm and is never asked where a wrist is
   wrist: (_p, _k, side, posture) => [posture.guard[side], out(side)],
-  /* untested-end */
+  // untested-end
 };
 
 /** Every motion a scenario may name, by id. */

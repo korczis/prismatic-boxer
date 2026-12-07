@@ -9,6 +9,7 @@ import {
 import { LAB_DEFAULTS, readLab, SPEEDS, writeLab, type LabParams } from './lab';
 import type { LiveBio } from './bio';
 import { STORY } from './story';
+import { studioData } from './studio-ui';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** How long a slide stays before the carousel moves on by itself. */
@@ -159,6 +160,8 @@ Alpine.data('landing', () => ({
     this.drawLab();
   },
 }));
+
+Alpine.data('studio', () => studioData(reducedMotion));
 
 window.Alpine = Alpine;
 Alpine.start();

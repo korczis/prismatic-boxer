@@ -12,6 +12,7 @@ import {
 } from './family';
 import { figure } from './figures';
 import { LAB_CHARTS, NOISE_MAX, NOISE_STEP, SPEEDS } from './lab';
+import { DROPOUT_MAX, NOISE_MAX_CM, REPS_MAX, STUDIO_SPEEDS } from './studio';
 import {
   APP_ROUTES, REPO_URL, sourceUrl, STORY, type AppRoute, type Prose, type SourceLink,
 } from './story';
@@ -437,7 +438,124 @@ export function laboratory(): string {
     + `<div class="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="lab-charts">${charts.join('')}</div>`
     + `<p class="text-sm text-gray-600 dark:text-gray-400">${esc(l.live)}</p>`
     + '<div id="lab-live" data-testid="lab-live" class="min-h-96"></div>'
-    + '</div></div></section>';
+    + `</div>${studioPanel()}</div></section>`;
+}
+
+/**
+ * The laboratory's scenario panel (src/landing/studio.ts, src/landing/studio-ui.ts): an athlete
+ * and a combination built as a scenario of the Synthetic Athlete Engine, played on the true and
+ * the observed skeleton beside what the coach recognised, importable and exportable as JSON.
+ * State is in the address (?preset=&stance=&reps=&tempo=&seed=&jitter=&occlude=&dropout=, or
+ * ?scenario= for an imported one).
+ */
+export function studioPanel(): string {
+  const w = STORY.studio;
+  const FIELD = 'block min-h-12 w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 '
+    + 'text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 '
+    + 'dark:bg-gray-700 dark:text-white';
+  const LABEL = 'mb-1 flex justify-between text-sm font-medium text-gray-900 dark:text-white';
+  const BTN = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-4 text-sm '
+    + 'font-semibold focus:outline-none focus:ring-4 focus:ring-primary-300';
+  const BTN_MAIN = `${BTN} bg-primary-400 text-gray-950 hover:bg-primary-300`;
+  const BTN_ALT = `${BTN} border border-gray-200 bg-white text-gray-900 hover:bg-gray-100 `
+    + 'dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700';
+  const range = (id: string, label: string, attrs: string, value: string, out: string) =>
+    `<div><label for="${id}" class="${LABEL}"><span>${esc(label)}</span><span `
+    + `class="tabular-nums" x-text="${out}"></span></label><input id="${id}" data-testid="${id}" `
+    + `type="range" ${attrs} :value="${value}" class="h-12 w-full cursor-pointer `
+    + 'accent-primary-500"></div>';
+  const select = (id: string, label: string, list: string, key: string, value: string,
+    text: string) => `<div><label for="${id}" class="${LABEL}"><span>${esc(label)}</span>`
+    + `</label><select id="${id}" data-testid="${id}" class="${FIELD}" `
+    + `@change="set({ ${key}: $event.target.value })"><template x-for="o in ${list}" `
+    + `:key="${value}"><option :value="${value}" :selected="${value} === p.${key}" `
+    + `x-text="${text}"></option></template></select></div>`;
+  const stance = (['orthodox', 'southpaw'] as const).map((s) => '<button type="button" '
+    + `data-testid="studio-stance-${s}" @click="set({ stance: '${s}' })" `
+    + `:aria-pressed="(p.stance === '${s}').toString()" :class="p.stance === '${s}' `
+    + '? \'bg-primary-400 text-gray-950\' : \'bg-gray-100 text-gray-900 hover:bg-gray-200 '
+    + 'dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700\'" class="min-h-12 flex-1 '
+    + `rounded-lg px-3 text-sm font-semibold focus:ring-4 focus:ring-primary-300">`
+    + `${esc(w.stances[s])}</button>`).join('');
+  const card = (id: string, title: string, explain: string, text: string) =>
+    '<div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 '
+    + `dark:bg-gray-900"><p class="text-sm font-bold text-gray-900 dark:text-white">`
+    + `${esc(title)}</p><p class="text-xs text-gray-600 dark:text-gray-400">${esc(explain)}</p>`
+    + `<p data-testid="${id}" class="mt-2 min-h-6 text-base font-semibold text-gray-900 `
+    + `dark:text-white" x-text="${text}"></p></div>`;
+  return '<div x-data="studio" data-testid="studio" :data-hash="hash" :data-t="Math.round(t)" '
+    + 'class="mt-10 flex flex-col gap-4 rounded-2xl bg-gray-50 p-3 dark:bg-gray-950 sm:p-4" '
+    + 'aria-labelledby="studio-title">'
+    + `<div class="max-w-3xl"><h3 id="studio-title" class="text-2xl font-bold text-gray-900 `
+    + `dark:text-white">${esc(w.title)}</h3><p class="mt-2 text-gray-600 dark:text-gray-400">`
+    + `${esc(w.lead)}</p><p class="mt-2 text-sm text-gray-600 dark:text-gray-400">`
+    + `${esc(w.synthetic)}</p><div class="mt-2 flex flex-wrap gap-2">`
+    + sourceChip({ label: 'src/athlete', path: 'src/athlete/index.ts' })
+    + sourceChip({ label: 'docs/athlete.md', path: 'docs/athlete.md' })
+    + sourceChip({ label: 'src/replay/synthetic.ts', path: 'src/replay/synthetic.ts' })
+    + '</div></div>'
+    + '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">'
+    + select('studio-preset', w.preset, 'PRESETS', 'preset', 'o.id', 'o.label')
+    + `<div><p class="${LABEL}">${esc(w.stance)}</p><div role="group" `
+    + `aria-label="${esc(w.stance)}" class="flex gap-2">${stance}</div></div>`
+    + range('studio-reps', w.reps, `min="1" max="${REPS_MAX}" step="1" `
+      + '@input="set({ reps: Number($event.target.value) })"', 'p.reps', 'p.reps + \'×\'')
+    + range('studio-speed', w.speed, `min="0" max="${STUDIO_SPEEDS.length - 1}" step="1" `
+      + '@input="set({ speed: SPEEDS[Number($event.target.value)] })"', 'SPEEDS.indexOf(p.speed)',
+    "p.speed.toLocaleString('cs-CZ') + '×'")
+    + `<div><label for="studio-seed" class="${LABEL}"><span>${esc(w.seed)}</span></label>`
+    + `<input id="studio-seed" data-testid="studio-seed" type="number" min="0" `
+    + `max="4294967295" step="1" inputmode="numeric" class="${FIELD}" :value="p.seed" `
+    + '@change="setSeed($event.target)"></div>'
+    + range('studio-noise', w.noise, `min="0" max="${NOISE_MAX_CM}" step="0.5" `
+      + '@input="set({ noise: Number($event.target.value) })"', 'p.noise',
+    `p.noise.toLocaleString('cs-CZ') + ' ${w.noiseUnit}'`)
+    + select('studio-occlude', w.occlude, 'OCCLUSIONS', 'occlude', 'o', 'OCCLUSION_LABEL[o]')
+    + range('studio-dropout', w.dropout, `min="0" max="${DROPOUT_MAX}" step="10" `
+      + '@input="set({ dropout: Number($event.target.value) })"', 'p.dropout',
+    "p.dropout + ' %'")
+    + '</div>'
+    + `<p x-show="custom" x-cloak data-testid="studio-custom" class="rounded-lg bg-primary-50 p-3 `
+    + `text-sm text-gray-900 dark:bg-gray-800 dark:text-white">${esc(w.custom)}</p>`
+    + '<div class="grid grid-cols-1 gap-4 lg:grid-cols-12"><div class="flex flex-col gap-3 '
+    + 'lg:col-span-7"><div class="relative mx-auto aspect-square w-full max-w-lg overflow-hidden '
+    + 'rounded-xl '
+    + 'border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900" role="img" '
+    + `aria-label="${esc(w.canvas)}"><canvas x-ref="truth" data-testid="studio-canvas-truth" `
+    + 'class="absolute inset-0 h-full w-full"></canvas><canvas x-ref="observed" '
+    + 'data-testid="studio-canvas-observed" class="absolute inset-0 h-full w-full"></canvas>'
+    + '</div><div class="flex flex-wrap items-center gap-2">'
+    + `<button type="button" data-testid="studio-play" @click="toggle()" class="${ICON_BTN} `
+    + 'shrink-0 border border-gray-200 dark:border-gray-700" '
+    + `:aria-label="playing ? '${esc(w.pause)}' : '${esc(w.play)}'">`
+    + `<span x-show="playing">${icon('pause')}</span>`
+    + `<span x-show="!playing">${icon('play')}</span></button>`
+    + `<label for="studio-time" class="sr-only">${esc(w.time)}</label>`
+    + '<input id="studio-time" data-testid="studio-time" type="range" min="0" :max="duration" '
+    + 'step="10" :value="t" @input="seek(Number($event.target.value))" class="h-12 min-w-0 '
+    + 'flex-1 cursor-pointer accent-primary-500">'
+    + '<span class="w-16 shrink-0 text-right text-sm tabular-nums text-gray-900 dark:text-white" '
+    + 'x-text="(t / 1000).toFixed(1) + \' s\'"></span>'
+    + `<button type="button" data-testid="studio-reset" @click="reset()" class="${BTN_ALT} `
+    + `w-full sm:w-auto">${esc(w.reset)}</button></div></div>`
+    + '<div class="flex flex-col gap-3 lg:col-span-5">'
+    + card('studio-truth', w.truth, w.truthExplain, 'truthText')
+    + card('studio-observed', w.observed, w.observedExplain, 'observedText')
+    + card('studio-recognised', w.recognised, w.recognisedExplain, 'recognisedText')
+    + '<p data-testid="studio-score" class="text-sm font-medium tabular-nums text-gray-900 '
+    + 'dark:text-white" x-text="score"></p></div></div>'
+    + `<div><label for="studio-json" class="${LABEL}"><span>${esc(w.json)}</span></label>`
+    + `<textarea id="studio-json" data-testid="studio-json" rows="8" spellcheck="false" `
+    + `class="${FIELD} font-mono text-xs" x-model="json"></textarea>`
+    + '<div class="mt-2 flex flex-wrap gap-2">'
+    + `<button type="button" data-testid="studio-apply" @click="apply()" class="${BTN_MAIN}">`
+    + `${esc(w.apply)}</button><button type="button" data-testid="studio-download" `
+    + `@click="download()" class="${BTN_ALT}">${esc(w.download)}</button></div>`
+    + '<div x-show="errors.length" x-cloak role="alert" data-testid="studio-errors" '
+    + 'class="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-gray-800 '
+    + `dark:text-red-400"><p class="font-semibold">${esc(w.invalid)}</p><ul class="list-disc `
+    + 'pl-5"><template x-for="e in errors" :key="e"><li x-text="e"></li></template></ul></div>'
+    + '</div></div>';
 }
 
 /** The slides of the carousel: every derived figure the page has, each with its caption. */

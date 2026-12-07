@@ -609,10 +609,10 @@ function route(n: CNode, t: number): [CNode, number] {
       return [n.child, t % n.child.dur];
     case 'timeScale':
       return [n.child, Math.min(t * n.factor, n.child.dur * (1 - Number.EPSILON))];
-    /* untested-begin: only routing nodes reach here; the engine's own invariant */
+    // untested-begin: only routing nodes reach here; the engine's own invariant
     default:
       throw new Error(`${n.op} does not route time`);
-    /* untested-end */
+    // untested-end
   }
 }
 
@@ -696,16 +696,17 @@ function turn(p: BodyPose, deg: number): BodyPose {
 
 /** Joint-wise interpolation of two poses: segment lengths are not kept between them. */
 function blend(a: BodyPose, b: BodyPose, w: number): BodyPose {
-  const joints: JointMap = {};
-  const exposure: Partial<Record<number, number>> = {};
-  for (const name of JOINT_NAMES) {
-    const id = LM[name];
-    const p = a.joints[id]!;
-    const q = b.joints[id]!;
-    joints[id] = v(p.x + (q.x - p.x) * w, p.y + (q.y - p.y) * w, p.z + (q.z - p.z) * w);
-    exposure[id] = (a.exposure[id] ?? 1) + ((b.exposure[id] ?? 1) - (a.exposure[id] ?? 1)) * w;
-  }
-  return { present: true, joints, lift: a.lift + (b.lift - a.lift) * w, exposure };
+  const ids = JOINT_NAMES.map((name) => LM[name]);
+  const at = (p: Vec, q: Vec): Vec => v(p.x + (q.x - p.x) * w, p.y + (q.y - p.y) * w,
+    p.z + (q.z - p.z) * w);
+  const seen = (pose: BodyPose, id: number) => pose.exposure[id] ?? 1;
+  return {
+    present: true,
+    joints: Object.fromEntries(ids.map((id) => [id, at(a.joints[id]!, b.joints[id]!)])),
+    lift: a.lift + (b.lift - a.lift) * w,
+    exposure: Object.fromEntries(ids.map((id) => [id, seen(a, id) + (seen(b, id) - seen(a, id))
+      * w])),
+  };
 }
 
 // ---- identity ---------------------------------------------------------------------------------

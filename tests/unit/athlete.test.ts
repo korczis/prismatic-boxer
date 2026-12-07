@@ -297,6 +297,16 @@ describe('the algebra', () => {
       0.1);
   });
 
+  it('lets a whole body share a parallel only with time: then the athlete rests', () => {
+    const c = compile(defineScenario({ motion: parallel(pushup(), delay(5000)),
+      athlete: athlete({ rest: 'stand' }) }));
+    expect(c.duration).toBe(5000);
+    expect(sample(c, 500).joints).toEqual(sample(compile(defineScenario({ motion: pushup() })),
+      500).joints);
+    expect(sample(c, 3000).joints).toEqual(sample(compile(defineScenario({ motion: idle(10) })),
+      0).joints);
+  });
+
   it('mirrors: an orthodox drill mirrored is the southpaw one, twice is itself', () => {
     const drill = seq(jab(), guard(200), cross(), hook({ hand: 'lead' }), uppercut());
     const ortho = compile(defineScenario({ motion: mirror(drill) }));

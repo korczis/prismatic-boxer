@@ -15,6 +15,8 @@ a real browser after every deploy.
 | --- | --- |
 | [`tests/unit/analysis.test.ts`](../tests/unit/analysis.test.ts) | geometry · body · push-ups · arm circles · shadowboxing |
 | [`tests/unit/athlete-compat.test.ts`](../tests/unit/athlete-compat.test.ts) | the demo athlete through the engine (compatibility with 8cfbf19) |
+| [`tests/unit/athlete-replay.test.ts`](../tests/unit/athlete-replay.test.ts) | synthetic regression cases through the coach · matching what was recognised with what was done · a scenario as a replay trace · the committed example scenario and the replay command |
+| [`tests/unit/athlete-studio.test.ts`](../tests/unit/athlete-studio.test.ts) | the scenario panel |
 | [`tests/unit/athlete.test.ts`](../tests/unit/athlete.test.ts) | the vertical slice: scenario -> compile -> sample -> observe -> PoseFrame -> Coach · Scenario A: southpaw combination · Scenario B: random access is deterministic · Scenario C: serialisation · Scenario D: observation corruption leaves the truth alone · the algebra · Scenario H: an invalid programme fails loudly · Scenario G: no circular validation |
 | [`tests/unit/biomech-view.test.ts`](../tests/unit/biomech-view.test.ts) | metric table · why nothing is counted · arm circles as the real pose model reads them · telemetry · live chart series · skeleton · overlay over a cropped picture · overlay preferences · HUD layers · biomechanics with the hips or the reach out of sight |
 | [`tests/unit/biomech.test.ts`](../tests/unit/biomech.test.ts) | biomechanics (mirrors the Rust module) · biomechanics (TypeScript reference) |
@@ -40,6 +42,7 @@ a real browser after every deploy.
 | [`tests/unit/ui.test.ts`](../tests/unit/ui.test.ts) | frame clock · Czech plurals · days in the address · counted words |
 | [`tests/unit/vision.test.ts`](../tests/unit/vision.test.ts) | pose detector · camera errors · frame clock · camera source · demo source · drawing |
 | [`tests/unit/workout.test.ts`](../tests/unit/workout.test.ts) | buildProgram · Runner: the whole routine, accounted · Runner: restore and double confirmation · totals and cues |
+| [`tests/e2e/athlete-lab.spec.ts`](../tests/e2e/athlete-lab.spec.ts) | — |
 | [`tests/e2e/biomech-camera.spec.ts`](../tests/e2e/biomech-camera.spec.ts) | — |
 | [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | — |
 | [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | — |

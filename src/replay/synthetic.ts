@@ -114,6 +114,31 @@ export function compareScenario(
   };
   for (const f of frames) if (!f.dropped) take(coach.update(f.frame, f.t));
   const generated = c.actions.filter((a) => a.countAt !== null);
+  const { matched, missed, extra } = matchActions(generated, recognised);
+  const sessions = replay(scenarioTrace(c, observer, fps));
+  const falseStarts = sessions.filter((s) => !generated.some((a) => a.exercise === s.exercise
+    && a.at < s.to && s.from < a.end + MATCH_SLACK_MS)).length;
+  return {
+    synthetic: true,
+    hash: c.hash,
+    generated,
+    recognised,
+    matched,
+    missed,
+    extra,
+    sessions,
+    falseStarts,
+    frames: { total: frames.length, dropped: frames.filter((f) => f.dropped).length,
+      withHidden: frames.filter((f) => f.hidden > 0).length },
+  };
+}
+
+/**
+ * Pairs each recognised action with the earliest unpaired true one of its exercise whose window
+ * [at, end + MATCH_SLACK_MS] holds it; what is left on either side is missed or extra.
+ */
+export function matchActions(generated: readonly TruthAction[], recognised: readonly Recognised[]):
+  Pick<Comparison, 'matched' | 'missed' | 'extra'> {
   const free = [...generated];
   const matched: Comparison['matched'] = [];
   const extra: Recognised[] = [];
@@ -128,20 +153,5 @@ export function compareScenario(
     matched.push({ truth, recognised: r,
       agrees: (RECOGNISED_AS[truth.action] ?? []).includes(r.label) });
   }
-  const sessions = replay(scenarioTrace(c, observer, fps));
-  const falseStarts = sessions.filter((s) => !generated.some((a) => a.exercise === s.exercise
-    && a.at < s.to && s.from < a.end + MATCH_SLACK_MS)).length;
-  return {
-    synthetic: true,
-    hash: c.hash,
-    generated,
-    recognised,
-    matched,
-    missed: free,
-    extra,
-    sessions,
-    falseStarts,
-    frames: { total: frames.length, dropped: frames.filter((f) => f.dropped).length,
-      withHidden: frames.filter((f) => f.hidden > 0).length },
-  };
+  return { matched, missed: free, extra };
 }

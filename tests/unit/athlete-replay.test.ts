@@ -11,7 +11,9 @@ import {
   armCircle, athlete, compile, cross, defaultObserver, defineScenario, guard, hook, idle, jab,
   parallel, pushup, repeat, ScenarioError, seq, serialiseScenario, uppercut, type ObserverSpec, type Scenario,
 } from '../../src/athlete';
-import { compareScenario, scenarioTrace, truthLabels } from '../../src/replay/synthetic';
+import {
+  compareScenario, matchActions, scenarioTrace, truthLabels,
+} from '../../src/replay/synthetic';
 import { score } from '../../src/replay/score';
 import { decodeFrame } from '../../src/replay/trace';
 
@@ -100,6 +102,22 @@ describe('synthetic regression cases through the coach', () => {
   it('a conflicting motion is refused before anything runs', () => {
     expect(() => run(defineScenario({ motion: parallel(jab(), seq(guard(100), jab())) })))
       .toThrow(ScenarioError);
+  });
+});
+
+describe('matching what was recognised with what was done', () => {
+  it('pairs within the window, and names the missed and the extra', () => {
+    const [a, b] = compile(defineScenario({ motion: seq(jab(), guard(2000), cross()) })).actions;
+    const r = matchActions([a, b], [
+      { t: 100, exercise: 'shadowbox', label: 'straight', technique: 'jab' },
+      { t: 1500, exercise: 'shadowbox', label: 'hook' },
+      { t: 2400, exercise: 'pushups', label: 'rep' },
+    ]);
+    expect(r.matched.map((m) => [m.truth.action, m.agrees])).toEqual([['jab', true]]);
+    expect(r.extra.map((x) => x.t)).toEqual([1500, 2400]);
+    expect(r.missed.map((x) => x.action)).toEqual(['cross']);
+    const late = matchActions([b], [{ t: 2600 + 600, exercise: 'shadowbox', label: 'hook' }]);
+    expect(late.matched.map((m) => m.agrees)).toEqual([false]);
   });
 });
 

@@ -7,7 +7,7 @@
 // differs in the last bits. The tolerance is TOL metres (and units of the picture).
 import { describe, expect, it } from 'vitest';
 import {
-  DEMO, DRILLS, pose, programmeAt, programmeLength, PROGRAMMES, truthCount, type Motion,
+  DEMO, drillNode, DRILLS, pose, programmeAt, programmeLength, PROGRAMMES, truthCount, type Motion,
 } from '../../src/demo/synth';
 import * as legacy from './legacy-synth';
 import type { PoseFrame } from '../../src/vision/types';
@@ -37,6 +37,25 @@ function gap(a: PoseFrame | null, b: PoseFrame | null): number {
 }
 
 describe('the demo athlete through the engine (compatibility with 8cfbf19)', () => {
+  it('turns every move a drill can name into the engine\'s motion, and refuses an overlap', () => {
+    const moves = ['jab', 'cross', 'leadHook', 'rearHook', 'leadUppercut', 'rearUppercut',
+      'leadBodyHook', 'rearBodyUppercut', 'overhand', 'slip', 'slipRear', 'weave', 'weaveBack',
+      'duck', 'block', 'parry'] as const;
+    const node = drillNode({ stance: 'orthodox', cycle: 20000,
+      moves: moves.map((move, i) => ({ at: i * 1000, move, dur: 300 })) });
+    const ids = node.op === 'sequence' ? node.children.filter((c) => c.op === 'motion'
+      && c.id !== 'boxing/guard').map((c) => c.op === 'motion' && `${c.id}:${c.params?.hand
+      ?? c.params?.toward ?? ''}`) : [];
+    expect(ids).toEqual(['boxing/jab:', 'boxing/cross:', 'boxing/hook:lead',
+      'boxing/hook:rear', 'boxing/uppercut:lead', 'boxing/uppercut:rear', 'boxing/bodyHook:lead',
+      'boxing/bodyUppercut:rear', 'boxing/overhand:rear', 'boxing/slip:lead', 'boxing/slip:rear',
+      'boxing/weave:rear', 'boxing/weave:lead', 'boxing/duck:', 'boxing/block:',
+      'boxing/parry:lead']);
+    expect(() => drillNode({ stance: 'orthodox', cycle: 1000, moves: [
+      { at: 0, move: 'jab', dur: 300 }, { at: 200, move: 'cross', dur: 300 }] }))
+      .toThrow(/overlaps/);
+  });
+
   it.each(MOTIONS)('%s: every pose of 12 s at 30 fps, as before', (m) => {
     let worst = 0;
     for (let i = 0; i < 360; i++) {
