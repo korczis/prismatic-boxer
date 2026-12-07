@@ -323,6 +323,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     source?.stop();
     source = null;
     biomech.reset();
+    // The chart belongs to the source's own clock: the next one starts it afresh.
+    exerciseLive.update(null, null, frameT);
     framing.clear();
     bind('framing').hidden = true;
     const stream = video.srcObject as MediaStream | null;
@@ -583,6 +585,12 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     rc.dataset.count = count === null ? '' : String(count);
   }
 
+  /** What the camera has counted in a timed set: its reps, or the plank's seconds in line. */
+  function timedCount(phase: Phase): number | null {
+    if (phase.exercise === 'plank') return detail.plank?.heldS ?? 0;
+    return COUNTS_REPS.includes(phase.exercise) ? runner?.state.reps[phase.index] ?? 0 : null;
+  }
+
   function paintRun() {
     if (!runner) return;
     const st = runner.state;
@@ -608,15 +616,17 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       : phase.exercise === 'armCircles' && phase.kind === 'work'
         ? `${EXERCISE_NAME.armCircles} ${DIRECTION_TEXT[phase.direction ?? 'forward']}`
         : EXERCISE_NAME[phase.exercise];
+    const counted = phase.kind === 'work' ? timedCount(phase) : null;
     bind('set').textContent = phase.kind === 'work' && phase.exercise === 'pushups'
-      ? `Cíl ${countOf('pushups', phase.targetReps ?? 0)}` : '';
+      ? `Cíl ${countOf('pushups', phase.targetReps ?? 0)}`
+      : counted === null ? '' : `Napočítáno ${countOf(phase.exercise, counted)}`;
     if (phase.kind === 'work' && phase.exercise === 'pushups') {
       const reps = st.reps[phase.index] ?? 0;
       setBig(String(reps), `z ${phase.targetReps ?? '–'} · ${clock(elapsedMs)}`, reps);
     } else if (phase.kind === 'ready') {
       setBig('—', 'až budeš připraven, potvrď', null);
     } else {
-      setBig(countdown(remainingMs ?? 0), phase.kind === 'work' ? 'zbývá' : 'do konce', null);
+      setBig(countdown(remainingMs ?? 0), phase.kind === 'work' ? 'zbývá' : 'do konce', counted);
     }
     bind('next').textContent = `Další: ${describePhase(next)}`;
     const done = st.log.length;

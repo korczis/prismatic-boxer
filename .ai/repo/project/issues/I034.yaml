@@ -1,0 +1,23 @@
+id: "I034"
+milestone: "M010"
+title: "A release train under an enforced semantic-version gate"
+slug: "release-train-and-semver-gate"
+priority: "p1"
+profile: "implementation"
+objective: "A gate refuses a version that does not follow semver from the commits since the last tag, and a release job that needs Verify production tags the verified commit and publishes its notes."
+why: "Owner request 2026-12-07, relayed by p2: enforce semantic versioning, release new versions often."
+scope:
+  - "scripts/gates"
+  - ".github/workflows/pages.yml"
+  - "CHANGELOG.md"
+  - "package.json"
+  - ".ai/repo/adr"
+depends_on: []
+acceptance_criteria:
+  - "The semver gate refuses a version bump smaller than the commits since the last tag demand, proved against a build it must refuse"
+  - "The release job runs only after Verify production passes, and tags the commit production serves"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

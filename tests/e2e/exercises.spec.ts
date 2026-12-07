@@ -20,9 +20,9 @@ const count = async (page: Page) =>
   Number(await page.getByTestId('rep-count').getAttribute('data-count'));
 
 const DEMOS = [
-  { demo: 'lunges', exercise: 'lunges', name: 'Výpady', saved: /Výpady · \d+ výpad/ },
-  { demo: 'jacks', exercise: 'jumpingJacks', name: 'Panáky', saved: /Panáky · \d+ panák/ },
-  { demo: 'plank', exercise: 'plank', name: 'Plank', saved: /Plank · \d+ sekund/ },
+  { demo: 'lunges', exercise: 'lunges', name: 'Výpady', saved: /Výpady\s+\d+ výpad/ },
+  { demo: 'jacks', exercise: 'jumpingJacks', name: 'Panáky', saved: /Panáky\s+\d+ panák/ },
+  { demo: 'plank', exercise: 'plank', name: 'Plank', saved: /Plank\s+\d+ sekund/ },
 ] as const;
 
 for (const d of DEMOS) {
@@ -72,6 +72,8 @@ test('a single set of lunges counts the camera\'s reps into the set', async ({ p
   await expect(page.getByTestId('stage-title')).toHaveText('Cvik');
   await page.clock.runFor(5000 + 15000);
   expect(await count(page)).toBeGreaterThanOrEqual(3);
+  // The clock leads a timed set; the counted reps stand under it.
+  await expect(page.getByTestId('stage')).toContainText(/Napočítáno \d+ výpad/);
   await expect(page.getByTestId('exercise-live')).toHaveAttribute('data-exercise', 'lunges');
   await page.getByTestId('end').click();
   await page.getByTestId('end').click();
@@ -84,6 +86,8 @@ test('a single plank set holds for its seconds', async ({ page }) => {
   await page.goto(`${APP}#/trenink?mode=single&ex=plank&src=demo&demo=plank`);
   await page.clock.runFor(5000 + 10000);
   await expect(page.getByTestId('current-exercise')).toContainText('Plank');
+  expect(await count(page)).toBeGreaterThanOrEqual(5);
+  await expect(page.getByTestId('stage')).toContainText(/Napočítáno \d+ sekund/);
   await expect(page.getByTestId('exercise-live')).toHaveAttribute('data-exercise', 'plank');
   await page.getByTestId('end').click();
   await page.getByTestId('end').click();

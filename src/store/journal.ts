@@ -11,6 +11,8 @@ export const JOURNAL_KEY = 'boxer.journal.v1';
 /** A record holds at most this many blocks; more is not a training, it is a bug. */
 export const MAX_BLOCKS = 50;
 export const DEFAULT_GOAL: WeekGoal = { daysPerWeek: 3 };
+/** The weekly goal the settings accept, in training days. */
+export const GOAL_DAYS = { min: 1, max: 7 } as const;
 export const DEFAULT_ROUTINE_ID = 'default';
 const SOURCES: ReadonlyArray<Session['source']> = ['routine', 'single', 'camera', 'demo', 'manual'];
 

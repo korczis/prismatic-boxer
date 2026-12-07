@@ -1,0 +1,22 @@
+id: "I036"
+milestone: "M010"
+title: "Data one file per definition: the ADR and the Rhai to Rust to WASM spike"
+slug: "data-per-file-adr-and-spike"
+priority: "p1"
+profile: "implementation"
+objective: "An ADR decides the content/ tree, one file per definition, and a spike measured in CI says whether Rhai compiled through Rust to WASM earns its place."
+why: "Owner request 2026-12-07, relayed by p2: everything data driven, one file per definition, ideally Rhai to Rust to WASM."
+scope:
+  - ".ai/repo/adr"
+  - "content"
+  - "scripts"
+  - ".github/workflows/ci.yml"
+depends_on: []
+acceptance_criteria:
+  - "The ADR is accepted and names the layout, the loader and the gate that refuses a definition outside it"
+  - "CI measures the spike's bundle size and load time against the TypeScript tables and the ADR records the numbers"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"

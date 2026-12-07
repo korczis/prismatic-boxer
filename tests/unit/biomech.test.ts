@@ -164,6 +164,71 @@ describe('biomechanics (TypeScript reference)', () => {
     expect(b.step(empty).every(Number.isFinite)).toBe(true);
   });
 
+  // Parity with an_unknown_confidence_is_not_seen in crates/kernel/src/biomech.rs: the same
+  // frames, the same numbers.
+  it('an unknown confidence is not seen', () => {
+    /** The Rust test's standing body (world metres, y down), every joint at 0.95. */
+    const standing = (): PoseFrame['world'] => {
+      const w = Array.from({ length: 33 }, () => ({ x: 0, y: 0, z: 0, visibility: 0.95 }));
+      const put = (k: number, x: number, y: number, z: number) => Object.assign(w[k], { x, y, z });
+      put(0, 0, -0.72, -0.08);
+      put(11, 0.18, -0.5, 0);
+      put(12, -0.18, -0.5, 0);
+      put(13, 0.2, -0.22, 0);
+      put(14, -0.2, -0.22, 0);
+      put(15, 0.2, 0.05, 0);
+      put(16, -0.2, 0.05, 0);
+      put(23, 0.1, 0, 0);
+      put(24, -0.1, 0, 0);
+      put(25, 0.1, 0.45, 0);
+      put(26, -0.1, 0.45, 0);
+      put(27, 0.1, 0.88, 0);
+      put(28, -0.1, 0.88, 0);
+      return w;
+    };
+    const guard = () => {
+      const w = standing();
+      Object.assign(w[13], { y: -0.3, z: -0.1 });
+      Object.assign(w[15], { y: -0.45, z: -0.15 });
+      return w;
+    };
+    const frame = (t: number, world: PoseFrame['world']): PoseFrame => ({ t, image: [], world });
+    const vis = (o: Float32Array, k: number) => o[OUT.VIS + k];
+
+    const w = standing();
+    w[0].visibility = Number.NEGATIVE_INFINITY;
+    w[13].visibility = 2;
+    w[14].visibility = -0.5;
+    w[15].visibility = Number.NaN;
+    w[16].visibility = Number.POSITIVE_INFINITY;
+    const out = createTsBiomech().step(frame(0, w));
+    expect(vis(out, 0), '-inf').toBe(0);
+    expect(vis(out, 13), 'clamped to 1').toBe(1);
+    expect(vis(out, 14), 'clamped to 0').toBe(0);
+    expect(vis(out, 15), 'NaN').toBe(0);
+    expect(vis(out, 16), '+inf').toBe(0);
+    expect(vis(out, 11)).toBe(Math.fround(0.95));
+    expect(B.confidence(false, 0.9), 'no position, not seen').toBe(0);
+
+    // Positions without any confidence: nothing is seen.
+    const bare = standing().map(({ x, y, z }) => ({ x, y, z }));
+    const none = createTsBiomech().step(frame(0, bare));
+    for (let k = 0; k < 33; k++) expect(vis(none, k), `joint ${k}`).toBe(0);
+
+    // A wrist of unknown confidence drifting away at 3 m/s moves nothing and sets no record.
+    const b = createTsBiomech();
+    for (let i = 0; i < 30; i++) {
+      const g = guard();
+      g[15].visibility = Number.NaN;
+      g[15].z = i < 10 ? -0.1 * i : -0.9;
+      b.step(frame((i * 1000) / 30, g));
+    }
+    expect(vis(b.out, 15)).toBe(0);
+    expect(b.out[at(S.PUNCH_COUNT_L)]).toBe(0);
+    expect(b.out[at(S.SESSION_PEAK)]).toBe(0);
+    expect(b.out[at(S.KE_TOTAL)]).toBe(0);
+  });
+
   it('keeps its helpers honest', () => {
     expect(wrap180(270)).toBe(-90);
     expect(wrap180(-270)).toBe(90);

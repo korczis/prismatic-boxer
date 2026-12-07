@@ -122,6 +122,21 @@ Every plan in the catalogue, with its first and last day run through the real pr
 | **Celé tělo** (`cele-telo`) | `beginner` | 3 | whole body, in a room | 2.7 min work, 1.3 min rest | 5.8 min work, 3.7 min rest, 16 reps |
 <!-- boxer:derived:end plans -->
 
+The plans page and each plan's page open with an explainer
+([`src/ui/explain.ts`](../src/ui/explain.ts), filled by
+[`plans-explain.ts`](../src/ui/plans-explain.ts)): what the page is for, how to use it, what every
+badge and number means, how progress is read from the journal and where that stops, the usual
+mistakes with their fixes, links on, and a button that runs the first training on the demo
+athlete. Only the lead is open; each section unfolds on its own. Every number in it (plans,
+trainings, work minutes, desk plans, exercises used) is computed from the catalogue, never typed.
+The glossary carries the same explainer
+([`glossary-explain.ts`](../src/ui/glossary-explain.ts)), its counts read from the glossary and
+the analysers' constants.
+The home page ends with one too ([`overview-explain.ts`](../src/ui/overview-explain.ts)): the weekly
+goal from the journal, the plans and exercises counted, and the ranks read from the grading table.
+The settings open with one ([`settings-explain.ts`](../src/ui/settings-explain.ts)) that quotes each
+exercise's defaults, the goal range the form accepts (`GOAL_DAYS`) and the body-mass range.
+
 Nothing but the journal stores progress. The record of a plan's training carries
 `plan:<id>:<day>` as its routine id, and a day is met when a record reached every planned set and
 rep. The app shows the plans under [`#/plany`](../src/ui/plans.ts).
