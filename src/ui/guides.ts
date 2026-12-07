@@ -3,6 +3,7 @@ import {
   FAULT_GUIDES, faultsOf, GUIDES, needsOf, pieces, shotFraming, SOURCES, type ExerciseGuide,
   type Shot,
 } from '../guides/catalogue';
+import { guideOf, type TechniqueGuide } from '../guides/techniques';
 import { sourceUrl } from '../landing/story';
 import { EXERCISES, type Exercise } from '../vision/types';
 import { BTN, CARD, esc, icon, pageHeader } from './dom';
@@ -10,6 +11,8 @@ import {
   ADVICE_TEXT, BODY_TEXT, counted, EXERCISE_NAME, EXERCISE_TAG, FACING_TEXT, FAULT_TEXT, JOINT_TEXT,
 } from './labels';
 import { href, type Route } from './router';
+import { guideHref, renderTechniqueGuide, techniqueIndex } from './technique-guides';
+import { FIGURE_AT } from './figure';
 
 /** The demo programme that shows each exercise without a camera (src/demo/synth.ts). */
 const DEMO: Record<Exercise, string> = { armCircles: 'circles', pushups: 'pushups',
@@ -82,7 +85,7 @@ function faultCard(f: Fault): string {
 }
 
 /** Pills for the exercises: the guide shown is part of the address. */
-function tabs(active: Exercise | null): string {
+function tabs(active: Exercise | null | 'technique'): string {
   const item = (label: string, to: string, on: boolean, id: string) => `<li><a href="${to}"
     class="glove inline-flex items-center justify-center rounded-lg px-4 text-sm font-medium
     ${on ? 'bg-primary-400 text-gray-900' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
@@ -202,7 +205,15 @@ function renderIndex(root: HTMLElement): void {
           ${shotFigure(GUIDES.armCircles.shots[0])}
           ${shotFigure(GUIDES.pushups.shots[0])}</div>`,
         'placement')}
-    </div>`;
+    </div>
+    ${techniqueIndex()}`;
+}
+
+function renderTechnique(root: HTMLElement, g: TechniqueGuide, at: number): void {
+  root.innerHTML = `${pageHeader(`Návod: ${g.name}`, [['Návody', '#/navody'], [g.name,
+    guideHref(g.id)]])}
+    ${tabs('technique')}`;
+  renderTechniqueGuide(root, g, at);
 }
 
 /** What each piece of advice means for the person in front of the camera. */
@@ -215,10 +226,16 @@ const ADVICE_HELP: Record<keyof typeof ADVICE_TEXT, string> = {
   ok: '— všechno, co cvik potřebuje, je v záběru.',
 };
 
-/** #/navody lists the guides; #/navody?ex=<exercise> shows one. */
+/**
+ * #/navody lists the guides; #/navody?ex=<exercise> shows an exercise's, #/navody?t=<id> a
+ * technique's (at=<0..1> the moment its figure shows).
+ */
 export function renderGuides(root: HTMLElement, route: Route): () => void {
   const ex = route.params.get('ex') as Exercise | null;
-  if (ex && EXERCISES.includes(ex)) renderGuide(root, GUIDES[ex]);
+  const technique = guideOf(route.params.get('t') ?? '');
+  const at = Math.min(1, Math.max(0, Number(route.params.get('at') ?? FIGURE_AT) || 0));
+  if (technique) renderTechnique(root, technique, at);
+  else if (ex && EXERCISES.includes(ex)) renderGuide(root, GUIDES[ex]);
   else renderIndex(root);
   return () => undefined;
 }

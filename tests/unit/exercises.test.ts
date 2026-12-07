@@ -185,6 +185,22 @@ describe('plank', () => {
   });
 });
 
+describe('the demo athlete of the new exercises', () => {
+  it('keeps the standing feet, and a plank\'s feet and elbows, on the floor of the picture', () => {
+    const spread = (motion: Motion, joint: number) => {
+      const ys = Array.from({ length: 60 }, (_, i) => pose(motion, i * 80, i * 80)!.image[joint].y);
+      return Math.max(...ys) - Math.min(...ys);
+    };
+    for (const motion of ['jacks', 'jacksNarrow', 'plank', 'plankSag', 'plankPike'] as const) {
+      for (const ankle of [27, 28]) expect(spread(motion, ankle), motion).toBeLessThan(0.01);
+    }
+    expect(spread('plankSag', 13)).toBeLessThan(0.01);
+    // A lunge's rear heel rises a little; the hips of a broken plank are what moves.
+    expect(spread('lunges', 27)).toBeLessThan(0.05);
+    expect(spread('plankSag', 23)).toBeGreaterThan(0.05);
+  });
+});
+
 describe('the coach tells the exercises apart', () => {
   it('recognises each new exercise and opens no other session', () => {
     const cases: Array<[Motion, Exercise, number]> = [

@@ -1,6 +1,7 @@
 import {
   entryById, GLOSSARY, GROUP_NAME, type GlossaryEntry, type GlossaryGroup,
 } from '../analysis/glossary';
+import { guideOf } from '../guides/techniques';
 import * as framing from '../vision/framing';
 import { sourceUrl } from '../landing/story';
 import { BTN, CARD, esc, icon, INPUT, onAction, pageHeader } from './dom';
@@ -8,7 +9,7 @@ import { explainer } from './explain';
 import { FIGURE_AT, figureSvg } from './figure';
 import { glossaryExplanation } from './glossary-explain';
 import { matches } from './format';
-import { setParams, type Route } from './router';
+import { href, setParams, type Route } from './router';
 
 /**
  * Every exported number of the analysers by name: the glossary shows the value it runs with.
@@ -74,6 +75,9 @@ export function detail(e: GlossaryEntry, at: number, max: boolean): string {
         dark:text-white">${esc(c)}</th>
       <td class="digits py-2 text-right text-sm" data-testid="constant-value"
         data-constant="${esc(c)}">${esc(CONSTANTS[c] ?? '—')}</td></tr>`).join('');
+  const guide = guideOf(e.id) ? `<a href="${esc(href('/navody', { t: e.id }))}"
+    data-testid="term-guide" class="${BTN.primary} mt-4 w-full sm:w-auto">${icon('book',
+    'mr-2 h-5 w-5')}Návod: jak na to, chyby, cvičení</a>` : '';
   const links = [
     `<a href="${esc(sourceUrl(e.source))}" target="_blank" rel="noopener"
       data-testid="term-source" class="${BTN.ghost} min-h-11">${icon('chevron', 'mr-1 h-4 w-4')
@@ -124,6 +128,7 @@ export function detail(e: GlossaryEntry, at: number, max: boolean): string {
       dark:text-white">${esc(e.name)}</h2>
     ${e.en ? `<p class="text-sm text-gray-500 dark:text-gray-400">${esc(e.en)}</p>` : ''}
     <p class="mt-3 text-base text-gray-700 dark:text-gray-300">${esc(e.text)}</p>
+    ${guide}
     ${figure}
     ${e.signal ? `<h3 class="mt-4 text-sm font-semibold text-gray-900 dark:text-white">Jak to
       aplikace pozná</h3><p class="mt-1 text-sm text-gray-600 dark:text-gray-300"

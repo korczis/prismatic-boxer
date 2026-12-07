@@ -20,7 +20,7 @@ a real browser after every deploy.
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
 | [`tests/unit/exercise-overlay.test.ts`](../tests/unit/exercise-overlay.test.ts) | the exercise overlay · the mark renderer |
-| [`tests/unit/exercises.test.ts`](../tests/unit/exercises.test.ts) | lunges · jumping jacks · plank · the coach tells the exercises apart · every exercise appears everywhere through the tables · timed sets of the new exercises · the live exercise chart |
+| [`tests/unit/exercises.test.ts`](../tests/unit/exercises.test.ts) | lunges · jumping jacks · plank · the demo athlete of the new exercises · the coach tells the exercises apart · every exercise appears everywhere through the tables · timed sets of the new exercises · the live exercise chart |
 | [`tests/unit/explain.test.ts`](../tests/unit/explain.test.ts) | the page explainer · the plans explained · the glossary explained · the home page explained · the settings explained |
 | [`tests/unit/figures.test.ts`](../tests/unit/figures.test.ts) | figure helpers · site text files · README link check · algoglyph snapshot |
 | [`tests/unit/framing.test.ts`](../tests/unit/framing.test.ts) | framing · the synthetic athlete at a desk, too close to the camera |
@@ -42,6 +42,7 @@ a real browser after every deploy.
 | [`tests/unit/squats.test.ts`](../tests/unit/squats.test.ts) | squats |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
 | [`tests/unit/strokes.test.ts`](../tests/unit/strokes.test.ts) | punches of a known speed · the kinetic chain · what the camera only guesses · sway · push-ups of a known work |
+| [`tests/unit/technique-guides.test.ts`](../tests/unit/technique-guides.test.ts) | the technique guides |
 | [`tests/unit/techniques.test.ts`](../tests/unit/techniques.test.ts) | boxing techniques · combinations and stance · signal quality (R09) |
 | [`tests/unit/ui.test.ts`](../tests/unit/ui.test.ts) | frame clock · Czech plurals · days in the address · counted words |
 | [`tests/unit/vision.test.ts`](../tests/unit/vision.test.ts) | pose detector · camera errors · frame clock · camera source · demo source · drawing |
@@ -54,6 +55,7 @@ a real browser after every deploy.
 | [`tests/e2e/exercise-overlay.spec.ts`](../tests/e2e/exercise-overlay.spec.ts) | <details><summary>its tests</summary>the … analyser draws its own layer over the picture · a sagging plank turns the body line red · the help explains the exercise layer of every exercise and its colours · the overlay switched off draws no exercise layer</details> |
 | [`tests/e2e/exercises.spec.ts`](../tests/e2e/exercises.spec.ts) | at 320 px |
 | [`tests/e2e/explain.spec.ts`](../tests/e2e/explain.spec.ts) | <details><summary>its tests</summary>the plans page explains itself, section by section, and runs its example · a plan explains itself with its own numbers · the explainer opened at …: axe, thumb-sized, no sideways scroll · the glossary explains itself and opens its example full screen · the home page explains itself below the page, with the goal from the journal · the settings explain themselves and a wrong goal is refused with the range they quote</details> |
+| [`tests/e2e/footwork.spec.ts`](../tests/e2e/footwork.spec.ts) | <details><summary>its tests</summary>the training view names the demo athlete's footwork at … px</details> |
 | [`tests/e2e/framing-close.spec.ts`](../tests/e2e/framing-close.spec.ts) | a person too close to the camera |
 | [`tests/e2e/framing.spec.ts`](../tests/e2e/framing.spec.ts) | a person at a desk, framed well, circling the arms |
 | [`tests/e2e/glossary.spec.ts`](../tests/e2e/glossary.spec.ts) | <details><summary>its tests</summary>the glossary list, an entry, the rank and the graded entry are usable · the live technique line is usable · the menu opens the glossary; search and groups narrow it · an entry says what it cannot tell apart, links to its source and drives its figure · a figure plays by itself, stops off screen, and stands still for reduced motion · the rank comes from the person's graded punches, never from the demo · a good signal shows the score, the combination and the stance · … hide the score and grade nothing · a single exercise keeps techniques and grades in its record · the words of training and measuring have their own group, with live thresholds</details> |
@@ -73,6 +75,7 @@ a real browser after every deploy.
 | [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | <details><summary>its tests</summary>settings change the exercises, the routine and the goal · a wrong value is refused with a Czech explanation · every cue can be heard before training, sound and speech are switchable · the theme can be chosen in settings · damaged saved preferences fall back to the defaults instead of breaking the app</details> |
 | [`tests/e2e/shell.spec.ts`](../tests/e2e/shell.spec.ts) | <details><summary>its tests</summary>the skip link stays on the page and moves focus to the content · the sidebar is in the accessibility tree exactly when it is on screen</details> |
 | [`tests/e2e/squats.spec.ts`](../tests/e2e/squats.spec.ts) | <details><summary>its tests</summary>the camera counts squats into the set, and a miscount can be taken back · the automatic mode recognises squats and the journal keeps them as squats · settings carry the squat sets, and refuse a wrong one in Czech · a journal from before squats still opens, and squats count apart from push-ups · the squat guide quotes the depth threshold and starts the demo · a recognised squat session is saved to the journal as squats (I022)</details> |
+| [`tests/e2e/technique-guides.spec.ts`](../tests/e2e/technique-guides.spec.ts) | <details><summary>its tests</summary>the guides list a card for every technique, each a link to its guide · a punch guide: number, both stances, steps, faults, ladder, camera and a demo · a combo guide spells out its punches and runs its drill · a footwork guide is honest about the camera, and the glossary leads to it</details> |
 <!-- boxer:derived:end suites -->
 
 No test count is written here: it moves with every change. The suites report their own.

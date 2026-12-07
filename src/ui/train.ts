@@ -29,6 +29,7 @@ import {
 import { go, href, setParams, type Route } from './router';
 import { toast } from './stores';
 import { liveExerciseChart } from './exerciseChart';
+import { footworkTimeline } from './footwork-timeline';
 import { detailChips, techniquePanel } from './technique';
 
 type Mode = 'auto' | 'routine' | 'single';
@@ -128,6 +129,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     setParams });
   const technique = techniquePanel(bind('technique'));
   const exerciseLive = liveExerciseChart(bind('exercise-live'));
+  const footwork = footworkTimeline(bind('footwork'));
   const meter = new SignalMeter();
   /** `?lag=` says how late (ms) the demo athlete's poses pretend to come. */
   const lag = Number(params.get('lag') ?? '0') || 0;
@@ -213,6 +215,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const signal = meter.push(frameT, srcKind === 'camera' ? performance.now() - t : lag);
     scoring = signal.scoreable === true;
     technique.signal(signal.scoreable);
+    footwork.tick(frameT);
     if (srcKind !== 'none') framing.update(frame, aspect(), srcKind === 'camera', fit());
     if (mode === 'auto') feedAuto(frame);
     else feedRun(frame);
@@ -251,6 +254,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     setDetected(null);
     setPresence(null);
     technique.reset();
+    footwork.reset();
     meter.reset();
     frames.reset();
     frameT = 0;
@@ -337,12 +341,14 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   function feedAuto(frame: PoseFrame | null) {
     if (!coach) return;
     coach.shadowbox.scoring = scoring;
+    coach.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
     for (const e of coach.update(frame, frameT)) handleAuto(e);
     paint();
   }
 
   function handleAuto(e: CoachEvent) {
     technique.note(e);
+    footwork.note(e);
     if (e.type === 'presence') setPresence(e.present);
     else if (e.type === 'detected') setDetected(e.exercise);
     else if (e.type === 'start') {
@@ -405,10 +411,12 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     }
     const working = phase.kind === 'work' && runner.state.status === 'running';
     coach!.shadowbox.scoring = scoring;
+    coach!.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
     for (const e of coach!.update(frame, frameT)) {
       if (e.type === 'presence') setPresence(e.present);
       else if (e.type === 'detected') setDetected(e.exercise);
       technique.note(e);
+      footwork.note(e);
       if (!working) continue;
       if (e.type === 'action') onRunAction(phase, e.label);
       else if (e.type === 'technique') {
@@ -970,6 +978,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     stopSource();
     biomech.dispose();
     exerciseLive.dispose();
+    footwork.dispose();
     void awake?.then((rel) => rel());
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', resize);
@@ -1126,6 +1135,7 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
         <div data-bind="technique" data-testid="technique" class="flex flex-wrap gap-2" hidden>
         </div>
         <div data-bind="exercise-live" data-testid="exercise-live" hidden></div>
+        <div data-bind="footwork" data-testid="footwork-timeline" hidden></div>
         <div data-bind="controls" class="mt-auto flex flex-col gap-3"></div>
         <div data-bind="extra"></div>
       </div>

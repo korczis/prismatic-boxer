@@ -67,7 +67,8 @@ the right-hand column is the baseline the first model must reproduce:
 | Programme | Segments | Length | Frames | Rules count today |
 | --- | --- | --- | --- | --- |
 | `demo` | idle 2 s · pushups 12 s · idle 7 s · circlesForward 8.5 s · circlesBackward 8.5 s · idle 7 s · shadowbox 14 s · idle 10 s | 69 s | 2070 | Push-ups 6 · Arm circles 16 · Shadowboxing 20 |
-| `techniques` | boxOrthodox 9 s · combos 6 s · bodyShots 5.2 s · overhand 4.8 s · slips 4.8 s · rolls 4.8 s · ducks 4 s · blocks 4 s · parries 3 s | 45.6 s | 1368 | Shadowboxing 28 |
+| `techniques` | boxOrthodox 9 s · combos 6 s · bodyShots 5.2 s · overhand 4.8 s · slips 4.8 s · rolls 4.8 s · ducks 4 s · blocks 4 s · parries 3 s · bodyStraights 4.8 s · combosMore 6 s | 56.4 s | 1692 | Shadowboxing 40 |
+| `footwork` | steps 6 s · lateral 6 s · pivots 8 s · checkHooks 6 s · switches 6 s · shuffles 6 s · pendulums 3 s · angles 6 s · circling 6 s · combosFootwork 8 s | 61 s | 1830 | Shadowboxing 5 |
 | `pushups` | idle 1 s · pushups 20 s | 21 s | 630 | Push-ups 10 |
 | `circles` | idle 1 s · circlesForward 20 s | 21 s | 630 | Arm circles 19 |
 | `shadowbox` | idle 1 s · shadowbox 20 s | 21 s | 630 | Shadowboxing 28 |

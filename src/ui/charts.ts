@@ -85,6 +85,14 @@ export const REGISTRY = [
     drill: 'none: a live stream',
     params: ['charts'],
   },
+  {
+    id: 'footwork',
+    page: '/trenink',
+    kind: 'scatter',
+    hierarchy: 'time → group (steps, pivots) → move',
+    drill: 'the chips under it open each move\'s guide (#/navody?t=)',
+    params: [],
+  },
 ] as const;
 
 /** The validated 8-slot palette (dark, light). */

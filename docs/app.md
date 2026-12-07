@@ -47,7 +47,7 @@ plan or a glossary entry does, and each card leads to that item's own page
 | --- | --- | --- | --- |
 | **Cviky** | `exercise` | 7 | [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |
 | **Plány** | `plan` | 10 | [`src/workout/plans.json`](../src/workout/plans.json) |
-| **Techniky** | `technique` | 17 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Techniky** | `technique` | 35 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Chyby** | `fault` | 16 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Měření** | `metric` | 9 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Známky** | `grade` | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
