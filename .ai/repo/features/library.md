@@ -10,7 +10,7 @@ status: stable
 weight: 27
 domain: training
 rules: [project.everything-interlinked, project.new-code-tested, project.e2e-covers-ui]
-docs: [docs/architecture.md, docs/glossary.md]
+docs: [docs/app.md, docs/architecture.md, docs/glossary.md]
 adrs: [adr-0010]
 related: [glossary, exercise-guides, training-plans, boxing-techniques]
 tags: [library, search, glossary, plans, guides]

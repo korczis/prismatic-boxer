@@ -40,6 +40,10 @@ telemetry; a gate reads the code and the built site to keep it that way
 | **The story, with a live simulator** | <https://korczis.github.io/prismatic-boxer/> |
 | **Under the hood** (features, decisions, rules, knowledge) | <https://korczis.github.io/prismatic-boxer/projekt/> |
 
+New here? [Getting started](docs/getting-started.md) takes you from the first training to the
+first pull request; [the app, view by view](docs/app.md) says in English what each Czech view
+does.
+
 <p align="center">
   <a href="https://korczis.github.io/prismatic-boxer/">
     <img src="public/og/og.png" alt="The social card of the landing page: the demo athlete in three exercises" width="720">
@@ -51,6 +55,7 @@ telemetry; a gate reads the code and the built site to keep it that way
 
 ## Contents
 
+- [Getting started](docs/getting-started.md) (a page of its own)
 - [Triage, diagnosis, discharge](#triage-diagnosis-discharge)
 - [How it works, one frame at a time](#how-it-works-one-frame-at-a-time)
 - [What each exercise looks at](#what-each-exercise-looks-at)
@@ -320,7 +325,8 @@ BoxER is a static site: the landing ([`index.html`](index.html), rendered at bui
 ([`app/index.html`](app/index.html), [`src/main.ts`](src/main.ts)), and the "under the hood"
 page ([`projekt/index.html`](projekt/index.html)) rendered from the `.ai` layer. The module graph
 is parsed from the `import` statements under `src/` and laid out by Cytoscape, so it shows the
-code as it is. Folder by folder, file by file: [docs/architecture.md](docs/architecture.md).
+code as it is. Folder by folder, file by file: [docs/architecture.md](docs/architecture.md);
+the app's views and the library's shelves: [docs/app.md](docs/app.md).
 
 ![Module graph of src/](docs/img/architecture.svg)
 
@@ -447,8 +453,10 @@ a social card that is not a 1200 × 630 PNG, an icon or manifest entry that does
 
 ## Run it locally
 
-You need Node 22 and Yarn; Rust with the `wasm32-unknown-unknown` target only to rebuild the
-kernel.
+You need Node 22 or newer and Yarn 1. `yarn dev` builds the Rust kernel and `yarn build` checks
+that it is current, so both also need Rust with the `wasm32-unknown-unknown` target; without
+Rust, `yarn assets && yarn vite` serves the app on the kernel's TypeScript twin. The whole path,
+step by step: [docs/getting-started.md](docs/getting-started.md).
 
 ```sh
 yarn install
@@ -469,6 +477,7 @@ yarn readme                 # regenerate this README, docs/, public/fig/, the ca
 yarn readme:check           # refuse a stale copy or a broken relative link (CI)
 yarn gates                  # Flowbite Pro, local-only, head, mobile-first styles and NDA gates
 yarn gates:head             # the head, the social card and the site files alone
+yarn replay                 # recognition scored on the recorded landmark traces
 yarn shots                  # screenshot the landing (needs `vite preview` running)
 ```
 
@@ -489,6 +498,9 @@ Running the suites in a worktree, beside another checkout, or against production
 - **End to end (Playwright, Chromium).** Real pages, real clicks, a real camera stream from
   Chromium's fake device, desktop and a 390 px phone; every control at least 48 × 48 px, no
   horizontal scroll, no request to another origin.
+- **Replayed traces.** Recorded landmark traces run through the coach and are scored against
+  the counts a person labelled; recall may not fall below the committed baseline
+  ([docs/replay.md](docs/replay.md)).
 - **New code is tested.** [`scripts/coverage.mjs`](scripts/coverage.mjs) refuses any changed line
   under `src/` that no suite ran ([`project.new-code-tested`](.ai/repo/rules/project/new-code-tested.v1.md)).
 - **This page is derived.** Every figure and table is regenerated from the repository; CI refuses
@@ -524,11 +536,11 @@ rests on:
 | [Biomechanics HUD](.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Guided routine](.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [README figures](.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
-| [Training plans](.ai/repo/features/training-plans.md) | Four plans, from a desk break to boxing conditioning, run as guided routines and tick themselves off from the journal. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
+| [Training plans](.ai/repo/features/training-plans.md) | Plans from a desk break to boxing conditioning, run as guided routines and tick themselves off from the journal. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [Guides and framing](.ai/repo/features/exercise-guides.md) | A guide for each exercise quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move. | [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Library](.ai/repo/features/library.md) | Knihovna - every exercise, plan, technique, fault, metric, grade and rank on one shelf, searched without accents, each card leading to its own page. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Boxing techniques](.ai/repo/features/boxing-techniques.md) | Punches, defences, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
-| [Journal and history](.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the six-week history are derived from those records alone. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
+| [Journal and history](.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the history are derived from those records alone. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [WASM kernel](.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a dependency-free Rust WebAssembly kernel, held equal to its TypeScript oracle by a test. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) | `stable` |
 | [Glossary](.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade and rank, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 <!-- boxer:derived:end features -->
@@ -592,7 +604,8 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 - The thresholds were tuned on the kinematic demo athlete. How they hold with a real person,
   camera angle and light is not yet measured
   ([`recognition-tuned-on-a-model.md`](.ai/repo/knowledge/curated/recognition-tuned-on-a-model.md)).
-  Side-on framing works best for push-ups, front-on for arm circles and shadowboxing.
+  The [replay harness](docs/replay.md) that will score the pilot's recordings runs today on the
+  demo athlete only. Side-on framing works best for push-ups, front-on for arm circles and shadowboxing.
 - The Flipper Zero companion of the earlier ChatGPT-built version is not ported; its source was
   not available ([decision 0001](docs/decisions/0001-source-and-visibility.md)).
 
@@ -602,12 +615,15 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | Page | What it explains |
 | --- | --- |
 | [AI supervision](docs/ai.md) | Agents write much of this code, so the repository tells them how. |
+| [The app, view by view](docs/app.md) | The app is one page with a view for each place, chosen by the address after `#`. |
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [Biomechanics](docs/biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
+| [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, with what it cannot tell apart. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |
 | [Recognition rules](docs/recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
+| [The replay harness](docs/replay.md) | Recognition is judged on recorded landmark traces, not only on motions generated inside a test. |
 | [Roadmap](docs/roadmap.md) | Before BoxER learns another punch, it has to show that it counts a real person correctly. |
 | [The routine and its accounting](docs/routine.md) | A routine is arm circles, push-ups and shadowboxing run as one training and saved as one record. |
 | [Testing](docs/testing.md) | A number in the journal is only as good as the test that pins it. |

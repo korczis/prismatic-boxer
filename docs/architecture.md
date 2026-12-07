@@ -69,6 +69,8 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
 
 ## See also
 
+- [Getting started](getting-started.md): running it, and where to make a first change.
+- [The app, view by view](app.md): what each view under `src/ui/` shows, and the library.
 - [Recognition rules](recognition.md): what the analysers do with the landmarks.
 - [The routine and its accounting](routine.md): the runner and the journal.
 - [Testing](testing.md): how each layer is held.
