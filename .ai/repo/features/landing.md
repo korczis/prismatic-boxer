@@ -27,6 +27,40 @@ biomechanics charts; further sections show the Prismatic family, the algoglyph p
 is new in the app. The footer links the app, the docs and the family, and lists the owner's
 projects BoxER is built on, from `src/landing/ecosystem.ts`.
 
+### Honest claims (plan issues I014 and I025)
+
+- The hero states the method (MediaPipe Pose on the device, then rules with exported
+  thresholds; no trained classifier) and the sample behind it, read from `src/landing/evidence.ts`.
+- "Metoda a vzorek" (`#metoda`) shows the labelled synthetic sample (events per exercise and
+  negative stretches, summed from the same truth the replay harness scores), the real-person
+  sample (`REAL`, which a unit test checks against `tests/fixtures/traces/`), and the pilot's
+  stage B (`STAGE_B`, which a unit test reads back out of `docs/roadmap.md`). No accuracy figure
+  is shown until stage B data exists (`mayClaimAccuracy`).
+- The visitor replays the labelled synthetic trace through the app's coach in the page and adds
+  camera noise (`?rnoise=`); the table shows counts against their labelled n, never a ratio.
+- The plan count and the glossary (count and one term per group) are whole-card links
+  (`data-card`) into the app, derived from `PLANS` and `GLOSSARY`.
+- The gate `scripts/gates/claims.mjs` (run by `scripts/gates/run.mjs`, so by gate `gates`)
+  refuses a typed percentage or an accuracy figure in the landing source, `index.html` or the
+  built pages without a stated sample size; `tests/unit/gates.test.ts` proves it refuses.
+
+### The framing check, on a virtual camera and then on the visitor's own
+
+- "Zkontroluj záběr" (`#zaber`) moves a virtual camera over the synthetic athlete (presets,
+  distance and pan sliders, motion picker, full screen with Escape; state in `?vf=&vz=&vx=`,
+  `?max=zaber`). The app's own `assessFraming` and `framingOverlay` judge every frame.
+- Expandable sections explain how to use it, what each advice means with its thresholds read
+  from `src/vision/framing.ts`, what to do about it, and what the check cannot tell.
+- "Zkontrolovat záběr" in the hero and the section's call to action open the app's camera with
+  the framing overlay (`APP_ROUTES.framing`); `tests/e2e/landing-framing.spec.ts` runs it from
+  the landing to an `ok` verdict on Chromium's fake camera.
+- `data-skeleton-slot` marks the hero, each technique figure and the virtual camera: the places
+  where the shared 3D skeleton component (branch `feat/biomech-3d`) is meant to take over.
+
+ECharts loads when the vital-sign charts come near the screen, not with the first paint.
+
 ## What it does not do
 
-It records nothing: the landing's simulator keeps no journal.
+It records nothing: the landing's simulator keeps no journal. It claims no accuracy on people:
+nobody has measured it yet. The virtual camera shows the synthetic athlete without measurement
+noise; on a real camera light, clothing and gloves matter too.

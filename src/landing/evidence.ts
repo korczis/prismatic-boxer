@@ -1,0 +1,149 @@
+// What the landing page may claim, and on how much evidence (plan issue I014, roadmap R14): the
+// method, the sample behind every number, and the replay of the labelled synthetic trace that the
+// visitor runs in the page. No accuracy figure is shown until the pilot's stage B data exists;
+// the gate scripts/gates/claims.mjs refuses one typed without its sample size.
+import { GLOSSARY, type GlossaryGroup } from '../analysis/glossary';
+import { DEMO, programmeLength, truthCount, type Segment } from '../demo/synth';
+import { demoTrace } from '../replay/demo';
+import { score, type Report } from '../replay/score';
+import { decodeFrame, encodeFrame, type Trace } from '../replay/trace';
+import { EXERCISES, type Exercise } from '../vision/types';
+import { countWord } from '../ui/labels';
+import { PLANS } from '../workout/plans';
+import { shake } from './lab';
+import { EXERCISE_LABEL } from './live';
+import { STORY } from './story';
+
+/** The labelled sample of a programme: what a person labelling it would count. */
+export interface Sample {
+  /** Reps, circles or punches labelled, by exercise. */
+  byExercise: Record<Exercise, number>;
+  /** All of them together: the n behind any number the replay shows. */
+  events: number;
+  /** Stretches in which nothing may be counted, and how long they last. */
+  negatives: number;
+  negativeSeconds: number;
+  seconds: number;
+}
+
+/** The labels of a programme, summed: derived from the same truth the replay is scored on. */
+export function sampleOf(programme: Segment[] = DEMO): Sample {
+  const byExercise = Object.fromEntries(EXERCISES.map((e) => [e, 0])) as Record<Exercise, number>;
+  let negatives = 0;
+  let negativeMs = 0;
+  for (const seg of programme) {
+    const truth = truthCount(seg.motion, seg.ms);
+    if (truth.exercise) byExercise[truth.exercise] += truth.count;
+    else {
+      negatives += 1;
+      negativeMs += seg.ms;
+    }
+  }
+  return {
+    byExercise,
+    events: EXERCISES.reduce((n, e) => n + byExercise[e], 0),
+    negatives,
+    negativeSeconds: negativeMs / 1000,
+    seconds: programmeLength(programme) / 1000,
+  };
+}
+
+/** The synthetic trace the replay harness holds the coach to (tests/fixtures/traces/demo). */
+export const SYNTHETIC = sampleOf();
+
+/** "6 kliků, 16 kruhů, 20 úderů": a sample's events by exercise, in Czech. */
+export const partsOf = (s: Sample): string => EXERCISES
+  .map((e) => `${s.byExercise[e]} ${countWord(e, s.byExercise[e])}`).join(', ');
+
+/**
+ * Labelled recordings of real people committed under tests/fixtures/traces/ (source "pilot").
+ * None yet: a unit test counts the fixtures and fails when this stops being true.
+ */
+export const REAL = { traces: 0, reps: 0, people: 0 } as const;
+
+/**
+ * The pilot's stage B (docs/roadmap.md, R01): the evidence required before any public accuracy
+ * claim. A unit test reads these numbers back out of the roadmap.
+ */
+export const STAGE_B = { reps: 300, people: 6, phones: 2, negatives: 60 } as const;
+
+/** Whether the page may show an accuracy figure at all. */
+export const mayClaimAccuracy = (real: { reps: number; people: number } = REAL): boolean =>
+  real.reps >= STAGE_B.reps && real.people >= STAGE_B.people;
+
+let clean: Trace | null = null;
+
+/** The demo trace with camera-like jitter of `cm` centimetres on every frame. */
+export function noisyTrace(cm: number, base: Trace = (clean ??= demoTrace())): Trace {
+  if (cm <= 0) return base;
+  return {
+    ...base,
+    frames: base.frames.map((row) => {
+      const f = decodeFrame(row);
+      return f ? encodeFrame(shake(f, row[0], cm), row[0]) : row;
+    }),
+  };
+}
+
+/** One row of the replay table: counts only, each with the labelled n it is judged against. */
+export interface ReplayRow {
+  exercise: Exercise;
+  labelled: number;
+  counted: number;
+  matched: number;
+}
+
+export interface ReplayView {
+  noise: number;
+  rows: ReplayRow[];
+  falseStarts: number;
+  negatives: number;
+  events: number;
+}
+
+/** The scorer's report as the page shows it. */
+export function replayView(r: Report, noise: number, sample: Sample = SYNTHETIC): ReplayView {
+  return {
+    noise,
+    rows: EXERCISES.map((exercise) => ({ exercise, labelled: r.byExercise[exercise].labelled,
+      counted: r.byExercise[exercise].counted, matched: r.byExercise[exercise].matched })),
+    falseStarts: r.falseStarts,
+    negatives: sample.negatives,
+    events: sample.events,
+  };
+}
+
+/**
+ * The replay's result as a table (counts only, never a ratio) and its false starts. Every
+ * number in it comes from the scorer; labels come from the story.
+ */
+export function replayHtml(v: ReplayView): string {
+  const t = STORY.method.table;
+  const head = [t.exercise, t.labelled, t.counted, t.matched].map((h, i) => '<th scope="col" '
+    + `class="px-3 py-2 ${i ? 'text-right' : ''}">${h}</th>`).join('');
+  const rows = v.rows.map((r) => `<tr data-exercise="${r.exercise}" data-labelled="${r.labelled}" `
+    + `data-counted="${r.counted}" class="border-t border-gray-200 dark:border-gray-700">`
+    + `<th scope="row" class="px-3 py-2 font-medium text-gray-900 dark:text-white">`
+    + `${EXERCISE_LABEL[r.exercise]}</th>`
+    + [r.labelled, r.counted, r.matched].map((n) => '<td class="px-3 py-2 text-right '
+      + `tabular-nums">${n}</td>`).join('') + '</tr>').join('');
+  return '<div class="overflow-x-auto"><table class="w-full text-left text-sm text-gray-600 '
+    + 'dark:text-gray-300"><thead class="text-xs uppercase text-gray-700 dark:text-gray-400">'
+    + `<tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`
+    + '<p class="mt-3 text-sm text-gray-600 dark:text-gray-400" data-testid="replay-false-starts" '
+    + `data-false-starts="${v.falseStarts}">${STORY.method.falseStarts(v.falseStarts,
+      v.negatives)}</p>`;
+}
+
+/** Replays the labelled synthetic trace through the app's coach, with the visitor's noise. */
+export const runReplay = (noise: number): ReplayView => replayView(score(noisyTrace(noise)), noise);
+
+/** The training plans the app ships, for the count the page links. */
+export const PLAN_COUNT = PLANS.length;
+
+/** The glossary's size, and one entry of each group the page shows as a way in. */
+export const GLOSSARY_COUNT = GLOSSARY.length;
+export const GLOSSARY_SHOWN: readonly GlossaryGroup[] = ['technique', 'fault', 'metric'];
+export const glossarySamples = () => GLOSSARY_SHOWN
+  .map((g) => GLOSSARY.find((e) => e.group === g))
+  .filter((e): e is (typeof GLOSSARY)[number] => !!e);

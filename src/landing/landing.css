@@ -4,6 +4,8 @@
 @source '../../projekt/index.html';
 @source './**/*.ts';
 @source '../biomech/charts.ts';
+/* The framing check's overlay, drawn on the landing by src/landing/viewfinder.ts. */
+@source '../ui/framing.ts';
 @source '../../node_modules/flowbite/lib/esm/components';
 
 @plugin 'flowbite/plugin';
@@ -134,6 +136,12 @@
 .sim-max .sim-stage {
   aspect-ratio: auto;
   height: min(78vh, 100vw);
+}
+
+/* The framing check's virtual camera, maximised: the whole picture, as large as fits. */
+.sim-max #viewfinder {
+  width: min(100%, calc(82vh * 4 / 3));
+  margin-inline: auto;
 }
 
 /* The biomechanics charts, maximised (src/biomech/charts.ts; the app has the same class). */
