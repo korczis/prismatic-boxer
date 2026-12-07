@@ -1,6 +1,7 @@
 import './landing.css';
 import Alpine from 'alpinejs';
 import 'flowbite';
+import { mountAmbient } from '../ambient';
 import { Hero } from './hero';
 import { EXERCISE_LABEL, FAULT_LABEL, type Diagnosis } from './live';
 import {
@@ -162,6 +163,7 @@ Alpine.data('landing', () => ({
 
 window.Alpine = Alpine;
 Alpine.start();
+mountAmbient(document.body);
 
 declare global {
   interface Window {

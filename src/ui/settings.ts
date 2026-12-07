@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { ambientSettings, bindAmbientSettings } from '../ambient/settings';
 import { CUE_PATTERNS } from '../device/audio';
 import { loadPrefs, savePrefs, validMass } from '../biomech/prefs';
 import { DEFAULT_MASS_KG, MAX_MASS_KG, MIN_MASS_KG } from '../kernel/biomech';
@@ -164,6 +165,7 @@ export function renderSettings(root: HTMLElement): () => void {
               >${l}</option>`).join('')}
           </select>
         </section>
+        ${ambientSettings()}
       </div>
       <div class="xl:col-span-2">
         <div data-bind="error"></div>
@@ -209,7 +211,9 @@ export function renderSettings(root: HTMLElement): () => void {
       el.dataset.played = String(Number(el.dataset.played ?? '0') + 1);
     },
   });
+  const offAmbient = bindAmbientSettings(root);
   return () => {
+    offAmbient();
     unbind();
     form.removeEventListener('submit', onSubmit);
     themeSel.removeEventListener('change', onTheme);

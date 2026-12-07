@@ -49,6 +49,8 @@ const IMG = 'docs/img';
 
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
+  ambient: 'The living background of every page: a lazy p5 field stirred by the athlete, in '
+    + 'the hue of the page\'s kind, within a contrast budget',
   analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
     + 'recognises the exercise',
   biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',
@@ -72,6 +74,7 @@ export const KEYS = {
   JOURNAL_KEY: 'The journal: records, weekly goal, settings and routines',
   HUD_KEY: 'The overlay switch, the open panel and the body mass, if the person set one',
   DRAFT_KEY: 'The training in progress, so a reload resumes it',
+  AMBIENT_KEY: 'The living background: on or off, and its intensity',
 };
 
 /** Exported numeric constants of the analysers, with the line that defines each. */

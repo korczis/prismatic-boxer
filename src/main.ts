@@ -1,5 +1,6 @@
 import 'flowbite';
 import './styles.css';
+import { mountAmbient } from './ambient/app';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
 import { renderGuides } from './ui/guides';
@@ -104,6 +105,7 @@ function route(): void {
 }
 
 startAlpine();
+mountAmbient(document.body);
 keepSidebarHonest(document.getElementById('sidebar')!);
 skipTo(document.querySelector('[data-testid="skip"]')!, document.getElementById('main')!);
 cues().muted = soundPrefs().muted;

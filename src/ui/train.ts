@@ -1,3 +1,4 @@
+import { ambient } from '../ambient';
 import { mountBiomech } from '../biomech/view';
 import { Coach, type CoachEvent, type Fault } from '../analysis/coach';
 import { SignalMeter } from '../analysis/quality';
@@ -206,6 +207,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (disposed) return;
     const began = performance.now();
     frameT = frames.seen(frame?.t ?? t);
+    ambient.pose(frame);
     if (frame && recorded) recorded.push(frame);
     // The camera stamps a frame before the pose model runs, so its age now is the latency.
     const signal = meter.push(frameT, srcKind === 'camera' ? performance.now() - t : lag);
