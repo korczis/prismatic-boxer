@@ -235,7 +235,7 @@ export const STORY = {
     noise: 'Třes kamery',
     noiseUnit: 'cm',
     running: 'Přehrávám…',
-    table: { exercise: 'Cvik', labelled: 'Označeno', counted: 'Napočítáno',
+    table: { exercise: 'Přehrání po cvicích', labelled: 'Označeno', counted: 'Napočítáno',
       matched: 'Ve správném úseku' },
     falseStarts: (n: number, of: number) => `Falešné starty: ${n} v ${of} úsecích bez cviku.`,
     replaySource: { label: 'src/replay/score.ts', path: 'src/replay/score.ts' },

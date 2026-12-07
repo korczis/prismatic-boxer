@@ -114,22 +114,23 @@ export function replayView(r: Report, noise: number, sample: Sample = SYNTHETIC)
 }
 
 /**
- * The replay's result as a table (counts only, never a ratio) and its false starts. Every
- * number in it comes from the scorer; labels come from the story.
+ * The replay's result, one row per exercise (counts only, never a ratio), and its false starts.
+ * A stacked list rather than a table, so the three counts fit side by side from 320 px with no
+ * sideways scroll. Every number comes from the scorer; labels come from the story.
  */
 export function replayHtml(v: ReplayView): string {
   const t = STORY.method.table;
-  const head = [t.exercise, t.labelled, t.counted, t.matched].map((h, i) => '<th scope="col" '
-    + `class="px-3 py-2 ${i ? 'text-right' : ''}">${h}</th>`).join('');
-  const rows = v.rows.map((r) => `<tr data-exercise="${r.exercise}" data-labelled="${r.labelled}" `
-    + `data-counted="${r.counted}" class="border-t border-gray-200 dark:border-gray-700">`
-    + `<th scope="row" class="px-3 py-2 font-medium text-gray-900 dark:text-white">`
-    + `${EXERCISE_LABEL[r.exercise]}</th>`
-    + [r.labelled, r.counted, r.matched].map((n) => '<td class="px-3 py-2 text-right '
-      + `tabular-nums">${n}</td>`).join('') + '</tr>').join('');
-  return '<div class="overflow-x-auto"><table class="w-full text-left text-sm text-gray-600 '
-    + 'dark:text-gray-300"><thead class="text-xs uppercase text-gray-700 dark:text-gray-400">'
-    + `<tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`
+  const rows = v.rows.map((r) => `<li data-exercise="${r.exercise}" data-labelled="${r.labelled}" `
+    + `data-counted="${r.counted}" class="py-3 sm:flex sm:items-center sm:justify-between `
+    + 'sm:gap-4"><p class="mb-1 font-medium text-gray-900 sm:mb-0 dark:text-white">'
+    + `${EXERCISE_LABEL[r.exercise]}</p><dl class="grid grid-cols-3 gap-2 sm:w-80 sm:shrink-0">`
+    + ([[t.labelled, r.labelled], [t.counted, r.counted], [t.matched, r.matched]] as const)
+      .map(([h, n]) => '<div class="min-w-0"><dt class="break-words text-xs text-gray-600 '
+        + `dark:text-gray-400">${h}</dt><dd class="text-lg font-semibold tabular-nums `
+        + `text-gray-900 dark:text-white">${n}</dd></div>`).join('')
+    + '</dl></li>').join('');
+  return '<ul class="divide-y divide-gray-200 text-sm dark:divide-gray-700" '
+    + `aria-label="${t.exercise}">${rows}</ul>`
     + '<p class="mt-3 text-sm text-gray-600 dark:text-gray-400" data-testid="replay-false-starts" '
     + `data-false-starts="${v.falseStarts}">${STORY.method.falseStarts(v.falseStarts,
       v.negatives)}</p>`;

@@ -48,7 +48,7 @@ test('the replay runs in the page and follows the camera noise', async ({ page }
   await expect(replay).toHaveAttribute('data-state', 'done', { timeout: 20_000 });
   await expect(replay).toHaveAttribute('data-noise', '0');
   await expect(replay).toHaveAttribute('data-counted', /^\d+$/);
-  await expect(replay.locator('tr[data-exercise="pushups"]'))
+  await expect(replay.locator('li[data-exercise="pushups"]'))
     .toHaveAttribute('data-labelled', String(SYNTHETIC.byExercise.pushups));
   await expect(page.getByTestId('replay-false-starts')).toHaveAttribute('data-false-starts', '0');
   await page.getByTestId('replay-noise').fill(String(REPLAY_NOISE_MAX));
@@ -75,7 +75,7 @@ test('the plans, a glossary term and the replay numbers lead into the app', asyn
     await expect(term).toHaveText(e.name);
     await expect(term).toHaveAttribute('href', termHref('/', e.id));
   }
-  await expect(page.getByTestId('landing-replay').locator('tr[data-exercise]')).toHaveCount(3,
+  await expect(page.getByTestId('landing-replay').locator('li[data-exercise]')).toHaveCount(3,
     { timeout: 20_000 });
   await expect(page.getByTestId('landing-framing-check'))
     .toHaveAttribute('href', appHref('/', 'framing'));
@@ -109,6 +109,8 @@ test('the virtual camera drives the framing check, and its state is in the addre
   await expect(advice).toHaveAttribute('data-advice', 'ok');
   // The athlete keeps moving while the section is on screen.
   const bones = () => vf.locator('[data-vf-bones]').innerHTML();
+  // The sliders sit above the frame on a phone; the loop runs only while the frame is seen.
+  await vf.scrollIntoViewIfNeeded();
   const before = await bones();
   await expect.poll(bones, { timeout: 5_000 }).not.toBe(before);
   // A shared link opens the same camera.
