@@ -1,0 +1,20 @@
+id: "I026"
+milestone: "M008"
+title: "AR training: virtual pads on the camera feed, with hit detection"
+slug: "ar-training-virtual-pads-on-the-camera-feed-with-hit-detection"
+priority: "p2"
+profile: "implementation"
+owner: "p2 (session prismatic-boxer-e0), branch feat/ar-targets"
+objective: "Virtual targets drawn over the camera picture that a punch hits or misses, judged from the wrist landmarks, with an optional WebXR view."
+why: "Owner request 2026-12-07 relayed by p2: AR and interactive training."
+scope:
+  - "src/ar"
+  - "tests/e2e"
+depends_on: []
+acceptance_criteria:
+  - "Playwright with the synthetic athlete hits and misses targets as the punches land, on desktop and phone"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-07"
