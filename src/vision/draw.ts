@@ -82,9 +82,11 @@ export const DETECTION_COLORS = {
 /** What the detection layer shows: where each wrist went, where a punch must go, the guard. */
 export interface Detection {
   /** Each wrist's recent path, oldest first; a hot point moved faster than the hit speed. */
-  trails: Record<'left' | 'right', ReadonlyArray<{ x: number; y: number; hot: boolean }>>;
-  /** A cone from a shoulder through a target to its far edge (the target's radius normalised
-   *  to the picture's width). */
+  trails: Record<'left' | 'right', ReadonlyArray<{ x: number; y: number; hot: boolean;
+    /** The wrist was unseen before this point: no line leads to it. */
+    cut?: boolean }>>;
+  /** A cone from a shoulder through a target to its far edge (the target's radius in heights
+   *  of the picture). */
   cones: ReadonlyArray<{ hand: 'left' | 'right'; from: { x: number; y: number };
     to: { x: number; y: number }; r: number; hot: boolean }>;
   /** Both hands up in guard or not, drawn at the chin; null when nobody is seen. */
@@ -94,24 +96,26 @@ export interface Detection {
 /**
  * Draws what the recognition sees on top of the skeleton: wrist trails (brighter where the fist
  * was fast), each target's hit cone from its shoulder, and the guard indicator at the chin.
+ * `still` (prefers-reduced-motion) leaves out what moves or flashes: the trails and the cones'
+ * brightening.
  */
 export function drawDetection(
   ctx: CanvasRenderingContext2D, d: Detection,
-  opts: Pick<DrawOptions, 'width' | 'height' | 'mirror' | 'fit'>,
+  opts: Pick<DrawOptions, 'width' | 'height' | 'mirror' | 'fit'> & { still?: boolean },
 ): void {
   const s = Math.max(1, Math.min(opts.width, opts.height) / 360);
   ctx.lineCap = 'round';
   for (const c of d.cones) {
     const a = project(c.from, opts);
     const b = project(c.to, opts);
-    const r = c.r * opts.width * (opts.fit?.x ?? 1);
+    const r = c.r * opts.height * (opts.fit?.y ?? 1);
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     // A pad right in front of its shoulder still has a direction; one on it has none.
     if (len < 1) continue;
     const dir = Math.atan2(b.y - a.y, b.x - a.x);
     const half = Math.atan2(r, len);
     const reach = len + r;
-    ctx.globalAlpha = c.hot ? 0.38 : 0.16;
+    ctx.globalAlpha = c.hot && !opts.still ? 0.38 : 0.16;
     ctx.fillStyle = DETECTION_COLORS[c.hand];
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
@@ -121,9 +125,10 @@ export function drawDetection(
     ctx.fill();
   }
   for (const hand of ['left', 'right'] as const) {
-    const pts = d.trails[hand].map((p) => ({ ...project(p, opts), hot: p.hot }));
+    const pts = opts.still ? [] : d.trails[hand].map((p) => ({ ...p, ...project(p, opts) }));
     ctx.strokeStyle = DETECTION_COLORS[hand];
     for (let i = 1; i < pts.length; i++) {
+      if (pts[i].cut) continue;
       ctx.globalAlpha = 0.15 + (0.75 * i) / pts.length;
       ctx.lineWidth = (pts[i].hot ? 7 : 3) * s;
       ctx.beginPath();

@@ -4,7 +4,7 @@ import { LM, type PoseFrame } from '../vision/types';
 import { FLASH_MS, TRAIL_MS, type ArSession } from './judge';
 import { handOf, LEVELS, PADS } from './pads';
 
-type View = Pick<DrawOptions, 'width' | 'height' | 'mirror' | 'fit'>;
+type View = Pick<DrawOptions, 'width' | 'height' | 'mirror' | 'fit'> & { still?: boolean };
 
 /** The pads' palette: a mitt's red, the brand lime for a hit, white for the numbers. */
 export const PAD_COLORS = { pad: '#ef4444', hit: '#d9f63f', miss: '#9ca3af', ink: '#ffffff' };
@@ -14,7 +14,7 @@ export function detectionOf(s: ArSession, f: PoseFrame | null, t: number): Detec
   const min = LEVELS[s.config.level].speed;
   const fast = (p: { forward: number; speed: number }) => Math.max(p.forward, p.speed) >= min;
   const trail = (hand: 'left' | 'right') => s.trails[hand].filter((p) => t - p.t <= TRAIL_MS)
-    .map((p) => ({ x: p.x, y: p.y, hot: fast(p) }));
+    .map((p) => ({ x: p.x, y: p.y, hot: fast(p), cut: p.cut }));
   const seen = present(f);
   const cones = seen ? s.pads.filter((p) => p.state === 'live').map((p) => {
     const hand = handOf(p.kind, s.stance);
@@ -37,43 +37,43 @@ export function detectionOf(s: ArSession, f: PoseFrame | null, t: number): Detec
 
 /**
  * Draws the pads up at t: a mitt with its punch number and a ring that runs out with its time;
- * a hit flashes lime and grows, a miss greys out and is struck through. The ellipse is the very
- * region the judge reads, in the picture's own coordinates.
+ * a hit flashes lime and grows, a miss greys out and is struck through (`still`,
+ * prefers-reduced-motion: the outcome just stands there). The circle is the very region the
+ * judge reads.
  */
-export function drawPads(ctx: CanvasRenderingContext2D, s: ArSession, t: number, v: View): void {
+export function drawPads(ctx: CanvasRenderingContext2D, s: ArSession, v: View): void {
   const scale = Math.max(1, Math.min(v.width, v.height) / 360);
-  for (const p of s.visible(t)) {
+  for (const p of s.visible()) {
     const at = s.where(p);
     if (!at) continue;
     const c = project(at, v);
-    const flash = p.resolvedAt === null ? 0 : Math.min(1, (t - p.resolvedAt) / FLASH_MS);
+    const flash = p.resolvedAt === null || v.still ? 0
+      : Math.min(1, (s.clock - p.resolvedAt) / FLASH_MS);
     const grow = p.state === 'hit' ? 1 + 0.4 * flash : 1;
-    const rx = at.r * v.width * (v.fit?.x ?? 1) * grow;
-    const ry = at.r * v.height * (v.fit?.y ?? 1) * grow;
+    const r = at.r * v.height * (v.fit?.y ?? 1) * grow;
     const color = p.state === 'hit' ? PAD_COLORS.hit : p.state === 'miss' ? PAD_COLORS.miss
       : PAD_COLORS.pad;
     ctx.globalAlpha = p.state === 'live' ? 0.55 : 0.6 * (1 - flash);
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.ellipse(c.x, c.y, rx, ry, 0, 0, 2 * Math.PI);
+    ctx.arc(c.x, c.y, r, 0, 2 * Math.PI);
     ctx.fill();
     ctx.globalAlpha = p.state === 'live' ? 1 : 1 - flash;
     ctx.strokeStyle = PAD_COLORS.ink;
     ctx.lineWidth = 3 * scale;
     if (p.state === 'live') {
       // The time left, as a ring that empties clockwise from the top.
-      const left = Math.max(0, (p.expires - t) / (p.expires - p.spawn));
       ctx.beginPath();
-      ctx.ellipse(c.x, c.y, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * left);
+      ctx.arc(c.x, c.y, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * s.timeLeft(p));
       ctx.stroke();
     } else if (p.state === 'miss') {
       ctx.beginPath();
-      ctx.moveTo(c.x - rx * 0.6, c.y - ry * 0.6);
-      ctx.lineTo(c.x + rx * 0.6, c.y + ry * 0.6);
+      ctx.moveTo(c.x - r * 0.6, c.y - r * 0.6);
+      ctx.lineTo(c.x + r * 0.6, c.y + r * 0.6);
       ctx.stroke();
     }
     ctx.fillStyle = PAD_COLORS.ink;
-    ctx.font = `700 ${Math.round(Math.max(14 * scale, ry * 0.9))}px ui-sans-serif, system-ui`;
+    ctx.font = `700 ${Math.round(Math.max(14 * scale, r * 0.9))}px ui-sans-serif, system-ui`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(PADS[p.kind].number), c.x, c.y);

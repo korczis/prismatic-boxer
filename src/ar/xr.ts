@@ -1,11 +1,12 @@
+import { STANCE_DEFAULT, type Stance } from '../analysis/techniques';
 import { PADS, type PadKind } from './pads';
 
 /**
  * The pads in a WebXR session: where the browser offers 'immersive-ar' (a phone that lays the
  * pads over the room) or 'immersive-vr' (a headset), the drill's pads hang in front of the
- * person at arm's reach, the same pads at the same moments. The session only shows them: the
- * hits are still judged from the camera's (or the demo athlete's) landmarks. Plain WebGL, no
- * library; nothing leaves the device.
+ * person at arm's reach, the same pads at the same moments. It is a preview driven by the demo
+ * athlete: a phone held up or a headset worn has no camera facing the person, so nothing judges
+ * their own punches there. Plain WebGL, no library; nothing leaves the device.
  */
 export type XrMode = 'immersive-ar' | 'immersive-vr';
 
@@ -51,16 +52,21 @@ export async function xrMode(xr: XrSystem | undefined = browserXr()): Promise<Xr
 export const BODY_M = { shoulders: 0.4, reach: 0.55, chest: 0.35 } as const;
 
 /** Where a pad hangs in the session's 'local' space (the eyes at the origin, -z ahead), m.
- *  The person is seen from behind their own eyes: the lead side is their left (orthodox). */
-export function padPosition(kind: PadKind): [number, number, number] {
+ *  The person looks from behind their own eyes: an orthodox lead side is their left, a southpaw's
+ *  their right. */
+export function padPosition(
+  kind: PadKind, stance: Stance | null = null,
+): [number, number, number] {
   const p = PADS[kind];
-  return [-p.x * BODY_M.shoulders, -BODY_M.chest - p.y * BODY_M.shoulders, -BODY_M.reach];
+  const lead = (stance ?? STANCE_DEFAULT) === 'orthodox' ? -1 : 1;
+  return [lead * p.x * BODY_M.shoulders, -BODY_M.chest - p.y * BODY_M.shoulders, -BODY_M.reach];
 }
 
 /** A pad as the session draws it: which, and the share of its time left (0..1). */
 export interface XrPad {
   kind: PadKind;
   left: number;
+  stance: Stance | null;
 }
 
 const VERTEX = `attribute vec2 corner;
@@ -106,7 +112,7 @@ export function padRenderer(gl: WebGLRenderingContext) {
     gl.uniformMatrix4fv(u('view'), false, view);
     gl.uniform1f(u('size'), 0.09);
     for (const p of pads) {
-      gl.uniform3fv(u('centre'), padPosition(p.kind));
+      gl.uniform3fv(u('centre'), padPosition(p.kind, p.stance));
       gl.uniform4fv(u('colour'), PADS[p.kind].role === 'lead' ? [0.94, 0.27, 0.27, 0.9]
         : [0.13, 0.83, 0.93, 0.9]);
       gl.uniform1f(u('left'), p.left);
@@ -131,9 +137,22 @@ export async function startXr(
   xr: XrSystem, mode: XrMode, pads: () => readonly XrPad[], onEnd: () => void,
 ): Promise<XrHandle> {
   const session = await xr.requestSession(mode, { optionalFeatures: ['local-floor'] });
+  try {
+    return await run(session, mode, pads, onEnd);
+  } catch (e) {
+    // A session that opened but cannot draw is closed, not left covering the person's view.
+    await session.end().catch(() => undefined);
+    throw e;
+  }
+}
+
+async function run(
+  session: XrSession, mode: XrMode, pads: () => readonly XrPad[], onEnd: () => void,
+): Promise<XrHandle> {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl', { xrCompatible: true, alpha: true }) as
-    WebGLRenderingContext;
+    WebGLRenderingContext | null;
+  if (!gl) throw new Error('no WebGL for the XR session');
   const Layer = (globalThis as unknown as { XRWebGLLayer: LayerClass }).XRWebGLLayer;
   session.updateRenderState({ baseLayer: new Layer(session, gl) });
   const space = await session.requestReferenceSpace('local');
@@ -162,6 +181,6 @@ export async function startXr(
     get frames() {
       return frames;
     },
-    end: () => session.end(),
+    end: () => session.end().catch(() => undefined),
   };
 }

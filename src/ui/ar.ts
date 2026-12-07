@@ -3,24 +3,28 @@ import {
 } from '../ar/judge';
 import { detectionOf, drawPads } from '../ar/overlay';
 import {
-  LEVELS, LIMITS, PADS, padName, parseConfig, type DrillConfig, type Level, type PadKind,
+  FLAT, LEVELS, LIMITS, PADS, padName, parseConfig, type DrillConfig, type Lens, type Level,
+  type PadKind,
 } from '../ar/pads';
 import { sessionFromPads } from '../ar/record';
 import { sparringAt } from '../ar/sparring';
 import { browserXr, startXr, xrMode, type XrHandle, type XrMode } from '../ar/xr';
 import { mountBiomech } from '../biomech/view';
 import { isFullscreen, toggleFullscreen } from '../device/fullscreen';
+import { keepAwake } from '../device/wakelock';
+import type { NewSession } from '../store/journal';
 import type { Session } from '../store/types';
 import type { CameraSource } from '../vision/camera';
 import { DemoSource } from '../vision/demo';
 import { drawDetection } from '../vision/draw';
-import { coverFit, FULL } from '../vision/fit';
+import { containFit } from '../vision/fit';
 import { FrameSourceError, type FrameSource } from '../vision/source';
 import type { PoseFrame } from '../vision/types';
 import { cameraSource, cues, journal, poseKernel } from './adapters';
 import { arGuide } from './ar-guide';
 import { createFrameClock } from './clock';
 import { $, BTN, esc, icon, onAction } from './dom';
+import { framingOverlay } from './framing';
 import { href, setParams, type Route } from './router';
 import { toast } from './stores';
 import { CAMERA_HELP } from './train';
@@ -29,6 +33,22 @@ const ACCENT = '#d9f63f';
 
 export const LEVEL_TEXT: Record<Level, string> = { easy: 'Lehká', normal: 'Střední',
   hard: 'Těžká' };
+
+const STANCE_TEXT: Record<DrillConfig['stance'], string> = { auto: 'Poznat z kamery',
+  orthodox: 'Klasický (levá vpředu)', southpaw: 'Obrácený (pravá vpředu)' };
+
+/** What the drill waits for, said over the picture. */
+const WAIT_TEXT: Record<ArSession['waiting'], string> = {
+  nobody: 'Stoupni si před kameru',
+  framing: 'Uprav záběr podle rady nahoře',
+  guard: 'Zvedni gardu a vydrž vteřinu',
+};
+
+/** Writes a text only when it changed: a live region then speaks only news, and a button being
+ *  pressed or focused is never replaced under the finger. */
+function setText(el: Element, text: string): void {
+  if (el.textContent !== text) el.textContent = text;
+}
 
 type State = 'idle' | 'running' | 'done';
 type Charts = ReturnType<typeof import('./ar-chart').mountArCharts>;
@@ -59,6 +79,11 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
   const biomech = mountBiomech({ canvas, host: bind('biomech'), accent: ACCENT, params,
     setParams });
   const frames = createFrameClock();
+  const picture = $('[data-picture]', stage);
+  const framing = framingOverlay(bind('framing'));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let awake: Promise<() => void> | null = null;
+  let unsaved: { record: NewSession; summary: ArSummary } | null = null;
   let source: FrameSource | null = null;
   let srcKind: 'camera' | 'demo' | 'none' = 'none';
   let lastKind: 'camera' | 'demo' = 'demo';
@@ -68,16 +93,26 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
   let gen = 0;
   let disposed = false;
   let xr: XrHandle | null = null;
+  let xrOpening = false;
+  let xrTimer: ReturnType<typeof setTimeout> | undefined;
   let charts: Charts | null = null;
   let chartsLoading = false;
   let kernel: ReturnType<typeof poseKernel> | null = null;
+  /** The camera's filter, for what is drawn; the judge reads the model's own pose. */
+  let smooth: (f: PoseFrame) => PoseFrame = (f) => f;
   let detail: { pad?: number; round?: number } = {
     ...(params.has('pad') ? { pad: Number(params.get('pad')) } : {}),
     ...(params.has('round') ? { round: Number(params.get('round')) } : {}),
   };
 
-  const fit = () => (srcKind === 'camera'
-    ? coverFit(video.videoWidth, video.videoHeight, canvas.width, canvas.height) : FULL);
+  /** The source's picture: the camera's own shape, or the demo athlete's flat square. */
+  const lens = (): Lens => (srcKind === 'camera' && video.videoWidth && video.videoHeight
+    ? { aspect: video.videoWidth / video.videoHeight, perspective: true } : FLAT);
+  /** The whole picture is always shown: a pad is never cropped away. */
+  const fit = () => containFit(lens().aspect, 1, canvas.width, canvas.height);
+  const shape = () => {
+    picture.style.aspectRatio = String(lens().aspect);
+  };
 
   function setState(s: State) {
     stage.dataset.state = s;
@@ -89,6 +124,17 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
         <button type="button" class="${BTN.secondary} w-full" data-action="demo"
           data-testid="ar-demo">${icon('user', 'mr-2 h-5 w-5')}Ukázka bez kamery</button>`;
     bind('placeholder').hidden = s === 'running';
+    if (s !== 'running') say('');
+    // The XR preview runs on the demo: it never interrupts a drill on the camera.
+    $<HTMLButtonElement>('[data-bind="xr"]', stage).disabled = s === 'running'
+      && srcKind === 'camera';
+  }
+
+  /** The line over the picture: what the drill waits for, the countdown. */
+  function say(text: string) {
+    const el = bind('status');
+    setText(el, text);
+    el.hidden = text === '';
   }
 
   function setModel(state: 'idle' | 'loading' | 'ready' | 'error', text: string) {
@@ -115,24 +161,33 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
       hits: String(s?.hits ?? 0), misses: String(s?.misses ?? 0), targets: String(s?.targets ?? 0),
       stray: String(s?.stray ?? 0), live: String(live),
     });
-    const tile = (label: string, value: string, id: string, what: string) => `<button
-      type="button" class="${CARD}" data-action="explain" data-testid="ar-tile-${id}"
-      ><span class="block text-sm text-gray-500 dark:text-gray-400">${label}</span><span
-      class="digits block text-2xl font-bold text-gray-900 dark:text-white"
-      data-testid="ar-${id}">${value}</span><span class="sr-only">${esc(what)}</span></button>`;
-    el.innerHTML = `<div class="grid grid-cols-2 gap-2">
-      ${tile('Zásahy', String(s?.hits ?? 0), 'hits', 'Lapy trefené rozpoznaným úderem.')}
-      ${tile('Minuté', String(s?.misses ?? 0), 'misses', 'Lapy, které spadly bez zásahu.')}
-      ${tile('Přesnost', s?.punches ? `${Math.round(s.accuracy * 100)} %` : '–', 'accuracy',
-        'Podíl úderů, které trefily lapu.')}
-      ${tile('Reakce', s?.meanReactionMs != null ? `${s.meanReactionMs} ms` : '–', 'reaction',
-        'Průměr od objevení lapy do zásahu.')}
-      </div><p class="mt-2 text-sm text-gray-600 dark:text-gray-400" data-testid="ar-progress">
-      ${total ? `Lapa ${Math.min(total, (s?.targets ?? 0) + live)} z ${total}`
-        : 'Dril ještě neběží: zapni kameru nebo ukázku.'}</p>`;
+    const show = (id: string, text: string) => setText($(`[data-testid="ar-${id}"]`, el), text);
+    show('hits', String(s?.hits ?? 0));
+    show('misses', String(s?.misses ?? 0));
+    show('accuracy', s?.punches ? `${Math.round(s.accuracy * 100)} %` : '–');
+    show('reaction', s?.meanReactionMs != null ? `${s.meanReactionMs} ms` : '–');
+    show('progress', total ? `Lapa ${Math.min(total, (s?.targets ?? 0) + live)} z ${total}`
+      : 'Dril ještě neběží: zapni kameru nebo ukázku.');
   }
 
   // ---- results: live charts, combinations, pad types, detail --------------------------------
+
+  /** The cards of a new drill; while it runs only their texts change (paintResults). */
+  function buildResults(pads: readonly Pad[]) {
+    const name = 'font-semibold text-gray-900 dark:text-white';
+    const value = 'digits text-sm text-gray-600 dark:text-gray-300';
+    bind('rounds').innerHTML = [...new Set(pads.map((p) => p.combo))].map((c) => `<li><button
+      type="button" class="${CARD}" data-action="round" data-round="${c}" data-testid="ar-round"
+      aria-pressed="false"><span class="flex items-center justify-between gap-2"><span
+      class="${name}">${c + 1}. ${pads.filter((p) => p.combo === c).map((p) =>
+      PADS[p.kind].number).join('-')}</span> <span class="${value}" data-value></span></span>
+      </button></li>`).join('');
+    bind('kinds').innerHTML = kindRates(pads).map((r) => `<li><a class="${CARD}"
+      href="${esc(href('/slovnik', { term: PADS[r.kind].technique }))}" data-testid="ar-kind"
+      data-kind="${r.kind}"><span class="block ${name}">${PADS[r.kind].number} · ${esc(
+      padName(r.kind))}</span><span class="block ${value}" data-value></span></a></li>`).join('');
+    buildDetail();
+  }
 
   function paintResults() {
     if (!session) return;
@@ -154,25 +209,23 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
       });
     }
     charts?.update(pads, ttl);
-    const rounds = [...new Set(pads.map((p) => p.combo))];
-    bind('rounds').innerHTML = rounds.map((c) => {
+    for (const b of results.querySelectorAll<HTMLElement>('[data-action="round"]')) {
+      const c = Number(b.dataset.round);
       const mine = pads.filter((p) => p.combo === c);
       const done = mine.filter((p) => p.state === 'hit' || p.state === 'miss').length;
       const hit = mine.filter((p) => p.state === 'hit').length;
-      return `<li><button type="button" class="${CARD}" data-action="round" data-round="${c}"
-        data-testid="ar-round" aria-pressed="${detail.round === c}">
-        <span class="flex items-center justify-between gap-2"><span class="font-semibold
-        text-gray-900 dark:text-white">${c + 1}. ${mine.map((p) => PADS[p.kind].number)
-        .join('-')}</span><span class="digits text-sm text-gray-600 dark:text-gray-300">
-        ${done ? `${hit} z ${done}` : 'čeká'}</span></span></button></li>`;
-    }).join('');
-    bind('kinds').innerHTML = kindRates(pads).map((r) => `<li><a class="${CARD}"
-      href="${esc(href('/slovnik', { term: PADS[r.kind].technique }))}" data-testid="ar-kind"
-      data-kind="${r.kind}"><span class="block font-semibold text-gray-900 dark:text-white">
-      ${PADS[r.kind].number} · ${esc(padName(r.kind))}</span><span class="digits block text-sm
-      text-gray-600 dark:text-gray-300">${r.hits} z ${r.shown} trefeno${r.rate === null ? ''
-      : ` · ${r.rate} %`} · v drilu ${r.total}×</span></a></li>`).join('');
-    paintDetail();
+      b.setAttribute('aria-pressed', String(detail.round === c));
+      setText($('[data-value]', b), done ? `${hit} z ${done}` : 'čeká');
+    }
+    for (const r of kindRates(pads)) {
+      setText($(`[data-kind="${r.kind}"] [data-value]`, results), `${r.hits} z ${r.shown} trefeno${
+        r.rate === null ? '' : ` · ${r.rate} %`} · v drilu ${r.total}×`);
+    }
+    for (const b of results.querySelectorAll<HTMLElement>('[data-action="pad"]')) {
+      const p = pads[Number(b.dataset.pad)];
+      b.dataset.state = p.state;
+      setText($('[data-value]', b), padText(p));
+    }
     // The hook of a 3D replay: the round's hits as plain data, for the generic skeleton component.
     const slot = bind('replay3d');
     slot.dataset.events = JSON.stringify(hits);
@@ -183,23 +236,26 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     detail = d;
     setParams({ pad: d.pad === undefined ? null : String(d.pad),
       round: d.round === undefined ? null : String(d.round) });
+    buildDetail();
     paintResults();
     bind('detail').scrollIntoView({ block: 'nearest' });
   }
 
-  function padLine(p: Pad): string {
-    const what = p.state === 'hit'
-      ? `zásah za ${p.reactionMs} ms, pěst ${p.speed?.toLocaleString('cs-CZ')} m/s, odhad síly
-         ${p.force} N`
-      : p.state === 'miss' ? 'minuto' : p.state === 'live' ? 'právě nahoře' : 'teprve přijde';
-    return `<button type="button" class="${CARD}" data-action="pad" data-pad="${p.index}"
-      data-testid="ar-pad" data-state="${p.state}"><span class="block font-semibold
-      text-gray-900 dark:text-white">Lapa ${p.index + 1}: ${PADS[p.kind].number} · ${esc(
-      padName(p.kind))}</span><span class="block text-sm text-gray-600 dark:text-gray-300">
-      ${what}</span></button>`;
+  function padText(p: Pad): string {
+    if (p.state === 'miss') return 'minuto';
+    if (p.state !== 'hit') return p.state === 'live' ? 'právě nahoře' : 'teprve přijde';
+    const when = p.early ? 'zásah dřív, než se dá reagovat' : `zásah za ${p.reactionMs} ms`;
+    return `${when}, ${p.speed === null ? 'rychlost kamera nezměřila'
+      : `pěst ${p.speed.toLocaleString('cs-CZ')} m/s`}`;
   }
 
-  function paintDetail() {
+  const padLine = (p: Pad) => `<button type="button" class="${CARD}" data-action="pad"
+    data-pad="${p.index}" data-testid="ar-pad" data-state="${p.state}"><span class="block
+    font-semibold text-gray-900 dark:text-white">Lapa ${p.index + 1}: ${PADS[p.kind].number} · ${
+    esc(padName(p.kind))}</span><span class="block text-sm text-gray-600 dark:text-gray-300"
+    data-value></span></button>`;
+
+  function buildDetail() {
     const el = bind('detail');
     const pads = session?.pads ?? [];
     const pad = detail.pad === undefined ? undefined : pads[detail.pad];
@@ -207,9 +263,9 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     if (pad) {
       el.innerHTML = `<h3 class="text-base font-semibold text-gray-900 dark:text-white">Detail
         lapy ${pad.index + 1}</h3><div class="mt-2">${padLine(pad)}</div>
-        <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Rychlost je ta, se kterou pěst
-        přiletěla (u direktů směrem ke kameře); síla je jen řád veličiny z rychlosti a dráhy
-        pěsti. <a class="font-medium text-primary-800 underline dark:text-primary-400"
+        <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Rychlost je nejvyšší
+        rychlost pěsti cestou z gardy (u direktů směrem ke kameře). Když paže míří přímo do
+        objektivu, kamera ji nezměří. <a class="font-medium text-primary-800 underline dark:text-primary-400"
         href="${esc(href('/slovnik', { term: PADS[pad.kind].technique }))}">Jak se ${esc(
         padName(pad.kind).toLowerCase())} pozná</a>.</p>`;
     } else if (round.length) {
@@ -218,8 +274,7 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
         `<li>${padLine(p)}</li>`).join('')}</ul>`;
     } else {
       el.innerHTML = `<p class="text-sm text-gray-600 dark:text-gray-300">Klepni na kombinaci,
-        na sloupec grafu nebo na lapu a uvidíš její detail: reakci, rychlost pěsti a odhad
-        síly.</p>`;
+        na sloupec grafu nebo na lapu a uvidíš její detail: reakci a rychlost pěsti.</p>`;
     }
     el.dataset.pad = pad ? String(pad.index) : '';
     el.dataset.round = round.length ? String(detail.round) : '';
@@ -229,17 +284,31 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
 
   function onFrame(frame: PoseFrame | null, t: number) {
     if (disposed || !session) return;
+    // A hidden tab stops the drill; inside an XR session the page itself may count as hidden.
+    if (document.hidden && !xr) return;
     const began = performance.now();
     const ft = frames.seen(frame?.t ?? t);
+    session.lens = lens();
     const events = session.update(frame, ft);
     const mirror = srcKind === 'camera';
-    biomech.frame(frame, { t: ft, began, mirror, fit: fit(), guide: false,
+    const waiting = session.phase === 'wait';
+    say(waiting ? WAIT_TEXT[session.waiting]
+      : session.phase === 'count' ? String(session.left) : '');
+    if (bind('framing').hidden === waiting) {
+      bind('framing').hidden = !waiting;
+      framing.clear();
+    }
+    framing.update(frame, lens().aspect, mirror, fit());
+    // The filter flattens a punch thrown at the lens below what the analyser recognises
+    // (docs/ar.md), so it steadies the drawn skeleton only.
+    biomech.frame(frame && smooth(frame), { t: ft, began, mirror, fit: fit(), guide: false,
       detectMs: srcKind === 'camera' ? (source as CameraSource).detectMs : null, coach: null,
       explain: false });
     if (ctx) {
-      const view = { width: canvas.width, height: canvas.height, mirror, fit: fit() };
+      const view = { width: canvas.width, height: canvas.height, mirror, fit: fit(),
+        still: calm.matches };
       drawDetection(ctx, detectionOf(session, frame, ft), view);
-      drawPads(ctx, session, ft, view);
+      drawPads(ctx, session, view);
     }
     bind('presence').dataset.present = String(frame !== null);
     for (const e of events) handle(e);
@@ -251,7 +320,11 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
       hits.push(h);
       stage.dispatchEvent(new CustomEvent('boxer:pad-hit', { detail: h, bubbles: true }));
     }
+    if (e.type === 'count') cues().play('countdown');
+    if (e.type === 'pause') cues().play('rest');
     if (e.type === 'spawn') cues().play('turn');
+    if (e.type === 'hit') cues().play('padHit');
+    if (e.type === 'miss') cues().play('padMiss');
     if (e.type === 'end') {
       cues().play('done');
       finish(e.summary);
@@ -264,21 +337,49 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
   function finish(s: ArSummary) {
     score();
     paintResults();
+    const startedAt = frames.wallOf(session!.start ?? 0);
     stopSource();
+    void xr?.end();
     srcKind = 'none';
+    setModel('idle', '');
     setState('done');
-    if (s.targets === 0) return;
-    const record = sessionFromPads(s, {
-      id: runId,
-      source: lastKind,
-      startedAt: frames.wallOf(session!.start ?? 0),
-    });
-    const r = journal.save(record);
-    // The same run saved again is the same record (ADR 0002): never a second one.
-    const saved: Session = r.status === 'conflict' ? r.existing : r.session;
-    bind('result').innerHTML = result(s, saved);
+    // A reload shows the page, it does not run the drill (or open the camera) again.
+    setParams({ src: null, go: null });
     bind('result').hidden = false;
-    toast(`Uloženo do deníku: AR lapy · ${s.hits} z ${s.targets}`);
+    if (s.punches === 0) {
+      bind('result').innerHTML = nothing(s.targets === 0
+        ? 'Dril skončil dřív, než přišla první lapa.'
+        : 'Během drilu nepadl žádný rozpoznaný úder.');
+      return;
+    }
+    unsaved = { record: sessionFromPads(s, { id: runId, source: lastKind, startedAt }),
+      summary: s };
+    save();
+  }
+
+  function save() {
+    if (!unsaved) return;
+    const { record, summary } = unsaved;
+    let saved: Session;
+    try {
+      // The same run saved again is the same record (ADR 0002): never a second one.
+      const r = journal.save(record);
+      saved = r.status === 'conflict' ? r.existing : r.session;
+    } catch (e) {
+      bind('result').innerHTML = saveFailed((e as Error).message);
+      return;
+    }
+    unsaved = null;
+    bind('result').innerHTML = result(summary, saved);
+    toast(`Uloženo do deníku: AR lapy · ${summary.hits} z ${summary.targets}`, {
+      action: 'Vrátit',
+      run: () => {
+        journal.remove(saved.id);
+        if (!disposed && saved.id === runId) {
+          bind('result').innerHTML = nothing('Zápis jsi vrátil.');
+        }
+      },
+    });
   }
 
   async function startSource(kind: 'camera' | 'demo') {
@@ -288,15 +389,20 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     srcKind = lastKind = kind;
     session = new ArSession(config);
     hits = [];
+    unsaved = null;
     runId = crypto.randomUUID();
     frames.reset();
     bind('error').innerHTML = '';
     bind('result').hidden = true;
     video.hidden = kind !== 'camera';
+    shape();
     setState('running');
     score();
+    buildResults(session.pads);
     paintResults();
     resize();
+    void cues().unlock().catch(() => undefined);
+    awake = keepAwake();
     kernel ??= poseKernel();
     if (kind === 'camera') {
       setModel('loading', 'Načítám model…');
@@ -304,34 +410,46 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
       if (!current()) return;
       k.kernel.reset();
       biomech.use(k.kernel);
-      source = cameraSource(video, (f) => k.kernel.smooth(f), (e) => {
+      smooth = (f) => k.kernel.smooth(f);
+      source = cameraSource(video, undefined, (e) => {
         if (current()) fail(e.code);
       });
     } else {
       setModel('ready', 'Ukázka bez kamery');
-      source = new DemoSource(sparringAt(session.pads), { speed });
+      const s = session;
+      smooth = (f) => f;
+      source = new DemoSource(sparringAt(s.pads, (t) => s.clockAt(t)), { speed });
       void kernel.then((k) => {
         if (current()) biomech.use(k.kernel);
       });
     }
-    setParams({ src: kind });
+    setParams({ src: kind, go: null });
     const s = source;
     try {
       await s.start((f, _v, t) => onFrame(f, t));
       if (!current()) return s.stop();
-      if (kind === 'camera') setModel('ready', 'Model připraven');
+      if (kind === 'camera') {
+        setModel('ready', 'Model připraven');
+        shape();
+      }
     } catch (e) {
       if (current()) fail(e instanceof FrameSourceError ? e.code : 'unsupported');
     }
   }
 
   function fail(code: string) {
-    stopSource();
-    srcKind = 'none';
-    session = null;
-    results.hidden = true;
+    // What was already played is kept: the drill ends here and is saved like any other.
+    if (session?.summary().punches) {
+      for (const e of session.stop(frames.t)) handle(e);
+    } else {
+      stopSource();
+      void xr?.end();
+      srcKind = 'none';
+      session = null;
+      results.hidden = true;
+    }
     setModel('error', 'Kamera neběží');
-    setState('idle');
+    if (!session) setState('idle');
     score();
     const help = CAMERA_HELP[code] ?? CAMERA_HELP.unsupported;
     bind('error').innerHTML = `<div class="rounded-lg border border-red-300 bg-red-50 p-4
@@ -346,6 +464,11 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     source?.stop();
     source = null;
     biomech.reset();
+    framing.clear();
+    bind('framing').hidden = true;
+    // The screen may sleep again; a lock still being taken is given back once it is.
+    void awake?.then((release) => release());
+    awake = null;
     const stream = video.srcObject as MediaStream | null;
     stream?.getTracks?.().forEach((t) => t.stop());
     video.srcObject = null;
@@ -360,7 +483,7 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
       String(v)])));
     config = { ...next, seed: config.seed };
     setParams({ level: config.level, tempo: String(config.tempo), combo: String(config.combo),
-      rounds: String(config.rounds) });
+      rounds: String(config.rounds), stance: config.stance });
     bind('tempo-out').textContent = `${config.tempo} / min`;
     bind('rounds-out').textContent = String(config.rounds);
     bind('rules').innerHTML = rules(config);
@@ -374,13 +497,13 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
   function setMax(on: boolean) {
     stage.classList.toggle('stage-max', on);
     setParams({ max: on ? '1' : null });
-    setTimeout(resize, 50);
   }
 
   const unbind = onAction(root, {
     camera: () => void startSource('camera'),
     demo: () => void startSource('demo'),
     again: () => void startSource(lastKind),
+    save,
     stop: () => {
       if (session) for (const e of session.stop(frames.t)) handle(e);
     },
@@ -395,26 +518,36 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     fullscreen: async () => {
       const on = await toggleFullscreen(stage).catch(() => false);
       if (!on && !isFullscreen()) setMax(!stage.classList.contains('stage-max'));
-      setTimeout(resize, 100);
     },
-    xr: (el) => {
+    xr: async (el) => {
       if (xr) return void xr.end();
-      void startXr(browserXr()!, el.dataset.mode as XrMode, () => {
-        const t = frames.t;
-        return (session?.pads ?? []).filter((p) => p.state === 'live').map((p) => ({
-          kind: p.kind, left: Math.max(0, (p.expires - t) / (p.expires - p.spawn)) }));
-      }, () => {
-        xr = null;
-        el.setAttribute('aria-pressed', 'false');
-      }).then((h) => {
+      if (xrOpening) return;
+      xrOpening = true;
+      try {
+        const h = await startXr(browserXr()!, el.dataset.mode as XrMode, () => {
+          const s = session;
+          return (s?.pads ?? []).filter((p) => p.state === 'live').map((p) => ({
+            kind: p.kind, left: s!.timeLeft(p), stance: s!.stance }));
+        }, () => {
+          xr = null;
+          clearTimeout(xrTimer);
+          el.setAttribute('aria-pressed', 'false');
+        });
+        // The page was left while the session opened: close it at once.
+        if (disposed) return void h.end();
         xr = h;
         el.setAttribute('aria-pressed', 'true');
         const count = () => {
           el.dataset.frames = String(h.frames);
-          if (xr === h) setTimeout(count, 250);
+          xrTimer = setTimeout(count, 250);
         };
         count();
-      }, () => toast('Režim XR se nepodařilo spustit.'));
+        if (srcKind !== 'demo') void startSource('demo');
+      } catch {
+        toast('Režim XR se nepodařilo spustit.');
+      } finally {
+        xrOpening = false;
+      }
     },
   });
 
@@ -422,10 +555,13 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     if (ev.key === 'Escape' && stage.classList.contains('stage-max')) setMax(false);
   };
   document.addEventListener('keydown', onKey);
-  window.addEventListener('resize', resize);
+  const boxes = new ResizeObserver(resize);
+  boxes.observe(canvas);
+  video.addEventListener('resize', shape);
 
   // ---- start ----------------------------------------------------------------------------------
 
+  shape();
   setState('idle');
   score();
   if (params.get('max') === '1') stage.classList.add('stage-max');
@@ -446,7 +582,9 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     charts?.dispose();
     void xr?.end();
     document.removeEventListener('keydown', onKey);
-    window.removeEventListener('resize', resize);
+    clearTimeout(xrTimer);
+    boxes.disconnect();
+    video.removeEventListener('resize', shape);
   };
 }
 
@@ -454,9 +592,22 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
 function rules(c: DrillConfig): string {
   const l = LEVELS[c.level];
   return `${LEVEL_TEXT[c.level]} obtížnost: lapa drží ${(l.ttl / 1000).toLocaleString('cs-CZ')} s
-    a platí jen úder, který rozpoznání pozná, správnou rukou, a jehož zápěstí projde lapou
-    rychlostí aspoň ${l.speed.toLocaleString('cs-CZ')} m/s.`;
+    a platí jen úder, který rozpoznání pozná, správnou rukou, když pěst dopadne na lapu a cestou
+    jede aspoň ${l.speed.toLocaleString('cs-CZ')} m/s. U direktu přímo do objektivu kamera
+    rychlost nezměří, tam stačí rozpoznaný úder a místo dopadu.`;
 }
+
+const AGAIN = `<button type="button" class="${BTN.primary} mt-3 w-full" data-action="again"
+  data-testid="ar-again">${icon('play', 'mr-2 h-5 w-5')}Znovu stejný dril</button>`;
+
+const nothing = (why: string) => `<div class="rounded-lg bg-gray-100 p-4 text-sm text-gray-800
+  dark:bg-gray-900 dark:text-gray-300" role="status" data-testid="ar-nothing">${why} V deníku
+  z něj nic není.</div>${AGAIN}`;
+
+const saveFailed = (message: string) => `<p class="text-sm text-red-700 dark:text-red-400"
+  role="alert" data-testid="ar-save-error">Zápis se nepodařil (${esc(message)}). Výsledek tu
+  zůstává, dokud neodejdeš; zkus to znovu.</p><button type="button" class="${BTN.primary} mt-3
+  w-full" data-action="save" data-testid="ar-save-again">Uložit znovu</button>`;
 
 function result(s: ArSummary, saved: Session): string {
   return `<div class="rounded-lg bg-green-50 p-4 text-sm text-green-800 dark:bg-gray-900
@@ -465,9 +616,14 @@ function result(s: ArSummary, saved: Session): string {
     ${s.stray} mimo lapy.</div>
     <a href="${href('/historie', { day: saved.day, session: saved.id })}" class="${BTN.secondary}
     mt-3 w-full" data-testid="ar-open-entry">Otevřít v historii</a>
-    <button type="button" class="${BTN.primary} mt-3 w-full" data-action="again"
-    data-testid="ar-again">${icon('play', 'mr-2 h-5 w-5')}Znovu stejný dril</button>`;
+    ${AGAIN}`;
 }
+
+/** A score tile: its number is written in place, and a tap opens what it counts. */
+const tile = (label: string, id: string, what: string) => `<button type="button" class="${CARD}"
+  data-action="explain" data-testid="ar-tile-${id}"><span class="block text-sm text-gray-500
+  dark:text-gray-400">${label}</span> <span class="digits block text-2xl font-bold text-gray-900
+  dark:text-white" data-testid="ar-${id}"></span> <span class="sr-only">${what}</span></button>`;
 
 function select(name: string, label: string, options: Array<[string, string]>, value: string) {
   return `<div><label for="ar-${name}" class="mb-1 block text-sm font-medium text-gray-900
@@ -508,20 +664,26 @@ function skeleton(c: DrillConfig): string {
       <span class="ms-auto flex items-center gap-1">
         <button type="button" class="${headerBtn} px-3 text-sm font-semibold" data-action="xr"
           data-bind="xr" data-testid="ar-xr" aria-pressed="false" hidden
-          aria-label="XR: lapy v brýlích nebo v rozšířené realitě (WebXR)"
-          title="Lapy v brýlích nebo v rozšířené realitě (WebXR)">XR</button>
+          aria-label="XR náhled: ukázkový dril v brýlích nebo v rozšířené realitě (WebXR)"
+          title="Náhled ukázkového drilu v brýlích nebo v rozšířené realitě (WebXR); tvoje údery
+          neposuzuje">XR náhled</button>
         <button type="button" class="${headerBtn}" data-action="fullscreen"
           data-testid="ar-fullscreen" aria-label="Celá obrazovka"
           title="Celá obrazovka (Esc zavře)">${icon('expand', 'h-6 w-6')}</button>
       </span>
     </div>
-    <div class="grid grid-cols-1 lg:grid-cols-5">
-      <div class="relative aspect-[4/3] w-full overflow-hidden bg-gray-950 lg:col-span-3
-        landscape:max-h-[80vh]">
-        <video class="absolute inset-0 h-full w-full -scale-x-100 object-cover" playsinline muted
+    <div class="grid grid-cols-1 lg:grid-cols-5" data-layout>
+      <div class="relative w-full overflow-hidden bg-gray-950 lg:col-span-3" data-picture
+        data-testid="ar-picture">
+        <video class="absolute inset-0 h-full w-full -scale-x-100 object-contain" playsinline muted
           autoplay hidden data-testid="ar-video"></video>
         <canvas class="absolute inset-0 h-full w-full" data-testid="ar-overlay" role="img"
           aria-label="Lapy, stopy zápěstí, kužely zásahu a garda nad obrazem"></canvas>
+        <div data-bind="framing" data-testid="ar-framing" class="pointer-events-none absolute
+          inset-0" hidden></div>
+        <p data-bind="status" data-testid="ar-status" role="status" class="pointer-events-none
+          absolute inset-x-4 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-lg bg-gray-900/80
+          px-4 py-2 text-center text-2xl font-bold text-white" hidden></p>
         <div data-bind="placeholder" class="absolute inset-0 flex flex-col items-center
           justify-center gap-3 p-6 text-center text-gray-300">
           ${icon('target', 'h-10 w-10 text-primary-400')}
@@ -531,7 +693,13 @@ function skeleton(c: DrillConfig): string {
         <div data-bind="error" class="absolute inset-x-3 bottom-3"></div>
       </div>
       <div class="flex flex-col gap-4 p-4 sm:p-6 lg:col-span-2">
-        <div data-bind="score" data-testid="ar-score"></div>
+        <div data-bind="score" data-testid="ar-score"><div class="grid grid-cols-2 gap-2">
+          ${tile('Zásahy', 'hits', 'Lapy, na které dopadl rozpoznaný úder.')}
+          ${tile('Minuté', 'misses', 'Lapy, které spadly bez zásahu.')}
+          ${tile('Přesnost', 'accuracy', 'Podíl rozpoznaných úderů, které dopadly na lapu.')}
+          ${tile('Reakce', 'reaction', 'Průměr od objevení lapy do dopadu úderu.')}
+          </div><p class="mt-2 text-sm text-gray-600 dark:text-gray-400"
+          data-testid="ar-progress"></p></div>
         <div data-bind="controls" class="flex flex-col gap-3"></div>
         <div data-bind="result" data-testid="ar-result" hidden></div>
         <form class="flex flex-col gap-3" data-testid="ar-settings" aria-label="Nastavení drilu">
@@ -541,6 +709,8 @@ function skeleton(c: DrillConfig): string {
           ${select('combo', 'Délka kombinace', [1, 2, 3, 4].map((n) => [String(n),
             `${n} ${n === 1 ? 'úder' : 'údery'}`]), String(c.combo))}
           ${range('rounds', 'Počet kombinací', LIMITS.rounds, c.rounds, String(c.rounds))}
+          ${select('stance', 'Postoj', (Object.keys(STANCE_TEXT) as Array<keyof typeof
+            STANCE_TEXT>).map((k) => [k, STANCE_TEXT[k]]), c.stance)}
         </form>
         <p class="text-sm text-gray-600 dark:text-gray-400" data-bind="rules">${rules(c)}</p>
       </div>

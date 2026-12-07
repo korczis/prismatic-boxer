@@ -20,16 +20,20 @@ tags: [ar, webxr, shadowbox, training]
 
 Pads appear next to the athlete's body in the sequence of a drill (combinations from the
 analyser's own table, on a beat the person sets), each with its punch number. A pad is hit only
-by a punch the shadowbox analyser recognises, thrown by the right hand, whose wrist passed
-through the pad fast enough. Hits, misses, accuracy and reaction times are charted live and the
+by a punch the shadowbox analyser recognises, thrown by the right hand, whose fist landed on the
+pad. The drill waits for a held guard in a good picture and pauses when nobody is in view. Hits, misses, accuracy and reaction times are charted live and the
 drill is saved as one journal record. The wrist trails, the hit cones and the guard are drawn
-over the picture. Where the browser offers WebXR, the same pads hang in an immersive session.
+over the picture. Where the browser offers WebXR, an immersive preview shows the demo drill's pads.
 
 Every hit and miss is also a plain data event (`padHitEvents`, `PadHitEvent`) that other code
 reads without the view, the hook for a 3D replay.
 
 ## What it does not do
 
-It does not measure impact: a hit is a fast pass through the pad, and the force is an estimate.
-The pad positions are measured on the demo athlete; their fit on people is not yet measured. The
-WebXR session shows the pads; it does not judge them.
+It does not measure impact: a hit is a landing point and a speed, never a force. The pad
+positions are measured on the demo athlete. The WebXR preview judges nobody's punches.
+
+## Condition for leaving experimental
+
+A labelled landmark trace of real punches, from a person who consented, replayed through
+`padHitEvents`. Until then every number behind this feature comes from the synthetic athlete.

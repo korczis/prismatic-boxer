@@ -1,6 +1,6 @@
 import { DRILLS, pose, type Move } from '../demo/synth';
 import type { PoseFrame } from '../vision/types';
-import { LEAD_IN, type PadKind, type PlannedPad } from './pads';
+import type { PadKind, PlannedPad } from './pads';
 
 /**
  * The demo athlete as a sparring partner for the pads: it waits in an orthodox guard and throws
@@ -8,6 +8,10 @@ import { LEAD_IN, type PadKind, type PlannedPad } from './pads';
  * `boxOrthodox` of the synthetic athlete (src/demo/synth.ts), cut at the punch it needs, so the
  * judge reads exactly what the camera training's tests read.
  */
+
+/** The drills a partner can throw from: the same moves at the same times, in either stance, or
+ *  squarely at the lens, which loses most of the depth. */
+export type Partner = 'boxOrthodox' | 'boxSouthpaw' | 'boxFrontal';
 
 /** The move of the boxOrthodox drill that throws each pad's punch. */
 const MOVE_OF: Record<PadKind, Move> = {
@@ -40,15 +44,16 @@ export function throwsOf(
 }
 
 /**
- * The partner's pose at source time t (ms from the start of the source). The drill starts
- * LEAD_IN after the first frame, as the judge starts it once it sees somebody.
+ * The partner's pose at source time t: in guard until the drill runs, then each punch by the
+ * drill's own clock (`ArSession.clockAt`), so a pause stops the pads and the partner together.
  */
-export function sparringAt(plan: PlannedPad[]): (t: number) => PoseFrame | null {
+export function sparringAt(
+  plan: PlannedPad[], clockAt: (t: number) => number | null, drill: Partner = 'boxOrthodox',
+): (t: number) => PoseFrame | null {
   const throws = throwsOf(plan);
   return (t) => {
-    const d = t - LEAD_IN;
-    const th = throws.find((x) => d >= x.from && d < x.to);
-    return th ? pose('boxOrthodox', moveOf(th.kind).at + d - th.from, t)
-      : pose('boxOrthodox', GUARD_AT, t);
+    const d = clockAt(t);
+    const th = d === null ? undefined : throws.find((x) => d >= x.from && d < x.to);
+    return th ? pose(drill, moveOf(th.kind).at + d! - th.from, t) : pose(drill, GUARD_AT, t);
   };
 }

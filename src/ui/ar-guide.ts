@@ -1,8 +1,8 @@
 import { HOME_SPEED, PUNCH_WINDOW } from '../analysis/shadowbox';
-import { FLASH_MS, STRIKE_WINDOW, TRAIL_MS } from '../ar/judge';
+import { AWAY, FLASH_MS, MIN_REACTION, STRIKE_WINDOW, TRAIL_MS } from '../ar/judge';
 import { PAD_COLORS } from '../ar/overlay';
 import {
-  LEAD_IN, LEVELS, LIMITS, PADS, padName, REST_BEATS, type Level, type PadKind,
+  GUARD_HOLD, LEAD_IN, LEVELS, LIMITS, PADS, padName, REST_BEATS, type Level, type PadKind,
 } from '../ar/pads';
 import { REACTIONS } from '../ar/sparring';
 import { DETECTION_COLORS } from '../vision/draw';
@@ -71,15 +71,20 @@ export function arGuide(): string {
     ${fold('steps', 'Krok za krokem', `<ol class="mt-2 list-decimal space-y-1 ps-5 text-sm
       leading-relaxed text-gray-700 dark:text-gray-300">
       <li>Opři telefon nebo notebook do výšky hrudníku, na výšku i na šířku to funguje. Stoupni
-        si zhruba 1,5 až 2 m od kamery, čelem k ní, ať je vidět hlava, ramena a obě ruce i
-        v natažení.</li>
+        si zhruba 2 m od kamery, čelem k ní, ať je vidět hlava, ramena a obě ruce i v natažení.
+        Rada nad obrazem řekne, jestli ustoupit, přijít blíž nebo se posunout.</li>
       <li>Rozsviť před sebou, ne za sebou: protisvětlo z okna rozpoznání zhorší nejvíc.</li>
-      <li>Vyber obtížnost, tempo, délku kombinace a počet kombinací. Všechno se uloží do adresy
+      <li>Vyber obtížnost, tempo, délku kombinace, počet kombinací a postoj. Všechno se uloží do adresy
         stránky, takže odkaz na stejný dril můžeš poslat nebo uložit.</li>
-      <li>Klepni na <strong>Zapnout kameru</strong>. Jakmile tě kamera uvidí, máš
-        ${s(LEAD_IN)} na zaujetí postoje v gardě, pak přijde první lapa.</li>
+      <li>Klepni na <strong>Zapnout kameru</strong>. Dril na tebe
+        počká: až záběr sedí, vydrž ${s(GUARD_HOLD)} v gardě, pak se ${s(LEAD_IN)} odpípá odpočet
+        a přijde první lapa.</li>
       <li>Trefuj lapy podle čísel. Mezi kombinacemi jsou ${REST_BEATS} doby klidu. Po poslední
-        lapě (nebo po <strong>Ukončit a uložit</strong>) se výsledek zapíše do deníku.</li>
+        lapě (nebo po <strong>Ukončit a uložit</strong>) se výsledek zapíše do deníku; dril bez
+        jediného úderu se nezapisuje. Lapa pípne, když se objeví, zásah a minutá lapa mají každý
+        svůj zvuk.</li>
+      <li>Když odejdeš ze záběru na víc než ${s(AWAY)} nebo schováš okno, dril stojí. Po návratu
+        stačí zase vydržet v gardě.</li>
       <li>Ikonou rámečku vpravo nahoře roztáhneš obraz na celou obrazovku, klávesa Esc ho vrátí.
         Na telefonu klepnutí zapne celou obrazovku, pokud ji prohlížeč dovolí.</li></ol>`, true)}
     ${fold('legend', 'Co znamená, co vidíš', `<ul class="${LIST}">
@@ -101,18 +106,21 @@ export function arGuide(): string {
         v tréninku s kamerou: HUD přidá úhly kloubů, rychlosti a grafy, vysvětlené v
         <a class="${LINK}" href="${esc(href('/slovnik'))}">Slovníku</a>.</li>
       <li><strong>Zásahy, Minuté, Přesnost, Reakce</strong>: zásahy a minuté lapy; přesnost je
-        podíl úderů, které trefily lapu, ze všech úderů během drilu; reakce je průměrná doba od
-        objevení lapy do rozpoznaného zásahu.</li></ul>
+        podíl úderů, které dopadly na lapu, ze všech rozpoznaných úderů během drilu; reakce je průměrná doba od
+        objevení lapy do dopadu pěsti. Zásah dřív než za ${MIN_REACTION} ms platí, ale do průměru
+        se nepočítá: tak rychle nikdo nereaguje, úder už letěl.</li></ul>
       <p class="${P}">Čísla lap:</p><ul class="${LIST}">${pads}</ul>`)}
     ${fold('method', 'Jak se pozná zásah', `<p class="${P}">Každý snímek projde analyzátorem
       stínového boxu. Lapa je trefená, když platí všechno najednou:</p><ul class="${LIST}">
       <li>analyzátor rozpoznal úder (direkt, hák nebo zvedák) a lapa ho přijímá;</li>
       <li>úder šel rukou, kterou lapa chce: přední ruka podle rozpoznaného postoje, bez postoje
         levá jako u praváka;</li>
-      <li>zápěstí během posledních ${STRIKE_WINDOW} ms před rozpoznáním prošlo lapou v obraze;
-      </li>
-      <li>pěst při tom jela aspoň tak rychle, jak obtížnost chce (u direktů rychlost ke kameře,
-        u háku a zvedáku celá rychlost).</li></ul>
+      <li>pěst dopadla na lapu: u direktu tam, kde byla paže během posledních ${STRIKE_WINDOW} ms
+        nejnataženější, u háku a zvedáku tam, kde oblouk skončil. Pěst, která jen odpočívá
+        v gardě před lapou, nic netrefí;</li>
+      <li>cestou z gardy jela aspoň tak rychle, jak obtížnost chce (u direktů rychlost ke kameře,
+        u háku a zvedáku celá rychlost). Když direkt míří přímo do objektivu, model ztratí
+        hloubku a rychlost nejde změřit; pak stačí rozpoznaný úder a místo dopadu.</li></ul>
       <div class="mt-3 overflow-x-auto"><table class="w-full text-sm text-gray-600
         dark:text-gray-300" data-testid="ar-levels"><thead class="text-sm text-gray-500
         dark:text-gray-400"><tr><th scope="col" class="py-2 pe-2 text-left">Obtížnost</th>
@@ -126,22 +134,28 @@ export function arGuide(): string {
         za minutu, kombinace od ${LIMITS.combo[0]} do ${LIMITS.combo[1]} úderů, dril od
         ${LIMITS.rounds[0]} do ${LIMITS.rounds[1]} kombinací.</p>`)}
     ${fold('limits', 'Co to neumí', `<ul class="${LIST}">
-      <li>Kamera vidí ruku, ne náraz: zásah je průchod lapou dost rychle, ne síla. Odhad síly
-        v datech je jen řád veličiny z rychlosti a dráhy pěsti.</li>
-      <li>Hloubku (jak daleko je pěst od kamery) model odhaduje nejhůř. Direkt jede hlavně
-        ke kameře, proto se u něj čte rychlost v hloubce a lapa leží těsně před ramenem.</li>
+      <li>Kamera vidí ruku, ne náraz: zásah je místo dopadu a rychlost, ne síla.</li>
+      <li>Hloubku (jak daleko je pěst od kamery) model odhaduje nejhůř. Z hloubky se
+        čte i postoj: boxuješ-li s pravou vpředu čelem ke kameře, nastav <strong>Postoj</strong>
+        na obrácený.</li>
+      <li>Objektiv ukazuje pěst blíž u kamery dál od středu obrazu; lapy s tím počítají pro běžný
+        úhel záběru. Kamera hodně zdola nebo shora dopad posune.</li>
+      <li>Pomalé zařízení vidí méně úderů: při 10 snímcích za sekundu a direktech přímo do
+        objektivu rozpoznání většinu úderů ztratí. Pomůže víc světla a natočit se trochu bokem.
+      </li>
       <li>Lapy jsou nastavené podle ukázkového boxera; jak sedí na lidi různé postavy a při
         různém úhlu kamery, zatím není změřené.</li>
-      <li>Režim XR (tlačítko se ukáže jen tam, kde ho prohlížeč nabízí) lapy jen zobrazí
-        v brýlích nebo v pokoji; zásahy dál posuzuje kamera.</li></ul>`)}
+      <li><strong>XR náhled</strong> (tlačítko se ukáže jen tam, kde ho prohlížeč nabízí) ukáže
+        v brýlích nebo v pokoji lapy ukázkového drilu. Tvoje údery neposuzuje: telefon v ruce ani
+        brýle na hlavě tě nevidí.</li></ul>`)}
     ${fold('mistakes', 'Časté chyby a co s nimi', `<ul class="${LIST}">
-      <li><strong>Lapy se neobjevují</strong>: kamera nevidí obě ramena. Ustup dál nebo se
-        natoč čelem.</li>
-      <li><strong>Úder prošel lapou, ale nepočítá se</strong>: buď šel druhou rukou, nebo byl
+      <li><strong>Dril nezačíná</strong>: text v obraze říká, na co čeká. Buď záběr nesedí,
+        nebo kamera nevidí obě pěsti u brady.</li>
+      <li><strong>Úder se nepočítá</strong>: buď dopadl vedle, nebo šel druhou rukou, nebo byl
         pomalý, nebo ho analyzátor nepoznal jako úder (paže se nenatáhla). Zkus lehčí
         obtížnost a plný úder s návratem do gardy.</li>
       <li><strong>Lapy jsou na špatné straně</strong>: postoj se pozná až po chvíli v gardě;
-        do té doby se bere levá ruka jako přední.</li>
+        do té doby se bere levá ruka jako přední. Jistota je nastavit postoj ručně.</li>
       <li><strong>Ukázka mine jednu lapu</strong>: schválně. Ukázkový boxer má reakce
         ${REACTIONS.map((r) => `${r}`).join(', ')} ms a ta pomalá se do střední obtížnosti
         nevejde.</li></ul>`)}
