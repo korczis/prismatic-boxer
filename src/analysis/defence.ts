@@ -1,6 +1,8 @@
 import { LM, type PoseFrame } from '../vision/types';
-import { arm, type Side } from './body';
+import { arm, hipsSeen, type Side } from './body';
+import { hipYaw } from './footwork';
 import { dist, mid } from './geometry';
+import { turnBetween } from './stance';
 import type { DefenceKind } from './techniques';
 
 /** Lateral head travel (shoulder widths, in the image) of a slip. */
@@ -13,6 +15,12 @@ export const ROLL_SHIFT = 0.4;
 export const DEFENCE_WINDOW = 1200;
 /** Share of a head movement with both hands in guard: a slip or roll keeps the hands up. */
 export const DEFENCE_GUARD = 0.5;
+/** Sideways travel of the hips (shoulder widths, in the image) that makes a head movement a step:
+ *  a slip, roll or duck moves the head over planted feet, a step carries the hips along. */
+export const STEP_HIPS = 0.25;
+/** A turn of the hips (degrees) during a head movement or a parry makes it the body turning (a
+ *  pivot), not the head or the hand: the guard swings across the face with the body. */
+export const HIPS_TURN = 15;
 /** Wrist height above the nose (m) of a block, its distance from the nose, its elbow bend, and
  *  how long it is held (ms). */
 export const BLOCK_RISE = 0.05;
@@ -44,6 +52,12 @@ interface Excursion {
   maxX: number;
   frames: number;
   guarded: number;
+  /** Where the hips were when it began (image x), and the farthest they went from there. */
+  hips: number;
+  hipShift: number;
+  /** The hips' turn (degrees) when it began, and the farthest it went from there. */
+  yaw: number;
+  turned: number;
 }
 
 /**
@@ -57,7 +71,8 @@ export class DefenceReader {
   private trip: Excursion | null = null;
   private blockSince: number | null = null;
   private blocked = false;
-  private wrists: Record<Side, Array<{ t: number; x: number }>> = { left: [], right: [] };
+  private wrists: Record<Side, Array<{ t: number; x: number; yaw: number }>> = {
+    left: [], right: [] };
   private parried: Record<Side, number> = { left: -Infinity, right: -Infinity };
 
   /** `guardUp`: both hands at the chin now (the shadowbox analyser's own reading). */
@@ -80,6 +95,9 @@ export class DefenceReader {
     const sh = mid(i[LM.lShoulder], i[LM.rShoulder]);
     const width = Math.abs(i[LM.lShoulder].x - i[LM.rShoulder].x);
     const neck = sh.y - nose.y;
+    // Hips out of view (a desk) are only guessed: they never make a head movement a step.
+    const hips = hipsSeen(f) ? (i[LM.lHip].x + i[LM.rHip].x) / 2 : 0;
+    const yaw = hipsSeen(f) ? hipYaw(f) : 0;
     if (!this.base || width <= 0 || neck <= 0) {
       if (width > 0 && neck > 0) this.base = { x: nose.x, y: nose.y, width, neck };
       return [];
@@ -95,9 +113,12 @@ export class DefenceReader {
           width: b.width + k * (width - b.width), neck: b.neck + k * (neck - b.neck) };
         return [];
       }
-      this.trip = { t0: f.t, maxDip: 0, maxShift: 0, minX: 0, maxX: 0, frames: 0, guarded: 0 };
+      this.trip = { t0: f.t, maxDip: 0, maxShift: 0, minX: 0, maxX: 0, frames: 0, guarded: 0,
+        hips, hipShift: 0, yaw, turned: 0 };
     }
     const e = this.trip;
+    e.hipShift = Math.max(e.hipShift, Math.abs(hips - e.hips) / b.width);
+    e.turned = Math.max(e.turned, turnBetween(yaw, e.yaw));
     e.maxDip = Math.max(e.maxDip, dy);
     e.maxShift = Math.max(e.maxShift, Math.abs(dx));
     e.minX = Math.min(e.minX, dx);
@@ -112,7 +133,8 @@ export class DefenceReader {
       anchor();
       return [];
     }
-    const guarded = e.guarded / e.frames >= DEFENCE_GUARD;
+    const guarded = e.guarded / e.frames >= DEFENCE_GUARD && e.hipShift < STEP_HIPS
+      && e.turned < HIPS_TURN;
     if (e.maxDip >= ROLL_DIP) {
       if (dy >= START) return [];
       anchor();
@@ -153,12 +175,14 @@ export class DefenceReader {
     // Signed so that positive is the hand's own side of the body (left is +x in the world).
     const sign = side === 'left' ? 1 : -1;
     const x = sign * (a.wrist.x - cx);
-    trail.push({ t: f.t, x });
+    const yaw = hipsSeen(f) ? hipYaw(f) : 0;
+    trail.push({ t: f.t, x, yaw });
     while (trail.length && f.t - trail[0].t > PARRY_WINDOW) trail.shift();
     const face = a.wrist.y >= w[LM.nose].y - 0.1 && a.wrist.y <= a.shoulder.y;
     const reach = dist(a.wrist, a.shoulder) / (a.length || 1);
     const from = Math.max(...trail.map((p) => p.x));
     if (!face || reach >= 0.85 || x > -PARRY_CROSS || from - x < PARRY_SWEEP) return [];
+    if (trail.some((p) => turnBetween(p.yaw, yaw) >= HIPS_TURN)) return [];
     if (f.t - this.parried[side] < PARRY_WINDOW * 2) return [];
     this.parried[side] = f.t;
     trail.length = 0;

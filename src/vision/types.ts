@@ -29,6 +29,10 @@ export const LM = {
   rKnee: 26,
   lAnkle: 27,
   rAnkle: 28,
+  lHeel: 29,
+  rHeel: 30,
+  lFootIndex: 31,
+  rFootIndex: 32,
 } as const;
 
 export const LANDMARK_COUNT = 33;

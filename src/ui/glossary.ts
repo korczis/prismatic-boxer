@@ -1,6 +1,7 @@
 import * as armCircles from '../analysis/armCircles';
 import * as coach from '../analysis/coach';
 import * as defence from '../analysis/defence';
+import * as footwork from '../analysis/footwork';
 import {
   entryById, GLOSSARY, GROUP_NAME, type GlossaryEntry, type GlossaryGroup,
 } from '../analysis/glossary';
@@ -17,7 +18,7 @@ import { setParams, type Route } from './router';
 
 /** Every exported number of the analysers by name: the glossary shows the value it runs with. */
 export const CONSTANTS: Record<string, number> = Object.fromEntries(
-  [armCircles, coach, defence, grading, pushups, quality, shadowbox, stance]
+  [armCircles, coach, defence, footwork, grading, pushups, quality, shadowbox, stance]
     .flatMap((m) => Object.entries(m))
     .filter(([k, v]) => /^[A-Z][A-Z_]+$/.test(k) && typeof v === 'number') as Array<
       [string, number]>,

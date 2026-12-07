@@ -2,12 +2,14 @@ import { LM, type PoseFrame } from '../vision/types';
 import { arm, present, torsoTilt, type Side } from './body';
 import { UPRIGHT_TILT } from './armCircles';
 import { DefenceReader, type DefenceEvent } from './defence';
+import { CHECK_HOOK_GAP, FootworkReader, type FootworkEvent } from './footwork';
 import { dist } from './geometry';
 import { scorePunch, type PunchScore, RETURN_SLOW } from './grading';
 import { shoulderYaw, StanceReader, turnBetween } from './stance';
 import {
-  COMBOS, DEFENCE_KINDS, matchCombo, PUNCH_KINDS, punchNumber, roleOf, type ComboId,
-  type DefenceKind, type PunchKind, type Role, type Stance,
+  COMBOS, DEFENCE_KINDS, FOOTWORK_KINDS, matchCombo, PUNCH_KINDS, punchNumber, roleOf,
+  type ComboId, type ComboStep, type DefenceKind, type FootworkKind, type PunchKind, type Role,
+  type Stance,
 } from './techniques';
 
 export type { PunchKind } from './techniques';
@@ -17,6 +19,7 @@ export type ShadowboxEvent =
   | { type: 'punch'; t: number; hand: Side; kind: PunchKind; role: Role; number: number }
   | { type: 'fault'; t: number; fault: ShadowboxFault }
   | DefenceEvent
+  | FootworkEvent
   | { type: 'combo'; t: number; combo: ComboId }
   | ({ type: 'grade'; t: number; hand: Side; kind: PunchKind } & PunchScore)
   | { type: 'stance'; t: number; stance: Stance | null };
@@ -27,6 +30,8 @@ export interface ShadowboxSnapshot {
   byKind: Record<PunchKind, number>;
   byRole: Record<Role, number>;
   defences: Record<DefenceKind, number>;
+  /** Footwork and pivots, read only while the feet are in view. */
+  footwork: Record<FootworkKind, number>;
   combos: Record<ComboId, number>;
   /** The recognised stance, null while square or unknown. */
   stance: Stance | null;
@@ -46,6 +51,11 @@ export interface ShadowboxSnapshot {
 /** Reach (share of arm length) of a retracted hand and of a thrown straight punch. */
 export const RETRACTED = 0.6;
 export const EXTENDED = 0.85;
+/** A straight punch counts only with the fist at most this far (m) below the shoulder at full
+ *  reach: dropping the hands straightens the arm too. */
+export const STRAIGHT_LEVEL = 0.25;
+/** A straight punch whose fist ends at least this far (m) below the shoulder goes to the body. */
+export const BODY_STRAIGHT_DROP = 0.15;
 /** Elbow angle a straight punch must open to. */
 export const STRAIGHT_ELBOW = 150;
 /** Distance (m) the wrist must travel within PUNCH_WINDOW for a hook or an uppercut. */
@@ -111,7 +121,9 @@ interface HandState {
   last: number;
   trail: Array<{ t: number; x: number; y: number; z: number; reach: number }>;
   /** The straightest the arm got during the current extension, judged when it turns back. */
-  peak: { reach: number; elbow: number; level: boolean; looped: boolean; length: number } | null;
+  peak: {
+    reach: number; elbow: number; level: boolean; looped: boolean; length: number; drop: number;
+  } | null;
   reach: number;
   prev: { t: number; x: number; y: number; z: number } | null;
   track: Track | null;
@@ -127,7 +139,7 @@ const zeros = <K extends string>(keys: readonly K[]): Record<K, number> =>
 
 /**
  * Recognises punches per hand (straight, hook, uppercut, to the body, overhand), defensive
- * moves, combinations and the stance, grades every punch, and watches the guard. The techniques
+ * moves, footwork and pivots (footwork.ts), combinations and the stance, grades every punch, and watches the guard. The techniques
  * and their numbers come from TECHNIQUES (src/analysis/techniques.ts).
  */
 export class ShadowboxAnalyzer {
@@ -150,7 +162,10 @@ export class ShadowboxAnalyzer {
   private formPoints = 0;
   private graded = 0;
   private lastScore: number | null = null;
-  private run: { numbers: number[]; last: number } | null = null;
+  private run: { numbers: ComboStep[]; last: number } | null = null;
+  private readonly feet = new FootworkReader();
+  private footwork = zeros(FOOTWORK_KINDS);
+  private lastLeadHook = -Infinity;
   private readonly stance = new StanceReader();
   private shownStance: Stance | null = null;
   private readonly defence = new DefenceReader();
@@ -161,6 +176,7 @@ export class ShadowboxAnalyzer {
       this.prevT = null;
       this.run = null;
       this.defence.reset();
+      this.feet.reset();
       for (const h of Object.values(this.hands)) {
         h.retractedAt = null;
         h.trail = [];
@@ -182,6 +198,7 @@ export class ShadowboxAnalyzer {
     }
     events.push(...this.defence.update(f, this.guardUp));
     for (const e of events) if (e.type === 'defence') this.defences[e.defence]++;
+    events.push(...this.steps(f));
     events.push(...this.closeRun(f.t));
     this.prevT = f.t;
     return events;
@@ -202,7 +219,8 @@ export class ShadowboxAnalyzer {
     // A straight punch is judged at full extension: once the fist starts coming back.
     // Dropping the hands also straightens the arm: a punch travels out level with the shoulder,
     // or, for an overhand, comes down onto that level from high above it.
-    const level = Math.abs(a.wrist.y - a.shoulder.y) < 0.25;
+    const drop = a.wrist.y - a.shoulder.y;
+    const level = Math.abs(drop) < STRAIGHT_LEVEL;
     if (reach >= EXTENDED && f.t - h.retractedAt <= PUNCH_WINDOW + 150) {
       if (!h.peak || reach >= h.peak.reach) {
         const looped = Math.min(...h.trail.map((p) => p.y)) <= a.shoulder.y - OVERHAND_RISE;
@@ -212,17 +230,18 @@ export class ShadowboxAnalyzer {
           level,
           looped: looped || Boolean(h.peak?.looped),
           length: a.length,
+          drop,
         };
         return events;
       }
     }
     if (h.peak) {
-      const { elbow, level: thrown, looped, length } = h.peak;
+      const { elbow, level: thrown, looped, length, drop: low } = h.peak;
       h.peak = null;
       if (!thrown) return events;
       const blind = h.track !== null && length < FORESHORTENED * h.track.length;
       if (blind) h.track = null;
-      const kind = looped ? 'overhand' : 'straight';
+      const kind = looped ? 'overhand' : low >= BODY_STRAIGHT_DROP ? 'bodyStraight' : 'straight';
       events.push(...this.count(f.t, side, kind, elbow));
       if (!looped && !blind && elbow < STRAIGHT_ELBOW) {
         this.faults.bentPunch++;
@@ -320,6 +339,7 @@ export class ShadowboxAnalyzer {
     this.times.push(t);
     if (this.times.length > 10) this.times.shift();
     const number = punchNumber(kind, role);
+    if (kind === 'hook' && role === 'lead') this.lastLeadHook = t;
     const closed = this.closeRun(t);
     this.run ??= { numbers: [], last: t };
     this.run.numbers.push(number);
@@ -327,10 +347,30 @@ export class ShadowboxAnalyzer {
     return [...closed, { type: 'punch', t, hand: side, kind, role, number }];
   }
 
-  /** Ends the run of punches once the next one is too late, naming its combination. */
+  /**
+   * Footwork from the feet: a lead-foot pivot right after a lead hook is a check hook, and a move
+   * that sets off within COMBO_GAP of the last punch closes that punch's run.
+   */
+  private steps(f: PoseFrame): ShadowboxEvent[] {
+    return this.feet.update(f, this.stance.stance).map((e) => {
+      const move = e.move === 'leadPivot' && e.since - this.lastLeadHook <= CHECK_HOOK_GAP
+        ? 'checkHook' : e.move;
+      this.footwork[move]++;
+      if (this.run && e.since - this.run.last <= COMBO_GAP) {
+        this.run.numbers.push(move);
+        this.run.last = e.t;
+      }
+      return { ...e, move };
+    });
+  }
+
+  /** Ends the run of punches once the next one is too late, naming its combination. Feet that
+   *  set off in time hold it open: the footwork that closes a combination is read on landing. */
   private closeRun(t: number): ShadowboxEvent[] {
     const r = this.run;
+    const moving = this.feet.movingSince;
     if (!r || t - r.last <= COMBO_GAP) return [];
+    if (moving !== null && moving - r.last <= COMBO_GAP) return [];
     this.run = null;
     const combo = matchCombo(r.numbers);
     if (!combo) return [];
@@ -379,6 +419,7 @@ export class ShadowboxAnalyzer {
       byKind: { ...this.byKind },
       byRole: { ...this.byRole },
       defences: { ...this.defences },
+      footwork: { ...this.footwork },
       combos: { ...this.combos },
       stance: this.stance.stance,
       formPoints: this.formPoints,

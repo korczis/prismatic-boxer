@@ -2,10 +2,10 @@
 schema: feature/v1
 id: boxing-techniques
 kind: feature
-title: Punches, defence, combinations and stance, recognised and graded
+title: Punches, defence, footwork, pivots, combinations and stance, recognised and graded
 short_title: Boxing techniques
-headline: Punches, defences, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned.
-summary: src/analysis/techniques.ts reads straight punches, hooks, uppercuts, body hooks, body uppercuts and overhands, the slip, roll, duck, block and parry, the 1-2, 1-2-3 and 1-1-2 combinations and the stance; src/analysis/grading.ts scores each punch, grades the session and ranks the journal.
+headline: Every basic punch (head and body), defences, footwork, pivots, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned.
+summary: src/analysis/techniques.ts holds one row per technique; src/analysis/shadowbox.ts reads straight punches to the head and the body, hooks, uppercuts, body hooks, body uppercuts and overhands, src/analysis/defence.ts the slip, roll, duck, block and parry, src/analysis/footwork.ts steps forward, back and to each side, shuffles, pendulum steps, angle steps, circling, switches of stance and lead- and rear-foot pivots (a lead pivot after a lead hook is a check hook), and the run of punches names the 1-2, 1-1-2, 1-2-3, 1-2-3-2, 1-6-3-2, 1-2-pivot and 1-back combinations; src/analysis/grading.ts scores each punch, grades the session and ranks the journal.
 status: stable
 weight: 30
 domain: training
@@ -23,7 +23,21 @@ on its extension, retraction, rotation, cover and speed, and counted into combin
 mean score of its punches; the overview shows the rank the journal has earned and what the next
 one needs.
 
+Footwork is read from the feet (ankle, heel and toe) in the picture, in the person's own torso
+lengths: sideways steps from where the feet stand, steps towards or away from the camera from the
+body growing or shrinking in the picture, pivots and switches of stance from the turn of the hips
+and shoulders with one foot planted. A move that follows a punch within the combination gap closes
+the combination (1-2 and a pivot, a jab and a step back).
+
+The punch list follows the England Boxing Coaching Handbook Part 1 (v8, 2022): stance, guard and
+footwork (pp. 66-69), straight lead and rear hand to the head and the body (pp. 72-75), bent-arm
+punches (pp. 76-79), the push away (step back) and the side step, where the foot nearer the
+direction moves first (pp. 86-87). Pivots, the shuffle, the pendulum step, the switch of stance
+and circling come from common coaching practice; that handbook does not list them.
+
 ## What it does not do
 
 It marks techniques the camera cannot tell apart reliably as experimental, and gives no rank
-before a punch was graded.
+before a punch was graded. It reads no footwork without both feet in view (a desk camera), never
+grades footwork, and accuracy on people is not measured: every rule is held by the synthetic
+athlete's drills.

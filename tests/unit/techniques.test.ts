@@ -15,13 +15,22 @@ const IS: Record<Move, string> = {
   leadUppercut: 'lead:uppercut', rearUppercut: 'rear:uppercut', leadBodyHook: 'lead:bodyHook',
   rearBodyUppercut: 'rear:bodyUppercut', overhand: 'rear:overhand', slip: 'slip',
   slipRear: 'slip', weave: 'roll', weaveBack: 'roll', duck: 'duck', block: 'block', parry: 'parry',
+  bodyJab: 'lead:bodyStraight', bodyCross: 'rear:bodyStraight',
+  stepForward: 'stepForward', stepBack: 'stepBack', stepLeft: 'stepLeft', stepRight: 'stepRight',
+  shuffle: 'shuffle', shuffleBack: 'shuffle', pendulum: 'pendulum', switchStance: 'switchStance',
+  angleStep: 'angleStep', angleStepBack: 'angleStep', circling: 'circling',
+  circlingBack: 'circling', leadPivot: 'leadPivot', rearPivot: 'rearPivot', checkPivot: 'checkHook',
 };
 const ALL = Object.keys(DRILLS) as Drill[];
 const CLEAN = ALL.filter((d) => d !== 'sloppy');
+/** Drills whose feet move: a camera at a desk never sees them. */
+const FEET = ALL.filter((d) => DRILLS[d].feet);
 
-/** Every technique the analyser read, in order: role:kind for a punch, the name of a defence. */
+/** Every technique the analyser read, in order: role:kind for a punch, the name of a defence or
+ *  of a footwork move. */
 const read = (ev: ShadowboxEvent[]) => ev.flatMap((e) => (e.type === 'punch'
-  ? [`${e.role}:${e.kind}`] : e.type === 'defence' ? [e.defence as string] : []));
+  ? [`${e.role}:${e.kind}`] : e.type === 'defence' ? [e.defence as string]
+    : e.type === 'footwork' ? [e.move as string] : []));
 const run = (fs: Array<PoseFrame | null>) => {
   const a = new ShadowboxAnalyzer();
   return { a, ev: feed(a, fs) };
@@ -43,7 +52,7 @@ describe('boxing techniques', () => {
     expect(read(run(frames(d, ms)).ev)).toEqual(truth(d, ms));
   });
 
-  it.each(ALL)('%s: the same with the hips out of view, at a desk', (d) => {
+  it.each(ALL.filter((d) => !FEET.includes(d)))('%s: the same with the hips out of view, at a desk', (d) => {
     const ms = DRILLS[d].cycle * 2;
     expect(read(run(upperBody(frames(d, ms))).ev)).toEqual(truth(d, ms));
   });
@@ -84,7 +93,8 @@ describe('boxing techniques', () => {
       if (i > 30) for (const l of g.image) l.x += 0.15;
       return g;
     });
-    expect(read(run(step).ev)).toEqual([]);
+    // Both feet arrive at once: a shuffle, not a slip.
+    expect(read(run(step).ev)).toEqual(['shuffle']);
     const { events } = coach([{ motion: 'idle', ms: 2000 }, { motion: 'blocks', ms: 100 }]);
     expect(events.filter((e) => e.type === 'action')).toEqual([]);
   });
@@ -121,10 +131,18 @@ describe('combinations and stance', () => {
   });
 
   it('counts each combination of the drill once per repetition', () => {
+    const none = { '1-2': 0, '1-2-3': 0, '1-1-2': 0, '1-2-3-2': 0, '1-6-3-2': 0, '1-2-pivot': 0,
+      '1-back': 0 };
     expect(run(frames('combos', 18000)).a.snapshot().combos)
-      .toEqual({ '1-2': 3, '1-2-3': 3, '1-1-2': 3 });
-    expect(run(frames('overhand', 9000)).a.snapshot().combos)
-      .toEqual({ '1-2': 0, '1-2-3': 0, '1-1-2': 0 });
+      .toEqual({ ...none, '1-2': 3, '1-2-3': 3, '1-1-2': 3 });
+    expect(run(frames('combosMore', 12000)).a.snapshot().combos)
+      .toEqual({ ...none, '1-2-3-2': 2, '1-6-3-2': 2 });
+    expect(run(frames('combosFootwork', 16000)).a.snapshot().combos)
+      .toEqual({ ...none, '1-2-pivot': 2, '1-back': 2 });
+    expect(run(upperBody(frames('combosFootwork', 16000))).a.snapshot().combos,
+      'without the feet the footwork that closes them is missing')
+      .toMatchObject({ '1-2': 2, '1-2-pivot': 0, '1-back': 0 });
+    expect(run(frames('overhand', 9000)).a.snapshot().combos).toEqual(none);
   });
 
   it('reads the stance from depth, and a square stance as unknown (left hand leads)', () => {

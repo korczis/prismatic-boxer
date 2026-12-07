@@ -247,6 +247,7 @@ describe('shadowboxing', () => {
     expect(s.byHand).toEqual({ left: 20, right: 20 });
     expect(s.byKind).toEqual({
       straight: 20, hook: 10, uppercut: 10, bodyHook: 0, bodyUppercut: 0, overhand: 0,
+      bodyStraight: 0,
     });
     expect(s.ppm).toBeGreaterThan(70);
     expect(s.guard).toBeGreaterThan(0.7);

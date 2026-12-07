@@ -30,7 +30,7 @@ describe('trace format', () => {
       .toEqual({ x: 0, y: 0, z: 0, visibility: 0 });
     expect(encodeFrame(null, 33.4)).toEqual([33]);
     expect(decodeFrame([33])).toBeNull();
-    expect(() => decodeFrame([1, 2, 3])).toThrow(/1 or 92 values, not 3/);
+    expect(() => decodeFrame([1, 2, 3])).toThrow(/1 or 120 values, not 3/);
   });
 
   it('refuses a trace of another format or another set of joints', () => {

@@ -21,35 +21,39 @@
   },
   "BLOCK_ELBOW": {
     "path": "src/analysis/defence.ts",
-    "line": 20
+    "line": 28
   },
   "BLOCK_HOLD": {
     "path": "src/analysis/defence.ts",
-    "line": 21
+    "line": 29
   },
   "BLOCK_REACH": {
     "path": "src/analysis/defence.ts",
-    "line": 19
+    "line": 27
   },
   "BLOCK_RISE": {
     "path": "src/analysis/defence.ts",
-    "line": 18
+    "line": 26
   },
   "BODY_DRIVE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 67
+    "line": 77
   },
   "BODY_LOW": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 64
+    "line": 74
   },
   "BODY_RISE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 66
+    "line": 76
+  },
+  "BODY_STRAIGHT_DROP": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 58
   },
   "BODY_TOP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 63
+    "line": 73
   },
   "BRIDGE_MS": {
     "path": "src/analysis/armCircles.ts",
@@ -63,6 +67,10 @@
     "path": "src/vision/framing.ts",
     "line": 24
   },
+  "CHECK_HOOK_GAP": {
+    "path": "src/analysis/footwork.ts",
+    "line": 38
+  },
   "CIRCLE_RADIUS": {
     "path": "src/analysis/armCircles.ts",
     "line": 27
@@ -71,21 +79,25 @@
     "path": "src/analysis/armCircles.ts",
     "line": 36
   },
+  "CIRCLE_TURN": {
+    "path": "src/analysis/footwork.ts",
+    "line": 33
+  },
   "CIRCLING_SPEED": {
     "path": "src/analysis/armCircles.ts",
     "line": 31
   },
   "COMBO_GAP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 73
+    "line": 83
   },
   "DEFENCE_GUARD": {
     "path": "src/analysis/defence.ts",
-    "line": 15
+    "line": 17
   },
   "DEFENCE_WINDOW": {
     "path": "src/analysis/defence.ts",
-    "line": 13
+    "line": 15
   },
   "DETECT_HOLD": {
     "path": "src/analysis/coach.ts",
@@ -101,7 +113,7 @@
   },
   "EXTENDED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 48
+    "line": 53
   },
   "EXTENSION_FULL": {
     "path": "src/analysis/grading.ts",
@@ -111,13 +123,33 @@
     "path": "src/analysis/grading.ts",
     "line": 10
   },
+  "FOOT_MOVE": {
+    "path": "src/analysis/footwork.ts",
+    "line": 15
+  },
+  "FOOT_SETTLE": {
+    "path": "src/analysis/footwork.ts",
+    "line": 18
+  },
+  "FOOT_STILL": {
+    "path": "src/analysis/footwork.ts",
+    "line": 17
+  },
+  "FOOT_VISIBILITY": {
+    "path": "src/analysis/footwork.ts",
+    "line": 40
+  },
+  "FOOTWORK_WINDOW": {
+    "path": "src/analysis/footwork.ts",
+    "line": 20
+  },
   "FORESHORTENED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 79
+    "line": 89
   },
   "FROM_GUARD": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 85
+    "line": 95
   },
   "GROUPS": {
     "path": "src/vision/framing.ts",
@@ -125,15 +157,19 @@
   },
   "GUARD_GRACE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 57
+    "line": 67
   },
   "GUARD_REACH": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 59
+    "line": 69
+  },
+  "HIPS_TURN": {
+    "path": "src/analysis/defence.ts",
+    "line": 23
   },
   "HOME_SPEED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 71
+    "line": 81
   },
   "LINE_VISIBILITY": {
     "path": "src/analysis/pushups.ts",
@@ -149,19 +185,23 @@
   },
   "OVERHAND_RISE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 69
+    "line": 79
   },
   "PARRY_CROSS": {
     "path": "src/analysis/defence.ts",
-    "line": 24
+    "line": 32
   },
   "PARRY_SWEEP": {
     "path": "src/analysis/defence.ts",
-    "line": 25
+    "line": 33
   },
   "PARRY_WINDOW": {
     "path": "src/analysis/defence.ts",
-    "line": 26
+    "line": 34
+  },
+  "PIVOT_TURN": {
+    "path": "src/analysis/footwork.ts",
+    "line": 31
   },
   "PLANE_REACH": {
     "path": "src/analysis/armCircles.ts",
@@ -171,9 +211,13 @@
     "path": "src/analysis/pushups.ts",
     "line": 31
   },
+  "PLANT_STILL": {
+    "path": "src/analysis/footwork.ts",
+    "line": 22
+  },
   "PUNCH_WINDOW": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 53
+    "line": 63
   },
   "PUSHUP_DOWN": {
     "path": "src/analysis/pushups.ts",
@@ -201,11 +245,11 @@
   },
   "REFRACTORY": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 55
+    "line": 65
   },
   "RETRACTED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 47
+    "line": 52
   },
   "RETURN_FAST": {
     "path": "src/analysis/grading.ts",
@@ -217,11 +261,11 @@
   },
   "ROLL_DIP": {
     "path": "src/analysis/defence.ts",
-    "line": 9
+    "line": 11
   },
   "ROLL_SHIFT": {
     "path": "src/analysis/defence.ts",
-    "line": 11
+    "line": 13
   },
   "ROTATION_FULL": {
     "path": "src/analysis/grading.ts",
@@ -243,6 +287,10 @@
     "path": "src/vision/framing.ts",
     "line": 10
   },
+  "SHUFFLE_LAG": {
+    "path": "src/analysis/footwork.ts",
+    "line": 29
+  },
   "SIGNAL_FRAMES": {
     "path": "src/analysis/quality.ts",
     "line": 12
@@ -253,7 +301,7 @@
   },
   "SLIP_SHIFT": {
     "path": "src/analysis/defence.ts",
-    "line": 7
+    "line": 9
   },
   "SPEED_FAST": {
     "path": "src/analysis/grading.ts",
@@ -271,13 +319,33 @@
     "path": "src/analysis/stance.ts",
     "line": 11
   },
+  "STEP_HIPS": {
+    "path": "src/analysis/defence.ts",
+    "line": 20
+  },
+  "STEP_SCALE": {
+    "path": "src/analysis/footwork.ts",
+    "line": 27
+  },
+  "STEP_SHIFT": {
+    "path": "src/analysis/footwork.ts",
+    "line": 24
+  },
   "STRAIGHT_ELBOW": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 50
+    "line": 60
+  },
+  "STRAIGHT_LEVEL": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 56
   },
   "SWING": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 52
+    "line": 62
+  },
+  "SWITCH_YAW": {
+    "path": "src/analysis/footwork.ts",
+    "line": 36
   },
   "TURN_BACK": {
     "path": "src/analysis/armCircles.ts",
@@ -285,7 +353,7 @@
   },
   "UPPERCUT_TOP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 61
+    "line": 71
   },
   "UPRIGHT_TILT": {
     "path": "src/analysis/armCircles.ts",

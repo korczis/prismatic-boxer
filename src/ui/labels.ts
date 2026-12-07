@@ -64,6 +64,7 @@ export const PUNCH_TEXT: Record<string, string> = {
   straight: 'Přímé',
   hook: 'Háky',
   uppercut: 'Zvedáky',
+  bodyStraight: 'Přímé na tělo',
   left: 'Levá',
   right: 'Pravá',
   lead: 'Přední ruka',
