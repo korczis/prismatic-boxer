@@ -1,0 +1,130 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { pose, truthCount } from '../../src/demo/synth';
+import { demoTrace } from '../../src/replay/demo';
+import {
+  baselineOf, RECALL_SLACK, regressions, replay, score, type Baseline,
+} from '../../src/replay/score';
+import {
+  decodeFrame, encodeFrame, readTrace, serialise, TRACE_FORMAT, TRACE_JOINTS, type Trace,
+} from '../../src/replay/trace';
+import { LM } from '../../src/vision/types';
+
+const DIR = new URL('../fixtures/traces/', import.meta.url);
+const read = (f: string) => readFileSync(new URL(f, DIR), 'utf8');
+const TRACES = readdirSync(DIR).filter((f) => f.endsWith('.trace.json')).sort();
+const BASELINE = JSON.parse(read('baseline.json')) as Record<string, Baseline>;
+
+describe('trace format', () => {
+  it('keeps the joints the analysers read, to the millimetre', () => {
+    expect(TRACE_JOINTS).toEqual(Object.values(LM));
+    const f = pose('pushups', 700)!;
+    const back = decodeFrame(encodeFrame(f, 700))!;
+    expect(back.t).toBe(700);
+    for (const j of TRACE_JOINTS) {
+      expect(Math.abs(back.world[j].x - f.world[j].x)).toBeLessThanOrEqual(0.0005);
+      expect(Math.abs(back.image[j].y - f.image[j].y)).toBeLessThanOrEqual(0.00005);
+      expect(back.world[j].visibility).toBeCloseTo(f.world[j].visibility ?? 1, 2);
+    }
+    expect(back.world[LM.nose + 1], 'a landmark the trace does not keep is unseen')
+      .toEqual({ x: 0, y: 0, z: 0, visibility: 0 });
+    expect(encodeFrame(null, 33.4)).toEqual([33]);
+    expect(decodeFrame([33])).toBeNull();
+    expect(() => decodeFrame([1, 2, 3])).toThrow(/1 or 92 values, not 3/);
+  });
+
+  it('refuses a trace of another format or another set of joints', () => {
+    const t = demoTrace([{ motion: 'idle', ms: 100 }]);
+    expect(readTrace(t)).toBe(t);
+    expect(() => readTrace({ ...t, format: 'x' })).toThrow(`not a ${TRACE_FORMAT} trace`);
+    expect(() => readTrace(null)).toThrow(/not a/);
+    expect(() => readTrace({ ...t, joints: [0, 11] })).toThrow(/keeps joints 0,11/);
+  });
+
+  it('serialises one frame per line and parses back to the same trace', () => {
+    const t = demoTrace([{ motion: 'idle', ms: 100 }, { motion: 'absent', ms: 100 }]);
+    const text = serialise(t);
+    expect(text.split('\n').filter((l) => l.startsWith('    ['))).toHaveLength(t.frames.length);
+    expect(JSON.parse(text)).toEqual(t);
+    expect(t.frames.at(-1)).toHaveLength(1);
+  });
+});
+
+describe('labelled truth of the demo athlete', () => {
+  it('counts completed reps and circles and thrown punches, and nothing at rest', () => {
+    expect(truthCount('idle', 5000)).toEqual({ exercise: null, count: 0 });
+    expect(truthCount('absent', 5000)).toEqual({ exercise: null, count: 0 });
+    expect(truthCount('pushups', 12000)).toEqual({ exercise: 'pushups', count: 6 });
+    expect(truthCount('pushups', 11999).count).toBe(5);
+    expect(truthCount('circlesBackward', 8500)).toEqual({ exercise: 'armCircles', count: 8 });
+    expect(truthCount('shadowbox', 3000)).toEqual({ exercise: 'shadowbox', count: 4 });
+    expect(truthCount('shadowbox', 14000).count, 'the last uppercut is out by 13 900 ms').toBe(20);
+    expect(() => truthCount('slips', 1000)).toThrow(/no labelled truth for the drill slips/);
+  });
+});
+
+describe('replay harness (R02)', () => {
+  it('the committed demo recording is what the demo athlete records today', () => {
+    expect(read('demo.trace.json'), 'run node scripts/replay.mjs --record')
+      .toBe(serialise(demoTrace()));
+  });
+
+  for (const file of TRACES) {
+    const trace = readTrace(JSON.parse(read(file)));
+
+    it(`${file}: three consecutive replays give identical sessions`, () => {
+      const runs = [replay(trace), replay(trace), replay(trace)];
+      expect(runs[1]).toEqual(runs[0]);
+      expect(runs[2]).toEqual(runs[0]);
+    });
+
+    it(`${file}: holds the committed baseline`, () => {
+      const r = score(trace);
+      expect(BASELINE[trace.name], 'run node scripts/replay.mjs --baseline').toBeDefined();
+      expect(regressions(r, BASELINE[trace.name])).toEqual([]);
+    });
+  }
+
+  it('scores the demo athlete: every rep, circle and punch, and no false start', () => {
+    const r = score(readTrace(JSON.parse(read('demo.trace.json'))));
+    expect(r.byExercise).toEqual({
+      armCircles: { labelled: 16, counted: 16, matched: 16, precision: 1, recall: 1 },
+      pushups: { labelled: 6, counted: 6, matched: 6, precision: 1, recall: 1 },
+      shadowbox: { labelled: 20, counted: 20, matched: 20, precision: 1, recall: 1 },
+    });
+    expect(r.falseStarts).toBe(0);
+    expect(r.negativeMinutes).toBe(0.43);
+    expect(r.sessions.map((s) => s.exercise)).toEqual(['pushups', 'armCircles', 'shadowbox']);
+  });
+
+  it('a session where the labels say nothing happens is a false start', () => {
+    const t: Trace = demoTrace([{ motion: 'idle', ms: 1000 }, { motion: 'pushups', ms: 8000 }]);
+    const relabelled = { ...t, labels: [{ exercise: null, from: 0, to: 9000, count: 0 }] };
+    const r = score(relabelled);
+    expect(r.falseStarts).toBe(1);
+    expect(r.byExercise.pushups).toMatchObject({ labelled: 0, counted: 4, matched: 0,
+      precision: 0, recall: 1 });
+  });
+
+  it('a session that ends before the trace does is still scored', () => {
+    const t = demoTrace([{ motion: 'pushups', ms: 6000 }, { motion: 'idle', ms: 9000 }]);
+    const s = replay(t);
+    expect(s).toHaveLength(1);
+    expect(s[0]).toMatchObject({ exercise: 'pushups', count: 3 });
+    expect(s[0].to).toBeLessThan(15000);
+  });
+
+  it('fails a recall drop of more than two points and any rise in false starts', () => {
+    const r = score(demoTrace([{ motion: 'pushups', ms: 6000 }]));
+    const held = baselineOf(r);
+    expect(regressions(r, held)).toEqual([]);
+    expect(regressions(r, { ...held,
+      recall: { ...held.recall, pushups: r.byExercise.pushups.recall + RECALL_SLACK } }))
+      .toEqual([]);
+    expect(regressions(r, { ...held,
+      recall: { ...held.recall, pushups: r.byExercise.pushups.recall + RECALL_SLACK + 0.01 } }))
+      .toEqual([expect.stringMatching(/demo: pushups recall 1 is more than 0.02 below/)]);
+    expect(regressions(r, { ...held, falseStarts: -1 }))
+      .toEqual(['demo: 0 false starts, the baseline allows -1']);
+  });
+});

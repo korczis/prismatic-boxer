@@ -22,6 +22,7 @@
     "wasm": "node scripts/wasm.mjs",
     "readme": "node scripts/readme.mjs --with-raster",
     "readme:check": "node scripts/readme.mjs --check",
+    "replay": "node scripts/replay.mjs",
     "algoglyph": "node scripts/algoglyph.mjs",
     "algoglyph:check": "node scripts/algoglyph.mjs --check",
     "gates": "node scripts/gates/run.mjs",

@@ -55,6 +55,8 @@ export const FOLDERS = {
   demo: 'The kinematic athlete that drives the demo and the tests',
   device: 'Sound cues, wake lock, full screen',
   guides: 'In-app guides: camera, form, faults, overlay tips; every number from the code',
+  replay: 'Landmark traces and the replay harness that scores the coach against their '
+    + 'labels (roadmap R02)',
   kernel: 'The pose kernel: One Euro filter, joint angles and biomechanics, Rust→WASM with a '
     + 'TypeScript twin',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',

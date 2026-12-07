@@ -30,6 +30,7 @@ a real browser after every deploy.
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · a · b · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
+| [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
 | [`tests/unit/strokes.test.ts`](../tests/unit/strokes.test.ts) | punches of a known speed · the kinetic chain · what the camera only guesses · sway · push-ups of a known work |
 | [`tests/unit/techniques.test.ts`](../tests/unit/techniques.test.ts) | boxing techniques · combinations and stance · signal quality (R09) |
@@ -59,6 +60,29 @@ a real browser after every deploy.
 <!-- boxer:derived:end suites -->
 
 No test count is written here: it moves with every change. The suites report their own.
+
+## The replay harness
+
+Recognition is judged on recorded landmark traces, not only on motions generated inside a test
+(roadmap R02). A trace ([`src/replay/trace.ts`](../src/replay/trace.ts), format
+`boxer.trace/v1`) keeps the 13 landmarks the analysers read, frame by frame, world coordinates
+to the millimetre, and labels: stretches of an exercise with the reps, circles or punches a
+person counted in them, and negative stretches in which nothing may open or count. It never
+holds a picture.
+
+[`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) replays every trace in
+[`tests/fixtures/traces/`](../tests/fixtures/traces/) through the coach three times, requires
+identical sessions each time, and fails when recall for any exercise falls more than 2 points
+below [`baseline.json`](../tests/fixtures/traces/baseline.json) or false starts rise above it.
+The first trace is the demo athlete (`demo.trace.json`), labelled from the motion's own truth;
+the same test proves the recording is still what the athlete records today. The pilot's
+traces (R01) join the folder as they are labelled.
+
+```bash
+yarn replay               # precision, recall and false starts of every trace
+yarn replay --record      # re-record the demo athlete
+yarn replay --baseline    # write the baseline: a reviewed commit, never a quiet edit
+```
 
 ## Rules the suites keep
 
