@@ -225,6 +225,8 @@ describe('mobile-first gate (styles)', () => {
       'app/index.html': '<p class="max-[500px]:hidden"></p>',
       'src/ok.css': '@media (min-width: 600px) { p { max-width: 3ch } }\n',
       'src/ok.ts': "const c = 'max-w-full max-h-screen min-[360px]:flex';\n",
+      // The e2e suite's own report is generated, not the site's styles.
+      'playwright-report/index.html': '<style>@media (max-width: 600px) {}</style>',
     });
     expect(mobileFirst(bad).map((f) => `${f.path}:${f.line}`)).toEqual([
       'app/index.html:1', 'src/a.css:1', 'src/a.css:2', 'src/b.ts:1',

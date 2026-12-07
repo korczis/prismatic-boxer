@@ -17,7 +17,8 @@ export const shell = (cwd = ROOT) => ([cmd, ...args]) => {
 /** Every file under `dir` (relative to `root`) whose path passes `keep`, skipping heavy dirs. */
 export function walk(root, dir, keep) {
   const out = [];
-  const skip = new Set(['node_modules', '.git', 'dist', 'coverage', '.claude', 'test-results']);
+  const skip = new Set(['node_modules', '.git', 'dist', 'coverage', '.claude', 'test-results',
+    'playwright-report']);
   const visit = (d) => {
     let entries;
     try {
