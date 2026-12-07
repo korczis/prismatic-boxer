@@ -6,7 +6,7 @@ priority: "p1"
 problem: "The owner asked on 2026-12-07 (session 5e97703b, /loop): more trainings and plans, better plans, more exercises, more explained terms and an extended glossary, more and better visualisations and overlays, better home and landing pages, deployed in small pieces as soon and as often as possible."
 outcome: "Each request is its own small issue, shipped as its own pull request and deployed: more plans with a focus for every day, a glossary that explains the training and measurement terms, a new recognised exercise, polished charts and overlays, and better home and landing pages."
 acceptance_criteria:
-  - "I019 to I025 are each done or cancelled with a reason"
+  - "I019 to I028 are each done or cancelled with a reason"
 validation:
   - "majordomus plan status --milestone M008"
 evidence_required:
