@@ -17,6 +17,7 @@ const STATES = [
   'app/#/trenink?mode=auto&src=demo&demo=footwork&go=1',
   'app/#/slovnik?term=jab',
   'app/#/plany?plan=boxerska-kondice',
+  'app/#/analyza?demo=1&drill=fault:guardDown',
 ];
 
 /** The HTML pages of the build, as paths under the site ('' is the landing). */

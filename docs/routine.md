@@ -147,3 +147,4 @@ rep. The app shows the plans under [`#/plany`](../src/ui/plans.ts).
 - [Privacy](privacy.md): where the draft and the journal are kept.
 - [Testing](testing.md): the control routine and the regressions, written by hand in the suite.
 - [Architecture](architecture.md): the modules behind the runner and the journal.
+- [Analyses](analyses.md): trends, faults, bests and biomechanics derived from the journal.

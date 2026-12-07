@@ -168,6 +168,16 @@ test('the timed sets of the new exercises are set up and validated', async ({ pa
   await expect(page.getByTestId('settings-error')).toContainText('Výpady, série');
 });
 
+test('the analyses show each new exercise: its trend and its bests', async ({ page }) => {
+  for (const [ex, metric] of [['lunges', 'volume'], ['jumpingJacks', 'tempo'],
+    ['plank', 'work']] as const) {
+    await page.goto(`${APP}#/analyza?demo=1&ex=${ex}&metric=${metric}`);
+    await expect(page.getByTestId('filter-ex')).toHaveValue(ex);
+    await expect(page.getByTestId('chart-trend')).toBeVisible();
+    await expect(page.getByTestId(`bests-${ex}`).getByTestId('best').first()).toBeVisible();
+  }
+});
+
 test('the camera hint says which exercises need the whole body', async ({ page }) => {
   await page.goto(`${APP}#/trenink?mode=auto`);
   await expect(page.getByTestId('stage')).toContainText('Celé tělo potřebují:');
