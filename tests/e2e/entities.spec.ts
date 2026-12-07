@@ -70,7 +70,13 @@ test('relations walk both ways and the crumbs lead back', async ({ page }) => {
   await page.locator('#crumbs a', { hasText: 'Prahy' }).click();
   await expect(page.getByTestId('entity-index')).toHaveAttribute('data-kind', 'constant');
   await page.getByTestId('entity-kind-section').first().locator('summary').click();
-  await page.locator('#crumbs a', { hasText: 'Knihovna' }).click();
+  // On a phone the trail keeps the parent and the page; the crumbs between show from `sm` up.
+  const library = page.locator('#crumbs a', { hasText: 'Knihovna' });
+  if (page.viewportSize()!.width < 640) await expect(library).toBeHidden();
+  else await expect(library).toBeVisible();
+  await page.locator('#crumbs a', { hasText: 'Rejstřík' }).click();
+  await expect(page.getByTestId('entity-hub')).toBeVisible();
+  await library.click();
   await expect(page.getByTestId('library-search')).toBeVisible();
   await expect(page.locator('[data-nav="sidebar"] [aria-current="page"]')).toHaveAttribute(
     'href', '#/knihovna');
@@ -82,6 +88,8 @@ test('the live chart streams the kernel, and its metric, side and size live in t
     const chart = page.locator('[data-testid="entity-chart"][data-chart-type="demo"]');
     const box = chart.getByTestId('chart-demo');
     await expect(box.locator('canvas').first()).toBeVisible();
+    // The stream runs only on screen; on a phone the chart is below the fold.
+    await box.scrollIntoViewIfNeeded();
     await expect.poll(async () => Number(await box.getAttribute('data-points'))).toBeGreaterThan(9);
     // Hover reads a value (the tooltip formats it in the metric's unit).
     await box.hover();
@@ -186,6 +194,7 @@ test('reduced motion draws the window still; the reader starts it', async ({ pag
 test('an index searches and filters in the address; unknown pages say so', async ({ page }) => {
   await page.goto(`${APP}#/k/technique`);
   const cards = page.getByTestId('entity-card');
+  await expect(cards.first()).toBeVisible();
   const all = await cards.count();
   await page.getByTestId('entity-search').fill('hak');
   await expect.poll(() => cards.count()).toBeLessThan(all);

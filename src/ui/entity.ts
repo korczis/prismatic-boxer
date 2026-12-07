@@ -231,11 +231,17 @@ function renderPage(root: HTMLElement, w: World, e: Entity, route: Route): () =>
   };
 
   const charts: Array<{ toggle(): boolean } | null> = [];
+  // The sections open as drawn: a <details> drawn open fires its toggle on insertion, which is no
+  // choice of the reader's and must not write `open=` into the address.
+  const openNow = () => [...root.querySelectorAll<HTMLDetailsElement>('details[data-section]')]
+    .filter((x) => x.open).map((x) => x.dataset.section!).join(',');
+  let drawn = '';
   const mount = () => {
     dispose.forEach((d) => d());
     dispose = [];
     stopFigure();
     root.innerHTML = pageHtml(w, e, s);
+    drawn = openNow();
     setCrumbs([LIBRARY, [k.title, kindHref(k.id)], [e.title, entityHref(e)]]);
     charts.length = 0;
     e.charts.forEach((c, i) => {
@@ -270,10 +276,11 @@ function renderPage(root: HTMLElement, w: World, e: Entity, route: Route): () =>
 
   const onToggle = (ev: Event) => {
     const d = ev.target as HTMLElement;
-    if (!d.matches('details[data-section]')) return;
-    s.open = [...root.querySelectorAll<HTMLDetailsElement>('details[data-section]')]
-      .filter((x) => x.open).map((x) => x.dataset.section!);
-    setParams({ open: s.open.join(',') });
+    const now = openNow();
+    if (!d.matches('details[data-section]') || now === drawn) return;
+    drawn = now;
+    s.open = now ? now.split(',') : [];
+    setParams({ open: now });
   };
   const setMax = (what: string | null) => {
     s.max = what;

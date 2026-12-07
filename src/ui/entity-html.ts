@@ -161,7 +161,8 @@ export function figureHtml(e: Entity, s: PageState): string {
       class="mx-auto w-full max-w-sm flex-1 text-gray-900 dark:text-white ${max ? 'max-w-3xl'
         : ''} [&>svg]:h-auto [&>svg]:w-full" data-bind="figure">${figureSvg(e.figure!,
         { at: s.at, title: e.title })}</div>
-    <figcaption class="mt-2 text-sm break-words text-gray-600 dark:text-gray-400">Syntetický sportovec, pohyb
+    <figcaption class="mt-2 text-sm break-words text-gray-600 dark:text-gray-400">Syntetický
+      sportovec, pohyb
       <code>${esc(e.figure!.motion)}</code>: šedě celý pohyb, zeleně dráha ${e.figure!.hand
       ? 'zápěstí' : 'hlavy'}, plně okamžik z posuvníku. Pohyb počítá stejný model těla jako
       ukázka v tréninku.</figcaption>
@@ -278,7 +279,8 @@ export function pageHtml(w: World, e: Entity, s: PageState): string {
   const back = w.back(e);
   const actions = [...e.demo ? [linkButton(e.demo, 'entity-demo')] : [],
     ...e.pages.map((l) => linkButton(l, 'entity-app-page'))].join('');
-  return `<article class="flex flex-col gap-4" data-testid="entity-page" data-kind="${esc(e.kind)}"
+  return `<article class="flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere]"
+    data-testid="entity-page" data-kind="${esc(e.kind)}"
     data-id="${esc(e.id)}">
     <header class="flex flex-col gap-2">
       <div class="flex flex-wrap items-center gap-2"><a href="${esc(kindHref(k.id))}"
@@ -331,7 +333,8 @@ export function pageHtml(w: World, e: Entity, s: PageState): string {
 /** A kind's index: intro, folds, search, facet filter and every row as a card. */
 export function indexHtml(w: World, k: Kind, q: string, facet: string | null): string {
   const fs = facets(w, k.id);
-  return `<div class="flex flex-col gap-4" data-testid="entity-index" data-kind="${esc(k.id)}">
+  return `<div class="flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere]"
+    data-testid="entity-index" data-kind="${esc(k.id)}">
     <p class="max-w-3xl text-lg text-gray-700 dark:text-gray-300">${esc(k.intro)}</p>
     ${kindFolds(k, () => false)}
     <form role="search" data-testid="entity-search-form">

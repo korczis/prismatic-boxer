@@ -17,7 +17,9 @@ import { chartMetrics, demoChart, demoOf } from './training';
 /**
  * The technique kinds, all from TECHNIQUES: a combination, a defence and a stance have a kind of
  * their own; every other group (punches today, footwork and pivots when they land) is a
- * technique. A guide written for a technique renders inside its page through `guideSections`.
+ * technique. The coaching guides of src/guides/techniques.ts (feat/footwork-pivots) are not on
+ * main yet; once they are, a technique page derives its guide from `guideOf(id)` and links to
+ * `#/navody?t=<id>` instead of describing the technique a second time.
  */
 
 const ROLE = { lead: 'přední ruka', rear: 'zadní ruka' } as const;
