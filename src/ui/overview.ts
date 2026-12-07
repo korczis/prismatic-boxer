@@ -6,6 +6,8 @@ import { activePlan, dayTotals, planProgress, PLANS, type Plan } from '../workou
 import type { ExerciseSettings } from '../workout/types';
 import { currentRoutine, journal, loadMeta } from './adapters';
 import { BTN, CARD, esc, icon } from './dom';
+import { explainer } from './explain';
+import { overviewExplanation } from './overview-explain';
 import { clock, duration, longDate, parseDay, plural, shortDate, timeOf } from './format';
 import { counted, countWord, EXERCISE_NAME, EXERCISE_TAG, SOURCE_TEXT } from './labels';
 import { planStartHref, stepText } from './plans';
@@ -224,7 +226,8 @@ export function renderOverview(root: HTMLElement): () => void {
           : `<p class="text-sm text-gray-500 dark:text-gray-400" data-testid="no-entries">
               Zatím žádný trénink. První dokončený trénink se objeví tady.</p>`}
       </div>
-    </section>`;
+    </section>
+    <div class="mt-6">${explainer(overviewExplanation(goal))}</div>`;
   return () => undefined;
 }
 

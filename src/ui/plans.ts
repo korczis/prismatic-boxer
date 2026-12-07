@@ -9,6 +9,8 @@ import { clock, duration, shortDate, parseDay } from './format';
 import {
   CAMERA_TEXT, counted, countOf, countWord, EXERCISE_NAME, LEVEL_TEXT,
 } from './labels';
+import { explainer } from './explain';
+import { plansExplanation } from './plans-explain';
 import { href, type Route } from './router';
 
 /** A step's targets in a line: "2 série · 30 s dopředu + 30 s dozadu · pauza 30 s". */
@@ -148,6 +150,7 @@ function renderPlan(root: HTMLElement, plan: Plan): void {
   const p = planProgress(plan, journal.list());
   root.innerHTML = `${pageHeader(plan.name, [['Plány', '#/plany'], [plan.name,
     href('/plany', { plan: plan.id })]])}
+    ${explainer(plansExplanation(plan))}
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <section class="${CARD} flex flex-col gap-3 lg:col-span-1" data-testid="plan-detail"
         data-plan="${plan.id}">
@@ -176,9 +179,7 @@ export function renderPlans(root: HTMLElement, route: Route): () => void {
   }
   const sessions = journal.list();
   root.innerHTML = `${pageHeader('Tréninkové plány', [['Plány', '#/plany']])}
-    <p class="mb-4 max-w-2xl text-base text-gray-600 dark:text-gray-300">Plán je řada
-      tréninků s cíli pro každý cvik. Spustíš ho jako sestavu; kamera počítá, deník
-      zapisuje a postup se ukáže tady.</p>
+    ${explainer(plansExplanation())}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4" data-testid="plan-list">
       ${PLANS.map((p) => planCard(p, sessions)).join('')}</div>`;
   return () => undefined;

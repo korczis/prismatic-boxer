@@ -5,7 +5,10 @@ import { DEFAULT_MASS_KG, MAX_MASS_KG, MIN_MASS_KG } from '../kernel/biomech';
 import { EXERCISES, type Exercise } from '../vision/types';
 import type { Cue, ExerciseSettings } from '../workout/types';
 import { cues, currentRoutine, journal, setSoundPrefs, soundPrefs } from './adapters';
+import { GOAL_DAYS } from '../store/journal';
 import { BTN, CARD, esc, icon, INPUT, LABEL, onAction, pageHeader } from './dom';
+import { explainer } from './explain';
+import { settingsExplanation } from './settings-explain';
 import { CUE_TEXT, EXERCISE_NAME } from './labels';
 import { toast, type theme as themeStore } from './stores';
 
@@ -31,7 +34,7 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
     sbRounds: n('sbRounds', 1, 12, 'Shadowboxing, kola'),
     sbRound: n('sbRound', 5, 600, 'Shadowboxing, délka kola'),
     sbRest: n('sbRest', 0, 600, 'Shadowboxing, pauza'),
-    goal: n('goal', 1, 7, 'Týdenní cíl'),
+    goal: n('goal', GOAL_DAYS.min, GOAL_DAYS.max, 'Týdenní cíl'),
   };
   for (const v of Object.values(fields)) if (typeof v === 'string') return { error: v };
   const repSets = (name: string) => String(f.get(name) ?? '').split(/[,;\s+]+/)
@@ -95,6 +98,7 @@ export function renderSettings(root: HTMLElement): () => void {
 
   root.innerHTML = `
     ${pageHeader('Nastavení', [['Nastavení', '']])}
+    ${explainer(settingsExplanation(CUES.length))}
     <form class="grid grid-cols-1 gap-4 xl:grid-cols-2" data-testid="settings-form" novalidate>
       <section class="${CARD}">
         <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">Cviky</h2>
