@@ -1,6 +1,6 @@
 import { expectUsable, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
-import { camera, startCamera, video } from './synthetic-video';
+import { camera, keepTrace, poseRate, startCamera, video } from './synthetic-video';
 
 /**
  * The real camera path end to end: Chromium's fake camera plays a video of the synthetic
@@ -8,9 +8,19 @@ import { camera, startCamera, video } from './synthetic-video';
  * the body in it, the analysers count, and the framing overlay judges the picture.
  */
 // A person at a desk, framed well, circling the arms: windmills face on, the upper body filling
-// the picture as a laptop camera frames it.
+// the picture as a laptop camera frames it. One circle every two seconds (pace 0.5): a CI runner
+// returns a pose only every 370 to 600 ms, and a circle a second would then be half a turn on at
+// every pose, which has no direction (#18). Six seconds hold three whole circles, so the loop
+// has no seam.
+/**
+ * The slowest runner this spec judges recognition on: at pace 0.5 the windmill is read on every
+ * tried timing down to 1.2 poses a second (tests/unit/low-frame-rate.test.ts), so 1.5 keeps a
+ * margin. A slower runner fails here, as a slow runner, not as a recognition failure.
+ */
+const MIN_POSE_RATE = 1.5;
+
 test.use(camera(video('desk-windmill', {
-  motion: 'circlesSide', seconds: 6, zoom: 1.6, centre: { x: 0.5, y: 0.35 },
+  motion: 'circlesSide', seconds: 6, zoom: 1.6, centre: { x: 0.5, y: 0.35 }, pace: 0.5,
 })));
 
 test.describe('a person at a desk, framed well, circling the arms', () => {
@@ -19,24 +29,39 @@ test.describe('a person at a desk, framed well, circling the arms', () => {
   }) => {
     test.setTimeout(120_000);
     await startCamera(page, '&record=1');
-    await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true', {
-      timeout: 20_000,
-    });
-    const advice = page.getByTestId('framing-advice');
-    await expect(advice).toHaveAttribute('data-advice', 'ok', { timeout: 20_000 });
-    await expect(advice).toHaveText('Záběr sedí');
-    await expect(page.getByTestId('framing-joints').locator('[data-joint="shoulders"]'))
-      .toHaveAttribute('data-seen', '2');
-    await expect(page.getByTestId('framing-fits')).toHaveAttribute('data-fits', /armCircles/);
-    await expect(page.getByTestId('framing-reach').first()).toHaveAttribute('data-fits', 'true');
-    await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise',
-      'armCircles', { timeout: 30_000 });
-    await expect.poll(async () => Number(await page.getByTestId('rep-count')
-      .getAttribute('data-count')), { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
-    // ?record=1 keeps the landmarks the model returned (never a picture).
-    const recorded = await page.evaluate(() =>
-      (globalThis as unknown as { boxerFrames?: unknown[] }).boxerFrames?.length ?? 0);
-    expect(recorded).toBeGreaterThan(10);
+    try {
+      await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true', {
+        timeout: 20_000,
+      });
+      const advice = page.getByTestId('framing-advice');
+      await expect(advice).toHaveAttribute('data-advice', 'ok', { timeout: 20_000 });
+      await expect(advice).toHaveText('Záběr sedí');
+      await expect(page.getByTestId('framing-joints').locator('[data-joint="shoulders"]'))
+        .toHaveAttribute('data-seen', '2');
+      await expect(page.getByTestId('framing-fits')).toHaveAttribute('data-fits', /armCircles/);
+      await expect(page.getByTestId('framing-reach').first()).toHaveAttribute('data-fits', 'true');
+      const rate = await poseRate(page);
+      test.info().annotations.push({ type: 'pose rate', description: `${rate} poses/s` });
+      // In the CI log, so every run says how fast its runner was.
+      console.log(`framing: the runner delivered ${rate} poses/s`);
+      expect(rate, `the runner delivered ${rate} poses/s < ${MIN_POSE_RATE}: too slow to read `
+        + 'circles, see tests/unit/low-frame-rate.test.ts').toBeGreaterThanOrEqual(MIN_POSE_RATE);
+      await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise',
+        'armCircles', { timeout: 30_000 });
+      await expect.poll(async () => Number(await page.getByTestId('rep-count')
+        .getAttribute('data-count')), { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
+      // ?record=1 keeps the landmarks the model returned (never a picture).
+      const recorded = await page.evaluate(() =>
+        (globalThis as unknown as { boxerFrames?: unknown[] }).boxerFrames?.length ?? 0);
+      expect(recorded).toBeGreaterThan(10);
+    } finally {
+      // What the analysers were fed, kept as a replay trace in the evidence.
+      const times = await keepTrace(page, test.info(), 'desk-windmill').catch(() => []);
+      if (times.length > 1) {
+        test.info().annotations.push({ type: 'poses', description: `${times.length} poses in `
+          + `${Math.round(times.at(-1)!)} ms` });
+      }
+    }
 
     // The overlay can be turned off, and the choice is in the address.
     await page.getByTestId('framing-toggle').click();
