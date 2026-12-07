@@ -1,0 +1,89 @@
+// Scenario E and the migration's proof: the demo athlete (src/demo/synth.ts), now a facade over
+// the Synthetic Athlete Engine, produces the poses the hand-written athlete of 8cfbf19
+// produced (tests/unit/legacy-synth.ts, frozen), for every motion, drill and programme.
+//
+// Equivalence is numerical, not bitwise: the engine evaluates a periodic motion at its time
+// inside the cycle (t mod period) where the old code fed the raw time to sin and cos, which
+// differs in the last bits. The tolerance is TOL metres (and units of the picture).
+import { describe, expect, it } from 'vitest';
+import {
+  DEMO, DRILLS, pose, programmeAt, programmeLength, PROGRAMMES, truthCount, type Motion,
+} from '../../src/demo/synth';
+import * as legacy from './legacy-synth';
+import type { PoseFrame } from '../../src/vision/types';
+
+const TOL = 1e-9;
+
+const MOTIONS: Motion[] = [
+  'absent', 'idle', 'pushups', 'pushupsSag', 'pushupsShallow', 'circlesForward',
+  'circlesBackward', 'circlesBent', 'circlesSide', 'circlesAlternate', 'shadowbox',
+  'shadowboxGuardDown', ...(Object.keys(DRILLS) as Motion[]),
+];
+
+/** The largest difference between two frames, over every coordinate and visibility. */
+function gap(a: PoseFrame | null, b: PoseFrame | null): number {
+  if (a === null || b === null) return a === b ? 0 : Infinity;
+  if (a.t !== b.t) return Infinity;
+  let worst = 0;
+  for (const k of ['world', 'image'] as const) {
+    a[k].forEach((l, i) => {
+      const m = b[k][i];
+      for (const f of ['x', 'y', 'z', 'visibility'] as const) {
+        worst = Math.max(worst, Math.abs((l[f] ?? 0) - (m[f] ?? 0)));
+      }
+    });
+  }
+  return worst;
+}
+
+describe('the demo athlete through the engine (compatibility with 8cfbf19)', () => {
+  it.each(MOTIONS)('%s: every pose of 12 s at 30 fps, as before', (m) => {
+    let worst = 0;
+    for (let i = 0; i < 360; i++) {
+      const t = (i * 1000) / 30;
+      worst = Math.max(worst, gap(pose(m, t, t + 17), legacy.pose(m, t, t + 17)));
+    }
+    expect(worst).toBeLessThan(TOL);
+  });
+
+  it.each(Object.keys(PROGRAMMES))('programme %s: one whole loop and a second, as before', (p) => {
+    const prog = PROGRAMMES[p];
+    const len = programmeLength(prog);
+    let worst = 0;
+    for (let t = 0; t < len * 1.25; t += 1000 / 15) {
+      worst = Math.max(worst, gap(programmeAt(prog, t), legacy.programmeAt(prog, t)));
+    }
+    expect(worst).toBeLessThan(TOL);
+  });
+
+  it('counts the truth of every labelled motion as before', () => {
+    const labelled = MOTIONS.filter((m) => !(m in DRILLS));
+    for (const m of labelled) {
+      for (const ms of [0, 999, 1000, 2000, 2150, 8500, 12000, 14000]) {
+        expect(truthCount(m, ms)).toEqual(legacy.truthCount(m, ms));
+      }
+    }
+    expect(() => truthCount('boxOrthodox', 3000)).toThrow(/no labelled truth/);
+    expect(DEMO).toEqual(legacy.DEMO);
+    expect(PROGRAMMES).toEqual(legacy.PROGRAMMES);
+    expect(DRILLS).toEqual(legacy.DRILLS);
+  });
+
+  it('squeezes the depth of a flat circle in the observer, not in the motion', () => {
+    // The one intended change: the old athlete flattened only the wrist's path and let the
+    // elbow bow sideways to keep the bones whole, which no camera reports; the observer now
+    // squeezes every joint's depth alike and leaves x and y true. Shoulders and wrists, which
+    // the circle analyser reads, stay where they were in the picture; elbows no longer bow.
+    let worst = 0;
+    for (let t = 0; t < 2000; t += 50) {
+      const a = pose('circlesFlat', t)!;
+      const b = legacy.pose('circlesFlat', t)!;
+      for (const i of [11, 12, 15, 16]) {
+        worst = Math.max(worst, Math.abs(a.image[i].x - b.image[i].x),
+          Math.abs(a.image[i].y - b.image[i].y));
+      }
+      expect(Math.abs(a.world[0].z)).toBeCloseTo(0.08 * 0.3, 2);
+    }
+    expect(worst).toBeLessThan(0.01);
+  });
+});

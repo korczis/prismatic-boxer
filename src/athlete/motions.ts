@@ -1,0 +1,504 @@
+// The registry of named, versioned motion operators a scenario may use. Each one declares its
+// parameters (with defaults and ranges), its duration, the body channels it owns, the actions it
+// performs (the ground truth the tests and the comparison count against) and how it moves the
+// skeleton at a local time. Two kinds:
+//   body:  a whole-body pose (push-up, arm circle, standing idle, nobody there); owns every channel
+//   layer: a boxing move on the guard posture; owns the arms it moves and adds to the torso
+import { add, scale, unit, type Vec } from '../analysis/geometry';
+import type { Exercise } from '../vision/types';
+import { LM } from '../vision/types';
+import type { Role } from './schema';
+import {
+  bump, elbow, mix, SIDE_JOINTS, v, type ArmGeometry, type JointMap, type SideSign,
+} from './skeleton';
+
+/** One push-up, top to top (ms). */
+export const PUSHUP_MS = 2000;
+/** One arm circle (ms). */
+export const CIRCLE_MS = 1000;
+/** The demo's square-stance combination repeats every COMBO_MS: lead jab, rear cross, lead
+ *  hook, rear uppercut, each from `at` for `dur` ms. */
+export const COMBO_MS = 3000;
+export const COMBO = { jab: { at: 0, dur: 300 }, cross: { at: 500, dur: 300 },
+  hook: { at: 1100, dur: 450 }, upper: { at: 1700, dur: 400 } } as const;
+
+/** How far (degrees) the shoulders turn into each punch, and the stance's own turn. */
+export const TURN = {
+  jab: 15, cross: 35, hook: 30, uppercut: 25, bodyHook: 25, bodyUppercut: 25, overhand: 40,
+} as const;
+export const STANCE_TURN = 20;
+/** Lateral head travel of a slip and of a weave, and the dip of a weave (m). */
+export const SLIP_X = 0.16;
+export const WEAVE_X = 0.12;
+export const WEAVE_DIP = 0.22;
+const RAD = Math.PI / 180;
+
+/** What an evaluation knows of the athlete. */
+export interface MotionContext {
+  /** The anatomical side of the lead hand: +1 left (orthodox), -1 right (southpaw). */
+  lead: SideSign;
+  arm: ArmGeometry;
+}
+
+export type ParamSpec =
+  | { kind: 'enum'; values: readonly string[]; default: string; doc: string }
+  | { kind: 'number'; min: number; max: number; default: number; integer?: boolean; doc: string };
+
+/** A performed action, relative to the start of the motion that performs it. */
+export interface ActionSpec {
+  at: number;
+  dur: number;
+  /** The recogniser's word for it: a technique id (jab, hook, slip ...), `rep` or `circle`. */
+  action: string;
+  role: Role | null;
+  /** Anatomical side of the hand that does it, when one hand does. */
+  side: SideSign | null;
+  /** Whether a person labelling it would count it, and when (ms from the motion's start). */
+  countAt: number | null;
+}
+
+/** The torso of the guard posture moved by a layer: shoulder turn, head offset, body drop. */
+export interface Torso {
+  yaw: number;
+  head: Vec;
+  lift: number;
+  sloppy: boolean;
+}
+
+/** The guard posture a layer's arms move from. */
+export interface Posture {
+  shoulder: Record<SideSign, Vec>;
+  guard: Record<SideSign, Vec>;
+  sloppy: boolean;
+}
+
+/** A whole-body pose. `exposure`: how much of a joint the body itself leaves in view (0..1). */
+export interface BodyPose {
+  present: boolean;
+  joints: JointMap;
+  lift: number;
+  exposure: Partial<Record<number, number>>;
+}
+
+interface Common {
+  id: string;
+  version: 1;
+  doc: string;
+  exercise: Exercise | null;
+  params: Readonly<Record<string, ParamSpec>>;
+  duration(p: P): number;
+  actions(p: P, ctx: MotionContext): ActionSpec[];
+}
+type P = Readonly<Record<string, string | number>>;
+
+export interface BodyMotion extends Common {
+  kind: 'body';
+  pose(p: P, local: number, ctx: MotionContext): BodyPose;
+}
+
+export interface LayerMotion extends Common {
+  kind: 'layer';
+  /** The anatomical arms it moves. */
+  arms(p: P, ctx: MotionContext): SideSign[];
+  /** What it adds to the torso at progress 0..1. */
+  torso(p: P, progress: number, ctx: MotionContext): Partial<Torso>;
+  /** Where each arm it owns has its wrist (and which way the elbow bends) at progress 0..1. */
+  wrist(p: P, progress: number, side: SideSign, posture: Posture, ctx: MotionContext): [Vec, Vec];
+}
+
+export type MotionDef = BodyMotion | LayerMotion;
+
+const ms = (d: number, min = 100, max = 10000): ParamSpec =>
+  ({ kind: 'number', min, max, default: d, doc: 'duration (ms)' });
+const hand = (values: readonly Role[], d: Role): ParamSpec =>
+  ({ kind: 'enum', values, default: d, doc: 'the hand, by boxing role' });
+const form: ParamSpec = { kind: 'enum', values: ['clean', 'sloppy'], default: 'clean',
+  doc: 'sloppy: square shoulders, a slow bent straight, the other hand dropped' };
+
+const sideOf = (role: Role, ctx: MotionContext): SideSign => (role === 'lead' ? ctx.lead
+  : (-ctx.lead as SideSign));
+const roleOf = (p: P): Role => p.hand as Role;
+const out = (side: number): Vec => v(side * 0.4, 0.3, 0.3);
+
+// ---- standing and plank poses (whole body) ---------------------------------------------------
+
+function standingJoints(): JointMap {
+  return {
+    [LM.nose]: v(0, -0.72, -0.08),
+    [LM.lShoulder]: v(0.18, -0.5, 0),
+    [LM.rShoulder]: v(-0.18, -0.5, 0),
+    [LM.lHip]: v(0.1, 0, 0),
+    [LM.rHip]: v(-0.1, 0, 0),
+    [LM.lKnee]: v(0.1, 0.45, 0),
+    [LM.rKnee]: v(-0.1, 0.45, 0),
+    [LM.lAnkle]: v(0.1, 0.88, 0),
+    [LM.rAnkle]: v(-0.1, 0.88, 0),
+  };
+}
+
+/** A standing pose whose hands `hand` places. */
+function standing(ctx: MotionContext, hand: (side: SideSign, s: Vec) => [Vec, Vec]): BodyPose {
+  const j = standingJoints();
+  for (const side of [1, -1] as const) {
+    const ids = SIDE_JOINTS[side];
+    const s = j[ids.shoulder]!;
+    const [wrist, hint] = hand(side, s);
+    const e = elbow(ctx.arm, s, wrist, hint);
+    j[ids.elbow] = e.elbow;
+    j[ids.wrist] = e.wrist;
+  }
+  return { present: true, joints: j, lift: 0, exposure: {} };
+}
+
+const straight = (ctx: MotionContext, s: Vec, side: number): Vec =>
+  add(s, scale(unit(v(-side * 0.08, 0.02, -1)), ctx.arm.reach * 0.997));
+
+function hookPath(s: Vec, side: number, guard: Vec, p: number): Vec {
+  const wide = add(s, v(side * 0.3, 0, -0.2));
+  const inside = v(0, s.y, -0.35);
+  if (p < 0.22) return mix(guard, wide, p / 0.22);
+  if (p < 0.67) return mix(wide, inside, (p - 0.22) / 0.45);
+  return mix(inside, guard, (p - 0.67) / 0.33);
+}
+
+function uppercutPath(s: Vec, side: number, guard: Vec, p: number): Vec {
+  const low = add(s, v(-side * 0.05, 0.3, -0.2));
+  const high = add(s, v(-side * 0.08, -0.2, -0.3));
+  if (p < 0.25) return mix(guard, low, p / 0.25);
+  if (p < 0.7) return mix(low, high, (p - 0.25) / 0.45);
+  return mix(high, guard, (p - 0.7) / 0.3);
+}
+
+/** guard -> a -> b -> guard, with the turns at pa and pb. */
+function path3(guard: Vec, a: Vec, b: Vec, p: number, pa = 0.25, pb = 0.7): Vec {
+  if (p < pa) return mix(guard, a, p / pa);
+  if (p < pb) return mix(a, b, (p - pa) / (pb - pa));
+  return mix(b, guard, (p - pb) / (1 - pb));
+}
+
+const none = (): ActionSpec[] => [];
+const fixed = (d: number) => (): number => d;
+const byMs = (p: P): number => p.ms as number;
+
+export const IDLE: BodyMotion = {
+  kind: 'body', id: 'body/idle', version: 1, exercise: null,
+  doc: 'Standing, arms hanging: nothing to count.',
+  params: { ms: ms(1000, 1, 3600000) },
+  duration: byMs,
+  actions: none,
+  pose: (_p, _t, ctx) => standing(ctx, (side, s) =>
+    [add(s, v(side * 0.03, ctx.arm.reach, 0)), v(0, 0, -1)]),
+};
+
+const absent: BodyMotion = {
+  kind: 'body', id: 'body/absent', version: 1, exercise: null,
+  doc: 'Nobody in front of the camera.',
+  params: { ms: ms(1000, 1, 3600000) },
+  duration: byMs,
+  actions: none,
+  pose: () => ({ present: false, joints: {}, lift: 0, exposure: {} }),
+};
+
+const pushup: BodyMotion = {
+  kind: 'body', id: 'exercise/pushup', version: 1, exercise: 'pushups',
+  doc: 'One push-up seen from the side, top to top.',
+  params: {
+    ms: ms(PUSHUP_MS, 500, 10000),
+    depth: { kind: 'enum', values: ['full', 'shallow'], default: 'full', doc: 'how low' },
+    hips: { kind: 'enum', values: ['line', 'sag'], default: 'line', doc: 'body line' },
+  },
+  duration: byMs,
+  actions: (p) => [{ at: 0, dur: p.ms as number, action: 'rep', role: null, side: null,
+    countAt: p.ms as number }],
+  pose(p, t, ctx) {
+    const floor = 0.3;
+    const up = 0.545;
+    const down = p.depth === 'shallow' ? 0.45 : 0.2;
+    const h = down + (up - down) * (0.5 + 0.5 * Math.cos((2 * Math.PI * t) / (p.ms as number)));
+    const sag = p.hips === 'sag' ? 0.16 : 0;
+    const j: JointMap = {};
+    const exposure: Partial<Record<number, number>> = {};
+    for (const side of [1, -1] as const) {
+      const z = side > 0 ? -0.18 : 0.18;
+      const sh = v(-0.55, floor - h, z);
+      const an = v(0.85, floor - 0.08, z * 0.5);
+      const hip = add(mix(sh, an, 0.4), v(0, sag, 0));
+      const e = elbow(ctx.arm, sh, v(-0.55, floor, z * 1.1), v(1, 0, side > 0 ? -0.3 : 0.3));
+      const ids = SIDE_JOINTS[side];
+      const pts: Array<[number, Vec]> = [[ids.shoulder, sh], [ids.elbow, e.elbow],
+        [ids.wrist, e.wrist], [ids.hip, hip], [ids.knee, mix(hip, an, 0.5)], [ids.ankle, an]];
+      for (const [id, pt] of pts) {
+        j[id] = pt;
+        // The far side of a body seen from the side is half hidden behind it.
+        exposure[id] = side > 0 ? 1 : 0.55;
+      }
+    }
+    j[LM.nose] = v(-0.75, floor - h - 0.05, 0);
+    return { present: true, joints: j, lift: 0, exposure };
+  },
+};
+
+const armCircle: BodyMotion = {
+  kind: 'body', id: 'exercise/armCircle', version: 1, exercise: 'armCircles',
+  doc: 'One circle of both arms.',
+  params: {
+    ms: ms(CIRCLE_MS, 300, 10000),
+    direction: { kind: 'enum', values: ['forward', 'backward'], default: 'forward',
+      doc: 'which way the arms turn' },
+    style: { kind: 'enum', values: ['straight', 'bent', 'side', 'alternate'],
+      default: 'straight', doc: 'straight arms, bent arms, windmills in the frontal plane, or '
+        + 'the right arm half a circle behind the left' },
+  },
+  duration: byMs,
+  actions: (p) => [{ at: 0, dur: p.ms as number, action: 'circle', role: null, side: null,
+    countAt: p.ms as number }],
+  pose: (p, t, ctx) => standing(ctx, (side, s) => {
+    const dir = p.direction === 'backward' ? -1 : 1;
+    const reach = ctx.arm.reach;
+    if (p.style === 'side') {
+      // Windmills in the frontal plane: each wrist rises on the outside, over the top, down the
+      // middle. The camera sees them face on, with no depth at all.
+      const th = dir * 2 * Math.PI * (t / (p.ms as number));
+      return [add(s, v(side * Math.sin(th) * reach, Math.cos(th) * reach, 0)), v(0, 0, -1)];
+    }
+    const lag = p.style === 'alternate' && side < 0 ? Math.PI : 0;
+    const th = dir * 2 * Math.PI * (t / (p.ms as number)) + lag;
+    const r = p.style === 'bent' ? 0.36 : reach;
+    return [add(s, v(0, Math.cos(th) * r, -Math.sin(th) * r)), v(side, 0, 0.3)];
+  }),
+};
+
+/** The demo's square-stance combination; every punch of it from COMBO. */
+const shadowboxSquare: BodyMotion = {
+  kind: 'body', id: 'demo/shadowbox', version: 1, exercise: 'shadowbox',
+  doc: 'The demo combination in a square stance: jab, cross, lead hook, rear uppercut.',
+  params: { guard: { kind: 'enum', values: ['up', 'down'], default: 'up',
+    doc: 'down: the hands rest at the chest (the guard-down fault)' } },
+  duration: fixed(COMBO_MS),
+  actions: (_p, ctx) => ([['jab', 'lead'], ['cross', 'rear'], ['hook', 'lead'],
+    ['upper', 'rear']] as const).map(([k, role]) => ({
+    at: COMBO[k].at, dur: COMBO[k].dur, action: k === 'upper' ? 'uppercut' : k, role,
+    side: sideOf(role, ctx), countAt: COMBO[k].at + COMBO[k].dur / 2,
+  })),
+  pose: (p, t, ctx) => standing(ctx, (side, s) => {
+    const guard = p.guard === 'down'
+      ? add(s, v(-side * 0.03, 0.25, -0.15))
+      : v(side * 0.08, -0.62, -0.18);
+    const punch = (start: number, dur: number) => (t >= start && t < start + dur
+      ? (t - start) / dur
+      : null);
+    if (side === ctx.lead) {
+      const jab = punch(COMBO.jab.at, COMBO.jab.dur);
+      if (jab !== null) return [mix(guard, straight(ctx, s, side), bump(jab)), out(side)];
+      const hook = punch(COMBO.hook.at, COMBO.hook.dur);
+      if (hook !== null) return [hookPath(s, side, guard, hook), v(side * 0.2, 0.5, 0.2)];
+    } else {
+      const cross = punch(COMBO.cross.at, COMBO.cross.dur);
+      if (cross !== null) return [mix(guard, straight(ctx, s, side), bump(cross)), out(side)];
+      const upper = punch(COMBO.upper.at, COMBO.upper.dur);
+      if (upper !== null) return [uppercutPath(s, side, guard, upper), v(side * 0.2, 0.4, 0.4)];
+    }
+    return [guard, out(side)];
+  }),
+};
+
+// ---- boxing moves on the guard posture (layers) ---------------------------------------------
+
+/** A punch of one hand: turns the shoulders into it and moves that hand along `path`. */
+function punch(
+  id: string, action: keyof typeof TURN, roles: readonly Role[], d: Role, dur: number,
+  path: (p: number, side: number, s: Vec, guard: Vec, sloppy: boolean, ctx: MotionContext)
+    => [Vec, Vec],
+): LayerMotion {
+  const sloppyOk = action === 'jab' || action === 'cross';
+  return {
+    kind: 'layer', id: `boxing/${id}`, version: 1, exercise: 'shadowbox',
+    doc: `A ${action} thrown from the guard.`,
+    params: { ms: ms(dur), hand: hand(roles, d), ...(sloppyOk ? { form } : {}) },
+    duration: byMs,
+    actions: (p, ctx) => [{ at: 0, dur: p.ms as number, action, role: roleOf(p),
+      side: sideOf(roleOf(p), ctx), countAt: (p.ms as number) / 2 }],
+    // Sloppy: the other hand drops while this one punches, so the move owns both arms.
+    arms: (p, ctx) => (p.form === 'sloppy' ? [ctx.lead, -ctx.lead as SideSign]
+      : [sideOf(roleOf(p), ctx)]),
+    torso: (p, k, ctx) => (p.form === 'sloppy' ? { sloppy: true }
+      : { yaw: sideOf(roleOf(p), ctx) * TURN[action] * bump(k) }),
+    wrist(p, k, side, posture, ctx) {
+      const s = posture.shoulder[side];
+      if (side !== sideOf(roleOf(p), ctx)) return [add(s, v(-side * 0.05, 0.3, -0.1)), out(side)];
+      return path(k, side, s, posture.guard[side], p.form === 'sloppy', ctx);
+    },
+  };
+}
+
+const straightPath = (p: number, side: number, s: Vec, guard: Vec, sloppy: boolean,
+  ctx: MotionContext): [Vec, Vec] => {
+  if (sloppy) {
+    // Slow, short of full reach with the elbow down, and slow to come back.
+    const k = p < 0.35 ? Math.sin((Math.PI / 2) * (p / 0.35)) : 1 - (p - 0.35) / 0.65;
+    return [mix(guard, add(s, v(-side * 0.05, 0.05, -0.47)), k), v(0, 1, 0)];
+  }
+  return [mix(guard, straight(ctx, s, side), bump(p)), out(side)];
+};
+
+const jab = punch('jab', 'jab', ['lead'], 'lead', 300, straightPath);
+const cross = punch('cross', 'cross', ['rear'], 'rear', 300, straightPath);
+const hook = punch('hook', 'hook', ['lead', 'rear'], 'lead', 450, (p, side, s, guard) =>
+  [hookPath(s, side, guard, p), v(side * 0.2, 0.5, 0.2)]);
+const uppercut = punch('uppercut', 'uppercut', ['lead', 'rear'], 'rear', 400,
+  (p, side, s, guard) => [uppercutPath(s, side, guard, p), v(side * 0.2, 0.4, 0.4)]);
+const bodyHook = punch('bodyHook', 'bodyHook', ['lead', 'rear'], 'lead', 450,
+  (p, side, s, guard) => {
+    const wide = add(s, v(side * 0.28, 0.25, -0.15));
+    const inside = v(0, s.y + 0.25, -0.35);
+    return [path3(guard, wide, inside, p), v(side * 0.2, 0.6, 0.2)];
+  });
+const bodyUppercut = punch('bodyUppercut', 'bodyUppercut', ['lead', 'rear'], 'rear', 450,
+  (p, side, s, guard) => {
+    const low = add(s, v(-side * 0.02, 0.42, -0.05));
+    const high = add(s, v(-side * 0.1, 0.2, -0.32));
+    return [path3(guard, low, high, p), v(side * 0.3, 0.5, 0.3)];
+  });
+const overhand = punch('overhand', 'overhand', ['lead', 'rear'], 'rear', 550,
+  (p, side, s, guard, _sloppy, ctx) => {
+    // Up and back over the shoulder, then over the top and down onto the target.
+    const wind = add(s, v(side * 0.04, -0.3, 0.02));
+    const land = add(s, scale(unit(v(-side * 0.2, 0.12, -1)), ctx.arm.reach * 0.997));
+    return [path3(guard, wind, land, p, 0.35, 0.72), v(side * 0.5, -0.2, 0.3)];
+  });
+
+/** A head movement: no arm moves, the torso does. */
+function defence(
+  id: string, action: string, dur: number, extra: Record<string, ParamSpec>,
+  torso: LayerMotion['torso'],
+): LayerMotion {
+  return {
+    kind: 'layer', id: `boxing/${id}`, version: 1, exercise: 'shadowbox',
+    doc: `A ${action}.`,
+    params: { ms: ms(dur), ...extra },
+    duration: byMs,
+    actions: (p) => [{ at: 0, dur: p.ms as number, action, role: null, side: null,
+      countAt: null }],
+    arms: () => [],
+    torso,
+    /* untested-begin: a move that owns no arm is never asked where a wrist is */
+    wrist: (_p, _k, side, posture) => [posture.guard[side], out(side)],
+    /* untested-end */
+  };
+}
+
+const toward = (doc: string, d: Role = 'lead'): ParamSpec =>
+  ({ kind: 'enum', values: ['lead', 'rear'], default: d, doc });
+
+const slip = defence('slip', 'slip', 500, { toward: toward('the side the head moves to') },
+  (p, k, ctx) => ({ head: v((p.toward === 'lead' ? ctx.lead : -ctx.lead) * SLIP_X * bump(k), 0,
+    0) }));
+const weave = defence('weave', 'roll', 900,
+  { toward: toward('the side the head ends on', 'rear') },
+  (p, k, ctx) => {
+    // A U under a hook: down, across, up on the other side.
+    const dir = p.toward === 'rear' ? -ctx.lead : ctx.lead;
+    return { head: v(dir * WEAVE_X * -Math.cos(Math.PI * k), WEAVE_DIP * 0.3 * bump(k), 0),
+      lift: WEAVE_DIP * 0.7 * bump(k) };
+  });
+const duck = defence('duck', 'duck', 700, {}, (_p, k) =>
+  // Straight down under a punch and up again: the knees do most of it.
+  ({ head: v(0, WEAVE_DIP * 0.3 * bump(k), 0), lift: WEAVE_DIP * 0.7 * bump(k) }));
+
+const block: LayerMotion = {
+  kind: 'layer', id: 'boxing/block', version: 1, exercise: 'shadowbox',
+  doc: 'Both forearms up in front of the forehead, held, then back.',
+  params: { ms: ms(800) },
+  duration: byMs,
+  actions: (p) => [{ at: 0, dur: p.ms as number, action: 'block', role: null, side: null,
+    countAt: null }],
+  arms: (_p, ctx) => [ctx.lead, -ctx.lead as SideSign],
+  torso: () => ({}),
+  wrist: (_p, k, side, posture) => [mix(posture.guard[side], v(side * 0.09, -0.82, -0.16),
+    Math.min(1, bump(k) * 2)), v(side * 0.3, 1, -0.2)],
+};
+
+const parry: LayerMotion = {
+  kind: 'layer', id: 'boxing/parry', version: 1, exercise: 'shadowbox',
+  doc: 'The palm taps across the face and comes straight back.',
+  params: { ms: ms(300), hand: hand(['lead', 'rear'], 'lead') },
+  duration: byMs,
+  actions: (p, ctx) => [{ at: 0, dur: p.ms as number, action: 'parry', role: roleOf(p),
+    side: sideOf(roleOf(p), ctx), countAt: null }],
+  arms: (p, ctx) => [sideOf(roleOf(p), ctx)],
+  torso: () => ({}),
+  wrist(_p, k, side, posture) {
+    const guard = posture.guard[side];
+    const across = add(guard, v(-side * 0.2, 0.02, -0.08));
+    return [mix(guard, across, bump(k)), v(side * 0.3, 1, 0)];
+  },
+};
+
+const guard: LayerMotion = {
+  kind: 'layer', id: 'boxing/guard', version: 1, exercise: null,
+  doc: 'Holding the guard: hands up, chin down, the stance turned.',
+  params: {
+    ms: ms(500, 1, 3600000),
+    form,
+    lean: { kind: 'enum', values: ['none', 'lead', 'rear'], default: 'none',
+      doc: 'the head held off centre, where a weave left it' },
+  },
+  duration: byMs,
+  actions: none,
+  arms: () => [],
+  torso: (p, _k, ctx) => ({
+    sloppy: p.form === 'sloppy',
+    head: v(p.lean === 'none' ? 0 : (p.lean === 'lead' ? ctx.lead : -ctx.lead) * WEAVE_X, 0, 0),
+  }),
+  /* untested-begin: the guard owns no arm and is never asked where a wrist is */
+  wrist: (_p, _k, side, posture) => [posture.guard[side], out(side)],
+  /* untested-end */
+};
+
+/** Every motion a scenario may name, by id. */
+export const MOTIONS: Readonly<Record<string, MotionDef>> = Object.fromEntries([
+  IDLE, absent, pushup, armCircle, shadowboxSquare, guard, jab, cross, hook, uppercut, bodyHook,
+  bodyUppercut, overhand, slip, weave, duck, block, parry,
+].map((m) => [m.id, m]));
+
+/** The guard posture of an athlete whose torso the active layers moved. */
+export function posture(ctx: MotionContext, torso: Torso): { joints: JointMap; posture: Posture } {
+  const head = torso.head;
+  const yaw = (torso.sloppy ? 0 : ctx.lead * STANCE_TURN) + torso.yaw;
+  const y = yaw * RAD;
+  const lead = ctx.lead;
+  const joints: JointMap = {
+    [LM.nose]: add(v(0, -0.72, -0.08), head),
+    [LM.lShoulder]: add(v(0.18 * Math.cos(y), -0.5, -0.18 * Math.sin(y)), head),
+    [LM.rShoulder]: add(v(-0.18 * Math.cos(y), -0.5, 0.18 * Math.sin(y)), head),
+    [LM.lHip]: v(0.1, 0, 0),
+    [LM.rHip]: v(-0.1, 0, 0),
+    [LM.lKnee]: v(0.1, 0.45, 0),
+    [LM.rKnee]: v(-0.1, 0.45, 0),
+    [LM.lAnkle]: v(0.1, 0.88, -lead * 0.12),
+    [LM.rAnkle]: v(-0.1, 0.88, lead * 0.12),
+  };
+  const guardOf = (side: SideSign) => add(side === lead ? v(side * 0.1, -0.6, -0.3)
+    : v(side * 0.07, -0.62, -0.14), head);
+  return {
+    joints,
+    posture: {
+      shoulder: { 1: joints[LM.lShoulder]!, [-1]: joints[LM.rShoulder]! },
+      guard: { 1: guardOf(1), [-1]: guardOf(-1) },
+      sloppy: torso.sloppy,
+    },
+  };
+}
+
+/** Places both arms of a posture: the given wrist targets, else the guard. */
+export function arms(
+  ctx: MotionContext, joints: JointMap, p: Posture,
+  wrists: Partial<Record<SideSign, [Vec, Vec]>>,
+): void {
+  for (const side of [1, -1] as const) {
+    const [wrist, hint] = wrists[side] ?? [p.guard[side], out(side)];
+    const e = elbow(ctx.arm, p.shoulder[side], wrist, hint);
+    joints[SIDE_JOINTS[side].elbow] = e.elbow;
+    joints[SIDE_JOINTS[side].wrist] = e.wrist;
+  }
+}

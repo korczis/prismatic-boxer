@@ -1,10 +1,18 @@
-import { add, dot, norm, scale, sub, unit, type Vec } from '../analysis/geometry';
-import { LANDMARK_COUNT, LM, type Exercise, type Landmark, type PoseFrame } from '../vision/types';
+import {
+  absent, armCircle, block, bodyHook, bodyUppercut, compile, cross, defineScenario, duck, guard,
+  hook, idle, jab, legacyObserver, loop, motion, MOTIONS, observe, overhand, parry, pushup,
+  sample, sequence, slip, toPoseFrame, uppercut, weave, type CompiledScenario, type MotionNode,
+  type ObserverSpec,
+} from '../athlete';
+import type { Exercise, PoseFrame } from '../vision/types';
+
+export { CIRCLE_MS, COMBO_MS, PUSHUP_MS } from '../athlete/motions';
 
 /**
- * A kinematic athlete: poses computed from joint angles over time, in the same shape the pose
- * model returns. It drives the demo (training without a camera) and the tests, so both exercise
- * the very code a camera feeds.
+ * The demo athlete, by the names the app has always used. A thin facade: every pose comes from
+ * the Synthetic Athlete Engine (src/athlete, docs/athlete.md), each motion here being one
+ * scenario of it seen by the observer the demo always had. It drives the demo (training without
+ * a camera) and the tests, so both exercise the very code a camera feeds.
  */
 export type Motion =
   | 'absent'
@@ -45,46 +53,6 @@ export interface Segment {
   motion: Motion;
   ms: number;
 }
-
-/** One push-up, top to top (ms). */
-export const PUSHUP_MS = 2000;
-/** One arm circle (ms). */
-export const CIRCLE_MS = 1000;
-/** The shadowbox combination repeats every COMBO_MS: left jab, right cross, left hook, right
- *  uppercut, each from `at` for `dur` ms. */
-export const COMBO_MS = 3000;
-const COMBO = { jab: { at: 0, dur: 300 }, cross: { at: 500, dur: 300 },
-  hook: { at: 1100, dur: 450 }, upper: { at: 1700, dur: 400 } } as const;
-
-/**
- * What a person labelling `ms` of a motion would count: the reps and circles it completes, and
- * the punches it throws. It is the truth of the demo athlete's trace labels (src/replay/demo.ts).
- */
-export function truthCount(motion: Motion, ms: number): { exercise: Exercise | null;
-  count: number } {
-  const done = (period: number, ends: number[]) => {
-    let n = 0;
-    for (let c = 0; c < ms; c += period) n += ends.filter((e) => c + e <= ms).length;
-    return n;
-  };
-  if (motion === 'idle' || motion === 'absent') return { exercise: null, count: 0 };
-  if (motion.startsWith('pushups')) {
-    return { exercise: 'pushups', count: done(PUSHUP_MS, [PUSHUP_MS]) };
-  }
-  if (motion.startsWith('circles')) {
-    return { exercise: 'armCircles', count: done(CIRCLE_MS, [CIRCLE_MS]) };
-  }
-  if (motion.startsWith('shadowbox')) {
-    // A punch counts once it is thrown: half way along its path, out and back.
-    const ends = Object.values(COMBO).map((p) => p.at + p.dur / 2);
-    return { exercise: 'shadowbox', count: done(COMBO_MS, ends) };
-  }
-  throw new Error(`no labelled truth for the drill ${motion}`);
-}
-
-const UPPER = 0.28;
-const FORE = 0.27;
-const REACH = UPPER + FORE;
 
 /** The demo programme: each exercise once, with pauses the coach should notice. */
 export const DEMO: Segment[] = [
@@ -130,169 +98,67 @@ export function programmeAt(p: Segment[], t: number): PoseFrame | null {
 
 /** The pose of one motion at its local time `local`, stamped with `t`. */
 export function pose(motion: Motion, local: number, t: number = local): PoseFrame | null {
-  if (motion === 'absent') return null;
-  if (motion in DRILLS) return frame(drillPose(DRILLS[motion as Drill], local), t);
-  const j = motion.startsWith('pushups') ? plank(motion, local) : standing(motion, local);
-  return frame(j, t);
+  const m = unit(motion);
+  return toPoseFrame(observe(sample(m.compiled, local), m.observer, 0, t));
 }
 
 /**
- * Joints of one pose. `lift` moves the whole body in the picture only: knees bending lower the
- * hips with the head, which the hip-centred world landmarks cannot show and the image does.
+ * What a person labelling `ms` of a motion would count: the reps and circles it completes, and
+ * the punches it throws (a punch counts half way along its path, out and back). It is the truth
+ * of the demo athlete's trace labels (src/replay/demo.ts), read from the engine's actions.
  */
-type Joints = Partial<Record<number, Vec>> & {
-  vis?: Partial<Record<number, number>>;
-  lift?: number;
+export function truthCount(motion: Motion, ms: number): { exercise: Exercise | null;
+  count: number } {
+  if (motion in DRILLS) throw new Error(`no labelled truth for the drill ${motion}`);
+  const node = BODY[motion as Exclude<Motion, Drill>].node;
+  const exercise = node.op === 'motion' ? MOTIONS[node.id].exercise : null;
+  if (ms <= 0) return { exercise, count: 0 };
+  const c = compile(defineScenario({ motion: loop(ms, node) }));
+  return { exercise, count: c.actions.filter((a) => a.countAt !== null).length };
+}
+
+// ---- the motions as scenarios -----------------------------------------------------------------
+
+interface Unit {
+  node: MotionNode;
+  stance?: 'orthodox' | 'southpaw';
+  /** What the observer changes for this motion: a camera facing the athlete squeezes depth. */
+  observer?: Partial<ObserverSpec>;
+}
+
+const BODY: Record<Exclude<Motion, Drill>, Unit> = {
+  absent: { node: absent(1000) },
+  idle: { node: idle(1000) },
+  pushups: { node: pushup() },
+  pushupsSag: { node: pushup({ hips: 'sag' }) },
+  pushupsShallow: { node: pushup({ depth: 'shallow' }) },
+  circlesForward: { node: armCircle() },
+  circlesBackward: { node: armCircle({ direction: 'backward' }) },
+  circlesBent: { node: armCircle({ style: 'bent' }) },
+  circlesSide: { node: armCircle({ style: 'side' }) },
+  circlesAlternate: { node: armCircle({ style: 'alternate' }) },
+  // A phone camera sees depth poorly: the pose model's z of a forward circle comes back
+  // squeezed to a fraction of the truth.
+  circlesFlat: { node: armCircle(), observer: { depth: 0.3 } },
+  shadowbox: { node: motion('demo/shadowbox') },
+  shadowboxGuardDown: { node: motion('demo/shadowbox', { guard: 'down' }) },
 };
 
-function standing(motion: Motion, t: number): Joints {
-  const j: Joints = {
-    [LM.nose]: v(0, -0.72, -0.08),
-    [LM.lShoulder]: v(0.18, -0.5, 0),
-    [LM.rShoulder]: v(-0.18, -0.5, 0),
-    [LM.lHip]: v(0.1, 0, 0),
-    [LM.rHip]: v(-0.1, 0, 0),
-    [LM.lKnee]: v(0.1, 0.45, 0),
-    [LM.rKnee]: v(-0.1, 0.45, 0),
-    [LM.lAnkle]: v(0.1, 0.88, 0),
-    [LM.rAnkle]: v(-0.1, 0.88, 0),
-  };
-  for (const side of [1, -1] as const) {
-    const s = j[side > 0 ? LM.lShoulder : LM.rShoulder]!;
-    const [wrist, hint] = hand(motion, t, side, s);
-    const e = elbow(s, wrist, hint);
-    j[side > 0 ? LM.lElbow : LM.rElbow] = e.elbow;
-    j[side > 0 ? LM.lWrist : LM.rWrist] = e.wrist;
+const units = new Map<Motion, { compiled: CompiledScenario; observer: ObserverSpec }>();
+
+function unit(m: Motion): { compiled: CompiledScenario; observer: ObserverSpec } {
+  let u = units.get(m);
+  if (!u) {
+    const spec: Unit = m in DRILLS ? drillUnit(DRILLS[m as Drill])
+      : BODY[m as Exclude<Motion, Drill>];
+    u = {
+      compiled: compile(defineScenario({ id: m, motion: spec.node, loop: true,
+        athlete: { stance: spec.stance ?? 'orthodox' } })),
+      observer: legacyObserver(spec.observer),
+    };
+    units.set(m, u);
   }
-  return j;
-}
-
-/** Where a hand is (and which way its elbow bends) for a standing motion. side: +1 left. */
-function hand(motion: Motion, t: number, side: 1 | -1, s: Vec): [Vec, Vec] {
-  const out = v(side * 0.4, 0.3, 0.3);
-  if (motion === 'circlesSide') {
-    // Windmills in the frontal plane: each wrist rises on the outside, over the top, down the
-    // middle. The camera sees them face on, with no depth at all.
-    const th = 2 * Math.PI * (t / CIRCLE_MS);
-    return [add(s, v(side * Math.sin(th) * REACH, Math.cos(th) * REACH, 0)), v(0, 0, -1)];
-  }
-  if (motion.startsWith('circles')) {
-    const dir = motion === 'circlesBackward' ? -1 : 1;
-    // Alternating arms: the right arm half a circle behind the left.
-    const lag = motion === 'circlesAlternate' && side < 0 ? Math.PI : 0;
-    const th = dir * 2 * Math.PI * (t / CIRCLE_MS) + lag;
-    const r = motion === 'circlesBent' ? 0.36 : REACH;
-    // A phone camera sees depth poorly: the pose model's z of a forward circle comes back
-    // squeezed to a fraction of the truth.
-    const depth = motion === 'circlesFlat' ? 0.3 : 1;
-    return [add(s, v(0, Math.cos(th) * r, -Math.sin(th) * r * depth)), v(side, 0, 0.3)];
-  }
-  if (motion === 'idle') return [add(s, v(side * 0.03, REACH, 0)), v(0, 0, -1)];
-  const guard = motion === 'shadowboxGuardDown'
-    ? add(s, v(-side * 0.03, 0.25, -0.15))
-    : v(side * 0.08, -0.62, -0.18);
-  const cycle = t % COMBO_MS;
-  const punch = (start: number, dur: number) => (cycle >= start && cycle < start + dur
-    ? (cycle - start) / dur
-    : null);
-  if (side === 1) {
-    const jab = punch(COMBO.jab.at, COMBO.jab.dur);
-    if (jab !== null) return [mix(guard, straight(s, side), Math.sin(Math.PI * jab)), out];
-    const hook = punch(COMBO.hook.at, COMBO.hook.dur);
-    if (hook !== null) return [hookPath(s, side, guard, hook), v(side * 0.2, 0.5, 0.2)];
-  } else {
-    const cross = punch(COMBO.cross.at, COMBO.cross.dur);
-    if (cross !== null) return [mix(guard, straight(s, side), Math.sin(Math.PI * cross)), out];
-    const upper = punch(COMBO.upper.at, COMBO.upper.dur);
-    if (upper !== null) return [uppercutPath(s, side, guard, upper), v(side * 0.2, 0.4, 0.4)];
-  }
-  return [guard, out];
-}
-
-const straight = (s: Vec, side: number): Vec =>
-  add(s, scale(unit(v(-side * 0.08, 0.02, -1)), REACH * 0.997));
-
-function hookPath(s: Vec, side: number, guard: Vec, p: number): Vec {
-  const wide = add(s, v(side * 0.3, 0, -0.2));
-  const inside = v(0, s.y, -0.35);
-  if (p < 0.22) return mix(guard, wide, p / 0.22);
-  if (p < 0.67) return mix(wide, inside, (p - 0.22) / 0.45);
-  return mix(inside, guard, (p - 0.67) / 0.33);
-}
-
-function uppercutPath(s: Vec, side: number, guard: Vec, p: number): Vec {
-  const low = add(s, v(-side * 0.05, 0.3, -0.2));
-  const high = add(s, v(-side * 0.08, -0.2, -0.3));
-  if (p < 0.25) return mix(guard, low, p / 0.25);
-  if (p < 0.7) return mix(low, high, (p - 0.25) / 0.45);
-  return mix(high, guard, (p - 0.7) / 0.3);
-}
-
-function plank(motion: Motion, t: number): Joints {
-  const floor = 0.3;
-  const up = 0.545;
-  const down = motion === 'pushupsShallow' ? 0.45 : 0.2;
-  const h = down + (up - down) * (0.5 + 0.5 * Math.cos((2 * Math.PI * t) / PUSHUP_MS));
-  const sag = motion === 'pushupsSag' ? 0.16 : 0;
-  const j: Joints = { vis: {} };
-  for (const side of [1, -1] as const) {
-    const z = side > 0 ? -0.18 : 0.18;
-    const sh = v(-0.55, floor - h, z);
-    const an = v(0.85, floor - 0.08, z * 0.5);
-    const hip = add(mix(sh, an, 0.4), v(0, sag, 0));
-    const e = elbow(sh, v(-0.55, floor, z * 1.1), v(1, 0, side > 0 ? -0.3 : 0.3));
-    const ids = side > 0
-      ? [LM.lShoulder, LM.lElbow, LM.lWrist, LM.lHip, LM.lKnee, LM.lAnkle]
-      : [LM.rShoulder, LM.rElbow, LM.rWrist, LM.rHip, LM.rKnee, LM.rAnkle];
-    const pts = [sh, e.elbow, e.wrist, hip, mix(hip, an, 0.5), an];
-    ids.forEach((id, k) => {
-      j[id] = pts[k];
-      j.vis![id] = side > 0 ? 0.95 : 0.55;
-    });
-  }
-  j[LM.nose] = v(-0.75, floor - h - 0.05, 0);
-  return j;
-}
-
-/** Two-bone inverse kinematics: the elbow between a shoulder and a wrist target. */
-function elbow(s: Vec, target: Vec, hint: Vec): { elbow: Vec; wrist: Vec } {
-  let d = sub(target, s);
-  let len = norm(d);
-  if (len > REACH * 0.999) {
-    d = scale(d, (REACH * 0.999) / len);
-    len = REACH * 0.999;
-  }
-  const u = unit(d);
-  const along = (UPPER * UPPER - FORE * FORE + len * len) / (2 * len);
-  const height = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
-  const p = unit(sub(hint, scale(u, dot(hint, u))));
-  return { elbow: add(s, add(scale(u, along), scale(p, height))), wrist: add(s, d) };
-}
-
-function frame(j: Joints, t: number): PoseFrame {
-  const hipMid = scale(add(j[LM.lHip]!, j[LM.rHip]!), 0.5);
-  const world: Landmark[] = [];
-  const image: Landmark[] = [];
-  for (let i = 0; i < LANDMARK_COUNT; i++) {
-    const p = j[i] ?? j[LM.nose]!;
-    const known = j[i] !== undefined;
-    const visibility = known ? (j.vis?.[i] ?? 0.95) : 0.1;
-    const n = (k: number) => noise(t, i * 3 + k) * 0.004;
-    const w = { x: p.x - hipMid.x + n(0), y: p.y - hipMid.y + n(1), z: p.z - hipMid.z + n(2) };
-    world.push({ ...w, visibility });
-    const y = 0.52 + (w.y + (j.lift ?? 0)) * 0.45;
-    image.push({ x: 0.5 + w.x * 0.45, y, z: w.z, visibility });
-  }
-  return { t, world, image };
-}
-
-const v = (x: number, y: number, z: number): Vec => ({ x, y, z });
-const mix = (a: Vec, b: Vec, k: number): Vec => add(a, scale(sub(b, a), k));
-
-/** Deterministic noise in [-0.5, 0.5): the same t gives the same pose. */
-function noise(t: number, k: number): number {
-  const s = Math.sin(t * 12.9898 + k * 78.233) * 43758.5453;
-  return s - Math.floor(s) - 0.5;
+  return u;
 }
 
 // ---- drills -------------------------------------------------------------------------------
@@ -407,16 +273,50 @@ export const DRILLS: Record<Drill, DrillSpec> = {
   },
 };
 
-/** How far (degrees) the shoulders turn into each punch, and the stance's own turn. */
-const TURN: Partial<Record<Move, number>> = {
-  jab: 15, cross: 35, leadHook: 30, rearHook: 30, leadUppercut: 25, rearUppercut: 25,
-  leadBodyHook: 25, rearBodyUppercut: 25, overhand: 40,
+/** Each move as the engine's motion, for `ms` and in a form. */
+const MOVE: Record<Move, (ms: number, form: string) => MotionNode> = {
+  jab: (ms, form) => jab({ ms, form }),
+  cross: (ms, form) => cross({ ms, form }),
+  leadHook: (ms) => hook({ ms, hand: 'lead' }),
+  rearHook: (ms) => hook({ ms, hand: 'rear' }),
+  leadUppercut: (ms) => uppercut({ ms, hand: 'lead' }),
+  rearUppercut: (ms) => uppercut({ ms, hand: 'rear' }),
+  leadBodyHook: (ms) => bodyHook({ ms, hand: 'lead' }),
+  rearBodyUppercut: (ms) => bodyUppercut({ ms, hand: 'rear' }),
+  overhand: (ms) => overhand({ ms, hand: 'rear' }),
+  slip: (ms) => slip({ ms, toward: 'lead' }),
+  slipRear: (ms) => slip({ ms, toward: 'rear' }),
+  weave: (ms) => weave({ ms, toward: 'rear' }),
+  weaveBack: (ms) => weave({ ms, toward: 'lead' }),
+  duck: (ms) => duck({ ms }),
+  block: (ms) => block({ ms }),
+  parry: (ms) => parry({ ms, hand: 'lead' }),
 };
-const STANCE_TURN = 20;
-/** Lateral head travel of a slip and of a weave, and the dip of a weave (m). */
-const SLIP_X = 0.16;
-const WEAVE_X = 0.12;
-const WEAVE_DIP = 0.22;
+
+/**
+ * A drill as one cycle of the engine's motion tree: its moves in order, the guard held between
+ * them. Between two weaves the head rests where the last one left it.
+ */
+export function drillNode(d: DrillSpec): MotionNode {
+  const form = d.sloppy ? 'sloppy' : 'clean';
+  const moves = [...d.moves].sort((a, b) => a.at - b.at);
+  let lean = moves.some((m) => m.move.startsWith('weave')) ? 'lead' : 'none';
+  const parts: MotionNode[] = [];
+  let at = 0;
+  for (const m of moves) {
+    if (m.at < at) throw new Error(`the drill's ${m.move} at ${m.at} ms overlaps the move before`);
+    if (m.at > at) parts.push(guard(m.at - at, { form, lean }));
+    parts.push(MOVE[m.move](m.dur, form));
+    if (m.move === 'weave') lean = 'rear';
+    if (m.move === 'weaveBack') lean = 'lead';
+    at = m.at + m.dur;
+  }
+  if (d.cycle > at) parts.push(guard(d.cycle - at, { form, lean }));
+  return sequence(...parts);
+}
+
+const drillUnit = (d: DrillSpec): Unit => ({ node: drillNode(d), stance: d.stance,
+  ...(d.depth === undefined ? {} : { observer: { depth: d.depth } }) });
 
 /** The truth: every move of a drill that starts in [from, to) ms of drill time. */
 export function drillMoves(d: Drill, from: number, to: number): Array<{ at: number; move: Move }> {
@@ -429,136 +329,4 @@ export function drillMoves(d: Drill, from: number, to: number): Array<{ at: numb
     }
   }
   return out;
-}
-
-const RAD = Math.PI / 180;
-const bump = (p: number) => Math.sin(Math.PI * p);
-
-function drillPose(spec: DrillSpec, t: number): Joints {
-  const cyc = t % spec.cycle;
-  const active = spec.moves.flatMap((m) => (cyc >= m.at && cyc < m.at + m.dur
-    ? [{ move: m.move, p: (cyc - m.at) / m.dur }]
-    : []));
-  // +1: the left side leads (orthodox); the lead shoulder sits nearer the camera.
-  const lead = spec.stance === 'orthodox' ? 1 : -1;
-  const sideOf = (m: Move) => (/^(jab|lead)/.test(m) || m === 'parry' ? lead : -lead);
-  let yaw = spec.sloppy ? 0 : lead * STANCE_TURN;
-  const head = v(0, 0, 0);
-  let lift = 0;
-  for (const { move, p } of active) {
-    if (!spec.sloppy && TURN[move]) yaw += sideOf(move) * TURN[move]! * bump(p);
-    if (move === 'slip' || move === 'slipRear') {
-      head.x += (move === 'slip' ? lead : -lead) * SLIP_X * bump(p);
-    }
-    if (move === 'duck') {
-      // Straight down under a punch and up again: the knees do most of it.
-      head.y += WEAVE_DIP * 0.3 * bump(p);
-      lift += WEAVE_DIP * 0.7 * bump(p);
-    }
-    if (move === 'weave' || move === 'weaveBack') {
-      // A U under a hook: down, across, up on the other side.
-      const dir = move === 'weave' ? -lead : lead;
-      head.x += dir * WEAVE_X * -Math.cos(Math.PI * p);
-      head.y += WEAVE_DIP * 0.3 * bump(p);
-      lift += WEAVE_DIP * 0.7 * bump(p);
-    }
-  }
-  // Between the two weaves the head rests where the last one left it.
-  if (active.every((a) => !a.move.startsWith('weave')) && spec.moves[0].move === 'weave') {
-    const after = spec.moves.filter((m) => m.move.startsWith('weave') && cyc >= m.at + m.dur);
-    const last = after[after.length - 1];
-    const dir = !last ? lead : last.move === 'weave' ? -lead : lead;
-    head.x += dir * WEAVE_X;
-  }
-  const y = yaw * RAD;
-  const j: Joints = {
-    [LM.nose]: add(v(0, -0.72, -0.08), head),
-    [LM.lShoulder]: add(v(0.18 * Math.cos(y), -0.5, -0.18 * Math.sin(y)), head),
-    [LM.rShoulder]: add(v(-0.18 * Math.cos(y), -0.5, 0.18 * Math.sin(y)), head),
-    [LM.lHip]: v(0.1, 0, 0),
-    [LM.rHip]: v(-0.1, 0, 0),
-    [LM.lKnee]: v(0.1, 0.45, 0),
-    [LM.rKnee]: v(-0.1, 0.45, 0),
-    [LM.lAnkle]: v(0.1, 0.88, -lead * 0.12),
-    [LM.rAnkle]: v(-0.1, 0.88, lead * 0.12),
-    lift,
-  };
-  for (const side of [1, -1] as const) {
-    const s = j[side > 0 ? LM.lShoulder : LM.rShoulder]!;
-    const isLead = side === lead;
-    const guard = add(isLead ? v(side * 0.1, -0.6, -0.3) : v(side * 0.07, -0.62, -0.14), head);
-    let wrist = guard;
-    let hint = v(side * 0.4, 0.3, 0.3);
-    for (const { move, p } of active) {
-      if (sideOf(move) !== side && move !== 'block') continue;
-      [wrist, hint] = movePath(move, p, side, s, guard, Boolean(spec.sloppy)) ?? [wrist, hint];
-    }
-    // Sloppy: the hand that is not punching drops to the chest.
-    if (spec.sloppy && wrist === guard && active.length) wrist = add(s, v(-side * 0.05, 0.3, -0.1));
-    const e = elbow(s, wrist, hint);
-    j[side > 0 ? LM.lElbow : LM.rElbow] = e.elbow;
-    j[side > 0 ? LM.lWrist : LM.rWrist] = e.wrist;
-  }
-  if (spec.depth !== undefined) {
-    for (const p of Object.values(j)) if (typeof p === 'object' && 'z' in p) p.z *= spec.depth;
-  }
-  return j;
-}
-
-/** Where one hand is during a move (p: 0..1 of it), and which way its elbow bends. */
-function movePath(
-  move: Move, p: number, side: number, s: Vec, guard: Vec, sloppy: boolean,
-): [Vec, Vec] | null {
-  const out = v(side * 0.4, 0.3, 0.3);
-  switch (move) {
-    case 'jab':
-    case 'cross': {
-      if (sloppy) {
-        // Slow, short of full reach with the elbow down, and slow to come back.
-        const k = p < 0.35 ? Math.sin((Math.PI / 2) * (p / 0.35)) : 1 - (p - 0.35) / 0.65;
-        return [mix(guard, add(s, v(-side * 0.05, 0.05, -0.47)), k), v(0, 1, 0)];
-      }
-      return [mix(guard, straight(s, side), bump(p)), out];
-    }
-    case 'leadHook':
-    case 'rearHook':
-      return [hookPath(s, side, guard, p), v(side * 0.2, 0.5, 0.2)];
-    case 'leadUppercut':
-    case 'rearUppercut':
-      return [uppercutPath(s, side, guard, p), v(side * 0.2, 0.4, 0.4)];
-    case 'leadBodyHook': {
-      const wide = add(s, v(side * 0.28, 0.25, -0.15));
-      const inside = v(0, s.y + 0.25, -0.35);
-      return [path3(guard, wide, inside, p), v(side * 0.2, 0.6, 0.2)];
-    }
-    case 'rearBodyUppercut': {
-      const low = add(s, v(-side * 0.02, 0.42, -0.05));
-      const high = add(s, v(-side * 0.1, 0.2, -0.32));
-      return [path3(guard, low, high, p), v(side * 0.3, 0.5, 0.3)];
-    }
-    case 'overhand': {
-      // Up and back over the shoulder, then over the top and down onto the target.
-      const wind = add(s, v(side * 0.04, -0.3, 0.02));
-      const land = add(s, scale(unit(v(-side * 0.2, 0.12, -1)), REACH * 0.997));
-      return [path3(guard, wind, land, p, 0.35, 0.72), v(side * 0.5, -0.2, 0.3)];
-    }
-    case 'block':
-      // Both forearms up in front of the forehead, held, then back.
-      return [mix(guard, v(side * 0.09, -0.82, -0.16), Math.min(1, bump(p) * 2)),
-        v(side * 0.3, 1, -0.2)];
-    case 'parry': {
-      // The palm taps across the face and comes straight back.
-      const across = add(guard, v(-side * 0.2, 0.02, -0.08));
-      return [mix(guard, across, bump(p)), v(side * 0.3, 1, 0)];
-    }
-    default:
-      return null;
-  }
-}
-
-/** guard -> a -> b -> guard, with the turns at pa and pb. */
-function path3(guard: Vec, a: Vec, b: Vec, p: number, pa = 0.25, pb = 0.7): Vec {
-  if (p < pa) return mix(guard, a, p / pa);
-  if (p < pb) return mix(a, b, (p - pa) / (pb - pa));
-  return mix(b, guard, (p - pb) / (1 - pb));
 }
