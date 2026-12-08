@@ -239,9 +239,9 @@
     "unit": "ms"
   },
   "FOREARM_HOLD": {
-    "path": "src/analysis/pushups.ts",
-    "line": 33,
-    "doc": "How long (ms) the forearm may lie on the floor before it is a forearm plank, not a push-up.",
+    "path": "content/thresholds/FOREARM_HOLD.json",
+    "line": 4,
+    "doc": "How long the forearm may lie on the floor before it is a forearm plank, not a push-up.",
     "unit": "ms"
   },
   "FORESHORTENED": {
@@ -326,6 +326,24 @@
     "line": 65,
     "doc": "The jumping-jack analyser's thresholds: the constants above, or a laboratory's own values."
   },
+  "KERNEL_RETRY": {
+    "path": "content/thresholds/KERNEL_RETRY.json",
+    "line": 4,
+    "doc": "The wait before a failed download of the kernel is tried again; it doubles with every try.",
+    "unit": "ms"
+  },
+  "KERNEL_RETRY_MAX": {
+    "path": "content/thresholds/KERNEL_RETRY_MAX.json",
+    "line": 4,
+    "doc": "The longest wait between two tries to download the kernel, and for a download that brings nothing.",
+    "unit": "ms"
+  },
+  "KERNEL_STALL": {
+    "path": "content/thresholds/KERNEL_STALL.json",
+    "line": 4,
+    "doc": "How long the download of the kernel with the exercise scripts may bring nothing before it is asked for again; every further try waits twice as long.",
+    "unit": "ms"
+  },
   "LEG_VISIBILITY": {
     "path": "src/analysis/squats.ts",
     "line": 29,
@@ -333,9 +351,9 @@
     "unit": "share"
   },
   "LINE_VISIBILITY": {
-    "path": "src/analysis/pushups.ts",
-    "line": 29,
-    "doc": "Landmark confidence below which the body line is not judged at all.",
+    "path": "content/thresholds/LINE_VISIBILITY.json",
+    "line": 4,
+    "doc": "Landmark confidence below which the body line is not judged and an arm does not drive a rep.",
     "unit": "share"
   },
   "LUNGE_DOWN": {
@@ -506,9 +524,9 @@
     "unit": "degrees"
   },
   "PLANK_TILT": {
-    "path": "src/analysis/pushups.ts",
-    "line": 31,
-    "doc": "Torso tilt from vertical that counts as lying in a plank.",
+    "path": "content/thresholds/PLANK_TILT.json",
+    "line": 4,
+    "doc": "Torso tilt from vertical from which the person counts as lying in a plank.",
     "unit": "degrees"
   },
   "PLANK_TUNING": {
@@ -535,15 +553,15 @@
     "unit": "ms"
   },
   "PUSHUP_DOWN": {
-    "path": "src/analysis/pushups.ts",
-    "line": 23,
-    "doc": "Elbow angle above which the arms count as locked out, and below which a rep is deep.",
+    "path": "content/thresholds/PUSHUP_DOWN.json",
+    "line": 4,
+    "doc": "Elbow angle below which a push-up is deep enough to count.",
     "unit": "degrees"
   },
   "PUSHUP_LINE": {
-    "path": "src/analysis/pushups.ts",
-    "line": 27,
-    "doc": "Shoulder-hip-ankle angle under which the body is no longer a straight plank.",
+    "path": "content/thresholds/PUSHUP_LINE.json",
+    "line": 4,
+    "doc": "Shoulder-hip-ankle angle under which the body is no longer a straight plank: the hips sag or pike.",
     "unit": "degrees"
   },
   "PUSHUP_REST": {
@@ -553,21 +571,32 @@
     "unit": "ms"
   },
   "PUSHUP_SHALLOW": {
-    "path": "src/analysis/pushups.ts",
-    "line": 25,
-    "doc": "A descent that passed this angle but not PUSHUP_DOWN is a shallow rep.",
+    "path": "content/thresholds/PUSHUP_SHALLOW.json",
+    "line": 4,
+    "doc": "A descent that passed this elbow angle but not PUSHUP_DOWN is a shallow rep: not counted, and said so.",
     "unit": "degrees"
+  },
+  "PUSHUP_SMOOTHING": {
+    "path": "content/thresholds/PUSHUP_SMOOTHING.json",
+    "line": 4,
+    "doc": "Share of the distance to each new elbow angle the push-up reading moves per frame: it steadies the angle a rep is counted from.",
+    "unit": "share"
   },
   "PUSHUP_TUNING": {
     "path": "src/analysis/pushups.ts",
-    "line": 37,
-    "doc": "The push-up analyser's thresholds: the constants above, or a laboratory's own values."
+    "line": 40,
+    "doc": "The thresholds an analyser may be given in place of the files' (the script's parameters)."
   },
   "PUSHUP_UP": {
-    "path": "src/analysis/pushups.ts",
-    "line": 22,
-    "doc": "Elbow angle above which the arms count as locked out, and below which a rep is deep.",
+    "path": "content/thresholds/PUSHUP_UP.json",
+    "line": 4,
+    "doc": "Elbow angle above which the arms count as locked out: a rep ends, or a new one may start, at this angle.",
     "unit": "degrees"
+  },
+  "PUSHUPS": {
+    "path": "src/analysis/pushups.ts",
+    "line": 31,
+    "doc": "The push-up definition (ADR 0012): its logic is content/exercises/pushups.rhai, run by the WebAssembly kernel; its interface content/exercises/pushups.json; every number it decides by a file under content/thresholds/. This module reads the signals the script needs from a frame and keeps the counts of what the script reports."
   },
   "RANK_RECENT": {
     "path": "src/analysis/grading.ts",

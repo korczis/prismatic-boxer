@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LINE_VISIBILITY",
+  "value": 0.5,
+  "unit": "share",
+  "doc": "Landmark confidence below which the body line is not judged and an arm does not drive a rep."
+}

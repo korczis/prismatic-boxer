@@ -4,6 +4,7 @@ import { GROUP_TITLE } from '../guides/techniques';
 import { ecInit, themeTokens, type Chart } from './charts';
 import { esc } from './dom';
 import { href } from './router';
+import { maxButton } from './viz-frame';
 
 /**
  * The live step and pivot timeline of the training view: every footwork move and pivot the feet
@@ -49,8 +50,10 @@ export function footworkTimeline(el: HTMLElement) {
     el.hidden = moves.length === 0;
     if (el.hidden) return;
     if (!el.firstElementChild) {
-      el.innerHTML = `<p class="mb-1 text-sm font-semibold text-gray-900 dark:text-white"
-          >Kroky a otočky za posledních ${TIMELINE_SPAN / 1000} s</p>
+      el.innerHTML = `<div class="flex items-center justify-between gap-2">
+          <p class="text-sm font-semibold text-gray-900 dark:text-white">Kroky a otočky za
+            posledních ${TIMELINE_SPAN / 1000} s</p>
+          ${maxButton('footwork', 'Kroky a otočky', el.classList.contains('viz-max'))}</div>
         <div data-chart="footwork" data-testid="footwork-chart" class="h-28 w-full"
           role="img"></div>
         <ul data-bind="footwork-chips" class="mt-2 flex flex-wrap gap-2"></ul>`;

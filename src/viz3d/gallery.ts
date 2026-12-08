@@ -84,8 +84,8 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
     const on = g === group;
     const n = TECHNIQUES.filter((t) => !g || t.group === g).length;
     return `<a href="${pillHref(g)}" data-group="${esc(g ?? '')}" data-testid="gallery-group-${g
-      ?? 'all'}" ${on ? 'aria-current="page"' : ''} class="inline-flex min-h-11 items-center
-      rounded-full border px-4 text-sm font-medium focus:ring-4 focus:ring-primary-300
+      ?? 'all'}" ${on ? 'aria-current="page"' : ''} class="inline-flex min-h-11 shrink-0
+      items-center rounded-full border px-4 text-sm font-medium focus:ring-4 focus:ring-primary-300
       focus:outline-none ${on ? 'border-primary-400 bg-primary-400 text-gray-900'
       : 'border-gray-300 text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:text-white '
         + 'dark:hover:bg-gray-700'}">${esc(g ? GROUP_TITLE[g] : 'Vše')}
@@ -97,7 +97,20 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
     aria-label="Ukázka kódu: ${label}" data-testid="snippet-${id}"><code>${esc(text)}</code></pre>`;
 
   root.innerHTML = `${pageHeader('3D galerie technik', [['3D galerie', '#/galerie']])}
-    <div class="max-w-3xl space-y-3 text-base text-gray-700 dark:text-gray-300">
+    <nav class="flex gap-2 overflow-x-auto p-1 sm:flex-wrap" aria-label="Skupiny technik"
+      data-testid="gallery-groups">${pills}</nav>
+    <div class="mt-2 flex flex-wrap gap-2"><button type="button" class="glove inline-flex
+      items-center justify-center rounded-lg border border-gray-300 px-4 text-sm font-semibold text-gray-900 hover:bg-gray-100
+      focus:ring-4 focus:ring-primary-300 focus:outline-none dark:border-gray-600 dark:text-white
+      dark:hover:bg-gray-700" data-testid="gallery-motion">${motionText()}</button>
+    <button type="button" class="glove inline-flex items-center justify-center rounded-lg px-4
+      text-sm font-semibold text-primary-800 underline focus:ring-4 focus:ring-primary-300
+      focus:outline-none dark:text-primary-400" data-testid="gallery-help">Jak galerii
+      číst</button></div>
+    <ul class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      data-testid="gallery-grid">${shown.map((t) => card(t, moving)).join('')}</ul>
+    <div class="mt-6 max-w-3xl scroll-mt-20 space-y-3 text-base text-gray-700 focus:outline-none
+      dark:text-gray-300" tabindex="-1" data-testid="gallery-intro">
       <p>Každá technika, kterou aplikace rozpozná (${esc(names)}), jako průhledná 3D kostra v
         pohybu. Vidíš, kudy jde pěst nebo noha, které klouby pohyb nesou a kde úder zasáhne. Je pro každého, kdo se
         učí techniku nebo chce pochopit, co kamera při tréninku měří.</p>
@@ -113,13 +126,6 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
       <li>Klepni na kartu: otevře se 3D laboratoř, kde můžeš kostrou otáčet prstem nebo myší,
         přiblížit ji, zpomalit až na 0,1×, posouvat časem a zapínat vrstvy.</li>
     </ol>
-    <nav class="mt-4 flex flex-wrap gap-2" aria-label="Skupiny technik">${pills}</nav>
-    <button type="button" class="glove mt-4 inline-flex items-center justify-center rounded-lg
-      border border-gray-300 px-4 text-sm font-semibold text-gray-900 hover:bg-gray-100
-      focus:ring-4 focus:ring-primary-300 focus:outline-none dark:border-gray-600 dark:text-white
-      dark:hover:bg-gray-700" data-testid="gallery-motion">${motionText()}</button>
-    <ul class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
-      data-testid="gallery-grid">${shown.map((t) => card(t, moving)).join('')}</ul>
     <div class="mt-6 max-w-3xl space-y-3">
       <details class="${DETAILS}" data-testid="gallery-legend" open>
         <summary class="${SUMMARY}">Co znamenají barvy a tvary</summary>
@@ -193,6 +199,12 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
   grid.addEventListener('skeleton-ready', (e) => {
     const v = (e as CustomEvent<SkeletonView>).detail;
     if (moving !== (v.info().state === 'playing')) follow(v);
+  });
+  // The pictures come first; the text that explains them is one tap away, under all of them.
+  root.querySelector('[data-testid="gallery-help"]')!.addEventListener('click', () => {
+    const intro = root.querySelector<HTMLElement>('[data-testid="gallery-intro"]')!;
+    intro.scrollIntoView({ block: 'start' });
+    intro.focus({ preventScroll: true });
   });
   motion.addEventListener('click', () => {
     moving = !moving;

@@ -160,7 +160,7 @@ read from its source, not from this page:
 <!-- boxer:derived:begin exercises -->
 | Exercise | Analyser | Landmarks it reads | Thresholds (defined at) |
 | --- | --- | --- | --- |
-| Push-ups | [`pushups.ts`](src/analysis/pushups.ts) | lAnkle (27), lElbow (13), lHip (23), lShoulder (11), lWrist (15), rAnkle (28), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`PUSHUP_UP` 150](src/analysis/pushups.ts#L22), [`PUSHUP_DOWN` 100](src/analysis/pushups.ts#L23), [`PUSHUP_SHALLOW` 130](src/analysis/pushups.ts#L25), [`PUSHUP_LINE` 165](src/analysis/pushups.ts#L27), [`LINE_VISIBILITY` 0.5](src/analysis/pushups.ts#L29), [`PLANK_TILT` 55](src/analysis/pushups.ts#L31), [`FOREARM_HOLD` 500](src/analysis/pushups.ts#L33) |
+| Push-ups | [`pushups.ts`](src/analysis/pushups.ts) | lAnkle (27), lElbow (13), lHip (23), lShoulder (11), lWrist (15), rAnkle (28), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`FOREARM_HOLD` 500](content/thresholds/FOREARM_HOLD.json#L4), [`LINE_VISIBILITY` 0.5](content/thresholds/LINE_VISIBILITY.json#L4), [`PLANK_TILT` 55](content/thresholds/PLANK_TILT.json#L4), [`PUSHUP_DOWN` 100](content/thresholds/PUSHUP_DOWN.json#L4), [`PUSHUP_LINE` 165](content/thresholds/PUSHUP_LINE.json#L4), [`PUSHUP_SHALLOW` 130](content/thresholds/PUSHUP_SHALLOW.json#L4), [`PUSHUP_SMOOTHING` 0.5](content/thresholds/PUSHUP_SMOOTHING.json#L4), [`PUSHUP_UP` 150](content/thresholds/PUSHUP_UP.json#L4) |
 | Arm circles | [`armCircles.ts`](src/analysis/armCircles.ts) | lElbow (13), lHip (23), lShoulder (11), lWrist (15), nose (0), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`ARMS_STRAIGHT` 145](src/analysis/armCircles.ts#L25), [`CIRCLE_RADIUS` 0.6](src/analysis/armCircles.ts#L27), [`UPRIGHT_TILT` 35](src/analysis/armCircles.ts#L29), [`CIRCLING_SPEED` 2](src/analysis/armCircles.ts#L31), [`CIRCLE_REST` 0.5](src/analysis/armCircles.ts#L36), [`PLANE_REACH` 0.25](src/analysis/armCircles.ts#L41), [`BRIDGE_MS` 400](src/analysis/armCircles.ts#L65), [`BRIDGE_TURN` 2.5](src/analysis/armCircles.ts#L67), [`TURN_BACK` 1.2](src/analysis/armCircles.ts#L69) |
 | Shadowboxing | [`shadowbox.ts`](src/analysis/shadowbox.ts) | lElbow (13), lHip (23), lShoulder (11), lWrist (15), nose (0), rElbow (14), rHip (24), rShoulder (12), rWrist (16) | [`RETRACTED` 0.6](src/analysis/shadowbox.ts#L52), [`EXTENDED` 0.85](src/analysis/shadowbox.ts#L53), [`STRAIGHT_LEVEL` 0.25](src/analysis/shadowbox.ts#L56), [`BODY_STRAIGHT_DROP` 0.15](src/analysis/shadowbox.ts#L58), [`STRAIGHT_ELBOW` 150](src/analysis/shadowbox.ts#L60), [`SWING` 0.25](src/analysis/shadowbox.ts#L62), [`PUNCH_WINDOW` 350](src/analysis/shadowbox.ts#L63), [`REFRACTORY` 300](src/analysis/shadowbox.ts#L65), [`GUARD_GRACE` 1500](src/analysis/shadowbox.ts#L67), [`GUARD_REACH` 0.45](src/analysis/shadowbox.ts#L69), [`UPPERCUT_TOP` 0.16](src/analysis/shadowbox.ts#L71), [`BOTH_RISE` 0.15](src/analysis/shadowbox.ts#L74), [`BODY_TOP` 0.15](src/analysis/shadowbox.ts#L76), [`BODY_LOW` 0.45](src/analysis/shadowbox.ts#L77), [`BODY_RISE` 0.15](src/analysis/shadowbox.ts#L79), [`BODY_DRIVE` 0.2](src/analysis/shadowbox.ts#L80), [`OVERHAND_RISE` 0.22](src/analysis/shadowbox.ts#L82), [`REACH_GROWTH` 0.24](src/analysis/shadowbox.ts#L84), [`FOLDING` 0.15](src/analysis/shadowbox.ts#L86), [`HOME_SPEED` 1](src/analysis/shadowbox.ts#L88), [`COMBO_GAP` 800](src/analysis/shadowbox.ts#L90), [`FORESHORTENED` 0.7](src/analysis/shadowbox.ts#L96), [`FROM_GUARD` 700](src/analysis/shadowbox.ts#L102) |
 <!-- boxer:derived:end exercises -->
@@ -194,19 +194,21 @@ chin, or the guard is called down.
 
 ## The kernel: Rust, compiled to WebAssembly
 
-Between the pose model and the analysers runs a Rust kernel with no dependencies
+Between the pose model and the analysers runs a Rust kernel
 ([`crates/kernel/src/lib.rs`](crates/kernel/src/lib.rs)), compiled to WebAssembly and driven over
 shared memory, with a TypeScript twin ([`src/kernel/index.ts`](src/kernel/index.ts)) as fallback
-and test oracle. A camera trembles; the filter keeps a still pose still and still lets a fast
+and test oracle of its maths. A camera trembles; the filter keeps a still pose still and still lets a fast
 punch through, because its cutoff rises with speed. It also measures the joint angles and
-computes the biomechanics the HUD draws. How it filters, the angle table, the ABI and
+computes the biomechanics the HUD draws. Push-ups are counted by a script it runs,
+[`pushups.rhai`](content/exercises/pushups.rhai), with every threshold in a file of its own
+([docs/content.md](docs/content.md)). How it filters, the angle table, the ABI and
 the dated benchmark: [docs/wasm.md](docs/wasm.md); the decision:
 [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md).
 
 ![The kernel: a jab's reach clean, with jitter, and smoothed](docs/img/kernel.svg)
 
 <!-- boxer:derived:begin kernel -->
-A One Euro filter over 198 coordinates per frame (33 landmarks × xyz × image and world; `minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and 10 joint angles, behind 14 C functions. On a still pose it cuts frame-to-frame jitter **4.5×**; a jab's peak reach stays 0.976 against 0.987 clean.
+A One Euro filter over 198 coordinates per frame (33 landmarks × xyz × image and world; `minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and 10 joint angles, behind 26 C functions. On a still pose it cuts frame-to-frame jitter **4.5×**; a jab's peak reach stays 0.976 against 0.987 clean.
 <!-- boxer:derived:end kernel -->
 
 ## The routine, accounted
@@ -471,7 +473,7 @@ a social card that is not a 1200 × 630 PNG, an icon or manifest entry that does
 
 You need Node 22 or newer and Yarn 1. `yarn dev` builds the Rust kernel and `yarn build` checks
 that it is current, so both also need Rust with the `wasm32-unknown-unknown` target; without
-Rust, `yarn assets && yarn vite` serves the app on the kernel's TypeScript twin. The whole path,
+Rust, `yarn wasm --fetch` downloads the kernel CI built (it needs `gh`). The whole path,
 step by step: [docs/getting-started.md](docs/getting-started.md).
 
 ```sh
@@ -518,6 +520,11 @@ Running the suites in a worktree, beside another checkout, or against production
 - **Replayed traces.** Landmark traces of the synthetic athlete run through the coach and are
   scored against their labels; recall may not fall below the committed baseline
   ([docs/replay.md](docs/replay.md)). No trace of a real person is in the corpus yet.
+
+<!-- boxer:derived:begin demo-replay -->
+The demo athlete's recording, read as the app reads a steady camera (with its filter): 16 of 16 `armCircles`, 6 of 6 `pushups`, 20 of 20 `shadowbox`; false starts: 0. It is synthetic, so it says nothing about people. The landing page replays the same recording.
+<!-- boxer:derived:end demo-replay -->
+
 - **New code is tested.** [`scripts/coverage.mjs`](scripts/coverage.mjs) refuses any changed line
   under `src/` that no suite ran ([`project.new-code-tested`](.ai/repo/rules/project/new-code-tested.v1.md)).
 - **This page is derived.** Every figure and table is regenerated from the repository; CI refuses
@@ -581,6 +588,7 @@ rests on:
 | [Biomechanics HUD](.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Guided routine](.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [README figures](.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [Set summary](.ai/repo/features/set-summary.md) | When a set ends, a card names the most important fix, the change in faults against the last session and the next target. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [Analyser laboratory](.ai/repo/features/analyser-lab.md) | Analyzátor - each exercise done well and with each fault, counted by its real analyser and drawn by its overlay, every threshold a slider that recounts the run, the tuning in the address. | — | `stable` |
 | [3D skeleton](.ai/repo/features/biomech-3d.md) | Every technique as a glass body with its bones, joints, hand trails and hits, turnable in 3D, in a gallery, a laboratory with live charts, and any page through <boxer-skeleton> or an iframe. | [ADR 0011](.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Release train](.ai/repo/features/release-train.md) | The version follows the conventional commits under a blocking semver gate, every release is tagged on the commit production was verified to serve, and the app and landing show the version and commit they run. | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | `stable` |
@@ -590,9 +598,11 @@ rests on:
 | [Library](.ai/repo/features/library.md) | Knihovna - every exercise, plan, technique, fault, metric, threshold and term on one shelf, searched without accents, each card leading to its own page. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Boxing techniques](.ai/repo/features/boxing-techniques.md) | Every basic punch (head and body), defences, footwork, pivots, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
 | [Journal and history](.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the history are derived from those records alone. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
-| [WASM kernel](.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a dependency-free Rust WebAssembly kernel, held equal to its TypeScript oracle by a test. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) | `stable` |
+| [WASM kernel](.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a Rust WebAssembly kernel held equal to its TypeScript oracle by a test; the kernel also runs the exercise scripts. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | `stable` |
 | [Analyses](.ai/repo/features/analyses.md) | Analýzy - trends per exercise, punch mix, grades, faults with their fixes, weekly load, personal bests, biomechanics and inferred insights, every chart, table row and best drilling to the trainings behind it and every insight leading to its trend or fix. | [ADR 0007](.ai/repo/adrs/0007-one-ui-layer-flowbite-pro-on-tailwind-with-alpine-js-echarts.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
+| [Content per file](.ai/repo/features/content-per-file.md) | One file per threshold and per exercise; push-ups are a Rhai script the WebAssembly kernel runs, and the analyser laboratory turns its thresholds. | [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | `stable` |
 | [Glossary](.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade, rank and training term, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [Living background](.ai/repo/features/ambient-background.md) | Živé pozadí - a blurred p5 field behind every page that moves with the demo athlete, makes way for training and 3D, and takes the hue of the page's kind. | — | `stable` |
 | [AR pads](.ai/repo/features/ar-targets.md) | AR lapy - virtual pads placed from your own shoulders, hit only by punches the camera recognises, scored live and saved as one training. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `draft` |
 <!-- boxer:derived:end features -->
 
@@ -615,9 +625,10 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 | [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | One metric table declares every biomechanical measure, and every surface is generated from it | `accepted` | 2026-12-07 |
 | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | Documentation is derived from the repository and refused in CI when stale | `accepted` | 2026-12-07 |
 | [ADR 0011](.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) | three.js draws the 3D biomechanics scenes, through one shared renderer per page | `accepted` | 2026-12-07 |
+| [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | One file per definition, and exercise logic as Rhai scripts in the WebAssembly kernel | `accepted` | 2026-12-07 |
 | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, declared by a release pull request | `proposed` | 2026-12-07 |
 
-12 decisions (11 accepted, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
+13 decisions (12 accepted, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
 <!-- boxer:derived:end decisions -->
 
 ## Built on the owner's projects
@@ -636,7 +647,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 78 rules in force (project: 14, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 79 rules in force (project: 15, vendor/fleet: 3, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->
@@ -675,6 +686,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [BoxER reliability audit](docs/audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](docs/biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
+| [Definitions, one file each](docs/content.md) | A threshold or an exercise is one file under `content/`. |
 | [Embedding the 3D skeleton](docs/embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](docs/entities.md) | Everything that can have a page has one. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |

@@ -1,3 +1,4 @@
+import { scriptFailure, scriptsReady, watchScripts } from '../kernel/scripts';
 import { renderAnalyser } from './analyser';
 import { renderGlossary } from './glossary';
 import { renderGuides } from './guides';
@@ -5,7 +6,7 @@ import { renderLibrary } from './library';
 import { renderOverview } from './overview';
 import { renderPlans } from './plans';
 import { renderLost } from './notfound';
-import type { Route } from './router';
+import { parse, type Route } from './router';
 import { routeAt, ROUTES, type RouteInfo, type RoutePath } from './routes';
 import { renderSettings } from './settings';
 import { renderTraining } from './train';
@@ -28,6 +29,26 @@ const lazy = (load: () => Promise<View>): View => (root, r) => {
   };
 };
 
+/** A view that runs the analysers while it draws: it waits for the exercise scripts (ADR 0012).
+ *  When they fail it opens all the same, under the page's alert, and again once they are back. */
+const simulated = (load: () => Promise<View>): View => (root, r) => {
+  const open = lazy(() => scriptsReady.then(load));
+  let off = open(root, r);
+  let without = false;
+  const unwatch = watchScripts(() => {
+    if (without && !scriptFailure()) {
+      off();
+      root.innerHTML = '';
+      off = open(root, parse());
+    }
+    without = scriptFailure() !== null;
+  });
+  return () => {
+    unwatch();
+    off();
+  };
+};
+
 /** The view of every route of src/ui/routes.ts: a route without one does not compile. */
 const VIEWS: Record<RoutePath, View> = {
   '/': (root) => renderOverview(root),
@@ -36,14 +57,14 @@ const VIEWS: Record<RoutePath, View> = {
   '/ar': lazy(() => import('./ar').then((m) => m.renderAr)),
   // The history, the analyses and the entity pages pull in ECharts.
   '/historie': lazy(() => import('./history').then((m) => m.renderHistory)),
-  '/analyza': lazy(() => import('./analyses').then((m) => m.renderAnalyses)),
-  '/knihovna': renderLibrary,
+  '/analyza': simulated(() => import('./analyses').then((m) => m.renderAnalyses)),
+  '/knihovna': simulated(async () => renderLibrary),
   '/navody': renderGuides,
   '/slovnik': renderGlossary,
   '/galerie': lazy(() => import('../viz3d/gallery').then((m) => m.renderGallery)),
   '/laborator': lazy(() => import('../viz3d/lab').then((m) => m.renderLab)),
-  '/analyzator': renderAnalyser,
-  '/k': lazy(() => import('./entity').then((m) => m.renderEntities)),
+  '/analyzator': simulated(async () => renderAnalyser),
+  '/k': simulated(() => import('./entity').then((m) => m.renderEntities)),
   '/nastaveni': (root) => renderSettings(root),
 };
 

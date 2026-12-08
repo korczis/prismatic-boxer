@@ -478,19 +478,19 @@ Přední hák a hned otočka na přední noze: soupeř, který se na tebe řít�
 
 Loket se v dolní fázi kliku neohnul dost.
 
-[`PUSHUP_SHALLOW` = 130](../src/analysis/pushups.ts#L25), [`PUSHUP_DOWN` = 100](../src/analysis/pushups.ts#L23) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
+[`PUSHUP_SHALLOW` = 130](../content/thresholds/PUSHUP_SHALLOW.json#L4), [`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
 
 ### <a id="hipsSag"></a>Propadlá záda
 
 Boky klesly pod linii ramena–kotníky.
 
-[`PUSHUP_LINE` = 165](../src/analysis/pushups.ts#L27), [`LINE_VISIBILITY` = 0.5](../src/analysis/pushups.ts#L29) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
+[`PUSHUP_LINE` = 165](../content/thresholds/PUSHUP_LINE.json#L4), [`LINE_VISIBILITY` = 0.5](../content/thresholds/LINE_VISIBILITY.json#L4) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
 
 ### <a id="hipsPike"></a>Zvednutý zadek
 
 Boky jsou nad linií ramena–kotníky.
 
-[`PUSHUP_LINE` = 165](../src/analysis/pushups.ts#L27), [`LINE_VISIBILITY` = 0.5](../src/analysis/pushups.ts#L29) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
+[`PUSHUP_LINE` = 165](../content/thresholds/PUSHUP_LINE.json#L4), [`LINE_VISIBILITY` = 0.5](../content/thresholds/LINE_VISIBILITY.json#L4) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
 
 ### <a id="shallowSquat"></a>Mělký dřep
 
@@ -720,7 +720,7 @@ Jeden klik: z horní polohy dolů, dokud loket dost neklesne, a zpátky nahoru d
 
 **Jak se pozná:** Loket pod 100° a potom znovu nad 150°.
 
-[`PUSHUP_DOWN` = 100](../src/analysis/pushups.ts#L23), [`PUSHUP_UP` = 150](../src/analysis/pushups.ts#L22) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Mělký klik](#shallow) · [Série](#set)
+[`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4), [`PUSHUP_UP` = 150](../content/thresholds/PUSHUP_UP.json#L4) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Mělký klik](#shallow) · [Série](#set)
 
 ### <a id="circle"></a>Kruh (arm circle)
 
@@ -770,7 +770,7 @@ Jeden z 33 bodů, které model MediaPipe Pose najde na těle: nos, ramena, lokty
 
 Jak moc si je model jistý, že bod opravdu vidí, od 0 do 1. Bod pod hranicí se bere jako neviděný a nic se z něj nesoudí.
 
-[`LINE_VISIBILITY` = 0.5](../src/analysis/pushups.ts#L29), [`SEEN_VISIBILITY` = 0.5](../src/vision/framing.ts#L10) · [`src/analysis/geometry.ts`](../src/analysis/geometry.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Bod těla](#landmark) · [Záběr](#framing)
+[`LINE_VISIBILITY` = 0.5](../content/thresholds/LINE_VISIBILITY.json#L4), [`SEEN_VISIBILITY` = 0.5](../src/vision/framing.ts#L10) · [`src/analysis/geometry.ts`](../src/analysis/geometry.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Bod těla](#landmark) · [Záběr](#framing)
 
 ### <a id="framing"></a>Záběr (framing)
 
@@ -832,7 +832,7 @@ Jak daleko se kloub v opakování ohne a zase natáhne. Aplikace počítá jen o
 
 **Jak se pozná:** Dole nejvýš: klik loket 100°, dřep koleno 100°, výpad přední koleno 105°.
 
-[`PUSHUP_DOWN` = 100](../src/analysis/pushups.ts#L23), [`SQUAT_DOWN` = 100](../src/analysis/squats.ts#L25), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L33) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts) · [lunges-lungests](recognition.md#lunges-lungests) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Opakování](#rep) · [Mělký klik](#shallow) · [Mělký dřep](#shallowSquat) · [Mělký výpad](#lungeShallow)
+[`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4), [`SQUAT_DOWN` = 100](../src/analysis/squats.ts#L25), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L33) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts) · [lunges-lungests](recognition.md#lunges-lungests) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Opakování](#rep) · [Mělký klik](#shallow) · [Mělký dřep](#shallowSquat) · [Mělký výpad](#lungeShallow)
 
 ### <a id="deload"></a>Odlehčený den (deload)
 

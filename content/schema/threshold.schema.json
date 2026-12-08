@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content/schema/threshold.schema.json",
+  "title": "A threshold: one number a recogniser decides by (ADR 0012)",
+  "description": "content/thresholds/<NAME>.json. The file name is the name. Generators quote the value, the unit and the doc; the line of `value` is where the threshold is defined.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "value",
+    "unit",
+    "doc"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "../schema/threshold.schema.json"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "description": "SCREAMING_SNAKE_CASE, equal to the file name."
+    },
+    "value": {
+      "type": "number",
+      "description": "The value the app runs with."
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "deg",
+        "share",
+        "ms",
+        "m",
+        "rad/s"
+      ],
+      "description": "How a guide reads it: degrees, a share of 1, milliseconds, metres, radians per second."
+    },
+    "doc": {
+      "type": "string",
+      "minLength": 20,
+      "description": "What it decides, in one or two English sentences."
+    }
+  }
+}

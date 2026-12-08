@@ -1,5 +1,6 @@
 import { TECHNIQUES } from '../analysis/techniques';
 import { metric, METRICS, type Metric } from '../biomech/metrics';
+import { EXERCISE_FILES } from '../content';
 import type { Motion } from '../demo/synth';
 import { GUIDES } from '../guides/catalogue';
 import { EXERCISE_NAME } from '../ui/labels';
@@ -80,17 +81,17 @@ export function demoChart(title: string, motion: Motion, metrics: readonly strin
 export function metricChart(label: string, metrics: readonly string[]): ChartSpec[] {
   for (const id of metrics) {
     const motion = motionFor(id, metricExercises(metric(id)));
-    if (motion) {
-      return demoChart(`${label} na ukázce: ${EXERCISE_NAME[exerciseOfMotion(motion)!]}`, motion,
-        metrics);
-    }
+    const ex = motion && exerciseOfMotion(motion);
+    if (ex) return demoChart(`${label} na ukázce: ${EXERCISE_NAME[ex]}`, motion, metrics);
   }
   return [];
 }
 
-/** The exercise whose analyser a source file is, or null. */
+/** The exercise whose analyser a source file is, or whose script reads the threshold a file of
+ *  content/ defines, or null. */
 export const exerciseOfFile = (path: string): Exercise | null =>
-  EXERCISES.find((ex) => path === `src/analysis/${ex}.ts`) ?? null;
+  EXERCISES.find((ex) => path === `src/analysis/${ex}.ts` || EXERCISE_FILES[ex]?.constants
+    .some((n) => path === `content/thresholds/${n}.json`)) ?? null;
 
 /** The motion that shows a constant at work: a technique it decides, else its analyser's
  *  exercise, else null. */

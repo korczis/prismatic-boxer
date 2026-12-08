@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "FOREARM_HOLD",
+  "value": 500,
+  "unit": "ms",
+  "doc": "How long the forearm may lie on the floor before it is a forearm plank, not a push-up."
+}

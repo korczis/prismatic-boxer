@@ -4,6 +4,7 @@ import { SignalMeter } from '../analysis/quality';
 import { PUNCH_KINDS } from '../analysis/techniques';
 import { isFullscreen, toggleFullscreen } from '../device/fullscreen';
 import { keepAwake } from '../device/wakelock';
+import { scriptFailure, scriptsLoading, watchScripts } from '../kernel/scripts';
 import { sessionFromRun, type NewSession } from '../store/journal';
 import type { Session } from '../store/types';
 import type { CameraSource } from '../vision/camera';
@@ -24,13 +25,16 @@ import { $, BTN, esc, icon, onAction } from './dom';
 import { clock, countdown, duration } from './format';
 import { framingOverlay } from './framing';
 import {
-  countOf, countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT,
+  countOf, countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, KERNEL_FAILED, PHASE_TEXT,
 } from './labels';
 import { go, href, setParams, type Route } from './router';
 import { dismissToast, toast } from './stores';
 import { liveExerciseChart } from './exerciseChart';
 import { footworkTimeline } from './footwork-timeline';
+import { setSummary } from './summary';
 import { detailChips, techniquePanel } from './technique';
+import { maximisable } from './viz-frame';
+import { livePanel } from '../viz3d/live';
 
 type Mode = 'auto' | 'routine' | 'single';
 
@@ -134,9 +138,14 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   const bind = (k: string) => $(`[data-bind="${k}"]`, stage);
   const biomech = mountBiomech({ canvas, host: bind('biomech'), accent: ACCENT, params,
     setParams });
+  /** The live 3D skeleton under the picture; off unless `?3d=1`. */
+  const body3d = livePanel(bind('live-3d'), params.get('3d') === '1');
+  bind('live-3d-toggle').setAttribute('aria-pressed', String(params.get('3d') === '1'));
   const technique = techniquePanel(bind('technique'));
   const exerciseLive = liveExerciseChart(bind('exercise-live'));
   const footwork = footworkTimeline(bind('footwork'));
+  const unframe = maximisable(stage);
+  const recap = setSummary(bind('summary'));
   const meter = new SignalMeter();
   /** `?lag=` says how late (ms) the demo athlete's poses pretend to come. */
   const lag = Number(params.get('lag') ?? '0') || 0;
@@ -165,6 +174,14 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   void cues().unlock().catch(() => undefined);
   cues().muted = soundPrefs().muted;
+
+  // The stage says it too: in full screen the page's own alert is out of sight.
+  const unwatchScripts = watchScripts(() => {
+    const el = bind('scripts');
+    el.hidden = !scriptsLoading() && !scriptFailure();
+    el.textContent = scriptFailure() ? KERNEL_FAILED.title : KERNEL_FAILED.loading;
+    el.className = `absolute inset-x-3 top-3 w-fit ${badge(scriptFailure() ? 'red' : 'gray')}`;
+  });
 
   // ---- frames -------------------------------------------------------------------------------
 
@@ -198,8 +215,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       ${icon('alert', 'h-5 w-5 shrink-0')}
       <div class="flex-1"><p class="font-semibold">${esc(help.title)}</p>
         <p class="mt-1">${esc(help.text)}</p>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <button type="button" class="${BTN.secondary}" data-action="camera"
+        <div class="mt-3 flex flex-wrap gap-2"><button type="button" class="${BTN.secondary}" data-action="camera"
             >Zkusit znovu</button>
           <button type="button" class="${BTN.secondary}" data-action="demo"
             data-testid="fallback-demo">Pustit ukázku</button>
@@ -239,6 +255,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const shown = mode === 'auto' ? coach?.exercise ?? coach?.detectedExercise ?? null
       : runner && !runner.done ? runner.current().phase.exercise : null;
     exerciseLive.update(coach, shown, frameT);
+    // Before the overlay, whose frame time counts everything a frame costs.
+    body3d.push(frame, frame?.t ?? t, raw);
     const working = runner && !runner.done && runner.state.status === 'running'
       && runner.current().phase.kind === 'work';
     biomech.frame(frame, {
@@ -279,6 +297,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     frameT = 0;
     resize();
     kernel ??= poseKernel();
+    body3d.start(kind === 'demo');
     if (kind === 'camera') {
       setModel('loading', 'Načítám model…');
       const k = await kernel;
@@ -364,6 +383,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (!coach) return;
     coach.shadowbox.scoring = scoring;
     coach.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
+    recap.frame(frame, scoring);
     for (const e of coach.update(frame, frameT, raw)) handleAuto(e);
     // The open session's own count: the reps that proved the exercise are already in it.
     if (coach.exercise) sessionCount = coach.count;
@@ -371,6 +391,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   }
 
   function handleAuto(e: CoachEvent) {
+    recap.note(e);
     technique.note(e);
     footwork.note(e);
     if (e.type === 'presence') setPresence(e.present);
@@ -395,8 +416,10 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       source: srcKind === 'camera' ? 'camera' : 'demo',
       startedAt,
     });
-    writeAuto(s, `${EXERCISE_NAME[e.summary.exercise]} · ${countText(e.summary.exercise,
-      e.summary.count)}`);
+    const saved = writeAuto(s, `${EXERCISE_NAME[e.summary.exercise]} · ${countText(
+      e.summary.exercise, e.summary.count)}`);
+    // Only at once: after a later retry the camera has gone on to another set.
+    if (saved) recap.auto(saved, e.summary.count);
   }
 
   /** The sessions the journal refused, all on one toast: a phone has no room for a pile. */
@@ -418,15 +441,15 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   }
 
   /** Writes a session to the journal; a refused write (full storage) stays on offer. */
-  function writeAuto(s: NewSession, what: string) {
+  function writeAuto(s: NewSession, what: string): Session | null {
     let r;
     try {
       r = journal.save(s);
     } catch {
       offerRefused(s, what);
-      return;
+      return null;
     }
-    if (r.status === 'conflict') return;
+    if (r.status === 'conflict') return null;
     const { session } = r;
     savedAuto.unshift(session);
     play('done');
@@ -434,12 +457,14 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       action: 'Vrátit',
       run: () => {
         journal.remove(session.id);
+        recap.forget(session.id);
         const i = savedAuto.findIndex((x) => x.id === session.id);
         if (i >= 0) savedAuto.splice(i, 1);
         paint();
       },
     });
     paint();
+    return session;
   }
 
   // ---- routine and single exercise ----------------------------------------------------------
@@ -475,12 +500,14 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     }
     coach!.shadowbox.scoring = scoring;
     coach!.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
+    if (working) recap.frame(frame, scoring, phase);
     for (const e of coach!.update(frame, frameT, raw)) {
       if (e.type === 'presence') setPresence(e.present);
       else if (e.type === 'detected') setDetected(e.exercise);
       technique.note(e);
       footwork.note(e);
       if (!working) continue;
+      recap.note(e, phase);
       if (e.type === 'action') onRunAction(phase, e.label);
       else if (e.type === 'technique') {
         bump(detail, phase.exercise, e.label);
@@ -502,6 +529,12 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   function onRunAction(phase: Phase, label: string) {
     if (!runner) return;
     const ex = phase.exercise;
+    // The reps the camera counted, as the automatic records keep them: they tell a set it
+    // watched from one tapped by hand.
+    if (label === 'rep') {
+      bump(detail, ex, 'reps');
+      runner.annotate(ex, note(ex));
+    }
     if (countsReps(ex)) {
       runner.addRep(1);
       const reps = runner.state.reps[phase.index] ?? 0;
@@ -668,6 +701,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   function paintRun() {
     if (!runner) return;
+    recap.run(runner, srcKind === 'demo');
     const st = runner.state;
     if (runner.done) {
       if (shownStatus !== 'final') {
@@ -778,7 +812,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   function save() {
     if (!runner) return;
     // The run says what it was, not the address it was resumed from.
-    const s = sessionFromRun(runner, { source: runner.state.routineId ? 'routine' : 'single' });
+    // What the demo athlete did is a demo, also in a routine: it is nobody's past session.
+    const own = runner.state.routineId ? 'routine' : 'single';
+    const s = sessionFromRun(runner, { source: srcKind === 'demo' ? 'demo' : own });
     let r;
     try {
       r = journal.save(s);
@@ -924,6 +960,11 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       bind('framing').hidden = !overlayOn || srcKind === 'none';
       if (!overlayOn) framing.clear();
     },
+    'live-3d': (el) => {
+      const on = body3d.toggle();
+      el.setAttribute('aria-pressed', String(on));
+      setParams({ '3d': on ? '1' : null });
+    },
     fullscreen: async () => {
       const on = await toggleFullscreen(stage).catch(() => false);
       if (!on && !isFullscreen()) stage.classList.toggle('stage-max');
@@ -1042,10 +1083,13 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     clearInterval(timer);
     if (endArmed) clearTimeout(endArmed);
     unbind();
+    unwatchScripts();
     stopSource();
     biomech.dispose();
+    body3d.dispose();
     exerciseLive.dispose();
     footwork.dispose();
+    unframe();
     void awake?.then((rel) => rel());
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', resize);
@@ -1065,11 +1109,12 @@ function countText(ex: Exercise, n: number): string {
   return `${n} ${countWord(ex, n)}`;
 }
 
-function badge(tone: 'green' | 'gray' | 'lime'): string {
+function badge(tone: 'green' | 'gray' | 'lime' | 'red'): string {
   const c = {
     green: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
     gray: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
     lime: 'bg-primary-100 text-primary-900 dark:bg-primary-400 dark:text-gray-900',
+    red: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
   }[tone];
   return `rounded-md px-2.5 py-1 text-xs font-semibold ${c}`;
 }
@@ -1154,6 +1199,12 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
           aria-label="Rámeček záběru" title="Rámeček záběru: kam se postavit a co kamera vidí"
           >${icon('target', 'h-6 w-6')}</button>
         <button type="button" class="glove inline-flex items-center justify-center rounded-lg
+          text-gray-500 hover:bg-gray-100 aria-pressed:text-primary-800 dark:text-gray-400
+          dark:hover:bg-gray-700 dark:aria-pressed:text-primary-400" data-action="live-3d"
+          data-bind="live-3d-toggle" data-testid="live-3d-toggle" aria-pressed="false"
+          aria-label="Živá 3D kostra" title="Živá 3D kostra: tvoje tělo ze všech stran"
+          >${icon('cube', 'h-6 w-6')}</button>
+        <button type="button" class="glove inline-flex items-center justify-center rounded-lg
           text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
           data-action="fullscreen" data-testid="fullscreen" aria-label="Celá obrazovka"
           title="Celá obrazovka (Esc zavře)">${icon('expand', 'h-6 w-6')}</button>
@@ -1181,6 +1232,11 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
             px-3 text-sm font-semibold text-primary-400 underline hover:bg-gray-800"
             data-testid="stage-guide">Kam s kamerou: návod</a>
         </div>
+        <p data-bind="scripts" data-testid="stage-scripts" hidden></p>
+        <div data-bind="summary" data-testid="set-summary" role="status" tabindex="0" hidden
+          aria-label="Souhrn série" class="absolute inset-x-0 bottom-0 max-h-full min-h-full
+          scroll-mt-32 overflow-y-auto sm:min-h-0 border-t border-gray-200 bg-white px-4 py-1
+          sm:py-2 dark:border-gray-700 dark:bg-gray-800"></div>
         <div data-bind="error" class="absolute inset-x-3 bottom-3"></div>
       </div>
       <div class="flex flex-col gap-4 p-4 sm:p-6 lg:col-span-2" data-bind="panel">
@@ -1201,12 +1257,16 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
         <div data-bind="alerts" class="flex flex-col gap-2" aria-live="assertive"></div>
         <div data-bind="technique" data-testid="technique" class="flex flex-wrap gap-2" hidden>
         </div>
-        <div data-bind="exercise-live" data-testid="exercise-live" hidden></div>
-        <div data-bind="footwork" data-testid="footwork-timeline" hidden></div>
         <div data-bind="controls" class="mt-auto flex flex-col gap-3"></div>
         <div data-bind="extra"></div>
+        <div data-bind="exercise-live" data-frame="exercise-live" data-testid="exercise-live"
+          class="rounded-lg bg-white dark:bg-gray-800" hidden></div>
+        <div data-bind="footwork" data-frame="footwork" data-testid="footwork-timeline"
+          class="rounded-lg bg-white dark:bg-gray-800" hidden></div>
       </div>
     </div>
+    <div data-bind="live-3d" data-frame="live-3d" data-testid="live-3d" class="border-t
+      border-gray-200 bg-white p-3 sm:p-4 dark:border-gray-700 dark:bg-gray-800" hidden></div>
     <div data-bind="biomech" class="border-t border-gray-200 p-3 sm:p-4 dark:border-gray-700"></div>
   </div>`;
 }

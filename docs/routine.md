@@ -97,6 +97,45 @@ same content returns *duplicate*, never a second record. The same id with differ
 do not add up to their blocks are refused ([`validateSession`](../src/store/journal.ts)), so a
 record in the history is a record you can trust.
 
+## After a set
+
+When a set ends, a card over the picture says what to do about it: the one most important fix, how
+the form changed against the last session of the exercise, and the next target. It shows during
+the rest, beside the closing screen after the last set, and in automatic mode once a set is saved;
+it leaves when the next set is under way, or on its close button. The rules are in
+[`src/workout/summary.ts`](../src/workout/summary.ts), the card in
+[`src/ui/summary.ts`](../src/ui/summary.ts).
+
+- **Seen.** The camera watched the set from its start, enough of its frames (`SEEN_SHARE`) showed
+  the person at a signal good enough for a technique score
+  ([`quality.ts`](../src/analysis/quality.ts)), and the camera counted every rep in the set.
+  Anything less is low confidence: the card shows no trend and the set is not clean.
+- **Clean.** A seen set with something counted and no fault reported.
+- **The fix** is the fault the set showed most often. A tie goes to the fault the last session
+  showed more often, then to the one seen first. A clean set says there is nothing to fix; a set
+  the camera did not see says so.
+- **The trend** is the change in faults per `TREND_REPS` reps, or per minute of work for an
+  exercise without reps. The journal keeps a session's totals, not its sets, so the rep count of
+  a set cannot be compared with last time; a rate can. Without an earlier session, or when no
+  camera judged the last one, the card says that instead.
+- **The next target** is the last clean set plus `TARGET_STEP`: from this training, else from the
+  latest earlier record that was a single clean set. The target is advice; it changes no setting
+  and no plan.
+
+The summary adds no field to the journal. A run's record now keeps the reps the camera counted
+(`detail.reps`, as automatic records always did), which tells a watched set from one tapped by
+hand. A run the demo athlete did is saved with the source `demo`, and the athlete's sets are
+compared only with demo records, so a demo never becomes a person's target.
+
+Where it stops:
+
+- The journal does not keep the signal quality, so an earlier record counts as seen when it holds
+  any recognition detail.
+- Demo runs saved as a routine or a single exercise before this change cannot be told from a
+  person's.
+- A set is compared with a whole session, and a first set is usually fresher than an average one.
+- After a reload in the middle of a set, that set is not judged.
+
 ## Training plans
 
 A plan is a series of trainings with targets for each recognised exercise. The catalogue is data,

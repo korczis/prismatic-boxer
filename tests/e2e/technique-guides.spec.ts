@@ -62,7 +62,7 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 
       // The 3D hook: the figure carries the drill a skeleton plays.
       await expect(page.getByTestId('tg-skeleton')).toHaveAttribute('data-skeleton', 'checkHooks');
       await expect(page.getByTestId('tg-skeleton')).toHaveAttribute('data-foot', 'right');
-      await page.getByTestId('tg-at').fill('20');
+      await page.getByTestId('figure-at').fill('20');
       await expect(page).toHaveURL(/at=0\.20/);
       await expectUsable(page);
     });

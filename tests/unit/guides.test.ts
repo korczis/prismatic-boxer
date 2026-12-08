@@ -63,7 +63,9 @@ describe('the guides', () => {
     for (const name of Object.keys(THRESHOLDS)) {
       const { path, line } = SOURCES[name];
       const text = readFileSync(path, 'utf8').split('\n')[line - 1];
-      expect(text).toMatch(new RegExp(`^export const ${name} = `));
+      expect(text).toMatch(path.startsWith('content/') ? /^  "value": /
+        : new RegExp(`^export const ${name} = `));
+      if (path.startsWith('content/')) expect(path).toBe(`content/thresholds/${name}.json`);
     }
   });
 

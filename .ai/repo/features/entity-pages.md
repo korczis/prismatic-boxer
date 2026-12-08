@@ -25,7 +25,7 @@ journal, the joint groups, the body segments, the constants of `src/guides/sourc
 (`src/ui/entity.ts`) draws every page: the summary, sections folded open from the address
 (`open=`), a live ECharts chart of the TS kernel twin where the synthetic athlete moves the metric, and of
 the journal where it knows something (`m=`, `side=`, `max=`),
-the 2D figure (`t=`), the 3D skeleton of a technique, related pages, backlinks, breadcrumbs and
+the 3D skeleton doing the movement (`t=`; a 2D figure without WebGL), related pages, backlinks, breadcrumbs and
 the neighbours within the kind. `#/k` lists the kinds, `#/k/<kind>` searches one of them
 (`q=`, `f=`). The kinds table with page and relation counts in `docs/entities.md` is generated.
 

@@ -1,5 +1,6 @@
 import { PUSHUP_DOWN, PUSHUP_SHALLOW, PUSHUP_UP } from '../../src/analysis/pushups';
 import { ECOSYSTEM } from '../../src/landing/ecosystem';
+import { LAB_CHARTS } from '../../src/landing/lab';
 import { appHref } from '../../src/landing/render';
 import { expect, test } from './fixtures';
 
@@ -67,21 +68,6 @@ test('the faults programme shows a diagnosis', async ({ page }) => {
   await expect(page.getByTestId('sim-faults')).toContainText('Propadlá záda', {
     timeout: 15_000,
   });
-});
-
-test('technique cards show their diagrams and start the matching live motion', async ({ page }) => {
-  await page.goto('./');
-  await page.locator('#cviky').scrollIntoViewIfNeeded();
-  for (const id of ['pushups', 'circles', 'shadowbox']) {
-    const card = page.getByTestId(`technique-${id}`);
-    await expect(card).toBeVisible();
-    await expect(card.getByRole('img')).toHaveAttribute('aria-labelledby', `${id}-title ${id}-desc`);
-    await expect(card.getByRole('heading', { level: 3 })).toBeVisible();
-  }
-  await page.getByTestId('technique-try-circles').click();
-  await expect(page).toHaveURL(/\?motion=circles$/);
-  await expect(page.getByTestId('motion-circles')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('sim-detected')).toHaveText('Točení rukama', { timeout: 10_000 });
 });
 
 test('pause freezes the count, play resumes it', async ({ page }) => {
@@ -159,6 +145,49 @@ test('the vital-sign charts take their settled size once the layout has moved', 
   });
   const width = () => elbow.locator('canvas').evaluate((c) => c.getBoundingClientRect().width);
   await expect.poll(width, { timeout: 5_000 }).toBe(320);
+});
+
+for (const theme of ['dark', 'light']) {
+  test(`every chart fills the viewport and Escape brings it back, ${theme}`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem('color-theme', t), theme);
+    await page.goto('./');
+    for (const id of ['elbow', 'circles', ...LAB_CHARTS]) {
+      const frame = page.locator(`[data-frame="${id}"]`);
+      const button = page.getByTestId(`max-${id}`);
+      await frame.scrollIntoViewIfNeeded();
+      const box = frame.locator('[data-chart], [data-lab-chart]');
+      await expect(box.locator('canvas')).toBeVisible({ timeout: 15_000 });
+      const height = () => box.locator('canvas').evaluate((c) => c.getBoundingClientRect().height);
+      const before = await height();
+      await button.click();
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      const size = (await frame.boundingBox())!;
+      const view = page.viewportSize()!;
+      expect(size.width).toBeGreaterThan(view.width - 40);
+      expect(size.height).toBeGreaterThan(view.height - 20);
+      // The chart itself grows, not only the card around it.
+      await expect.poll(height).toBeGreaterThan(before + 40);
+      await page.keyboard.press('Escape');
+      await expect(frame).not.toHaveClass(/viz-max/);
+      await expect(button).toBeFocused();
+      await expect.poll(height).toBe(before);
+    }
+  });
+}
+
+test('a chart over the maximised laboratory closes first, the laboratory second', async ({
+  page,
+}) => {
+  await page.goto('./?max=lab');
+  const chart = page.locator(`[data-frame="${LAB_CHARTS[0]}"]`);
+  await expect(chart.locator('canvas')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId(`max-${LAB_CHARTS[0]}`).click();
+  await expect(chart).toHaveClass(/viz-max/);
+  await page.keyboard.press('Escape');
+  await expect(chart).not.toHaveClass(/viz-max/);
+  await expect(page.getByTestId('lab')).toHaveClass(/sim-max/);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('lab')).not.toHaveClass(/sim-max/);
 });
 
 test('the footer links the owner\'s projects BoxER is built on', async ({ page }) => {
