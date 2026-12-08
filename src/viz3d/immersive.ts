@@ -303,7 +303,9 @@ export async function startXr(h: XrHost): Promise<void> {
     let frames = 0;
     root.dataset.xr = h.mode;
     undo.push(() => {
-      for (const k of ['xr', 'xrFrames', 'xrLabels', 'xrSpeed']) delete root.dataset[k];
+      for (const k of ['xr', 'xrFrames', 'xrLabels', 'xrSpeed', 'xrStick', 'xrDt']) {
+        delete root.dataset[k];
+      }
     });
     gl.setAnimationLoop(() => {
       // A frame the runtime had already asked for may come after the session's end.
@@ -315,6 +317,13 @@ export async function startXr(h: XrHost): Promise<void> {
       const dt = last ? now - last : 0;
       last = now;
       drive(pads, session.inputSources, dt, view, exit);
+      // B or Y ended the session within this frame (an emulator ends it at once): its end has
+      // undone the page's marks, and this frame writes nothing back.
+      if (over) return;
+      // The stick as the session reads it, beside the speed: what a test (or a person's report)
+      // can tell apart from the view's time.
+      root.dataset.xrStick = String([...pads.values()].find((p) => p.stick)?.stick ?? 0);
+      root.dataset.xrDt = String(Math.round(dt));
       h.step(now);
       gl.xr.getCamera().getWorldPosition(eye);
       guide.put('guide', guideText(note), new Vector3(rig.position.x, rig.position.y + 1.7,
