@@ -382,6 +382,148 @@
           ]
         }
       ]
+    },
+    {
+      "id": "silne-nohy",
+      "name": "Silné nohy",
+      "level": "intermediate",
+      "summary": "Čtyři tréninky dřepů a výpadů: z nohou vychází každý úder. Panáky na zahřátí, na závěr plank.",
+      "confirmBetween": true,
+      "days": [
+        {
+          "focus": "Hloubka před počtem: v každém dřepu dolů až do značky na měřítku.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 2, "workS": 30, "restS": 20 },
+            { "exercise": "squats", "sets": [10, 10], "restS": 60 },
+            { "exercise": "lunges", "sets": 2, "workS": 30, "restS": 30 },
+            { "exercise": "plank", "sets": 2, "workS": 20, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Třetí série dřepů a delší výpady: koleno zůstává nad chodidlem.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 2, "workS": 40, "restS": 20 },
+            { "exercise": "squats", "sets": [12, 12, 10], "restS": 60 },
+            { "exercise": "lunges", "sets": 2, "workS": 45, "restS": 30 },
+            { "exercise": "plank", "sets": 2, "workS": 30, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Odlehčený den: méně dřepů, pomalu dolů a svižně nahoru.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 2, "workS": 40, "restS": 20 },
+            { "exercise": "squats", "sets": [10, 10], "restS": 60 },
+            { "exercise": "lunges", "sets": 2, "workS": 40, "restS": 30 },
+            { "exercise": "plank", "sets": 2, "workS": 30, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Nejvíc práce z celého plánu: trup vzpřímený i v poslední sérii výpadů.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 3, "workS": 40, "restS": 20 },
+            { "exercise": "squats", "sets": [15, 15, 12, 10], "restS": 60 },
+            { "exercise": "lunges", "sets": 3, "workS": 45, "restS": 30 },
+            { "exercise": "plank", "sets": 3, "workS": 30, "restS": 30 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pevny-stred",
+      "name": "Pevný střed",
+      "level": "beginner",
+      "summary": "Pět krátkých tréninků pro střed těla: plank od dvaceti sekund k pětačtyřiceti a kliky, ve kterých tělo drží rovinu.",
+      "confirmBetween": false,
+      "days": [
+        {
+          "focus": "Najdi rovinu: ramena, boky a kotníky v jedné linii, i kdyby jen na chvíli.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 30, "backwardS": 30, "restS": 30 },
+            { "exercise": "plank", "sets": 2, "workS": 20, "restS": 40 }
+          ]
+        },
+        {
+          "focus": "Třetí výdrž: když se boky propadnou, dej koleno na zem a začni další sérii znovu rovně.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 30, "backwardS": 30, "restS": 30 },
+            { "exercise": "plank", "sets": 3, "workS": 20, "restS": 40 }
+          ]
+        },
+        {
+          "focus": "Přibudou kliky: stejná rovina těla, jen se hýbou lokty.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 30, "backwardS": 30, "restS": 30 },
+            { "exercise": "pushups", "sets": [5, 5], "restS": 60 },
+            { "exercise": "plank", "sets": 3, "workS": 25, "restS": 40 }
+          ]
+        },
+        {
+          "focus": "Delší výdrž, stejná pauza: dýchej, nezadržuj dech.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 30, "backwardS": 30, "restS": 30 },
+            { "exercise": "pushups", "sets": [6, 5], "restS": 60 },
+            { "exercise": "plank", "sets": 3, "workS": 35, "restS": 40 }
+          ]
+        },
+        {
+          "focus": "Tři výdrže po 45 sekundách: poslední stejně rovně jako první.",
+          "steps": [
+            { "exercise": "armCircles", "sets": 1, "forwardS": 30, "backwardS": 30, "restS": 30 },
+            { "exercise": "pushups", "sets": [6, 6], "restS": 60 },
+            { "exercise": "plank", "sets": 3, "workS": 45, "restS": 45 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boxer-od-hlavy-k-pate",
+      "name": "Boxer od hlavy k patě",
+      "level": "advanced",
+      "summary": "Čtyři tréninky, které spojí kola s celým tělem: panáky, stínový box, dřepy, výpady, kliky a plank.",
+      "confirmBetween": true,
+      "days": [
+        {
+          "focus": "Tři kola a po nich nohy: drž kryt, i když tě nohy pálí.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 2, "workS": 45, "restS": 20 },
+            { "exercise": "shadowbox", "rounds": 3, "roundS": 120, "restS": 60 },
+            { "exercise": "squats", "sets": [15, 12], "restS": 60 },
+            { "exercise": "pushups", "sets": [10, 10], "restS": 60 },
+            { "exercise": "plank", "sets": 2, "workS": 30, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Výpady místo dřepů: po každém kole chvíli volně dýchej, pak teprve cvič dál.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 3, "workS": 45, "restS": 20 },
+            { "exercise": "shadowbox", "rounds": 3, "roundS": 150, "restS": 60 },
+            { "exercise": "lunges", "sets": 3, "workS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [12, 10], "restS": 60 },
+            { "exercise": "plank", "sets": 2, "workS": 40, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Čtyři kola: v každém úhyb a hned po něm protiúder.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 3, "workS": 45, "restS": 20 },
+            { "exercise": "shadowbox", "rounds": 4, "roundS": 150, "restS": 60 },
+            { "exercise": "squats", "sets": [15, 15, 12], "restS": 60 },
+            { "exercise": "pushups", "sets": [12, 12], "restS": 60 },
+            { "exercise": "plank", "sets": 3, "workS": 40, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Všechno dohromady: čtyři kola po třech minutách a celé tělo po nich.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 3, "workS": 45, "restS": 20 },
+            { "exercise": "shadowbox", "rounds": 4, "roundS": 180, "restS": 60 },
+            { "exercise": "squats", "sets": [15, 15], "restS": 60 },
+            { "exercise": "lunges", "sets": 2, "workS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [15, 12], "restS": 60 },
+            { "exercise": "plank", "sets": 3, "workS": 45, "restS": 30 }
+          ]
+        }
+      ]
     }
   ]
 }

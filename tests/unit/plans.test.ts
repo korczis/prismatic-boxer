@@ -5,7 +5,7 @@ import { counted, countOf, UNIT_WORDS } from '../../src/ui/labels';
 import { EXERCISES } from '../../src/vision/types';
 import catalogue from '../../src/workout/plans.json';
 import {
-  activePlan, dayResult, dayTotals, loadPlans, parsePlanRoutineId, planById, planCamera,
+  activePlan, dayResult, dayTotals, LEVELS, loadPlans, parsePlanRoutineId, planById, planCamera,
   planProgress, planRoutine, planRoutineId, PLANS, stepTarget, validatePlans,
 } from '../../src/workout/plans';
 import { buildProgram } from '../../src/workout/program';
@@ -27,8 +27,8 @@ const clone = () => structuredClone(catalogue) as { plans: Array<Record<string, 
 describe('the plan catalogue', () => {
   it('is valid, and every plan names only recognised exercises', () => {
     expect(validatePlans(catalogue)).toEqual([]);
-    expect(PLANS.map((p) => p.level)).toEqual(['beginner', 'intermediate', 'advanced', 'break',
-      'break', 'beginner', 'intermediate', 'intermediate', 'advanced', 'beginner']);
+    // Something for everybody: more than one plan at every level.
+    for (const l of LEVELS) expect(PLANS.filter((p) => p.level === l).length, l).toBeGreaterThan(1);
     for (const p of PLANS) {
       for (const d of p.days) for (const s of d.steps) expect(EXERCISES).toContain(s.exercise);
     }
@@ -47,11 +47,26 @@ describe('the plan catalogue', () => {
       'plan zacatecnik day 2: no focus']);
   });
 
+  it('uses every exercise the app recognises', () => {
+    const used = new Set(PLANS.flatMap((p) => p.days.flatMap((d) => d.steps
+      .map((s) => s.exercise))));
+    expect(EXERCISES.filter((e) => !used.has(e))).toEqual([]);
+  });
+
+  it('starts every day with a warm-up, as the glossary says', () => {
+    for (const p of PLANS) {
+      for (const d of p.days) {
+        expect(['armCircles', 'jumpingJacks'], p.id).toContain(d.steps[0].exercise);
+      }
+    }
+  });
+
   it('grows within a plan: no plan ends easier than it starts', () => {
     for (const p of PLANS) {
       const first = dayTotals(p, 0);
       const last = dayTotals(p, p.days.length - 1);
-      expect(last.workS + last.reps, p.id).toBeGreaterThanOrEqual(first.workS + first.reps);
+      expect(last.workS + last.reps + last.squats, p.id)
+        .toBeGreaterThanOrEqual(first.workS + first.reps + first.squats);
     }
   });
 
