@@ -22,3 +22,8 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-07"
+started_at: 2026-12-08T11:51:45Z
+started_event: sha256:322783eaa26b230cd0211a7f74d42168e31d0219e39f5e56234b5cb6d03397f0
+updated_at: 2026-12-08T11:51:45Z
+verified_at: 2026-12-08T11:51:45Z
+verified_event: sha256:cec43af14f4856f99e52c84c533ffc67d114aa020d748c930273f3167d438b5e

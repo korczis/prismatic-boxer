@@ -1,0 +1,19 @@
+# The model of the plan's drift gate (Majordomus capability plan.drift): how long main may carry
+# merged work the plan has not recorded, and whether a refusal fails yet. `majordomus plan
+# drift` reads this file for both values; without it the window is unread and no merge can be
+# called young.
+#
+# A merge on main that names an issue is delivery, not acceptance: `majordomus plan
+# verify|done <id>` remains the act that records it, with evidence at a commit of main.
+version: 1
+
+drift:
+  # A day between the newest merge that names an issue and the refusal: an integration train
+  # lands several issues at once, and a release is cut only after Verify production passes.
+  window: 86400
+  # Advisory: after the records sweep of 2026-12-08 the plan carries 15 done_without_trace
+  # findings (I001, I002, I010, I020-I023, I026, I028, I029, I032-I035, I041). Each has CI
+  # evidence at a commit of main, but no merged pull request title names it, because these
+  # trains predate the plan-id-in-title convention. Merged titles cannot be renamed, so the gate
+  # reports these findings and exits 0.
+  enforcement: advisory
