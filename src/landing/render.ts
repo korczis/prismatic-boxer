@@ -9,6 +9,7 @@ import { weeklyLoad, type Week } from '../store/analyses';
 import { DEMO_WEEKS, demoJournal } from '../store/demo';
 import { DEFAULT_GOAL } from '../store/journal';
 import { addDays, dayOf } from '../ui/format';
+import { maxButton } from '../ui/viz-frame';
 import type { Exercise } from '../vision/types';
 import { byRole, ROLE_NAME } from './ecosystem';
 import { pipelines } from './pipeline';
@@ -289,11 +290,12 @@ export function chart(): string {
 
 export function vitals(): string {
   const v = STORY.vitals;
-  const card = (id: string, c: typeof v.elbow | typeof v.circles) => '<figure class="flex '
-    + 'flex-col rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 '
-    + 'dark:bg-gray-900 sm:p-6"><figcaption class="mb-3"><span class="block text-lg font-bold '
-    + `text-gray-900 dark:text-white">${esc(c.title)}</span><span class="mt-1 block text-sm `
-    + `text-gray-600 dark:text-gray-400">${esc(c.explain)}</span></figcaption>`
+  const card = (id: string, c: typeof v.elbow | typeof v.circles) => `<figure data-frame="${id}" `
+    + 'class="flex flex-col rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 '
+    + 'dark:bg-gray-900 sm:p-6"><figcaption class="mb-3 flex items-start justify-between gap-2">'
+    + `<span><span class="block text-lg font-bold text-gray-900 dark:text-white">${esc(c.title)}`
+    + `</span><span class="mt-1 block text-sm text-gray-600 dark:text-gray-400">${esc(c.explain)}`
+    + `</span></span>${maxButton(id, c.title)}</figcaption>`
     + `<div id="chart-${id}" data-testid="chart-${id}" data-chart="${id}" `
     + `class="chart-box w-full" role="img" aria-label="${esc(c.label)}"></div>`
     + '<p class="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-gray-500 '
@@ -708,11 +710,13 @@ export function laboratory(): string {
     + `${attrs} :value="${value}" class="h-12 w-full cursor-pointer accent-primary-500"></div>`;
   const charts = LAB_CHARTS.map((id) => {
     const c = l.charts[id];
-    return '<figure class="flex flex-col rounded-xl border border-gray-200 bg-white p-4 '
-      + 'dark:border-gray-800 dark:bg-gray-900"><figcaption class="mb-2"><span class="block '
+    return `<figure data-frame="${id}" class="flex flex-col rounded-xl border border-gray-200 `
+      + 'bg-white p-4 dark:border-gray-800 dark:bg-gray-900"><figcaption class="mb-2 flex '
+      + 'items-start justify-between gap-2"><span><span class="block '
       + `text-lg font-bold text-gray-900 dark:text-white">${esc(c.title)}</span>`
       + '<span class="mt-1 block text-sm text-gray-600 dark:text-gray-400">'
-      + `${esc(c.explain)}</span></figcaption><div data-testid="${id}" data-lab-chart="${id}" `
+      + `${esc(c.explain)}</span></span>${maxButton(id, c.title)}</figcaption>`
+      + `<div data-testid="${id}" data-lab-chart="${id}" `
       + `class="chart-box w-full" role="img" aria-label="${esc(c.title)}"></div></figure>`;
   });
   return '<section id="laborator" class="border-t border-gray-200 bg-white dark:border-gray-800 '

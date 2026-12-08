@@ -46,7 +46,8 @@ test('three.js loads with the first card on screen, and only cards on screen are
     / 1024);
   console.log(`landing JS on ${info.project.name}: ${sum(before, 'bytes')} KiB (${
     sum(before, 'sent')} KiB sent) before the first 3D card, ${sum(after, 'bytes')} KiB (${
-    sum(after, 'sent')} KiB sent) after it`);
+    sum(after, 'sent')} KiB sent) after it; first ${before.map((s) => s.name).join(' ')}; then ${
+    after.slice(before.length).map((s) => s.name).join(' ')}`);
   const first = await time(card);
   await expect.poll(() => time(card), { timeout: 10_000 }).not.toBe(first);
   // A card that leaves the screen is dropped, its still remains.
@@ -97,6 +98,8 @@ for (const width of [375, 1280]) {
         await expect(skeleton(card)).toHaveAttribute('data-state', 'playing');
       }
       expect(await contexts()).toBe(1);
+      // Kept in CI's evidence artefact, for a person to look at.
+      await page.screenshot({ path: info.outputPath(`cviky-${group}-${width}.png`) });
     }
   });
 }

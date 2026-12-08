@@ -13,6 +13,7 @@ import { wantsCards } from './card-state';
 import { LAB_DEFAULTS, readLab, SPEEDS, writeLab, type LabParams } from './lab';
 import type { LiveBio } from './bio';
 import { STORY } from './story';
+import { maximisable } from '../ui/viz-frame';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** How long a slide stays before the carousel moves on by itself. */
@@ -70,6 +71,7 @@ Alpine.data('landing', () => ({
       onDiagnosis: (d: Diagnosis) => this.show(d),
     });
     const vitals = document.getElementById('vitalni-funkce')!;
+    maximisable(document.getElementById('prijem-top')!);
     const labRoot = document.getElementById('laborator')!;
     whenNear(labRoot, () => this.drawLab());
     if (this.labMax) {

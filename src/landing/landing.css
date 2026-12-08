@@ -6,6 +6,8 @@
 @source '../biomech/charts.ts';
 /* The framing check's overlay, drawn on the landing by src/landing/viewfinder.ts. */
 @source '../ui/framing.ts';
+/* The button that maximises a chart. */
+@source '../ui/viz-frame.ts';
 /* The 3D skeleton of the live cards, and the tones of the threshold gauge. */
 @source '../viz3d/view.ts';
 @source '../viz3d/common.ts';
@@ -183,6 +185,16 @@
   inset: 0.5rem;
   z-index: 60;
   overflow: auto;
+}
+
+.viz-max > .chart-box {
+  flex: 1 0 12rem;
+}
+
+/* A thumb-sized control, as in the app (src/styles.css). */
+.glove {
+  min-width: 3rem;
+  min-height: 3rem;
 }
 
 .chart-box {

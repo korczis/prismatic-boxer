@@ -88,7 +88,9 @@ projects BoxER is built on, from `src/landing/ecosystem.ts`.
 - The hero athlete stays p5 (it is on screen at first paint, where the WebGL renderer must not load) and the
   virtual camera stays 2D (the framing overlay judges image coordinates).
 
-ECharts loads when the vital-sign charts come near the screen, not with the first paint.
+ECharts loads when the vital-sign charts come near the screen, not with the first paint. Each
+vital-sign and laboratory chart fills the viewport by its button and returns with Escape
+(`src/ui/viz-frame.ts`, the app's own helper).
 
 ## What it does not do
 

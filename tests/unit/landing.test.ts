@@ -356,8 +356,8 @@ describe('index.html shell', () => {
   it('fills the shell into exactly the page renderPage gives', () => {
     const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
     const out = fillLanding(html, '/prismatic-boxer/').replace(/\s+/g, ' ');
-    const page = renderPage('/prismatic-boxer/');
-    expect(out).toContain(page.replace(/\s+/g, ' ').slice(0, 400));
+    const page = renderPage('/prismatic-boxer/').replace(/\s+/g, ' ');
+    expect(out).toContain(page.slice(0, 400));
     for (const mark of [NAV_MARK, BODY_MARK, FOOTER_MARK, HEAD_MARK]) {
       expect(out).not.toContain(mark);
     }
