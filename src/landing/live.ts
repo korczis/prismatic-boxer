@@ -1,6 +1,8 @@
 import { Coach, type Fault } from '../analysis/coach';
+import { visibility } from '../analysis/geometry';
 import { programmeAt, programmeLength, type Segment } from '../demo/synth';
 import { EXERCISE_NAME, FAULT_TEXT } from '../ui/labels';
+import { SEEN_VISIBILITY } from '../vision/framing';
 import { BONES, type Exercise, type Landmark, type PoseFrame } from '../vision/types';
 
 /**
@@ -78,6 +80,17 @@ export class LiveDiagnosis {
   }
 }
 
+/**
+ * How opaque a joint or a bone is drawn: its confidence, by the app's one rule
+ * (analysis/geometry.ts `visibility`). A missing, NaN or infinite confidence is unknown, so it
+ * is drawn at 0, never at full strength.
+ */
+export const jointAlpha = (l: Landmark | undefined): number => visibility(l);
+export const boneAlpha = (a: Landmark | undefined, b: Landmark | undefined): number =>
+  Math.min(visibility(a), visibility(b));
+/** A joint counts as seen at the framing check's own threshold. */
+export const seen = (l: Landmark | undefined): boolean => visibility(l) >= SEEN_VISIBILITY;
+
 /** The box the athlete's skeleton occupies over a whole programme, in image coordinates. */
 export interface Framing {
   cx: number;
@@ -94,7 +107,7 @@ export function framing(programme: Segment[]): Framing {
     const f = programmeAt(programme, t);
     for (const i of joints) {
       const l = f!.image[i];
-      if ((l.visibility ?? 1) < 0.5) continue;
+      if (!seen(l)) continue;
       x0 = Math.min(x0, l.x);
       y0 = Math.min(y0, l.y);
       x1 = Math.max(x1, l.x);

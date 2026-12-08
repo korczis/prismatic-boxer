@@ -7,8 +7,9 @@ import {
   BODY_MARK, fillLanding, FOOTER_MARK, HEAD_MARK, landingHtml, NAV_MARK, renderHead,
 } from '../../src/landing/html';
 import {
-  EXERCISE_LABEL, FACE, FAULT_LABEL, framing, LiveDiagnosis, place,
+  boneAlpha, EXERCISE_LABEL, FACE, FAULT_LABEL, framing, jointAlpha, LiveDiagnosis, place, seen,
 } from '../../src/landing/live';
+import { SEEN_VISIBILITY } from '../../src/vision/framing';
 import { BONES, EXERCISES } from '../../src/vision/types';
 import { EXERCISE_NAME, FAULT_TEXT } from '../../src/ui/labels';
 import {
@@ -167,6 +168,20 @@ describe('live diagnosis', () => {
     const standing = framing(PROGRAMMES.shadowbox);
     expect(plank.w).toBeGreaterThan(plank.h);
     expect(standing.h).toBeGreaterThan(standing.w);
+  });
+
+  it('reads a missing, NaN or infinite confidence as unseen, never as fully visible', () => {
+    const at = (visibility?: number) => ({ x: 0.5, y: 0.5, z: 0, visibility });
+    for (const v of [undefined, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(jointAlpha(at(v)), String(v)).toBe(0);
+      expect(boneAlpha(at(1), at(v)), String(v)).toBe(0);
+      expect(seen(at(v)), String(v)).toBe(false);
+    }
+    expect(jointAlpha(undefined)).toBe(0);
+    expect(jointAlpha(at(0.8))).toBe(0.8);
+    expect(boneAlpha(at(0.9), at(0.6))).toBe(0.6);
+    expect(seen(at(SEEN_VISIBILITY))).toBe(true);
+    expect(seen(at(SEEN_VISIBILITY - 0.01))).toBe(false);
   });
 
   it('keeps the skeleton off the portrait\'s face in every motion, desktop and phone', () => {
