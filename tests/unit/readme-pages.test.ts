@@ -13,7 +13,7 @@ import {
 // @ts-expect-error -- see above
 import { constantSources } from '../../scripts/readme/guides.mjs';
 // @ts-expect-error -- see above
-import { docPages, docsTable, KEYS, storageKeys } from '../../scripts/readme.mjs';
+import { docPages, docsTable, KEYS, openApp, storageKeys } from '../../scripts/readme.mjs';
 
 const SITE = 'https://example.org/boxer/';
 
@@ -178,6 +178,23 @@ describe('the edge cases of docs/app.md', () => {
     })).toBe('Below `SCORE_MIN_FPS` (24 poses a second), or above `SCORE_MAX_LATENCY` (100 ms at '
       + 'the 95th percentile of pose latency), judged over the last `SIGNAL_FRAMES` (60) frames '
       + 'once `SIGNAL_WARMUP` (15) have arrived, a punch counts and gets no score.');
+  });
+});
+
+describe('a constant added since sources.json was written', () => {
+  it('is in the registry the generator loads, with its comment and unit', async () => {
+    const files = [{ path: 'src/analysis/probe.ts',
+      text: '/** How long (ms) it lasts. */\nexport const PROBE = 2;' }];
+    const { sources, loader } = await openApp(process.cwd(), files);
+    try {
+      const { sourceOf } = await loader.load('/src/entities/derive.ts');
+      expect(sourceOf('PROBE')).toMatchObject({ path: 'src/analysis/probe.ts', unit: 'ms' });
+      expect(JSON.parse(sources).PROBE).toEqual(sourceOf('PROBE'));
+      // Every other line comes from the files given too, none from the committed copy.
+      expect(sourceOf('EXTENDED')).toBeUndefined();
+    } finally {
+      await loader.close();
+    }
   });
 });
 
