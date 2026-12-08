@@ -364,6 +364,52 @@ mod tests {
         assert!(run_squats(&mut host, &stride).iter().flat_map(squat_events).next().is_none());
     }
 
+
+    const ARM_CIRCLES: usize = 2;
+
+    /// Signals of content/exercises/armCircles.json for two arms circling alike in the sagittal
+    /// plane at angle `theta`, straight or bent at the elbow, out of reach in the frontal plane.
+    fn arms(theta: f64, elbow: f64) -> [f64; 14] {
+        let arm = [0.9, theta, 1.0, 0.0, 0.1, elbow];
+        let mut s = [0.0; 14];
+        s[0] = 1.0;
+        s[1] = 5.0;
+        s[2..8].copy_from_slice(&arm);
+        s[8..14].copy_from_slice(&arm);
+        s
+    }
+
+    /// The events of a fresh arm-circle instance turned `step` radians a frame, 40 ms apart.
+    fn circled(host: &mut Host, step: f64, elbow: f64, frames: usize) -> Vec<(f64, f64, f64)> {
+        let h = host.open(ARM_CIRCLES, None).unwrap();
+        let pi = std::f64::consts::PI;
+        let mut all = Vec::new();
+        for i in 0..frames {
+            let theta = (i as f64 * step + pi).rem_euclid(2.0 * pi) - pi;
+            let mut out = [0.0; OUT_CAP];
+            host.step(h, i as f64 * 40.0, &arms(theta, elbow), &mut out).unwrap();
+            all.extend(events_of(&out, 1));
+        }
+        host.close(h);
+        all
+    }
+
+    #[test]
+    fn a_full_turn_of_the_arms_is_one_circle_with_its_direction_and_its_form() {
+        assert_eq!(DEFINITIONS[ARM_CIRCLES].id, "armCircles");
+        let mut host = Host::new().unwrap();
+        let turn = 2.0 * std::f64::consts::PI;
+        // Half a radian a frame: the thirteenth turn completes the circle, 520 ms in.
+        let forward = circled(&mut host, 0.5, 170.0, 20);
+        assert_eq!(forward, vec![(EVENT_REP, turn, 520.0)]);
+        let backward = circled(&mut host, -0.5, 170.0, 20);
+        assert_eq!(backward, vec![(EVENT_REP, -turn, 520.0)]);
+        // Bent arms: the circle is counted and named for it.
+        let bent = circled(&mut host, 0.5, 120.0, 20);
+        assert_eq!(bent, vec![(EVENT_REP, turn, 520.0), (EVENT_FAULT, 0.0, 0.0)]);
+        // Arms that hardly move rest: no circle however long.
+        assert!(circled(&mut host, 0.01, 170.0, 400).is_empty());
+    }
     #[test]
     fn a_full_push_up_counts_once_with_its_depth_and_duration() {
         let mut host = Host::new().unwrap();

@@ -1,5 +1,5 @@
 /** How a threshold reads in a sentence (content/schema/threshold.schema.json). */
-export type Unit = 'deg' | 'share' | 'ms' | 'm' | 'rad/s';
+export type Unit = 'deg' | 'share' | 'ms' | 'm' | 'rad' | 'rad/s';
 
 /** content/thresholds/<NAME>.json */
 export interface ThresholdFile {

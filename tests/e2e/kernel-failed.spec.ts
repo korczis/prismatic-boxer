@@ -3,10 +3,10 @@ import { threshold } from '../../src/content';
 import { KERNEL_FAILED } from '../../src/ui/labels';
 import { expect, test } from './fixtures';
 
-// Push-ups and squats are counted by Rhai scripts in the WebAssembly kernel (ADR 0012), which
-// have no TypeScript twin. When the kernel does not load, or a script fails on a frame, the page
-// says so and everything else counts on: the other exercises, the timer and the manual count. A
-// download is tried again until it succeeds, and the page takes its words back.
+// Push-ups, squats and arm circles are counted by Rhai scripts in the WebAssembly kernel
+// (ADR 0012), which have no TypeScript twin. When the kernel does not load, or a script fails on
+// a frame, the page says so and everything else counts on: the other exercises, the timer and the
+// manual count. A download is tried again until it succeeds, and the page takes its words back.
 
 const WASM = '**/wasm/boxer_kernel.wasm';
 const missing = (page: Page) => page.route(WASM, (route) => route.fulfill({ status: 404 }));
@@ -149,13 +149,15 @@ test('the landing draws what it can, says what it cannot, then draws the rest', 
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     await expect(page.locator(`#${id}`).getByTestId('kernel-failed').first()).toBeVisible();
   }
-  // The arm circles need no script.
-  await expect(page.locator('[data-chart="circles"]')).toHaveAttribute('data-rendered', /./);
+  // The arm circles are a script too (I043): their chart says so.
+  await expect(page.locator('[data-chart="circles"]').getByTestId('kernel-failed')).toBeVisible();
   // Once the kernel is here, what could not be drawn is drawn.
   await back(page);
   await expect(page.getByTestId('kernel-failed')).toHaveCount(0, { timeout: 30_000 });
   await expect(page.locator('#replay')).toHaveAttribute('data-state', 'done');
-  await expect(page.locator('[data-chart="elbow"]')).toHaveAttribute('data-rendered', /./);
+  for (const chart of ['elbow', 'circles']) {
+    await expect(page.locator(`[data-chart="${chart}"]`)).toHaveAttribute('data-rendered', /./);
+  }
   expect(errors).toEqual([]);
 });
 

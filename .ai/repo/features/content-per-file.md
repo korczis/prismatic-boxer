@@ -4,8 +4,8 @@ id: content-per-file
 kind: feature
 title: Exercises are scripts and thresholds are files, one per definition
 short_title: Content per file
-headline: One file per threshold and per exercise; push-ups and squats are Rhai scripts the WebAssembly kernel runs, and the analyser laboratory turns their thresholds.
-summary: content/ holds the definitions, scripts/content.mjs checks them and derives the kernel's and the app's tables, and the kernel runs each exercise script in a sandbox once per frame. Push-ups were the first domain and squats the second; the decision record plans the rest.
+headline: One file per threshold and per exercise; push-ups, squats and arm circles are Rhai scripts the WebAssembly kernel runs, and the analyser laboratory turns their thresholds.
+summary: content/ holds the definitions, scripts/content.mjs checks them and derives the kernel's and the app's tables, and the kernel runs each exercise script in a sandbox once per frame. Push-ups were the first domain, squats the second and arm circles the third; the decision record plans the rest.
 status: stable
 weight: 35
 domain: project
@@ -20,11 +20,12 @@ tags: [content, rhai, wasm]
 
 A threshold is changed in one JSON file, an exercise's logic in one script. The app, the kernel,
 the guides and the documentation follow. In the analyser laboratory (`#/analyzator?ex=pushups`)
-each push-up and squat slider is a parameter of its script and links to its threshold's file.
+each push-up, squat and arm-circle slider is a parameter of its script and links to its threshold's file.
 Each script is held to the golden outcomes its TypeScript analyser wrote before it was deleted, on
 every trace, programme and motion at every frame rate of `RATES` (`tests/unit/content-parity.test.ts`).
 
 ## What it does not do
 
-A script has no fallback: when it does not load or fails, the app says so, push-ups and squats are
-not counted and everything else goes on. The other exercises are still TypeScript (I043 to I047).
+A script has no fallback: when it does not load or fails, the app says so, push-ups, squats and arm
+circles are not counted, their landing charts say why, and everything else goes on. The other
+exercises are still TypeScript (I044 to I047).
