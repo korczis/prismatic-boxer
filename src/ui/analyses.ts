@@ -3,7 +3,7 @@ import { entryById, FAULTS, termOf } from '../analysis/glossary';
 import { GRADES, SCORE_PARTS } from '../analysis/grading';
 import { SCORE_MAX_LATENCY, SCORE_MIN_FPS } from '../analysis/quality';
 import type { Metric } from '../biomech/metrics';
-import { format as formatMetric, PUNCH_ERROR } from '../biomech/metrics';
+import { format as formatMetric, PUNCH_BIAS, PUNCH_ERROR } from '../biomech/metrics';
 import { FAULT_GUIDES, faultsOf } from '../guides/catalogue';
 import {
   analysisMetric, ANALYSIS_METRICS, bests, biomechMetrics, drillSessions, faultFrequency,
@@ -858,7 +858,8 @@ function bioAbout(m: Metric | null): string {
     + 'deník u tréninků opravdu drží.')
     + p(`Rychlost úderu může být o ${PUNCH_ERROR.speedLow} % nižší až o ${PUNCH_ERROR
       .speedHigh} % vyšší a síla o ${PUNCH_ERROR.forceLow} % nižší až o ${PUNCH_ERROR
-      .forceHigh} % vyšší než skutečnost: porovnávej trendy, ne jednotlivé hodnoty.`)
+      .forceHigh} % vyšší než skutečnost. Průměr mnoha úderů se trefí do ${PUNCH_BIAS.speed} % `
+      + `u rychlosti a ${PUNCH_BIAS.force} % u síly: porovnávej trendy, ne jednotlivé hodnoty.`)
     + next('Klesá-li rychlost nebo výkon ke konci období, zkrať série nebo přidej odpočinek; '
     + 'roste-li, technika drží.');
   return m ? p(`<strong>${esc(m.label)}</strong> (${esc(m.name)}): jednotka ${esc(m.unit)}, `
