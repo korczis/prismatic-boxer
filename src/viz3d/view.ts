@@ -24,6 +24,7 @@ import { HIT_MS, Stage } from './stage';
 /** What a page that brings its own clip needs, in the one chunk that holds three.js. */
 export { clipOf, motionTrack } from './clip';
 export { shared } from './renderer';
+export { xrButton, xrModes } from './xr-button';
 
 /** The scene's background: an x-ray lightbox in both themes. */
 export const BACKGROUND = '#0b1120';
@@ -33,6 +34,9 @@ export const NOTIFY_MS = 250;
 export const KEY_YAW = 15;
 export const KEY_PITCH = 10;
 export const KEY_ZOOM = 1.15;
+
+/** The immersive sessions of WebXR the skeleton can be shown in. */
+export type XrMode = 'immersive-vr' | 'immersive-ar';
 
 export type ViewState = 'playing' | 'paused' | 'live' | 'lost' | 'error';
 
@@ -69,6 +73,9 @@ export interface SkeletonView {
   push(frame: PoseFrame | null, t?: number, raw?: PoseFrame | null): void;
   /** Called with the view's state at most every NOTIFY_MS, and at once on a user's change. */
   onChange(cb: (i: ViewInfo) => void): void;
+  /** Shows this skeleton in VR or AR through the page's one renderer; resolves when the session
+   *  runs. Its code (src/viz3d/immersive.ts) loads now, not with the view. */
+  enterXr(mode: XrMode): Promise<void>;
   dispose(): void;
 }
 
@@ -663,6 +670,24 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     },
     onChange(cb) {
       listeners.push(cb);
+    },
+    async enterXr(mode) {
+      const { startXr } = await import('./immersive');
+      // Time goes on from the session's first frame, not from the page's last.
+      last = 0;
+      await startXr({ mode, gl: loop.gl!, loop, stage, root, view: api, background: BACKGROUND,
+        step(now) {
+          advance(now);
+          last = now;
+          sample = track.sample(t, pos, vis);
+          if (sample) stage.update({ track, t, pos, vis, sample });
+          notify();
+        },
+        ended() {
+          last = 0;
+          dirty = true;
+          notify(true);
+        } });
     },
     dispose() {
       disposed = true;

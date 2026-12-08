@@ -5,7 +5,7 @@ import { DemoSource } from '../vision/demo';
 import { loadPrefs, massOf } from '../biomech/prefs';
 import { format, GROUP_NOTES, METRICS, type Metric } from '../biomech/metrics';
 import { ecInit, themeTokens, type Chart, type EChartsOption } from '../ui/charts';
-import { esc, PANEL, pageHeader } from '../ui/dom';
+import { BTN, esc, PANEL, pageHeader } from '../ui/dom';
 import { EXERCISE_NAME, GROUP_TITLE } from '../ui/labels';
 import { readTrace } from '../replay/trace';
 import { href, parse, setParams, type Route } from '../ui/router';
@@ -245,6 +245,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
             items-center justify-center rounded-lg bg-primary-400 px-5 text-base font-semibold
             text-gray-900 hover:bg-primary-300 focus:ring-4 focus:ring-primary-200
             focus:outline-none" data-testid="lab-max">Maximalizovat</button></div>
+          <div class="flex items-end empty:hidden" data-bind="xr"></div>
         </div>
         <p class="mt-2 text-sm text-red-700 dark:text-red-400" data-testid="lab-errors"
           role="status">${
@@ -429,6 +430,9 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     onChange(v.info());
   }
   void mount(spec);
+  // In VR where the browser has it; its code loads with the click (src/viz3d/xr-button.ts).
+  void import('./view').then(({ xrButton }) => xrButton(() => view, `${BTN.secondary} w-full`))
+    .then((b) => b && root.querySelector('[data-bind="xr"]')!.append(b));
 
   /** Plays something else: a chosen technique or a recording ends whatever played before it. */
   function play(what: Pick<SkeletonSpec, 'technique' | 'trace'>): Promise<void> {

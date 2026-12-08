@@ -21,6 +21,7 @@ export const PURPOSES = {
   echarts: ['Charts', 'History charts in the app; server-side SVG figures in this README'],
   flowbite: ['UI', 'Flowbite Pro components on Tailwind (owner licence)'],
   'flowbite-typography': ['UI', 'Long-form typography for the story and docs pages'],
+  iwer: ['Quality', 'An emulated Quest headset (WebXR) for the VR and AR tests, never shipped'],
   'monocart-coverage-reports': ['Quality', 'Maps browser V8 coverage back to src/** by source map'],
   p5: ['Visuals', 'The landing hero athlete and the motion figures of this README'],
   tailwindcss: ['UI', 'Utility CSS, theme tokens'],
