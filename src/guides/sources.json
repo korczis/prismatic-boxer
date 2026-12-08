@@ -315,45 +315,50 @@
     "unit": "m/s"
   },
   "JACK_ARMS_DOWN": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 30,
-    "doc": "Arm elevation at or below which the arms are down again, by the sides.",
+    "path": "content/thresholds/JACK_ARMS_DOWN.json",
+    "line": 4,
+    "doc": "Arm elevation from hanging down at or below which the arms are down again, by the sides: with the feet together, the jack is closed.",
     "unit": "degrees"
   },
   "JACK_ARMS_HALF": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 32,
-    "doc": "Arm elevation past which a jack was attempted, even when the arms never got up.",
+    "path": "content/thresholds/JACK_ARMS_HALF.json",
+    "line": 4,
+    "doc": "Arm elevation past which a jumping jack was attempted, even when the arms never got up: an incomplete jack names what was missing.",
     "unit": "degrees"
   },
   "JACK_ARMS_UP": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 28,
-    "doc": "Arm elevation (degrees from hanging) at or above which the arms are up: hands over the head.",
+    "path": "content/thresholds/JACK_ARMS_UP.json",
+    "line": 4,
+    "doc": "Arm elevation from hanging down at or above which the arms are up in a jumping jack: hands over the head.",
     "unit": "degrees"
   },
   "JACK_FEET_CLOSED": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 36,
-    "doc": "Ankles apart, in hip widths, at or below which the feet are together.",
-    "unit": "hip widths"
+    "path": "content/thresholds/JACK_FEET_CLOSED.json",
+    "line": 4,
+    "doc": "Ankles apart across the body, in hip widths, at or below which the feet are together: with the arms down, the jack is closed.",
+    "unit": "hips"
   },
   "JACK_FEET_OPEN": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 34,
-    "doc": "Ankles apart, in hip widths, at or above which the feet are out.",
-    "unit": "hip widths"
+    "path": "content/thresholds/JACK_FEET_OPEN.json",
+    "line": 4,
+    "doc": "Ankles apart across the body, in hip widths, at or above which the feet are out in a jumping jack.",
+    "unit": "hips"
   },
   "JACK_MAX_MS": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 40,
-    "doc": "The longest jack (ms), closed to closed: arms and feet open and close together. Feet that stay apart for longer are a stance (boxing, arm circles), not a jack.",
+    "path": "content/thresholds/JACK_MAX_MS.json",
+    "line": 4,
+    "doc": "The longest jumping jack, closed to closed: arms and feet open and close together. Feet that stay apart for longer are a stance (boxing, arm circles), not a jack.",
     "unit": "ms"
   },
   "JACK_TUNING": {
     "path": "src/analysis/jumpingJacks.ts",
-    "line": 65,
+    "line": 80,
     "doc": "The jumping-jack analyser's thresholds: the constants above, or a laboratory's own values."
+  },
+  "JUMPING_JACKS": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 39,
+    "doc": "The jumping-jack definition (ADR 0012, I045): its logic is content/exercises/jumpingJacks.rhai, run by the WebAssembly kernel; its interface content/exercises/jumpingJacks.json; every number it decides by a file under content/thresholds/. This module reads the signals the script needs from a frame and keeps the counts and the tempo of what the script reports."
   },
   "KERNEL_RETRY": {
     "path": "content/thresholds/KERNEL_RETRY.json",
@@ -570,9 +575,9 @@
     "unit": "torso lengths"
   },
   "POSE_GAP": {
-    "path": "src/analysis/body.ts",
-    "line": 34,
-    "doc": "How long (ms) a joint may drop out of view, or a frame be missing, before a movement in progress is forgotten: the model loses a far leg for a frame or two all the time.",
+    "path": "content/thresholds/POSE_GAP.json",
+    "line": 4,
+    "doc": "How long a joint may drop out of view, or a frame be missing, before a movement in progress is forgotten: the model loses a far leg for a frame or two all the time.",
     "unit": "ms"
   },
   "PUNCH_WINDOW": {

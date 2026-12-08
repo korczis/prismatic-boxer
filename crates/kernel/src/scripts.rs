@@ -19,9 +19,12 @@
 //! operation budget per frame, strict variables (a name not declared fails at compile time), and
 //! a WebAssembly module that imports nothing from its host, so no script reaches any I/O.
 
+use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 
-use rhai::{Dynamic, Engine, EvalAltResult, ImmutableString, Position, Scope, AST, INT};
+use rhai::{
+    Dynamic, Engine, EvalAltResult, ImmutableString, NativeCallContext, Position, Scope, AST, INT,
+};
 
 use crate::content::DEFINITIONS;
 
@@ -265,12 +268,16 @@ fn forget_before(name: &str, t: &Dynamic) -> Result<(), Fail> {
     })
 }
 
-/// Registers keep() for every number of columns a window may have.
-macro_rules! keeps {
-    ($e:ident; $(($($c:ident $v:ident),+)),+ $(,)?) => {$(
-        $e.register_fn("keep", |w: ImmutableString, $($c: ImmutableString, $v: Dynamic),+|
-            -> Result<(), Fail> { keep(&w, &[$(($c, $v)),+]) });
-    )+};
+/// `keep(window, column, value, ...)` for every number of columns: one body for all of them, so
+/// the kernel carries one copy of it rather than one per number of columns (the `TypeId` list
+/// alone tells the engine how many arguments a call has).
+fn keep_any(_: NativeCallContext, args: &mut [&mut Dynamic]) -> Result<(), Fail> {
+    let name = args[0].take().cast::<ImmutableString>();
+    let pairs: Vec<(ImmutableString, Dynamic)> = args[1..]
+        .chunks_mut(2)
+        .map(|p| (p[0].take().cast::<ImmutableString>(), p[1].take()))
+        .collect();
+    keep(&name, &pairs)
 }
 
 /// The index of `name` in one of the current definition's lists, or a script error.
@@ -351,16 +358,13 @@ pub fn engine() -> Engine {
         OPS.with(|o| o.set(ops));
         None
     });
-    keeps!(e;
-        (c1 v1),
-        (c1 v1, c2 v2),
-        (c1 v1, c2 v2, c3 v3),
-        (c1 v1, c2 v2, c3 v3, c4 v4),
-        (c1 v1, c2 v2, c3 v3, c4 v4, c5 v5),
-        (c1 v1, c2 v2, c3 v3, c4 v4, c5 v5, c6 v6),
-        (c1 v1, c2 v2, c3 v3, c4 v4, c5 v5, c6 v6, c7 v7),
-        (c1 v1, c2 v2, c3 v3, c4 v4, c5 v5, c6 v6, c7 v7, c8 v8),
-    );
+    for columns in 1..=MAX_COLUMNS {
+        let mut types = vec![TypeId::of::<ImmutableString>()];
+        for _ in 0..columns {
+            types.extend([TypeId::of::<ImmutableString>(), TypeId::of::<Dynamic>()]);
+        }
+        e.register_raw_fn("keep", types, keep_any);
+    }
     e.register_fn("rows", |w: ImmutableString| rows(&w));
     e.register_fn("first", |w: ImmutableString, col: ImmutableString| first(&w, &col));
     e.register_fn(
