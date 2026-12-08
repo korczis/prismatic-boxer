@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ALLOWLIST, allowlistText, check, checkBuilt, checkCatalogue, checkLiterals, czechCounts,
-  czechHtmlLines, czechLines, main, readAllowlist, selfTest, shrink,
+  czechHtmlLines, czechLines, main, PAIRS, pairLines, readAllowlist, selfTest, shrink,
 } from '../../scripts/gates/i18n.mjs';
 import {
   i18nSource, keysOf, loadCatalogue, messageProblems, schemaLocales,
@@ -121,6 +121,23 @@ describe('the literal scanner', () => {
     expect(said({ 'src/a.ts': 3 }, { 'src/a.ts': 2 })).toContain('allows 2');
     expect(said({ 'src/a.ts': 1 }, { 'src/a.ts': 2 })).toContain('--shrink');
     expect(said({}, { 'src/a.ts': 2 })).toContain('has no Czech left');
+  });
+
+  it('counts {cs, en} pairs in code and in JSON, and ratchets them as well', () => {
+    expect(pairLines("// { cs: 'x' }\nconst a = { cs: 'Ahoj', en: 'Hi' };\n"
+      + "/* cs: 'y' */ const b = {\n  cs: `Čau`,\n};\nconst c = { css: 'x' };")).toEqual([2, 4]);
+    expect(pairLines('{ "a": { "cs": "Ahoj", "en": "Hi" } }', true)).toEqual([1]);
+    const root = tree({ 'src/p.json': '{\n  "a": { "cs": "Dřep", "en": "Squat" }\n}',
+      'src/q.ts': "export const q = { cs: 'Dřepy', en: 'Squats' };\n" });
+    expect(czechCounts(root)).toEqual({ 'src/p.json': 1, [`src/p.json${PAIRS}`]: 1,
+      'src/q.ts': 1, [`src/q.ts${PAIRS}`]: 1 });
+    const said = (counts: Record<string, number>, allowed: Record<string, number>) =>
+      checkLiterals('.', counts, allowed).map((f: { message: string }) => f.message).join('\n');
+    const k = `src/q.ts${PAIRS}`;
+    expect(said({ [k]: 1 }, {})).toContain('pair(s) outside the catalogue');
+    expect(said({ [k]: 2 }, { [k]: 1 })).toContain('allows 1');
+    expect(said({ [k]: 1 }, { [k]: 2 })).toContain('--shrink');
+    expect(said({ [k]: 1 }, { [k]: 1 })).toBe('');
   });
 
   it('shrinks the list, never raising or adding an entry', () => {

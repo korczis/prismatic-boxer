@@ -4,7 +4,7 @@ version: 1
 kind: rule
 title: The served web speaks Czech and English, every page and every message in both
 description: Every page of the site exists in Czech at its own address and in English under en/, with <html lang>, hreflang alternates, og:locale and a switcher; every word a person reads comes from the catalogue in content/i18n with both languages; scripts/gates/i18n.mjs refuses a missing language, mismatched placeholders, untranslated text, a page without its sibling or its language marks, and any new Czech literal outside the catalogue (ADR 0014).
-statement: Put every word the web shows or speaks into content/i18n/<namespace>.json as `{ "cs": "…", "en": "…" }` (both non-empty, the same placeholders, every plural category the language needs, `same: true` only where both are rightly the same text) and read it with `t()` or a `{{t:<key>}}` placeholder; give a definition file's words as LocalizedText (content/schema/localized-text.schema.json); build every page in both languages through src/i18n/scheme.mjs (Czech without a prefix, English under en/) with `<html lang>`, an hreflang alternate for each language and x-default, `og:locale` and the switcher; keep `node scripts/gates/i18n.mjs` green, and lower scripts/gates/i18n-allowlist.json with `--shrink` whenever a file sheds Czech, never raising or adding an entry. README, docs and .ai stay English.
+statement: Put every word the web shows or speaks into content/i18n/<namespace>.json as `{ "cs": "…", "en": "…" }` (both non-empty, the same placeholders, every plural category the language needs, `same: true` only where both are rightly the same text) and read it with `t()` or a `{{t:<key>}}` placeholder; give a definition file's words as LocalizedText (content/schema/localized-text.schema.json); build every page in both languages through src/i18n/scheme.mjs (Czech without a prefix, English under en/) with `<html lang>`, an hreflang alternate for each language and x-default, `og:locale` and the switcher; keep `node scripts/gates/i18n.mjs` green, and lower scripts/gates/i18n-allowlist.json with `--shrink` whenever a file sheds Czech, never raising or adding an entry; carry two languages nowhere else (no `{cs, en}` object in src/ outside the catalogue and LocalizedText). README, docs and .ai stay English.
 status: active
 class: blocking
 depends_on: [project.new-code-tested@1, project.e2e-covers-ui@1]
@@ -45,7 +45,9 @@ The gate finds them first.
   `EXTRACTED_VIEWS`); a slice that extracts it adds it there.
 - **Ratchet.** `scripts/gates/i18n-allowlist.json` lists the files not yet extracted with their
   count of Czech lines. A file not on it may hold no Czech literal; a count may not grow; a count
-  that fell is written down with `--shrink` in the same change.
+  that fell is written down with `--shrink` in the same change. The same list ratchets the
+  `{ cs, en }` objects in `src/**.ts` and `src/**.json` (keys ending ` {cs,en}`): the catalogue
+  and LocalizedText are the only ways to carry two languages, and no second one may grow.
 - **English.** Plain, idiomatic English, written by a person and reviewed; boxing and training
   terms as in `content/i18n/terms.json`. README, `docs/` and `.ai/` are English only.
 

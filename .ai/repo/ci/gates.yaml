@@ -32,7 +32,7 @@ gates:
   - id: i18n-self-test
     job: verify
     runs: node scripts/gates/i18n.mjs --self-test
-    summary: the bilingual gate refuses each fault by name on fixture trees (a message missing a language, placeholders that differ, a plural without a category, Czech equal to English, an unknown page key, a built page without its sibling, lang, hreflang or og:locale, a new or grown Czech literal, a list that did not shrink), and holds for a clean one (rule project.bilingual-web)
+    summary: the bilingual gate refuses each fault by name on fixture trees (a message missing a language, placeholders that differ, a plural without a category, Czech equal to English, an unknown page key, a built page without its sibling, lang, hreflang or og:locale, a new or grown Czech literal, a new {cs, en} pair outside the catalogue, a list that did not shrink), and holds for a clean one (rule project.bilingual-web)
   - id: semver-self-test
     job: verify
     runs: node scripts/gates/semver.mjs --self-test

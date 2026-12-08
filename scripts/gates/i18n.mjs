@@ -14,6 +14,8 @@
 //              extracted are listed in scripts/gates/i18n-allowlist.json with their count of such
 //              lines; the list may only shrink: a new file, a grown count, or a count that fell
 //              without the list following it (`--shrink` writes the lower counts) is refused.
+//   pairs      a `{ cs: …, en: … }` object in src/**.ts or src/**.json: a second translation
+//              mechanism beside the catalogue and LocalizedText, ratcheted the same way.
 //
 // usage: node scripts/gates/i18n.mjs [--root <dir>] [--shrink] [--self-test]
 //        exit 0 holds, 1 refused, 2 bad input
@@ -210,18 +212,44 @@ export function czechHtmlLines(text) {
   return kept.split('\n').flatMap((l, i) => (CZECH.test(l) ? [i + 1] : []));
 }
 
-/** Every judged file with its count of Czech lines, by path (files with none left out). */
+/** The suffix of an allowlist key that counts `{cs, en}` pairs, not Czech lines. */
+export const PAIRS = ' {cs,en}';
+
+/** A line that opens a pair of languages: a `cs` key with a string value (TS or JSON). */
+const PAIR = /(?:^|[{,\s])(["']?)cs\1\s*:\s*["'`]/;
+
+/**
+ * The 1-based lines that open a `{cs, en}` pair: a second translation mechanism beside the
+ * catalogue. Comments are skipped in TypeScript.
+ */
+export function pairLines(text, json = false) {
+  const code = json ? text : text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+  return code.split('\n').flatMap((l, i) => (PAIR.test(l) ? [i + 1] : []));
+}
+
+/**
+ * Every judged file with its count of Czech lines, by path, and of its `{cs, en}` pairs, by
+ * path + PAIRS (files with none left out). Judged: src/**.ts, src/**.json and the pages' sources.
+ */
 export function czechCounts(root) {
   const ts = walk(root, 'src', (p) => p.endsWith('.ts') && !p.endsWith('.d.ts') && !DERIVED.has(p));
+  const json = walk(root, 'src', (p) => p.endsWith('.json'));
   const out = {};
+  const put = (path, n) => {
+    if (n) out[path] = n;
+  };
   for (const path of ts) {
-    const n = czechLines(read(root, path)).length;
-    if (n) out[path] = n;
+    const text = read(root, path);
+    put(path, czechLines(text).length);
+    put(`${path}${PAIRS}`, pairLines(text).length);
   }
-  for (const path of pageSources(root)) {
-    const n = czechHtmlLines(read(root, path)).length;
-    if (n) out[path] = n;
+  for (const path of json) {
+    const text = read(root, path);
+    put(path, text.split('\n').filter((l) => CZECH.test(l)).length);
+    put(`${path}${PAIRS}`, pairLines(text, true).length);
   }
+  for (const path of pageSources(root)) put(path, czechHtmlLines(read(root, path)).length);
   return out;
 }
 
@@ -234,9 +262,19 @@ export function readAllowlist(root) {
 /** Findings of the literal ratchet: counts against the allowlist. */
 export function checkLiterals(root, counts = czechCounts(root), allowed = readAllowlist(root)) {
   const out = [];
-  for (const [path, n] of Object.entries(counts)) {
-    const max = allowed[path];
-    if (max === undefined) {
+  for (const [key, n] of Object.entries(counts)) {
+    const max = allowed[key];
+    const pairs = key.endsWith(PAIRS);
+    const path = pairs ? key.slice(0, -PAIRS.length) : key;
+    if (pairs && max === undefined) {
+      out.push({ path, message: `${n} {cs, en} pair(s) outside the catalogue: read the words `
+        + 'with t() from content/i18n, or give the definition a LocalizedText field (ADR 0014)' });
+    } else if (pairs && n !== max) {
+      out.push({ path, message: n > max ? `${n} {cs, en} pair(s), the allowlist allows ${max}`
+        : `${n} {cs, en} pair(s), the allowlist still says ${max}: run --shrink` });
+    } else if (pairs) {
+      continue;
+    } else if (max === undefined) {
       out.push({ path, message: `${n} line(s) of Czech outside the catalogue; put the words in `
         + 'content/i18n/ and read them with t() (ADR 0014)' });
     } else if (n > max) {
@@ -343,6 +381,10 @@ export function selfTest() {
       'outside the'],
     ['an allowlisted file grown', { 'src/y.ts': "const a = 'Kliků';\nconst b = 'Dřepy';\n",
       [ALLOWLIST]: JSON.stringify({ files: { 'src/y.ts': 1 } }) }, 'allows 1'],
+    ['a {cs, en} pair in code', { 'src/y.ts': "const y = { cs: 'Ahoj', en: 'Hello' };\n",
+      [ALLOWLIST]: JSON.stringify({ files: { 'src/y.ts': 1 } }) }, '{cs, en} pair'],
+    ['a {cs, en} pair file in src', { 'src/y.json': '{ "a": { "cs": "Hi", "en": "Hello" } }' },
+      '{cs, en} pair'],
     ['an allowlisted file shrunk without the list', { 'src/y.ts': "const a = 'Dřepy';\n",
       [ALLOWLIST]: JSON.stringify({ files: { 'src/y.ts': 2 } }) }, '--shrink'],
   ];
@@ -379,13 +421,17 @@ export function main(argv) {
     const { files, lines } = shrink(root);
     console.log(`i18n: allowlist ${files} file(s), ${lines} line(s) left to extract`);
   }
-  const left = readAllowlist(root);
+  const all = Object.entries(readAllowlist(root));
+  const left = Object.fromEntries(all.filter(([k]) => !k.endsWith(PAIRS)));
+  const pairs = all.filter(([k]) => k.endsWith(PAIRS));
   const lines = Object.values(left).reduce((a, b) => a + b, 0);
+  const pairCount = pairs.reduce((a, [, n]) => a + n, 0);
   const built = existsSync(join(root, 'dist/index.html')) ? 'built pages in both languages, '
     : '';
   return report('i18n', check(root), `${built}every message in ${LOCALES.join(' and ')}, `
     + `no new Czech outside content/i18n (${Object.keys(left).length} file(s), ${lines} line(s) `
-    + `left to extract; default ${DEFAULT_LOCALE})`);
+    + `left to extract, ${pairCount} {cs, en} pair(s) in ${pairs.length} file(s); default `
+    + `${DEFAULT_LOCALE})`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
