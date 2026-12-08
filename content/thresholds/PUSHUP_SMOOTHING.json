@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PUSHUP_SMOOTHING",
+  "value": 0.5,
+  "unit": "share",
+  "doc": "Share of the distance to each new elbow angle the push-up reading moves per frame: it steadies the angle a rep is counted from."
+}

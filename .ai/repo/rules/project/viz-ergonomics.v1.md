@@ -27,7 +27,7 @@ everything derived. A chart of numbers nobody computed is a decoration with axes
 
 - Every exercise has a live chart while it is trained (`LIVE` in `src/ui/exerciseChart.ts`; its
   type refuses an exercise without one).
-- A chart card of the app fills the viewport through `src/ui/viz-frame.ts` (one button, one
+- A chart card or a moving figure of the app fills the viewport through `src/ui/viz-frame.ts` (one button, one
   Escape); `tests/e2e/chart-frames.spec.ts` proves it for each, in both themes.
 
 # Failure behaviour

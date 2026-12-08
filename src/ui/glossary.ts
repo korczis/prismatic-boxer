@@ -1,19 +1,22 @@
 import {
   entryById, GLOSSARY, GROUP_NAME, type GlossaryEntry, type GlossaryGroup,
 } from '../analysis/glossary';
+import { THRESHOLD_FILES } from '../content';
 import { guideOf } from '../guides/techniques';
 import * as framing from '../vision/framing';
 import { sourceUrl } from '../landing/story';
-import { BTN, CARD, esc, icon, INPUT, onAction, pageHeader } from './dom';
+import { BTN, CARD, esc, icon, INPUT, pageHeader } from './dom';
 import { explainer } from './explain';
-import { FIGURE_AT, figureSlotClass, figureSvg } from './figure';
+import type { FigureSpec } from './figure';
 import { glossaryExplanation } from './glossary-explain';
 import { matches } from './format';
 import { href, setParams, type Route } from './router';
+import { INSET, momentOf, mountPanel, panelHtml, type Panel } from '../viz3d/panel';
 
 /**
  * Every exported number of the analysers by name: the glossary shows the value it runs with.
- * Every module under src/analysis/ is read, so a new analyser's thresholds appear by themselves.
+ * Every module under src/analysis/ is read, so a new analyser's thresholds appear by themselves,
+ * and so is every threshold file of content/ (ADR 0012).
  */
 const ANALYSIS: Record<string, Record<string, unknown>> = import.meta.glob('../analysis/*.ts',
   { eager: true });
@@ -21,6 +24,7 @@ export const CONSTANTS: Record<string, number> = Object.fromEntries(
   // The framing check's thresholds live with the camera, not the analysers.
   [...Object.values(ANALYSIS), framing]
     .flatMap((m) => Object.entries(m))
+    .concat(Object.values(THRESHOLD_FILES).map((t) => [t.name, t.value]))
     .filter(([k, v]) => /^[A-Z][A-Z_]+$/.test(k) && typeof v === 'number') as Array<
       [string, number]>,
 );
@@ -68,6 +72,12 @@ function card(e: GlossaryEntry, active: boolean, group: GlossaryGroup | null): s
   </a></li>`;
 }
 
+/** An entry's moving figure: the 3D skeleton, a technique with its guard and lit chain. */
+const panelOf = (e: GlossaryEntry, figure: FigureSpec): Panel => ({
+  figure, title: e.name, technique: guideOf(e.id)?.id, at: 't', max: ['max', '1'],
+  id: 'figure-wrap', slider: 'figure-at', frame: `mt-4 ${INSET}`,
+});
+
 /** One entry in full: figure, signal, limits, thresholds and links. */
 export function detail(e: GlossaryEntry, at: number, max: boolean): string {
   const rows = e.constants.map((c) => `<tr class="border-b border-gray-200 dark:border-gray-700">
@@ -91,31 +101,6 @@ export function detail(e: GlossaryEntry, at: number, max: boolean): string {
       class="inline-flex min-h-11 items-center rounded-full border border-gray-300 px-3 text-sm
         text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:text-white
         dark:hover:bg-gray-700">${esc(r!.name)}</a>`).join('');
-  const figure = e.figure ? `
-    <figure data-bind="figure-wrap" data-testid="figure-wrap" data-max="${max}" class="${max
-      ? 'fixed inset-0 z-[80] flex flex-col bg-white p-4 dark:bg-gray-900'
-      : 'mt-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700'}">
-      <div data-bind="figure" data-testid="figure" class="${figureSlotClass(max)}">
-        ${figureSvg(e.figure, { at, title: e.name })}</div>
-      <figcaption class="mt-2 text-xs text-gray-500 dark:text-gray-400">Syntetický sportovec
-        z <code>src/demo/synth.ts</code>, cvik <code>${esc(e.figure.motion)}</code>: kostra
-        v čase, šedě celý pohyb, zeleně dráha ${e.figure.hand ? 'zápěstí' : 'hlavy'}.</figcaption>
-      <div class="mt-2 flex items-center gap-2">
-        <button type="button" data-action="play" data-testid="figure-play" aria-pressed="false"
-          class="glove inline-flex items-center justify-center rounded-lg border
-            border-gray-300 text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:text-white
-            dark:hover:bg-gray-700" aria-label="Přehrát pohyb">${icon('play', 'h-6 w-6')}</button>
-        <label for="figure-at" class="sr-only">Okamžik pohybu</label>
-        <input id="figure-at" type="range" min="0" max="100" step="1" value="${Math.round(
-          at * 100)}" data-testid="figure-at" class="h-11 w-full cursor-pointer
-          accent-primary-400" />
-        <button type="button" data-action="max" data-testid="figure-max" aria-pressed="${max}"
-          class="glove inline-flex items-center justify-center rounded-lg border
-            border-gray-300 text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:text-white
-            dark:hover:bg-gray-700" aria-label="${max ? 'Zmenšit (Esc)'
-            : 'Na celou obrazovku'}">${icon(max ? 'close' : 'expand', 'h-6 w-6')}</button>
-      </div>
-    </figure>` : '';
   return `<article class="${CARD}" data-testid="term-detail" data-term="${esc(e.id)}"
     aria-labelledby="term-title">
     <div class="flex flex-wrap items-center gap-2">
@@ -128,7 +113,7 @@ export function detail(e: GlossaryEntry, at: number, max: boolean): string {
     ${e.en ? `<p class="text-sm text-gray-500 dark:text-gray-400">${esc(e.en)}</p>` : ''}
     <p class="mt-3 text-base text-gray-700 dark:text-gray-300">${esc(e.text)}</p>
     ${guide}
-    ${figure}
+    ${e.figure ? panelHtml(panelOf(e, e.figure), at, max) : ''}
     ${e.signal ? `<h3 class="mt-4 text-sm font-semibold text-gray-900 dark:text-white">Jak to
       aplikace pozná</h3><p class="mt-1 text-sm text-gray-600 dark:text-gray-300"
       data-testid="term-signal">${esc(e.signal)}</p>` : ''}
@@ -153,11 +138,6 @@ export function renderGlossary(root: HTMLElement, route: Route): () => void {
   const group = groupParam && GROUPS.includes(groupParam) ? groupParam : null;
   let q = p.get('q') ?? '';
   const term = entryById(p.get('term') ?? '') ?? null;
-  let at = Math.min(1, Math.max(0, Number(p.get('t') ?? FIGURE_AT) || 0));
-  let max = p.get('max') === '1' && Boolean(term?.figure);
-  let playing = false;
-  let frame = 0;
-  let disposed = false;
 
   const pills = [null, ...GROUPS].map((g) => {
     const on = g === group;
@@ -190,7 +170,8 @@ export function renderGlossary(root: HTMLElement, route: Route): () => void {
     </form>
     <nav aria-label="Skupiny slovníku" class="mb-4 flex flex-wrap gap-2">${pills}</nav>
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-5">
-      ${term ? `<div class="lg:order-2 lg:col-span-3">${detail(term, at, max)}</div>` : ''}
+      ${term ? `<div class="lg:order-2 lg:col-span-3">${detail(term, momentOf(p, 't'),
+        p.get('max') === '1')}</div>` : ''}
       <div class="${term ? 'lg:order-1 lg:col-span-2' : 'lg:col-span-5'}">
         <p class="mb-2 text-sm text-gray-500 dark:text-gray-400" data-testid="glossary-count"
           aria-live="polite"></p>
@@ -220,85 +201,8 @@ export function renderGlossary(root: HTMLElement, route: Route): () => void {
     root.querySelector('[data-testid="term-detail"]')?.scrollIntoView({ block: 'start' });
   }
 
-  const figure = () => root.querySelector<HTMLElement>('[data-bind="figure"]');
-  const slider = () => root.querySelector<HTMLInputElement>('[data-testid="figure-at"]');
-  const draw = () => {
-    if (!term?.figure) return;
-    figure()!.innerHTML = figureSvg(term.figure, { at, title: term.name });
-    slider()!.value = String(Math.round(at * 100));
-  };
-  const bindSlider = () => slider()?.addEventListener('input', () => {
-    at = Number(slider()!.value) / 100;
-    stop();
-    draw();
-    setParams({ t: at.toFixed(2) });
-  });
-  bindSlider();
   root.querySelector('form')!.addEventListener('submit', (ev) => ev.preventDefault());
 
-  const playButton = () => root.querySelector<HTMLElement>('[data-testid="figure-play"]');
-  function stop() {
-    playing = false;
-    cancelAnimationFrame(frame);
-    playButton()?.setAttribute('aria-pressed', 'false');
-  }
-  function play() {
-    if (!term?.figure) return;
-    playing = true;
-    playButton()?.setAttribute('aria-pressed', 'true');
-    // The window plays at a third of its real speed: a jab takes 0.3 s, too fast to follow.
-    const span = 3 * (term.figure.to - term.figure.from);
-    const t0 = performance.now() - at * span;
-    const step = (now: number) => {
-      if (!playing || disposed) return;
-      at = ((now - t0) % span) / span;
-      draw();
-      frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-  }
-
-  const setMax = (on: boolean) => {
-    max = on;
-    setParams({ max: on ? '1' : null });
-    const wrap = root.querySelector<HTMLElement>('[data-bind="figure-wrap"]');
-    if (!wrap || !term) return;
-    const was = playing;
-    stop();
-    wrap.outerHTML = new DOMParser().parseFromString(detail(term, at, max), 'text/html')
-      .querySelector('[data-bind="figure-wrap"]')!.outerHTML;
-    bindSlider();
-    // The old drawing left the page: watch the new one, or its absence would stop the movement.
-    observer?.disconnect();
-    observer?.observe(figure()!);
-    root.querySelector<HTMLElement>('[data-testid="figure-max"]')?.focus();
-    if (was) play();
-  };
-  const onKey = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape' && max) setMax(false);
-  };
-  document.addEventListener('keydown', onKey);
-
-  // Off screen the figure stands still; it starts by itself only for those who allow motion.
-  const observer = typeof IntersectionObserver === 'function' && figure()
-    ? new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting && playing) stop();
-    })
-    : null;
-  if (observer) observer.observe(figure()!);
-  if (term?.figure && !p.has('t') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    play();
-  }
-
-  const unbind = onAction(root, {
-    play: () => (playing ? stop() : play()),
-    max: () => setMax(!max),
-  });
-  return () => {
-    disposed = true;
-    stop();
-    unbind();
-    observer?.disconnect();
-    document.removeEventListener('keydown', onKey);
-  };
+  const figure = term?.figure ? mountPanel(root, panelOf(term, term.figure), p) : null;
+  return () => figure?.dispose();
 }

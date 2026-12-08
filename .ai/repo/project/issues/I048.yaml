@@ -1,0 +1,22 @@
+id: "I048"
+milestone: "M010"
+title: "The 3D embed page loads no exercise scripts"
+slug: "embed-without-exercise-scripts"
+priority: "p3"
+profile: "implementation"
+objective: "embed/ draws its skeleton without downloading the kernel: src/viz3d/clip.ts runs a whole coach, push-up script included, only to tell whether someone is boxing."
+why: "Found in #42: the embed page downloads the kernel, which carries the Rhai engine, and uses nothing of it. Moving one import does not help, because the coach owns every analyser."
+scope:
+  - "src/viz3d"
+  - "src/analysis"
+  - "tests"
+depends_on:
+  - "I037"
+acceptance_criteria:
+  - "A browser test opens embed/ and sees no request for wasm/boxer_kernel.wasm"
+  - "The hits of every technique stay as they are"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

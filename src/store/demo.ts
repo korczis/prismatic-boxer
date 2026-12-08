@@ -4,6 +4,7 @@ import { EMPTY } from '../biomech/telemetry';
 import { pose, type Motion, type Segment } from '../demo/synth';
 import { FAULT_GUIDES, faultsOf, GUIDES } from '../guides/catalogue';
 import { createTsBiomech } from '../kernel/biomech';
+import { scriptFailure } from '../kernel/scripts';
 import { countsReps, EXERCISES, type Exercise } from '../vision/types';
 import { totalsOf } from '../workout/totals';
 import {
@@ -73,14 +74,18 @@ export function runTemplate(exercise: Exercise, motion: Motion, fault: Fault | n
 }
 
 let cache: Template[] | null = null;
+let without: string | null = null;
 
 /** Every exercise's good-form run and one run per fault whose guide has a motion. */
 export function templates(): Template[] {
+  // Push-ups counted while their script was off are counted again once it runs.
+  if (without !== scriptFailure()) cache = null;
   cache ??= EXERCISES.flatMap((ex) => [
     runTemplate(ex, GUIDES[ex].motion, null),
     ...faultsOf(ex).filter((f) => FAULT_GUIDES[f].motion)
       .map((f) => runTemplate(ex, FAULT_GUIDES[f].motion!, f)),
   ]);
+  without = scriptFailure();
   return cache;
 }
 

@@ -1,0 +1,52 @@
+/* The living background (src/ambient): one fixed layer behind every page's content. Its opacity
+   is the contrast budget src/ambient/palette.ts computes, set inline by src/ambient/index.ts and
+   never eased: halfway between two themes' opacities the new colours would break it. */
+#ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+
+#ambient canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: var(--ambient-filter, none);
+}
+
+#ambient[data-mode='css'] canvas {
+  display: none;
+}
+
+@media print {
+  #ambient {
+    display: none;
+  }
+}
+
+/* The public pages' full-width sections let the background through: their own surface stays,
+   at 80 %, so a section still reads as one band. The app's own sections (#app) keep theirs. The
+   contrast budget counts the bare surface, the worse case. Unlayered, these win over Tailwind's
+   utilities, so each rule names its theme: a light surface must never reach a dark page. */
+html:not(.dark):is([data-ambient='live'], [data-ambient='still'], [data-ambient='css'])
+  section.bg-white:not(#app *) {
+  background-color: color-mix(in srgb, var(--color-white, #fff) 80%, transparent);
+}
+
+html:not(.dark):is([data-ambient='live'], [data-ambient='still'], [data-ambient='css'])
+  section.bg-gray-50:not(#app *) {
+  background-color: color-mix(in srgb, var(--color-gray-50) 80%, transparent);
+}
+
+html.dark:is([data-ambient='live'], [data-ambient='still'], [data-ambient='css'])
+  section.dark\:bg-gray-950:not(#app *) {
+  background-color: color-mix(in srgb, var(--color-gray-950) 80%, transparent);
+}
+
+html.dark:is([data-ambient='live'], [data-ambient='still'], [data-ambient='css'])
+  section.dark\:bg-gray-900:not(#app *) {
+  background-color: color-mix(in srgb, var(--color-gray-900) 80%, transparent);
+}

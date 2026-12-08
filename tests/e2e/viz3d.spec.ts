@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { TECHNIQUES } from '../../src/analysis/techniques';
+import { expectWideFigure } from './a11y';
+import { axeOn } from './axe';
 import { expect, test } from './fixtures';
 
 // The 3D skeleton in a real browser (WebGL in software on CI): the gallery, the laboratory, the
@@ -130,35 +132,185 @@ for (const [name, url] of [['gallery', `${APP}#/galerie`], ['laboratory', `${APP
   });
 }
 
-for (const [name, url] of [['guide', `${APP}#/navody?t=leadPivot`],
-  ['entity page', `${APP}#/k/technique/leadPivot`]]) {
-  test(`a technique's ${name} shows it in 3D, loaded when it comes near`, async ({ page }, info) => {
+/** Every page that explains a movement: its address, the figure's frame, and the address
+ *  parameters of its moment and its full screen. */
+const FIGURES = [
+  ['technique guide', '#/navody?t=leadPivot', 'tg-figure', 'at', 'max=figure'],
+  ['exercise guide', '#/navody?ex=pushups', 'guide-form-figure', 'at', 'max=form'],
+  ['fault of a guide', '#/navody?ex=squats', 'fault-figure-shallowSquat', 'at-shallowSquat',
+    'max=shallowSquat'],
+  ['technique page', '#/k/technique/leadPivot', 'entity-figure', 't', 'max=figure'],
+  ['exercise page', '#/k/exercise/lunges', 'entity-figure', 't', 'max=figure'],
+  ['glossary entry', '#/slovnik?term=roll', 'figure-wrap', 't', 'max=1'],
+] as const;
+
+for (const [name, url, id, at, max] of FIGURES) {
+  test(`the ${name} moves in 3D: pause, slider, full screen and address`, async ({
+    page,
+  }, info) => {
     const loaded: string[] = [];
     page.on('request', (r) => {
       if (/\/assets\/view-/.test(r.url())) loaded.push(r.url());
     });
-    // On a phone the guide's card is far below the first screen.
-    await page.goto(url);
-    const card = page.getByTestId('skeleton-card');
-    await expect(card).toBeAttached();
-    if (info.project.name === 'mobile' && name === 'guide') {
+    await page.goto(`${APP}${url}`);
+    const figure = page.getByTestId(id);
+    await expect(figure).toBeAttached();
+    // Far below the first screen, nothing of three.js is loaded.
+    if (info.project.name === 'mobile' && id === 'tg-figure') {
+      await expect(figure.locator('svg[data-at]')).toHaveCount(1);
       await page.waitForTimeout(500);
       expect(loaded).toEqual([]);
     }
-    await card.scrollIntoViewIfNeeded();
-    const s = skeleton(page, card);
+    await figure.scrollIntoViewIfNeeded();
+    const s = skeleton(page, figure);
     await drawn(page, s);
     expect(loaded.length).toBeGreaterThan(0);
+    // The skeleton took the drawing's place, and one set of buttons drives it.
+    await expect(figure).toHaveAttribute('data-renderer', 'webgl');
+    await expect(figure.locator('svg[data-at]')).toHaveCount(0);
+    await expect(figure.locator('input[type=range]')).toHaveCount(1);
+    const play = figure.getByTestId('figure-play');
+    const slider = figure.getByTestId('figure-at');
+    await expect(play).toHaveAccessibleName('Pozastavit pohyb');
     await expect(s).toHaveAttribute('data-state', 'playing');
-    await s.getByTestId('skeleton-play').click();
+    const was = await slider.inputValue();
+    await expect(slider).not.toHaveValue(was);
+    await play.click();
     await expect(s).toHaveAttribute('data-state', 'paused');
-    await page.getByTestId('skeleton-card-lab').click();
-    await expect(page).toHaveURL(/laborator\?technique=leadPivot/);
-    await drawn(page, skeleton(page, page.getByTestId('lab-stage')));
+    await expect(page).toHaveURL(new RegExp(`[?&]${at}=[01]\\.\\d\\d`));
+    await slider.fill('30');
+    await expect(page).toHaveURL(new RegExp(`[?&]${at}=0\\.30`));
+    await expect(slider).toHaveValue('30');
+    const t = await s.getAttribute('data-t');
+    await figure.getByTestId('figure-max').click();
+    await expect(figure).toHaveAttribute('data-max', 'true');
+    await expect(page).toHaveURL(new RegExp(`[?&]${max}`));
+    await expectWideFigure(page, figure);
+    expect((await (await axeOn(page)).include(`[data-testid="${id}"]`).analyze()).violations)
+      .toEqual([]);
+    // The address opens the same moment, still, over the whole screen.
+    await page.reload();
+    await expect(figure).toHaveAttribute('data-max', 'true');
+    await drawn(page, s);
+    await expect(s).toHaveAttribute('data-state', 'paused');
+    await expect(s).toHaveAttribute('data-t', t!);
+    await page.keyboard.press('Escape');
+    await expect(figure).toHaveAttribute('data-max', 'false');
+    await expect(page).not.toHaveURL(/max=/);
+    await expect(figure.getByTestId('figure-max')).toBeFocused();
+    // Playing takes the moment out of the address; the space bar over the skeleton stops it.
+    await play.click();
+    await expect(page).not.toHaveURL(new RegExp(`[?&]${at}=`));
+    await expect(s).toHaveAttribute('data-state', 'playing');
+    await s.focus();
+    await page.keyboard.press('Space');
+    await expect(s).toHaveAttribute('data-state', 'paused');
+    await expect(play).toHaveAttribute('aria-pressed', 'false');
   });
 }
 
-test('offline, a guide says why its skeleton is missing and stays open', async ({
+/** Counts the WebGL contexts of the page, or gives it none. */
+const watchWebgl = (page: Page, allow: boolean) => page.addInitScript((ok) => {
+  const seen = new Set<unknown>();
+  Object.assign(window, { webgl: seen });
+  for (const C of [HTMLCanvasElement, OffscreenCanvas]) {
+    const get = C.prototype.getContext as (...a: unknown[]) => unknown;
+    C.prototype.getContext = function getContext(this: unknown, kind: string, ...rest: unknown[]) {
+      if (!kind.startsWith('webgl')) return get.call(this, kind, ...rest);
+      const gl = ok ? get.call(this, kind, ...rest) : null;
+      if (gl) seen.add(gl);
+      return gl;
+    } as never;
+  }
+}, allow);
+
+test('every figure of a guide shares one WebGL context, and leaving the page frees them', async ({
+  page,
+}) => {
+  await watchWebgl(page, true);
+  await page.goto(`${APP}#/navody?ex=pushups`);
+  const figures = page.locator('[data-testid="guide"] figure[data-renderer]');
+  await expect(figures.first()).toBeAttached();
+  const n = await figures.count();
+  expect(n).toBeGreaterThan(2);
+  for (let i = 0; i < n; i++) {
+    await figures.nth(i).scrollIntoViewIfNeeded();
+    await drawn(page, skeleton(page, figures.nth(i)));
+  }
+  expect(await viewCount(page)).toBe(n);
+  expect(await page.evaluate(() => (window as unknown as { webgl: Set<unknown> }).webgl.size))
+    .toBe(1);
+  await page.getByTestId('guide-tab-all').click();
+  await expect(page.getByTestId('guide-list')).toBeVisible();
+  await expect.poll(() => viewCount(page)).toBe(0);
+});
+
+test('without WebGL the 2D figure stays, and the same buttons drive it', async ({ page }) => {
+  await watchWebgl(page, false);
+  await page.goto(`${APP}#/navody?t=jab`);
+  const figure = page.getByTestId('tg-figure');
+  await figure.scrollIntoViewIfNeeded();
+  const svg = figure.locator('svg[data-at]');
+  const slider = figure.getByTestId('figure-at');
+  const was = await slider.inputValue();
+  await expect(slider).not.toHaveValue(was);
+  await page.waitForTimeout(1000);
+  await expect(figure).toHaveAttribute('data-renderer', 'svg');
+  await expect(figure.getByTestId('skeleton')).toHaveCount(0);
+  // Off screen it stands still, and it goes on when it comes back.
+  await figure.evaluate((e) => {
+    e.style.marginTop = '4000px';
+    window.scrollTo(0, 0);
+  });
+  await expect(figure).not.toBeInViewport();
+  await page.waitForTimeout(200);
+  const off = await slider.inputValue();
+  await page.waitForTimeout(400);
+  await expect(slider).toHaveValue(off);
+  await figure.evaluate((e) => {
+    e.style.marginTop = '';
+  });
+  await figure.scrollIntoViewIfNeeded();
+  await expect(slider).not.toHaveValue(off);
+  await figure.getByTestId('figure-play').click();
+  await slider.fill('50');
+  await expect(svg).toHaveAttribute('data-at', '0.5');
+  await expect(page).toHaveURL(/at=0\.50/);
+  await figure.getByTestId('figure-max').click();
+  await expectWideFigure(page, figure);
+  await page.keyboard.press('Escape');
+  await expect(figure).toHaveAttribute('data-max', 'false');
+});
+
+test('a guide for less motion opens still, at its usual moment', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${APP}#/navody?t=jab`);
+  const figure = page.getByTestId('tg-figure');
+  await figure.scrollIntoViewIfNeeded();
+  await drawn(page, skeleton(page, figure));
+  await expect(figure.getByTestId('figure-play')).toHaveAccessibleName('Přehrát pohyb');
+  await expect(skeleton(page, figure)).toHaveAttribute('data-state', 'paused');
+  await expect(figure.getByTestId('figure-at')).toHaveValue('55');
+  await figure.getByTestId('figure-lab').click();
+  await expect(page).toHaveURL(/laborator\?technique=jab/);
+  await drawn(page, skeleton(page, page.getByTestId('lab-stage')));
+});
+
+test('a guide left while its skeleton loads leaves nothing behind', async ({ page }) => {
+  await slowRenderer(page, 1500);
+  const asked = page.waitForRequest(/\/assets\/view-/);
+  await page.goto(`${APP}#/navody?t=jab`);
+  await page.getByTestId('tg-figure').scrollIntoViewIfNeeded();
+  await asked;
+  const came = page.waitForResponse(/\/assets\/view-/);
+  await page.getByTestId('guide-tab-all').click();
+  await came;
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('skeleton')).toHaveCount(0);
+  await expect(page.getByTestId('guide-list')).toBeVisible();
+});
+
+test('offline, a guide says why its skeleton is missing and keeps the 2D figure', async ({
   page, context,
 }) => {
   await page.goto(`${APP}#/navody`);
@@ -168,11 +320,59 @@ test('offline, a guide says why its skeleton is missing and stays open', async (
   await page.evaluate(() => {
     location.hash = '#/navody?t=jab';
   });
-  const card = page.getByTestId('skeleton-card');
-  await card.scrollIntoViewIfNeeded();
-  await expect(card.getByTestId('skeleton-failed')).toContainText('Jsi bez připojení');
+  const figure = page.getByTestId('tg-figure');
+  await figure.scrollIntoViewIfNeeded();
+  await expect(figure.getByTestId('skeleton-failed')).toContainText('Jsi bez připojení');
   await page.waitForTimeout(500);
+  await expect(figure.locator('svg[data-at]')).toBeVisible();
   await expect(page.getByTestId('tg-steps')).toBeVisible();
+});
+
+test('the training shows the body live in 3D, only when asked', async ({ page }) => {
+  const loaded: string[] = [];
+  page.on('request', (r) => {
+    if (/\/assets\/view-/.test(r.url())) loaded.push(r.url());
+  });
+  await page.goto(`${APP}#/trenink?mode=auto&src=demo&demo=shadowbox`);
+  await expect(page.getByTestId('model-status')).toHaveAttribute('data-state', 'ready');
+  const panel = page.getByTestId('live-3d');
+  const toggle = page.getByTestId('live-3d-toggle');
+  await expect(panel).toBeHidden();
+  await page.waitForTimeout(500);
+  expect(loaded).toEqual([]);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/[?&]3d=1/);
+  await drawn(page, skeleton(page, panel));
+  await expect(skeleton(page, panel)).toHaveAttribute('data-state', 'live');
+  await expect(panel).toContainText('jsou odhad, ne měření: syntetický model');
+  expect((await (await axeOn(page)).include('[data-testid="live-3d"]').analyze()).violations)
+    .toEqual([]);
+  // It fills the screen like every chart of the training, and Escape brings it back.
+  const small = (await skeleton(page, panel).boundingBox())!.height;
+  await page.getByTestId('max-live-3d').click();
+  await expect.poll(async () => (await skeleton(page, panel).boundingBox())!.height)
+    .toBeGreaterThan(small + 40);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await skeleton(page, panel).boundingBox())!.height).toBe(small);
+  // The address opens it again; switched off it is gone, and so is its view.
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await drawn(page, skeleton(page, panel));
+  await toggle.click();
+  await expect(panel).toBeHidden();
+  await expect(page).not.toHaveURL(/3d=1/);
+  expect(await viewCount(page)).toBe(0);
+});
+
+test('a live skeleton that does not load says so; the training goes on', async ({ page }) => {
+  await reloadedOnce(page);
+  await page.route(/\/assets\/view-/, (route) => route.abort());
+  await page.goto(`${APP}#/trenink?mode=auto&src=demo&demo=shadowbox&3d=1`);
+  await expect(page.getByTestId('live-3d').getByTestId('skeleton-failed'))
+    .toContainText('3D kostru se nepodařilo načíst');
+  await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise',
+    'shadowbox', { timeout: 15_000 });
 });
 
 test('reduced motion: the cards hold the moment of the hit, still', async ({ page }) => {
@@ -282,7 +482,11 @@ test('the laboratory turns with the mouse and the keyboard, and maximises', asyn
   expect((await frame.boundingBox())!.width).toBeGreaterThan(1200);
   // The keyboard is inside the frame: what it covers cannot be reached.
   await expect(page.getByTestId('lab-close')).toBeFocused();
-  expect(await page.getByTestId('lab-technique').evaluate((e) => !!e.closest('[inert]'))).toBe(true);
+  expect(await page.getByTestId('lab-layers').evaluate((e) => !!e.closest('[inert]'))).toBe(true);
+  // What plays can be changed without leaving the full screen.
+  await page.getByTestId('lab-technique').selectOption('cross');
+  await expect(page).toHaveURL(/technique=cross/);
+  await drawn(page, skeleton(page));
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('lab-max')).toBeFocused();
   expect(await page.locator('[inert]').count()).toBe(0);
@@ -291,6 +495,65 @@ test('the laboratory turns with the mouse and the keyboard, and maximises', asyn
   await page.getByTestId('lab-technique').selectOption('uppercut');
   await expect(page).toHaveURL(/technique=uppercut/);
   await drawn(page, skeleton(page));
+});
+
+test('the values at the joints never cover each other, at any angle and width', async ({ page }) => {
+  // Just after the jab lands: speed, force, energy and the elbow all have a value at one arm.
+  await page.goto(`${APP}#/laborator?technique=jab&t=450`);
+  const s = skeleton(page);
+  await drawn(page, s);
+  const labels = s.getByTestId('skeleton-label').filter({ visible: true });
+  for (const width of [320, 375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const camera of ['three-quarter', 'front', 'side', 'top']) {
+      await page.getByTestId('skeleton-camera').selectOption(camera);
+      await s.scrollIntoViewIfNeeded();
+      const at = `${width} px, ${camera}`;
+      await expect(labels.first(), at).toBeVisible();
+      // Read in one go, once the new picture is drawn.
+      const { over, out } = await s.evaluate(async (root) => {
+        for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+        const pic = root.querySelector('canvas')!.getBoundingClientRect();
+        const r = [...root.querySelectorAll<HTMLElement>('[data-testid="skeleton-label"]')]
+          .filter((e) => !e.hidden).map((e) => e.getBoundingClientRect());
+        return {
+          over: r.flatMap((a, i) => r.slice(i + 1).filter((b) => a.left < b.right
+            && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length,
+          out: r.filter((a) => a.left < pic.left - 1 || a.right > pic.right + 1
+            || a.top < pic.top - 1 || a.bottom > pic.bottom + 1).length,
+        };
+      });
+      expect(over, at).toBe(0);
+      expect(out, at).toBe(0);
+    }
+  }
+  // A force in newtons says whose it is: the model's, for an assumed mass.
+  await expect(labels.filter({ hasText: /síla ≈\d+ N/ }).first())
+    .toContainText('syntetický model, tělo 75 kg');
+  await expect(page.getByTestId('lab-estimate')).toContainText('odhad, ne měření');
+  expect((await (await axeOn(page)).include('#app').analyze()).violations).toEqual([]);
+});
+
+test('a phone shows the skeleton first, the text after it', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const bottom = async (l: Locator) => {
+    const b = (await l.boundingBox())!;
+    return b.y + b.height;
+  };
+  await page.goto(`${APP}#/laborator?technique=jab`);
+  await drawn(page, skeleton(page));
+  await page.evaluate(() => scrollTo(0, 0));
+  expect(await bottom(skeleton(page).getByTestId('skeleton-canvas'))).toBeLessThan(667);
+  expect((await page.getByTestId('lab-howto').boundingBox())!.y).toBeGreaterThan(667);
+  await page.goto(`${APP}#/galerie`);
+  const first = page.getByTestId('gallery-card').first().getByTestId('skeleton-canvas');
+  await expect(first).toBeVisible({ timeout: 20_000 });
+  expect(await bottom(first)).toBeLessThan(667);
+  // The text is one tap away.
+  await expect(page.getByTestId('gallery-steps')).not.toBeInViewport();
+  await page.getByTestId('gallery-help').click();
+  await expect(page.getByTestId('gallery-intro')).toBeFocused();
+  await expect(page.getByTestId('gallery-steps')).toBeInViewport();
 });
 
 test('a recording plays in the laboratory; a file that is no recording says why', async ({

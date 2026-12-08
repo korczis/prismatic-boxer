@@ -174,10 +174,10 @@ describe('the relation graph', () => {
     expect(via('combo', '1-back', 'skládá se z')).toEqual(['jab', 'stepBack']);
     expect(via('technique', 'stepLeft', 'sleduje kloub')).toEqual(['ankles']);
     expect(row('technique', 'stepLeft').hook?.joints).toEqual([LM.lAnkle]);
-    // A technique's page shows it in 3D; a page of another kind has no skeleton.
+    // A technique's page leads to it in the laboratory; an exercise is no row of that table.
     expect(pageHtml(w(), row('technique', 'stepLeft'), STATE))
-      .toContain('<boxer-skeleton technique="stepLeft"');
-    expect(pageHtml(w(), row('exercise', 'pushups'), STATE)).not.toContain('<boxer-skeleton');
+      .toContain('href="#/laborator?technique=stepLeft&amp;speed=0.5"');
+    expect(pageHtml(w(), row('exercise', 'pushups'), STATE)).not.toContain('figure-lab');
     expect(row('technique', 'leadPivot').hook?.joints).toEqual([LM.rAnkle]);
   });
 
@@ -311,6 +311,9 @@ describe('derivations', () => {
     expect(constantText('JACK_FEET_OPEN')).toBe('2× šířka boků');
     expect(unitOf('JACK_FEET_OPEN')).toBe('šířky boků');
     expect(roleOf('LYING_TILT')).toContain('záběr kamery');
+    expect(roleOf('KERNEL_STALL')).toContain('stahování jádra');
+    expect(unitOf('KERNEL_STALL')).toBe('ms');
+    expect(w().out(row('constant', 'KERNEL_STALL')).map((r) => r.id)).toContain('pushups');
     expect(roleOf('FOOT_GAP')).toBe('Patří k rozpoznání práce nohou.');
     // The English comment stays in its code block, never in the summary; every file has a role.
     for (const n of constantNames()) {

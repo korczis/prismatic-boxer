@@ -1,7 +1,7 @@
 import { Coach, type Fault } from '../analysis/coach';
 import { visibility } from '../analysis/geometry';
 import { programmeAt, programmeLength, type Segment } from '../demo/synth';
-import { EXERCISE_NAME, FAULT_TEXT } from '../ui/labels';
+import { EXERCISE_NAME, FAULT_TEXT, KERNEL_FAILED } from '../ui/labels';
 import { SEEN_VISIBILITY } from '../vision/framing';
 import { BONES, type Exercise, type Landmark, type PoseFrame } from '../vision/types';
 
@@ -12,6 +12,10 @@ import { BONES, type Exercise, type Landmark, type PoseFrame } from '../vision/t
  */
 export const EXERCISE_LABEL: Readonly<Record<Exercise, string>> = EXERCISE_NAME;
 export const FAULT_LABEL: Readonly<Record<Fault, string>> = FAULT_TEXT;
+
+/** In place of a chart or a replay that needs the push-up script, when it does not run. */
+export const KERNEL_FAILED_HTML = '<p class="p-4 text-sm text-gray-600 dark:text-gray-300" '
+  + `data-testid="kernel-failed">${KERNEL_FAILED.title}. ${KERNEL_FAILED.text}</p>`;
 
 /** What the simulator shows next to the skeleton. */
 export interface Diagnosis {

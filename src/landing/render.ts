@@ -2,14 +2,19 @@
 // into index.html), so the page is complete before any script runs. Alpine directives in the
 // markup are bound by src/landing/main.ts. Class lists are adapted from the Flowbite Pro
 // marketing blocks (header, hero, feature, FAQ, footer).
+import { techniqueKindOf } from '../entities/kinds/refs';
 import { entityHref } from '../entities/route';
 import { DEMO_FPS } from '../replay/demo';
+import { weeklyLoad, type Week } from '../store/analyses';
+import { DEMO_WEEKS, demoJournal } from '../store/demo';
+import { DEFAULT_GOAL } from '../store/journal';
+import { addDays, dayOf } from '../ui/format';
+import { maxButton } from '../ui/viz-frame';
 import type { Exercise } from '../vision/types';
 import { byRole, ROLE_NAME } from './ecosystem';
 import { pipelines } from './pipeline';
 import { build, FOOTER_STYLE, versionHtml } from '../ui/version';
 import { MOTIONS } from './motions';
-import { techniqueIllustration } from './technique-illustrations';
 import {
   ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_URL, FAMILY, NEWS, PLATES, plateTitle, plateUrl,
   SHARED,
@@ -22,10 +27,12 @@ import {
   STAGE_B, SYNTHETIC, type Real,
 } from './evidence';
 import { figure } from './figures';
+import { GAUGE_STILL_MS, gaugeHtml, gaugeReplay, INSIGHT, loadHtml } from './insight';
 import { LAB_CHARTS, NOISE_MAX, NOISE_STEP, SPEEDS } from './lab';
 import {
   APP_ROUTES, REPO_URL, sourceUrl, STORY, type AppRoute, type Prose, type SourceLink,
 } from './story';
+import { tileGroups, tiles, type Tile } from './tiles';
 
 export const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -36,10 +43,6 @@ export const appHref = (base: string, route: AppRoute): string => `${base}app/${
 /** The app's glossary opened at one term. */
 export const termHref = (base: string, id: string): string =>
   `${base}app/#/slovnik?term=${encodeURIComponent(id)}`;
-
-/** The app's own page of an exercise. */
-export const exerciseHref = (base: string, id: Exercise): string =>
-  `${base}app/${entityHref({ kind: 'exercise', id })}`;
 
 const ICON = {
   camera: 'M3 7h3l2-3h8l2 3h3v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
@@ -130,11 +133,22 @@ export const NAV_CLOSE = '</nav></header>';
 export const FOOTER_OPEN = '<footer class="border-t border-gray-800 bg-gray-950">';
 export const FOOTER_CLOSE = '</footer>';
 
+/**
+ * The two faces of a [data-ambient-toggle] button (mountAmbient() in src/ambient/index.ts shows
+ * the one that applies): moving content needs a way to stop it on the page itself (WCAG 2.2.2).
+ */
+const ambientFaces = (label: string): string => ([['on', 'pause', STORY.nav.ambientOff],
+  ['off', 'play', STORY.nav.ambientOn]] as const).map(([when, name, text]) =>
+  `<span data-when="${when}" class="inline-flex items-center gap-2"${when === 'off' ? ' hidden'
+    : ''}>${icon(name)}<span class="${label}">${esc(text)}</span></span>`).join('');
+
 /** The navbar; `prefix` is put before the in-page anchors (the landing's address elsewhere). */
 export function navbar(base: string, prefix = ''): string {
   const n = STORY.nav;
+  // From lg to xl the links stand closer, so the bar with the background's switch keeps one row.
   const links = n.links.map((l) => '<li><a href="' + esc(prefix + l.href) + '" class="flex min-h-12 '
-    + 'items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 lg:hover:bg-transparent '
+    + 'items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 lg:px-2 xl:px-3 '
+    + 'lg:hover:bg-transparent '
     + 'lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-800 '
     + `dark:lg:hover:bg-transparent dark:lg:hover:text-primary-400">${esc(l.label)}</a></li>`);
   return NAV_OPEN + '<div class="mx-auto flex max-w-screen-xl flex-wrap '
@@ -142,6 +156,9 @@ export function navbar(base: string, prefix = ''): string {
     + `<a href="${esc(base)}" class="flex min-h-12 items-center gap-2 text-lg text-gray-900 `
     + `dark:text-white">${logo()}${brand()}</a>`
     + '<div class="flex items-center gap-1 lg:order-2">'
+    // Under 375 px the bar has no room for it: the menu holds it there.
+    + `<span class="hidden min-[375px]:block"><button type="button" class="${ICON_BTN}" `
+    + `data-ambient-toggle data-testid="ambient-toggle">${ambientFaces('sr-only')}</button></span>`
     + `<button type="button" class="${ICON_BTN}" data-testid="theme-toggle" `
     + `@click="toggleTheme()" aria-label="${esc(n.theme)}">`
     + `<span x-show="!dark">${icon('moon')}</span><span x-show="dark" x-cloak>${icon('sun')}</span>`
@@ -153,7 +170,11 @@ export function navbar(base: string, prefix = ''): string {
     + `<span class="sr-only">${esc(n.menu)}</span>${icon('menu', 'h-6 w-6')}</button></div>`
     + '<div id="nav-menu" class="hidden w-full items-center justify-between lg:order-1 '
     + 'lg:flex lg:w-auto"><ul class="mt-2 flex flex-col font-medium lg:mt-0 lg:flex-row '
-    + `lg:space-x-2">${links.join('')}</ul></div></div>` + NAV_CLOSE;
+    + `lg:space-x-2">${links.join('')}<li class="min-[375px]:hidden"><button type="button" `
+    + 'class="flex min-h-12 w-full items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 '
+    + 'dark:text-gray-300 dark:hover:bg-gray-800" data-ambient-toggle '
+    + `data-testid="ambient-toggle-menu">${ambientFaces('')}</button></li></ul></div></div>`
+    + NAV_CLOSE;
 }
 
 function simulator(base: string): string {
@@ -173,7 +194,8 @@ function simulator(base: string): string {
     + 'class="absolute inset-0 h-full w-full object-cover object-right opacity-50">'
     + '<div class="absolute inset-0 bg-gradient-to-r from-black via-black/60 to-transparent">'
     + '</div>'
-    + '<div id="hero-canvas" data-testid="hero-canvas" data-skeleton-slot="hero" '
+    // p5, not the 3D skeleton: it is on screen at first paint, where three.js must not load.
+    + '<div id="hero-canvas" data-testid="hero-canvas" '
     + 'class="absolute inset-0" role="img" '
     + `aria-label="${esc(s.canvasLabel)}"></div>`
     + '<div class="pointer-events-none absolute left-3 top-3 flex flex-col gap-2">'
@@ -237,8 +259,10 @@ export function hero(base: string): string {
     + '<p class="mt-4 text-sm font-semibold text-gray-900 dark:text-white" '
     + `data-testid="hero-promise">${esc(h.promise)}</p>`
     + '<p class="mt-2 max-w-xl text-sm text-gray-600 dark:text-gray-400" data-testid="hero-method">'
-    + `${esc(h.method(SYNTHETIC.events, REAL.reps, !mayClaimAccuracy()))} <a href="#metoda" class="${INLINE}">`
-    + `${esc(h.methodLink)}</a></p></div>`
+    + `${esc(h.method(SYNTHETIC.events, REAL.reps, !mayClaimAccuracy()))}</p>`
+    // On its own line: inside the paragraph its thumb-sized box would spread the last line.
+    + `<a href="#metoda" data-testid="hero-method-link" class="${INLINE} -ml-1 text-sm">`
+    + `${esc(h.methodLink)}</a></div>`
     + `<div class="lg:col-span-6">${simulator(base)}</div></div></section>`;
 }
 
@@ -284,11 +308,12 @@ export function chart(): string {
 
 export function vitals(): string {
   const v = STORY.vitals;
-  const card = (id: string, c: typeof v.elbow | typeof v.circles) => '<figure class="flex '
-    + 'flex-col rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 '
-    + 'dark:bg-gray-900 sm:p-6"><figcaption class="mb-3"><span class="block text-lg font-bold '
-    + `text-gray-900 dark:text-white">${esc(c.title)}</span><span class="mt-1 block text-sm `
-    + `text-gray-600 dark:text-gray-400">${esc(c.explain)}</span></figcaption>`
+  const card = (id: string, c: typeof v.elbow | typeof v.circles) => `<figure data-frame="${id}" `
+    + 'class="flex flex-col rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 '
+    + 'dark:bg-gray-900 sm:p-6"><figcaption class="mb-3 flex items-start justify-between gap-2">'
+    + `<span><span class="block text-lg font-bold text-gray-900 dark:text-white">${esc(c.title)}`
+    + `</span><span class="mt-1 block text-sm text-gray-600 dark:text-gray-400">${esc(c.explain)}`
+    + `</span></span>${maxButton(id, c.title)}</figcaption>`
     + `<div id="chart-${id}" data-testid="chart-${id}" data-chart="${id}" `
     + `class="chart-box w-full" role="img" aria-label="${esc(c.label)}"></div>`
     + '<p class="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-gray-500 '
@@ -322,48 +347,115 @@ export function pipeline(base: string): string {
     + tech() + '</div></section>';
 }
 
+/** The app's page, guide and (for a technique) laboratory of a live card. */
+export function tileLinks(base: string, t: Pick<Tile, 'id' | 'group'>): { page: string;
+  guide: string; lab: string | null } {
+  // A combination, a defence and a stance have an entity kind of their own.
+  const kind = t.group === 'exercise' ? 'exercise' : techniqueKindOf({ group: t.group });
+  const technique = kind !== 'exercise';
+  return {
+    page: `${base}app/${entityHref({ kind, id: t.id })}`,
+    guide: `${base}app/#/navody?${technique ? 't' : 'ex'}=${encodeURIComponent(t.id)}`,
+    lab: technique ? `${base}app/#/laborator?technique=${encodeURIComponent(t.id)}&speed=0.5` : null,
+  };
+}
+
+/** A Sunday, so the demo journal fills whole weeks and every build draws the same bars. */
+const DEMO_DAY = new Date(2026, 11, 6);
+
+/** The weeks of the demo athlete's journal the analyses card shows. */
+export function demoWeeks(): Week[] {
+  const last = dayOf(DEMO_DAY);
+  return weeklyLoad(demoJournal(DEMO_DAY), DEFAULT_GOAL.daysPerWeek,
+    dayOf(addDays(DEMO_DAY, 1 - 7 * DEMO_WEEKS)), last, last);
+}
+
+const CARD_LINK = 'group flex min-h-12 flex-1 flex-col overflow-hidden rounded-xl border '
+  + 'border-gray-200 bg-white hover:border-primary-400 hover:bg-gray-50 focus:outline-none '
+  + 'focus:ring-4 focus:ring-primary-700 dark:border-gray-800 dark:bg-gray-900 '
+  + 'dark:hover:bg-gray-800 dark:focus:ring-primary-400';
+const CARD_TITLE = 'flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white';
+
 /**
- * The technique cards. The name links to the exercise's page in the app and its hit area covers
- * the card; the source and the simulator button lie above it.
+ * The live cards: every exercise and technique of the app, from src/landing/tiles.ts. A card is
+ * one link to its page in the app; its settings stand beside it, under a link that is the card's
+ * own address (?card=). src/landing/cards.ts plays them; without it each shows its still.
  */
 export function techniques(base: string): string {
   const t = STORY.techniques;
-  const cards = t.items.map((x) => '<article class="relative flex flex-col overflow-hidden rounded-xl border '
-    + 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900" '
-    + `data-testid="technique-${x.id}"><figure class="bg-gray-950 p-3 sm:p-4" `
-    + `data-skeleton-slot="technique-${x.id}">`
-    + `${techniqueIllustration(x.id)}<figcaption class="sr-only">${esc(t.label)}: `
-    + `${esc(x.name)}. ${esc(x.position)}.</figcaption></figure>`
-    + '<div class="flex flex-1 flex-col p-5 sm:p-6">'
-    + `<p class="mb-2 font-mono text-xs font-semibold uppercase tracking-widest `
-    + `text-primary-800 dark:text-primary-400">${esc(x.position)}</p>`
-    + `<h3 class="mb-1 text-xl font-bold text-gray-900 dark:text-white">`
-    + `<a href="${esc(exerciseHref(base, x.exercise))}" data-testid="technique-page-${x.id}" `
-    + 'class="inline-flex min-h-12 min-w-12 items-center gap-2 hover:underline '
-    + 'focus:outline-none after:absolute after:inset-0 after:rounded-xl focus:after:ring-4 '
-    + 'focus:after:ring-inset focus:after:ring-primary-700 dark:focus:after:ring-primary-400">'
-    + `${esc(x.name)}${icon('right', 'h-5 w-5')}</a></h3>`
-    + `<p class="mb-4 text-gray-600 dark:text-gray-300">${esc(x.summary)}</p>`
-    + '<ol class="mb-5 space-y-3 text-sm text-gray-600 dark:text-gray-300">'
-    + x.phases.map((phase, i) => '<li class="flex gap-3"><span class="mt-0.5 flex h-6 '
-      + 'w-6 shrink-0 items-center justify-center rounded-full bg-primary-100 font-mono text-xs '
-      + 'font-bold text-primary-900 dark:bg-primary-950 dark:text-primary-300">'
-      + `${i + 1}</span><span>${esc(phase)}</span></li>`).join('')
-    + '</ol><div class="relative z-10 mt-auto border-t border-gray-200 pt-2 '
-    + 'dark:border-gray-800">'
-    + `${sourceChip(x.source)}<button type="button" class="mt-2 inline-flex min-h-12 w-full `
-    + 'items-center justify-center gap-2 rounded-lg bg-primary-400 px-4 py-3 font-semibold '
-    + 'text-gray-950 hover:bg-primary-300 focus:ring-4 focus:ring-primary-300 '
-    + `dark:focus:ring-primary-800" data-testid="technique-try-${x.id}" `
-    + `@click="setMotion('${x.motion}', true)">${icon('play')} ${esc(t.try)}</button></div></div>`
-    + '</article>').join('');
+  const all = tiles();
+  const groups = tileGroups(all);
+  const pills = groups.map((g, i) => `<a href="?cg=${g.id}#cviky" data-group-link="${g.id}" `
+    + `data-testid="cards-group-${g.id}"${i === 0 ? ' aria-current="true"' : ''} class="inline-flex `
+    + 'min-h-12 items-center rounded-full border border-gray-300 px-4 text-sm font-medium '
+    + 'text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-primary-300 dark:border-gray-700 '
+    + 'dark:text-white dark:hover:bg-gray-800 aria-[current]:border-primary-400 '
+    + 'aria-[current]:bg-primary-400 aria-[current]:text-gray-950 '
+    + 'dark:aria-[current]:bg-primary-400">'
+    + `${esc(g.title)}<span class="ml-2 tabular-nums">${g.count}</span></a>`).join('');
+  const cards = all.map((x) => {
+    const to = tileLinks(base, x);
+    const id = esc(x.id);
+    const extra = (href: string, text: string, testid: string) => `<a href="${esc(href)}" `
+      + `data-testid="${testid}" class="${INLINE}">${esc(text)}</a>`;
+    return `<li id="karta-${id}" data-tile="${id}" data-testid="tile-${id}" data-kind="${x.kind}" `
+      + `data-group="${x.group}" data-motion="${x.motion}" data-view="${x.view.join(',')}" `
+      + `data-speed="${x.speed}" data-stance="${x.stance ?? ''}" data-state="still" `
+      + `${x.group === groups[0].id ? '' : 'hidden '}class="tile flex flex-col">`
+      + `<a href="${esc(to.page)}" data-card data-testid="card-${id}" `
+      + `class="${CARD_LINK}"><span data-stage data-skeleton-slot="${x.kind}:${id}" `
+      + 'aria-hidden="true" class="relative block aspect-[4/3] w-full overflow-hidden '
+      + `bg-gray-950">${x.still}</span><span class="block p-4">`
+      + `<span class="block text-sm text-gray-600 dark:text-gray-400">${esc(x.kicker)}</span>`
+      + `<span class="${CARD_TITLE}">${esc(x.name)}${icon('right', 'h-5 w-5 shrink-0')}</span>`
+      + `<span class="mt-1 block text-gray-600 dark:text-gray-300">${esc(x.text)}</span></span></a>`
+      + `<a href="?card=${id}#cviky" data-toggle data-testid="card-set-${id}" `
+      + `aria-expanded="false" aria-controls="panel-${id}" aria-label="${esc(`${t.set}: ${x.name}`)}" `
+      + `class="${BTN_GHOST} self-start">${esc(t.set)}</a>`
+      + `<div id="panel-${id}" data-panel hidden class="px-1 pb-3"></div>`
+      + `<template>${extra(to.guide, t.guide, 'card-guide')}`
+      + `${to.lab ? extra(to.lab, t.lab, 'card-lab') : ''}</template></li>`;
+  }).join('');
   return '<section id="cviky" class="border-t border-gray-200 bg-gray-50 dark:border-gray-800 '
     + 'dark:bg-gray-900/40" aria-labelledby="techniques-title"><div class="mx-auto max-w-screen-xl '
     + 'px-4 py-12 lg:py-20"><div class="mb-8 max-w-3xl"><h2 id="techniques-title" '
-    + 'class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white md:text-4xl">'
-    + `${esc(t.title)}</h2><p class="text-lg text-gray-600 dark:text-gray-300">${esc(t.lead)}</p>`
-    + '</div><div class="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">' + cards
-    + '</div></div></section>';
+    + `class="${H2}">${esc(t.title)}</h2><p class="${LEAD}">${esc(t.lead)}</p></div>`
+    + `<nav aria-label="${esc(t.groups)}" class="mb-4 flex flex-wrap gap-2">${pills}</nav>`
+    + `<button type="button" data-testid="cards-motion" class="${BTN_SECONDARY} mb-4">`
+    + `${esc(t.motion)}</button>`
+    + '<p hidden role="status" data-testid="cards-note" class="mb-4 text-sm text-gray-700 '
+    + `dark:text-gray-300">${esc(t.failed)}</p>`
+    + `<ul class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">${cards}</ul>`
+    + `${insights(base, all)}${more(t.helpTitle, bullets(t.help), 'cards-help')}</div></section>`;
+}
+
+/** The analyses card and the threshold gauge, both filled at build time by the app's own code. */
+function insights(base: string, all: readonly Tile[]): string {
+  const t = STORY.techniques;
+  const exercises = all.filter((x) => x.kind === 'exercise');
+  const href = (id: string) => `${base}app/#/analyzator?ex=${encodeURIComponent(id)}`;
+  const [first] = exercises;
+  const weeks = demoWeeks();
+  const picks = exercises.map((x, i) => `<button type="button" data-gauge-pick="${esc(x.id)}" `
+    + `data-motion="${x.motion}" data-href="${esc(href(x.id))}" data-testid="gauge-${esc(x.id)}" `
+    + `aria-pressed="${i === 0}" class="${BTN_SECONDARY} px-3 text-sm aria-pressed:bg-primary-400 `
+    + 'aria-pressed:text-gray-950 dark:aria-pressed:bg-primary-400 '
+    + `dark:aria-pressed:text-gray-950">${esc(x.name)}</button>`).join('');
+  return '<div class="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2"><div class="flex flex-col">'
+    + `<a href="${esc(appHref(base, 'analyses'))}" data-card data-testid="landing-analyses" `
+    + `data-weeks="${weeks.length}" data-source="demo" class="${CARD_LINK} p-4 sm:p-6">`
+    + `<span class="${CARD_TITLE} mb-1">${esc(t.analyses)}${icon('right')}</span>`
+    + `<span data-load class="block">${loadHtml(weeks, DEFAULT_GOAL.daysPerWeek, false)}</span></a>`
+    + '</div><div class="flex flex-col gap-2">'
+    + `<a href="${esc(href(first.id))}" data-card data-testid="landing-gauge" `
+    + `class="${CARD_LINK} p-4 sm:p-6"><span class="${CARD_TITLE} mb-1"><span>${esc(t.gauge)}: `
+    + `<span data-gauge-name>${esc(first.name)}</span></span>${icon('right')}</span>`
+    + '<span class="mb-3 block text-sm font-semibold text-gray-700 dark:text-gray-300">'
+    + `${esc(INSIGHT.replay)}</span><span data-gauge class="block">`
+    + `${gaugeHtml(gaugeReplay(first.id as Exercise, first.motion)(GAUGE_STILL_MS))}</span>`
+    + `<span class="mt-3 block text-gray-600 dark:text-gray-300">${esc(t.gaugeLead)}</span></a>`
+    + `<div role="group" aria-label="${esc(t.gaugePick)}" class="flex flex-wrap gap-2">${picks}`
+    + '</div></div></div>';
 }
 
 function tech(): string {
@@ -484,9 +576,9 @@ export function framingCheck(base: string): string {
     + '<div class="lg:col-span-7 lg:row-span-2"><div data-testid="viewfinder-box" '
     + ':class="viewMax && \'sim-max\'" class="vf-box dark flex flex-col gap-4 rounded-2xl border '
     + 'border-gray-800 bg-gray-950 p-3 shadow-xl sm:p-4"><div class="flex flex-col gap-3">'
-    // data-skeleton-slot: where the shared 3D skeleton component (feat/biomech-3d) may take
-    // over the drawing; src/landing/viewfinder.ts exports the frames it would be fed.
-    + '<div id="viewfinder" data-testid="viewfinder" data-skeleton-slot="viewfinder" '
+    // Drawn in the picture's own 2D coordinates, not by the 3D skeleton: the framing check judges
+    // where the joints lie in the image, and its overlay must line up with them.
+    + '<div id="viewfinder" data-testid="viewfinder" '
     + 'class="relative aspect-[4/3] w-full shrink-0 overflow-hidden '
     + 'rounded-xl bg-gradient-to-b from-gray-800 to-gray-900">'
     + '<svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 75" role="img" '
@@ -636,11 +728,13 @@ export function laboratory(): string {
     + `${attrs} :value="${value}" class="h-12 w-full cursor-pointer accent-primary-500"></div>`;
   const charts = LAB_CHARTS.map((id) => {
     const c = l.charts[id];
-    return '<figure class="flex flex-col rounded-xl border border-gray-200 bg-white p-4 '
-      + 'dark:border-gray-800 dark:bg-gray-900"><figcaption class="mb-2"><span class="block '
+    return `<figure data-frame="${id}" class="flex flex-col rounded-xl border border-gray-200 `
+      + 'bg-white p-4 dark:border-gray-800 dark:bg-gray-900"><figcaption class="mb-2 flex '
+      + 'items-start justify-between gap-2"><span><span class="block '
       + `text-lg font-bold text-gray-900 dark:text-white">${esc(c.title)}</span>`
       + '<span class="mt-1 block text-sm text-gray-600 dark:text-gray-400">'
-      + `${esc(c.explain)}</span></figcaption><div data-testid="${id}" data-lab-chart="${id}" `
+      + `${esc(c.explain)}</span></span>${maxButton(id, c.title)}</figcaption>`
+      + `<div data-testid="${id}" data-lab-chart="${id}" `
       + `class="chart-box w-full" role="img" aria-label="${esc(c.title)}"></div></figure>`;
   });
   return '<section id="laborator" class="border-t border-gray-200 bg-white dark:border-gray-800 '

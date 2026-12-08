@@ -39,7 +39,7 @@ import {
   type Framing, type JointGroup,
 } from '../vision/framing';
 import { EXERCISES, LM, type Exercise, type PoseFrame } from '../vision/types';
-import sources from './sources.json';
+import sources from './sources.json' with { type: 'json' };
 
 /**
  * The guides (návody): how to place the camera, what good form is, which faults the app

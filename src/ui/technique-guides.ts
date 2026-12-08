@@ -6,8 +6,10 @@ import { BTN, CARD, esc, icon } from './dom';
 import { FIGURE_AT, figureSvg, type FigureSpec } from './figure';
 import { docUrl } from './glossary';
 import { richText } from './guides';
-import { href, setParams } from './router';
-import { loadSkeleton, skeletonCard } from '../viz3d/panel';
+import { href } from './router';
+import {
+  momentOf, mountPanel, panelHtml, type Panel, type PanelHandle,
+} from '../viz3d/panel';
 
 /**
  * The technique guides of the app: one page per row of TECHNIQUES (#/navody?t=<id>), and the
@@ -118,8 +120,15 @@ const termLink = (id: string, testid: string) => {
     dark:hover:bg-gray-700">${esc(g.name)}</a>`;
 };
 
+/** The guide's moving figure: the 3D skeleton of its drill. */
+const figureOf = (g: TechniqueGuide): Panel => ({
+  figure: specOf(g), title: g.name, technique: g.id, at: 'at', max: ['max', 'figure'],
+  id: 'tg-figure', slot: 'tg-skeleton', slider: 'tg-at', attrs: skeletonAttrs(g),
+  note: `Postoj: ${esc(STANCE_TEXT[g.motion.stance])}.`, frame: `${CARD} lg:sticky lg:top-20`,
+});
+
 /** The sections of one guide as HTML. */
-export function guideBody(g: TechniqueGuide, at: number): string {
+export function guideBody(g: TechniqueGuide, at: number, max = false): string {
   const steps = `<ol class="space-y-3" data-testid="tg-step-list">${g.steps.map((s, i) => `<li
       class="flex gap-3" data-testid="tg-step"><span class="digits flex h-8 w-8 shrink-0
       items-center justify-center rounded-full bg-primary-400 text-sm font-bold text-gray-900"
@@ -207,30 +216,14 @@ export function guideBody(g: TechniqueGuide, at: number): string {
         ${fold('links', 'Souvisí', links)}
       </div>
       <aside class="flex flex-col gap-4 lg:col-span-2">
-        ${skeletonCard(g)}
-        <figure class="${CARD} lg:sticky lg:top-20" data-testid="tg-skeleton"
-          ${skeletonAttrs(g)}>
-          <div data-bind="tg-figure" class="mx-auto w-full max-w-sm text-gray-900
-            dark:text-white [&>svg]:h-auto [&>svg]:w-full">${figureSvg(specOf(g),
-            { at, title: g.name })}</div>
-          <label for="tg-at" class="mt-2 block text-sm text-gray-700 dark:text-gray-300"
-            >Okamžik pohybu</label>
-          <input id="tg-at" type="range" min="0" max="100" step="1" value="${Math.round(
-            at * 100)}" data-testid="tg-at" class="h-11 w-full cursor-pointer
-            accent-primary-400" />
-          <figcaption class="mt-2 text-xs text-gray-500 dark:text-gray-400">Syntetický boxer
-            (${esc(STANCE_TEXT[g.motion.stance])} postoj) z <code>src/demo/synth.ts</code>, cvik
-            <code>${esc(g.motion.motion)}</code>: šedě celý pohyb, zeleně dráha ${g.motion.foot
-            ? 'kotníku' : g.motion.hand ? 'zápěstí' : 'hlavy'}. Posuvníkem projdeš pohyb
-            snímek po snímku.</figcaption>
-        </figure>
+        ${panelHtml(figureOf(g), at, max)}
       </aside>
     </div>`;
 }
 
 /** #/navody?t=<id>: one technique's guide. */
-export function renderTechniqueGuide(root: HTMLElement, g: TechniqueGuide, at0: number): void {
-  let at = at0;
+export function renderTechniqueGuide(root: HTMLElement, g: TechniqueGuide,
+  params: URLSearchParams): PanelHandle {
   const n = numbersText(g);
   root.insertAdjacentHTML('beforeend', `<article data-testid="technique-guide"
       data-id="${esc(g.id)}" data-group="${g.group}">
@@ -244,14 +237,7 @@ export function renderTechniqueGuide(root: HTMLElement, g: TechniqueGuide, at0: 
       číst tuhle stránku: nahoře je, co technika je a jak ji udělat; pod tím, co se pokazí a
       jak to spravit, cvičení a cesta k mistrovství. Zelená čísla jsou prahy, se kterými
       aplikace opravdu běží, a vedou na řádek kódu. Vpravo (na telefonu dole) ho
-      předvádí 3D kostra a obrázek s dráhou pohybu; tlačítko ukázky ho pustí v tréninku.</p>
-    ${guideBody(g, at)}</article>`);
-  loadSkeleton(root);
-  const slider = root.querySelector<HTMLInputElement>('[data-testid="tg-at"]')!;
-  const fig = root.querySelector<HTMLElement>('[data-bind="tg-figure"]')!;
-  slider.addEventListener('input', () => {
-    at = Number(slider.value) / 100;
-    fig.innerHTML = figureSvg(specOf(g), { at, title: g.name });
-    setParams({ at: at.toFixed(2) });
-  });
+      předvádí 3D kostra: posuvníkem projdeš pohyb, tahem ji otočíš; tlačítko ukázky ho pustí v tréninku.</p>
+    ${guideBody(g, momentOf(params, 'at'), params.get('max') === 'figure')}</article>`);
+  return mountPanel(root, figureOf(g), params);
 }
