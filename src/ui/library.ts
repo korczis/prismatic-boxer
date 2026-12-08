@@ -67,7 +67,12 @@ export function find(q: string, kind: string | null): LibraryItem[] {
     && matches(q, `${i.name} ${i.tag} ${i.text} ${names[i.kind]}`));
 }
 
-function card(i: LibraryItem): string {
+/**
+ * One card of a shelf. A word is broken anywhere rather than pushed past the screen: a
+ * threshold's tag is the path of its file (content/thresholds/<NAME>.json, about 40 characters),
+ * wider than a phone's card, and a grid track would otherwise grow to the longest word.
+ */
+export function card(i: LibraryItem): string {
   const art = i.image
     ? `<img src="${esc(`${import.meta.env.BASE_URL}${i.image}`)}" alt="" width="480" height="360"
         loading="lazy" class="block h-auto w-full rounded-lg bg-gray-950" />`
@@ -75,9 +80,10 @@ function card(i: LibraryItem): string {
         [&>svg]:h-auto [&>svg]:w-full" aria-hidden="true">${figureSvg(i.figure,
         { at: FIGURE_AT })}</span>` : '';
   return `<li><a href="${esc(i.href)}" data-card data-testid="library-item" data-kind="${esc(
-    i.kind)}" data-id="${esc(i.id)}" class="${CARD_LINK} flex flex-col gap-2">${art}
+    i.kind)}" data-id="${esc(i.id)}" class="${CARD_LINK} flex min-w-0 flex-col gap-2
+    [overflow-wrap:anywhere]">${art}
     <span class="text-xs font-semibold text-primary-800 dark:text-primary-400">${esc(i.tag)}</span>
-    <span class="text-lg font-bold break-words text-gray-900 dark:text-white">${esc(i.name)}
+    <span class="text-lg font-bold text-gray-900 dark:text-white">${esc(i.name)}
     </span><span class="text-sm text-gray-600 dark:text-gray-300">${esc(i.text)}</span></a></li>`;
 }
 

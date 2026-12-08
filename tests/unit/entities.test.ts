@@ -27,7 +27,7 @@ import {
   block, chartHtml, chartText, facetsHtml, hubHtml, indexHtml, missingHtml, pageHtml, piece,
   relGroups, stepsFor, type PageState,
 } from '../../src/ui/entity-html';
-import { find, kindNames, library, SHELF } from '../../src/ui/library';
+import { card, find, kindNames, library, SHELF } from '../../src/ui/library';
 import { JOINT_GROUPS } from '../../src/vision/framing';
 import { EXERCISES, LM } from '../../src/vision/types';
 import { planRoutineId, PLANS, type Plan } from '../../src/workout/plans';
@@ -561,5 +561,14 @@ describe('the library', () => {
     expect(find('kliky', 'exercise').map((i) => i.id)).toEqual(['pushups']);
     expect(find('kliky nesmysl', null)).toEqual([]);
     expect(find('  ', null)).toHaveLength(library().length);
+  });
+
+  it('breaks a long word anywhere in a card, so no shelf scrolls sideways on a phone', () => {
+    // A threshold's tag is its file's path, as wide as a phone's card or wider.
+    const wide = { kind: 'constant', id: 'X', name: 'ARM_VISIBILITY', tag:
+      'content/thresholds/ARM_VISIBILITY.json', text: 'Práh.', href: '#/k/constant/X' };
+    for (const i of [wide, ...library()]) {
+      expect(card(i)).toMatch(/^<li><a [^>]*class="[^"]*\[overflow-wrap:anywhere\]"/);
+    }
   });
 });
