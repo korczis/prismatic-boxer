@@ -4,6 +4,7 @@
 **Report date:** 2026-12-08.  
 **Baseline:** [`06962a4`](https://github.com/korczis/prismatic-boxer/commit/06962a446ef504b50b36352a7ed1a9236ae39286).  
 **Current work base:** `283b960` (current `origin/main` after rebase).
+**Replay metrics change:** [`2a3eae3`](https://github.com/korczis/prismatic-boxer/commit/2a3eae32d5a622132d49ba4006bfec42ddc2bf90) on the isolated `boxer-validation-lab` branch.
 **Production deployment:** unchanged by this work; no deployment was attempted.
 
 ## Executive assessment
@@ -72,14 +73,15 @@ of the expected truth, so these numbers must not be presented as human accuracy.
 
 | Check | Result |
 | --- | --- |
-| `yarn test --coverage` on the full current-main checkout | **Not green:** 500 passed, 1 skipped, 5 WASM tests failed because `public/wasm/boxer_kernel.wasm` is absent. |
-| Focused replay and derived-page tests | **Passed:** 40 tests in 2 files. |
-| `yarn typecheck` | **Passed.** |
+| `yarn install --frozen-lockfile` | **Passed:** restored dependencies from the committed lockfile; no lockfile changes. |
+| `yarn test --coverage` | **Not green:** 982 passed, 1 skipped, 6 failed. Five WASM tests cannot run because `public/wasm/boxer_kernel.wasm` is absent. A separate `viz3d` color-scale expectation fails at `tests/unit/viz3d.test.ts:625`; this is outside the replay change and was not modified. |
+| Focused replay and derived-page tests | **Passed:** 53 tests in 2 files. |
+| `yarn typecheck` | **Passed** after restoring the locked `three` dependency. |
 | `yarn replay` | **Passed:** deterministic checked-in traces hold their regression baseline. |
-| `COVERAGE_BASE=HEAD node scripts/coverage.mjs --no-e2e` | **Passed:** 35 changed executable source lines covered, 0 exemptions. `HEAD` is explicit because this worktree starts at a merge commit and default `HEAD^` would judge the unrelated PR merged by that commit. |
-| `node scripts/readme.mjs --check` | **Passed:** 73 derived files current, 8 rasters present, relative links resolve. |
-| `node scripts/gates/run.mjs --ci` | **Passed:** Flowbite, local-only, static-head/mobile-first and NDA gates. |
-| Rust tests, WASM rebuild, production build and browser E2E after this change | **Not run:** 6 GiB free disk is below the repository's 35 GiB build floor. The missing local WASM artifact was not worked around. |
+| `COVERAGE_BASE=origin/main node scripts/coverage.mjs --no-e2e` | **Passed:** 35 changed executable source lines covered, 0 exemptions. |
+| `node scripts/readme.mjs --check` | **Passed:** 105 derived files current, 8 rasters present, relative links resolve. |
+| `node scripts/gates/run.mjs --ci` | **Passed:** Flowbite, local-only, static-head/mobile-first, claims, NDA and SemVer gates. |
+| Rust tests, WASM rebuild, production build and browser E2E after this change | **Not run:** available disk remained below the repository's 35 GiB build floor. The missing local WASM artifact was not worked around. |
 
 The focused checks establish the changed metric behavior. They do not replace the full CI workflow.
 
@@ -103,6 +105,8 @@ The focused checks establish the changed metric behavior. They do not replace th
    rebuilt WASM, full unit/E2E coverage and build. Local disk policy currently prevents this.
 3. Separate person presence, pose availability and exercise-specific observability in user-facing
    diagnostics; the current presence badge remains a boolean proxy.
+4. Investigate the observed `viz3d` color-scale test mismatch on the shared base, then rebuild and
+   run the Rust/WASM and browser gates on a host meeting the repository's disk requirements.
 
 No 10/10 score is warranted. Synthetic regression coverage is useful, but recognition correctness,
 real-world robustness, calibration and representative-device performance remain unverified.
