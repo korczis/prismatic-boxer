@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_LOW_MS",
+  "value": 120,
+  "unit": "ms",
+  "doc": "How long the body must be lowered in a split stance for a lunge or an attempt at one."
+}

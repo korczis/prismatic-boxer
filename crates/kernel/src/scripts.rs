@@ -27,7 +27,7 @@ use crate::content::DEFINITIONS;
 
 /// Operations one frame of one script may spend; a push-up frame spends about a hundred.
 pub const MAX_OPERATIONS: u64 = 10_000;
-pub const INPUT_CAP: usize = 16;
+pub const INPUT_CAP: usize = 32;
 pub const OUT_CAP: usize = 32;
 pub const MAX_GAUGES: usize = 8;
 /// The most windows one script declares, columns one window has, and rows it holds.
@@ -719,6 +719,60 @@ mod tests {
         let (plank, outs) = jacked(&mut host, &lying);
         assert!(plank.is_empty());
         assert!(outs[1][O_GAUGES].is_nan(), "nothing is shown of a body lying down");
+    }
+
+    /// Signals of content/exercises/lunges.json: present, tilt, leftKnee, leftSeen, rightKnee,
+    /// rightSeen, frontLeft, drop, height, facing, split, ahead, valgus, lean; upright, both legs
+    /// well seen and bent `knee` degrees, the left leg in front of a split stance with the hips
+    /// and the rear knee low, facing the camera, the front knee `ahead` of its ankle.
+    fn lunge(knee: f64, ahead: f64, lean: f64) -> [f64; 14] {
+        [1.0, 5.0, knee, 0.9, knee, 0.9, 1.0, 0.2, 0.5, 1.0, 1.0, ahead, 0.0, lean]
+    }
+
+    /// Every event of a fresh lunge instance, frames 100 ms apart, and every output.
+    fn lunged(
+        host: &mut Host,
+        frames: &[[f64; 14]],
+    ) -> (Vec<(f64, f64, f64)>, Vec<[f64; OUT_CAP]>) {
+        let h = host.open(index("lunges"), None).unwrap();
+        let outs: Vec<_> = frames
+            .iter()
+            .enumerate()
+            .map(|(i, f)| {
+                let mut out = [0.0; OUT_CAP];
+                host.step(h, i as f64 * 100.0, f, &mut out)
+                    .unwrap_or_else(|e| panic!("{e:?}: {}", host.error));
+                out
+            })
+            .collect();
+        host.close(h);
+        (outs.iter().flat_map(|o| events_of(o, 3)).collect(), outs)
+    }
+
+    #[test]
+    fn a_lunge_counts_for_its_front_leg_and_its_bottom_is_judged() {
+        let mut host = Host::new().unwrap();
+        let deep = |ahead: f64, lean: f64| {
+            [170.0, 90.0, 90.0, 90.0, 170.0, 170.0].map(|k| lunge(k, ahead, lean))
+        };
+        // Standing, down for three frames (smoothed by the time that passed), up again.
+        let (all, outs) = lunged(&mut host, &deep(0.1, 5.0));
+        assert_eq!(all.len(), 1, "{all:?}");
+        let (kind, depth, duration) = all[0];
+        assert_eq!((kind, duration), (EVENT_REP, 400.0));
+        assert!((depth - 90.15625).abs() < 1e-9, "{depth}");
+        assert_eq!(outs[2][O_PHASE], 2.0, "down");
+        assert_eq!(outs[2][O_GAUGES + 2], 1.0, "the left leg is in front");
+        assert!(outs[4][O_GAUGES + 2].is_nan(), "standing, no leg is in front");
+        assert_eq!(outs[4][O_PHASE], 1.0, "up");
+        // The knee far ahead of the ankle and the torso leaning, all through the bottom.
+        let (bad, _) = lunged(&mut host, &deep(0.5, 30.0));
+        let faults: Vec<_> = bad.iter().filter(|e| e.0 == EVENT_FAULT).map(|e| e.1).collect();
+        assert_eq!(faults, vec![1.0, 3.0], "kneeForward, torsoLean");
+        // Down to 120 degrees only: a shallow lunge, not counted.
+        let shallow = [170.0, 120.0, 120.0, 120.0, 170.0, 170.0].map(|k| lunge(k, 0.1, 5.0));
+        let (part, _) = lunged(&mut host, &shallow);
+        assert_eq!(part, vec![(EVENT_PARTIAL, 0.0, 0.0), (EVENT_FAULT, 0.0, 0.0)]);
     }
 
     #[test]

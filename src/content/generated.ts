@@ -22,7 +22,20 @@ import thresholds_KERNEL_RETRY_MAX from '../../content/thresholds/KERNEL_RETRY_M
 import thresholds_KERNEL_STALL from '../../content/thresholds/KERNEL_STALL.json' with { type: 'json' };
 import thresholds_LEG_VISIBILITY from '../../content/thresholds/LEG_VISIBILITY.json' with { type: 'json' };
 import thresholds_LINE_VISIBILITY from '../../content/thresholds/LINE_VISIBILITY.json' with { type: 'json' };
+import thresholds_LUNGE_DOWN from '../../content/thresholds/LUNGE_DOWN.json' with { type: 'json' };
+import thresholds_LUNGE_FACING from '../../content/thresholds/LUNGE_FACING.json' with { type: 'json' };
+import thresholds_LUNGE_HIPS from '../../content/thresholds/LUNGE_HIPS.json' with { type: 'json' };
+import thresholds_LUNGE_KNEE_AHEAD from '../../content/thresholds/LUNGE_KNEE_AHEAD.json' with { type: 'json' };
+import thresholds_LUNGE_KNEE_DROP from '../../content/thresholds/LUNGE_KNEE_DROP.json' with { type: 'json' };
+import thresholds_LUNGE_LEAN from '../../content/thresholds/LUNGE_LEAN.json' with { type: 'json' };
+import thresholds_LUNGE_LOW_MS from '../../content/thresholds/LUNGE_LOW_MS.json' with { type: 'json' };
+import thresholds_LUNGE_MAX_MS from '../../content/thresholds/LUNGE_MAX_MS.json' with { type: 'json' };
+import thresholds_LUNGE_SHALLOW from '../../content/thresholds/LUNGE_SHALLOW.json' with { type: 'json' };
+import thresholds_LUNGE_SMOOTHING from '../../content/thresholds/LUNGE_SMOOTHING.json' with { type: 'json' };
 import thresholds_LUNGE_SPLIT from '../../content/thresholds/LUNGE_SPLIT.json' with { type: 'json' };
+import thresholds_LUNGE_UP from '../../content/thresholds/LUNGE_UP.json' with { type: 'json' };
+import thresholds_LUNGE_VALGUS from '../../content/thresholds/LUNGE_VALGUS.json' with { type: 'json' };
+import thresholds_MEDIAN from '../../content/thresholds/MEDIAN.json' with { type: 'json' };
 import thresholds_OTHER_LEG_VISIBILITY from '../../content/thresholds/OTHER_LEG_VISIBILITY.json' with { type: 'json' };
 import thresholds_PLANE_REACH from '../../content/thresholds/PLANE_REACH.json' with { type: 'json' };
 import thresholds_PLANK_TILT from '../../content/thresholds/PLANK_TILT.json' with { type: 'json' };
@@ -33,6 +46,7 @@ import thresholds_PUSHUP_SHALLOW from '../../content/thresholds/PUSHUP_SHALLOW.j
 import thresholds_PUSHUP_SMOOTHING from '../../content/thresholds/PUSHUP_SMOOTHING.json' with { type: 'json' };
 import thresholds_PUSHUP_UP from '../../content/thresholds/PUSHUP_UP.json' with { type: 'json' };
 import thresholds_SECOND from '../../content/thresholds/SECOND.json' with { type: 'json' };
+import thresholds_SMOOTHING_FRAME_MS from '../../content/thresholds/SMOOTHING_FRAME_MS.json' with { type: 'json' };
 import thresholds_SQUAT_DOWN from '../../content/thresholds/SQUAT_DOWN.json' with { type: 'json' };
 import thresholds_SQUAT_DROP from '../../content/thresholds/SQUAT_DROP.json' with { type: 'json' };
 import thresholds_SQUAT_DROP_SHALLOW from '../../content/thresholds/SQUAT_DROP_SHALLOW.json' with { type: 'json' };
@@ -45,6 +59,7 @@ import thresholds_TURN_BACK from '../../content/thresholds/TURN_BACK.json' with 
 import thresholds_UPRIGHT_TILT from '../../content/thresholds/UPRIGHT_TILT.json' with { type: 'json' };
 import exercises_armCircles from '../../content/exercises/armCircles.json' with { type: 'json' };
 import exercises_jumpingJacks from '../../content/exercises/jumpingJacks.json' with { type: 'json' };
+import exercises_lunges from '../../content/exercises/lunges.json' with { type: 'json' };
 import exercises_pushups from '../../content/exercises/pushups.json' with { type: 'json' };
 import exercises_squats from '../../content/exercises/squats.json' with { type: 'json' };
 import type { ExerciseFile, ThresholdFile } from './types';
@@ -73,7 +88,20 @@ export const THRESHOLD_LIST = [
   thresholds_KERNEL_STALL,
   thresholds_LEG_VISIBILITY,
   thresholds_LINE_VISIBILITY,
+  thresholds_LUNGE_DOWN,
+  thresholds_LUNGE_FACING,
+  thresholds_LUNGE_HIPS,
+  thresholds_LUNGE_KNEE_AHEAD,
+  thresholds_LUNGE_KNEE_DROP,
+  thresholds_LUNGE_LEAN,
+  thresholds_LUNGE_LOW_MS,
+  thresholds_LUNGE_MAX_MS,
+  thresholds_LUNGE_SHALLOW,
+  thresholds_LUNGE_SMOOTHING,
   thresholds_LUNGE_SPLIT,
+  thresholds_LUNGE_UP,
+  thresholds_LUNGE_VALGUS,
+  thresholds_MEDIAN,
   thresholds_OTHER_LEG_VISIBILITY,
   thresholds_PLANE_REACH,
   thresholds_PLANK_TILT,
@@ -84,6 +112,7 @@ export const THRESHOLD_LIST = [
   thresholds_PUSHUP_SMOOTHING,
   thresholds_PUSHUP_UP,
   thresholds_SECOND,
+  thresholds_SMOOTHING_FRAME_MS,
   thresholds_SQUAT_DOWN,
   thresholds_SQUAT_DROP,
   thresholds_SQUAT_DROP_SHALLOW,
@@ -100,6 +129,7 @@ export const THRESHOLD_LIST = [
 export const EXERCISE_LIST = [
   exercises_armCircles,
   exercises_jumpingJacks,
+  exercises_lunges,
   exercises_pushups,
   exercises_squats,
 ] as ExerciseFile[];

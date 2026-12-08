@@ -6,7 +6,8 @@
 A threshold or an exercise is one file under `content/`. An exercise's logic is a
 [Rhai](https://rhai.rs) script that the WebAssembly kernel runs once per frame; its numbers are
 threshold files. Push-ups were the first exercise defined this way (I037), squats the second
-(I042), arm circles the third (I043) and jumping jacks the fourth (I045). The others are still TypeScript and move one by one
+(I042), arm circles the third (I043), jumping jacks the fourth (I045) and lunges the fifth
+(I044), the first to keep a window of rows. The others are still TypeScript and move one by one
 ([ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md)).
 
 ## Exercises

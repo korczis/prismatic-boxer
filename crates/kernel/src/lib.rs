@@ -508,7 +508,7 @@ mod tests {
         kernel_script_close(0);
         assert_eq!(kernel_script_init(), 0);
         assert_eq!(kernel_script_init(), 0, "once");
-        assert_eq!(kernel_script_caps(), 16 << 8 | 32);
+        assert_eq!(kernel_script_caps(), 32 << 8 | 32);
         assert_eq!(kernel_script_count() as usize, content::DEFINITIONS.len());
         let p = content::DEFINITIONS.iter().position(|d| d.id == "pushups").unwrap() as u32;
         let id = unsafe {
