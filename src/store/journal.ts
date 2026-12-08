@@ -55,6 +55,10 @@ export function hashSession(s: NewSession): string {
 const nonNegative = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 const isCounts = (x: unknown): boolean => typeof x === 'object' && x !== null && !Array.isArray(x)
   && Object.values(x).every(nonNegative);
+/** Biomechanics readings may be negative (a fatigue trend), never NaN or text. */
+const isReadings = (x: unknown): boolean => typeof x === 'object' && x !== null
+  && !Array.isArray(x)
+  && Object.values(x).every((v) => typeof v === 'number' && Number.isFinite(v));
 
 /** Every reason a record is not a valid training; empty when it is. Totals must be derived. */
 export function validateSession(x: unknown): string[] {
@@ -86,6 +90,7 @@ export function validateSession(x: unknown): string[] {
     for (const key of ['detail', 'faults'] as const) {
       if (b?.[key] !== undefined && !isCounts(b[key])) errors.push(`block ${i}: bad ${key}`);
     }
+    if (b?.biomech !== undefined && !isReadings(b.biomech)) errors.push(`block ${i}: bad biomech`);
   });
   if (errors.length) return errors;
   if (stable(s.totals) !== stable(totalsOf(s.blocks as Session['blocks']))) {
