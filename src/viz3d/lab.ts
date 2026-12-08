@@ -192,9 +192,8 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   const techOptions = groupsOf().map((g) => `<optgroup label="${esc(GROUP_TITLE[g])}">${TECHNIQUES
     .filter((t) => t.group === g).map((t) => `<option value="${esc(t.id)}" ${t.id === spec.technique
       ? 'selected' : ''}>${esc(t.name)} · ${esc(t.en)}</option>`).join('')}</optgroup>`).join('');
-  const colourOptions = colourChoices().map(([v, l]) =>
-    `<option value="${esc(v)}" ${v === (colorBy ?? '') ? 'selected' : ''}>${esc(l)}</option>`)
-    .join('');
+  const colourOptions = colourChoices().map(([v, l]) => `<option value="${esc(v)}" ${
+    v === (colorBy ?? '') ? 'selected' : ''}>${esc(l)}</option>`).join('');
   const layerBoxes = availableLayers().map((l) => `<li><label class="flex min-h-11 items-start
       gap-3 py-1"><input type="checkbox" class="mt-1 h-5 w-5 rounded border-gray-300
       text-primary-600 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700"

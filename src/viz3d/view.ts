@@ -198,9 +198,9 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   host.append(root);
   const use2d = spec.renderer === '2d' || !loop.gl;
   const quality = loop.quality ?? QUALITY.high;
-  const layers = knownLayers(spec.layers ?? defaultLayers(opts.live ? 'lab' : 'embed'));
-  const stage = new Stage({ layers, style: spec.style, detail: quality.detail,
-    massKg: opts.massKg });
+  const stage = new Stage({
+    layers: knownLayers(spec.layers ?? defaultLayers(opts.live ? 'lab' : 'embed')),
+    style: spec.style, detail: quality.detail, massKg: opts.massKg });
   canvas.setAttribute('aria-label', describe(spec, track));
   root.dataset.renderer = use2d ? '2d' : 'webgl';
   root.dataset.tier = quality.tier;

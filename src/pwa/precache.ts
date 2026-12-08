@@ -3,8 +3,8 @@
  * page of the build (the app, the landing, under the hood, and any page a later change adds)
  * with every chunk, stylesheet and asset it loads, dynamic imports included (the history's
  * charts, the MediaPipe library), plus every file of public/ but the few no page ever asks for.
- * The chunk with three.js is stored like the camera's files: when wanted. Paths are relative to the site's base, so one list serves under / (the e2e
- * build) and under /prismatic-boxer/ (Pages).
+ * The chunk with three.js is stored like the camera's files: when wanted. Paths are relative to
+ * the site's base, so one list serves under / (the e2e build) and under /prismatic-boxer/ (Pages).
  */
 
 /** A file of the build: its path and the sha256 (hex) of its bytes. */
