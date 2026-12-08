@@ -148,6 +148,18 @@ describe('replay harness (R02)', () => {
       precision: 0, recall: 1 });
   });
 
+  it('a session over two labelled stretches is matched once, never more than it counted', () => {
+    const trace = demoTrace([{ motion: 'circlesForward', ms: 8500 },
+      { motion: 'circlesBackward', ms: 8500 }]);
+    const circles = (...sessions: Array<[from: number, to: number, count: number]>) =>
+      score(trace, sessions.map(([from, to, count]) =>
+        ({ exercise: 'armCircles' as const, from, to, count }))).byExercise.armCircles;
+    expect(circles([1000, 16000, 12])).toMatchObject({ labelled: 16, counted: 12, matched: 12,
+      precision: 1, recall: 0.75 });
+    expect(circles([0, 4000, 4], [4000, 17000, 12]).matched).toBe(16);
+    expect(circles([0, 8000, 12]).matched).toBe(8);
+  });
+
   it('a session that ends before the trace does is still scored', () => {
     const t = demoTrace([{ motion: 'pushups', ms: 6000 }, { motion: 'idle', ms: 9000 }]);
     const s = replay(t);

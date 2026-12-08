@@ -71,10 +71,18 @@ export function score(trace: Trace, sessions: ReplaySession[] = replay(trace)): 
   for (const ex of EXERCISES) {
     const labels = trace.labels.filter((l) => l.exercise === ex);
     const mine = sessions.filter((s) => s.exercise === ex);
+    // A session may span several stretches: what one of them took is not there for the next.
+    const left = mine.map((s) => s.count);
     let matched = 0;
     for (const l of labels) {
-      const inside = mine.filter((s) => overlaps(s, l)).reduce((n, s) => n + s.count, 0);
-      matched += Math.min(inside, l.count);
+      let open = l.count;
+      mine.forEach((s, i) => {
+        if (!overlaps(s, l)) return;
+        const taken = Math.min(open, left[i]);
+        open -= taken;
+        left[i] -= taken;
+        matched += taken;
+      });
     }
     const labelled = labels.reduce((n, l) => n + l.count, 0);
     const counted = mine.reduce((n, s) => n + s.count, 0);
