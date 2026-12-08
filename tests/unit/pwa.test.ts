@@ -88,7 +88,7 @@ describe('precache list', () => {
     expect(() => swManifest(noApp, '/repo', [], 'r', () => 'h', sha256)).toThrow(/no entry for app/);
   });
 
-  it('finds a page whose entry Vite inlined: the app and its English mirror share one chunk', () => {
+  it('finds a page whose entry Vite inlined: the app and its mirror share one chunk', () => {
     // Two pages, one app: each entry chunk is nothing but an import of the shared chunk, so
     // Vite's HTML plugin writes the import into each page and deletes the entry chunks
     // (vite:build-html generateBundle, isEntirelyImport) before writeBundle sees the bundle.
