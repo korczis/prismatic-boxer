@@ -5,7 +5,9 @@ import {
   dayLength, FORBIDDEN, isCleared, movesInUse, POSTPARTUM_KEY, postpartumHref, PROGRAMME,
   programmeErrors, recognised, setCleared, statusOf, textsOf, type Programme,
 } from '../../src/postpartum/programme';
-import { DayTimer, minuteRange, postpartumExplanation } from '../../src/ui/postpartum';
+import {
+  DayTimer, minuteRange, playerPhase, postpartumExplanation,
+} from '../../src/ui/postpartum';
 import { ROUTES } from '../../src/ui/routes';
 import { EXERCISES } from '../../src/vision/types';
 
@@ -144,5 +146,20 @@ describe('the page', () => {
     expect(t.left).toBe(0);
     t.tick();
     expect(t.done).toBe(true);
+  });
+
+  it('changes the player\'s phase on a press or the day\'s end, never on a tick', () => {
+    const day = PROGRAMME.days[0];
+    expect(playerPhase(null)).toBe('idle');
+    const t = new DayTimer(day);
+    t.running = true;
+    expect(playerPhase(t)).toBe('running');
+    t.tick();
+    t.next();
+    expect(playerPhase(t)).toBe('running');
+    t.running = false;
+    expect(playerPhase(t)).toBe('paused');
+    while (!t.done) t.next();
+    expect(playerPhase(t)).toBe('done');
   });
 });

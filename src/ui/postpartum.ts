@@ -179,8 +179,9 @@ function dayHtml(d: Day, cleared: boolean, known: Set<string>): string {
       data-testid="postpartum-back">${esc(tr(P.ui.allDays))}</a>
     <h2 id="day-title" class="${H2}">${esc(tr(P.ui.day))} ${i + 1}: ${esc(tr(d.title))}</h2>
     <p class="mb-3 ${TEXT}">${esc(tr(d.focus))} ${minutes(dayLength(d))} min.</p>
-    <div class="${CARD} mb-4" data-testid="postpartum-player" aria-live="polite">${cleared
-      ? `<p class="text-base text-gray-900 dark:text-white" data-bind="now"></p>
+    <div class="${CARD} mb-4" data-testid="postpartum-player">${cleared
+      ? `<p class="text-base text-gray-900 dark:text-white" data-bind="now" role="status"
+          aria-live="polite" data-testid="player-status"></p>
         <p class="digits text-3xl font-bold text-gray-900 dark:text-white" data-bind="clock"></p>
         <div class="mt-3 flex flex-wrap gap-2" data-bind="controls"></div>
         <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">${esc(tr(P.player.notSaved))}</p>`
@@ -219,6 +220,25 @@ export class DayTimer {
   }
 }
 
+/** What the player is doing; its buttons change only when this does, never on a tick. */
+export type PlayerPhase = 'idle' | 'running' | 'paused' | 'done';
+
+export function playerPhase(t: DayTimer | null): PlayerPhase {
+  if (!t) return 'idle';
+  if (t.done) return 'done';
+  return t.running ? 'running' : 'paused';
+}
+
+/** Writes `text` only when it differs, so a live region speaks a change, never a repeat. */
+const setText = (el: HTMLElement, text: string) => {
+  if (el.textContent !== text) el.textContent = text;
+};
+
+/**
+ * Paints the player. A tick changes only the clock's text; the block's name (the live region)
+ * when the block changes; the buttons only when the phase does, so a focused or pressed button
+ * survives the second hand. A rebuilt set keeps the focus in the player, on its first button.
+ */
 function paintPlayer(root: HTMLElement, t: DayTimer | null, d: Day): void {
   const now = root.querySelector<HTMLElement>('[data-bind="now"]');
   if (!now) return;
@@ -227,21 +247,27 @@ function paintPlayer(root: HTMLElement, t: DayTimer | null, d: Day): void {
   const button = (action: string, label: string, primary = false) => `<button type="button"
     class="${primary ? BTN.primary : BTN.secondary}" data-action="${action}"
     data-testid="player-${action}">${esc(label)}</button>`;
+  const phase = playerPhase(t);
   if (!t) {
-    now.textContent = tr(P.moves[d.blocks[0].move].name);
-    clockEl.textContent = clock(dayLength(d));
-    controls.innerHTML = button('start', tr(P.player.start), true);
+    setText(now, tr(P.moves[d.blocks[0].move].name));
+    setText(clockEl, clock(dayLength(d)));
   } else if (t.done) {
-    now.textContent = tr(P.player.done);
-    clockEl.textContent = clock(0);
-    controls.innerHTML = button('start', tr(P.player.start), true);
+    setText(now, tr(P.player.done));
+    setText(clockEl, clock(0));
   } else {
     const name = tr(P.moves[d.blocks[t.index].move].name);
-    now.textContent = `${t.index + 1}/${d.blocks.length}: ${name}`;
-    clockEl.textContent = `${clock(t.left)} ${tr(P.player.left)}`;
-    controls.innerHTML = (t.running ? button('pause', tr(P.player.pause), true)
-      : button('resume', tr(P.player.resume), true))
-      + button('next', tr(P.player.next)) + button('stop', tr(P.player.stop));
+    setText(now, `${t.index + 1}/${d.blocks.length}: ${name}`);
+    setText(clockEl, `${clock(t.left)} ${tr(P.player.left)}`);
+  }
+  if (controls.dataset.phase !== phase) {
+    const focused = controls.contains(document.activeElement);
+    controls.dataset.phase = phase;
+    controls.innerHTML = phase === 'idle' || phase === 'done'
+      ? button('start', tr(P.player.start), true)
+      : (phase === 'running' ? button('pause', tr(P.player.pause), true)
+        : button('resume', tr(P.player.resume), true))
+        + button('next', tr(P.player.next)) + button('stop', tr(P.player.stop));
+    if (focused) controls.querySelector<HTMLButtonElement>('button')?.focus();
   }
   root.querySelectorAll<HTMLElement>('[data-testid="postpartum-block"]').forEach((el) => {
     const on = !!t && !t.done && Number(el.dataset.index) === t.index;

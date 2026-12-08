@@ -83,8 +83,20 @@ test('a day starts only after the one-time confirmation, kept on this device', a
   await expect(player).toContainText(`1/${DAY.blocks.length}`);
   await expect(page.getByTestId('postpartum-block').first()).toHaveAttribute('aria-current',
     'step');
-  await page.clock.runFor(DAY.blocks[0].seconds * 1000 + 500);
+  // A tick changes the clock's text only: the focused button stays the same element, and the
+  // live region is the block's name, not the ticking clock.
+  await expect(player).not.toHaveAttribute('aria-live', /.*/);
+  await expect(page.getByTestId('player-status')).toHaveAttribute('aria-live', 'polite');
+  await page.getByTestId('player-next').focus();
+  const focused = await page.evaluateHandle(() => document.activeElement!);
+  const status = await page.getByTestId('player-status').textContent();
+  await page.clock.runFor(3000);
+  expect(await page.evaluate((el) => el === document.activeElement && el.isConnected, focused))
+    .toBe(true);
+  await expect(page.getByTestId('player-status')).toHaveText(status!);
+  await page.clock.runFor(DAY.blocks[0].seconds * 1000 - 2500);
   await expect(player).toContainText(`2/${DAY.blocks.length}`);
+  expect(await page.evaluate((el) => el === document.activeElement, focused)).toBe(true);
   await page.getByTestId('player-pause').click();
   const paused = await player.textContent();
   await page.clock.runFor(5000);
@@ -146,7 +158,8 @@ test('the landing\'s link opens the programme in the pink theme, and it is remem
   await expect(page.getByTestId('landing-postpartum')).toContainText(
     PROGRAMME.landing.title.cs);
   await link.click();
-  await expect(page).toHaveURL(/app\/\?theme=ruzova#\/po-porodu$/);
+  // The link asks for the theme once: remembered, then taken out of the address.
+  await expect(page).toHaveURL(/app\/#\/po-porodu$/);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ruzova');
   await expect(page.locator('html')).not.toHaveClass(/dark/);
   await expect(page.getByTestId('postpartum')).toBeVisible();
@@ -162,6 +175,26 @@ test('the landing\'s link opens the programme in the pink theme, and it is remem
   await page.locator('#vitalni-funkce').scrollIntoViewIfNeeded();
   await expect(page.getByTestId('chart-elbow')).toHaveAttribute('data-rendered', 'ruzova',
     { timeout: 10_000 });
+});
+
+test('a link\'s theme is honoured once: a later choice survives the reload', async ({ page }) => {
+  await page.goto(`${APP}?a=1&theme=ruzova#/nastaveni`);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'ruzova');
+  await expect(page).toHaveURL(/app\/\?a=1#\/nastaveni$/);
+  await page.getByTestId('f-theme').selectOption('dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  for (const url of ['./?theme=ruzova', './projekt/?theme=ruzova']) {
+    await page.goto(url);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'ruzova');
+    await expect(page).not.toHaveURL(/theme=/);
+    await page.getByTestId('theme-toggle').first().click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  }
 });
 
 test('Settings, the landing and the project page switch to every theme', async ({ page }) => {
