@@ -1,7 +1,7 @@
 import { lungeShape } from '../../analysis/lunges';
 import { LM } from '../../vision/types';
 import {
-  depthTone, jointArc, MARK_VISIBILITY, PHASE, seen, type ExerciseOverlay, type Mark,
+  depthTone, jointArc, MARK_VISIBILITY, PHASE, seen, statusOf, type ExerciseOverlay, type Mark,
 } from './marks';
 
 const LEG = {
@@ -50,7 +50,7 @@ export const lungesOverlay: ExerciseOverlay = {
         { at: LUNGE_DOWN, name: 'LUNGE_DOWN' }, { at: LUNGE_SHALLOW, name: 'LUNGE_SHALLOW' },
         { at: LUNGE_UP, name: 'LUNGE_UP' },
       ],
-      status: `${s.left} L · ${s.right} P · ${PHASE[s.phase]}`, tone,
+      status: statusOf(i, PHASE[s.phase]), tone,
     });
     return out;
   },

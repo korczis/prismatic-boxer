@@ -6,6 +6,7 @@ import type { Fit } from '../vision/fit';
 import type { PoseFrame } from '../vision/types';
 import type { BiomechCharts } from './charts';
 import { diagnose, Hint } from './diagnose';
+import type { Badge } from './exercise/draw';
 import { Hud } from './hud';
 import { devPanelHtml, helpHtml, updateDevPanel } from './panel';
 import { isPanel, loadPrefs, massOf, PANELS, savePrefs, type PanelId } from './prefs';
@@ -28,6 +29,10 @@ export interface FrameInfo {
   fit: Fit;
   /** The framing guide is shown: its labels take the picture's corners. */
   guide: boolean;
+  /** The framing badge's edges in the picture (CSS px); null when none is shown. */
+  badge: Badge | null;
+  /** What the journal has so far of this session, set or round; null outside of work. */
+  count: number | null;
   /** The pose model's time on this frame (ms); null for the demo athlete. */
   detectMs: number | null;
   coach: Coach | null;
@@ -177,10 +182,12 @@ export function mountBiomech(o: ViewOptions): BiomechView {
     d.overlay = on && bio ? 'hud' : 'skeleton';
     d.layers = hud.drawn.join(' ');
     // What the exercise layer concluded, for the page's tests: the exercise, the gauge's tone
-    // and status, and the tones of the marks on the body.
+    // and status, where the gauge sits, and the tones of the marks on the body.
     const gauge = hud.marks.find((m) => m.kind === 'gauge');
     d.exercise = hud.exercise ?? '';
     d.gauge = gauge && gauge.kind === 'gauge' ? `${gauge.tone}|${gauge.status}` : '';
+    const { left, top, bottom } = hud.gaugeAt;
+    d.gaugeAt = gauge ? [left, top, bottom].map((v) => v.toFixed(1)).join(' ') : '';
     d.marks = hud.marks.filter((m) => m.kind !== 'gauge').map((m) => `${m.kind}:${m.tone}`)
       .join(' ');
     d.frameMs = tel.frame.p95.toFixed(3);
@@ -194,11 +201,11 @@ export function mountBiomech(o: ViewOptions): BiomechView {
   function paint(frame: PoseFrame | null, info: FrameInfo): void {
     if (!ctx) return;
     const { width, height } = o.canvas;
-    const { mirror, fit, guide } = info;
+    const { mirror, fit, guide, badge, count } = info;
     if (on && bio) {
       const dpr = width / Math.max(1, o.canvas.clientWidth);
       hud.draw(ctx, frame, bio.out, tel, {
-        width, height, dpr, mirror, fit, guide, reducedMotion: still.matches,
+        width, height, dpr, mirror, fit, guide, badge, count, reducedMotion: still.matches,
         massKg: bio.out[at(S.MASS)], coach: info.coach,
       }, info.t);
     } else {

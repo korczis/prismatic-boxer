@@ -3,7 +3,7 @@ import { at, OUT, S, SEEN } from '../kernel/biomech';
 import type { Coach } from '../analysis/coach';
 import type { Fit } from '../vision/fit';
 import type { Exercise, PoseFrame } from '../vision/types';
-import { drawMarks } from './exercise/draw';
+import { drawMarks, gaugeBox, type Badge } from './exercise/draw';
 import { exerciseMarks } from './exercise/index';
 import type { Mark } from './exercise/marks';
 import { applies, format, METRICS, type Metric } from './metrics';
@@ -35,6 +35,10 @@ export interface HudView {
   fit: Fit;
   /** The framing guide covers the corners: the corner layers are left out. */
   guide: boolean;
+  /** The framing badge's edges in CSS pixels, measured on the page; null when none is shown. */
+  badge?: Badge | null;
+  /** The count on the gauge, as the journal has it; null shows none. */
+  count?: number | null;
   mirror: boolean;
   /** prefers-reduced-motion: no trails, no eased meter. */
   reducedMotion: boolean;
@@ -235,7 +239,8 @@ export const LAYERS: readonly Layer[] = [
     draw(h, c) {
       if (!c.view.coach) return;
       const { exercise, marks } = exerciseMarks({
-        pose: h.pose, frame: c.frame, coach: c.view.coach, ppm: c.ppm, s: c.s,
+        pose: h.pose, frame: c.frame, coach: c.view.coach,
+        count: c.view.count ?? null, ppm: c.ppm, s: c.s,
       });
       h.exercise = exercise;
       h.marks = marks;
@@ -374,8 +379,12 @@ export const LAYERS: readonly Layer[] = [
     motion: false,
     draw(h, c) {
       const gauges = h.marks.filter((m) => m.kind === 'gauge');
-      // Below the framing badge when the guide shows it and a narrow picture puts them together.
-      drawMarks(c.ctx, gauges, c.view.width, c.s, c.view.guide);
+      // Below the framing badge where the two would meet, however long its advice is.
+      const { badge: b, dpr, width } = c.view;
+      const badge = b ? { right: b.right * dpr, bottom: b.bottom * dpr } : null;
+      drawMarks(c.ctx, gauges, width, c.s, badge);
+      const box = gaugeBox(width, c.s, badge);
+      h.gaugeAt = { left: box.x / dpr, top: box.y / dpr, bottom: (box.y + box.h) / dpr };
     },
   },
 ];
@@ -401,6 +410,8 @@ export class Hud {
   /** The exercise the exercise layer drew on the last frame, and its marks. */
   exercise: Exercise | null = null;
   marks: Mark[] = [];
+  /** Where the gauge was drawn, in CSS pixels of the picture. */
+  gaugeAt = { left: 0, top: 0, bottom: 0 };
   private readonly held = new Map<string, { text: string | null; at: number }>();
   private pattern: CanvasPattern | null = null;
   private patternFor: CanvasRenderingContext2D | null = null;

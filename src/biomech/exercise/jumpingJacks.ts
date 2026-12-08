@@ -1,5 +1,7 @@
 import { LM } from '../../vision/types';
-import { MARK_VISIBILITY, seen, type ExerciseOverlay, type Mark, type Tone } from './marks';
+import {
+  MARK_VISIBILITY, seen, statusOf, type ExerciseOverlay, type Mark, type Tone,
+} from './marks';
 
 const ARMS = [[LM.lShoulder, LM.lWrist], [LM.rShoulder, LM.rWrist]] as const;
 const PHASE_TEXT = { in: 'u sebe', out: 'roznožení', unknown: 'čekám na start' } as const;
@@ -49,8 +51,7 @@ export const jumpingJacksOverlay: ExerciseOverlay = {
         { at: JACK_ARMS_HALF, name: 'JACK_ARMS_HALF' },
         { at: JACK_ARMS_UP, name: 'JACK_ARMS_UP' },
       ],
-      status: `${s.reps}${s.perMinute !== null ? ` · ${s.perMinute}/min` : ''}`
-        + ` · ${PHASE_TEXT[s.phase]}`,
+      status: statusOf(i, s.perMinute === null ? '' : `${s.perMinute}/min`, PHASE_TEXT[s.phase]),
       tone: arms,
     });
     return out;

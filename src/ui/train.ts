@@ -209,6 +209,16 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     canvas.height = Math.max(1, Math.round(r.height * dpr));
   }
 
+  /** What the journal has so far of the session, the set or the rounds; null outside of work. */
+  function tally(): number | null {
+    if (mode === 'auto') return sessionCount;
+    if (!runner || runner.done) return null;
+    const { phase } = runner.current();
+    if (phase.kind !== 'work') return null;
+    // A set's reps or a plank's seconds in line; else the circles or punches of the exercise.
+    return timedCount(phase) ?? sumDetail(detail[phase.exercise]);
+  }
+
   function onFrame(frame: PoseFrame | null, t: number) {
     if (disposed) return;
     const began = performance.now();
@@ -233,6 +243,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       mirror: srcKind === 'camera',
       fit: fit(),
       guide: overlayOn,
+      badge: framing.badge,
+      count: tally(),
       detectMs: srcKind === 'camera' ? (source as CameraSource).detectMs : null,
       coach,
       explain: mode === 'auto' || !!working,
