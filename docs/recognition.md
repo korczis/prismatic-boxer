@@ -378,7 +378,9 @@ The limits come from this table: the share of reps counted (%) by a slow (0.5x),
 (1.5x) athlete without the limits, then the false cues at the normal pace. It is the synthetic
 athlete on the camera's path, filter included. **No real person has been measured.** A unit test
 replays the corpus and fails when a limit no longer follows from it
-([`staleLimits`](../src/replay/rates.ts)). Fast punches still get false cues at 15 fps.
+([`staleLimits`](../src/replay/rates.ts)). Fast punches still get false cues at 15 fps. The
+generator caches the table in [`scripts/readme/rates.json`](../scripts/readme/rates.json) until
+the code it is measured with changes ([testing](testing.md)).
 
 <!-- boxer:derived:begin rates -->
 | Exercise | No reps below | No cues below | 1 fps | 1.5 fps | 2 fps | 5 fps | 8 fps | 10 fps | 12 fps | 15 fps | 30 fps |

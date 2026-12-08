@@ -287,7 +287,11 @@ gate, `published.mjs`, runs at finish: it passes only when production serves the
 
 [`scripts/readme.mjs`](../scripts/readme.mjs) regenerates every figure and derived table of the
 README and these pages; `--check` refuses a stale one, and
-[`readme.test.ts`](../tests/unit/readme.test.ts) runs it.
+[`readme.test.ts`](../tests/unit/readme.test.ts) runs it. The frame-rate table replays the whole
+corpus at every rate, so the generator keeps it in
+[`scripts/readme/rates.json`](../scripts/readme/rates.json), named by a hash of every file
+`src/replay/rates.ts` loads and of the kernel's sources (`ratesHash`). It replays only when that
+hash changes, and a unit test refuses a cache the hash no longer names.
 
 ## CI and production
 

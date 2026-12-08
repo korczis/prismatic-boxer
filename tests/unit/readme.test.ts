@@ -1,5 +1,6 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
@@ -25,9 +26,11 @@ import * as bodymap from '../../scripts/readme/bodymap.mjs';
 // @ts-expect-error -- see above
 import * as data from '../../scripts/readme/data.mjs';
 import {
-  constantRows, describes, FOLDERS, pageSummary, rasters, storageKeys,
+  constantRows, describes, FOLDERS, pageSummary, rasters, RATES_CACHE, ratesHash, storageKeys,
   // @ts-expect-error -- see above
 } from '../../scripts/readme.mjs';
+// @ts-expect-error -- see above
+import { cachedRates } from '../../scripts/readme/pages.mjs';
 import { pose } from '../../src/demo/synth';
 import { BONES } from '../../src/vision/types';
 
@@ -225,6 +228,49 @@ describe('the generator', () => {
     );
     expect(rows).toEqual([{ name: 'LIMIT', value: 3, path: 'src/analysis/x.ts', line: 2 }]);
     expect(Object.keys(FOLDERS)).toContain('analysis');
+  });
+
+  it('follows every relative import, export and import() of a file, JSON included', () => {
+    const root = mkdtempSync(join(tmpdir(), 'closure-'));
+    const put = (p: string, text: string) => {
+      mkdirSync(dirname(join(root, p)), { recursive: true });
+      writeFileSync(join(root, p), text);
+    };
+    put('src/a.ts', "import { b } from './b';\nimport x from './x.json' with { type: 'json' };\n"
+      + "export * from './c';\nimport './side';\nconst v = () => import('./lazy');\n"
+      + "import { gone } from './missing';\nimport y from 'vitest';\n");
+    put('src/b/index.ts', "import { a } from '../a';\n");
+    put('src/x.json', '{}');
+    put('src/c.ts', '');
+    put('src/side.ts', '');
+    put('src/lazy.ts', '');
+    put('src/unrelated.ts', '');
+    try {
+      expect(graph.closure(root, 'src/a.ts')).toEqual(['src/a.ts', 'src/b/index.ts', 'src/c.ts',
+        'src/lazy.ts', 'src/side.ts', 'src/x.json']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('replays the frame-rate table only when its hash changes', () => {
+    const table = { slow: new Map([[1.5, { squats: { recall: 0.5, falseCues: 0 } }]]) };
+    let measured = 0;
+    const measure = () => (measured++, table);
+    const fresh = cachedRates(null, 'h1', measure);
+    expect(measured).toBe(1);
+    expect(fresh.table).toEqual(table);
+    expect(JSON.parse(fresh.text).hash).toBe('h1');
+    const reused = cachedRates(fresh.text, 'h1', measure);
+    expect(measured).toBe(1);
+    expect(reused).toEqual(fresh);
+    cachedRates(fresh.text, 'h2', measure);
+    expect(measured).toBe(2);
+  });
+
+  it('keeps a frame-rate cache that the code it was measured with still names', () => {
+    expect(ratesHash()).toMatch(/^[0-9a-f]{16}$/);
+    expect(JSON.parse(readFileSync(RATES_CACHE, 'utf8')).hash).toBe(ratesHash());
   });
 
   it('finds the committed README and figures current', () => {
