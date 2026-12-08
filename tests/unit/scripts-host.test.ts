@@ -77,7 +77,7 @@ describe('the script host', () => {
     const frames = Object.values(corpus());
     const total = (tuning = PUSHUP_TUNING) => frames.reduce((s, fs) => {
       const { final } = outcome(new PushupAnalyzer(tuning), fs);
-      return { reps: s.reps + final.reps, partials: s.partials + final.partials };
+      return { reps: s.reps + Number(final.reps), partials: s.partials + Number(final.partials) };
     }, { reps: 0, partials: 0 });
     const files = total();
     const deep = total({ ...PUSHUP_TUNING, PUSHUP_DOWN: 20 });
@@ -90,7 +90,7 @@ describe('the script host', () => {
     const frames = Object.values(squatCorpus());
     const total = (tuning = SQUAT_TUNING) => frames.reduce((s, fs) => {
       const { final } = outcome(new SquatAnalyzer(tuning), fs, ['kneeAngle']);
-      return { reps: s.reps + final.reps, partials: s.partials + final.partials };
+      return { reps: s.reps + Number(final.reps), partials: s.partials + Number(final.partials) };
     }, { reps: 0, partials: 0 });
     const files = total();
     const deep = total({ ...SQUAT_TUNING, SQUAT_DOWN: 40 });

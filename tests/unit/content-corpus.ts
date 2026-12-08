@@ -79,10 +79,6 @@ export const SQUAT_NOISE = [2, 4] as const;
  */
 export function squatCorpus(): Record<string, Array<PoseFrame | null>> {
   const squats = frames('squats', 20000);
-  const shaken = (fs: Array<PoseFrame | null>, cm: number, lasts: number) => {
-    const shake = noisy({ cm, lasts }, 7);
-    return fs.map((f) => f && shake(f));
-  };
   return {
     ...traces(),
     'programme:demo': programme('demo'),
@@ -111,13 +107,92 @@ export function squatCorpus(): Record<string, Array<PoseFrame | null>> {
     'motion:squats:lost': squats.map((f) => (f && f.t >= 9000 && f.t < 10500 ? null : f)),
     'motion:squats:desk': upperBody(squats),
     // Four times slower still counts; six times is longer than SQUAT_MAX_MS: sitting.
-    ...Object.fromEntries([4, 6].map((k) => [`motion:squats:${k}xSlower`,
-      Array.from({ length: 1800 }, (_, i) => (i * 1000) / 30)
-        .map((t) => pose('squats', t / k, t))])),
+    ...Object.fromEntries([4, 6].map((k) => [`motion:squats:${k}xSlower`, slowed('squats', k)])),
     ...Object.fromEntries(SQUAT_NOISE.flatMap((cm) => [
       [`noise:squats:${cm}cm`, shaken(squats, cm, 0)],
       [`noise:squats:${cm}cm:300ms`, shaken(squats, cm, 300)],
       [`noise:programme:squats:${cm}cm`, shaken(programme('squats'), cm, 300)],
+    ])),
+    'jitter:demo': jitterDemo(),
+  };
+}
+
+/** Every frame turned by `deg` about the vertical, as a camera further round the body sees it. */
+const yawed = (fs: Array<PoseFrame | null>, deg: number) => {
+  const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+  return edit(fs, (g) => {
+    for (const l of g.world) [l.x, l.z] = [c * l.x + s * l.z, c * l.z - s * l.x];
+  });
+};
+
+/** One motion `slower` times slower, 60 s at 30 fps. */
+const slowed = (m: Motion, slower: number) =>
+  Array.from({ length: 1800 }, (_, i) => (i * 1000) / 30).map((t) => pose(m, t / slower, t));
+
+/** Landmark noise, white or lasting `lasts` ms, the same seed every run. */
+const shaken = (fs: Array<PoseFrame | null>, cm: number, lasts: number) => {
+  const shake = noisy({ cm, lasts }, 7);
+  return fs.map((f) => f && shake(f));
+};
+
+/**
+ * The arm-circle corpus (I043): every committed trace and the synthetic athlete in the shapes
+ * that reach every branch of the arm-circle machine: forward, backward, alternating, sideways,
+ * bent and small circles; a turn back mid-set; punches, jacks and a plank that must not count;
+ * the camera turned 45 and 90 degrees; one arm hidden, arms occluded, lost frames and a desk
+ * camera; circles slow enough to rest; low frame rates and landmark noise.
+ */
+export function armCircleCorpus(): Record<string, Array<PoseFrame | null>> {
+  const forward = frames('circlesForward', 20000);
+  const backward = frames('circlesBackward', 20000);
+  return {
+    ...traces(),
+    'programme:demo': programme('demo'),
+    'programme:circles': programme('circles'),
+    'programme:shadowbox': programme('shadowbox'),
+    'programme:body': programme('body'),
+    'programme:circles@8fps': programme('circles', 8),
+    'programme:circles@15fps': programme('circles', 15),
+    ...Object.fromEntries((['circlesForward', 'circlesBackward', 'circlesBent', 'circlesSide',
+      'circlesAlternate', 'circlesFlat', 'shadowbox', 'shadowboxGuardDown', 'jacks', 'pushups',
+      'idle'] as const).map((m) => [`motion:${m}`, frames(m, 20000)])),
+    'motion:circles:turnBack': [...forward.slice(0, 200), ...backward.slice(200, 400)],
+    ...Object.fromEntries([45, 90].map((deg) => [`motion:circlesForward:yaw${deg}`,
+      yawed(forward, deg)])),
+    'motion:circlesSide:yaw90': yawed(frames('circlesSide', 20000), 90),
+    'motion:circlesForward:leftArmHidden': edit(forward, (g) => {
+      for (const k of [11, 13, 15]) g.world[k].visibility = 0.1;
+    }),
+    'motion:circlesForward:armsOccluded': forward.map((f) => {
+      if (!f || Math.floor(f.t / 1300) % 3 !== 1) return f;
+      const g = structuredClone(f);
+      for (const id of [13, 14, 15, 16]) g.world[id].visibility = 0.2;
+      return g;
+    }),
+    // Straight arms swung out to the side: the circle in front of the body is small.
+    'motion:circlesForward:armsWide': edit(forward, (g) => {
+      const w = g.world;
+      const across = { x: w[12].x - w[11].x, z: w[12].z - w[11].z };
+      const len = Math.hypot(across.x, across.z) || 1;
+      for (const [side, ids] of [[-1, [11, 13, 15]], [1, [12, 14, 16]]] as const) {
+        const s = w[ids[0]];
+        for (const id of ids.slice(1)) {
+          const r = { x: w[id].x - s.x, y: w[id].y - s.y, z: w[id].z - s.z };
+          const out = 0.89 * Math.hypot(r.x, r.y, r.z) * side / len;
+          w[id].x = s.x + 0.45 * r.x + out * across.x;
+          w[id].y = s.y + 0.45 * r.y;
+          w[id].z = s.z + 0.45 * r.z + out * across.z;
+        }
+      }
+    }),
+    'motion:circlesForward:lost': forward.map((f) => (f && f.t >= 6000 && f.t < 6300 ? null : f)),
+    'motion:circlesBackward:desk': upperBody(backward),
+    ...Object.fromEntries([2, 4, 8].map((k) => [`motion:circlesForward:${k}xSlower`,
+      slowed('circlesForward', k)])),
+    ...Object.fromEntries(SQUAT_NOISE.flatMap((cm) => [
+      [`noise:circlesForward:${cm}cm`, shaken(forward, cm, 0)],
+      [`noise:circlesBackward:${cm}cm:300ms`, shaken(backward, cm, 300)],
+      [`noise:programme:circles:${cm}cm`, shaken(programme('circles'), cm, 300)],
     ])),
     'jitter:demo': jitterDemo(),
   };
@@ -180,12 +255,16 @@ export function* matrix(): Generator<[string, Array<PoseFrame | null>]> {
 /** Frames summed into one value of `Outcome.gauges`. */
 const WINDOW = 30;
 
-/** What an analyser of a script reports: reps with their depth and time, and faults. */
+/**
+ * What an analyser of a script reports: reps with their depth and time, circles with their
+ * direction, and faults.
+ */
 export type CorpusEvent =
   | { type: 'rep'; t: number; depth: number; durationMs: number }
+  | { type: 'circle'; t: number; direction: string }
   | { type: 'fault'; t: number; fault: string };
 
-/** The counts every such analyser keeps. */
+/** The counts a repetition analyser keeps; an arm-circle analyser keeps its own. */
 export interface CorpusSnapshot {
   reps: number;
   partials: number;
@@ -194,8 +273,15 @@ export interface CorpusSnapshot {
 
 export interface CorpusAnalyser {
   update(f: PoseFrame | null): CorpusEvent[];
-  snapshot(): CorpusSnapshot;
+  /** Every count the analyser keeps, `faults` among them. */
+  snapshot(): object;
 }
+
+/** One event as the golden files write it. */
+const line = (e: CorpusEvent) => e.type === 'rep'
+  ? `rep@${Math.round(e.t)} depth ${e.depth} ${Math.round(e.durationMs)} ms`
+  : e.type === 'circle' ? `circle@${Math.round(e.t)} ${e.direction}`
+    : `${e.fault}@${Math.round(e.t)}`;
 
 /**
  * What a run of an analyser said on every frame. The digest covers what is discrete: the events,
@@ -208,7 +294,7 @@ export interface Outcome {
   digest: string;
   gauges: number[][];
   events: string[];
-  final: CorpusSnapshot;
+  final: Record<string, unknown>;
 }
 
 /** The gauges of the push-up analyser's snapshot, in its golden files' order. */
@@ -222,11 +308,7 @@ export function outcome(analyser: CorpusAnalyser, fs: Array<PoseFrame | null>,
   const gauges: number[][] = [];
   for (const [i, f] of fs.entries()) {
     const ev = analyser.update(f);
-    for (const e of ev) {
-      events.push(e.type === 'rep'
-        ? `rep@${Math.round(e.t)} depth ${e.depth} ${Math.round(e.durationMs)} ms`
-        : `${e.fault}@${Math.round(e.t)}`);
-    }
+    for (const e of ev) events.push(line(e));
     const counts: Record<string, unknown> = { ...analyser.snapshot() as object };
     const values = names.map((n) => counts[n] as number | null);
     for (const n of names) delete counts[n];
@@ -238,6 +320,7 @@ export function outcome(analyser: CorpusAnalyser, fs: Array<PoseFrame | null>,
       sum[k] += v ?? 0;
     });
   }
-  return { frames: fs.length, digest: hash.digest('hex'), events, final: analyser.snapshot(),
+  return { frames: fs.length, digest: hash.digest('hex'), events,
+    final: { ...analyser.snapshot() as object } as Record<string, unknown>,
     gauges: gauges.map((g) => g.map((v) => Number(v.toFixed(4)))) };
 }

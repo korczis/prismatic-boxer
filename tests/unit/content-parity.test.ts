@@ -1,17 +1,20 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ArmCircleAnalyzer } from '../../src/analysis/armCircles';
 import { PushupAnalyzer } from '../../src/analysis/pushups';
 import { SquatAnalyzer } from '../../src/analysis/squats';
 import type { PoseFrame } from '../../src/vision/types';
 import {
-  corpus, matrix, outcome, PUSHUP_GAUGES, RATES, squatCorpus, type CorpusAnalyser, type Outcome,
+  armCircleCorpus, corpus, matrix, outcome, PUSHUP_GAUGES, RATES, squatCorpus, type CorpusAnalyser,
+  type Outcome,
 } from './content-corpus';
 
 // The golden outcomes of each definition were written by its TypeScript analyser as it stood
 // before the definition moved to content/ (ADR 0012): push-ups at 3c2ea1b, with the forearm rule
 // of the plank (I037); squats at the commit that wrote tests/fixtures/content/squats*.json
-// (I042). The test holds every later analyser to them, frame by frame (the digest and the gauge
-// sums cover every frame). BOXER_GOLDEN=write rewrites every file, BOXER_GOLDEN=write:<id> those
+// (I042); arm circles at the commit that wrote tests/fixtures/content/armCircles*.json (I043).
+// The test holds every later analyser to them, frame by frame (the digest and the gauge sums
+// cover every frame). BOXER_GOLDEN=write rewrites every file, BOXER_GOLDEN=write:<id> those
 // of one definition, which is only right when a change of behaviour is intended and reviewed.
 
 /** Equal angles (or sums of 30 of them) on any processor: within a thousandth of a degree. */
@@ -23,15 +26,21 @@ interface Definition {
   make: () => CorpusAnalyser;
   corpus: () => Record<string, Array<PoseFrame | null>>;
   gauges: readonly string[];
+  /** The counts the machine keeps, each reached somewhere in the corpus. */
+  counts: readonly string[];
   /** Every fault the machine can name, each reached somewhere in the corpus. */
   faults: readonly string[];
 }
 
+const REPS = ['reps', 'partials'] as const;
+
 const DEFINITIONS: readonly Definition[] = [
   { id: 'pushups', make: () => new PushupAnalyzer(), corpus, gauges: PUSHUP_GAUGES,
-    faults: ['hipsSag', 'hipsPike'] },
+    counts: REPS, faults: ['hipsSag', 'hipsPike'] },
   { id: 'squats', make: () => new SquatAnalyzer(), corpus: squatCorpus, gauges: ['kneeAngle'],
-    faults: ['shallowSquat'] },
+    counts: REPS, faults: ['shallowSquat'] },
+  { id: 'armCircles', make: () => new ArmCircleAnalyzer(), corpus: armCircleCorpus,
+    gauges: ['speed'], counts: ['forward', 'backward'], faults: ['bentArms', 'smallCircles'] },
 ];
 
 const writes = (id: string) => ['write', `write:${id}`].includes(process.env.BOXER_GOLDEN ?? '');
@@ -70,8 +79,8 @@ for (const d of DEFINITIONS) {
       const now = Object.fromEntries([...matrix()].map(([name, fs]) => {
         const { frames, digest, final, gauges } = outcome(d.make(), fs, d.gauges);
         const sum = (k: number) => Number(gauges.reduce((s, g) => s + g[k], 0).toFixed(3));
-        return [name, [frames, digest.slice(0, 16), final.reps, final.partials,
-          ...Object.values(final.faults), ...d.gauges.map((_, k) => sum(k))]];
+        return [name, [frames, digest.slice(0, 16), ...d.counts.map((k) => final[k] as number),
+          ...Object.values(final.faults as object), ...d.gauges.map((_, k) => sum(k))]];
       })) as Record<string, Array<number | string>>;
       if (writes(d.id)) {
         writeFileSync(RATES_GOLDEN, `{\n${Object.entries(now).map(([k, v]) =>
@@ -90,12 +99,13 @@ for (const d of DEFINITIONS) {
       }
     }, 120_000);
 
-    it('reaches every outcome the machine has: reps, partials and every fault', () => {
-      const total = (k: 'reps' | 'partials') => runs.reduce((s, [, o]) => s + o.final[k], 0);
-      expect(total('reps')).toBeGreaterThan(0);
-      expect(total('partials')).toBeGreaterThan(0);
+    it(`reaches every outcome the machine has: ${[...d.counts, ...d.faults].join(', ')}`, () => {
+      for (const k of d.counts) {
+        expect(runs.some(([, o]) => Number(o.final[k]) > 0), k).toBe(true);
+      }
       for (const f of d.faults) {
-        expect(runs.some(([, o]) => o.final.faults[f] > 0), f).toBe(true);
+        const faults = (o: Outcome) => o.final.faults as Record<string, number>;
+        expect(runs.some(([, o]) => faults(o)[f] > 0), f).toBe(true);
       }
     });
   });
