@@ -239,8 +239,6 @@ describe('on a page', () => {
     await page.scriptsReady;
     expect(page.root.dataset.scripts).toBe('ready');
     expect(await counted('shadowbox')).toBeGreaterThan(0);
-    expect(await counted('plank')).toBe(0);
-    expect(await counted('lunges')).toBe(0);
     expect(page.root.dataset.scripts).toBe('failed');
     // The coach runs the push-ups, the arm circles, the squats, the lunges, the jumping jacks,
     // then the plank: the last failure is what the page shows.
@@ -249,6 +247,9 @@ describe('on a page', () => {
       .toEqual(['pushups', 'armCircles', 'squats', 'lunges', 'jumpingJacks', 'plank']);
     // Once per analyser, not once per frame.
     expect(page.logged).toHaveBeenCalledTimes(6);
+    // Each coach logs its own failures.
+    expect(await counted('plank')).toBe(0);
+    expect(await counted('lunges')).toBe(0);
   });
 
   it('a kernel that is here and does not compile is not downloaded again', async () => {
@@ -337,7 +338,9 @@ describe('on a page', () => {
     const { exerciseOfMotion } = await import('../../src/entities/derive');
     expect(exerciseOfMotion('pushups')).toBeNull();
     expect(exerciseOfMotion('squats')).toBeNull();
-    expect(exerciseOfMotion('lunges')).toBe('lunges');
+    expect(exerciseOfMotion('lunges')).toBeNull();
+    expect(exerciseOfMotion('plank')).toBeNull();
+    expect(exerciseOfMotion('shadowbox')).toBe('shadowbox');
     const { buildWorld } = await import('../../src/entities/registry');
     const world = buildWorld({ sessions: [] });
     expect(world.broken).toEqual([]);

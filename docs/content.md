@@ -21,6 +21,7 @@ gives the same share as in TypeScript.
 <!-- boxer:derived:begin exercises -->
 | Exercise | Logic | Interface | Signals | Faults |
 | --- | --- | --- | --- | --- |
+| `armCircles` | [`content/exercises/armCircles.rhai`](../content/exercises/armCircles.rhai) | [`content/exercises/armCircles.json`](../content/exercises/armCircles.json) | `present`, `tilt`, `leftSeen`, `leftSagTheta`, `leftSagRadius`, `leftFroTheta`, `leftFroRadius`, `leftElbow`, `rightSeen`, `rightSagTheta`, `rightSagRadius`, `rightFroTheta`, `rightFroRadius`, `rightElbow` | `bentArms`, `smallCircles` |
 | `pushups` | [`content/exercises/pushups.rhai`](../content/exercises/pushups.rhai) | [`content/exercises/pushups.json`](../content/exercises/pushups.json) | `present`, `tilt`, `armVisibility`, `elbow`, `forearm`, `line`, `lineSign` | `shallow`, `hipsSag`, `hipsPike` |
 | `squats` | [`content/exercises/squats.rhai`](../content/exercises/squats.rhai) | [`content/exercises/squats.json`](../content/exercises/squats.json) | `present`, `tilt`, `knee`, `kneeSeen`, `otherKnee`, `otherSeen`, `hipY`, `torso`, `stride` | `shallowSquat` |
 <!-- boxer:derived:end exercises -->
@@ -30,7 +31,17 @@ gives the same share as in TypeScript.
 <!-- boxer:derived:begin thresholds -->
 | Threshold | Value | Meaning | Scripts |
 | --- | --- | --- | --- |
+| [`ARMS_STRAIGHT`](../content/thresholds/ARMS_STRAIGHT.json#L4) | 145 deg | Elbow angle under which the arms count as bent while circling. | `armCircles` |
+| [`ARM_VISIBILITY`](../content/thresholds/ARM_VISIBILITY.json#L4) | 0.5 share | Confidence of an arm's worst joint (shoulder, elbow, wrist) under which the arm is not read. | `armCircles` |
+| [`BRIDGE_MS`](../content/thresholds/BRIDGE_MS.json#L4) | 400 ms | How long an arm may be unreadable in a plane before its turn is no longer joined up: a wrist that crosses the chest passes close to its shoulder as the camera sees it. | `armCircles` |
+| [`BRIDGE_TURN`](../content/thresholds/BRIDGE_TURN.json#L4) | 2.5 rad | The largest turn joined up over such a stretch: near half a turn has no direction. | `armCircles` |
+| [`CIRCLE_RADIUS`](../content/thresholds/CIRCLE_RADIUS.json#L4) | 0.6 share | Wrist distance from the shoulder in the circling plane, as a share of arm length, under which a circle is small. | `armCircles` |
+| [`CIRCLE_REST`](../content/thresholds/CIRCLE_REST.json#L4) | 0.5 rad/s | Angular speed under which the arms rest and a circle in progress is forgotten: the loops of separate punches would otherwise add up to a circle over a round. | `armCircles` |
+| [`CIRCLE_SMOOTHING`](../content/thresholds/CIRCLE_SMOOTHING.json#L4) | 0.25 share | Weight of each new picture in the arms' smoothed angular speed, per plane. | `armCircles` |
+| [`CIRCLING_SPEED`](../content/thresholds/CIRCLING_SPEED.json#L4) | 2 rad/s | Angular speed above which the arms count as circling, and their form is judged. | `armCircles` |
 | [`FOREARM_HOLD`](../content/thresholds/FOREARM_HOLD.json#L4) | 500 ms | How long the forearm may lie on the floor before it is a forearm plank, not a push-up. | `pushups` |
+| [`FORM_SHARE`](../content/thresholds/FORM_SHARE.json#L4) | 0.5 share | Share of a circle's circling pictures with bent arms (or a small circle) beyond which the circle is named for it. | `armCircles` |
+| [`HALF_TURN`](../content/thresholds/HALF_TURN.json#L4) | 3.141592653589793 rad | Half a turn, pi: angles wrap to within it, and two of them are one circle. | `armCircles` |
 | [`KERNEL_RETRY`](../content/thresholds/KERNEL_RETRY.json#L4) | 2000 ms | The wait before a failed download of the kernel is tried again; it doubles with every try. | — |
 | [`KERNEL_RETRY_MAX`](../content/thresholds/KERNEL_RETRY_MAX.json#L4) | 60000 ms | The longest wait between two tries to download the kernel, and for a download that brings nothing. | — |
 | [`KERNEL_STALL`](../content/thresholds/KERNEL_STALL.json#L4) | 15000 ms | How long the download of the kernel with the exercise scripts may bring nothing before it is asked for again; every further try waits twice as long. | — |
@@ -38,12 +49,14 @@ gives the same share as in TypeScript.
 | [`LINE_VISIBILITY`](../content/thresholds/LINE_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which the body line is not judged and an arm does not drive a rep. | `pushups` |
 | [`LUNGE_SPLIT`](../content/thresholds/LUNGE_SPLIT.json#L4) | 0.7 share | How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level. | `squats` |
 | [`OTHER_LEG_VISIBILITY`](../content/thresholds/OTHER_LEG_VISIBILITY.json#L4) | 0.7 share | Confidence from which the other leg has a say too: below it, its knee is partly a guess. | `squats` |
+| [`PLANE_REACH`](../content/thresholds/PLANE_REACH.json#L4) | 0.25 share | In-plane reach of the wrist from its shoulder, as a share of arm length, under which the arm's angle in that plane is noise: the wrist sits near the plane's centre and a millimetre swings the angle by half a turn. | `armCircles` |
 | [`PLANK_TILT`](../content/thresholds/PLANK_TILT.json#L4) | 55 deg | Torso tilt from vertical from which the person counts as lying in a plank. | `pushups`, `squats` |
 | [`PUSHUP_DOWN`](../content/thresholds/PUSHUP_DOWN.json#L4) | 100 deg | Elbow angle below which a push-up is deep enough to count. | `pushups` |
 | [`PUSHUP_LINE`](../content/thresholds/PUSHUP_LINE.json#L4) | 165 deg | Shoulder-hip-ankle angle under which the body is no longer a straight plank: the hips sag or pike. | `pushups` |
 | [`PUSHUP_SHALLOW`](../content/thresholds/PUSHUP_SHALLOW.json#L4) | 130 deg | A descent that passed this elbow angle but not PUSHUP_DOWN is a shallow rep: not counted, and said so. | `pushups` |
 | [`PUSHUP_SMOOTHING`](../content/thresholds/PUSHUP_SMOOTHING.json#L4) | 0.5 share | Share of the distance to each new elbow angle the push-up reading moves per frame: it steadies the angle a rep is counted from. | `pushups` |
 | [`PUSHUP_UP`](../content/thresholds/PUSHUP_UP.json#L4) | 150 deg | Elbow angle above which the arms count as locked out: a rep ends, or a new one may start, at this angle. | `pushups` |
+| [`SECOND`](../content/thresholds/SECOND.json#L4) | 1000 ms | One second: turns per millisecond become radians per second. | `armCircles` |
 | [`SQUAT_DOWN`](../content/thresholds/SQUAT_DOWN.json#L4) | 100 deg | Knee angle at or below which a squat is deep: thighs about parallel to the floor. | `squats` |
 | [`SQUAT_DROP`](../content/thresholds/SQUAT_DROP.json#L4) | 0.2 share | How far the hips must go down in the picture for a squat, as a share of the torso's height standing: knees that bend on a chair or in a run stay above. | `squats` |
 | [`SQUAT_DROP_SHALLOW`](../content/thresholds/SQUAT_DROP_SHALLOW.json#L4) | 0.1 share | How far the hips must go down for a shallow squat, half of SQUAT_DROP: a knee bent less is judged only when the hips went down too. | `squats` |
@@ -52,6 +65,8 @@ gives the same share as in TypeScript.
 | [`SQUAT_SHALLOW`](../content/thresholds/SQUAT_SHALLOW.json#L4) | 135 deg | Knee angle a descent passed without reaching SQUAT_DOWN: a shallow squat, named and not counted. | `squats` |
 | [`SQUAT_SMOOTHING`](../content/thresholds/SQUAT_SMOOTHING.json#L4) | 0.5 share | Share of the distance to each new knee angle the squat reading moves per frame: it steadies the angle a squat is judged by. | `squats` |
 | [`SQUAT_UP`](../content/thresholds/SQUAT_UP.json#L4) | 160 deg | Knee angle (hip-knee-ankle) at or above which the person stands: a squat starts and ends here. | `squats` |
+| [`TURN_BACK`](../content/thresholds/TURN_BACK.json#L4) | 1.2 rad | How far the arms must turn back before it is a change of direction, not noise; what was turned the other way is dropped. | `armCircles` |
+| [`UPRIGHT_TILT`](../content/thresholds/UPRIGHT_TILT.json#L4) | 35 deg | Torso tilt beyond which the person is not standing, so not circling arms or shadowboxing. | `armCircles` |
 <!-- boxer:derived:end thresholds -->
 
 ## Changing one
