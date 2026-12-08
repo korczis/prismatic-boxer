@@ -5,7 +5,9 @@
 import type { Fault, Tuning } from '../analysis/coach';
 import { FAULTS } from '../analysis/glossary';
 import type { LabChartTheme } from '../analyser/chart';
-import { frameIndex, LAB_FPS, LAB_SIZE, runLab, type LabRun } from '../analyser/run';
+import {
+  demoOfExercise, frameIndex, LAB_FPS, LAB_SIZE, runLab, type LabRun,
+} from '../analyser/run';
 import {
   brokenOrders, formatKnob, readTuning, TUNABLES, tuningParams, valueOf,
 } from '../analyser/tunables';
@@ -158,6 +160,8 @@ function skeleton(ex: Exercise, tuning: Partial<Tuning>, duration: number): stri
             href="${href('/navody', { ex })}">Návod: ${esc(EXERCISE_NAME[ex])}</a></li>
           <li><a class="${ROW_LINK}" data-testid="analyser-train"
             href="${href('/trenink', { mode: 'single', ex })}">Trénovat před kamerou</a></li>
+          <li><a class="${ROW_LINK}" data-testid="analyser-3d" href="${href('/laborator',
+            { src: 'demo', demo: demoOfExercise(ex) })}">Pohyb ve 3D laboratoři</a></li>
           ${faultsOf(ex).map((f) => `<li><a class="${ROW_LINK}" data-testid="analyser-term-${f}"
             href="${href('/slovnik', { term: f })}">Slovník: ${esc(faultName(f))}</a></li>`)
             .join('')}

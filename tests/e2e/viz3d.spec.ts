@@ -767,3 +767,18 @@ test('a page whose code does not load says so and loads again', async ({ page, f
   await page.getByTestId('view-lost-reload').click();
   await expect(page.getByTestId('gallery-grid')).toBeVisible();
 });
+
+test('the analyser and the 3D laboratory lead to the same exercise in each other', async ({
+  page,
+}) => {
+  await page.goto(`${APP}#/analyzator?ex=squats`);
+  await page.getByTestId('analyser-3d').click();
+  await expect(page).toHaveURL(/#\/laborator\?src=demo&demo=squats/);
+  const back = page.getByTestId('lab-analyser');
+  await expect(back).toHaveAttribute('href', '#/analyzator?ex=squats');
+  // A chosen technique is boxing, whatever played before it.
+  await page.getByTestId('lab-technique').selectOption('hook');
+  await expect(back).toHaveAttribute('href', '#/analyzator?ex=shadowbox');
+  await back.click();
+  await expect(page.getByTestId('analyser-tab-shadowbox')).toHaveAttribute('aria-current', 'page');
+});

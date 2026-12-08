@@ -1,3 +1,4 @@
+import { exerciseOfDemo } from '../analyser/run';
 import { TECHNIQUES } from '../analysis/techniques';
 import { PROGRAMMES } from '../demo/synth';
 import { DemoSource } from '../vision/demo';
@@ -187,6 +188,8 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   /** `?src=demo`: the demo athlete live, through the same source the training view uses. */
   let live = params.get('src') === 'demo';
   const programme = params.get('demo') ?? 'shadowbox';
+  /** The analyser of what plays: the demo's exercise, else boxing (techniques, recordings). */
+  const analyserHref = () => href('/analyzator', { ex: exerciseOfDemo(live ? programme : '') });
   let source: DemoSource | null = null;
 
   const techOptions = groupsOf().map((g) => `<optgroup label="${esc(GROUP_TITLE[g])}">${TECHNIQUES
@@ -306,6 +309,8 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
         data-testid="lab-live">živý shadowboxing ukázkového sportovce</a>,
       <a class="${LINK}" href="${href('/slovnik', { term: spec.technique ?? 'jab' })}"
         data-testid="lab-glossary">slovník: tato technika</a>,
+      <a class="${LINK}" href="${analyserHref()}" data-testid="lab-analyser">analyzátor a jeho
+        prahy</a>,
       <a class="${LINK}" href="#/navody">návody</a>,
       <a class="${LINK}" href="#/trenink?mode=auto&src=demo">trénink s ukázkou</a>.</p>`;
 
@@ -408,6 +413,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   function play(what: Pick<SkeletonSpec, 'technique' | 'trace'>): Promise<void> {
     live = false;
     startAt = Number.NaN;
+    q<HTMLAnchorElement>('lab-analyser').href = analyserHref();
     address.set({ technique: what.technique ?? null, sequence: null, trace: null, t: null,
       src: null, demo: null });
     if (what.technique) {
