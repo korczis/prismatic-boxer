@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import type { ResolvedConfig } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  APP_PAGE, type BundleInfo, CAMERA_FILES, pageGraph, pages, pageUrl, publicPrecache,
-  type SwManifest, swManifest,
+  APP_PAGE, type BundleInfo, CAMERA_FILES, entryChunks, pageGraph, pages, pageUrl,
+  publicPrecache, type SwManifest, swManifest, withInlinedEntries,
 } from '../../src/pwa/precache';
 import {
   bundleWorker, codeOf, listFiles, revision, serviceWorker, sha256, SW_FILE,
@@ -86,6 +86,37 @@ describe('precache list', () => {
       .toThrow(/no entry for nowhere/);
     const { 'assets/app.js': _, ...noApp } = BUNDLE;
     expect(() => swManifest(noApp, '/repo', [], 'r', () => 'h', sha256)).toThrow(/no entry for app/);
+  });
+
+  it('finds a page whose entry Vite inlined: the app and its English mirror share one chunk', () => {
+    // Two pages, one app: each entry chunk is nothing but an import of the shared chunk, so
+    // Vite's HTML plugin writes the import into each page and deletes the entry chunks
+    // (vite:build-html generateBundle, isEntirelyImport) before writeBundle sees the bundle.
+    const before: BundleInfo = {
+      'assets/app.js': chunk('assets/app.js', { isEntry: true,
+        facadeModuleId: '/repo/app/index.html', imports: ['assets/main.js'] }),
+      'assets/en-app.js': chunk('assets/en-app.js', { isEntry: true,
+        facadeModuleId: '/repo/en/app/index.html', imports: ['assets/main.js'] }),
+      'assets/main.js': chunk('assets/main.js', { dynamicImports: ['assets/history.js'],
+        css: ['assets/main.css'] }),
+      'assets/history.js': chunk('assets/history.js'),
+    };
+    const { 'assets/app.js': _a, 'assets/en-app.js': _b, ...after } = before;
+    // What CI hit: the written bundle has no entry for the app's page.
+    expect(() => swManifest(after, '/repo', [], 'r', () => 'h', sha256))
+      .toThrow('service worker: the bundle has no entry for app/index.html');
+    const entries = entryChunks(before);
+    expect(entries.map((c) => c.fileName)).toEqual(['assets/app.js', 'assets/en-app.js']);
+    const all = withInlinedEntries(after, entries);
+    expect(pages(all, '/repo')).toEqual(['app/index.html', 'en/app/index.html']);
+    // The page's graph is what its scripts load; the deleted entry file is not in it.
+    expect(pageGraph(all, '/repo')).toEqual(['assets/history.js', 'assets/main.css',
+      'assets/main.js']);
+    expect(pageGraph(all, '/repo', 'en/app/index.html')).toEqual(pageGraph(all, '/repo'));
+    // An entry still in the bundle is kept as it is.
+    expect(withInlinedEntries(before, entries)['assets/app.js']).toBe(before['assets/app.js']);
+    const m = swManifest(all, '/repo', [], 'r', (f) => f, sha256);
+    expect(m.files.map((f) => f.url)).not.toContain('assets/app.js');
   });
 
   it('takes every public file a page can ask for, not the runtime\'s unused twin', () => {
@@ -212,6 +243,16 @@ describe('build plugin', () => {
     (bare.configResolved as (c: ResolvedConfig) => void)(none as unknown as ResolvedConfig);
     await (bare.writeBundle as typeof write)({}, BUNDLE);
     expect(readFileSync(join(out, SW_FILE), 'utf8')).not.toContain('boxer_kernel');
+    // Vite removes the app's entry after generateBundle: the plugin noted it before.
+    const inlining = serviceWorker();
+    (inlining.configResolved as (c: ResolvedConfig) => void)(none as unknown as ResolvedConfig);
+    const gen = inlining.generateBundle as { handler: (o: unknown, b: BundleInfo) => void };
+    gen.handler({}, BUNDLE);
+    const { 'assets/app.js': _, ...inlined } = BUNDLE;
+    await (inlining.writeBundle as typeof write)({}, inlined);
+    const swNow = readFileSync(join(out, SW_FILE), 'utf8');
+    expect(swNow).toContain('"url":"assets/shared.js"');
+    expect(swNow).not.toContain('"url":"assets/app.js"');
   });
 });
 
