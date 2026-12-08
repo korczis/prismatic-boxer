@@ -1203,12 +1203,8 @@ export function renderMain(base: string): string {
   return `<main id="prijem-top">${hero(base)}${teaser()}${features(base)}${framingCheck(base)}`
     + `${method(base)}${why(base)}${chart(base)}${vitals(base)}`
     + techniques(base) + pipeline(base) + laboratory(base) + carousel(base) + news(base)
-    + engineering(base) + family(base) + `${algoglyph(base)}${faq(base)}${cta(base)}</main>`;
-  return `<main id="prijem-top">${hero(base)}${teaser()}${framingCheck(base)}${method(base)}`
-    + `${why()}${chart()}${vitals()}`
-    + techniques(base) + pipeline(base) + laboratory() + carousel(base) + news(base)
-    + postpartum(base) + family(base)
-    + `${algoglyph(base)}${faq()}${cta(base)}</main>`;
+    + postpartum(base) + engineering(base) + family(base)
+    + `${algoglyph(base)}${faq(base)}${cta(base)}</main>`;
 }
 
 /** The whole page body, rendered once at build time. */

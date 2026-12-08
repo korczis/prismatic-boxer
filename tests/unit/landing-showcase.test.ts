@@ -317,6 +317,15 @@ describe('the engineering numbers, counted from the repository', () => {
   });
 });
 
+describe('the sections of the landing', () => {
+  it('include the Po porodu programme and the engineering section, each once', () => {
+    const html = renderMain('/');
+    expect(html.match(/data-testid="landing-postpartum"/g)).toHaveLength(1);
+    expect(html.match(/<section id="jak-je-postaveny"/g)).toHaveLength(1);
+    expect(html.match(/<main /g)).toHaveLength(1);
+  });
+});
+
 describe('the calls to action', () => {
   it('end every section of the landing, one marked per section', () => {
     const sections = renderMain('/').split('<section').slice(1);
