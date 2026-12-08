@@ -30,7 +30,8 @@ export function docAbove(lines, i) {
 }
 
 /** The units a constant's comment may name in brackets, "(ms)", "(shoulder widths, ...)". */
-const UNIT = 'degrees|radians|rad/s|ms|m/s|m|shoulder widths|heights of the neck|share|frames';
+const UNIT = 'degrees|radians|rad/s|ms|m/s|m|shoulder widths|heights of the neck|torso lengths|'
+  + 'share|frames';
 /** What a comment without a bracketed unit measures, by its words; the first that matches. */
 const UNIT_WORDS = [
   [/multiple of shoulder width/, 'shoulder widths'],
@@ -148,14 +149,9 @@ export function cameraSvg(m, shot) {
   ].join('\n'));
 }
 
-/**
- * Every guide figure, as {path: svg}; throws when the catalogue does not match the code. The
- * catalogue reads the committed sources.json, which this run is about to rewrite: a constant
- * found in the fresh `sources` is not missing, or a new threshold could never be generated.
- */
-export function guideFigures(m, sources = {}) {
-  const errors = m.guides.validateGuides()
-    .filter((e) => !(e.endsWith(': no source line') && sources[e.split(':')[0]]));
+/** Every guide figure, as {path: svg}; throws when the catalogue does not match the code. */
+export function guideFigures(m) {
+  const errors = m.guides.validateGuides();
   if (errors.length) throw new Error(`guides: ${errors.join('; ')}`);
   const out = {};
   for (const ex of m.types.EXERCISES) {

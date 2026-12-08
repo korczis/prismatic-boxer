@@ -18,7 +18,8 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The end-to-end suite alone takes 18 to 27 minutes, depending on the runner.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -87,6 +88,8 @@ jobs:
         run: node scripts/coverage.mjs
       - name: The coverage gate refuses an untested line
         run: node scripts/coverage.mjs --self-test
+      - name: The semver gate refuses every fault by name
+        run: node scripts/gates/semver.mjs --self-test
       - name: Offline gates
         run: node scripts/gates/run.mjs --ci
         env:

@@ -15,7 +15,7 @@ const local = `http://127.0.0.1:${port}/`;
 
 // These specs run the pose model on a video for as long as they last. In parallel they starve
 // each other (and every other test) of the processor, so they have a project with one worker.
-const pose = /(framing|framing-close|biomech-camera|real-camera)\.spec\.ts/;
+const pose = /(framing|framing-close|biomech-camera|real-camera|ar-camera)\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -30,6 +30,9 @@ export default defineConfig({
     trace: 'on-first-retry',
     permissions: ['camera'],
     launchOptions: { args: cameraArgs() },
+    // The app's service worker (src/pwa) would answer the suite's requests from its cache and
+    // hide them from page.route; tests/e2e/offline.spec.ts and production allow it.
+    serviceWorkers: 'block',
   },
   // The local projects never run against production, and production runs nothing else.
   projects: prod
@@ -37,7 +40,10 @@ export default defineConfig({
       {
         name: 'production',
         testMatch: /prod\.spec\.ts/,
-        use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+        use: {
+          ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 },
+          serviceWorkers: 'allow',
+        },
       },
     ]
     : [

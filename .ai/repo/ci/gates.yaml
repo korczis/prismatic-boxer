@@ -28,7 +28,11 @@ gates:
   - id: gates
     job: verify
     runs: node scripts/gates/run.mjs
-    summary: offline gates - Flowbite signals (the full Pro verifier where installed), user data stays local, head and social card, mobile-first styles, no NDA name
+    summary: offline gates - Flowbite signals (the full Pro verifier where installed), user data stays local, head and social card, mobile-first styles, no NDA name, semantic versioning (rule project.semver-enforced)
+  - id: semver-self-test
+    job: verify
+    runs: node scripts/gates/semver.mjs --self-test
+    summary: the semver gate refuses each fault by name on fixture repositories, and holds for a clean one (rule project.semver-enforced)
   - id: kernel
     job: verify
     runs: cargo test --locked --manifest-path crates/kernel/Cargo.toml && node scripts/wasm.mjs

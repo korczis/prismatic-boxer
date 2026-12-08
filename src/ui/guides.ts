@@ -3,17 +3,21 @@ import {
   FAULT_GUIDES, faultsOf, GUIDES, needsOf, pieces, shotFraming, SOURCES, type ExerciseGuide,
   type Shot,
 } from '../guides/catalogue';
+import { guideOf, type TechniqueGuide } from '../guides/techniques';
 import { sourceUrl } from '../landing/story';
 import { EXERCISES, type Exercise } from '../vision/types';
-import { BTN, CARD, esc, icon, pageHeader } from './dom';
+import { BTN, CARD, CARD_LINK, esc, icon, pageHeader } from './dom';
 import {
   ADVICE_TEXT, BODY_TEXT, counted, EXERCISE_NAME, EXERCISE_TAG, FACING_TEXT, FAULT_TEXT, JOINT_TEXT,
 } from './labels';
 import { href, type Route } from './router';
+import { guideHref, renderTechniqueGuide, techniqueIndex } from './technique-guides';
+import { FIGURE_AT } from './figure';
 
 /** The demo programme that shows each exercise without a camera (src/demo/synth.ts). */
 const DEMO: Record<Exercise, string> = { armCircles: 'circles', pushups: 'pushups',
-  shadowbox: 'shadowbox', squats: 'squats' };
+  shadowbox: 'shadowbox', squats: 'squats', lunges: 'lunges', jumpingJacks: 'jacks',
+  plank: 'plank' };
 
 const figureUrl = (name: string) => `${import.meta.env.BASE_URL}guides/${name}.svg`;
 
@@ -81,7 +85,7 @@ function faultCard(f: Fault): string {
 }
 
 /** Pills for the exercises: the guide shown is part of the address. */
-function tabs(active: Exercise | null): string {
+function tabs(active: Exercise | null | 'technique'): string {
   const item = (label: string, to: string, on: boolean, id: string) => `<li><a href="${to}"
     class="glove inline-flex items-center justify-center rounded-lg px-4 text-sm font-medium
     ${on ? 'bg-primary-400 text-gray-900' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
@@ -91,6 +95,32 @@ function tabs(active: Exercise | null): string {
     ${item('Přehled', '#/navody', active === null, 'all')}
     ${EXERCISES.map((ex) => item(EXERCISE_NAME[ex], href('/navody', { ex }), ex === active, ex))
       .join('')}</ul>`;
+}
+
+/**
+ * The longer write-up of a guide, where it has one: what the exercise is for and the muscles
+ * it works open; variations, safety and how far the reading can be trusted fold away.
+ */
+function writeUp(g: ExerciseGuide): string {
+  const fold = (title: string, items: string[] | undefined, id: string) => (items?.length
+    ? `<details class="group rounded-lg border border-gray-200 dark:border-gray-700"
+        data-testid="guide-${id}">
+        <summary class="glove flex cursor-pointer items-center justify-between gap-2 p-4
+          text-base font-semibold text-gray-900 dark:text-white">${esc(title)}
+          ${icon('chevron', 'h-5 w-5 shrink-0 transition-transform group-open:rotate-90')}
+        </summary><div class="px-4 pb-4">${list(items)}</div></details>`
+    : '');
+  const purpose = g.purpose ? section('K čemu to je', `
+      <p class="mb-3 text-base text-gray-700 dark:text-gray-300">${richText(g.purpose)}</p>
+      ${g.muscles?.length ? `<p class="mb-1 text-sm font-semibold text-gray-900
+        dark:text-white">Co posiluje</p>${list(g.muscles)}` : ''}`, 'purpose') : '';
+  const folds = [
+    fold('Jak spolehlivé je měření', g.reliability, 'reliability'),
+    fold('Lehčí a těžší varianty', g.variations, 'variations'),
+    fold('Bezpečnost', g.safety, 'safety'),
+  ].join('');
+  return purpose + (folds ? section('Podrobnosti', `<div class="flex flex-col gap-3">${folds}
+    </div>`, 'details') : '');
 }
 
 function renderGuide(root: HTMLElement, g: ExerciseGuide): void {
@@ -103,6 +133,7 @@ function renderGuide(root: HTMLElement, g: ExerciseGuide): void {
     href('/navody', { ex })]])}
     ${tabs(ex)}
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="guide" data-exercise="${ex}">
+      ${writeUp(g)}
       ${section('Kam s kamerou', `
         <p class="mb-2 text-sm font-semibold text-gray-900 dark:text-white"
           data-testid="guide-body">${esc(BODY_TEXT[g.camera.body])},
@@ -137,8 +168,8 @@ function renderGuide(root: HTMLElement, g: ExerciseGuide): void {
 function renderIndex(root: HTMLElement): void {
   const cards = EXERCISES.map((ex) => {
     const g = GUIDES[ex];
-    return `<a href="${href('/navody', { ex })}" class="${CARD} group flex flex-col gap-3
-        hover:border-primary-400 dark:hover:border-primary-400" data-testid="guide-card-${ex}">
+    return `<a href="${href('/navody', { ex })}" class="${CARD_LINK} group flex flex-col gap-3"
+        data-testid="guide-card-${ex}" data-card>
       <img src="${figureUrl(ex)}" alt="${esc(EXERCISE_NAME[ex])}: správně" width="480"
         height="360" loading="lazy" class="block h-auto w-full rounded-lg bg-gray-950" />
       <span class="text-xs font-semibold tracking-widest text-primary-800 uppercase
@@ -174,7 +205,15 @@ function renderIndex(root: HTMLElement): void {
           ${shotFigure(GUIDES.armCircles.shots[0])}
           ${shotFigure(GUIDES.pushups.shots[0])}</div>`,
         'placement')}
-    </div>`;
+    </div>
+    ${techniqueIndex()}`;
+}
+
+function renderTechnique(root: HTMLElement, g: TechniqueGuide, at: number): void {
+  root.innerHTML = `${pageHeader(`Návod: ${g.name}`, [['Návody', '#/navody'], [g.name,
+    guideHref(g.id)]])}
+    ${tabs('technique')}`;
+  renderTechniqueGuide(root, g, at);
 }
 
 /** What each piece of advice means for the person in front of the camera. */
@@ -187,10 +226,16 @@ const ADVICE_HELP: Record<keyof typeof ADVICE_TEXT, string> = {
   ok: '— všechno, co cvik potřebuje, je v záběru.',
 };
 
-/** #/navody lists the guides; #/navody?ex=<exercise> shows one. */
+/**
+ * #/navody lists the guides; #/navody?ex=<exercise> shows an exercise's, #/navody?t=<id> a
+ * technique's (at=<0..1> the moment its figure shows).
+ */
 export function renderGuides(root: HTMLElement, route: Route): () => void {
   const ex = route.params.get('ex') as Exercise | null;
-  if (ex && EXERCISES.includes(ex)) renderGuide(root, GUIDES[ex]);
+  const technique = guideOf(route.params.get('t') ?? '');
+  const at = Math.min(1, Math.max(0, Number(route.params.get('at') ?? FIGURE_AT) || 0));
+  if (technique) renderTechnique(root, technique, at);
+  else if (ex && EXERCISES.includes(ex)) renderGuide(root, GUIDES[ex]);
   else renderIndex(root);
   return () => undefined;
 }

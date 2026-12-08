@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Z boku: ramena, boky i kotníky v záběru (ok)">
+<title>Z boku: ramena, boky i kotníky v záběru (ok)</title>
+<defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="480" height="360" rx="12" fill="#0b0d0a"/>
+<defs><clipPath id="pic"><rect x="40" y="30" width="400" height="300"/></clipPath></defs>
+<rect x="40" y="30" width="400" height="300" fill="#14170f" stroke="#2a2f22" stroke-width="2"/>
+<g clip-path="url(#pic)">
+<path d="M155.8 162.9L156 162.6M155.8 162.9L156 204.2M156 204.2L116 204.6M156 162.6L156.2 204.4M156.2 204.4L116.1 204.2M155.8 162.9L238.8 174.5M156 162.6L239.3 174.4M238.8 174.5L239.3 174.4M238.8 174.5L301.2 183.9M301.2 183.9L364 192.7M239.3 174.4L301.2 183.5M301.2 183.5L363.9 192.5M121.8 155.4L155.8 162.9M121.8 155.4L156 162.6" fill="none" stroke="#d9f63f" stroke-width="4" stroke-linecap="round" filter="url(#glow)"/>
+<circle cx="155.8" cy="162.9" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="156" cy="162.6" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="156" cy="204.2" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="116" cy="204.6" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="156.2" cy="204.4" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="116.1" cy="204.2" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="238.8" cy="174.5" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="239.3" cy="174.4" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="301.2" cy="183.9" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="364" cy="192.7" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="301.2" cy="183.5" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="363.9" cy="192.5" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+<circle cx="121.8" cy="155.4" r="4" fill="#0b0d0a" stroke="#d9f63f" stroke-width="2"/>
+
+
+</g>
+</svg>

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createCuePlayer, CUE_PATTERNS, SPEECH_GAP } from '../../src/device/audio';
+import {
+  createCuePlayer, CUE_PATTERNS, localCzechVoice, SPEECH_GAP,
+} from '../../src/device/audio';
 import { isFullscreen, toggleFullscreen } from '../../src/device/fullscreen';
 import { keepAwake } from '../../src/device/wakelock';
 
@@ -37,6 +39,8 @@ function fakeAudio(state = 'suspended') {
   };
   return { ctx, tones, make: vi.fn(() => ctx as unknown as AudioContext) };
 }
+
+const ZUZANA = { name: 'Zuzana', lang: 'cs-CZ', localService: true };
 
 describe('cue player', () => {
   it('plays each cue from the one pattern table, distinct by ear', async () => {
@@ -93,7 +97,7 @@ describe('cue player', () => {
     vi.stubGlobal('AudioContext', vi.fn(function () {
       return a.ctx;
     }));
-    const speech = { cancel: vi.fn(), speak: vi.fn() };
+    const speech = { cancel: vi.fn(), speak: vi.fn(), getVoices: () => [ZUZANA] };
     vi.stubGlobal('speechSynthesis', speech);
     vi.stubGlobal('SpeechSynthesisUtterance', function (this: { text: string }, text: string) {
       this.text = text;
@@ -110,6 +114,7 @@ describe('cue player', () => {
     const spoken: Array<{ text: string; lang: string }> = [];
     const speech = {
       cancel: vi.fn(),
+      getVoices: () => [ZUZANA],
       speak: (u: { text: string; lang: string }) => spoken.push(u),
     } as unknown as SpeechSynthesis;
     vi.stubGlobal('SpeechSynthesisUtterance', function (this: { text: string }, text: string) {
@@ -131,6 +136,32 @@ describe('cue player', () => {
     ]);
     expect(speech.cancel).toHaveBeenCalledTimes(2);
     expect(createCuePlayer({ speech: null }).say('x')).toBeUndefined();
+  });
+
+  it('speaks only with a Czech voice on this device, and sends an online one nothing', () => {
+    const online = { name: 'Antonin Online', lang: 'cs-CZ', localService: false };
+    const english = { name: 'Samantha', lang: 'en-US', localService: true };
+    let voices: unknown[] = [];
+    const spoken: Array<{ voice: unknown }> = [];
+    const speech = {
+      cancel: vi.fn(),
+      getVoices: () => voices,
+      speak: (u: { voice: unknown }) => spoken.push(u),
+    } as unknown as SpeechSynthesis;
+    vi.stubGlobal('SpeechSynthesisUtterance', function () {});
+    const p = createCuePlayer({ context: fakeAudio().make, speech, now: () => 10_000 });
+    for (const list of [[], [english], [online, english]]) {
+      voices = list;
+      p.say('Ruce k bradě');
+    }
+    expect(spoken).toEqual([]);
+    // Silence does not use up the gap: the list may arrive late.
+    voices = [online, english, ZUZANA];
+    p.say('Ruce k bradě');
+    expect(spoken.map((u) => u.voice)).toEqual([ZUZANA]);
+    voices = [{ ...ZUZANA, lang: 'cs_CZ' }];
+    expect(localCzechVoice(speech)?.lang).toBe('cs_CZ');
+    expect(localCzechVoice(null)).toBeNull();
   });
 });
 

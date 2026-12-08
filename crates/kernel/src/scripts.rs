@@ -259,18 +259,18 @@ mod tests {
 
     const PUSHUPS: usize = 0;
 
-    /// Signals of content/exercises/pushups.json: present, tilt, armVisibility, elbow, line,
-    /// lineSign; a body lying in a plank with the arm well seen.
-    fn plank(elbow: f64, line: f64, sign: f64) -> [f64; 6] {
-        [1.0, 80.0, 0.9, elbow, line, sign]
+    /// Signals of content/exercises/pushups.json: present, tilt, armVisibility, elbow, forearm,
+    /// line, lineSign; a body lying in a plank on its hands with the arm well seen.
+    fn plank(elbow: f64, line: f64, sign: f64) -> [f64; 7] {
+        [1.0, 80.0, 0.9, elbow, 0.0, line, sign]
     }
 
     /// Runs frames 100 ms apart through a fresh push-up instance; every frame's output.
-    fn run(host: &mut Host, frames: &[[f64; 6]]) -> Vec<[f64; OUT_CAP]> {
+    fn run(host: &mut Host, frames: &[[f64; 7]]) -> Vec<[f64; OUT_CAP]> {
         run_tuned(host, frames, None)
     }
 
-    fn run_tuned(host: &mut Host, frames: &[[f64; 6]], tuned: Option<&[f64]>)
+    fn run_tuned(host: &mut Host, frames: &[[f64; 7]], tuned: Option<&[f64]>)
         -> Vec<[f64; OUT_CAP]> {
         let h = host.open(PUSHUPS, tuned).unwrap();
         let outs = frames
@@ -351,6 +351,23 @@ mod tests {
         assert_eq!(outs[5][O_PHASE], 0.0, "unknown");
         assert!(outs[5][O_GAUGES].is_nan() && outs[5][O_GAUGES + 1].is_nan());
         assert_eq!(outs[6][O_PHASE], 1.0, "starts again from the locked-out arms");
+    }
+
+    #[test]
+    fn a_forearm_held_on_the_floor_is_no_push_up_and_a_short_touch_is() {
+        let mut host = Host::new().unwrap();
+        // Frames are 100 ms apart: FOREARM_HOLD is reached on the sixth of them.
+        for (held, reps) in [(5, 1), (6, 0)] {
+            let mut frames = vec![plank(160.0, 175.0, 1.0)];
+            let mut down = plank(80.0, 175.0, 1.0);
+            down[4] = 1.0;
+            frames.extend(&[down; 6][..held]);
+            frames.extend([plank(170.0, 175.0, 1.0); 4]);
+            let outs = run(&mut host, &frames);
+            let counted = outs.iter().flat_map(events).filter(|e| e.0 == EVENT_REP).count();
+            assert_eq!(counted, reps, "{held} frames on the forearm");
+            assert_eq!(outs[held][O_GAUGES].is_nan(), reps == 0, "nothing is shown while held");
+        }
     }
 
     #[test]

@@ -1,7 +1,7 @@
 import { exercise, threshold, thresholds } from '../content';
 import { EVENT, scripts, type ScriptInstance } from '../kernel/scripts';
 import { LM, type PoseFrame } from '../vision/types';
-import { arm, bestSide, present, torsoTilt } from './body';
+import { arm, bestSide, onForearm, present, torsoTilt } from './body';
 import { angleDeg, visibility } from './geometry';
 
 export type PushupFault = 'shallow' | 'hipsSag' | 'hipsPike';
@@ -46,13 +46,13 @@ export type PushupTuning = typeof PUSHUP_TUNING;
 export function signals(f: PoseFrame | null): Record<string, number> {
   if (!present(f)) {
     return { present: 0, tilt: Number.NaN, armVisibility: Number.NaN, elbow: Number.NaN,
-      line: Number.NaN, lineSign: 0 };
+      forearm: 0, line: Number.NaN, lineSign: 0 };
   }
   const a = arm(f, bestSide(f));
   const line = bodyLine(f);
   return {
     present: 1, tilt: torsoTilt(f), armVisibility: a.visibility, elbow: a.elbowAngle,
-    line: line?.angle ?? Number.NaN, lineSign: line?.sign ?? 0,
+    forearm: onForearm(a) ? 1 : 0, line: line?.angle ?? Number.NaN, lineSign: line?.sign ?? 0,
   };
 }
 

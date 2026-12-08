@@ -37,7 +37,9 @@ are [`DEFAULT_PARAMS`](../src/kernel/index.ts):
 <!-- boxer:derived:end params -->
 
 `beta` was raised from 1 after a test caught the filter lagging a 300 ms straight punch enough
-to report every straight as thrown with a bent arm.
+to report every straight as thrown with a bent arm. Even so it flattens a punch thrown at the
+lens, so the coach reads punches from the pose before the filter
+([why, with numbers](recognition.md#punches-and-the-filter)).
 
 ## The angles
 
@@ -102,8 +104,11 @@ from the crate:
 An exercise defined in [`content/`](content.md) is a Rhai script embedded in the kernel
 ([`scripts.rs`](../crates/kernel/src/scripts.rs)). It is compiled once, when the kernel starts, and
 run once per frame. Rhai is the kernel's only dependency. The page steps the scripts through
-[`scripts.ts`](../src/kernel/scripts.ts); when the kernel does not load, the app says so and counts
-nothing ([`kernel-failed.spec.ts`](../tests/e2e/kernel-failed.spec.ts)). Why scripts:
+[`scripts.ts`](../src/kernel/scripts.ts), which loads the kernel behind the page. When it does not
+load, or a script fails on a frame, the app says so, and everything but that exercise counts on
+([`kernel-failed.spec.ts`](../tests/e2e/kernel-failed.spec.ts)). The service worker stores the
+kernel with the first install, so push-ups count offline
+([`offline.spec.ts`](../tests/e2e/offline.spec.ts)). Why scripts:
 [ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md).
 
 <!-- boxer:derived:begin scripts -->

@@ -14,7 +14,7 @@ and move one by one
 <!-- boxer:derived:begin exercises -->
 | Exercise | Logic | Interface | Signals | Faults |
 | --- | --- | --- | --- | --- |
-| `pushups` | [`content/exercises/pushups.rhai`](../content/exercises/pushups.rhai) | [`content/exercises/pushups.json`](../content/exercises/pushups.json) | `present`, `tilt`, `armVisibility`, `elbow`, `line`, `lineSign` | `shallow`, `hipsSag`, `hipsPike` |
+| `pushups` | [`content/exercises/pushups.rhai`](../content/exercises/pushups.rhai) | [`content/exercises/pushups.json`](../content/exercises/pushups.json) | `present`, `tilt`, `armVisibility`, `elbow`, `forearm`, `line`, `lineSign` | `shallow`, `hipsSag`, `hipsPike` |
 <!-- boxer:derived:end exercises -->
 
 ## Thresholds
@@ -22,6 +22,7 @@ and move one by one
 <!-- boxer:derived:begin thresholds -->
 | Threshold | Value | Meaning | Scripts |
 | --- | --- | --- | --- |
+| [`FOREARM_HOLD`](../content/thresholds/FOREARM_HOLD.json#L4) | 500 ms | How long the forearm may lie on the floor before it is a forearm plank, not a push-up. | `pushups` |
 | [`LINE_VISIBILITY`](../content/thresholds/LINE_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which the body line is not judged and an arm does not drive a rep. | `pushups` |
 | [`PLANK_TILT`](../content/thresholds/PLANK_TILT.json#L4) | 55 deg | Torso tilt from vertical from which the person counts as lying in a plank. | `pushups` |
 | [`PUSHUP_DOWN`](../content/thresholds/PUSHUP_DOWN.json#L4) | 100 deg | Elbow angle below which a push-up is deep enough to count. | `pushups` |
@@ -62,6 +63,7 @@ milliseconds. It reports through the kernel's host functions:
 It declares no variable and no function, and writes no number but 0 and 1.
 [`scripts/content.mjs`](../scripts/content.mjs) refuses the rest, in CI and in `yarn build`. What
 one costs per frame: [the exercise scripts](wasm.md#the-exercise-scripts). The
-push-up script is held to [golden outcomes](../tests/fixtures/content/pushups.golden.json) that
-the TypeScript analyser wrote before the script replaced it
+push-up script is held to [golden outcomes](../tests/fixtures/content/pushups-rates.golden.json)
+that the TypeScript analyser wrote before the script replaced it: every trace, programme and motion
+of the synthetic athlete at three frame rates
 ([`content-parity.test.ts`](../tests/unit/content-parity.test.ts)).

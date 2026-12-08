@@ -67,11 +67,17 @@ the right-hand column is the baseline the first model must reproduce:
 | Programme | Segments | Length | Frames | Rules count today |
 | --- | --- | --- | --- | --- |
 | `demo` | idle 2 s · pushups 12 s · idle 7 s · circlesForward 8.5 s · circlesBackward 8.5 s · idle 7 s · shadowbox 14 s · idle 10 s | 69 s | 2070 | Push-ups 6 · Arm circles 16 · Shadowboxing 20 |
-| `techniques` | boxOrthodox 9 s · combos 6 s · bodyShots 5.2 s · overhand 4.8 s · slips 4.8 s · rolls 4.8 s · ducks 4 s · blocks 4 s · parries 3 s | 45.6 s | 1368 | Shadowboxing 28 |
+| `techniques` | boxOrthodox 9 s · combos 6 s · bodyShots 5.2 s · overhand 4.8 s · slips 4.8 s · rolls 4.8 s · ducks 4 s · blocks 4 s · parries 3 s · bodyStraights 4.8 s · combosMore 6 s | 56.4 s | 1692 | Shadowboxing 40 |
+| `footwork` | steps 6 s · lateral 6 s · pivots 8 s · checkHooks 6 s · switches 6 s · shuffles 6 s · pendulums 3 s · angles 6 s · circling 6 s · combosFootwork 8 s | 61 s | 1830 | Shadowboxing 5 |
 | `pushups` | idle 1 s · pushups 20 s | 21 s | 630 | Push-ups 10 |
 | `circles` | idle 1 s · circlesForward 20 s | 21 s | 630 | Arm circles 19 |
 | `shadowbox` | idle 1 s · shadowbox 20 s | 21 s | 630 | Shadowboxing 28 |
-| `squats` | idle 1 s · squats 20 s | 21 s | 630 | undefined 8 |
+| `squats` | idle 1 s · squats 20 s | 21 s | 630 | Squats 8 |
+| `lunges` | idle 1 s · lunges 19.2 s | 20.2 s | 606 | Lunges 8 |
+| `jacks` | idle 1 s · jacks 20 s | 21 s | 630 | Jumping jacks 20 |
+| `plank` | idle 1 s · plank 20 s | 21 s | 630 | Plank (s held) 19 |
+| `body` | idle 2 s · lunges 9.6 s · idle 7 s · jacks 8 s · idle 7 s · plank 10 s · idle 8 s | 51.6 s | 1548 | Lunges 4 · Jumping jacks 8 · Plank (s held) 9 |
+| `legFaults` | lungesKneeForward 7.2 s · idle 7 s · jacks 2 s · jacksLowArms 4 s · idle 7 s · plank 4 s · plankSag 8 s · idle 8 s | 47.2 s | 1416 | Lunges 3 · Jumping jacks 2 · Plank (s held) 7 |
 | `faults` | pushupsSag 9 s · idle 7 s · shadowboxGuardDown 9 s · idle 10 s | 35 s | 1050 | Push-ups 4 · Shadowboxing 12 |
 <!-- boxer:derived:end corpus -->
 

@@ -56,6 +56,7 @@ const PATHS: Record<string, string> = {
     + '2h-2a2 2 0 01-2-2z',
   target: 'M12 21a9 9 0 100-18 9 9 0 000 18zm0-4a5 5 0 100-10 5 5 0 000 10zm0-4a1 1 0 100-2 1 1 '
     + '0 000 2z',
+  aim: 'M12 2v5m0 10v5M2 12h5m10 0h5M17 12a5 5 0 11-10 0 5 5 0 0110 0z',
   trash: 'M19 7l-.87 12.14A2 2 0 0116.14 21H7.86a2 2 0 01-1.99-1.86L5 7m5 4v6m4-6v6m1-10V4a1 1 '
     + '0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
   sound: 'M15.54 8.46a5 5 0 010 7.07M17.66 6.34a8 8 0 010 11.32M5 9v6h4l5 4V5L9 9H5z',
@@ -70,6 +71,11 @@ const PATHS: Record<string, string> = {
     + '18.48 18.25 18 16.5 18c-1.75 0-3.33.48-4.5 1.25',
   alert: 'M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 '
     + '2 0 00-3.42 0z',
+  library: 'M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 '
+    + '0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 '
+    + '1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z',
+  glossary: 'M3 5h12M9 3v2m1.05 9.5A18 18 0 016.41 9m6.09 9h7M11 21l5-10 5 10M12.75 5C11.78 '
+    + '10.77 8.07 15.61 3 18.13',
 };
 
 /** An outline icon (24px grid), decorative unless a label is given. */
@@ -96,9 +102,25 @@ export const BTN = {
     + 'text-primary-800 hover:bg-gray-100 dark:text-primary-400 dark:hover:bg-gray-700',
 };
 
-/** Flowbite Pro card. */
-export const CARD = 'rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6 '
+/**
+ * Flowbite Pro surfaces, under the card contract (docs/testing.md, tests/e2e/cards.spec.ts):
+ * an elevated card (a shadow) is always one link or button that leads to the page of the thing
+ * it shows; a surface that holds controls, a chart or a form is a flat section.
+ */
+export const PANEL = 'rounded-lg border border-gray-200 bg-white p-4 sm:p-6 '
   + 'dark:border-gray-700 dark:bg-gray-800';
+
+/** The surface the views have always called a card: a section (flat), not a clickable card. */
+export const CARD = PANEL;
+
+/**
+ * A clickable card: put it on the `<a href>` or `<button>` itself with `data-card`, nothing
+ * interactive inside. Hover lifts it, pressing darkens it, keyboard focus rings it.
+ */
+export const CARD_LINK = `${PANEL} shadow-sm transition-shadow `
+  + 'motion-reduce:transition-none hover:border-primary-400 hover:shadow-md focus-visible:ring-4 focus-visible:ring-primary-300 focus-visible:outline-none '
+  + 'active:bg-gray-100 dark:hover:border-primary-400 dark:focus-visible:ring-primary-800 '
+  + 'dark:active:bg-gray-700';
 
 export const INPUT = 'block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm '
   + 'text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 '

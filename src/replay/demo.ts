@@ -1,4 +1,4 @@
-import { DEMO, pose, truthCount, type Segment } from '../demo/synth';
+import { DEMO, pose, PROGRAMMES, truthCount, type Segment } from '../demo/synth';
 import type { PoseFrame } from '../vision/types';
 import { record, type Trace, type TraceLabel } from './trace';
 
@@ -28,10 +28,12 @@ export function demoTrace(programme: Segment[] = DEMO, fps = DEMO_FPS, name = 'd
 /**
  * Every committed synthetic recording, by trace name (tests/fixtures/traces/<name>.trace.json).
  * The squats trace (I022): full squats, a rest, shallow squats that must not count, and push-ups
- * after them that must not be read as squats.
+ * after them that must not be read as squats. The body trace (I027): lunges, jumping jacks and a
+ * plank with pauses.
  */
 export const RECORDINGS: Record<string, Segment[]> = {
   demo: DEMO,
+  body: PROGRAMMES.body,
   squats: [
     { motion: 'idle', ms: 1000 },
     { motion: 'squats', ms: 15000 },

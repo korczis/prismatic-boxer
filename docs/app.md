@@ -20,12 +20,15 @@ drawer and linked from the overview.
 | **Přehled** | [`#/`](https://korczis.github.io/prismatic-boxer/app/#/) | The overview: the weekly goal, a quick start, this week, the latest records, the active plan and the rank, with the way into everything else | [`ui/overview.ts`](../src/ui/overview.ts) | bottom bar |
 | **Trénink** | [`#/trenink`](https://korczis.github.io/prismatic-boxer/app/#/trenink) | The training view: the camera (or the demo athlete), the live diagnosis, the biomechanics overlay, and the guided routine | [`ui/train.ts`](../src/ui/train.ts) | bottom bar |
 | **Plány** | [`#/plany`](https://korczis.github.io/prismatic-boxer/app/#/plany) | Training plans: a series of days with targets, ticked off from the journal | [`ui/plans.ts`](../src/ui/plans.ts) | bottom bar |
+| **AR lapy** | [`#/ar`](https://korczis.github.io/prismatic-boxer/app/#/ar) | AR pads: targets placed from the shoulders, hit only by a recognised punch, scored live with charts per pad and saved as one training; WebXR where the browser offers it | [`ui/ar.ts`](../src/ui/ar.ts) (loaded when opened) | drawer |
+| **Historie** | [`#/historie`](https://korczis.github.io/prismatic-boxer/app/#/historie) | The history: a calendar and weekly bars of the journal, down to one session; backup export and import, deleting a record | [`ui/history.ts`](../src/ui/history.ts) (loaded when opened) | bottom bar |
+| **Analýzy** | [`#/analyza`](https://korczis.github.io/prismatic-boxer/app/#/analyza) | Analyses of the journal: trends per exercise, punch mix, grades, faults with their fixes, weekly load, personal bests, biomechanics and inferred insights, each drilling to its trainings ([analyses](analyses.md)) | [`ui/analyses.ts`](../src/ui/analyses.ts) (loaded when opened) | drawer |
 | **Knihovna** | [`#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) | The library: one searchable shelf over every page the app has (exercises, techniques, faults, metrics, thresholds, plans, terms), each card leading to its page | [`ui/library.ts`](../src/ui/library.ts) | drawer |
 | **Návody** | [`#/navody`](https://korczis.github.io/prismatic-boxer/app/#/navody) | Exercise guides: where the camera goes, what good form looks like, the faults watched for and the thresholds behind them | [`ui/guides.ts`](../src/ui/guides.ts) | drawer |
-| **Historie** | [`#/historie`](https://korczis.github.io/prismatic-boxer/app/#/historie) | The history: a calendar and weekly bars of the journal, down to one session; backup export and import, deleting a record | [`ui/history.ts`](../src/ui/history.ts) (loaded when opened) | bottom bar |
-| **Nastavení** | [`#/nastaveni`](https://korczis.github.io/prismatic-boxer/app/#/nastaveni) | Settings: each exercise's sets and lengths, the routine's order, the weekly goal, the body mass, sound and appearance | [`ui/settings.ts`](../src/ui/settings.ts) | bottom bar |
 | **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every entry by group, with its figure, its signal and its limits | [`ui/glossary.ts`](../src/ui/glossary.ts) | drawer |
 | **Analyzátor** | [`#/analyzator`](https://korczis.github.io/prismatic-boxer/app/#/analyzator) | The analyser laboratory: each exercise replayed through its real analyser and overlay, every threshold a slider that recounts the run, the tuning kept in the address | [`ui/analyser.ts`](../src/ui/analyser.ts) | drawer |
+| **Rejstřík** | [`#/k`](https://korczis.github.io/prismatic-boxer/app/#/k) | The index of the entity pages: every row of every table (exercise, technique, fault, metric, threshold, term, plan, session) has its own page under it, linked both ways | [`ui/entity.ts`](../src/ui/entity.ts) (loaded when opened) | from the library |
+| **Nastavení** | [`#/nastaveni`](https://korczis.github.io/prismatic-boxer/app/#/nastaveni) | Settings: each exercise's sets and lengths, the routine's order, the weekly goal, the body mass, sound and appearance | [`ui/settings.ts`](../src/ui/settings.ts) | bottom bar |
 <!-- boxer:derived:end views -->
 
 The training view takes its mode from the address: `mode=auto` recognises whatever you do,
@@ -47,22 +50,22 @@ opens the kind's own index; `#/k` lists every kind.
 <!-- boxer:derived:begin library -->
 | Shelf | Kind | Items | Read from |
 | --- | --- | --- | --- |
-| **Cviky** | [`exercise`](entities.md) | 4 | [`src/vision/types.ts`](../src/vision/types.ts) |
-| **Techniky** | [`technique`](entities.md) | 7 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
+| **Cviky** | [`exercise`](entities.md) | 7 | [`src/vision/types.ts`](../src/vision/types.ts) |
+| **Techniky** | [`technique`](entities.md) | 21 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
 | **Obrana** | [`defence`](entities.md) | 5 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
-| **Kombinace** | [`combo`](entities.md) | 3 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
+| **Kombinace** | [`combo`](entities.md) | 7 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
 | **Postoje** | [`stance`](entities.md) | 2 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
-| **Chyby** | [`fault`](entities.md) | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Chyby** | [`fault`](entities.md) | 16 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Veličiny** | [`metric`](entities.md) | 89 | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) |
-| **Měření** | [`measure`](entities.md) | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Měření** | [`measure`](entities.md) | 9 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Známky** | [`grade`](entities.md) | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Hodnosti** | [`rank`](entities.md) | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Pojmy** | [`term`](entities.md) | 15 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Plány** | [`plan`](entities.md) | 9 | [`src/workout/plans.json`](../src/workout/plans.json) |
-| **Dny plánů** | [`planDay`](entities.md) | 34 | [`src/workout/plans.json`](../src/workout/plans.json) |
+| **Plány** | [`plan`](entities.md) | 10 | [`src/workout/plans.json`](../src/workout/plans.json) |
+| **Dny plánů** | [`planDay`](entities.md) | 37 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Klouby** | [`joint`](entities.md) | 7 | [`src/vision/framing.ts`](../src/vision/framing.ts) |
 | **Segmenty těla** | [`segment`](entities.md) | 14 | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) |
-| **Prahy a konstanty** | [`constant`](entities.md) | 77 | [`src/guides/sources.json`](../src/guides/sources.json) |
+| **Prahy a konstanty** | [`constant`](entities.md) | 130 | [`src/guides/sources.json`](../src/guides/sources.json) |
 <!-- boxer:derived:end library -->
 
 The search matches every word of the query in any order, with case and accents ignored (`hak`
@@ -82,8 +85,8 @@ What the app does at the edges, each with the code or test that holds it:
   ([`camera.spec.ts`](../tests/e2e/camera.spec.ts)).
 - **No GPU.** The pose model starts on the GPU and falls back to the CPU
   ([`detectorFrom`](../src/vision/pose.ts)); it is slower, which the signal check below notices.
-- **No WebAssembly kernel.** Exercises are not counted: training, the analyser laboratory and the
-  landing say that the kernel did not load, and training offers a reload
+- **The push-up script does not load or fails.** Push-ups are not counted; every view says so and
+  offers a reload. The other exercises, the timer and the manual count go on
   ([`kernel-failed.spec.ts`](../tests/e2e/kernel-failed.spec.ts),
   [the exercise scripts](wasm.md#the-exercise-scripts)).
 - **A slow device or a starved camera.** Punches are still counted, but no technique score, grade

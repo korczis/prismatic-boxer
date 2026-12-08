@@ -318,9 +318,10 @@ export function renderAnalyser(root: HTMLElement, route: Route): () => void {
     tuning = { ...tuning, [name]: Number(el.value) };
     if (tuning[name] === TUNING[name]) delete tuning[name];
     $(`analyser-knob-value-${name}`).textContent = formatKnob(name, Number(el.value));
-    setParams(tuningParams(ex, tuning));
     recount();
   });
+  // The address once the slider is let go, not at every step of a drag (Safari limits them).
+  $('analyser-knobs').addEventListener('change', () => setParams(tuningParams(ex, tuning)));
   $('analyser-reset').addEventListener('click', () => {
     tuning = {};
     for (const k of TUNABLES[ex]) {
@@ -349,12 +350,22 @@ export function renderAnalyser(root: HTMLElement, route: Route): () => void {
   document.addEventListener('keydown', onKey);
   if (route.params.get('max') === '1') maximise(true);
 
+  let readTheme = () => {};
+  const onTheme = () => {
+    readTheme();
+    paintChart();
+  };
+  window.addEventListener('dark-mode', onTheme);
+
   // ECharts is large: the chart loads after the page is drawn, as the history's does.
   void Promise.all([import('./charts'), import('../analyser/chart')]).then(([c, l]) => {
     if (gone) return;
-    const tk = c.themeTokens();
-    theme = { ink: tk.ink, muted: tk.muted, grid: tk.grid, accent: tk.accent,
-      bad: TONE_COLOR.bad, tone: TONE_COLOR };
+    readTheme = () => {
+      const tk = c.themeTokens();
+      theme = { ink: tk.ink, muted: tk.muted, grid: tk.grid, accent: tk.accent,
+        bad: TONE_COLOR.bad, tone: TONE_COLOR };
+    };
+    readTheme();
     labOption = l.labOption;
     chart = c.ecInit($('analyser-chart'));
     chart?.chart.getZr().on('click', (e: { offsetX: number; offsetY: number }) => {
@@ -370,6 +381,7 @@ export function renderAnalyser(root: HTMLElement, route: Route): () => void {
     gone = true;
     cancelAnimationFrame(raf);
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('dark-mode', onTheme);
     chart?.dispose();
     for (const k of ['t', 'value', 'tone', 'count', 'base', 'chart']) delete root.dataset[k];
   };

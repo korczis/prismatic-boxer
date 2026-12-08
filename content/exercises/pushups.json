@@ -5,6 +5,7 @@
   "constants": [
     "PLANK_TILT",
     "LINE_VISIBILITY",
+    "FOREARM_HOLD",
     "PUSHUP_SMOOTHING",
     "PUSHUP_UP",
     "PUSHUP_DOWN",
@@ -16,10 +17,14 @@
     "tilt",
     "armVisibility",
     "elbow",
+    "forearm",
     "line",
     "lineSign"
   ],
   "state": {
+    "tracked": false,
+    "resting": false,
+    "restingSince": 0,
     "phase": "unknown",
     "primed": false,
     "ema": 0,

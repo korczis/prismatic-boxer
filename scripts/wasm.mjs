@@ -125,7 +125,8 @@ function pushupFrames(count) {
   return Array.from({ length: count }, (_, i) => {
     const t = (i * 1000) / 30;
     const line = Math.floor(t / 2000) % 3 === 2 ? 150 : 175;
-    return { t, x: [1, 80, 0.9, 125 + 45 * Math.cos((2 * Math.PI * t) / 2000), line, 1] };
+    const elbow = 125 + 45 * Math.cos((2 * Math.PI * t) / 2000);
+    return { t, x: [1, 80, 0.9, elbow, 0, line, 1] };
   });
 }
 

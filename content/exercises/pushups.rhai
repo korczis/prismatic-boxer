@@ -6,8 +6,25 @@
 // show(gauge, value) and show_phase(phase). Numbers live in the threshold files, never here.
 
 if present < 1 || tilt < PLANK_TILT || armVisibility < LINE_VISIBILITY {
-    // Nobody in a plank, or the arm is guessed: a rep is never completed across what was not
-    // seen, so the cycle starts over from the locked-out arms.
+    // Nobody in a plank, or the arm is guessed.
+    tracked = false;
+    resting = false;
+} else if forearm < 1 {
+    tracked = true;
+    resting = false;
+} else {
+    // Going down to the forearms and back up bends the elbows like a push-up; held there, it is
+    // a plank's change of arms.
+    if !resting {
+        restingSince = t;
+        resting = true;
+    }
+    tracked = t - restingSince < FOREARM_HOLD;
+}
+
+if !tracked {
+    // A rep is never completed across what was not a push-up or was not seen: the cycle starts
+    // over from the locked-out arms.
     phase = "unknown";
     primed = false;
     seenMin = false;

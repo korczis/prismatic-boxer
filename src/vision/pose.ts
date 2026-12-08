@@ -1,3 +1,4 @@
+import { refuseMetrics } from '../privacy/metrics';
 import type { Landmark, PoseFrame } from './types';
 
 export type Delegate = 'GPU' | 'CPU';
@@ -53,6 +54,7 @@ export async function detectorFrom(factory: LandmarkerFactory): Promise<PoseDete
  * imported on demand, so pages that never open the camera never download it.
  */
 export async function createPoseDetector(assetBase: string): Promise<PoseDetector> {
+  refuseMetrics();
   // Needs WebAssembly (and WebGL for the GPU) in a real browser: the e2e suite runs this path.
   const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
   const fileset = await FilesetResolver.forVisionTasks(`${assetBase}mediapipe/wasm`);

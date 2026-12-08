@@ -518,14 +518,14 @@ mod tests {
         assert_eq!(kernel_script_id_len(99), 0);
         let h = kernel_script_open(0, 0);
         assert!(h >= 0);
-        let plank = [1.0, 80.0, 0.9, 160.0, 175.0, 1.0];
-        unsafe { core::ptr::copy_nonoverlapping(plank.as_ptr(), kernel_script_input_ptr(), 6) };
-        assert_eq!(kernel_script_step(h as u32, 0.0, 6), 0);
+        let plank = [1.0, 80.0, 0.9, 160.0, 0.0, 175.0, 1.0];
+        unsafe { core::ptr::copy_nonoverlapping(plank.as_ptr(), kernel_script_input_ptr(), 7) };
+        assert_eq!(kernel_script_step(h as u32, 0.0, 7), 0);
         let out = unsafe { core::slice::from_raw_parts(kernel_script_out_ptr(), 4) };
         assert_eq!(out, [1.0, 160.0, 175.0, 0.0]);
         assert_eq!(kernel_script_step(h as u32, 0.0, 2), scripts::StepError::Input as i32);
         kernel_script_close(h as u32);
-        assert_eq!(kernel_script_step(h as u32, 0.0, 6), scripts::StepError::Handle as i32);
+        assert_eq!(kernel_script_step(h as u32, 0.0, 7), scripts::StepError::Handle as i32);
         assert_eq!(kernel_script_open(99, 0), -1);
         assert_eq!(kernel_script_open(0, 1), -1, "one value per threshold");
         assert_eq!(kernel_script_open(0, 99), -1, "more than the input holds");

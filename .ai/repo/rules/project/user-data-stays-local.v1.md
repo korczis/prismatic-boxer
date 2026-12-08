@@ -4,7 +4,7 @@ version: 1
 kind: rule
 title: Camera frames, landmarks and the journal never leave the device
 description: Pose recognition runs in the browser (MediaPipe in WebAssembly on the GPU or CPU) and the journal lives in localStorage; the app's own code makes no network request and the built site loads nothing from another origin, checked by scripts/gates/local-only.mjs.
-statement: Make no network request from the app's code under src/ (fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon) unless the line states why with `// network: <reason>` (a same-origin asset), load no script or stylesheet from another origin in the built site, and keep `node scripts/gates/local-only.mjs` green.
+statement: Make no network request from the app's code under src/ (fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon) and use nothing the page policy cannot stop (RTCPeerConnection, new Worker, window.open) unless the line states why with `// network: <reason>` (a same-origin asset), load no script or stylesheet from another origin in the built site, and keep `node scripts/gates/local-only.mjs` green.
 status: active
 class: blocking
 depends_on: []
