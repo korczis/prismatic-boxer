@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CoachEvent } from '../../src/analysis/coach';
 import { DEMO, PROGRAMMES } from '../../src/demo/synth';
 import { Coach } from '../../src/analysis/coach';
-import { coach, frames, upperBody } from './helpers';
+import { bendKnees, coach, frames, play, savedCounts, upperBody, type Scene } from './helpers';
 
 const ends = (ev: CoachEvent[]) => ev.flatMap((e) => (e.type === 'end' ? [e.summary] : []));
 
@@ -76,5 +76,49 @@ describe('coach', () => {
     const { events } = coach([{ motion: 'idle', ms: 1000 }, { motion: 'absent', ms: 1000 }]);
     const seen = events.flatMap((e) => (e.type === 'presence' ? [e.present] : []));
     expect(seen).toEqual([true, false]);
+  });
+
+  describe('saves every action once', () => {
+    const idle = (ms: number): Scene => ({ ms });
+    const box = (ms: number): Scene => ({ ms, motion: 'shadowbox' });
+    const circles: Scene = { ms: 8000, motion: 'circlesForward' };
+
+    it('keeps a boxing round with one deep knee bend whole', () => {
+      const dip: Scene = { ...box(2400), map: (f, t) =>
+        bendKnees(f, 175 - 85 * Math.sin((Math.PI * t) / 2400)) };
+      expect(savedCounts(play([idle(1000), box(12000), dip, box(12000), idle(14000)])))
+        .toEqual(['shadowbox 36']);
+    });
+
+    it('counts circles, boxing and circles again without a pause once each', () => {
+      const saved = savedCounts(play([idle(1000), circles, box(12000), circles, idle(14000)]));
+      expect(saved.map((s) => s.split(' ')[0])).toEqual(['armCircles', 'shadowbox', 'armCircles']);
+      expect(saved[0]).toBe('armCircles 8');
+      expect(saved[2]).toBe('armCircles 8');
+    });
+
+    it('loses and repeats nothing when squats and boxing follow without a pause', () => {
+      const squats: Scene = { ms: 12500, motion: 'squats' };
+      expect(savedCounts(play([idle(1000), squats, box(12000), idle(14000)])))
+        .toEqual(['squats 5', 'shadowbox 16']);
+      expect(savedCounts(play([idle(1000), box(12000), squats, idle(14000)])))
+        .toEqual(['shadowbox 16', 'squats 5']);
+      expect(savedCounts(play([squats, box(12000), squats, box(12000), idle(14000)])))
+        .toEqual(['squats 5', 'shadowbox 16', 'squats 5', 'shadowbox 16']);
+    });
+
+    it('continues the session when the same exercise comes back after a short pause', () => {
+      expect(savedCounts(play([idle(1000), box(12000), idle(5000), box(12000), idle(14000)])))
+        .toEqual(['shadowbox 32']);
+    });
+
+    it('never counts an action twice, however long the pause in the boxing', () => {
+      for (let pause = 1000; pause <= 12000; pause += 250) {
+        const saved = savedCounts(play([idle(1000), box(12000), idle(pause), box(12000),
+          idle(14000)]));
+        const total = saved.reduce((n, s) => n + Number(s.split(' ')[1]), 0);
+        expect([pause, total]).toEqual([pause, 32]);
+      }
+    }, 30_000);
   });
 });

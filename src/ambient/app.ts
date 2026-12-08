@@ -1,6 +1,7 @@
 import { entryById } from '../analysis/glossary';
 import { parseEntityPath } from '../entities/route';
 import { parse } from '../ui/router';
+import { routeAt, type RoutePath } from '../ui/routes';
 import { ambient, mountAmbient as mount, type Ambient } from './index';
 import { LOOKS, type AmbientKind } from './kinds';
 
@@ -8,34 +9,42 @@ import { LOOKS, type AmbientKind } from './kinds';
 // kind wins (an entity page's #/k/<kind>, the library's ?kind=, the glossary's ?group= or the group
 // of its ?term=); otherwise the place in the navigation.
 
-/** The kind of each place in the app's navigation (NAV in src/main.ts). */
-export const ROUTE_KIND: Record<string, AmbientKind> = {
+/** The kind of every route of src/ui/routes.ts: a route without one does not compile. */
+export const ROUTE_KIND: Record<RoutePath, AmbientKind> = {
   '/': 'overview',
   '/trenink': 'training',
   '/plany': 'plan',
+  '/ar': 'training',
   '/knihovna': 'library',
   '/navody': 'exercise',
   '/historie': 'session',
+  '/analyza': 'session',
   '/nastaveni': 'settings',
   '/slovnik': 'term',
   '/analyzator': 'metric',
+  // The entity pages sit under the library, the shelf that leads to them.
+  '/k': 'library',
 };
+
+/** The routes that recognise a live pose: the processor is theirs, so the background stands. */
+export const POSE_ROUTES: readonly RoutePath[] = ['/trenink', '/ar'];
+
+const routeOfPath = (path: string) => routeAt(path)?.path as RoutePath | undefined;
 
 const known = (k: string | null | undefined): k is AmbientKind => !!k && k in LOOKS;
 
 export function appKind(hash: string = location.hash): AmbientKind {
   const r = parse(hash);
-  const entity = parseEntityPath(r.path);
-  const asked = [entity?.kind, r.params.get('kind'), r.params.get('group'),
+  const asked = [parseEntityPath(r.path)?.kind, r.params.get('kind'), r.params.get('group'),
     entryById(r.params.get('term') ?? '')?.group].find(known);
-  // The entity pages sit under the library, the shelf that leads to them.
-  return asked ?? (entity ? 'library' : ROUTE_KIND[r.path] ?? 'overview');
+  return asked ?? ROUTE_KIND[routeOfPath(r.path) ?? '/'];
 }
 
-/** The app mounts the background and keeps it on the page's kind; on training it stands still. */
+/** The app mounts the background and keeps it on the page's kind; on POSE_ROUTES it stands. */
 export function mountAmbient(root: HTMLElement): Ambient {
   const sync = () => {
-    ambient.set({ palette: appKind(), busy: parse().path === '/trenink' });
+    const path = routeOfPath(parse().path);
+    ambient.set({ palette: appKind(), busy: POSE_ROUTES.some((p) => p === path) });
   };
   window.addEventListener('hashchange', sync);
   mount(root);

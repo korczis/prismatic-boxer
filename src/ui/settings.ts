@@ -1,6 +1,6 @@
 import Alpine from 'alpinejs';
 import { ambientSettings, bindAmbientSettings } from '../ambient/settings';
-import { CUE_PATTERNS } from '../device/audio';
+import { CUE_PATTERNS, localCzechVoice } from '../device/audio';
 import { boxerKeys, deleteAll, traffic } from '../privacy/local';
 import { loadPrefs, savePrefs, validMass } from '../biomech/prefs';
 import { DEFAULT_MASS_KG, MAX_MASS_KG, MIN_MASS_KG } from '../kernel/biomech';
@@ -16,6 +16,9 @@ import { CUE_TEXT, EXERCISE_NAME } from './labels';
 import { toast, type theme as themeStore } from './stores';
 
 const CUES = Object.keys(CUE_PATTERNS) as Cue[];
+
+/** The exercises of timed sets and the prefix of their form fields. */
+const TIMED = [['lunges', 'lu'], ['jumpingJacks', 'jj'], ['plank', 'pl']] as const;
 
 /** Reads the form back into settings; returns the first problem in Czech, if any. */
 export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettings;
@@ -39,7 +42,19 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
     sbRest: n('sbRest', 0, 600, 'Shadowboxing, pauza'),
     goal: n('goal', GOAL_DAYS.min, GOAL_DAYS.max, 'Týdenní cíl'),
   };
+  const timed = TIMED.map(([ex, p]) => ({
+    ex,
+    sets: n(`${p}Sets`, 1, 10, `${EXERCISE_NAME[ex]}, série`),
+    workS: n(`${p}Work`, 5, 600, `${EXERCISE_NAME[ex]}, délka série`),
+    restS: n(`${p}Rest`, 0, 600, `${EXERCISE_NAME[ex]}, pauza`),
+  }));
+  for (const t of timed) {
+    for (const v of [t.sets, t.workS, t.restS]) if (typeof v === 'string') return { error: v };
+  }
   for (const v of Object.values(fields)) if (typeof v === 'string') return { error: v };
+  const timedSettings = Object.fromEntries(timed.map((t) => [t.ex,
+    { sets: t.sets, workS: t.workS, restS: t.restS }])) as Pick<ExerciseSettings,
+    (typeof TIMED)[number][0]>;
   const repSets = (name: string) => String(f.get(name) ?? '').split(/[,;\s+]+/)
     .filter(Boolean).map(Number);
   const badSets = (x: number[]) => !x.length || x.length > 10
@@ -69,6 +84,7 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
       pushups: { sets, restS: v.puRest },
       squats: { sets: sqSets, restS: v.sqRest },
       shadowbox: { rounds: v.sbRounds, roundS: v.sbRound, restS: v.sbRest },
+      ...timedSettings,
     },
     order,
     confirmBetween: f.get('confirmBetween') === 'on',
@@ -77,7 +93,18 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
   };
 }
 
+/** The settings page; deleting everything draws it again, so no deleted value stays in the form. */
 export function renderSettings(root: HTMLElement): () => void {
+  let leave = () => {};
+  const draw = () => {
+    leave();
+    leave = renderForm(root, draw);
+  };
+  draw();
+  return () => leave();
+}
+
+function renderForm(root: HTMLElement, redraw: () => void): () => void {
   const s = journal.settings;
   const routine = currentRoutine();
   const sound = soundPrefs();
@@ -134,6 +161,14 @@ export function renderSettings(root: HTMLElement): () => void {
           ${num('sbRound', 'Délka kola', s.shadowbox.roundS, 's')}
           ${num('sbRest', 'Pauza mezi koly', s.shadowbox.restS, 's')}
         </div>
+        ${TIMED.map(([ex, p]) => `
+        <h3 class="mt-6 mb-2 font-semibold text-gray-900 dark:text-white"
+          >${esc(EXERCISE_NAME[ex])}</h3>
+        <div class="grid grid-cols-2 gap-4">
+          ${num(`${p}Sets`, 'Série', s[ex].sets)}
+          ${num(`${p}Work`, ex === 'plank' ? 'Výdrž' : 'Délka série', s[ex].workS, 's')}
+          ${num(`${p}Rest`, 'Pauza mezi sériemi', s[ex].restS, 's')}
+        </div>`).join('')}
       </section>
       <div class="flex flex-col gap-4">
         <section class="${CARD}">
@@ -192,6 +227,7 @@ export function renderSettings(root: HTMLElement): () => void {
         <section class="${CARD}" data-testid="privacy-card">
           <h2 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Soukromí</h2>
           <p class="text-sm text-gray-900 dark:text-white" data-bind="sent"></p>
+          <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" data-bind="voice"></p>
           <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" data-bind="kept"></p>
           <div class="mt-4 flex flex-wrap gap-2" data-bind="delete"></div>
         </section>
@@ -236,14 +272,15 @@ export function renderSettings(root: HTMLElement): () => void {
     const files = plural(t.requests, 'načtený soubor', 'načtené soubory', 'načtených souborů');
     bind('sent').innerHTML = `<span data-testid="privacy-sent" data-off-device="${t.offDevice}"
       data-requests="${t.requests}">${t.offDevice === 0
-        ? `Mimo toto zařízení neodešel <strong>žádný bajt</strong>: ${files}, všechno
-          z tohoto webu, nic jinam.`
+        ? `Od otevření stránky prohlížeč eviduje ${files}, <strong>všechno z tohoto
+          webu</strong>, žádný požadavek jinam.`
         : `<strong>${plural(t.offDevice, 'požadavek mířil', 'požadavky mířily',
           'požadavků mířilo')}</strong> jinam než na tento web (z ${files}).`}</span>`;
     const keys = boxerKeys(localStorage);
     bind('kept').innerHTML = `<span data-testid="privacy-kept" data-count="${keys.length}">V tomto
       prohlížeči BoxER drží ${plural(keys.length, 'záznam', 'záznamy', 'záznamů')}:
-      deník, nastavení a rozpracovaný trénink. Nic z toho neopouští zařízení.</span>`;
+      deník, nastavení a rozpracovaný trénink. BoxER nic z toho neposílá. Smazání odstraní
+      všechny; zůstane jen zvolený motiv a prázdná pomocná položka úvodní stránky.</span>`;
     bind('delete').innerHTML = confirming
       ? `<button type="button" class="${BTN.danger}" data-action="delete-all"
           data-testid="delete-all-confirm">${icon('trash', 'mr-2 h-5 w-5')}Opravdu smazat
@@ -254,13 +291,26 @@ export function renderSettings(root: HTMLElement): () => void {
           data-testid="delete-all">${icon('trash', 'mr-2 h-5 w-5')}Smazat všechna data</button>`;
   };
   showPrivacy();
+  // The list of voices may arrive after the page.
+  const speech = globalThis.speechSynthesis ?? null;
+  const showVoice = () => {
+    const local = localCzechVoice(speech) !== null;
+    bind('voice').innerHTML = `<span data-testid="privacy-voice" data-local="${local}">${local
+      ? 'Opravy nahlas říká český hlas uložený v tomto zařízení.'
+      : `Tento prohlížeč nenabízí český hlas uložený v zařízení, proto BoxER opravy jen ukazuje.
+        Online hlasu by musel jejich text poslat.`}</span>`;
+  };
+  showVoice();
+  speech?.addEventListener?.('voiceschanged', showVoice);
 
   const unbind = onAction(root, {
     'delete-all-ask': () => showPrivacy(true),
     'delete-all-cancel': () => showPrivacy(),
     'delete-all': () => {
       const gone = deleteAll(localStorage);
-      showPrivacy();
+      cues().muted = soundPrefs().muted;
+      redraw();
+      root.querySelector<HTMLElement>('[data-testid="delete-all"]')!.focus();
       toast(`Smazáno: ${plural(gone.length, 'záznam', 'záznamy', 'záznamů')}.`);
     },
     preview: async (el) => {
@@ -277,6 +327,7 @@ export function renderSettings(root: HTMLElement): () => void {
   return () => {
     offAmbient();
     unbind();
+    speech?.removeEventListener?.('voiceschanged', showVoice);
     form.removeEventListener('submit', onSubmit);
     themeSel.removeEventListener('change', onTheme);
   };

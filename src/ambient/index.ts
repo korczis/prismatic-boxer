@@ -3,7 +3,7 @@ import { lookOf } from './kinds';
 import type { Meter } from './meter';
 import { stillGradient, type Palette } from './palette';
 import {
-  decide, degrade, lighten, limit, REASON_TEXT, type Mode, type Plan, type Reason,
+  decide, degrade, lighten, limit, missing, REASON_TEXT, type Mode, type Plan, type Reason,
 } from './policy';
 import type { Sketch } from './sketch';
 import { resolvePalette } from './tokens';
@@ -27,7 +27,7 @@ export interface AmbientOptions {
   palette?: string;
   /** MIN_INTENSITY..1: how strongly the athlete stirs the field and how bright its streaks. */
   intensity?: number;
-  /** The page needs the processor itself (the training view): the layer is one still. */
+  /** The page reads a live pose (the training, the AR pads): the layer is one still. */
   busy?: boolean;
 }
 
@@ -67,7 +67,7 @@ export class Ambient {
   busy = false;
   /** When the person last did something; IDLE_MS later the animation rests. */
   lastActive = performance.now();
-  /** The step down (slow) or the failure this page has seen: kept until the switch is used. */
+  /** The step down or the failure this page has seen: kept until the switch is used. */
   private learned: Plan | null = null;
   private idle = false;
   private sketch: Sketch | null = null;
@@ -131,6 +131,10 @@ export class Ambient {
       const { on, intensity } = readPref();
       this.prefer(on, intensity);
     });
+    // A sketch that never arrived is asked for again once there is a network.
+    window.addEventListener('online', () => {
+      if (this.learned?.reason === 'missing') this.learn(null);
+    });
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => this.replan());
     this.replan();
   }
@@ -141,12 +145,12 @@ export class Ambient {
     if (next) this.learn(next);
   }
 
-  /** The sketch failed, or never arrived: the background goes away and the page carries on. */
+  /** The sketch failed: the background goes away and the page carries on. */
   fail(): void {
     this.learn({ ...this.plan, mode: 'off', reason: 'error' });
   }
 
-  private learn(plan: Plan): void {
+  private learn(plan: Plan | null): void {
     this.learned = plan;
     this.replan();
   }
@@ -195,7 +199,7 @@ export class Ambient {
     host.style.setProperty('--ambient-blur', `${plan.blurPx}px`);
     if (this.draws() && !this.sketch) {
       // After the page's own first render, which must not wait for the animation's code.
-      const load = () => { if (this.draws()) void this.load(); };
+      const load = () => { if (this.draws()) this.load().catch(() => this.fail()); };
       if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: LOAD_WITHIN_MS });
       else setTimeout(load, LOAD_WITHIN_MS / 4);
     }
@@ -210,15 +214,16 @@ export class Ambient {
 
   /** Fetches and starts the sketch, unless it runs already or is no longer wanted. */
   private async load(): Promise<void> {
-    try {
-      // A normal lazy chunk: the service worker precaches it from the build manifest.
-      const { startSketch } = await import('./sketch');
-      if (this.sketch || !this.draws()) return;
-      this.sketch = startSketch(this.host!, this);
-      this.pause();
-    } catch {
-      this.fail();
-    }
+    // The app reloads itself when a chunk is lost (src/pwa/register.ts); decoration is no reason.
+    const keepPage = (e: Event) => e.stopImmediatePropagation();
+    window.addEventListener('vite:preloadError', keepPage, true);
+    // A lazy chunk the service worker stores on first use, not on install (src/pwa/precache.ts).
+    const code = await import('./sketch').catch(() => null);
+    window.removeEventListener('vite:preloadError', keepPage, true);
+    if (!code) return this.learn(missing());
+    if (this.sketch || !this.draws()) return;
+    this.sketch = code.startSketch(this.host!, this);
+    this.pause();
   }
 
   private repaint(): void {

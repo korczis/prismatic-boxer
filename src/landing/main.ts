@@ -7,6 +7,9 @@ import { EXERCISE_LABEL, FAULT_LABEL, type Diagnosis } from './live';
 import {
   readMaximised, readMotion, writeMaximised, writeMotion, type MotionId,
 } from './motions';
+import {
+  readReplayNoise, readView, writeReplayNoise, writeView, type ViewParams,
+} from './controls';
 import { LAB_DEFAULTS, readLab, SPEEDS, writeLab, type LabParams } from './lab';
 import type { LiveBio } from './bio';
 import { STORY } from './story';
@@ -18,6 +21,20 @@ const SLIDE_MS = 7000;
 let hero: Hero | null = null;
 let refreshCharts: (() => void) | null = null;
 let bio: LiveBio | null = null;
+let viewfinder: import('./viewfinder').Viewfinder | null = null;
+let viewUrl = 0;
+/** How long a slider rests before its value goes to the address: Safari refuses a burst. */
+const URL_MS = 250;
+
+/** Runs `then` once `el` comes near the screen. */
+const whenNear = (el: Element, then: () => void, margin = '200px') => {
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    then();
+  }, { rootMargin: margin });
+  io.observe(el);
+};
 
 const replaceQuery = (query: string) =>
   history.replaceState(null, '', `${location.pathname}${query}${location.hash}`);
@@ -39,6 +56,11 @@ Alpine.data('landing', () => ({
   slideCount: 0,
   playing: !reducedMotion,
   held: false,
+  // The virtual camera of the framing check, and the replay's camera noise: both in the address.
+  view: readView(location.search) as ViewParams,
+  viewPaused: reducedMotion,
+  viewMax: new URLSearchParams(location.search).get('max') === 'zaber',
+  rnoise: readReplayNoise(location.search),
 
   init() {
     const host = document.getElementById('hero-canvas')!;
@@ -49,21 +71,23 @@ Alpine.data('landing', () => ({
     });
     const vitals = document.getElementById('vitalni-funkce')!;
     const labRoot = document.getElementById('laborator')!;
-    const labIo = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      labIo.disconnect();
-      this.drawLab();
-    }, { rootMargin: '200px' });
-    labIo.observe(labRoot);
+    whenNear(labRoot, () => this.drawLab());
     if (this.labMax) {
       document.body.style.overflow = 'hidden';
       // Maximised from the address, the section itself never scrolls into view.
       this.drawLab();
     }
-    // ECharts loads with the charts, not with the first paint.
-    void import('./charts').then(({ mountCharts }) => {
+    // ECharts loads when its charts come near the screen, not with the first paint.
+    whenNear(vitals, () => void import('./charts').then(({ mountCharts }) => {
       refreshCharts = mountCharts(vitals, () => ({ dark: this.dark }));
-    });
+    }), '600px');
+    const vf = document.getElementById('viewfinder')!;
+    if (this.viewMax) document.body.style.overflow = 'hidden';
+    whenNear(vf, () => void import('./viewfinder').then(({ Viewfinder }) => {
+      viewfinder = new Viewfinder(vf, document.querySelector('[data-vf-details]')!,
+        { ...this.view }, this.viewPaused);
+    }));
+    whenNear(document.getElementById('replay')!, () => this.replaySet(this.rnoise));
     this.slideCount = document.querySelectorAll('[aria-roledescription="slide"]').length;
     setInterval(() => {
       if (this.playing && !this.held && !document.hidden) this.next();
@@ -72,6 +96,7 @@ Alpine.data('landing', () => ({
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.maximised) this.toggleMax();
       if (e.key === 'Escape' && this.labMax) this.toggleLabMax();
+      if (e.key === 'Escape' && this.viewMax) this.toggleViewMax();
     });
   },
 
@@ -130,6 +155,45 @@ Alpine.data('landing', () => ({
     document.body.style.overflow = this.labMax ? 'hidden' : '';
     if (!this.labMax) document.querySelector<HTMLElement>('[data-testid="lab-fullscreen"]')?.focus();
     this.drawLab();
+  },
+
+  viewSet(change: Partial<ViewParams>) {
+    this.view = { ...this.view, ...change };
+    viewfinder?.set({ ...this.view });
+    clearTimeout(viewUrl);
+    viewUrl = window.setTimeout(() => replaceQuery(writeView(location.search, this.view)), URL_MS);
+  },
+
+  toggleViewPause() {
+    this.viewPaused = !this.viewPaused;
+    viewfinder?.setPaused(this.viewPaused);
+  },
+
+  toggleViewMax() {
+    this.viewMax = !this.viewMax;
+    const q = new URLSearchParams(location.search);
+    if (this.viewMax) q.set('max', 'zaber');
+    else q.delete('max');
+    const query = q.toString();
+    replaceQuery(query ? `?${query}` : '');
+    document.body.style.overflow = this.viewMax ? 'hidden' : '';
+    if (!this.viewMax) document.querySelector<HTMLElement>('[data-testid="vf-fullscreen"]')
+      ?.focus();
+  },
+
+  /** Replays the labelled synthetic trace with `noise` cm of camera noise, into #replay. */
+  replaySet(noise: number) {
+    this.rnoise = noise;
+    replaceQuery(writeReplayNoise(location.search, noise));
+    const host = document.getElementById('replay')!;
+    host.dataset.state = 'running';
+    void import('./evidence').then(({ replayHtml, runReplay }) => {
+      const v = runReplay(noise);
+      host.innerHTML = replayHtml(v);
+      host.dataset.noise = String(noise);
+      host.dataset.counted = String(v.rows.reduce((n, r) => n + r.counted, 0));
+      host.dataset.state = 'done';
+    });
   },
 
   go(i: number) {

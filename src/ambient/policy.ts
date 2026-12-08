@@ -4,7 +4,8 @@
 export type Mode = 'live' | 'still' | 'css' | 'off';
 export type Tier = 'full' | 'lite';
 export type Reason =
-  | 'ok' | 'user-off' | 'reduced-motion' | 'save-data' | 'low-end' | 'slow' | 'busy' | 'error';
+  | 'ok' | 'user-off' | 'reduced-motion' | 'save-data' | 'low-end' | 'slow' | 'busy' | 'missing'
+  | 'error';
 
 export interface Env {
   /** The person's choice in the settings. */
@@ -70,8 +71,8 @@ export function decide(env: Env): Plan {
 }
 
 /**
- * Recognising the pose outranks decoration: on a page that needs the processor itself (the
- * training view) the animation stands, as one still without the blur.
+ * Recognising the pose outranks decoration: on a page that reads a live pose (the training,
+ * the AR pads) the animation stands, as one still without the blur.
  */
 export function lighten(p: Plan): Plan {
   return p.mode === 'live' ? plan('still', 'lite', 'busy') : p;
@@ -87,6 +88,9 @@ export function degrade(current: Plan, m: { costMs: number; gapMs: number; measu
   if (m.costMs <= FRAME_BUDGET_MS && m.gapMs <= LATE_FACTOR * 1000 / current.fps) return null;
   return current.tier === 'full' ? plan('live', 'lite', 'slow') : plan('still', 'lite', 'slow');
 }
+
+/** The animation's code did not arrive (offline before its first use): CSS paints a still. */
+export const missing = (): Plan => plan('css', 'lite', 'missing');
 
 /** How much a plan asks of the device. */
 const weight = (p: Plan): number =>
@@ -109,9 +113,11 @@ export const REASON_TEXT: Record<Reason, string> = {
   'save-data': 'Prohlížeč šetří data, proto se animace nestahuje a pozadí je jen barevný '
     + 'přechod.',
   'low-end': `Slabší zařízení, proto úsporně: ${tierText('lite')}.`,
-  'busy': 'Trénink potřebuje procesor pro rozpoznávání pózy, proto tu pozadí stojí jako jeden '
-    + 'statický snímek.',
+  'busy': 'Rozpoznávání pózy potřebuje procesor, proto tu pozadí stojí jako jeden statický '
+    + 'snímek.',
+  'missing': 'Animace se nestáhla, třeba jsi bez připojení, proto je pozadí jen barevný přechod. '
+    + 'Až budeš zase online, zkusí se to znovu.',
   'slow': 'Snímky byly na tomto zařízení příliš drahé nebo chodily pozdě, proto pozadí přešlo na '
     + 'úspornější režim.',
-  'error': 'Kreslení selhalo nebo se nestáhlo, proto se pozadí vypnulo. Aplikace běží dál beze změny.',
+  'error': 'Kreslení selhalo, proto se pozadí vypnulo. Aplikace běží dál beze změny.',
 };

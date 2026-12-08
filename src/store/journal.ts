@@ -2,7 +2,9 @@ import { EXERCISES } from '../vision/types';
 import type { KeyValue } from '../workout/draft';
 import type { Runner } from '../workout/runner';
 import { totalsOf } from '../workout/totals';
-import { DEFAULT_SETTINGS, type ExerciseSettings, type Routine } from '../workout/types';
+import {
+  DEFAULT_SETTINGS, withDefaults, type ExerciseSettings, type Routine,
+} from '../workout/types';
 import type { SaveResult, Session, WeekGoal } from './types';
 
 export const JOURNAL_KEY = 'boxer.journal.v1';
@@ -55,6 +57,10 @@ export function hashSession(s: NewSession): string {
 const nonNegative = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 const isCounts = (x: unknown): boolean => typeof x === 'object' && x !== null && !Array.isArray(x)
   && Object.values(x).every(nonNegative);
+/** Biomechanics readings may be negative (a fatigue trend), never NaN or text. */
+const isReadings = (x: unknown): boolean => typeof x === 'object' && x !== null
+  && !Array.isArray(x)
+  && Object.values(x).every((v) => typeof v === 'number' && Number.isFinite(v));
 
 /** Every reason a record is not a valid training; empty when it is. Totals must be derived. */
 export function validateSession(x: unknown): string[] {
@@ -86,6 +92,7 @@ export function validateSession(x: unknown): string[] {
     for (const key of ['detail', 'faults'] as const) {
       if (b?.[key] !== undefined && !isCounts(b[key])) errors.push(`block ${i}: bad ${key}`);
     }
+    if (b?.biomech !== undefined && !isReadings(b.biomech)) errors.push(`block ${i}: bad biomech`);
   });
   if (errors.length) return errors;
   if (stable(s.totals) !== stable(totalsOf(s.blocks as Session['blocks']))) {
@@ -146,8 +153,11 @@ export class Journal {
       const d = JSON.parse(raw) as Partial<Data>;
       if (d.version !== 1) return empty;
       const sessions = (d.sessions ?? []).filter((s) => !validateSession(s).length);
-      // A journal saved before an exercise existed lacks its settings: defaults fill them.
-      return { ...empty, ...d, sessions, settings: { ...DEFAULT_SETTINGS, ...d.settings } };
+      // Settings saved before an exercise existed get its defaults, so every routine can run.
+      const settings = withDefaults(d.settings);
+      const routines = (d.routines ?? [])
+        .map((r) => ({ ...r, settings: withDefaults(r.settings) }));
+      return { ...empty, ...d, sessions, settings, routines };
     } catch {
       return empty;
     }

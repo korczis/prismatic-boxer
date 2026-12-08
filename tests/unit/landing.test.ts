@@ -7,8 +7,9 @@ import {
   BODY_MARK, fillLanding, FOOTER_MARK, HEAD_MARK, landingHtml, NAV_MARK, renderHead,
 } from '../../src/landing/html';
 import {
-  EXERCISE_LABEL, FACE, FAULT_LABEL, framing, LiveDiagnosis, place,
+  boneAlpha, EXERCISE_LABEL, FACE, FAULT_LABEL, framing, jointAlpha, LiveDiagnosis, place, seen,
 } from '../../src/landing/live';
+import { SEEN_VISIBILITY } from '../../src/vision/framing';
 import { BONES, EXERCISES } from '../../src/vision/types';
 import { EXERCISE_NAME, FAULT_TEXT } from '../../src/ui/labels';
 import {
@@ -169,25 +170,43 @@ describe('live diagnosis', () => {
     expect(standing.h).toBeGreaterThan(standing.w);
   });
 
+  it('reads a missing, NaN or infinite confidence as unseen, never as fully visible', () => {
+    const at = (visibility?: number) => ({ x: 0.5, y: 0.5, z: 0, visibility });
+    for (const v of [undefined, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(jointAlpha(at(v)), String(v)).toBe(0);
+      expect(boneAlpha(at(1), at(v)), String(v)).toBe(0);
+      expect(seen(at(v)), String(v)).toBe(false);
+    }
+    expect(jointAlpha(undefined)).toBe(0);
+    expect(jointAlpha(at(0.8))).toBe(0.8);
+    expect(boneAlpha(at(0.9), at(0.6))).toBe(0.6);
+    expect(seen(at(SEEN_VISIBILITY))).toBe(true);
+    expect(seen(at(SEEN_VISIBILITY - 0.01))).toBe(false);
+  });
+
   it('keeps the skeleton off the portrait\'s face in every motion, desktop and phone', () => {
-    // The hero canvas measured at 1280 px (566 × 425) and at 390 px (330 × 248).
-    for (const [width, height] of [[566, 425], [330, 248]]) {
-      for (const m of MOTIONS) {
-        const programme = programmeOf(m.id);
-        const f = framing(programme);
-        for (let t = 0; t < programmeLength(programme); t += 50) {
-          const frame = programmeAt(programme, t)!;
-          for (const i of new Set(BONES.flat())) {
+    const joints = [...new Set(BONES.flat())];
+    // One assertion over the misplaced joints: one per joint and frame took most of the time.
+    const wrong: string[] = [];
+    for (const m of MOTIONS) {
+      const programme = programmeOf(m.id);
+      const f = framing(programme);
+      for (let t = 0; t < programmeLength(programme); t += 50) {
+        const frame = programmeAt(programme, t)!;
+        // The hero canvas measured at 1280 px (566 × 425) and at 390 px (330 × 248).
+        for (const [width, height] of [[566, 425], [330, 248]]) {
+          for (const i of joints) {
             const q = place(frame.image[i], f, width, height);
             const inFace = q.x > FACE.x0 * width && q.x < FACE.x1 * width
               && q.y > FACE.y0 * height && q.y < FACE.y1 * height;
-            expect(inFace, `${m.id} joint ${i} at ${t} ms`).toBe(false);
-            expect(q.x).toBeGreaterThanOrEqual(0);
-            expect(q.y).toBeLessThanOrEqual(height);
+            if (inFace || !(q.x >= 0 && q.y <= height)) {
+              wrong.push(`${m.id} joint ${i} at ${t} ms, ${width} px`);
+            }
           }
         }
       }
     }
+    expect(wrong).toEqual([]);
   });
 });
 

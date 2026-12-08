@@ -29,7 +29,10 @@ Where to put the phone, read from the guides the app shows ([`GUIDES`](../src/gu
 | Arm circles | the upper body is enough | front-on | [`#/navody?ex=armCircles`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=armCircles) |
 | Push-ups | the whole body | side-on | [`#/navody?ex=pushups`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=pushups) |
 | Shadowboxing | the upper body is enough | front-on | [`#/navody?ex=shadowbox`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=shadowbox) |
-| squats | the whole body | front-on | [`#/navody?ex=squats`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=squats) |
+| Squats | the whole body | front-on | [`#/navody?ex=squats`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=squats) |
+| Lunges | the whole body | side-on | [`#/navody?ex=lunges`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=lunges) |
+| Jumping jacks | the whole body | front-on | [`#/navody?ex=jumpingJacks`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=jumpingJacks) |
+| Plank (s held) | the whole body | side-on | [`#/navody?ex=plank`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=plank) |
 <!-- boxer:derived:end camera -->
 
 While the camera runs, an overlay over the picture says whether to step back, come closer or
@@ -91,7 +94,9 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | Page | What it explains |
 | --- | --- |
 | [AI supervision](ai.md) | Agents write much of this code, so the repository tells them how. |
+| [Analyses](analyses.md) | The analyses page turns the journal on this device into analysis you drive: trends per exercise, the punch mix, technique grades, form faults, weekly load against the goal, personal bests with the latest progression, biomechanics over trainings, and insights inferred from them. |
 | [The app, view by view](app.md) | The app is one page with a view for each place, chosen by the address after `#`. |
+| [AR pads](ar.md) | A coach with focus mitts holds them where a punch should land and calls a number. |
 | [Architecture](architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [BoxER reliability audit](audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |

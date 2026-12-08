@@ -29,13 +29,13 @@ p5 build `src/landing/p5.ts`) draws:
   peaks above `PULSE_SPEED` shoulder widths per second (at most one per `PULSE_GAP_MS` a hand);
 - a glow over the hips that swells with the athlete's mean joint speed.
 
-The signal is the demo athlete (`DEMO` of `src/demo/synth.ts`). On the training page the layer is
-one still without the blur (`lighten()`): recognising the pose outranks decoration, and even the
+The signal is the demo athlete (`DEMO` of `src/demo/synth.ts`). On the training page and the AR
+pads (`POSE_ROUTES`) the layer is one still without the blur (`lighten()`): recognising the pose outranks decoration, and even the
 lite animation took processor time the pose model needs.
 
 The page's kind sets the hue and the motion (`LOOKS`, `MOTIONS` in `src/ambient/kinds.ts`). An
 entity's kind is its registry's (`src/entities/registry.ts`), read from the address by `appKind()`
-(`#/k/<kind>`, `?kind=`, `?group=` or the group of `?term=`); the app's places have their own (`ROUTE_KIND`). A page may also call
+(`#/k/<kind>`, `?kind=`, `?group=` or the group of `?term=`); every route of `src/ui/routes.ts` has its own (`ROUTE_KIND`). A page may also call
 `ambient.set({ palette, intensity })`.
 
 The colours are theme tokens resolved in the browser (`src/ambient/tokens.ts`), the glowing shade of
@@ -56,7 +56,9 @@ a still. A step down or a failure holds until the page is loaded again or the pe
 switch (`limit()`). The sketch is fetched when the page is idle, after its own first render.
 Reduced motion draws one still; save-data paints a CSS gradient and never downloads the sketch;
 a hidden tab, an off-screen layer or `IDLE_MS` without any input pauses it; an
-exception in the sketch, or a sketch that does not arrive, removes the layer. A height change
+exception in the sketch removes the layer. The service worker stores the sketch on first use, not
+on install (`DECORATION` of `src/pwa/precache.ts`); offline without it, the page shows the CSS
+gradient, does not reload itself for a lost decoration, and asks again when the network is back. A height change
 within `KEEP_HEIGHT` (a phone's address bar) leaves the canvas alone, and paper shows no layer.
 
 The settings (`src/ambient/settings.ts`, a card in `#/nastaveni`) switch it off, set its

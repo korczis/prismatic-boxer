@@ -10,7 +10,7 @@ import {
 import { ANGLES } from '../kernel/index';
 import { CONSTANTS } from '../ui/glossary';
 import { JOINT_GROUPS, type JointGroup } from '../vision/framing';
-import { EXERCISES, LM, type Exercise } from '../vision/types';
+import { countsReps, EXERCISES, LM, type Exercise } from '../vision/types';
 import type { Line, Piece } from './types';
 
 /**
@@ -38,7 +38,9 @@ export const isConstant = (name: string): boolean =>
 /** The generator's units in Czech. */
 const UNIT_TEXT: Record<string, string> = {
   degrees: '°', radians: 'rad', fps: 'snímků za sekundu', frames: 'snímků', sessions: 'tréninků',
-  'shoulder widths': 'šířky ramen', 'heights of the neck': 'výšky krku', share: 'podíl',
+  'hip widths': 'šířky boků', hips: 'šířky boků',
+  'shoulder widths': 'šířky ramen', 'heights of the neck': 'výšky krku',
+  'torso lengths': 'délky trupu', share: 'podíl',
 };
 
 /** A constant's unit in Czech: the guides' own, else the one derived from its source line. */
@@ -82,8 +84,9 @@ export function namedPieces(text: string, names: readonly string[]): Piece[] {
 export const refsOf = (kind: string, ids: readonly string[], via: string) =>
   [...new Set(ids)].map((id) => ({ kind, id, via }));
 
-/** How long the coach watches a motion to say which exercise it is (ms). */
-export const WATCH_MS = 4000;
+/** How long the coach watches a motion to say which exercise it is (ms): squats are recognised
+ *  on the second one, about 6 s in. */
+export const WATCH_MS = 8000;
 const FRAME_MS = 1000 / 30;
 const exerciseCache = new Map<Motion, Exercise | null>();
 
@@ -121,7 +124,9 @@ const tellsFault = (m: Metric, ex: Exercise): boolean => m.group === 'joint'
 /** Whether a metric means something during an exercise: its context fits the posture, or it
  *  reads the joint one of the exercise's faults is measured at. */
 export const metricFits = (m: Metric, ex: Exercise): boolean =>
-  m.context === 'any' || (m.context === 'plank') === isPlank(ex) || tellsFault(m, ex);
+  // A plank lies like a push-up and has no reps.
+  (m.group !== 'rep' || countsReps(ex))
+  && (m.context === 'any' || (m.context === 'plank') === isPlank(ex) || tellsFault(m, ex));
 
 /** The joint groups (framing.ts) that hold any of these landmarks. */
 export const groupsOf = (landmarks: readonly number[]): JointGroup[] =>

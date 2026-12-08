@@ -3,13 +3,16 @@ import type { Page } from '@playwright/test';
 import { FRAME_BUDGET_MS, IDLE_MS, TIERS } from '../../src/ambient/policy';
 import { LOOKS } from '../../src/ambient/kinds';
 import { AA } from '../../src/ambient/palette';
+import { LOCAL_FLAG } from '../../src/pwa/register';
+import { ROUTES } from '../../src/ui/routes';
 import { withoutLayer } from './a11y';
 import { expect, test } from './fixtures';
-import { THEMES, views } from './mobile-first';
+import { THEMES } from './mobile-first';
 
 // The living background (src/ambient) in a real Chromium: it renders behind every page, follows
-// the page's kind, stands still while training, pauses when hidden, honours reduced motion, save-data and a
-// weak device, keeps the person's choice, never costs a text its contrast, and measures itself.
+// the page's kind, stands still where a live pose is read, pauses when hidden, honours reduced
+// motion, save-data and a weak device, keeps the person's choice, never costs a text its
+// contrast, and measures itself.
 
 const host = (page: Page) => page.getByTestId('ambient');
 const data = (page: Page, key: string) => host(page).evaluate((h, k) => h.dataset[k] ?? '', key);
@@ -82,7 +85,8 @@ const worstContrast = (page: Page) => page.evaluate(() => {
     return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
   };
   const lum = (c: number[]) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
-  const over = (t: number[], b: number[], a: number) => [0, 1, 2].map((i) => b[i] + (t[i] - b[i]) * a);
+  const over = (t: number[], b: number[], a: number) =>
+    [0, 1, 2].map((i) => b[i] + (t[i] - b[i]) * a);
   const h = document.getElementById('ambient')!;
   const c = h.querySelector('canvas');
   // The opacity the layer settles at, not a moment of its transition.
@@ -206,6 +210,14 @@ test.describe('the living background', () => {
     await expect(host(page)).toHaveAttribute('data-frames', '1');
     await expect(host(page)).toHaveAttribute('data-mode', 'still');
     await expect.poll(() => ink(page)).toEqual(still);
+  });
+
+  test('stands still over the AR pads too', async ({ page }) => {
+    await page.goto('./app/#/ar?src=demo&rounds=2&go=1');
+    await expect(host(page)).toHaveAttribute('data-kind', 'training');
+    await expect(host(page)).toHaveAttribute('data-mode', 'still');
+    await expect(host(page)).toHaveAttribute('data-reason', 'busy');
+    await inked(page);
   });
 
   test('pauses while the tab is hidden and resumes when it is back', async ({ page }) => {
@@ -386,18 +398,56 @@ test.describe('the living background', () => {
     await expect(host(page)).toBeHidden();
   });
 
-  test.describe('without the service worker', () => {
-    test.use({ serviceWorkers: 'block' });
+  test('a sketch that never arrives leaves the gradient, and never reloads the page', async ({
+    page,
+  }) => {
+    // Every request for it fails until the route is lifted.
+    const sketch = /\/sketch-[^/]*\.js/;
+    await page.route(sketch, (r) => r.abort());
+    await page.goto('./app/#/nastaveni');
+    await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+    await expect(host(page)).toHaveAttribute('data-reason', 'missing');
+    await expect(host(page)).toHaveAttribute('data-mode', 'css');
+    expect(await host(page).evaluate((h) => h.style.backgroundImage)).toContain('radial-gradient');
+    await expect(page.getByTestId('ambient-status')).toContainText('nestáhla');
+    await expect(page.getByTestId('ambient-canvas')).toHaveCount(0);
+    // The app's own rule for a lost chunk (a reload) did not run for decoration.
+    expect(await page.evaluate(() => [sessionStorage.getItem('boxer.reloaded'),
+      'sameDocument' in window])).toEqual([null, true]);
+  });
 
-    test('a sketch that never arrives is reported as failed', async ({
-      page,
+  test.describe('installed', () => {
+    test.use({ serviceWorkers: 'allow' });
+
+    test('the first install leaves the sketch out; offline without it shows the gradient', async ({
+      page, context,
     }) => {
-      // Offline, or an old page after a deploy.
-      await page.route(/\/sketch-[^/]*\.js/, (r) => r.abort());
-      await page.goto('./app/#/nastaveni');
-      await expect(page.getByTestId('ambient-status')).toContainText('nestáhlo');
-      await expect(host(page)).toHaveAttribute('data-reason', 'error');
-      await expect(page.getByTestId('ambient-canvas')).toHaveCount(0);
+      test.setTimeout(120_000);
+      await context.addInitScript((k) => localStorage.setItem(k, 'on'), LOCAL_FLAG);
+      // Switched off, the first visit asks for no sketch: what is stored is the install's.
+      await page.goto('./projekt/');
+      await page.evaluate(() => localStorage.setItem('boxer.ambient', 'off'));
+      await page.goto('./app/');
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
+        timeout: 60_000 });
+      const stored = () => page.evaluate(async () => {
+        const name = (await caches.keys()).find((k) => /^boxer-/.test(k))!;
+        return (await (await caches.open(name)).keys()).map((r) => r.url)
+          .filter((u) => u.endsWith('.js'));
+      });
+      const files = await stored();
+      expect(files.length).toBeGreaterThan(0);
+      expect(files.filter((u) => u.includes('/sketch-'))).toEqual([]);
+      await context.setOffline(true);
+      await page.evaluate(() => localStorage.removeItem('boxer.ambient'));
+      await page.goto('./app/?offline=1');
+      await expect(host(page)).toHaveAttribute('data-reason', 'missing');
+      await expect(host(page)).toHaveAttribute('data-mode', 'css');
+      // Back online it is fetched without a reload, and stored for the next time.
+      await context.setOffline(false);
+      await running(page);
+      await expect.poll(async () => (await stored()).some((u) => u.includes('/sketch-')))
+        .toBe(true);
     });
   });
 
@@ -514,7 +564,8 @@ test.describe('the living background', () => {
     }, info) => {
       test.setTimeout(240_000);
       await page.addInitScript((t) => localStorage.setItem('color-theme', t), theme);
-      for (const url of ['', 'projekt/', 'app/#/slovnik?group=fault', ...await views(page)]) {
+      for (const url of ['', 'projekt/', 'app/#/slovnik?group=fault', 
+        ...ROUTES.map((r) => `app/#${r.path}`)]) {
         await page.goto('about:blank');
         await page.goto(`./${url}`);
         await inked(page);

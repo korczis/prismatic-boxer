@@ -1,10 +1,25 @@
 {
+  "body": {
+    "recall": {
+      "armCircles": 1,
+      "pushups": 1,
+      "shadowbox": 1,
+      "squats": 1,
+      "lunges": 1,
+      "jumpingJacks": 1,
+      "plank": 0.9
+    },
+    "falseStarts": 0
+  },
   "demo": {
     "recall": {
       "armCircles": 1,
       "pushups": 1,
       "shadowbox": 1,
-      "squats": 1
+      "squats": 1,
+      "lunges": 1,
+      "jumpingJacks": 1,
+      "plank": 1
     },
     "falseStarts": 0
   },
@@ -13,7 +28,10 @@
       "armCircles": 1,
       "pushups": 1,
       "shadowbox": 1,
-      "squats": 1
+      "squats": 1,
+      "lunges": 1,
+      "jumpingJacks": 1,
+      "plank": 1
     },
     "falseStarts": 0
   }

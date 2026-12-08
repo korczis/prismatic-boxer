@@ -14,15 +14,6 @@ const MIN_TARGET = 44;
 const MIN_TEXT = 14;
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
-/** The app's views, read from its navigation. */
-export async function views(page: Page): Promise<string[]> {
-  await page.goto('./app/');
-  await page.locator('[data-nav="sidebar"] a').first().waitFor({ state: 'attached' });
-  const hrefs = await page.locator('[data-nav="sidebar"] a')
-    .evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
-  return hrefs.map((h) => `app/${h}`);
-}
-
 /** Layout findings at the current width, one readable line each. */
 async function layout(page: Page): Promise<string[]> {
   return page.evaluate(({ lg, minTarget, minText }) => {

@@ -97,6 +97,9 @@ describe('the settings explained', () => {
     const { DEFAULT_SETTINGS } = await import('../../src/workout/types');
     const { GOAL_DAYS } = await import('../../src/store/journal');
     const { MAX_MASS_KG, MIN_MASS_KG } = await import('../../src/kernel/biomech');
+    expect(settingsLine('plank', DEFAULT_SETTINGS))
+      .toMatch(/^\d+ séri\S+ · \d+ s · pauza \d+ s$/);
+    expect(settingsLine('shadowbox', DEFAULT_SETTINGS)).toMatch(/ kol/);
     const e = settingsExplanation(6);
     expect(e.intro).toContain('6 zvukových signálů');
     for (const ex of EXERCISES) {

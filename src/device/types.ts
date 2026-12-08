@@ -5,7 +5,7 @@ export interface CuePlayer {
   /** Must be called from a user gesture once; later cues play without one. */
   unlock(): Promise<void>;
   play(cue: Cue): void;
-  /** Speaks a short Czech phrase (a form correction) when speech is available and not muted. */
+  /** Speaks a short Czech phrase (a form correction) with a voice on this device, if any. */
   say(text: string): void;
   muted: boolean;
 }

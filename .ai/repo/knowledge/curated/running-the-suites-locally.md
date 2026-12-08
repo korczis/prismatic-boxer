@@ -26,7 +26,7 @@ provenance:
 - `playwright.config.ts` reuses a running server outside CI. Two checkouts on the default port
   4173 would test each other's build, so a linked worktree sets its own: `PORT=4183 yarn test:e2e`.
 - The specs that run the real pose model on a video (`framing`, `framing-close`,
-  `biomech-camera`, `real-camera`) are the `pose` project with one worker. In parallel they
+  `biomech-camera`, `real-camera`, `ar-camera`) are the `pose` project with one worker. In parallel they
   starve each other and every other test of the processor, and fail on time, not on logic.
   `yarn test:e2e --project pose` runs them alone; `--project desktop --project mobile` skips them.
 - `COVERAGE=1` turns on the V8 coverage that `scripts/coverage.mjs` reads; without it the

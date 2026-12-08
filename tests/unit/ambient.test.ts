@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GLOSSARY } from '../../src/analysis/glossary';
-import { appKind, ROUTE_KIND } from '../../src/ambient/app';
+import { appKind, POSE_ROUTES, ROUTE_KIND } from '../../src/ambient/app';
 import { clampIntensity, MIN_INTENSITY, readPref } from '../../src/ambient/index';
 import {
   FALLBACK, lookOf, LOOKS, MOTIONS, MOTION_TEXT, type AmbientKind,
@@ -13,13 +13,14 @@ import {
 } from '../../src/ambient/palette';
 import {
   decide, degrade, FRAME_BUDGET_MS, LATE_FACTOR, lighten, limit, LOW_CORES, LOW_MEMORY_GB,
-  MEASURE_FRAMES, REASON_TEXT, TIERS, tierText, WARMUP_FRAMES, type Env, type Reason,
+  MEASURE_FRAMES, missing, REASON_TEXT, TIERS, tierText, WARMUP_FRAMES, type Env, type Reason,
 } from '../../src/ambient/policy';
 import { kindName, PAGE_NAME } from '../../src/ambient/settings';
 import {
   flow, PULSE_GAP_MS, PULSE_MS, Signal, stage, TRACKED, TRAIL, type Joint,
 } from '../../src/ambient/signal';
 import { fits, KEEP_HEIGHT, scatter, STILL_AT, STILL_STEPS } from '../../src/ambient/sketch';
+import { ROUTES } from '../../src/ui/routes';
 import { COMBO_MS, DEMO, pose, programmeAt } from '../../src/demo/synth';
 import { kinds } from '../../src/entities/registry';
 
@@ -238,6 +239,7 @@ describe('policy', () => {
     const reduced = decide(env({ reducedMotion: true }));
     expect(limit(reduced, still)).toBe(reduced);
     expect(limit(css, still)).toBe(css);
+    expect(limit(full, missing())).toMatchObject({ mode: 'css', reason: 'missing' });
     expect(limit(off, { ...full, mode: 'off', reason: 'error' })).toBe(off);
     expect(limit(full, { ...full, mode: 'off', reason: 'error' }).reason).toBe('error');
   });
@@ -286,11 +288,10 @@ describe('kinds', () => {
     expect(kindName('no-such-kind' as AmbientKind)).toBe('no-such-kind');
   });
 
-  it('maps every place of the app\'s navigation to a kind', () => {
-    const nav = [...readFileSync('src/main.ts', 'utf8').matchAll(/\{ path: '([^']+)'/g)]
-      .map((m) => m[1]);
-    expect(nav.length).toBeGreaterThan(3);
-    expect(Object.keys(ROUTE_KIND).sort()).toEqual([...nav].sort());
+  it('gives every route of the route table a kind, and names only routes that exist', () => {
+    const paths = ROUTES.map((r) => r.path);
+    expect(Object.keys(ROUTE_KIND).sort()).toEqual([...paths].sort());
+    for (const p of POSE_ROUTES) expect(paths).toContain(p);
   });
 
   it('reads an entity\'s kind from the address before the place', () => {
@@ -306,6 +307,7 @@ describe('kinds', () => {
     expect(appKind('#/k/constant/PUSHUP_DOWN')).toBe('constant');
     expect(appKind('#/k')).toBe('library');
     expect(appKind('#/k/nic')).toBe('library');
+    expect(appKind('#/ar?src=demo')).toBe('training');
   });
 });
 

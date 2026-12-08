@@ -15,7 +15,7 @@ export interface Tick { at: number; name: string }
 export type Mark =
   /** An arc around (x, y) from angle `from` to `to` (radians, screen, y down). */
   | { kind: 'arc'; x: number; y: number; r: number; from: number; to: number; tone: Tone;
-    dash?: boolean; arrow?: boolean }
+    dash?: boolean }
   | { kind: 'line'; x1: number; y1: number; x2: number; y2: number; tone: Tone; dash?: boolean }
   | { kind: 'circle'; x: number; y: number; r: number; tone: Tone; dash?: boolean }
   | { kind: 'dot'; x: number; y: number; tone: Tone }
@@ -33,6 +33,8 @@ export interface ExerciseInput {
   pose: { x: ArrayLike<number>; y: ArrayLike<number>; vis: ArrayLike<number> };
   frame: PoseFrame;
   coach: Coach;
+  /** The count the gauge shows, as the journal has it; null (a rest, a countdown) shows none. */
+  count: number | null;
   /** Canvas pixels per metre at the body; 0 when the torso is not measurable. */
   ppm: number;
   /** Canvas pixels per drawing unit (the HUD's scale): radii and offsets are multiplied by it. */
@@ -49,6 +51,10 @@ export interface ExerciseOverlay {
 
 /** A joint is drawn from this visibility up (the skeleton's own floor). */
 export const MARK_VISIBILITY = 0.3;
+
+/** The gauge's status line: the count first, then what applies now. */
+export const statusOf = (i: ExerciseInput, ...parts: string[]): string =>
+  [i.count === null ? '' : String(i.count), ...parts].filter(Boolean).join(' · ');
 
 export const seen = (i: ExerciseInput, ids: readonly number[]): number =>
   Math.min(...ids.map((k) => i.pose.vis[k] ?? 0));

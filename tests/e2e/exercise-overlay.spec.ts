@@ -20,6 +20,9 @@ async function open(page: Page, q: string) {
 const CASES = [
   { demo: 'pushups', exercise: 'pushups', marks: /arc:\w+ .*line:ok/ },
   { demo: 'squats', exercise: 'squats', marks: /line:\w+ dot:\w+ arc:\w+/ },
+  { demo: 'lunges', exercise: 'lunges', marks: /arc:\w+ .*arc:\w+/ },
+  { demo: 'jacks', exercise: 'jumpingJacks', marks: /line:\w+ line:\w+ line:\w+ label:\w+/ },
+  { demo: 'plank', exercise: 'plank', marks: /line:ok line:ok line:ok dot:ok/ },
   { demo: 'circles', exercise: 'armCircles', marks: /circle:muted circle:ok/ },
   { demo: 'shadowbox', exercise: 'shadowbox', marks: /circle:\w+ line:\w+ label:\w+/ },
 ] as const;
@@ -61,3 +64,117 @@ test('the overlay switched off draws no exercise layer', async ({ page }) => {
   await expect(page.getByTestId('overlay')).toHaveAttribute('data-overlay', 'skeleton');
   await expect(page.getByTestId('overlay')).toHaveAttribute('data-exercise', '');
 });
+
+/** The count the gauge shows, '' when it shows none. */
+const gaugeCount = async (page: Page) =>
+  /\|(\d+) · /.exec(await page.getByTestId('overlay').getAttribute('data-gauge') ?? '')?.[1] ?? '';
+
+/** From here on the page's time moves only with runFor. */
+async function stopClock(page: Page) {
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+}
+
+for (const demo of ['circles', 'squats', 'lunges', 'jacks', 'plank']) {
+  test(`the gauge counts the ${demo} the big number and the journal count`, async ({ page }) => {
+    await open(page, `&demo=${demo}`);
+    await stopClock(page);
+    const big = page.getByTestId('rep-count');
+    for (const ms of [8000, 4000, 4000]) {
+      await page.clock.runFor(ms);
+      await expect(async () => {
+        // The canvas reports every 250 ms.
+        await page.clock.runFor(50);
+        const n = await big.getAttribute('data-count');
+        expect(Number(n)).toBeGreaterThan(0);
+        expect(await gaugeCount(page)).toBe(n);
+      }).toPass();
+    }
+    const last = await big.getAttribute('data-count');
+    await page.getByTestId('stop').click();
+    await expect(page.getByTestId('auto-saved-item').first()).toContainText(
+      new RegExp(`\\b${last}\\b`));
+  });
+}
+
+test('in a set the gauge follows the corrected reps, and a rest shows no count', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('app/#/trenink?mode=single&ex=pushups&src=demo&demo=pushups');
+  await expect(page.getByTestId('overlay')).toHaveAttribute('data-gauge', /\|\D/);
+  await stopClock(page);
+  // The countdown: the demo athlete already moves, nothing is counted yet.
+  expect(await gaugeCount(page)).toBe('');
+  await expect(async () => {
+    await page.clock.runFor(250);
+    await expect(page.getByTestId('add-rep')).toBeVisible({ timeout: 1 });
+  }).toPass();
+  await page.clock.runFor(3000);
+  for (let i = 0; i < 3; i++) {
+    await page.getByTestId('add-rep').click();
+    await page.clock.runFor(450);
+  }
+  await expect(async () => {
+    await page.clock.runFor(50);
+    const n = await page.getByTestId('rep-count').getAttribute('data-count');
+    expect(Number(n)).toBeGreaterThan(3);
+    expect(await gaugeCount(page)).toBe(n);
+  }).toPass();
+  await page.getByTestId('confirm').click();
+  await page.clock.runFor(4000);
+  expect(await gaugeCount(page)).toBe('');
+});
+
+test('in a timed round the gauge counts from the round, not from the countdown', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('app/#/trenink?mode=single&ex=armCircles&src=demo&demo=circles');
+  await expect(page.getByTestId('overlay')).toHaveAttribute('data-gauge', /\|\D/);
+  await stopClock(page);
+  expect(await gaugeCount(page)).toBe('');
+  // The first count the gauge shows is the round's own, though the athlete circled before it.
+  await expect(async () => {
+    await page.clock.runFor(100);
+    expect(await gaugeCount(page)).not.toBe('');
+  }).toPass({ intervals: [10] });
+  expect(Number(await gaugeCount(page))).toBeLessThanOrEqual(1);
+  await page.clock.runFor(5000);
+  expect(Number(await gaugeCount(page))).toBeGreaterThan(3);
+});
+
+for (const c of CASES) {
+  test(`on a 320 px phone the framing guide leaves the ${c.exercise} gauge clear`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await open(page, `&demo=${c.demo}`);
+    await page.clock.runFor(8000);
+    await expect(page.getByTestId('overlay')).toHaveAttribute('data-gauge-at', /^\d/);
+    // How far the gauge is from the advice above (or beside) it and from the list below it.
+    const gaps = () => page.evaluate(() => {
+      const rect = (id: string) => document.querySelector(`[data-testid="${id}"]`)!
+        .getBoundingClientRect();
+      const canvas = document.querySelector<HTMLElement>('[data-testid="overlay"]')!;
+      const [left, top, bottom] = canvas.dataset.gaugeAt!.split(' ').map(Number);
+      const box = rect('overlay');
+      const advice = rect('framing-advice');
+      return {
+        above: Math.max(box.top + top - advice.bottom, box.left + left - advice.right),
+        below: rect('framing-fits').top - box.top - bottom,
+      };
+    });
+    const now = await gaps();
+    expect(now.above).toBeGreaterThan(0);
+    expect(now.below).toBeGreaterThan(0);
+    // Advice that wraps to more lines, as a large system font makes it, moves the gauge down.
+    await page.addStyleTag({
+      content: '[data-testid="framing-advice"] { width: 9rem; height: 5rem }',
+    });
+    await page.setViewportSize({ width: 322, height: 640 });
+    // The observer reports the new size on a drawn frame, which the page's clock does not run.
+    await page.waitForTimeout(100);
+    await page.clock.runFor(1500);
+    expect((await gaps()).above).toBeGreaterThan(0);
+  });
+}

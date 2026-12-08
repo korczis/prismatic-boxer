@@ -80,7 +80,8 @@ export function ambientSettings(): string {
           <p>Průhlednost vrstvy se počítá z barev motivu tak, aby každý text na ní měl kontrast
             aspoň ${AA} : 1 (WCAG AA). Ve světlém motivu jsou proto barvy jen pastelové.</p>
           <p>Když je karta prohlížeče skrytá, animace stojí. Stojí také, když ${IDLE_MS / 1000} s
-            nikdo nesáhne na obrazovku, myš ani klávesnici; další pohyb ji zase rozběhne. Při omezeném pohybu v systému se
+            nikdo nesáhne na obrazovku, myš ani klávesnici; další pohyb ji zase rozběhne.
+            Při omezeném pohybu v systému se
             ukáže jen jeden statický snímek a při úspoře dat se animace vůbec nestahuje.</p>
         </div>
       </details>

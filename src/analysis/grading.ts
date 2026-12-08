@@ -100,7 +100,7 @@ export interface PunchScore {
 export const ramp = (x: number, lo: number, hi: number): number =>
   Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
 
-const STRAIGHT_ARMED: readonly PunchKind[] = ['straight', 'overhand'];
+const STRAIGHT_ARMED: readonly PunchKind[] = ['straight', 'overhand', 'bodyStraight'];
 
 /** The technique score of one punch, 0..100, and each part 0..1. */
 export function scorePunch(m: PunchMeasure): PunchScore {
