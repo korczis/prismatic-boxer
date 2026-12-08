@@ -30,6 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
+      # actions: read lets the wait below list this run's artefacts.
+      actions: read
       contents: read
       pages: write
       id-token: write
@@ -53,6 +55,22 @@ jobs:
         with:
           path: site
           name: github-pages-1-${{ github.run_attempt }}
+      # deploy-pages reads the run's artefact list once, straight away; a freshly uploaded
+      # artefact is sometimes not listed for a while, and the deploy then fails on an artefact
+      # that exists (run 48127651569, both attempts, twice). Wait until the list names it.
+      - name: Wait until the artefact is listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: github-pages-1-${{ github.run_attempt }}
+        run: |
+          # The deploy job has no checkout: the wait is here, not in a script.
+          for i in $(seq 1 36); do
+            url="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$NAME"
+            n=$(gh api "$url" --jq '.total_count') || n=0
+            if [ "$n" -gt 0 ]; then echo "$NAME listed after $((i * 5 - 5)) s"; exit 0; fi
+            sleep 5
+          done
+          echo "::warning::$NAME is not listed after 3 min; deploying anyway"
       # Pages sometimes hangs in file sync; a retry over a freshly uploaded artefact succeeds
       # where a retry over the same one does not (measured in kompendium-epistemicke-anihilace).
       - name: Deploy
@@ -69,6 +87,20 @@ jobs:
         with:
           path: site
           name: github-pages-2-${{ github.run_attempt }}
+      - name: Wait until the artefact is listed (second attempt)
+        if: steps.deployment.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: github-pages-2-${{ github.run_attempt }}
+        run: |
+          # The deploy job has no checkout: the wait is here, not in a script.
+          for i in $(seq 1 36); do
+            url="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$NAME"
+            n=$(gh api "$url" --jq '.total_count') || n=0
+            if [ "$n" -gt 0 ]; then echo "$NAME listed after $((i * 5 - 5)) s"; exit 0; fi
+            sleep 5
+          done
+          echo "::warning::$NAME is not listed after 3 min; deploying anyway"
       - name: Deploy (second attempt)
         id: deployment_retry
         if: steps.deployment.outcome == 'failure'

@@ -29,6 +29,11 @@ export const PUNCH_REFRACTORY_MS = 200.0;
 export const JUMP_SPEED = 12.0;
 export const SETTLE_MS = 60.0;
 export const SPAN_MS = 25.0;
+/**
+ * The longest span, as a share of the stroke's duration, whose loss the peak speed is corrected
+ * for: a frame's speed is its mean, which misses the peak of a stroke that lasts few frames.
+ */
+export const SAMPLING_MAX = 0.4;
 export const REACH_BACK = 0.6;
 export const CHAIN_WINDOW_MS = 400.0;
 export const CHAIN_MIN_RATE = 100.0;
@@ -324,6 +329,8 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
   const ended = new Float64Array(2).fill(-Infinity);
   const curSpeed = new Float64Array(2);
   const fastT = new Float64Array(2);
+  const fastSpan = new Float64Array(2);
+  const fastStep = new Float64Array(2);
   const curEnergy = new Float64Array(2);
   const stroke = new Float64Array(2);
   const curReach = new Float64Array(2);
@@ -721,6 +728,8 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
         onset[side] = t;
         curSpeed[side] = sp;
         fastT[side] = t;
+        fastSpan[side] = span;
+        fastStep[side] = dt;
         curEnergy[side] = energy;
         stroke[side] = strokeSoFar(side);
         curReach[side] = reach;
@@ -741,16 +750,22 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
       if (sp > curSpeed[side]) {
         curSpeed[side] = sp;
         fastT[side] = t;
+        fastSpan[side] = span;
+        fastStep[side] = dt;
       }
       return;
     }
     active[side] = false;
     retracting[side] = true;
     punches[side] += 1;
-    lastSpeed[side] = curSpeed[side];
-    lastEnergy[side] = curEnergy[side];
+    const k = peakOfMean(curSpeed[side], fastSpan[side], fastStep[side], stroke[side]);
+    lastSpeed[side] = curSpeed[side] * k;
+    lastEnergy[side] = curEnergy[side] * k * k;
+    // a record is never below a punch it saw
+    sidePeak[side] = Math.max(sidePeak[side], lastSpeed[side]);
+    st.sessionPeak = Math.max(st.sessionPeak, lastSpeed[side]);
     // The energy goes into the arm and out of it again along the stroke.
-    lastForce[side] = stroke[side] > 0 ? (2 * curEnergy[side]) / stroke[side] : 0;
+    lastForce[side] = stroke[side] > 0 ? (2 * lastEnergy[side]) / stroke[side] : 0;
     lastReach[side] = curReach[side];
     punchCadence.add(t);
     punchTrend.add(t, curSpeed[side]);
@@ -1003,4 +1018,44 @@ export function createTsBiomech(massKg = DEFAULT_MASS_KG): Biomech {
       setMass(kg);
     },
   };
+}
+
+/** How far a minimum-jerk movement has gone at share `u` of its time. */
+function minJerk(u: number): number {
+  const q = Math.min(1, Math.max(0, u));
+  return q * q * q * (10 - 15 * q + 6 * q * q);
+}
+
+/**
+ * The mean, over where the frames fall, of the fastest mean speed of a minimum-jerk stroke as a
+ * share of its peak speed, for means over `h` of the stroke's duration taken every `step` of it.
+ */
+export function sampledShare(h: number, step: number): number {
+  const phases = 16;
+  let sum = 0;
+  for (let j = 0; j < phases; j++) {
+    let best = 0;
+    for (let a = -h - ((j + 0.5) / phases) * step; a < 1; a += step) {
+      best = Math.max(best, (minJerk(a + h) - minJerk(a)) / h);
+    }
+    sum += best;
+  }
+  return sum / phases / 1.875;
+}
+
+/**
+ * The factor from the fastest mean speed `mean` (m/s, over `span` s, one every `step` s) to the stroke's
+ * expected peak speed, for a stroke `path` metres long: a minimum-jerk stroke of that path and
+ * peak lasts 1.875 · path / peak, which says how much of the peak a frame of `span` averages
+ * away. 1 when there is no path; the span is never taken as over SAMPLING_MAX of the stroke.
+ */
+export function peakOfMean(mean: number, span: number, step: number, path: number): number {
+  if (!(mean > 0) || !(span > 0) || !(step > 0) || !(path > 0)) return 1;
+  let peak = mean;
+  for (let i = 0; i < 8; i++) {
+    const duration = (1.875 * path) / peak;
+    const h = Math.min(SAMPLING_MAX, span / duration);
+    peak = mean / sampledShare(h, (h * step) / span);
+  }
+  return peak / mean;
 }
