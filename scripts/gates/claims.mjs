@@ -19,7 +19,8 @@
 //     when one of those units says "n = …": "6 kliků" next to it may be about anything.
 //
 // Scanned: src/landing/**/*.ts (not .d.ts), index.html, and the built dist/index.html and
-// dist/projekt/index.html when a build exists.
+// dist/projekt/index.html when a build exists, with every share page and preview card of the
+// build (dist/s/**, dist/en/s/**: index.html and og.svg, read as HTML).
 //
 // usage: node scripts/gates/claims.mjs [--root <dir>]   exit 0 holds, 1 refused
 import { existsSync } from 'node:fs';
@@ -91,7 +92,7 @@ function sourceUnits(path, text) {
 
 /** The units of a file: string expressions of source, text nodes and spoken attributes of HTML. */
 export function units(path, text) {
-  if (!path.endsWith('.html')) return sourceUnits(path, text);
+  if (!/\.(html|svg)$/.test(path)) return sourceUnits(path, text);
   const out = [];
   let line = 1;
   for (const part of text.split(/(<[^>]*>)/)) {
@@ -136,7 +137,10 @@ export function files(root) {
   const src = walk(root, 'src/landing', (p) => p.endsWith('.ts') && !p.endsWith('.d.ts'));
   const html = ['index.html', 'dist/index.html', 'dist/projekt/index.html']
     .filter((p) => existsSync(join(root, p)));
-  return [...src, ...html];
+  const share = existsSync(join(root, 'dist'))
+    ? walk(root, 'dist', (p) => /^dist\/(?:en\/)?s\/(?:.*\/)?(?:index\.html|og\.svg)$/.test(p))
+    : [];
+  return [...src, ...html, ...share];
 }
 
 export function check(root) {

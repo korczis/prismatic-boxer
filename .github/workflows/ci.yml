@@ -107,6 +107,9 @@ jobs:
         run: node scripts/gates/run.mjs --ci
         env:
           NDA_DENYLIST: ${{ secrets.NDA_DENYLIST }}
+      # Breaks a real share page of the build nine ways; each must be refused.
+      - name: The head gate refuses a broken share page
+        run: node scripts/gates/head.mjs --self-test
       # 12: algoglyph's site could not be read, which says nothing about our links.
       - name: Linked algoglyph plates are live
         run: node scripts/algoglyph.mjs --check || test $? -eq 12

@@ -54,6 +54,10 @@ import { replaceRegions, table } from './readme/regions.mjs';
 import { fitter, project } from './readme/skeleton.mjs';
 import { stackTable } from './readme/stack.mjs';
 import { humansTxt, robotsTxt, sitemapXml } from './readme/site.mjs';
+import {
+  loadModules as loadShareModules, render as renderShare, routesIn as shareRoutesIn,
+} from './share.mjs';
+import { examplePath, examples, shareRegion, sitemapEntries } from './share/site.mjs';
 import { r } from './readme/svg.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -315,7 +319,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, thresholds,
     analysers, groups,
     m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
-    notes, products, owner, views, replays, world } = d;
+    notes, products, owner, views, replays, world, shared } = d;
   const registers = (b) => ({
     decisions: decisionsRegion(adrList, owner, b),
     features: featuresRegion(products, adrList, b),
@@ -367,6 +371,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       family: familyRegion(family),
       algoglyph: algoglyphRegion(family),
       head: headRegion(head),
+      share: shareRegion({ ...shared.x, pages: shared.pages }),
       figures: figuresRegion(),
       accounting: accountingRegion(base('README.md')),
       stack: stackTable(pkg),
@@ -670,7 +675,17 @@ export async function build(root = ROOT) {
     });
     Object.assign(out, ill.files);
     out['public/robots.txt'] = robotsTxt(story.SITE_URL);
-    out['public/sitemap.xml'] = sitemapXml(story.SITE_URL, ['', 'app/', 'projekt/']);
+    // The share pages (scripts/share.mjs): every one in the sitemap, two as the README's cards.
+    const shareModules = { ...await loadShareModules(loader.load) };
+    shareModules.routesIn = await shareRoutesIn(root, shareModules.share);
+    const shared = renderShare(shareModules);
+    out['public/sitemap.xml'] = sitemapXml(story.SITE_URL, ['', 'app/', 'projekt/',
+      ...sitemapEntries(shared.x, shared.x.share)]);
+    for (const e of examples(shared.x.world)) {
+      const route = `${shared.x.entityRoot}/${e.kind}/${e.id}`;
+      out[examplePath(e)] = shared.files
+        .find((f) => f.page.locale === 'cs' && f.page.route === route).svg;
+    }
     out['public/humans.txt'] = humansTxt(pkg, { repo: story.REPO_URL, site: story.SITE_URL });
 
     out[`${IMG}/body-map.svg`] = bodyMapSvg({
@@ -742,6 +757,7 @@ export async function build(root = ROOT) {
       replays,
       owner: ownerDecisions(root),
       world: (await loader.load('/src/entities/registry.ts')).buildWorld({ sessions: [] }),
+      shared,
     });
     for (const [path, regions] of Object.entries(pages)) {
       const abs = join(root, path);
