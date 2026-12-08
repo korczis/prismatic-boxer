@@ -49,22 +49,22 @@ opens the kind's own index; `#/k` lists every kind.
 <!-- boxer:derived:begin library -->
 | Shelf | Kind | Items | Read from |
 | --- | --- | --- | --- |
-| **Cviky** | [`exercise`](entities.md) | 4 | [`src/vision/types.ts`](../src/vision/types.ts) |
+| **Cviky** | [`exercise`](entities.md) | 7 | [`src/vision/types.ts`](../src/vision/types.ts) |
 | **Techniky** | [`technique`](entities.md) | 21 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
 | **Obrana** | [`defence`](entities.md) | 5 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
 | **Kombinace** | [`combo`](entities.md) | 7 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
 | **Postoje** | [`stance`](entities.md) | 2 | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
-| **Chyby** | [`fault`](entities.md) | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Chyby** | [`fault`](entities.md) | 16 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Veličiny** | [`metric`](entities.md) | 89 | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) |
-| **Měření** | [`measure`](entities.md) | 8 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Měření** | [`measure`](entities.md) | 9 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Známky** | [`grade`](entities.md) | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Hodnosti** | [`rank`](entities.md) | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Pojmy** | [`term`](entities.md) | 15 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Plány** | [`plan`](entities.md) | 9 | [`src/workout/plans.json`](../src/workout/plans.json) |
-| **Dny plánů** | [`planDay`](entities.md) | 34 | [`src/workout/plans.json`](../src/workout/plans.json) |
+| **Plány** | [`plan`](entities.md) | 10 | [`src/workout/plans.json`](../src/workout/plans.json) |
+| **Dny plánů** | [`planDay`](entities.md) | 37 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Klouby** | [`joint`](entities.md) | 7 | [`src/vision/framing.ts`](../src/vision/framing.ts) |
 | **Segmenty těla** | [`segment`](entities.md) | 14 | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) |
-| **Prahy a konstanty** | [`constant`](entities.md) | 100 | [`src/guides/sources.json`](../src/guides/sources.json) |
+| **Prahy a konstanty** | [`constant`](entities.md) | 128 | [`src/guides/sources.json`](../src/guides/sources.json) |
 <!-- boxer:derived:end library -->
 
 The search matches every word of the query in any order, with case and accents ignored (`hak`

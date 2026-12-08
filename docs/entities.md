@@ -18,25 +18,25 @@ any table has its page, its library card and its relations the day it lands, wit
 <!-- boxer:derived:begin kinds -->
 | Kind | Czech | Source table | Pages | Relations out | Relations in | Index |
 | --- | --- | --- | --- | --- | --- | --- |
-| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 4 | 248 | 470 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
+| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 7 | 411 | 701 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
 | `technique` | Techniky | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 21 | 616 | 82 | <https://korczis.github.io/prismatic-boxer/app/#/k/technique> |
 | `defence` | Obrana | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 5 | 71 | 15 | <https://korczis.github.io/prismatic-boxer/app/#/k/defence> |
 | `combo` | Kombinace | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 7 | 96 | 13 | <https://korczis.github.io/prismatic-boxer/app/#/k/combo> |
 | `stance` | Postoje | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 2 | 32 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/stance> |
-| `fault` | Chyby | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 8 | 49 | 22 | <https://korczis.github.io/prismatic-boxer/app/#/k/fault> |
-| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 451 | 740 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
-| `measure` | Měření | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 8 | 31 | 35 | <https://korczis.github.io/prismatic-boxer/app/#/k/measure> |
+| `fault` | Chyby | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 16 | 95 | 32 | <https://korczis.github.io/prismatic-boxer/app/#/k/fault> |
+| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 643 | 861 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
+| `measure` | Měření | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 9 | 35 | 35 | <https://korczis.github.io/prismatic-boxer/app/#/k/measure> |
 | `grade` | Známky | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 5 | 1 | <https://korczis.github.io/prismatic-boxer/app/#/k/grade> |
 | `rank` | Hodnosti | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 14 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/rank> |
-| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 15 | 54 | 82 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
-| `plan` | Plány | [`src/workout/plans.json`](../src/workout/plans.json) | 9 | 60 | 34 | <https://korczis.github.io/prismatic-boxer/app/#/k/plan> |
-| `planDay` | Dny plánů | [`src/workout/plans.json`](../src/workout/plans.json) | 34 | 132 | 34 | <https://korczis.github.io/prismatic-boxer/app/#/k/planDay> |
+| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 15 | 54 | 85 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
+| `plan` | Plány | [`src/workout/plans.json`](../src/workout/plans.json) | 10 | 67 | 37 | <https://korczis.github.io/prismatic-boxer/app/#/k/plan> |
+| `planDay` | Dny plánů | [`src/workout/plans.json`](../src/workout/plans.json) | 37 | 145 | 37 | <https://korczis.github.io/prismatic-boxer/app/#/k/planDay> |
 | `session` | Tréninky | [`src/store/journal.ts`](../src/store/journal.ts) | 0 (the journal: one per training) | 0 | 0 | <https://korczis.github.io/prismatic-boxer/app/#/k/session> |
-| `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 255 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
+| `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 287 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
 | `segment` | Segmenty těla | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) | 14 | 37 | 14 | <https://korczis.github.io/prismatic-boxer/app/#/k/segment> |
-| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 100 | 135 | 226 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
+| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 128 | 163 | 276 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
 
-**333 pages** without a journal, joined by **1718 links** (distinct pairs of pages). The tables declare them in 2031 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **131 pages** draw a live chart of the synthetic athlete, 106 a chart of the journal; the rest have nothing that moves to draw.
+**377 pages** without a journal, joined by **2024 links** (distinct pairs of pages). The tables declare them in 2484 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **147 pages** draw a live chart of the synthetic athlete, 121 a chart of the journal; the rest have nothing that moves to draw.
 
 ```mermaid
 graph LR
@@ -47,39 +47,39 @@ graph LR
   combo -->|19| technique
   constant -->|4| combo
   constant -->|10| defence
-  constant -->|43| exercise
+  constant -->|68| exercise
   constant -->|24| technique
-  constant -->|54| term
+  constant -->|57| term
   defence -->|19| constant
   defence -->|5| exercise
   defence -->|5| fault
   defence -->|5| joint
   defence -->|37| metric
   exercise -->|7| combo
-  exercise -->|20| constant
+  exercise -->|46| constant
   exercise -->|5| defence
-  exercise -->|8| fault
-  exercise -->|15| joint
-  exercise -->|170| metric
+  exercise -->|16| fault
+  exercise -->|27| joint
+  exercise -->|287| metric
   exercise -->|2| stance
   exercise -->|21| technique
-  fault -->|13| constant
-  fault -->|8| exercise
-  fault -->|22| joint
-  fault -->|6| metric
+  fault -->|27| constant
+  fault -->|16| exercise
+  fault -->|42| joint
+  fault -->|10| metric
   grade -->|5| measure
-  measure -->|17| constant
-  measure -->|1| fault
+  measure -->|19| constant
+  measure -->|3| fault
   measure -->|1| grade
   measure -->|12| measure
-  metric -->|17| constant
-  metric -->|260| exercise
+  metric -->|25| constant
+  metric -->|444| exercise
   metric -->|160| joint
   metric -->|14| segment
-  plan -->|26| exercise
-  plan -->|34| planDay
-  planDay -->|98| exercise
-  planDay -->|34| plan
+  plan -->|30| exercise
+  plan -->|37| planDay
+  planDay -->|108| exercise
+  planDay -->|37| plan
   rank -->|5| constant
   rank -->|5| measure
   rank -->|4| rank

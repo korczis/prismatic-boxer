@@ -105,7 +105,9 @@ export const ANALYSIS_METRICS: readonly AnalysisMetric[] = [
   { id: 'sets', label: 'Série a kola', unit: '', digits: 0, better: 'higher',
     read: (r) => r.sets },
   { id: 'work', label: 'Čas práce a výdrže', unit: 'min', digits: 1, better: 'higher',
-    read: (r) => (r.workMs === null ? null : r.workMs / 60000) },
+    // A hold's time is the seconds held in line, not the whole set.
+    read: (r) => (r.detail.heldS !== undefined ? r.detail.heldS / 60
+      : r.workMs === null ? null : r.workMs / 60000) },
   { id: 'tempo', label: 'Tempo', unit: '/min', digits: 0, better: 'higher',
     read: (r) => (r.volume !== null && r.workMs ? r.volume / (r.workMs / 60000) : null) },
   { id: 'score', label: 'Technika (body)', unit: 'b', digits: 0, better: 'higher',

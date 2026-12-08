@@ -293,6 +293,29 @@ describe('analyses: generic over the catalogue', () => {
   });
 });
 
+describe('analyses: lunges, jumping jacks and the plank', () => {
+  it('records them as the camera does: reps with their time, and the plank by its held time', () => {
+    const good = (ex: string) => templates().find((x) => x.exercise === ex && !x.fault)!;
+    for (const ex of ['lunges', 'jumpingJacks']) {
+      const b = scaleBlock(good(ex), 1, 1, 2);
+      expect(b.reps, ex).toBe(good(ex).summary.count * 2);
+      expect(b.workMs, ex).toBe(good(ex).summary.durationMs * 2);
+      const [row] = rowsOf([rec('r', '2026-11-02', [b])]);
+      expect(analysisMetric('tempo').read(row), ex).toBeGreaterThan(0);
+    }
+    const hold = scaleBlock(good('plank'), 1, 1, 3);
+    expect(hold.reps).toBeNull();
+    expect(hold.detail).toEqual({ heldS: good('plank').summary.count * 3,
+      bestS: good('plank').summary.detail.bestS });
+    // A broken hold: the whole set lasted two minutes, the body was in line for one.
+    const [row] = rowsOf([rec('p', '2026-11-02', [{ exercise: 'plank', sets: 2, workMs: 120000,
+      restMs: 0, reps: null, detail: { heldS: 60, bestS: 35 }, faults: { plankSag: 2 } }])]);
+    expect(row.volume).toBeNull();
+    expect(analysisMetric('work').read(row)).toBe(1);
+    expect(faultFrequency([row]).map((f) => f.id)).toEqual(['plankSag']);
+  });
+});
+
 describe('analyses: state in the address', () => {
   it('reads a full address and writes it back', () => {
     const p = new URLSearchParams('ex=pushups&from=2026-11-01&to=2026-11-30&metric=tempo'

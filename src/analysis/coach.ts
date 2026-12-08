@@ -1,6 +1,9 @@
 import type { Exercise, PoseFrame } from '../vision/types';
 import { ArmCircleAnalyzer, CIRCLE_TUNING } from './armCircles';
 import { present, torsoTilt } from './body';
+import { JACK_TUNING, JumpingJackAnalyzer } from './jumpingJacks';
+import { LUNGE_TUNING, LungeAnalyzer } from './lunges';
+import { PLANK_TUNING, PlankAnalyzer } from './plank';
 import { PLANK_TILT, PUSHUP_TUNING, PushupAnalyzer } from './pushups';
 import { SHADOWBOX_TUNING, ShadowboxAnalyzer } from './shadowbox';
 import { SQUAT_TUNING, SquatAnalyzer } from './squats';
@@ -14,18 +17,25 @@ export const SQUAT_HOLD = 3500;
 export const SQUAT_PAIR = 10000;
 /** How long without the exercise ends an automatic session (ms). */
 export const END_IDLE = 6000;
+/** How long (ms) after a push-up a rest at the top, on straight arms, still belongs to the set. */
+export const PUSHUP_REST = 6000;
+/** How recent (ms) a lunge or a jumping jack must be to keep its exercise detected. */
+export const REP_RECENT = 3000;
 
 export type Fault =
   | 'shallow' | 'hipsSag' | 'hipsPike'
   | 'bentArms' | 'smallCircles'
   | 'guardDown' | 'bentPunch'
-  | 'shallowSquat';
+  | 'shallowSquat'
+  | 'lungeShallow' | 'kneeForward' | 'kneeValgus' | 'torsoLean'
+  | 'armsLow' | 'feetNarrow'
+  | 'plankSag' | 'plankPike';
 
 export interface SessionSummary {
   exercise: Exercise;
   startT: number;
   durationMs: number;
-  /** Reps, circles or punches. */
+  /** Reps, circles or punches; seconds held for a plank. */
   count: number;
   detail: Record<string, number>;
   faults: Partial<Record<Fault, number>>;
@@ -51,6 +61,7 @@ export type CoachEvent =
  */
 export const TUNING = {
   ...PUSHUP_TUNING, ...CIRCLE_TUNING, ...SHADOWBOX_TUNING, ...SQUAT_TUNING,
+  ...LUNGE_TUNING, ...JACK_TUNING, ...PLANK_TUNING,
 };
 export type Tuning = typeof TUNING;
 export type TunableName = keyof Tuning;
@@ -76,6 +87,9 @@ export class Coach {
   readonly armCircles: ArmCircleAnalyzer;
   readonly shadowbox: ShadowboxAnalyzer;
   readonly squats: SquatAnalyzer;
+  readonly lunges: LungeAnalyzer;
+  readonly jumpingJacks: JumpingJackAnalyzer;
+  readonly plank: PlankAnalyzer;
   private seen = false;
   private candidate: {
     exercise: Exercise | null;
@@ -85,8 +99,11 @@ export class Coach {
   private detected: Exercise | null = null;
   private lastPunch = -Infinity;
   private lastCircle = -Infinity;
+  private lastPushup = -Infinity;
   /** The last squat that belongs to a set, the last one at all, and the counts before a set. */
   private lastSquat = -Infinity;
+  private lastLunge = -Infinity;
+  private lastJack = -Infinity;
   private anySquat = -Infinity;
   private squatBase: Counts | null = null;
   private session: {
@@ -96,6 +113,11 @@ export class Coach {
     /** The last rep, circle or punch: an automatic session ends there, not when noticed. */
     lastAction: number | null;
     base: Counts;
+    /** The time held before this session, and its longest unbroken hold (a plank's). */
+    heldBase: number;
+    bestMs: number;
+    /** The time held while the elbows were last still: push-ups after a plank add nothing. */
+    stillMs: number;
   } | null = null;
 
   constructor(private readonly fixed: Exercise | null = null, tuning: Partial<Tuning> = {}) {
@@ -103,6 +125,9 @@ export class Coach {
     this.armCircles = new ArmCircleAnalyzer(pick(CIRCLE_TUNING, tuning));
     this.shadowbox = new ShadowboxAnalyzer(pick(SHADOWBOX_TUNING, tuning));
     this.squats = new SquatAnalyzer(pick(SQUAT_TUNING, tuning));
+    this.lunges = new LungeAnalyzer(pick(LUNGE_TUNING, tuning));
+    this.jumpingJacks = new JumpingJackAnalyzer(pick(JACK_TUNING, tuning));
+    this.plank = new PlankAnalyzer(pick(PLANK_TUNING, tuning));
   }
 
   get exercise(): Exercise | null {
@@ -113,11 +138,24 @@ export class Coach {
     return this.detected;
   }
 
+  /** The open session's count so far: reps, circles, punches or seconds held. */
+  get count(): number {
+    return this.session ? this.summarise(this.session).count : 0;
+  }
+
+  /** The time held in line in the open plank session, ms. */
+  get heldMs(): number {
+    const s = this.session;
+    return s?.exercise === 'plank' ? Math.max(0, this.plank.snapshot().heldMs - s.heldBase) : 0;
+  }
+
   /** Opens a fixed-mode session now. */
   begin(t: number): CoachEvent[] {
     if (!this.fixed || this.session) return [];
-    const base = this.counts(this.fixed);
-    this.session = { exercise: this.fixed, startT: t, lastT: t, lastAction: null, base };
+    this.session = {
+      exercise: this.fixed, startT: t, lastT: t, lastAction: null, base: this.counts(this.fixed),
+      heldBase: this.plank.snapshot().heldMs, bestMs: 0, stillMs: 0,
+    };
     return [{ type: 'start', t, exercise: this.fixed }];
   }
 
@@ -133,6 +171,9 @@ export class Coach {
       ...this.armCircles.update(f).map((e) => ({ exercise: 'armCircles' as const, e })),
       ...this.shadowbox.update(f).map((e) => ({ exercise: 'shadowbox' as const, e })),
       ...this.squats.update(f).map((e) => ({ exercise: 'squats' as const, e })),
+      ...this.lunges.update(f).map((e) => ({ exercise: 'lunges' as const, e })),
+      ...this.jumpingJacks.update(f).map((e) => ({ exercise: 'jumpingJacks' as const, e })),
+      ...this.plank.update(f).map((e) => ({ exercise: 'plank' as const, e })),
     ];
     for (const { exercise, e } of raw) {
       if (e.type === 'punch') this.lastPunch = e.t;
@@ -142,6 +183,12 @@ export class Coach {
         if (inSet) this.lastSquat = e.t;
         this.anySquat = e.t;
       }
+      if (exercise === 'pushups') this.lastPushup = e.t;
+      // Only a whole lunge or jack opens a session: steps and raised arms look like unfinished
+      // ones. In a session, an unfinished one is the exercise done badly, and keeps it open.
+      const opens = (x: Exercise) => exercise === x && (e.type === 'rep' || this.detected === x);
+      if (opens('lunges')) this.lastLunge = e.t;
+      if (opens('jumpingJacks')) this.lastJack = e.t;
     }
     // A lone squat is forgotten; the first of a set waits here for the second.
     if (t - this.anySquat > SQUAT_PAIR) this.squatBase = this.counts('squats');
@@ -158,15 +205,21 @@ export class Coach {
     if (this.candidate.exercise !== this.detected && t - this.candidate.since >= DETECT_HOLD) {
       this.detected = this.candidate.exercise;
       events.push({ type: 'detected', t, exercise: this.detected });
-      if (!this.fixed && this.detected && !this.resumed()) {
+      // The open session's own exercise, recognised again after a pause, continues it.
+      if (!this.fixed && this.detected && this.detected !== this.session?.exercise) {
         if (this.session) {
           this.session.lastT = this.session.lastAction ?? this.session.lastT;
           events.push(this.close());
         }
         const exercise = this.detected;
-        const { since, base } = this.candidate;
-        const b = exercise === 'squats' && this.squatBase ? this.squatBase : base[exercise];
-        this.session = { exercise, startT: since, lastT: t, lastAction: null, base: b };
+        // A plank is proved by its own still stretch, so it counts from where that began; the
+        // push-ups before it held the line too.
+        const { from } = this.plank.snapshot();
+        const base = exercise === 'plank' ? { count: 0, detail: {}, faults: from.faults }
+          : exercise === 'squats' && this.squatBase ? this.squatBase
+            : this.candidate.base[exercise];
+        this.session = { exercise, startT: this.candidate.since, lastT: t, lastAction: null, base,
+          heldBase: from.heldMs, bestMs: 0, stillMs: 0 };
         // What was done until now belongs to this session or the last one, never to the next.
         this.candidate.base = this.allCounts();
         events.push({ type: 'start', t, exercise });
@@ -194,12 +247,18 @@ export class Coach {
         events.push({ type: 'grade', t: e.t, exercise, kind: e.kind, score: e.score });
         continue;
       }
-      const label = e.type === 'punch' ? e.kind : e.type === 'circle' ? e.direction : 'rep';
+      const label = e.type === 'punch' ? e.kind : e.type === 'circle' ? e.direction
+        : e.type === 'second' ? 'heldS' : 'side' in e ? e.side : 'rep';
       events.push({
         type: 'action', t: e.t, exercise, label,
         ...(e.type === 'punch' ? { technique: techniqueOf(e.kind, e.role).id } : {}),
       });
       this.session!.lastAction = e.t;
+    }
+    if (this.session?.exercise === 'plank') {
+      const { runMs, still } = this.plank.snapshot();
+      this.session.bestMs = Math.max(this.session.bestMs, Math.min(runMs, this.heldMs));
+      if (still) this.session.stillMs = this.heldMs;
     }
     const ongoing = this.fixed || this.detected === this.session?.exercise;
     if (this.session && ongoing) this.session.lastT = t;
@@ -230,35 +289,59 @@ export class Coach {
 
   private close(): CoachEvent {
     const s = this.session!;
+    const { count, detail, faults } = this.summarise(s);
     this.session = null;
-    const now = this.counts(s.exercise);
     // Counted once: the same exercise again starts from here.
     if (this.candidate) this.candidate.base[s.exercise] = this.counts(s.exercise);
     // After a set, the next one again needs two squats.
     if (s.exercise === 'squats') this.lastSquat = this.anySquat = -Infinity;
-    const faults: Partial<Record<Fault, number>> = {};
-    for (const [k, v] of Object.entries(now.faults) as Array<[Fault, number]>) {
-      const d = v - (s.base.faults[k] ?? 0);
-      if (d > 0) faults[k] = d;
-    }
-    const detail: Record<string, number> = {};
-    for (const [k, v] of Object.entries(now.detail)) detail[k] = v - (s.base.detail[k] ?? 0);
     return {
       type: 'end',
       t: s.lastT,
       summary: {
-        exercise: s.exercise,
-        startT: s.startT,
-        durationMs: s.lastT - s.startT,
-        count: now.count - s.base.count,
-        detail,
+        exercise: s.exercise, startT: s.startT, durationMs: s.lastT - s.startT, count, detail,
         faults,
       },
     };
   }
 
+  /** What a session has added to its base. */
+  private summarise(s: NonNullable<Coach['session']>): Counts {
+    const now = this.counts(s.exercise);
+    const faults: Partial<Record<Fault, number>> = {};
+    for (const [k, v] of Object.entries(now.faults) as Array<[Fault, number]>) {
+      const d = v - (s.base.faults[k] ?? 0);
+      if (d > 0) faults[k] = d;
+    }
+    if (s.exercise === 'plank') {
+      const ms = !this.fixed && this.detected === 'pushups' ? s.stillMs : this.heldMs;
+      const [heldS, bestS] = [ms, Math.min(ms, s.bestMs)].map((x) => Math.floor(x / 1000));
+      return { count: heldS, detail: { heldS, bestS }, faults };
+    }
+    const detail: Record<string, number> = {};
+    for (const [k, v] of Object.entries(now.detail)) detail[k] = v - (s.base.detail[k] ?? 0);
+    return { count: now.count - s.base.count, detail, faults };
+  }
+
+  /**
+   * Lying: a push-up is a whole bend of the elbows, a plank is elbows held still with the body
+   * carried and in line. Anything else (the set-up, a rest on the floor) is what it was before.
+   */
+  private lying(t: number): Exercise | null {
+    const { still, forearm } = this.plank.snapshot();
+    if (still && forearm) return 'plank';
+    if (t - this.lastPushup <= PUSHUP_REST) return 'pushups';
+    if (still) return 'plank';
+    return this.detected === 'pushups' || this.detected === 'plank' ? this.detected : null;
+  }
+
   private evidence(f: PoseFrame, t: number): Exercise | null {
-    if (torsoTilt(f) >= PLANK_TILT) return 'pushups';
+    if (torsoTilt(f) >= PLANK_TILT) return this.lying(t);
+    // The legs first: a lunge or a jack moves the arms too, never the other way round. A slow
+    // lunge still at its bottom keeps the lunges recognised, and never starts them.
+    const lunging = this.detected === 'lunges' && this.lunges.snapshot().phase === 'down';
+    if (t - this.lastLunge <= REP_RECENT || lunging) return 'lunges';
+    if (t - this.lastJack <= REP_RECENT) return 'jumpingJacks';
     // Punches swing the arms fast too; only whole circles, still turning, are arm circles.
     const turning = Math.abs(this.armCircles.snapshot().speed)
       >= this.armCircles.tuning.CIRCLING_SPEED;
@@ -275,6 +358,9 @@ export class Coach {
       armCircles: this.counts('armCircles'),
       shadowbox: this.counts('shadowbox'),
       squats: this.counts('squats'),
+      lunges: this.counts('lunges'),
+      jumpingJacks: this.counts('jumpingJacks'),
+      plank: this.counts('plank'),
     };
   }
 
@@ -291,6 +377,20 @@ export class Coach {
       const s = this.armCircles.snapshot();
       const detail = { forward: s.forward, backward: s.backward };
       return { count: s.forward + s.backward, detail, faults: s.faults };
+    }
+    if (exercise === 'lunges') {
+      const s = this.lunges.snapshot();
+      const detail = { left: s.left, right: s.right, partials: s.partials };
+      return { count: s.reps, detail, faults: s.faults };
+    }
+    if (exercise === 'jumpingJacks') {
+      const s = this.jumpingJacks.snapshot();
+      return { count: s.reps, detail: { reps: s.reps, partials: s.partials }, faults: s.faults };
+    }
+    if (exercise === 'plank') {
+      const s = this.plank.snapshot();
+      const heldS = Math.floor(s.heldMs / 1000);
+      return { count: heldS, detail: { heldS }, faults: s.faults };
     }
     const s = this.shadowbox.snapshot();
     return {

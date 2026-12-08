@@ -127,6 +127,8 @@ describe('the virtual camera\'s loop', () => {
   it('judges a new camera at once, and starts a new motion from its own beginning', () => {
     const { bones, details, host, status, view } = open();
     expect(status.dataset.advice).toBe('ok');
+    expect(details.innerHTML).toContain('všechny cviky');
+    expect(details.innerHTML).not.toContain('hidden sm:inline');
     const close = PRESETS.find((p) => p.id === 'close')!;
     view.set({ motion: 'circles', ...close.params });
     expect(status.dataset.advice).toBe(close.expect);
@@ -162,6 +164,10 @@ describe('the framing overlay', () => {
     const split = framingOverlay(dom(new El()), undefined, dom(below));
     split.update(null, 4 / 3, true);
     expect(below.innerHTML).toContain('data-testid="framing-joints"');
+    // A phone's short form is for the small picture only: below it everything is readable.
+    expect(over.lastElementChild.writes).toBe(1);
+    expect(over.lastElementChild.innerHTML).toContain('truncate');
+    expect(below.innerHTML).not.toContain('truncate');
     split.clear();
     expect(below.innerHTML).toBe('');
   });

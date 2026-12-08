@@ -1,5 +1,12 @@
 import type { Exercise } from '../vision/types';
 
+/** Timed sets: `sets` stretches of `workS` seconds (a plank's hold), `restS` between them. */
+export interface TimedSets {
+  sets: number;
+  workS: number;
+  restS: number;
+}
+
 /** Per-exercise settings the person chose; a routine reuses them. */
 export interface ExerciseSettings {
   armCircles: { sets: number; forwardS: number; backwardS: number; restS: number };
@@ -8,6 +15,10 @@ export interface ExerciseSettings {
   shadowbox: { rounds: number; roundS: number; restS: number };
   /** Like push-ups: one target per set, the work not timed. */
   squats: { sets: number[]; restS: number };
+  lunges: TimedSets;
+  jumpingJacks: TimedSets;
+  /** Each set is one hold; the camera counts only the seconds held with the body in line. */
+  plank: TimedSets;
 }
 
 export const DEFAULT_SETTINGS: ExerciseSettings = {
@@ -15,7 +26,22 @@ export const DEFAULT_SETTINGS: ExerciseSettings = {
   pushups: { sets: [12, 8], restS: 45 },
   shadowbox: { rounds: 3, roundS: 120, restS: 60 },
   squats: { sets: [15, 12], restS: 60 },
+  lunges: { sets: 3, workS: 45, restS: 30 },
+  jumpingJacks: { sets: 3, workS: 40, restS: 20 },
+  plank: { sets: 3, workS: 30, restS: 30 },
 };
+
+/**
+ * Exercises whose camera count goes into a block's reps: sets to a target (countsReps in
+ * vision/types.ts) and timed sets of lunges and jumping jacks;
+ * the others count circles, punches or held seconds, kept in the block's detail.
+ */
+export const COUNTS_REPS: readonly Exercise[] = ['pushups', 'squats', 'lunges',
+  'jumpingJacks'];
+
+/** Settings saved before an exercise existed, completed with its defaults. */
+export const withDefaults = (s: Partial<ExerciseSettings> | undefined): ExerciseSettings =>
+  ({ ...DEFAULT_SETTINGS, ...s });
 
 /** A saved, repeatable sequence of exercises. Its id is stable across edits and runs. */
 export interface Routine {

@@ -24,8 +24,13 @@ export function stepText(s: PlanStep): string {
     return `${s.sets.join(' + ')} ${countWord(s.exercise, last)}`
       + `${s.sets.length > 1 ? ` · pauza ${s.restS} s` : ''}`;
   }
-  return `${counted('round', s.rounds)} po ${clock(s.roundS * 1000)}`
-    + `${s.rounds > 1 ? ` · pauza ${s.restS} s` : ''}`;
+  if (s.exercise === 'shadowbox') {
+    return `${counted('round', s.rounds)} po ${clock(s.roundS * 1000)}`
+      + `${s.rounds > 1 ? ` · pauza ${s.restS} s` : ''}`;
+  }
+  // Timed sets: "3 série po 45 s · pauza 30 s"; a plank's set is one hold.
+  return `${counted('set', s.sets)} po ${s.workS} s${s.exercise === 'plank' ? ' výdrž' : ''}`
+    + `${s.sets > 1 ? ` · pauza ${s.restS} s` : ''}`;
 }
 
 /** What a recorded training reached against a step: "2/3 série · 14/16 kliků". */

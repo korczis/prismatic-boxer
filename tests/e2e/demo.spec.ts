@@ -13,11 +13,12 @@ test('the demo athlete is recognised, counted and saved by itself', async ({ pag
   await page.clock.runFor(1000);
   await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true');
   await expect(page.getByTestId('model-status')).toHaveAttribute('data-state', 'ready');
-  await page.clock.runFor(4000);
+  // Lying down is no push-up yet: the first whole one, done at 4 s, is.
+  await page.clock.runFor(5000);
   await expect(page.getByTestId('detected-exercise'))
     .toHaveAttribute('data-exercise', 'pushups');
   await expect(page.getByTestId('current-exercise')).toHaveText('Kliky');
-  await page.clock.runFor(10000);
+  await page.clock.runFor(9000);
   const count = Number(await page.getByTestId('rep-count').getAttribute('data-count'));
   expect(count).toBeGreaterThanOrEqual(5);
   // Seven idle seconds after the push-ups: the session closes and lands in the diary.

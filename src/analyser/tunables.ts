@@ -41,6 +41,27 @@ export const TUNABLES: Record<Exercise, readonly Tunable[]> = {
     knob('SQUAT_SHALLOW', 'Mělký dřep: koleno pod', 90, 165, 5),
     knob('SQUAT_DOWN', 'Hluboký dřep: koleno pod', 60, 140, 5),
   ],
+  lunges: [
+    knob('LUNGE_UP', 'Vestoje: obě kolena nad', 130, 178, 2),
+    knob('LUNGE_SHALLOW', 'Mělký výpad: přední koleno pod', 90, 165, 5),
+    knob('LUNGE_DOWN', 'Hluboký výpad: přední koleno pod', 60, 140, 5),
+    knob('LUNGE_KNEE_DROP', 'Zadní koleno nad zemí nejvýš (z bérce)', 0.1, 1, 0.05),
+    knob('LUNGE_SPLIT', 'Krok: chodidla za sebou aspoň (z bérce)', 0, 2.5, 0.1),
+    knob('LUNGE_KNEE_AHEAD', 'Koleno před kotníkem nejvýš (z bérce)', 0, 1, 0.05),
+    knob('LUNGE_VALGUS', 'Koleno dovnitř nejvýš (ze stehna)', 0, 0.5, 0.05),
+    knob('LUNGE_LEAN', 'Předklon trupu nejvýš', 5, 60, 5),
+  ],
+  jumpingJacks: [
+    knob('JACK_ARMS_UP', 'Ruce nahoře: paže nad', 90, 175, 5),
+    knob('JACK_ARMS_HALF', 'Pokus o panák: paže nad', 40, 130, 5),
+    knob('JACK_ARMS_DOWN', 'Ruce dole: paže pod', 10, 80, 5),
+    knob('JACK_FEET_OPEN', 'Roznožení: kotníky aspoň', 1, 4, 0.1),
+    knob('JACK_FEET_CLOSED', 'Nohy u sebe: kotníky nejvýš', 0.5, 3, 0.1),
+  ],
+  plank: [
+    knob('PLANK_LINE', 'Rovné tělo: linie nad', 130, 180, 1),
+    knob('PLANK_GRACE', 'Chyba: linie zlomená déle než', 0, 3000, 100),
+  ],
 };
 
 /** Thresholds whose order is the analyser's logic: each must stay below the next. */
@@ -48,6 +69,9 @@ export const ORDERS: readonly (readonly TunableName[])[] = [
   ['PUSHUP_DOWN', 'PUSHUP_SHALLOW', 'PUSHUP_UP'],
   ['SQUAT_DOWN', 'SQUAT_SHALLOW', 'SQUAT_UP'],
   ['RETRACTED', 'EXTENDED'],
+  ['LUNGE_DOWN', 'LUNGE_SHALLOW', 'LUNGE_UP'],
+  ['JACK_ARMS_DOWN', 'JACK_ARMS_HALF', 'JACK_ARMS_UP'],
+  ['JACK_FEET_CLOSED', 'JACK_FEET_OPEN'],
 ];
 
 const snap = (t: Tunable, v: number): number => {

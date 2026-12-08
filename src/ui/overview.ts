@@ -29,6 +29,10 @@ export function settingsLine(ex: Exercise, s: ExerciseSettings): string {
     return `${sets.join(' + ')} ${countWord(ex, sets[sets.length - 1] ?? 0)} · pauza `
       + `${restS} s`;
   }
+  if (ex !== 'shadowbox') {
+    const { sets, workS, restS } = s[ex];
+    return `${counted('set', sets)} · ${workS} s · pauza ${restS} s`;
+  }
   const b = s.shadowbox;
   return `${counted('round', b.rounds)} · ${clock(b.roundS * 1000)} min`;
 }

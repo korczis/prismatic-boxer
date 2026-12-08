@@ -1,3 +1,4 @@
+import type { Badge } from '../biomech/exercise/draw';
 import { assessFraming, GROUPS, JOINT_GROUPS, REACH_SLACK, type Framing } from '../vision/framing';
 import { FULL, type Fit } from '../vision/fit';
 import { EXERCISES, type PoseFrame } from '../vision/types';
@@ -21,21 +22,30 @@ const reachSvg = (f: Framing): string => f.reach.map((r) => `<ellipse
   data-fits="${r.overflow <= REACH_SLACK}" class="${r.overflow <= REACH_SLACK
     ? 'stroke-green-400' : 'stroke-red-500'}"/>`).join('');
 
-/** What the picture suffices for, and the joints seen. */
-function detailsHtml(f: Framing): string {
+/**
+ * What the picture suffices for, and the joints seen. `over` the picture a phone gets a short
+ * form; below it there is room for everything.
+ */
+function detailsHtml(f: Framing, over: boolean): string {
   const chips = GROUPS.map((g) => {
     const n = f.seen[g];
     const all = JOINT_GROUPS[g].length;
     const tone = n === all ? TONE.ok : n > 0 ? TONE.warn : TONE.off;
-    return `<span class="rounded-md px-2 py-0.5 text-xs font-medium ${tone}" data-joint="${g}"
+    // A phone's picture is small: there only what is missing is worth covering it.
+    return `<span class="rounded-md px-2 py-0.5 text-xs font-medium ${tone}${over && n === all
+      ? ' hidden sm:inline' : ''}" data-joint="${g}"
       data-seen="${n}">${esc(JOINT_TEXT[g])}${all > 1 ? ` ${n}/${all}` : ''}</span>`;
   }).join('');
   const fits = EXERCISES.filter((ex) => f.missing[ex].length === 0);
-  return `<p class="w-fit rounded-md bg-gray-900/70 px-2 py-0.5 text-xs text-white"
+  const names = fits.length === EXERCISES.length ? 'všechny cviky'
+    : fits.map((ex) => EXERCISE_NAME[ex]).join(', ');
+  return `<p class="w-fit max-w-full rounded-md bg-gray-900/70 px-2 py-0.5 text-xs text-white${
+    over ? ' truncate sm:whitespace-normal' : ''}"
       data-testid="framing-fits" data-fits="${fits.join(' ')}">${fits.length
-      ? `Stačí pro: ${esc(fits.map((ex) => EXERCISE_NAME[ex]).join(', '))}`
+      ? `Stačí pro: ${esc(names)}`
       : 'Zatím nestačí pro žádný cvik'}</p>
-    <div class="flex flex-wrap gap-1" data-testid="framing-joints">${chips}</div>`;
+    <div class="flex flex-wrap gap-1${over ? ' max-h-5 overflow-hidden sm:max-h-none' : ''}"
+      data-testid="framing-joints">${chips}</div>`;
 }
 
 const SHELL = `<svg class="absolute inset-0 h-full w-full" preserveAspectRatio="none"
@@ -54,12 +64,24 @@ const DETAILS = '<div class="absolute inset-x-2 bottom-2 flex flex-col gap-1"></
 export function framingOverlay(host: HTMLElement, now: () => number = () => performance.now(),
   below?: HTMLElement) {
   let paintedAt = -Infinity;
+  let badge: Badge | null = null;
   let shown: { advice: string; details: string } | null = null;
   return {
+    /** The advice's right and bottom edge in the picture (CSS px), measured once a paint. */
+    get badge(): Badge | null {
+      if (host.hidden || !shown) return null;
+      if (!badge) {
+        const box = host.getBoundingClientRect();
+        const b = host.querySelector('[role="status"]')!.getBoundingClientRect();
+        badge = { right: b.right - box.left, bottom: b.bottom - box.top };
+      }
+      return badge;
+    },
     update(frame: PoseFrame | null, aspect: number, mirror: boolean, fit: Fit = FULL): void {
       const t = now();
       if (host.hidden || t - paintedAt < FRAMING_PAINT_MS) return;
       paintedAt = t;
+      badge = null;
       const f = assessFraming(frame, aspect, mirror);
       if (!shown) {
         host.innerHTML = below ? SHELL : SHELL + DETAILS;
@@ -80,7 +102,7 @@ export function framingOverlay(host: HTMLElement, now: () => number = () => perf
         status.innerHTML = icon(good ? 'check' : 'alert', 'h-4 w-4 shrink-0')
           + esc(ADVICE_TEXT[f.advice]);
       }
-      const details = detailsHtml(f);
+      const details = detailsHtml(f, !below);
       if (details !== shown.details) {
         shown.details = details;
         (below ?? host.lastElementChild!).innerHTML = details;

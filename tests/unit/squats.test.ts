@@ -195,9 +195,12 @@ describe('a squat is both legs, the hips going down, and more than one of them',
   });
 
   it('needs two squats again after a set that another exercise ended', () => {
-    const scenes: Scene[] = [idle(1000), reps(3, 2500), { ms: 2000, motion: 'pushups' },
+    const scenes = (ms: number): Scene[] => [idle(1000), reps(3, 2500), { ms, motion: 'pushups' },
       reps(1, 2400), END];
-    expect(savedCounts(play(scenes)).filter((s) => s.startsWith('squats'))).toEqual(['squats 3']);
+    expect(savedCounts(play(scenes(6000))).filter((s) => s.startsWith('squats')))
+      .toEqual(['squats 3']);
+    // Lying down for one unfinished push-up ends no set: the next squat continues it.
+    expect(savedCounts(play(scenes(2000)))).toEqual(['squats 4']);
   });
 
   it('counts the first squat of a set done with the guard up', () => {

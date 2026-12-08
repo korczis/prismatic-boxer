@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
+/** The plans of the catalogue the app is built from. */
+const PLAN_COUNT = (JSON.parse(readFileSync(new URL('../../src/workout/plans.json',
+  import.meta.url), 'utf8')) as { plans: unknown[] }).plans.length;
 
 /** A valid journal record for today, with totals derived the way the journal derives them. */
 function seedSession(id: string, day: string) {
@@ -132,7 +136,8 @@ test('with no plan, the overview suggests three to begin with, each one tap away
   await expect(picks).toHaveCount(3);
   expect(await picks.evaluateAll((els) => els.map((e) => e.getAttribute('data-plan'))))
     .toEqual(['zacatecnik', 'ranni-rozcvicka', 'prestavka-u-stolu']);
-  await expect(page.getByTestId('overview-plan')).toContainText('9 plánů na výběr');
+  await expect(page.getByTestId('overview-plan')).toContainText(
+    `${PLAN_COUNT} plánů na výběr`);
   await picks.nth(1).click();
   await expect(page.getByTestId('plan-detail')).toHaveAttribute('data-plan', 'ranni-rozcvicka');
 });
