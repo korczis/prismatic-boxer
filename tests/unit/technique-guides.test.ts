@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { GRADES } from '../../src/analysis/grading';
 import { COMBOS, TECHNIQUES, type Technique } from '../../src/analysis/techniques';
 import { DRILLS, programmeOf, PROGRAMMES } from '../../src/demo/synth';
+import { buildWorld } from '../../src/entities/registry';
+import { techniqueKindOf } from '../../src/entities/kinds/refs';
 import { formatThreshold, quoted, THRESHOLDS } from '../../src/guides/catalogue';
 import { COACHING, type Coaching } from '../../src/guides/coaching';
 import {
@@ -9,7 +11,7 @@ import {
   validateTechniqueGuides,
 } from '../../src/guides/techniques';
 import { inSpan, marks, TIMELINE_SPAN } from '../../src/ui/footwork-timeline';
-import { LIBRARY } from '../../src/ui/library';
+import { library } from '../../src/ui/library';
 import { guideBody, numbering } from '../../src/ui/technique-guides';
 
 describe('the technique guides', () => {
@@ -152,9 +154,12 @@ describe('the technique guides', () => {
     expect(inSpan(moves, 9001 + TIMELINE_SPAN)).toEqual([]);
   });
 
-  it('are where the library sends a technique', () => {
-    const jab = LIBRARY.find((i) => i.id === 'jab')!;
-    expect(jab.href).toBe('#/navody?t=jab');
-    expect(LIBRARY.find((i) => i.id === 'guardDown')!.href).toBe('#/slovnik?term=guardDown');
+  it('are one link from every technique\'s page, where the library sends', () => {
+    expect(library().find((i) => i.id === 'jab')!.href).toBe('#/k/technique/jab');
+    const w = buildWorld({ sessions: [] });
+    for (const t of TECHNIQUES) {
+      const page = w.rows(techniqueKindOf(t)).find((e) => e.id === t.id)!;
+      expect(page.pages?.map((p) => p.href), t.id).toContain(`#/navody?t=${t.id}`);
+    }
   });
 });
