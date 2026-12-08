@@ -58,8 +58,9 @@ export interface SkeletonView {
   setStyle(style: StyleSpec): void;
   setCamera(c: CameraPreset | CameraState): void;
   setMirror(on: boolean): void;
-  /** Live mode: a frame from a source (the camera, the demo athlete). */
-  push(frame: PoseFrame | null, t?: number): void;
+  /** Live mode: a frame from a source (the camera, the demo athlete), its time, and the pose
+   *  before the source's filter when it has one. */
+  push(frame: PoseFrame | null, t?: number, raw?: PoseFrame | null): void;
   /** Called with the view's state at most every NOTIFY_MS, and at once on a user's change. */
   onChange(cb: (i: ViewInfo) => void): void;
   dispose(): void;
@@ -605,10 +606,10 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
       stage.setMirror(on);
       dirty = true;
     },
-    push(frame, at = frame?.t ?? performance.now()) {
+    push(frame, at = frame?.t ?? performance.now(), raw = frame) {
       const now = performance.now();
       const guessed = track.lifted;
-      if (track.push(frame, at)) {
+      if (track.push(frame, at, raw)) {
         const off = now - at;
         offset = Number.isNaN(offset) || Math.abs(off - offset) > 500 ? off
           : offset + (off - offset) * 0.1;

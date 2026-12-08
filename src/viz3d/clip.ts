@@ -90,10 +90,12 @@ export class Track {
   }
 
   /** Appends a frame (null: nobody seen, nothing kept). Time running backwards (a new source,
-   *  a loop) starts the track over. */
-  push(frame: PoseFrame | null, t: number = frame?.t ?? 0): Sample | null {
+   *  a loop) starts the track over. `raw` is the pose before the source's filter: as in the
+   *  training view, the coach reads the punches from it and everything else from `frame`. */
+  push(frame: PoseFrame | null, t: number = frame?.t ?? 0,
+    raw: PoseFrame | null = frame): Sample | null {
     if (this.samples.length && t < this.end) this.clear();
-    this.coach.update(frame, t);
+    this.coach.update(frame, t, raw);
     if (!frame) return null;
     const world = frame.world?.length ? frame.world : null;
     if (!world) this.lifted = true;

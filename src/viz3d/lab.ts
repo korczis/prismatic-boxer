@@ -396,7 +396,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     if (live) {
       source = new DemoSource(Object.hasOwn(PROGRAMMES, programme) ? PROGRAMMES[programme]
         : PROGRAMMES.shadowbox);
-      void source.start((f, _v, t) => v.push(f, t));
+      void source.start((f, _v, t, raw) => v.push(f, t, raw));
     }
     if (Number.isFinite(startAt)) v.seek(startAt);
     startAt = Number.NaN;

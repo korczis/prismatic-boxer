@@ -271,6 +271,21 @@ describe('viz3d tracks and clips', () => {
     expect(tr.duration).toBeLessThanOrEqual(LIVE_MS + 100);
   });
 
+  it('knows boxing by the punches of the pose before the filter, as the training view does', () => {
+    // The filtered pose stands with its arms down, so only the pose before it can be boxing.
+    const boxing = (withRaw: boolean) => {
+      const tr = new Track({ live: true });
+      for (let t = 0; t <= 9000; t += 1000 / 30) {
+        const calm = pose('idle', t, t);
+        if (withRaw) tr.push(calm, t, pose('boxOrthodox', t, t));
+        else tr.push(calm, t);
+      }
+      return tr.samples.at(-1)!.boxing;
+    };
+    expect(boxing(true)).toBe(1);
+    expect(boxing(false)).toBe(0);
+  });
+
   it('lifts frames without world landmarks and says so', () => {
     const tr = new Track();
     const f = frameAt('idle', 0);

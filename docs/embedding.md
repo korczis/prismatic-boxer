@@ -78,7 +78,7 @@ view.onChange((i) => console.log(i.state, i.time));
 ```
 
 `mountSkeleton(el, spec, { live: true })` makes a live view: no clip, frames come through
-`view.push(frame, t)`, as the laboratory does with the demo athlete (`#/laborator?src=demo`).
+`view.push(frame, t, raw)`, as the laboratory does with the demo athlete (`#/laborator?src=demo`).
 The view's API: `play`, `pause`, `seek(ms)`, `setSpeed`, `setLayers`, `setStyle`,
 `setCamera(preset | {yaw, pitch, dist})`, `setMirror`, `push`, `info`, `onChange`, `error` (why
 there is nothing to see, or null), `dispose`. A pushed frame without world landmarks is lifted
