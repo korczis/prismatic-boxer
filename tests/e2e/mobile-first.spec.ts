@@ -41,13 +41,23 @@ async function views(page: Page): Promise<string[]> {
   return hrefs.map((h) => `app/${h}`);
 }
 
-/** Opens `url` as a new document and brings lazy images and charts to their final size. */
+/** A running training: it changes by the second, so every width judges the same moment of it. */
+const live = (url: string) => url.includes('go=1');
+
+/** Opens `url` as a new document. */
 async function open(page: Page, url: string): Promise<void> {
   await page.goto('about:blank');
   await page.goto(`./${url}`);
   await page.locator('main h1, main h2').first().waitFor();
-  await page.waitForTimeout(url.includes('go=1') ? 2500 : 500);
+  await page.waitForTimeout(live(url) ? 2500 : 500);
+}
+
+/** Gives the open page a width and brings lazy images and charts to their size at it. */
+async function fit(page: Page, width: number): Promise<void> {
+  await page.setViewportSize({ width, height: 900 });
   await page.evaluate(async () => {
+    // Charts follow their box in a ResizeObserver, which answers on the next frame.
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     for (let y = 0; y < document.body.scrollHeight; y += 700) {
       window.scrollTo(0, y);
       await new Promise((r) => setTimeout(r, 20));
@@ -56,34 +66,62 @@ async function open(page: Page, url: string): Promise<void> {
   });
 }
 
+/**
+ * The findings of every url at every width, by page and width. A page is opened once, at the
+ * narrowest width, and widened: the app and the landing adapt by CSS, ResizeObserver and media
+ * query listeners, and nothing is hidden or built by the width a page was opened at. A live one
+ * is opened anew for each width.
+ */
+async function judge(page: Page, urls: string[]): Promise<Record<string, string[]>> {
+  const report: Record<string, string[]> = {};
+  for (const url of urls) {
+    for (const width of WIDTHS) {
+      if (width === WIDTHS[0] || live(url)) {
+        await page.setViewportSize({ width, height: 900 });
+        await open(page, url);
+      }
+      await fit(page, width);
+      const bad = await findings(page);
+      if (bad.length) report[`/${url} at ${width} px`] = bad;
+    }
+  }
+  return report;
+}
+
 test.describe('mobile first', () => {
   test.beforeEach(async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'this gate sets its own widths');
     await page.emulateMedia({ reducedMotion: 'reduce' });
   });
 
+  // Three tests a theme rather than one, so that the workers share them.
   for (const theme of THEMES) {
-    for (const width of WIDTHS) {
-      test(`every page holds at ${width} px, ${theme}`, async ({ page }) => {
-        test.setTimeout(300_000);
-        await page.setViewportSize({ width, height: 900 });
+    test.describe(`at every width, ${theme}`, () => {
+      test.beforeEach(async ({ page }) => {
+        test.setTimeout(600_000);
         await page.addInitScript((t) => localStorage.setItem('color-theme', t), theme);
-        const app = await views(page);
-        expect(app).toEqual(expect.arrayContaining(['app/#/plany', 'app/#/navody', 'app/#/slovnik']));
-        const report: Record<string, string[]> = {};
-        for (const url of [...entries().filter((e) => e !== 'app/'), ...app, ...STATES]) {
-          await open(page, url);
-          const bad = await findings(page);
-          if (bad.length) report[`/${url}`] = bad;
-        }
-        expect(report).toEqual({});
       });
-    }
+
+      test(`every page and view holds, ${theme}`, async ({ page }) => {
+        const app = await views(page);
+        expect(app).toEqual(expect.arrayContaining(['app/#/plany', 'app/#/navody',
+          'app/#/slovnik']));
+        expect(await judge(page, [...entries().filter((e) => e !== 'app/'), ...app])).toEqual({});
+      });
+
+      test(`every state holds, ${theme}`, async ({ page }) => {
+        expect(await judge(page, STATES.filter((s) => !live(s)))).toEqual({});
+      });
+
+      test(`every running training holds, ${theme}`, async ({ page }) => {
+        expect(await judge(page, STATES.filter(live))).toEqual({});
+      });
+    });
   }
 
   // The proof that the gate refuses: the real landing, served with one fault of each kind.
   test('a bad build is refused, each fault by name', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 900 });
+    test.setTimeout(60_000);
     await page.route(/127\.0\.0\.1:\d+\/$/, async (route) => {
       const res = await route.fetch();
       const body = (await res.text()).replace('</main>', '<div data-testid="bad-wide" '
@@ -93,12 +131,20 @@ test.describe('mobile first', () => {
         + 'unreadable</p></main>');
       await route.fulfill({ response: res, body });
     });
-    await open(page, '');
-    const bad = (await findings(page)).join('\n');
-    expect(bad).toMatch(/sideways scroll: \d+ px of content in/);
-    expect(bad).toContain('wider than the viewport: div "bad-wide" 900');
-    expect(bad).toContain('small target: button "bad-target" 20x20');
-    expect(bad).toContain('small text: p "bad-text" 10 px');
-    expect(bad).toContain('axe color-contrast [serious]: #bad-contrast');
+    // At the width the page was opened at, and again after it was widened, as judge() does.
+    const report = await judge(page, ['']);
+    for (const width of WIDTHS.slice(0, 3)) {
+      const bad = report[`/ at ${width} px`].join('\n');
+      expect(bad).toMatch(/sideways scroll: \d+ px of content in/);
+      expect(bad).toContain('wider than the viewport: div "bad-wide" 900');
+      expect(bad).toContain('small target: button "bad-target" 20x20');
+      expect(bad).toContain('small text: p "bad-text" 10 px');
+      expect(bad).toContain('axe color-contrast [serious]: #bad-contrast');
+    }
+    // Wider than the bad box and for a mouse: what is left is the text and the contrast.
+    const wide = report['/ at 1440 px'].join('\n');
+    expect(wide).not.toContain('bad-wide');
+    expect(wide).toContain('small text: p "bad-text" 10 px');
+    expect(wide).toContain('axe color-contrast [serious]: #bad-contrast');
   });
 });
