@@ -1,4 +1,5 @@
 import type { Fault } from '../analysis/coach';
+import { EXERCISE_FILES } from '../content';
 import { LUNGE_DOWN } from '../analysis/lunges';
 import { PUSHUP_DOWN } from '../analysis/pushups';
 import { SQUAT_DOWN } from '../analysis/squats';
@@ -192,10 +193,22 @@ export const ADVICE_TEXT = {
   ok: 'Záběr sedí',
 } as const;
 
-/** Shown when the push-up script did not load or failed (ADR 0012); app/index.html says more. */
+/** The exercises a Rhai script counts (ADR 0012), in the order of content/exercises. */
+const SCRIPTED = Object.keys(EXERCISE_FILES) as Exercise[];
+
+/** Czech enumeration: kliky, dřepy a výpady. */
+const enumerate = (xs: readonly string[]) =>
+  xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} a ${xs[xs.length - 1]}`;
+
+/**
+ * Shown when the exercise scripts did not load or failed (ADR 0012); app/index.html says more.
+ * It names every exercise a script counts, so a definition added under content/exercises is
+ * named here with no edit.
+ */
 export const KERNEL_FAILED = {
-  title: 'Kliky se teď nepočítají',
+  title: (([t, ...rest]) => `${t.toUpperCase()}${rest.join('')} se teď nepočítají`)(
+    enumerate(SCRIPTED.map((x) => EXERCISE_NAME[x].toLowerCase()))),
   text: 'Jejich skript se nenačetl nebo selhal. Ostatní cviky běží dál. Když za to může '
     + 'připojení, zkouší se to znovu samo; jinak obnov stránku.',
-  loading: 'Načítám počítání kliků…',
+  loading: `Načítám počítání ${enumerate(SCRIPTED.map((x) => COUNT_WORDS[x][2]))}…`,
 } as const;

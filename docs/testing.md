@@ -21,7 +21,7 @@ a real browser after every deploy.
 | [`tests/unit/biomech-view.test.ts`](../tests/unit/biomech-view.test.ts) | metric table · why nothing is counted · arm circles as the real pose model reads them · telemetry · live chart series · skeleton · overlay over a cropped picture · overlay preferences · HUD layers · biomechanics with the hips or the reach out of sight |
 | [`tests/unit/biomech.test.ts`](../tests/unit/biomech.test.ts) | biomechanics (mirrors the Rust module) · biomechanics (TypeScript reference) |
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach · saves every action once |
-| [`tests/unit/content-parity.test.ts`](../tests/unit/content-parity.test.ts) | push-ups from content/ (ADR 0012) |
+| [`tests/unit/content-parity.test.ts`](../tests/unit/content-parity.test.ts) | <details><summary>its tests</summary>says on every frame of every trace what the TypeScript table said · says the same at … fps on every trace, programme and motion · reaches every outcome the machine has: reps, partials and every fault</details> |
 | [`tests/unit/content.test.ts`](../tests/unit/content.test.ts) | the content gate · definitions in the app · definitions in the docs |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
 | [`tests/unit/entities.test.ts`](../tests/unit/entities.test.ts) | every row of every table has a page · the relation graph · a new row appears everywhere with no other edit · routes · derivations · the HTML of the pages · the library |

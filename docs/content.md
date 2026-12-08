@@ -15,6 +15,7 @@ threshold files. Push-ups were the first exercise defined this way (I037) and sq
 | Exercise | Logic | Interface | Signals | Faults |
 | --- | --- | --- | --- | --- |
 | `pushups` | [`content/exercises/pushups.rhai`](../content/exercises/pushups.rhai) | [`content/exercises/pushups.json`](../content/exercises/pushups.json) | `present`, `tilt`, `armVisibility`, `elbow`, `forearm`, `line`, `lineSign` | `shallow`, `hipsSag`, `hipsPike` |
+| `squats` | [`content/exercises/squats.rhai`](../content/exercises/squats.rhai) | [`content/exercises/squats.json`](../content/exercises/squats.json) | `present`, `tilt`, `knee`, `kneeSeen`, `otherKnee`, `otherSeen`, `hipY`, `torso`, `stride` | `shallowSquat` |
 <!-- boxer:derived:end exercises -->
 
 ## Thresholds
@@ -26,13 +27,24 @@ threshold files. Push-ups were the first exercise defined this way (I037) and sq
 | [`KERNEL_RETRY`](../content/thresholds/KERNEL_RETRY.json#L4) | 2000 ms | The wait before a failed download of the kernel is tried again; it doubles with every try. | — |
 | [`KERNEL_RETRY_MAX`](../content/thresholds/KERNEL_RETRY_MAX.json#L4) | 60000 ms | The longest wait between two tries to download the kernel, and for a download that brings nothing. | — |
 | [`KERNEL_STALL`](../content/thresholds/KERNEL_STALL.json#L4) | 15000 ms | How long the download of the kernel with the exercise scripts may bring nothing before it is asked for again; every further try waits twice as long. | — |
+| [`LEG_VISIBILITY`](../content/thresholds/LEG_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which a leg is not judged at all: a camera at a desk sees no legs, and a guessed knee would count squats nobody did. | `squats` |
 | [`LINE_VISIBILITY`](../content/thresholds/LINE_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which the body line is not judged and an arm does not drive a rep. | `pushups` |
-| [`PLANK_TILT`](../content/thresholds/PLANK_TILT.json#L4) | 55 deg | Torso tilt from vertical from which the person counts as lying in a plank. | `pushups` |
+| [`LUNGE_SPLIT`](../content/thresholds/LUNGE_SPLIT.json#L4) | 0.7 share | How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level. | `squats` |
+| [`OTHER_LEG_VISIBILITY`](../content/thresholds/OTHER_LEG_VISIBILITY.json#L4) | 0.7 share | Confidence from which the other leg has a say too: below it, its knee is partly a guess. | `squats` |
+| [`PLANK_TILT`](../content/thresholds/PLANK_TILT.json#L4) | 55 deg | Torso tilt from vertical from which the person counts as lying in a plank. | `pushups`, `squats` |
 | [`PUSHUP_DOWN`](../content/thresholds/PUSHUP_DOWN.json#L4) | 100 deg | Elbow angle below which a push-up is deep enough to count. | `pushups` |
 | [`PUSHUP_LINE`](../content/thresholds/PUSHUP_LINE.json#L4) | 165 deg | Shoulder-hip-ankle angle under which the body is no longer a straight plank: the hips sag or pike. | `pushups` |
 | [`PUSHUP_SHALLOW`](../content/thresholds/PUSHUP_SHALLOW.json#L4) | 130 deg | A descent that passed this elbow angle but not PUSHUP_DOWN is a shallow rep: not counted, and said so. | `pushups` |
 | [`PUSHUP_SMOOTHING`](../content/thresholds/PUSHUP_SMOOTHING.json#L4) | 0.5 share | Share of the distance to each new elbow angle the push-up reading moves per frame: it steadies the angle a rep is counted from. | `pushups` |
 | [`PUSHUP_UP`](../content/thresholds/PUSHUP_UP.json#L4) | 150 deg | Elbow angle above which the arms count as locked out: a rep ends, or a new one may start, at this angle. | `pushups` |
+| [`SQUAT_DOWN`](../content/thresholds/SQUAT_DOWN.json#L4) | 100 deg | Knee angle at or below which a squat is deep: thighs about parallel to the floor. | `squats` |
+| [`SQUAT_DROP`](../content/thresholds/SQUAT_DROP.json#L4) | 0.2 share | How far the hips must go down in the picture for a squat, as a share of the torso's height standing: knees that bend on a chair or in a run stay above. | `squats` |
+| [`SQUAT_DROP_SHALLOW`](../content/thresholds/SQUAT_DROP_SHALLOW.json#L4) | 0.1 share | How far the hips must go down for a shallow squat, half of SQUAT_DROP: a knee bent less is judged only when the hips went down too. | `squats` |
+| [`SQUAT_GAP`](../content/thresholds/SQUAT_GAP.json#L4) | 1000 ms | How long the legs may be out of sight within one squat; after more, it starts over. | `squats` |
+| [`SQUAT_MAX_MS`](../content/thresholds/SQUAT_MAX_MS.json#L4) | 8000 ms | Longest squat, from leaving the top to standing again: longer is sitting down. | `squats` |
+| [`SQUAT_SHALLOW`](../content/thresholds/SQUAT_SHALLOW.json#L4) | 135 deg | Knee angle a descent passed without reaching SQUAT_DOWN: a shallow squat, named and not counted. | `squats` |
+| [`SQUAT_SMOOTHING`](../content/thresholds/SQUAT_SMOOTHING.json#L4) | 0.5 share | Share of the distance to each new knee angle the squat reading moves per frame: it steadies the angle a squat is judged by. | `squats` |
+| [`SQUAT_UP`](../content/thresholds/SQUAT_UP.json#L4) | 160 deg | Knee angle (hip-knee-ankle) at or above which the person stands: a squat starts and ends here. | `squats` |
 <!-- boxer:derived:end thresholds -->
 
 ## Changing one

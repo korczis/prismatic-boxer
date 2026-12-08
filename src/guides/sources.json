@@ -345,9 +345,9 @@
     "unit": "ms"
   },
   "LEG_VISIBILITY": {
-    "path": "src/analysis/squats.ts",
-    "line": 29,
-    "doc": "Landmark confidence below which a leg is not judged at all.",
+    "path": "content/thresholds/LEG_VISIBILITY.json",
+    "line": 4,
+    "doc": "Landmark confidence below which a leg is not judged at all: a camera at a desk sees no legs, and a guessed knee would count squats nobody did.",
     "unit": "share"
   },
   "LINE_VISIBILITY": {
@@ -358,78 +358,77 @@
   },
   "LUNGE_DOWN": {
     "path": "src/analysis/lunges.ts",
-    "line": 33,
+    "line": 34,
     "doc": "Front knee angle at or below which the lunge is deep enough (about a right angle).",
     "unit": "degrees"
   },
   "LUNGE_FACING": {
     "path": "src/analysis/lunges.ts",
-    "line": 58,
+    "line": 60,
     "doc": "How much of the hip line must lie across the picture for the knee's caving in to be judged: side on it would be read from depth, which the pose model guesses worst.",
     "unit": "share"
   },
   "LUNGE_HIPS": {
     "path": "src/analysis/lunges.ts",
-    "line": 51,
+    "line": 53,
     "doc": "Hip height above the floor, as a share of the leg, at or below which the body is lowered: in a walk, whose steps split the feet and bend the knees too, the hips stay up.",
     "unit": "share"
   },
   "LUNGE_KNEE_AHEAD": {
     "path": "src/analysis/lunges.ts",
-    "line": 44,
+    "line": 46,
     "doc": "How far the front knee may travel ahead of its ankle, as a share of the shin.",
     "unit": "share"
   },
   "LUNGE_KNEE_DROP": {
     "path": "src/analysis/lunges.ts",
-    "line": 37,
+    "line": 38,
     "doc": "Rear knee height above the floor, as a share of its shin, at or below which it is down.",
     "unit": "share"
   },
   "LUNGE_LEAN": {
     "path": "src/analysis/lunges.ts",
-    "line": 48,
+    "line": 50,
     "doc": "Lean of the torso from vertical (degrees), in any direction, above which the lunge leans.",
     "unit": "degrees"
   },
   "LUNGE_LOW_MS": {
     "path": "src/analysis/lunges.ts",
-    "line": 53,
+    "line": 55,
     "doc": "How long (ms) the body must be lowered in a split stance for a lunge or an attempt at one.",
     "unit": "ms"
   },
   "LUNGE_MAX_MS": {
     "path": "src/analysis/lunges.ts",
-    "line": 55,
+    "line": 57,
     "doc": "The longest lunge (ms), standing to standing: longer is kneeling, to tie a shoe.",
     "unit": "ms"
   },
   "LUNGE_SHALLOW": {
     "path": "src/analysis/lunges.ts",
-    "line": 35,
+    "line": 36,
     "doc": "A descent that bent the front knee past this but not to LUNGE_DOWN is a shallow lunge.",
     "unit": "degrees"
   },
   "LUNGE_SPLIT": {
     "path": "src/analysis/lunges.ts",
-    "line": 42,
-    "doc": "How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level.",
-    "unit": "share"
+    "line": 44,
+    "doc": "How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level. A threshold file (content/thresholds/LUNGE_SPLIT.json), read by the squat script too."
   },
   "LUNGE_TUNING": {
     "path": "src/analysis/lunges.ts",
-    "line": 136,
+    "line": 138,
     "doc": "The lunge analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "LUNGE_UP": {
     "path": "src/analysis/lunges.ts",
-    "line": 31,
+    "line": 32,
     "doc": "Knee angle above which both legs count as straight: standing between lunges.",
     "unit": "degrees"
   },
   "LUNGE_VALGUS": {
     "path": "src/analysis/lunges.ts",
-    "line": 46,
+    "line": 48,
     "doc": "How far the front knee may cave inside the hip-ankle line, as a share of the thigh.",
     "unit": "share"
   },
@@ -446,8 +445,8 @@
     "unit": "share"
   },
   "OTHER_LEG_VISIBILITY": {
-    "path": "src/analysis/squats.ts",
-    "line": 31,
+    "path": "content/thresholds/OTHER_LEG_VISIBILITY.json",
+    "line": 4,
     "doc": "Confidence from which the other leg has a say too: below it, its knee is partly a guess.",
     "unit": "share"
   },
@@ -730,21 +729,27 @@
     "unit": "m/s"
   },
   "SQUAT_DOWN": {
-    "path": "src/analysis/squats.ts",
-    "line": 25,
-    "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor.",
+    "path": "content/thresholds/SQUAT_DOWN.json",
+    "line": 4,
+    "doc": "Knee angle at or below which a squat is deep: thighs about parallel to the floor.",
     "unit": "degrees"
   },
   "SQUAT_DROP": {
-    "path": "src/analysis/squats.ts",
-    "line": 34,
-    "doc": "How far the hips must go down in the picture for a squat, as a share of the torso's height standing; half of it for a shallow one. Knees that bend on a chair or in a run stay above.",
+    "path": "content/thresholds/SQUAT_DROP.json",
+    "line": 4,
+    "doc": "How far the hips must go down in the picture for a squat, as a share of the torso's height standing: knees that bend on a chair or in a run stay above.",
+    "unit": "share"
+  },
+  "SQUAT_DROP_SHALLOW": {
+    "path": "content/thresholds/SQUAT_DROP_SHALLOW.json",
+    "line": 4,
+    "doc": "How far the hips must go down for a shallow squat, half of SQUAT_DROP: a knee bent less is judged only when the hips went down too.",
     "unit": "share"
   },
   "SQUAT_GAP": {
-    "path": "src/analysis/squats.ts",
-    "line": 38,
-    "doc": "How long (ms) the legs may be out of sight within one squat; after more it starts over.",
+    "path": "content/thresholds/SQUAT_GAP.json",
+    "line": 4,
+    "doc": "How long the legs may be out of sight within one squat; after more, it starts over.",
     "unit": "ms"
   },
   "SQUAT_HOLD": {
@@ -754,9 +759,9 @@
     "unit": "ms"
   },
   "SQUAT_MAX_MS": {
-    "path": "src/analysis/squats.ts",
-    "line": 36,
-    "doc": "Longest squat (ms), from leaving the top to standing again: longer is sitting.",
+    "path": "content/thresholds/SQUAT_MAX_MS.json",
+    "line": 4,
+    "doc": "Longest squat, from leaving the top to standing again: longer is sitting down.",
     "unit": "ms"
   },
   "SQUAT_PAIR": {
@@ -766,21 +771,32 @@
     "unit": "ms"
   },
   "SQUAT_SHALLOW": {
-    "path": "src/analysis/squats.ts",
-    "line": 27,
-    "doc": "A descent that passed this angle but not SQUAT_DOWN is a shallow squat.",
+    "path": "content/thresholds/SQUAT_SHALLOW.json",
+    "line": 4,
+    "doc": "Knee angle a descent passed without reaching SQUAT_DOWN: a shallow squat, named and not counted.",
     "unit": "degrees"
+  },
+  "SQUAT_SMOOTHING": {
+    "path": "content/thresholds/SQUAT_SMOOTHING.json",
+    "line": 4,
+    "doc": "Share of the distance to each new knee angle the squat reading moves per frame: it steadies the angle a squat is judged by.",
+    "unit": "share"
   },
   "SQUAT_TUNING": {
     "path": "src/analysis/squats.ts",
-    "line": 75,
-    "doc": "The squat analyser's thresholds: the constants above, or a laboratory's own values."
+    "line": 67,
+    "doc": "The thresholds an analyser may be given in place of the files' (the script's parameters)."
   },
   "SQUAT_UP": {
-    "path": "src/analysis/squats.ts",
-    "line": 24,
-    "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor.",
+    "path": "content/thresholds/SQUAT_UP.json",
+    "line": 4,
+    "doc": "Knee angle (hip-knee-ankle) at or above which the person stands: a squat starts and ends here.",
     "unit": "degrees"
+  },
+  "SQUATS": {
+    "path": "src/analysis/squats.ts",
+    "line": 30,
+    "doc": "The squat definition (ADR 0012, I042): its logic is content/exercises/squats.rhai, run by the WebAssembly kernel; its interface content/exercises/squats.json; every number it decides by a file under content/thresholds/. This module reads the signals the script needs from a frame and keeps the counts of what the script reports."
   },
   "STANCE_MARGIN": {
     "path": "src/analysis/stance.ts",

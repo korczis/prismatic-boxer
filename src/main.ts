@@ -5,6 +5,7 @@ import { ENTITY_ROOT } from './entities/route';
 import { scriptFailure, watchScripts } from './kernel/scripts';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
+import { KERNEL_FAILED } from './ui/labels';
 import { NOT_FOUND, renderNotFound } from './ui/notfound';
 import { type Place, PLACES, placeOf } from './ui/places';
 import { GROUPS } from './ui/routes';
@@ -99,6 +100,8 @@ window.addEventListener('pointerdown', () => void cues().unlock().catch(() => un
 });
 route();
 const scriptsAlert = document.getElementById('scripts-failed')!;
+// The page's words name the exercises of content/exercises, whichever they are.
+scriptsAlert.querySelector('[data-scripted]')!.textContent = `${KERNEL_FAILED.title}.`;
 scriptsAlert.querySelector('button')!.addEventListener('click', () => location.reload());
 watchScripts(() => {
   scriptsAlert.hidden = !scriptFailure();
