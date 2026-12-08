@@ -2,7 +2,9 @@
 // by the app's own coach. p5 draws; LiveDiagnosis decides what the page says.
 import type P5 from 'p5';
 import { BONES, type Landmark } from '../vision/types';
-import { framing, LiveDiagnosis, place, STAGE, type Diagnosis, type Framing } from './live';
+import {
+  boneAlpha, framing, jointAlpha, LiveDiagnosis, place, STAGE, type Diagnosis, type Framing,
+} from './live';
 import { programmeOf, type MotionId } from './motions';
 import p5 from './p5';
 
@@ -111,12 +113,10 @@ function drawSkeleton(p: P5, image: Landmark[], f: Framing, colour: string): voi
   ctx.shadowBlur = 18;
   p.strokeCap(p.ROUND);
   for (const [a, b] of BONES) {
-    const va = image[a].visibility ?? 1;
-    const vb = image[b].visibility ?? 1;
     const pa = place(image[a], f, p.width, p.height);
     const pb = place(image[b], f, p.width, p.height);
     const c = p.color(colour);
-    c.setAlpha(255 * Math.min(va, vb));
+    c.setAlpha(255 * boneAlpha(image[a], image[b]));
     p.stroke(c);
     p.strokeWeight(5);
     p.line(pa.x, pa.y, pb.x, pb.y);
@@ -126,7 +126,7 @@ function drawSkeleton(p: P5, image: Landmark[], f: Framing, colour: string): voi
   for (const i of new Set(BONES.flat())) {
     const q = place(image[i], f, p.width, p.height);
     const c = p.color('#ffffff');
-    c.setAlpha(255 * (image[i].visibility ?? 1));
+    c.setAlpha(255 * jointAlpha(image[i]));
     p.fill(c);
     p.circle(q.x, q.y, 9);
   }

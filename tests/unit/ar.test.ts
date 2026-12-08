@@ -16,8 +16,9 @@ import { REACTIONS, sparringAt, throwsOf, type Partner } from '../../src/ar/spar
 import {
   browserXr, padPosition, startXr, xrMode, type XrFrame, type XrSystem,
 } from '../../src/ar/xr';
-import { pose } from '../../src/demo/synth';
+import { pose, type Motion } from '../../src/demo/synth';
 import { createTsKernel } from '../../src/kernel';
+import { shake } from '../../src/landing/lab';
 import { decodeFrame, encodeFrame } from '../../src/replay/trace';
 import { validateSession } from '../../src/store/journal';
 import { arGuide } from '../../src/ui/ar-guide';
@@ -356,6 +357,55 @@ describe('hit judge', () => {
     }
     expect(score('boxFrontal', 'filtered').hits).toBe(0);
   });
+
+  it.each([0, 4])('hits the pads facing the lens at 30 fps on the camera path, %i cm of jitter',
+    (cm) => {
+      const k = createTsKernel();
+      const s = new ArSession({ ...DEFAULT_CONFIG, rounds: 8 });
+      const at = sparringAt(s.pads, (t) => s.clockAt(t), 'boxFrontal');
+      for (let t = 0; t < 60_000 && !s.done; t += 1000 / 30) {
+        const raw = shake(at(t)!, t, cm);
+        s.update(k.smooth(raw), t, raw);
+      }
+      // The partner is too slow for two of the pads; the jitter costs one more.
+      expect(s.summary()).toMatchObject({ targets: 16, hits: cm ? 13 : 14 });
+    });
+
+  it.each(['plank', 'plankHigh', 'lunges', 'lungesLean', 'jacks', 'jacksLowArms'] as Motion[])(
+    '%s in front of the pads hits nothing', (motion) => {
+      for (const cm of [0, 4]) {
+        const k = createTsKernel();
+        const s = new ArSession({ ...DEFAULT_CONFIG, rounds: 8 });
+        let from: number | null = null;
+        for (let t = 0; t < 60_000 && !s.done; t += 1000 / 30) {
+          // The guard starts the drill; then the athlete moves over, within a second.
+          if (s.phase === 'run') from ??= t;
+          const guard = pose('boxOrthodox', 2500, t)!;
+          const other = pose(motion, from === null ? 0 : t - from, t)!;
+          const part = from === null ? 0 : Math.min(1, (t - from) / 1000);
+          const mix = (a: PoseFrame['world'], b: PoseFrame['world']) => a.map((l, i) => ({ ...b[i],
+            x: l.x + (b[i].x - l.x) * part, y: l.y + (b[i].y - l.y) * part,
+            z: l.z + (b[i].z - l.z) * part }));
+          const raw = shake({ t, world: mix(guard.world, other.world),
+            image: mix(guard.image, other.image) }, t, cm);
+          const events = s.update(k.smooth(raw), t, raw);
+          // Leaving the guard may read as one punch; the exercise itself never does.
+          if (part === 1 && t - from! > 1500) {
+            expect(events.filter((e) => e.type === 'stray'), `${cm} cm at ${t}`).toEqual([]);
+          }
+        }
+        expect(s.done, `${cm} cm`).toBe(true);
+        expect(s.summary(), `${cm} cm`).toMatchObject({ targets: 16, hits: 0 });
+        // Without a guard before it, the exercise does not start a drill.
+        const idle = new ArSession(DEFAULT_CONFIG);
+        const calm = createTsKernel();
+        for (let t = 0; t < 20_000; t += 1000 / 30) {
+          const raw = shake(pose(motion, t, t)!, t, cm);
+          idle.update(calm.smooth(raw), t, raw);
+        }
+        expect(idle.phase, `${cm} cm`).toBe('wait');
+      }
+    });
 
   it('needs to be told of a southpaw whose depth the camera lost', () => {
     const flat = (f: PoseFrame) => ({ ...f, world: f.world.map((l) => ({ ...l, z: l.z * 0.15 })) });

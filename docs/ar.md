@@ -197,12 +197,15 @@ headset has run it.
 
 - The camera sees a hand, not an impact: a hit is a landing point and a speed, never a force.
 - Depth is the pose model's weakest axis; a straight punch at the lens is judged without a speed.
-- The judge reads punches and fists from the pose model's own landmarks; the app's One Euro
-  filter steadies the drawn skeleton, the framing and the pads' place. On the synthetic athlete facing the lens (depth cut to 30 %) the filter leaves
-  no punch to recognise, while unfiltered poses with 1 cm of added noise give 32 hits of 40 and
-  no false punch in a minute of guard.
-- A slow device sees fewer punches. On the synthetic athlete, 30 poses a second recognise all of
-  them; at 10 a second, facing the lens, the analyser recognises about a third (13 of 40).
+- The judge reads punches and fists from the pose model's own landmarks, as the training does
+  ([recognition.md](recognition.md)); the app's One Euro filter steadies the guard, the framing,
+  the pads' place and the drawn skeleton. On the synthetic athlete facing the lens (depth cut to
+  30 %) the filtered pose alone leaves no punch to recognise; read before the filter, 35 of 40
+  pads are hit at 30 poses a second, and 33 with 4 cm of jitter.
+- A slow device sees fewer punches: facing the lens, 22 of 40 pads are hit at 15 poses a second
+  and 17 at 10. Turned to a boxing stance, 10 a second still hit 35.
+- Another exercise in front of the pads (a plank, lunges, jumping jacks) neither starts a drill
+  nor hits a pad. Dropping the guard to begin one may count as one punch beside the pads.
 - Pad positions are measured on the demo athlete. The tests also judge it as a southpaw, squarely
   at the lens, and through a pinhole camera at three shapes and two distances, but it is one
   kinematic model. **No real person's punches have been measured.** A labelled trace of real

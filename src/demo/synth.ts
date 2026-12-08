@@ -22,7 +22,23 @@ export type Motion =
   | 'circlesFlat'
   | 'shadowbox'
   | 'shadowboxGuardDown'
+  | LegMotion
   | Drill;
+
+/** Lunges, jumping jacks and plank holds, clean and with each fault the analysers name. */
+export type LegMotion =
+  | 'lunges'
+  | 'lungesShallow'
+  | 'lungesKneeForward'
+  | 'lungesValgus'
+  | 'lungesLean'
+  | 'jacks'
+  | 'jacksLowArms'
+  | 'jacksNarrow'
+  | 'plank'
+  | 'plankHigh'
+  | 'plankSag'
+  | 'plankPike';
 
 /**
  * Boxing drills of an athlete in a stance, whose shoulders turn into every punch: each one
@@ -56,7 +72,8 @@ export type Drill =
   | 'circling'
   | 'pivotsSouthpaw'
   | 'stepCombos'
-  | 'pendulumCross';
+  | 'pendulumCross'
+  | 'doubles';
 
 export interface Segment {
   motion: Motion;
@@ -74,6 +91,12 @@ export const CIRCLE_MS = 1000;
 export const COMBO_MS = 3000;
 const COMBO = { jab: { at: 0, dur: 300 }, cross: { at: 500, dur: 300 },
   hook: { at: 1100, dur: 450 }, upper: { at: 1700, dur: 400 } } as const;
+/** One lunge, standing to standing (ms); the legs take turns in front. */
+export const LUNGE_MS = 2400;
+/** One jumping jack, closed to closed (ms). */
+export const JACK_MS = 1000;
+/** A faulty plank breaks its line for the first half of every PLANK_CYCLE_MS. */
+export const PLANK_CYCLE_MS = 4000;
 
 /**
  * What a person labelling `ms` of a motion would count: the reps and circles it completes, and
@@ -96,6 +119,25 @@ export function truthCount(motion: Motion, ms: number): { exercise: Exercise | n
   if (motion === 'squats') return { exercise: 'squats', count: done(SQUAT_MS, [SQUAT_MS]) };
   // A squat that never reaches depth is not a rep.
   if (motion === 'squatsShallow') return { exercise: 'squats', count: 0 };
+  if (motion.startsWith('lunges')) {
+    const n = motion === 'lungesShallow' ? 0 : done(LUNGE_MS, [LUNGE_MS]);
+    return { exercise: 'lunges', count: n };
+  }
+  if (motion.startsWith('jacks')) {
+    return { exercise: 'jumpingJacks', count: motion === 'jacks' ? done(JACK_MS, [JACK_MS]) : 0 };
+  }
+  if (motion.startsWith('plank')) {
+    // A plank counts the whole seconds held in line: all of it, or the second half of each cycle.
+    const broken = motion === 'plankSag' || motion === 'plankPike';
+    let held = ms;
+    if (broken) {
+      held = 0;
+      for (let c = 0; c < ms; c += PLANK_CYCLE_MS) {
+        held += Math.max(0, Math.min(ms - c, PLANK_CYCLE_MS) - PLANK_CYCLE_MS / 2);
+      }
+    }
+    return { exercise: 'plank', count: Math.floor(held / 1000) };
+  }
   if (motion.startsWith('shadowbox')) {
     // A punch counts once it is thrown: half way along its path, out and back.
     const ends = Object.values(COMBO).map((p) => p.at + p.dur / 2);
@@ -141,6 +183,29 @@ export const PROGRAMMES: Record<string, Segment[]> = {
   circles: [{ motion: 'idle', ms: 1000 }, { motion: 'circlesForward', ms: 20000 }],
   shadowbox: [{ motion: 'idle', ms: 1000 }, { motion: 'shadowbox', ms: 20000 }],
   squats: [{ motion: 'idle', ms: 1000 }, { motion: 'squats', ms: 20000 }],
+  lunges: [{ motion: 'idle', ms: 1000 }, { motion: 'lunges', ms: 19200 }],
+  jacks: [{ motion: 'idle', ms: 1000 }, { motion: 'jacks', ms: 20000 }],
+  plank: [{ motion: 'idle', ms: 1000 }, { motion: 'plank', ms: 20000 }],
+  /** Lunges, jumping jacks and a plank with pauses: the replay harness's second trace. */
+  body: [
+    { motion: 'idle', ms: 2000 },
+    { motion: 'lunges', ms: 9600 },
+    { motion: 'idle', ms: 7000 },
+    { motion: 'jacks', ms: 8000 },
+    { motion: 'idle', ms: 7000 },
+    { motion: 'plank', ms: 10000 },
+    { motion: 'idle', ms: 8000 },
+  ],
+  legFaults: [
+    { motion: 'lungesKneeForward', ms: 7200 },
+    { motion: 'idle', ms: 7000 },
+    { motion: 'jacks', ms: 2000 },
+    { motion: 'jacksLowArms', ms: 4000 },
+    { motion: 'idle', ms: 7000 },
+    { motion: 'plank', ms: 4000 },
+    { motion: 'plankSag', ms: 8000 },
+    { motion: 'idle', ms: 8000 },
+  ],
   faults: [
     { motion: 'pushupsSag', ms: 9000 },
     { motion: 'idle', ms: 7000 },
@@ -174,7 +239,11 @@ export function pose(motion: Motion, local: number, t: number = local): PoseFram
   if (motion === 'absent') return null;
   if (motion in DRILLS) return frame(drillPose(DRILLS[motion as Drill], local), t);
   const j = motion.startsWith('pushups') ? plank(motion, local)
-    : motion.startsWith('squats') ? squat(motion, local) : standing(motion, local);
+    : motion.startsWith('squats') ? squat(motion, local)
+      : motion.startsWith('lunges') ? lunge(motion, local)
+        : motion.startsWith('jacks') ? jack(motion, local)
+          : motion.startsWith('plank') ? plankHold(motion, local)
+            : standing(motion, local);
   return frame(j, t);
 }
 
@@ -517,6 +586,17 @@ export const DRILLS: Record<Drill, DrillSpec> = {
     moves: [
       { at: 0, move: 'bodyJab', dur: 350 },
       { at: 1200, move: 'bodyCross', dur: 350 },
+    ],
+  },
+  doubles: {
+    // The same hand twice in a row: a jab into a lead hook, and two rear uppercuts.
+    stance: 'orthodox',
+    cycle: 4000,
+    moves: [
+      { at: 0, move: 'jab', dur: 300 },
+      { at: 320, move: 'leadHook', dur: 450 },
+      { at: 2000, move: 'rearUppercut', dur: 400 },
+      { at: 2450, move: 'rearUppercut', dur: 400 },
     ],
   },
   combosMore: {
@@ -1002,4 +1082,136 @@ function path3(guard: Vec, a: Vec, b: Vec, p: number, pa = 0.25, pb = 0.7): Vec 
   if (p < pa) return mix(guard, a, p / pa);
   if (p < pb) return mix(a, b, (p - pa) / (pb - pa));
   return mix(b, guard, (p - pb) / (1 - pb));
+}
+
+// ---- legs and holds -----------------------------------------------------------------------
+
+/** Hip height over the ankles, standing (m). */
+const LEGS = 0.88;
+
+/** Two-bone inverse kinematics: the middle joint between a root and an end target. */
+function twoBone(root: Vec, target: Vec, hint: Vec, a: number, b: number): {
+  joint: Vec; end: Vec;
+} {
+  let d = sub(target, root);
+  let len = norm(d);
+  if (len > (a + b) * 0.999) {
+    d = scale(d, ((a + b) * 0.999) / len);
+    len = (a + b) * 0.999;
+  }
+  const u = unit(d);
+  const along = (a * a - b * b + len * len) / (2 * len);
+  const height = Math.sqrt(Math.max(0, a * a - along * along));
+  const p = unit(sub(hint, scale(u, dot(hint, u))));
+  return { joint: add(root, add(scale(u, along), scale(p, height))), end: add(root, d) };
+}
+
+/**
+ * Alternating lunges seen from the side, facing -x: the front foot steps forward, the hips
+ * sink until the front knee is near a right angle and the rear knee near the floor, and the
+ * athlete stands up again; the next rep leads with the other leg. Hands on the hips.
+ */
+function lunge(motion: Motion, t: number): Joints {
+  const rep = Math.floor(t / LUNGE_MS);
+  const p = (t % LUNGE_MS) / LUNGE_MS;
+  const k = (0.5 - 0.5 * Math.cos(2 * Math.PI * p)) * (motion === 'lungesShallow' ? 0.45 : 1);
+  const lead = rep % 2 === 0 ? 1 : -1;
+  // A short step puts the front knee far ahead of its ankle.
+  const short = motion === 'lungesKneeForward';
+  const step = short ? 0.22 : 0.45;
+  const hipH = LEGS - k * (LEGS - (short ? 0.5 : 0.47));
+  const lean = (motion === 'lungesLean' ? 35 : 0) * k * RAD;
+  const j: Joints = { vis: {}, lift: LEGS - hipH };
+  const sh = (z: number) => v(-Math.sin(lean) * 0.5, -Math.cos(lean) * 0.5, z);
+  j[LM.lShoulder] = sh(-0.18);
+  j[LM.rShoulder] = sh(0.18);
+  j[LM.nose] = add(sh(0), v(-0.1 * Math.cos(lean) - 0.22 * Math.sin(lean),
+    -0.22 * Math.cos(lean) + 0.1 * Math.sin(lean), 0));
+  for (const side of [1, -1] as const) {
+    const z = side > 0 ? -0.09 : 0.09;
+    const hip = v(0, 0, z);
+    const front = side === lead;
+    const ankle = front ? v(-step * k, hipH, z) : v(0.55 * k, hipH - 0.08 * k, z);
+    const { joint, end } = twoBone(hip, ankle, front ? v(-1, -1, 0) : v(-1, 1, 0), THIGH, SHIN);
+    // A knee that caves in moves towards the body's midline.
+    const knee = front && motion === 'lungesValgus' ? add(joint, v(0, 0, -Math.sign(z) * 0.12 * k))
+      : joint;
+    const s = j[side > 0 ? LM.lShoulder : LM.rShoulder]!;
+    const arm = elbow(s, v(-0.02, -0.03, z * 2), v(1, 0, side > 0 ? -0.5 : 0.5));
+    const ids = side > 0
+      ? [LM.lHip, LM.lKnee, LM.lAnkle, LM.lElbow, LM.lWrist, LM.lShoulder]
+      : [LM.rHip, LM.rKnee, LM.rAnkle, LM.rElbow, LM.rWrist, LM.rShoulder];
+    [hip, knee, end, arm.elbow, arm.wrist, s].forEach((pt, i) => {
+      j[ids[i]] = pt;
+      j.vis![ids[i]] = side > 0 ? 0.95 : 0.8;
+    });
+  }
+  // A caving knee is seen facing the camera only: the athlete turns to step towards it.
+  if (motion === 'lungesValgus') {
+    for (const id of Object.values(LM)) {
+      const p = j[id];
+      if (p) j[id] = v(-p.z, p.y, p.x);
+    }
+  }
+  return j;
+}
+
+/** Jumping jacks face on: arms up the sides over the head while the feet jump apart. */
+function jack(motion: Motion, t: number): Joints {
+  const o = 0.5 - 0.5 * Math.cos((2 * Math.PI * (t % JACK_MS)) / JACK_MS);
+  const top = (motion === 'jacksLowArms' ? 110 : 165) * RAD;
+  const spread = motion === 'jacksNarrow' ? 0.06 : 0.27;
+  const a = o * top;
+  const j: Joints = {
+    [LM.nose]: v(0, -0.72, -0.08),
+    [LM.lShoulder]: v(0.18, -0.5, 0),
+    [LM.rShoulder]: v(-0.18, -0.5, 0),
+    [LM.lHip]: v(0.1, 0, 0),
+    [LM.rHip]: v(-0.1, 0, 0),
+  };
+  let feet = LEGS;
+  for (const side of [1, -1] as const) {
+    const s = j[side > 0 ? LM.lShoulder : LM.rShoulder]!;
+    const wrist = add(s, scale(v(side * Math.sin(a), Math.cos(a), 0), REACH * 0.999));
+    j[side > 0 ? LM.lWrist : LM.rWrist] = wrist;
+    j[side > 0 ? LM.lElbow : LM.rElbow] = mix(s, wrist, UPPER / REACH);
+    const dx = spread * o;
+    const ankle = v(side * (0.1 + dx), Math.sqrt(LEGS * LEGS - dx * dx), 0);
+    feet = ankle.y;
+    j[side > 0 ? LM.lAnkle : LM.rAnkle] = ankle;
+    j[side > 0 ? LM.lKnee : LM.rKnee] = mix(j[side > 0 ? LM.lHip : LM.rHip]!, ankle, 0.5);
+  }
+  // The feet stay on the floor of the picture while the legs spread.
+  j.lift = LEGS - feet;
+  return j;
+}
+
+/**
+ * A plank held side on: on the forearms (elbows under the shoulders), or on straight arms
+ * (the top of a push-up). The faulty holds let the hips sag or pike for the first half of
+ * every PLANK_CYCLE_MS.
+ */
+function plankHold(motion: Motion, t: number): Joints {
+  if (motion === 'plankHigh') return plank('pushups', 0);
+  const floor = 0.3;
+  const off = t % PLANK_CYCLE_MS < PLANK_CYCLE_MS / 2;
+  const bend = !off ? 0 : motion === 'plankSag' ? 0.16 : motion === 'plankPike' ? -0.16 : 0;
+  // The picture is centred on the hips: the hips move, the elbows and feet stay on the floor.
+  const j: Joints = { vis: {}, lift: bend };
+  for (const side of [1, -1] as const) {
+    const z = side > 0 ? -0.18 : 0.18;
+    const sh = v(-0.55, floor - 0.28, z);
+    const an = v(0.85, floor - 0.08, z * 0.5);
+    const hip = add(mix(sh, an, 0.4), v(0, bend, 0));
+    const ids = side > 0
+      ? [LM.lShoulder, LM.lElbow, LM.lWrist, LM.lHip, LM.lKnee, LM.lAnkle]
+      : [LM.rShoulder, LM.rElbow, LM.rWrist, LM.rHip, LM.rKnee, LM.rAnkle];
+    const pts = [sh, v(-0.55, floor, z * 1.1), v(-0.82, floor, z * 1.1), hip, mix(hip, an, 0.5), an];
+    ids.forEach((id, k) => {
+      j[id] = pts[k];
+      j.vis![id] = side > 0 ? 0.95 : 0.55;
+    });
+  }
+  j[LM.nose] = v(-0.78, floor - 0.33, 0);
+  return j;
 }

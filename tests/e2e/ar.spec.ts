@@ -17,6 +17,8 @@ async function open(page: Page, url: string) {
   await page.clock.install({ time: new Date('2026-12-07T07:00:00') });
   await page.clock.pauseAt(new Date('2026-12-07T07:00:01'));
   await page.goto(url);
+  // The view is loaded when first opened; the demo starts with it.
+  await expect(page.getByTestId('ar-stage')).toHaveAttribute('data-state', 'running');
 }
 
 const score = (page: Page, k: string) => page.getByTestId('ar-score').getAttribute(`data-${k}`);

@@ -6,7 +6,7 @@ import {
 } from '../ar/pads';
 import { REACTIONS } from '../ar/sparring';
 import { DETECTION_COLORS } from '../vision/draw';
-import { esc } from './dom';
+import { esc, PANEL } from './dom';
 import { href } from './router';
 
 /**
@@ -53,8 +53,7 @@ export function arGuide(): string {
     (${PADS[k].role === 'lead' ? 'přední' : 'zadní'} ruka):
     ${PADS[k].speed === 'forward' ? 'počítá se rychlost pěsti směrem ke kameře'
       : 'počítá se celá rychlost pěsti, oblouk jde do strany nebo nahoru'}.</li>`).join('');
-  return `<section class="mt-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6
-    dark:border-gray-700 dark:bg-gray-800" data-testid="ar-guide" aria-labelledby="ar-guide-h">
+  return `<section class="${PANEL} mt-4" data-testid="ar-guide" aria-labelledby="ar-guide-h">
     <h2 id="ar-guide-h" class="text-xl font-semibold text-gray-900 dark:text-white">Jak AR lapy
       fungují</h2>
     <p class="${P}">Trenér s lapami ti je nastaví tam, kam má úder dopadnout, a zavolá číslo.

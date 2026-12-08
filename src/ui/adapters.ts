@@ -15,7 +15,7 @@ import { bestKernel, type Kernel } from '../kernel';
 import { buildProgram, COUNTDOWN_S } from '../workout/program';
 import { Runner } from '../workout/runner';
 import { totalsOf } from '../workout/totals';
-import type { Block, Routine } from '../workout/types';
+import { COUNTS_REPS, type Block, type Routine } from '../workout/types';
 
 export const journal = new Journal();
 
@@ -75,7 +75,7 @@ export function sessionFromSummary(
     sets: 1,
     workMs: countsReps(s.exercise) ? null : Math.round(s.durationMs),
     restMs: 0,
-    reps: countsReps(s.exercise) ? s.count : null,
+    reps: COUNTS_REPS.includes(s.exercise) ? s.count : null,
     detail: s.detail,
     ...(Object.keys(s.faults).length ? { faults: s.faults as Record<string, number> } : {}),
   };

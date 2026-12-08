@@ -1,5 +1,6 @@
 import { ECOSYSTEM } from '../../src/landing/ecosystem';
 import { expect, test } from './fixtures';
+import { expectVersion } from './version';
 
 // Production verification (project 'production', BASE_URL = the Pages URL): the live host
 // serves this commit, the demo athlete is recognised and counted, an entity page draws its live
@@ -100,3 +101,45 @@ test('the social card, the figures and the project page are served', async ({ pa
   await page.goto('./projekt/');
   await expect(page.getByTestId('knowledge-recognition-tuned-on-a-model')).toBeVisible();
 });
+
+test('the installed app serves a training offline, scoped to the site, cached per build', async ({
+  page, context, baseURL,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto('./app/');
+  const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+  // Scope is the Pages subpath (/prismatic-boxer/), read from production, not assumed.
+  expect(scope).toBe(new URL('./', baseURL).href);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const names = await page.evaluate(async () => (await caches.keys())
+    .filter((k) => k.startsWith('boxer-')));
+  expect(names).toHaveLength(1);
+  const sha = process.env.EXPECTED_SHA;
+  if (sha) expect(names[0].startsWith(`boxer-${sha.slice(0, 12)}-`)).toBe(true);
+  // A missing page stays a 404 while the worker controls the site.
+  const dead = await page.goto('./no-such-page/');
+  expect(dead?.status()).toBe(404);
+  await page.goto('./app/');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  const res = await page.goto('./app/?offline=1#/trenink?mode=auto&src=demo&demo=demo&speed=3');
+  expect(res?.fromServiceWorker()).toBe(true);
+  await expect(page.getByTestId('offline')).toBeVisible();
+  // Offline the app still says which build it is.
+  if (sha) await expect(page.getByTestId('build-version')).toHaveAttribute('data-sha', sha);
+  const count = page.getByTestId('rep-count');
+  await expect.poll(async () => Number(await count.getAttribute('data-count')), {
+    timeout: 45_000,
+  }).toBeGreaterThan(0);
+  await context.setOffline(false);
+});
+
+test('production shows the version package.json declares and the commit it serves',
+  async ({ page }) => {
+    const sha = process.env.EXPECTED_SHA;
+    await page.goto('./');
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await expectVersion(page, page.locator('footer'), sha);
+    await page.goto('./app/');
+    await expectVersion(page, page.locator('#sidebar'), sha);
+  });

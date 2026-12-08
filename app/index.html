@@ -27,6 +27,7 @@
     <a
       href="#main"
       data-testid="skip"
+      data-behind-drawer
       class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70]
         focus:rounded-lg focus:bg-primary-400 focus:px-4 focus:py-2 focus:text-gray-900"
       >Přeskočit na obsah</a
@@ -35,6 +36,7 @@
       class="fixed top-0 right-0 left-0 z-50 border-b border-gray-200 bg-white px-4 py-2.5
         dark:border-gray-700 dark:bg-gray-800"
       aria-label="Hlavní"
+      data-behind-drawer
     >
       <div class="flex flex-wrap items-center justify-between">
         <div class="flex items-center justify-start">
@@ -69,6 +71,24 @@
           </a>
         </div>
         <div class="flex items-center gap-1">
+          <button
+            type="button"
+            hidden
+            data-install
+            data-install-offer
+            title="Nainstalovat BoxER jako aplikaci, která funguje i bez připojení"
+            data-testid="install"
+            class="glove hidden items-center justify-center rounded-lg border border-gray-300
+              bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:ring-4
+              focus:ring-gray-200 focus:outline-none md:inline-flex dark:border-gray-600
+              dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-700"
+          >
+            <svg class="mr-2 h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Nainstalovat
+          </button>
           <a
             href="#/trenink?mode=auto&src=camera"
             data-testid="nav-camera"
@@ -127,16 +147,97 @@
       aria-label="Sidebar"
     >
       <div class="h-full overflow-y-auto bg-white px-3 py-5 dark:bg-gray-800">
-        <ul class="space-y-2" data-nav="sidebar"></ul>
+        <div data-nav="sidebar"></div>
+        <button
+          type="button"
+          data-drawer-hide="sidebar"
+          aria-controls="sidebar"
+          data-testid="menu-close"
+          class="glove mt-5 flex w-full items-center rounded-lg px-2 text-base font-medium
+            text-gray-900 hover:bg-gray-100 focus:ring-2 focus:ring-gray-300 focus:outline-none
+            md:hidden dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-600"
+        >
+          <svg class="h-6 w-6 text-gray-500 dark:text-gray-400" aria-hidden="true" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24">
+            <path d="M6 18L18 6M6 6l12 12" />
+          </svg>
+          <span class="ml-3">Zavřít menu</span>
+        </button>
         <div class="mt-5 border-t border-gray-200 pt-5 dark:border-gray-700">
+          <div hidden data-install-offer data-testid="install-offer" class="mb-5 px-2">
+            <p class="mb-3 text-sm text-gray-700 dark:text-gray-300">
+              Nainstaluj si BoxER jako aplikaci: otevře se ve vlastním okně bez lišty prohlížeče
+              a trénink běží i bez připojení.</p>
+            <button
+              type="button"
+              data-install
+              data-testid="install-side"
+              class="glove flex w-full items-center justify-center rounded-lg bg-primary-400
+                px-4 text-sm font-semibold text-gray-900 hover:bg-primary-300 focus:ring-4
+                focus:ring-primary-200 focus:outline-none dark:focus:ring-primary-800"
+            >
+              <svg class="mr-2 h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                viewBox="0 0 24 24">
+                <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Nainstalovat aplikaci
+            </button>
+            <details class="mt-2">
+              <summary class="flex min-h-11 cursor-pointer items-center text-sm font-medium
+                text-gray-900 dark:text-white">Co instalace znamená</summary>
+              <p class="text-sm text-gray-700 dark:text-gray-300">Prohlížeč uloží aplikaci do
+                zařízení: ikonu na plochu nebo do nabídky, stránky, model pro rozpoznání pózy
+                a jeho běhové prostředí. Nic se nikam neposílá, deník zůstává v tomto zařízení.
+                S připojením aplikace sama hledá novou verzi, když ji spustíš nebo se k ní
+                vrátíš, a nabídne ti ji k načtení. Odinstaluješ ji jako kteroukoli jinou
+                aplikaci.</p>
+            </details>
+          </div>
           <p class="px-2 text-xs text-gray-500 dark:text-gray-400">
             Rozpoznávání běží jen ve tvém prohlížeči. Obraz z kamery nikam neodchází.
           </p>
+          <p id="build-version"></p>
         </div>
       </div>
     </aside>
 
-    <main id="main" class="min-h-screen px-4 pt-20 pb-28 md:ml-64 md:pb-8" tabindex="-1">
+    <main id="main" class="min-h-screen px-4 pt-20 pb-28 md:ml-64 md:pb-8" tabindex="-1"
+      data-behind-drawer>
+      <div
+        id="offline"
+        hidden
+        role="status"
+        data-testid="offline"
+        class="mb-4 flex items-start rounded-lg border border-yellow-300 bg-yellow-50 p-4 text-sm
+          text-yellow-800 dark:border-yellow-800 dark:bg-gray-800 dark:text-yellow-300"
+      >
+        <svg class="mt-0.5 mr-3 h-5 w-5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71
+            3.86a2 2 0 00-3.42 0z" />
+        </svg>
+        <div>
+          <p><span class="font-semibold">Jsi offline.</span> Trénink, deník i návody běží dál
+            z tohoto zařízení.</p>
+          <details>
+            <summary class="flex min-h-11 cursor-pointer items-center font-medium"
+              >Co funguje bez připojení</summary>
+            <ul class="list-disc space-y-1 ps-5">
+              <li>Ukázka tréninku bez kamery.</li>
+              <li hidden data-offline-camera="stored">Trénink s kamerou: model pro rozpoznání
+                pózy a jeho běhové prostředí jsou v tomto zařízení uložené.</li>
+              <li hidden data-offline-camera="missing">Trénink s kamerou zatím ne: model pro
+                rozpoznání pózy tu ještě není uložený. Uloží se, když s připojením zapneš kameru
+                nebo si aplikaci nainstaluješ.</li>
+              <li>Deník, historie, plány, návody, knihovna a slovník.</li>
+              <li>Co čeká na připojení: nová verze aplikace. Až se síť vrátí, aplikace se po ní
+                podívá a nabídne ti ji k načtení.</li>
+              <li>Odesílat není co: obraz z kamery ani deník zařízení neopouštějí nikdy.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
       <nav class="mb-4 flex" aria-label="Breadcrumb" data-testid="breadcrumb">
         <ol id="crumbs" class="flex min-w-0 flex-wrap items-center gap-x-1 md:gap-x-2"></ol>
       </nav>
@@ -148,6 +249,7 @@
       class="fixed right-0 bottom-0 left-0 z-50 h-16 border-t border-gray-200 bg-white md:hidden
         dark:border-gray-700 dark:bg-gray-800"
       aria-label="Dolní navigace"
+      data-behind-drawer
     >
       <div class="mx-auto grid h-full max-w-lg grid-cols-5 font-medium" data-nav="bottom"></div>
     </nav>

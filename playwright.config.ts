@@ -30,6 +30,9 @@ export default defineConfig({
     trace: 'on-first-retry',
     permissions: ['camera'],
     launchOptions: { args: cameraArgs() },
+    // The app's service worker (src/pwa) would answer the suite's requests from its cache and
+    // hide them from page.route; tests/e2e/offline.spec.ts and production allow it.
+    serviceWorkers: 'block',
   },
   // The local projects never run against production, and production runs nothing else.
   projects: prod
@@ -37,7 +40,10 @@ export default defineConfig({
       {
         name: 'production',
         testMatch: /prod\.spec\.ts/,
-        use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+        use: {
+          ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 },
+          serviceWorkers: 'allow',
+        },
       },
     ]
     : [

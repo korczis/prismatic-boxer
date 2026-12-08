@@ -27,6 +27,8 @@ export const VIEW_TEXT = {
   '/slovnik': 'The glossary: every entry by group, with its figure, its signal and its limits',
   '/ar': 'AR pads: targets placed from the shoulders, hit only by a recognised punch, scored '
     + 'live with charts per pad and saved as one training; WebXR where the browser offers it',
+  '/k': 'The index of the entity pages: every row of every table (exercise, technique, fault, '
+    + 'metric, threshold, term, plan, session) has its own page under it, linked both ways',
   '/analyzator': 'The analyser laboratory: each exercise replayed through its real analyser and '
     + 'overlay, every threshold a slider that recounts the run, the tuning kept in the address',
 };
@@ -60,27 +62,36 @@ export function suiteCell(text) {
   return `<details><summary>its tests</summary>${titles.map(cell).join(' · ')}</details>`;
 }
 
-/** The views of the app, read from `NAV` and `VIEWS` of src/main.ts, each with its module. */
-export function appViews(main) {
+/** The files the app's views are read from: the route table, then the views it maps to. */
+export const ROUTE_FILES = ['src/ui/routes.ts', 'src/ui/places.ts'];
+
+/**
+ * The views of the app, read from the route table's entries (`path`, `label`, `tab`) and from
+ * `VIEWS`, each with its module; `dir` is the folder the sources' relative imports start from
+ * (src/ui for ROUTE_FILES).
+ */
+export function appViews(main, dir = 'src') {
   const imports = Object.fromEntries([...main.matchAll(
     /^import \{([^}]+)\} from '\.\/([^']+)';/gm,
-  )].flatMap((m) => m[1].split(',').map((n) => [n.trim(), `src/${m[2]}.ts`])));
+  )].flatMap((m) => m[1].split(',').map((n) => [n.trim(), `${dir}/${m[2]}.ts`])));
   const views = /const VIEWS\b[^\n]*= \{\n([\s\S]*?)\n\};/.exec(main)?.[1] ?? '';
   const nav = [...main.matchAll(
-    /\{ path: '([^']+)', label: '([^']+)', icon: '[^']*', tab: (true|false) \}/g,
+    /\bpath: '([^']+)', label: '([^']+)', icon: '[^']*', tab: (true|false)\b(?:, group: (\w+))?/g,
   )];
-  if (!nav.length) throw new Error('src/main.ts: no NAV entries found');
-  return nav.map(([, path, label, tab]) => {
+  if (!nav.length) throw new Error('the route table: no NAV entries found');
+  return nav.map(([, path, label, tab, group]) => {
     const at = views.indexOf(`'${path}':`);
-    if (at < 0) throw new Error(`src/main.ts: ${path} is in NAV but not in VIEWS`);
+    if (at < 0) throw new Error(`the route table: ${path} is in NAV but not in VIEWS`);
     // The next key may be computed (`[ENTITY_ROOT]:`); its module is not this view's.
     const next = views.slice(at + 1).search(/\n {2}(?:'\/|\[)/);
     const body = views.slice(at, next < 0 ? undefined : at + 1 + next);
     const lazy = /import\('\.\/([^']+)'\)/.exec(body);
     const name = /\b(render\w+)\b/.exec(body)?.[1];
-    const module = lazy ? `src/${lazy[1]}.ts` : imports[name];
-    if (!module) throw new Error(`src/main.ts: no module found for ${path}`);
-    return { path, label, tab: tab === 'true', module, lazy: Boolean(lazy) };
+    const module = lazy ? `${dir}/${lazy[1]}.ts` : imports[name];
+    if (!module) throw new Error(`the route table: no module found for ${path}`);
+    const view = { path, label, tab: tab === 'true', module, lazy: Boolean(lazy) };
+    // `group: null` keeps a route out of the menu.
+    return group === 'null' ? { ...view, menu: false } : view;
   });
 }
 
@@ -96,7 +107,7 @@ export function viewsRegion(views, site, b = '../') {
       VIEW_TEXT[v.path],
       `[\`${v.module.replace(/^src\//, '')}\`](${b}${v.module})`
         + (v.lazy ? ' (loaded when opened)' : ''),
-      v.tab ? 'bottom bar' : 'drawer',
+      v.tab ? 'bottom bar' : v.menu === false ? 'from the library' : 'drawer',
     ];
   }));
 }
@@ -198,6 +209,61 @@ export function signalRegion(q) {
     + `\`SCORE_MAX_LATENCY\` (${q.SCORE_MAX_LATENCY} ms at the 95th percentile of pose latency), `
     + `judged over the last \`SIGNAL_FRAMES\` (${q.SIGNAL_FRAMES}) frames once `
     + `\`SIGNAL_WARMUP\` (${q.SIGNAL_WARMUP}) have arrived, a punch counts and gets no score.`;
+}
+
+/** Frame rate and noise (cm, white) of each column of the lens table. */
+export const LENS_COLUMNS = [[15, 0], [30, 0], [15, 1], [30, 1], [30, 2]];
+
+/** Punches with the filter alone and as the app reads them (src/replay/lens.ts), one row per
+ *  kind of motion: what was recognised, and the punches a minute that nobody threw. */
+export function lensRegion({ LENS_ROWS, lensScore, lensSum, noisy }, columns = LENS_COLUMNS) {
+  const percent = (n, of) => `${Math.round((100 * n) / of)} %`;
+  const perMinute = (s) => Math.round((60 * s.falsePunches) / s.seconds);
+  const cell = (row, fps, cm) => {
+    const [before, app] = ['filtered', 'app'].map((path) => lensSum(row.motions.map((motion) =>
+      lensScore(row, motion, fps, noisy({ cm, lasts: 0 }, 1), path))));
+    const of = app.punches ? ['read', 'punches'] : ['readMoves', 'moves'];
+    const read = app[of[1]]
+      ? `${percent(before[of[0]], before[of[1]])} → ${percent(app[of[0]], app[of[1]])}, ` : '';
+    return `${read}false ${perMinute(before)} → ${perMinute(app)}`;
+  };
+  return table(['Motion', ...columns.map(([fps, cm]) => `${fps} fps, ${cm} cm`)],
+    LENS_ROWS.map((row) => [row.name, ...columns.map(([fps, cm]) => cell(row, fps, cm))]));
+}
+
+/** Frame rate and jitter (cm peak to peak) of each column of the jitter table. */
+export const JITTER_COLUMNS = [
+  [30, 4], [60, 4], [15, 6], [30, 6], [60, 6], [15, 10], [30, 10], [60, 10],
+];
+
+/** The punches a minute that nobody threw under the laboratory's jitter (src/landing/lab.ts), the
+ *  filter alone and as the app reads; only the rows that have any. */
+export function jitterRegion({ LENS_ROWS, lensScore, lensSum }, shake, columns = JITTER_COLUMNS) {
+  const rate = (row, fps, cm, path) => {
+    const s = lensSum(row.motions.map((motion) =>
+      lensScore(row, motion, fps, (f) => shake(f, f.t, cm), path)));
+    return Math.round((60 * s.falsePunches) / s.seconds);
+  };
+  const rows = LENS_ROWS.map((row) => [row.name, columns.map(([fps, cm]) =>
+    ['filtered', 'app'].map((path) => rate(row, fps, cm, path)))]);
+  return table(['False punches a minute', ...columns.map(([fps, cm]) => `${fps} fps, ${cm} cm`)],
+    rows.filter(([, rates]) => rates.flat().some((n) => n > 0))
+      .map(([name, rates]) => [name, ...rates.map(([before, app]) => `${before} → ${app}`)]));
+}
+
+/** The share of punches read as the technique they are, under the same jitter, the filter alone
+ *  and as the app reads; only the rows with a punch. */
+export function namedRegion({ LENS_ROWS, lensScore, lensSum }, shake,
+  columns = [[30, 0], [30, 4], [30, 10]]) {
+  const cell = (row, fps, cm) => ['filtered', 'app'].map((path) => {
+    const s = lensSum(row.motions.map((motion) =>
+      lensScore(row, motion, fps, (f) => shake(f, f.t, cm), path)));
+    return s.punches ? `${Math.round((100 * s.named) / s.punches)} %` : '';
+  }).join(' → ');
+  const heads = columns.map(([fps, cm]) => `${fps} fps, ${cm} cm`);
+  return table(['Read as the right technique', ...heads],
+    LENS_ROWS.map((row) => [row.name, ...columns.map(([fps, cm]) => cell(row, fps, cm))])
+      .filter(([, first]) => first.includes('%')));
 }
 
 /** One journal record as the browser stores it, from the control routine run by the engine. */

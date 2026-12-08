@@ -69,6 +69,9 @@ export const GUARD_GRACE = 1500;
 export const GUARD_REACH = 0.45;
 /** An uppercut ends with the fist at least this high (m) above the shoulder: above the guard. */
 export const UPPERCUT_TOP = 0.16;
+/** One hand throws an uppercut: the other fist rising this far (m) with it is a block, the guard
+ *  coming up or an arm circle. */
+export const BOTH_RISE = 0.15;
 /** A body shot lands between these depths (m) below the shoulder: the trunk. */
 export const BODY_TOP = 0.15;
 export const BODY_LOW = 0.45;
@@ -77,6 +80,10 @@ export const BODY_RISE = 0.15;
 export const BODY_DRIVE = 0.2;
 /** An overhand's fist climbs at least this high (m) above the shoulder before it lands. */
 export const OVERHAND_RISE = 0.22;
+/** A straight punch extends the reach (share of the arm) by this much after the filter too. */
+export const REACH_GROWTH = 0.24;
+/** An arm coming home from a punch folds its reach (share of the arm) by at least this much. */
+export const FOLDING = 0.15;
 /** A hand counts as home in guard below this wrist speed (m/s): passing the chin is not home. */
 export const HOME_SPEED = 1;
 /** Punches less than this apart (ms) are one run, read as a combination. */
@@ -119,7 +126,8 @@ interface Pending {
 interface HandState {
   retractedAt: number | null;
   last: number;
-  trail: Array<{ t: number; x: number; y: number; z: number; reach: number }>;
+  /** The last PUNCH_WINDOW of the wrist and the reach, and of the filtered pose's reach. */
+  trail: Array<{ t: number; x: number; y: number; z: number; reach: number; calm: number }>;
   /** The straightest the arm got during the current extension, judged when it turns back. */
   peak: {
     reach: number; elbow: number; level: boolean; looped: boolean; length: number; drop: number;
@@ -180,7 +188,12 @@ export class ShadowboxAnalyzer {
   private shownStance: Stance | null = null;
   private readonly defence = new DefenceReader();
 
-  update(f: PoseFrame | null): ShadowboxEvent[] {
+  /**
+   * `hands` is the same moment as the pose model saw it, before any filter: a filter flattens a
+   * punch thrown at the lens (docs/recognition.md), so punches are read there. Everything slower
+   * (guard, stance, defence, feet) and a punch's grade read `f`, which a filter keeps calm.
+   */
+  update(f: PoseFrame | null, hands: PoseFrame | null = f): ShadowboxEvent[] {
     if (!present(f) || torsoTilt(f) > UPRIGHT_TILT) {
       // Nobody boxing: forget half-thrown punches, so getting up is never a punch.
       this.prevT = null;
@@ -199,7 +212,9 @@ export class ShadowboxAnalyzer {
       return [];
     }
     const events: ShadowboxEvent[] = [];
-    for (const side of ['left', 'right'] as const) events.push(...this.hand(f, side));
+    for (const side of ['left', 'right'] as const) {
+      events.push(...this.hand(hands ?? f, f, side));
+    }
     events.push(...this.guard(f));
     const { left, right } = this.hands;
     const back = this.tuning.RETRACTED;
@@ -216,15 +231,17 @@ export class ShadowboxAnalyzer {
     return events;
   }
 
-  private hand(f: PoseFrame, side: Side): ShadowboxEvent[] {
+  private hand(f: PoseFrame, calm: PoseFrame, side: Side): ShadowboxEvent[] {
     const a = arm(f, side);
     if (a.visibility < 0.5) return [];
     const h = this.hands[side];
     const reach = dist(a.wrist, a.shoulder) / (a.length || 1);
     h.reach = reach;
-    h.trail.push({ t: f.t, x: a.wrist.x, y: a.wrist.y, z: a.wrist.z, reach });
+    const home = arm(calm, side);
+    const steady = dist(home.wrist, home.shoulder) / (home.length || 1);
+    h.trail.push({ t: f.t, x: a.wrist.x, y: a.wrist.y, z: a.wrist.z, reach, calm: steady });
     while (h.trail.length && f.t - h.trail[0].t > PUNCH_WINDOW) h.trail.shift();
-    const events = this.measure(f, side, h, a.wrist, a.length);
+    const events = this.measure(calm, side, h, home.wrist, home.length);
     if (reach < this.tuning.RETRACTED) h.retractedAt = f.t;
     if (f.t - h.last < REFRACTORY || h.retractedAt === null) return events;
 
@@ -250,7 +267,10 @@ export class ShadowboxAnalyzer {
     if (h.peak) {
       const { elbow, level: thrown, looped, length, drop: low } = h.peak;
       h.peak = null;
-      if (!thrown) return events;
+      // The filter flattens a punch, yet its reach still grows; jitter around a guard does not.
+      const grown = Math.max(...h.trail.slice(-2).map((p) => p.calm))
+        - Math.min(...h.trail.map((p) => p.calm));
+      if (!thrown || grown < REACH_GROWTH) return events;
       const blind = h.track !== null && length < FORESHORTENED * h.track.length;
       if (blind) h.track = null;
       const kind = looped ? 'overhand' : low >= BODY_STRAIGHT_DROP ? 'bodyStraight' : 'straight';
@@ -276,8 +296,16 @@ export class ShadowboxAnalyzer {
     // arms rises just as fast, but from a straight arm.
     const bent = a.elbowAngle > 50 && a.elbowAngle < 130 && first.reach < 0.8;
     const at = (kind: PunchKind) => [...events, ...this.count(f.t, side, kind, a.elbowAngle)];
-    if (bent && rise >= SWING && below <= -UPPERCUT_TOP) return at('uppercut');
-    if (bent && shoulderLevel && inward >= SWING) return at('hook');
+    // On its way home from a punch the fist stops at the chin, where the model's jitter alone can
+    // lift it over the bar: there the filtered height must clear it too.
+    const returning = f.t - h.last <= FROM_GUARD;
+    const top = returning ? Math.max(below, home.wrist.y - home.shoulder.y) : below;
+    if (bent && rise >= SWING && top <= -UPPERCUT_TOP && !this.bothRise(f.t, side)) {
+      return at('uppercut');
+    }
+    // Seen from the side, a straight coming home sweeps in like a hook, with the arm folding.
+    const folding = returning && first.reach - reach >= FOLDING;
+    if (bent && shoulderLevel && inward >= SWING && !folding) return at('hook');
     if (h.track === null || f.t - h.track.t > FROM_GUARD) return events;
     const before = h.trail[Math.max(0, h.trail.length - 2)];
     const turned = Math.abs(a.wrist.x - cx) > Math.abs(before.x - cx);
@@ -290,6 +318,15 @@ export class ShadowboxAnalyzer {
     if (bent && trunk && inward >= SWING) return at('bodyHook');
     if (bent && trunk && rise >= BODY_RISE && drive >= BODY_DRIVE) return at('bodyUppercut');
     return events;
+  }
+
+  /** Whether the other fist goes up together with this one, not home from a punch of its own. */
+  private bothRise(t: number, side: Side): boolean {
+    const other = this.hands[side === 'left' ? 'right' : 'left'];
+    if (t - other.last <= FROM_GUARD) return false;
+    // A hand out of view keeps its old trail: only what it did just now counts.
+    const ys = other.trail.filter((p) => t - p.t <= PUNCH_WINDOW).map((p) => p.y);
+    return ys.length > 0 && Math.max(...ys) - ys[ys.length - 1] >= BOTH_RISE;
   }
 
   /** Follows a hand's punch for its grade: turn, speed and cover, then the way home. */
@@ -394,7 +431,8 @@ export class ShadowboxAnalyzer {
     return [{ type: 'combo', t, combo }];
   }
 
-  private handUp(f: PoseFrame, side: Side): boolean {
+  /** Whether a hand is in guard: the fist seen, at chin height and within GUARD_REACH. */
+  handUp(f: PoseFrame, side: Side): boolean {
     const w = f.world;
     const [wristId, shoulderId] = side === 'left'
       ? [LM.lWrist, LM.lShoulder]

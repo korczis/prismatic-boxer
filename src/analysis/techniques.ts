@@ -83,7 +83,7 @@ export const TECHNIQUES: readonly Technique[] = [
     reliability: 'stable',
     limits: 'Vidíme ruku, ne zásah: rychlé natažení paže pro něco před tebou vypadá stejně. Čelem '
       + 'ke kameře se úder počítá, ale nehodnotí, když model ztratí hloubku paže.',
-    constants: ['RETRACTED', 'EXTENDED', 'STRAIGHT_ELBOW', 'PUNCH_WINDOW'],
+    constants: ['RETRACTED', 'EXTENDED', 'REACH_GROWTH', 'STRAIGHT_ELBOW', 'PUNCH_WINDOW'],
     kind: 'straight',
     numbers: { lead: 1 },
     figure: { motion: 'boxOrthodox', from: 0, to: 320, hand: 'left' },
@@ -98,7 +98,7 @@ export const TECHNIQUES: readonly Technique[] = [
     reliability: 'stable',
     limits: 'Od direktu přední rukou ho odlišuje jen postoj. Dokud se postoj nepozná, bere se '
       + 'levá ruka jako přední, takže u leváka se mohou prohodit.',
-    constants: ['RETRACTED', 'EXTENDED', 'STRAIGHT_ELBOW', 'PUNCH_WINDOW'],
+    constants: ['RETRACTED', 'EXTENDED', 'REACH_GROWTH', 'STRAIGHT_ELBOW', 'PUNCH_WINDOW'],
     kind: 'straight',
     numbers: { rear: 2 },
     figure: { motion: 'boxOrthodox', from: 500, to: 820, hand: 'right' },
@@ -110,11 +110,12 @@ export const TECHNIQUES: readonly Technique[] = [
     en: 'hook (3, 4)',
     text: 'Úder pokrčenou paží vedený zboku k bradě; přední hák je 3, zadní 4.',
     signal: 'Pokrčená paže (loket mezi 50° a 130°) vede pěst v úrovni ramene směrem ke středu '
-      + 'těla aspoň o SWING během PUNCH_WINDOW.',
+      + 'těla aspoň o SWING během PUNCH_WINDOW; paže, která se po úderu skládá domů aspoň o '
+      + 'FOLDING své délky, hák není.',
     reliability: 'stable',
     limits: 'Nerozezná hák od otevřené facky ani od rychlého otření obličeje zboku: pěst a dlaň '
       + 'mají stejné zápěstí.',
-    constants: ['SWING', 'PUNCH_WINDOW', 'REFRACTORY'],
+    constants: ['SWING', 'PUNCH_WINDOW', 'REFRACTORY', 'FOLDING'],
     kind: 'hook',
     numbers: { lead: 3, rear: 4 },
     figure: { motion: 'boxOrthodox', from: 1100, to: 1560, hand: 'left' },
@@ -126,10 +127,11 @@ export const TECHNIQUES: readonly Technique[] = [
     en: 'uppercut (5, 6)',
     text: 'Úder pokrčenou paží zdola nahoru na bradu; přední zvedák je 5, zadní 6.',
     signal: 'Pokrčená paže zvedne pěst aspoň o SWING a pěst skončí nad gardou, aspoň '
-      + 'UPPERCUT_TOP nad ramenem; zvedání rukou z volného visu se nepočítá.',
+      + 'UPPERCUT_TOP nad ramenem; zvedání rukou z volného visu se nepočítá, ani když druhá pěst '
+      + 'stoupá s ní aspoň o BOTH_RISE (kryt, kruhy).',
     reliability: 'stable',
     limits: 'Nerozezná úder od rychlého zvednutí pokrčené ruky nad hlavu, třeba k upravení vlasů.',
-    constants: ['SWING', 'UPPERCUT_TOP', 'PUNCH_WINDOW'],
+    constants: ['SWING', 'UPPERCUT_TOP', 'BOTH_RISE', 'PUNCH_WINDOW'],
     kind: 'uppercut',
     numbers: { lead: 5, rear: 6 },
     figure: { motion: 'boxOrthodox', from: 1700, to: 2110, hand: 'right' },

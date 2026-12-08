@@ -23,7 +23,7 @@ import type { PoseFrame } from '../vision/types';
 import { cameraSource, cues, journal, poseKernel } from './adapters';
 import { arGuide } from './ar-guide';
 import { createFrameClock } from './clock';
-import { $, BTN, esc, icon, onAction } from './dom';
+import { $, BTN, esc, icon, onAction, PANEL } from './dom';
 import { framingOverlay } from './framing';
 import { href, setParams, type Route } from './router';
 import { toast } from './stores';
@@ -53,8 +53,8 @@ function setText(el: Element, text: string): void {
 type State = 'idle' | 'running' | 'done';
 type Charts = ReturnType<typeof import('./ar-chart').mountArCharts>;
 
-/** A clickable card: one button or link, 44 px at least, with hover, focus and pressed states. */
-const CARD = 'block min-h-11 w-full rounded-lg border border-gray-200 bg-gray-50 p-3 text-left '
+/** A flat tile: one button that opens a detail here, or (with `data-card`) one link to a page. */
+const TILE = 'block min-h-11 w-full rounded-lg border border-gray-200 bg-gray-50 p-3 text-left '
   + 'hover:bg-gray-100 focus:ring-4 focus:ring-primary-300 focus:outline-none '
   + 'active:bg-gray-200 dark:border-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 '
   + 'dark:focus:ring-primary-800 dark:active:bg-gray-600';
@@ -98,8 +98,6 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
   let charts: Charts | null = null;
   let chartsLoading = false;
   let kernel: ReturnType<typeof poseKernel> | null = null;
-  /** The camera's filter; the judge also gets the pose before it (ArSession.update). */
-  let smooth: (f: PoseFrame) => PoseFrame = (f) => f;
   let detail: { pad?: number; round?: number } = {
     ...(params.has('pad') ? { pad: Number(params.get('pad')) } : {}),
     ...(params.has('round') ? { round: Number(params.get('round')) } : {}),
@@ -177,12 +175,12 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     const name = 'font-semibold text-gray-900 dark:text-white';
     const value = 'digits text-sm text-gray-600 dark:text-gray-300';
     bind('rounds').innerHTML = [...new Set(pads.map((p) => p.combo))].map((c) => `<li><button
-      type="button" class="${CARD}" data-action="round" data-round="${c}" data-testid="ar-round"
+      type="button" class="${TILE}" data-action="round" data-round="${c}" data-testid="ar-round"
       aria-pressed="false"><span class="flex items-center justify-between gap-2"><span
       class="${name}">${c + 1}. ${pads.filter((p) => p.combo === c).map((p) =>
       PADS[p.kind].number).join('-')}</span> <span class="${value}" data-value></span></span>
       </button></li>`).join('');
-    bind('kinds').innerHTML = kindRates(pads).map((r) => `<li><a class="${CARD}"
+    bind('kinds').innerHTML = kindRates(pads).map((r) => `<li><a data-card class="${TILE}"
       href="${esc(href('/slovnik', { term: PADS[r.kind].technique }))}" data-testid="ar-kind"
       data-kind="${r.kind}"><span class="block ${name}">${PADS[r.kind].number} · ${esc(
       padName(r.kind))}</span><span class="block ${value}" data-value></span></a></li>`).join('');
@@ -249,7 +247,7 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
       : `pěst ${p.speed.toLocaleString('cs-CZ')} m/s`}`;
   }
 
-  const padLine = (p: Pad) => `<button type="button" class="${CARD}" data-action="pad"
+  const padLine = (p: Pad) => `<button type="button" class="${TILE}" data-action="pad"
     data-pad="${p.index}" data-testid="ar-pad" data-state="${p.state}"><span class="block
     font-semibold text-gray-900 dark:text-white">Lapa ${p.index + 1}: ${PADS[p.kind].number} · ${
     esc(padName(p.kind))}</span><span class="block text-sm text-gray-600 dark:text-gray-300"
@@ -300,6 +298,7 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     }
     framing.update(frame, lens().aspect, mirror, fit());
     biomech.frame(frame, { t: ft, began, mirror, fit: fit(), guide: false,
+      badge: framing.badge, count: null,
       detectMs: srcKind === 'camera' ? (source as CameraSource).detectMs : null, coach: null,
       explain: false });
     if (ctx) {
@@ -408,14 +407,12 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
       if (!current()) return;
       k.kernel.reset();
       biomech.use(k.kernel);
-      smooth = (f) => k.kernel.smooth(f);
-      source = cameraSource(video, undefined, (e) => {
+      source = cameraSource(video, (f) => k.kernel.smooth(f), (e) => {
         if (current()) fail(e.code);
       });
     } else {
       setModel('ready', 'Ukázka bez kamery');
       const s = session;
-      smooth = (f) => f;
       source = new DemoSource(sparringAt(s.pads, (t) => s.clockAt(t)), { speed });
       void kernel.then((k) => {
         if (current()) biomech.use(k.kernel);
@@ -424,7 +421,7 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     setParams({ src: kind, go: null });
     const s = source;
     try {
-      await s.start((raw, _v, t) => onFrame(raw && smooth(raw), t, raw));
+      await s.start((f, _v, t, raw) => onFrame(f, t, raw));
       if (!current()) return s.stop();
       if (kind === 'camera') {
         setModel('ready', 'Model připraven');
@@ -618,7 +615,7 @@ function result(s: ArSummary, saved: Session): string {
 }
 
 /** A score tile: its number is written in place, and a tap opens what it counts. */
-const tile = (label: string, id: string, what: string) => `<button type="button" class="${CARD}"
+const tile = (label: string, id: string, what: string) => `<button type="button" class="${TILE}"
   data-action="explain" data-testid="ar-tile-${id}"><span class="block text-sm text-gray-500
   dark:text-gray-400">${label}</span> <span class="digits block text-2xl font-bold text-gray-900
   dark:text-white" data-testid="ar-${id}"></span> <span class="sr-only">${what}</span></button>`;
@@ -650,7 +647,7 @@ function skeleton(c: DrillConfig): string {
     objeví se u tvého těla s číslem úderu (${kinds.map((k) => `${PADS[k].number} ${esc(
     padName(k).toLowerCase())}`).join(', ')}) a ty je trefuješ. Návod, význam barev a jak se
     zásah pozná najdeš pod obrazem.</p>
-  <div id="ar-stage" class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm
+  <div id="ar-stage" class="overflow-hidden rounded-lg border border-gray-200 bg-white
     dark:border-gray-700 dark:bg-gray-800" data-testid="ar-stage" data-state="idle">
     <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 p-3
       dark:border-gray-700">
@@ -716,8 +713,7 @@ function skeleton(c: DrillConfig): string {
     <div data-bind="biomech" class="border-t border-gray-200 p-3 sm:p-4 dark:border-gray-700">
     </div>
   </div>
-  <section class="mt-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6
-    dark:border-gray-700 dark:bg-gray-800" data-testid="ar-results" hidden
+  <section class="${PANEL} mt-4" data-testid="ar-results" hidden
     aria-labelledby="ar-results-h">
     <h2 id="ar-results-h" class="text-xl font-semibold text-gray-900 dark:text-white">Výsledky
       drilu, živě</h2>

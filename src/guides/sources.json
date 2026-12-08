@@ -55,19 +55,19 @@
   },
   "BODY_DRIVE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 77,
+    "line": 80,
     "doc": "A body uppercut rises at least BODY_RISE (m) and drives forward at least BODY_DRIVE (m).",
     "unit": "m"
   },
   "BODY_LOW": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 74,
+    "line": 77,
     "doc": "A body shot lands between these depths (m) below the shoulder: the trunk.",
     "unit": "m"
   },
   "BODY_RISE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 76,
+    "line": 79,
     "doc": "A body uppercut rises at least BODY_RISE (m) and drives forward at least BODY_DRIVE (m).",
     "unit": "m"
   },
@@ -79,8 +79,14 @@
   },
   "BODY_TOP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 73,
+    "line": 76,
     "doc": "A body shot lands between these depths (m) below the shoulder: the trunk.",
+    "unit": "m"
+  },
+  "BOTH_RISE": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 74,
+    "doc": "One hand throws an uppercut: the other fist rising this far (m) with it is a block, the guard coming up or an arm circle.",
     "unit": "m"
   },
   "BRIDGE_MS": {
@@ -138,7 +144,7 @@
   },
   "COMBO_GAP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 83,
+    "line": 90,
     "doc": "Punches less than this apart (ms) are one run, read as a combination.",
     "unit": "ms"
   },
@@ -156,7 +162,7 @@
   },
   "DETECT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 10,
+    "line": 13,
     "doc": "How long evidence for an exercise must hold before it counts as detected (ms).",
     "unit": "ms"
   },
@@ -168,7 +174,7 @@
   },
   "END_IDLE": {
     "path": "src/analysis/coach.ts",
-    "line": 16,
+    "line": 19,
     "doc": "How long without the exercise ends an automatic session (ms).",
     "unit": "ms"
   },
@@ -189,6 +195,12 @@
     "line": 10,
     "doc": "Elbow angle (degrees) at full reach of a straight punch: none below MIN, full from FULL.",
     "unit": "degrees"
+  },
+  "FOLDING": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 86,
+    "doc": "An arm coming home from a punch folds its reach (share of the arm) by at least this much.",
+    "unit": "share"
   },
   "FOOT_GAP": {
     "path": "src/analysis/footwork.ts",
@@ -226,15 +238,21 @@
     "doc": "Feet moving longer than this (ms) are walking about, not one step: nothing is read.",
     "unit": "ms"
   },
+  "FOREARM_HOLD": {
+    "path": "src/analysis/pushups.ts",
+    "line": 33,
+    "doc": "How long (ms) the forearm may lie on the floor before it is a forearm plank, not a push-up.",
+    "unit": "ms"
+  },
   "FORESHORTENED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 89,
+    "line": 96,
     "doc": "Below this share of the arm's length in guard, the arm at a punch is foreshortened: it points at the camera and the pose model lost its depth. The punch counts; its form is not judged.",
     "unit": "share"
   },
   "FROM_GUARD": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 95,
+    "line": 102,
     "doc": "A body shot starts from the guard at most this long (ms) before it lands: circling arms and arms folded over the belly pass the trunk the same way, but not from the chin.",
     "unit": "ms"
   },
@@ -263,13 +281,54 @@
   },
   "HOME_SPEED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 81,
+    "line": 88,
     "doc": "A hand counts as home in guard below this wrist speed (m/s): passing the chin is not home.",
     "unit": "m/s"
   },
+  "JACK_ARMS_DOWN": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 30,
+    "doc": "Arm elevation at or below which the arms are down again, by the sides.",
+    "unit": "degrees"
+  },
+  "JACK_ARMS_HALF": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 32,
+    "doc": "Arm elevation past which a jack was attempted, even when the arms never got up.",
+    "unit": "degrees"
+  },
+  "JACK_ARMS_UP": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 28,
+    "doc": "Arm elevation (degrees from hanging) at or above which the arms are up: hands over the head.",
+    "unit": "degrees"
+  },
+  "JACK_FEET_CLOSED": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 36,
+    "doc": "Ankles apart, in hip widths, at or below which the feet are together.",
+    "unit": "hip widths"
+  },
+  "JACK_FEET_OPEN": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 34,
+    "doc": "Ankles apart, in hip widths, at or above which the feet are out.",
+    "unit": "hip widths"
+  },
+  "JACK_MAX_MS": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 40,
+    "doc": "The longest jack (ms), closed to closed: arms and feet open and close together. Feet that stay apart for longer are a stance (boxing, arm circles), not a jack.",
+    "unit": "ms"
+  },
+  "JACK_TUNING": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 65,
+    "doc": "The jumping-jack analyser's thresholds: the constants above, or a laboratory's own values."
+  },
   "LEG_VISIBILITY": {
     "path": "src/analysis/squats.ts",
-    "line": 28,
+    "line": 29,
     "doc": "Landmark confidence below which a leg is not judged at all.",
     "unit": "share"
   },
@@ -277,6 +336,83 @@
     "path": "src/analysis/pushups.ts",
     "line": 29,
     "doc": "Landmark confidence below which the body line is not judged at all.",
+    "unit": "share"
+  },
+  "LUNGE_DOWN": {
+    "path": "src/analysis/lunges.ts",
+    "line": 33,
+    "doc": "Front knee angle at or below which the lunge is deep enough (about a right angle).",
+    "unit": "degrees"
+  },
+  "LUNGE_FACING": {
+    "path": "src/analysis/lunges.ts",
+    "line": 58,
+    "doc": "How much of the hip line must lie across the picture for the knee's caving in to be judged: side on it would be read from depth, which the pose model guesses worst.",
+    "unit": "share"
+  },
+  "LUNGE_HIPS": {
+    "path": "src/analysis/lunges.ts",
+    "line": 51,
+    "doc": "Hip height above the floor, as a share of the leg, at or below which the body is lowered: in a walk, whose steps split the feet and bend the knees too, the hips stay up.",
+    "unit": "share"
+  },
+  "LUNGE_KNEE_AHEAD": {
+    "path": "src/analysis/lunges.ts",
+    "line": 44,
+    "doc": "How far the front knee may travel ahead of its ankle, as a share of the shin.",
+    "unit": "share"
+  },
+  "LUNGE_KNEE_DROP": {
+    "path": "src/analysis/lunges.ts",
+    "line": 37,
+    "doc": "Rear knee height above the floor, as a share of its shin, at or below which it is down.",
+    "unit": "share"
+  },
+  "LUNGE_LEAN": {
+    "path": "src/analysis/lunges.ts",
+    "line": 48,
+    "doc": "Lean of the torso from vertical (degrees), in any direction, above which the lunge leans.",
+    "unit": "degrees"
+  },
+  "LUNGE_LOW_MS": {
+    "path": "src/analysis/lunges.ts",
+    "line": 53,
+    "doc": "How long (ms) the body must be lowered in a split stance for a lunge or an attempt at one.",
+    "unit": "ms"
+  },
+  "LUNGE_MAX_MS": {
+    "path": "src/analysis/lunges.ts",
+    "line": 55,
+    "doc": "The longest lunge (ms), standing to standing: longer is kneeling, to tie a shoe.",
+    "unit": "ms"
+  },
+  "LUNGE_SHALLOW": {
+    "path": "src/analysis/lunges.ts",
+    "line": 35,
+    "doc": "A descent that bent the front knee past this but not to LUNGE_DOWN is a shallow lunge.",
+    "unit": "degrees"
+  },
+  "LUNGE_SPLIT": {
+    "path": "src/analysis/lunges.ts",
+    "line": 42,
+    "doc": "How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level.",
+    "unit": "share"
+  },
+  "LUNGE_TUNING": {
+    "path": "src/analysis/lunges.ts",
+    "line": 136,
+    "doc": "The lunge analyser's thresholds: the constants above, or a laboratory's own values."
+  },
+  "LUNGE_UP": {
+    "path": "src/analysis/lunges.ts",
+    "line": 31,
+    "doc": "Knee angle above which both legs count as straight: standing between lunges.",
+    "unit": "degrees"
+  },
+  "LUNGE_VALGUS": {
+    "path": "src/analysis/lunges.ts",
+    "line": 46,
+    "doc": "How far the front knee may cave inside the hip-ankle line, as a share of the thigh.",
     "unit": "share"
   },
   "LYING_TILT": {
@@ -293,13 +429,13 @@
   },
   "OTHER_LEG_VISIBILITY": {
     "path": "src/analysis/squats.ts",
-    "line": 30,
+    "line": 31,
     "doc": "Confidence from which the other leg has a say too: below it, its knee is partly a guess.",
     "unit": "share"
   },
   "OVERHAND_RISE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 79,
+    "line": 82,
     "doc": "An overhand's fist climbs at least this high (m) above the shoulder before it lands.",
     "unit": "m"
   },
@@ -333,17 +469,64 @@
     "doc": "In-plane reach, as a share of arm length, under which an arm's angle in that plane is noise: the wrist then sits near the plane's centre and a millimetre swings the angle by half a turn.",
     "unit": "share"
   },
+  "PLANK_GRACE": {
+    "path": "src/analysis/plank.ts",
+    "line": 35,
+    "doc": "How long (ms) the line may be broken before it is a fault: a wobble is not a sag.",
+    "unit": "ms"
+  },
+  "PLANK_KNEES": {
+    "path": "src/analysis/plank.ts",
+    "line": 44,
+    "doc": "Knee angle (degrees) under which a knee no higher than its ankle rests on the floor.",
+    "unit": "degrees"
+  },
+  "PLANK_LINE": {
+    "path": "src/analysis/plank.ts",
+    "line": 33,
+    "doc": "Shoulder-hip-ankle angle (degrees) under which the plank is no longer a straight line.",
+    "unit": "degrees"
+  },
+  "PLANK_PROOF": {
+    "path": "src/analysis/plank.ts",
+    "line": 42,
+    "doc": "How long (ms) the line must have held in the still stretch before it is a plank.",
+    "unit": "ms"
+  },
+  "PLANK_STILL_MS": {
+    "path": "src/analysis/plank.ts",
+    "line": 37,
+    "doc": "The window (ms) over which the elbows must stay still for a hold.",
+    "unit": "ms"
+  },
+  "PLANK_STILL_RANGE": {
+    "path": "src/analysis/plank.ts",
+    "line": 40,
+    "doc": "Elbow angle range (degrees) within the window, its extreme tenths left out, above which the arms move.",
+    "unit": "degrees"
+  },
   "PLANK_TILT": {
     "path": "src/analysis/pushups.ts",
     "line": 31,
     "doc": "Torso tilt from vertical that counts as lying in a plank.",
     "unit": "degrees"
   },
+  "PLANK_TUNING": {
+    "path": "src/analysis/plank.ts",
+    "line": 59,
+    "doc": "The plank analyser's thresholds: the constants above, or a laboratory's own values."
+  },
   "PLANT_STILL": {
     "path": "src/analysis/footwork.ts",
     "line": 23,
     "doc": "A planted foot (a pivot's axis) moves less than this (torso lengths) at its stillest point: a pivot turns on the ball of the foot, so its heel and ankle swing while its toe stays.",
     "unit": "torso lengths"
+  },
+  "POSE_GAP": {
+    "path": "src/analysis/body.ts",
+    "line": 34,
+    "doc": "How long (ms) a joint may drop out of view, or a frame be missing, before a movement in progress is forgotten: the model loses a far leg for a frame or two all the time.",
+    "unit": "ms"
   },
   "PUNCH_WINDOW": {
     "path": "src/analysis/shadowbox.ts",
@@ -363,6 +546,12 @@
     "doc": "Shoulder-hip-ankle angle under which the body is no longer a straight plank.",
     "unit": "degrees"
   },
+  "PUSHUP_REST": {
+    "path": "src/analysis/coach.ts",
+    "line": 21,
+    "doc": "How long (ms) after a push-up a rest at the top, on straight arms, still belongs to the set.",
+    "unit": "ms"
+  },
   "PUSHUP_SHALLOW": {
     "path": "src/analysis/pushups.ts",
     "line": 25,
@@ -371,7 +560,7 @@
   },
   "PUSHUP_TUNING": {
     "path": "src/analysis/pushups.ts",
-    "line": 35,
+    "line": 37,
     "doc": "The push-up analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "PUSHUP_UP": {
@@ -386,6 +575,12 @@
     "doc": "How many of the latest graded sessions the rank's form is the mean of.",
     "unit": "sessions"
   },
+  "REACH_GROWTH": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 84,
+    "doc": "A straight punch extends the reach (share of the arm) by this much after the filter too.",
+    "unit": "share"
+  },
   "REACH_SLACK": {
     "path": "src/vision/framing.ts",
     "line": 20,
@@ -396,6 +591,12 @@
     "path": "src/analysis/shadowbox.ts",
     "line": 65,
     "doc": "Pause after a punch before the same hand can throw again (ms).",
+    "unit": "ms"
+  },
+  "REP_RECENT": {
+    "path": "src/analysis/coach.ts",
+    "line": 23,
+    "doc": "How recent (ms) a lunge or a jumping jack must be to keep its exercise detected.",
     "unit": "ms"
   },
   "RETRACTED": {
@@ -460,7 +661,7 @@
   },
   "SHADOWBOX_TUNING": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 141,
+    "line": 149,
     "doc": "The shadowbox analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "SHUFFLE_LAG": {
@@ -501,54 +702,54 @@
   },
   "SQUAT_DOWN": {
     "path": "src/analysis/squats.ts",
-    "line": 24,
+    "line": 25,
     "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor.",
     "unit": "degrees"
   },
   "SQUAT_DROP": {
     "path": "src/analysis/squats.ts",
-    "line": 33,
+    "line": 34,
     "doc": "How far the hips must go down in the picture for a squat, as a share of the torso's height standing; half of it for a shallow one. Knees that bend on a chair or in a run stay above.",
     "unit": "share"
   },
   "SQUAT_GAP": {
     "path": "src/analysis/squats.ts",
-    "line": 37,
+    "line": 38,
     "doc": "How long (ms) the legs may be out of sight within one squat; after more it starts over.",
     "unit": "ms"
   },
   "SQUAT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 12,
+    "line": 15,
     "doc": "How long after a squat the squats stay recognised (ms): longer than one slow rep.",
     "unit": "ms"
   },
   "SQUAT_MAX_MS": {
     "path": "src/analysis/squats.ts",
-    "line": 35,
+    "line": 36,
     "doc": "Longest squat (ms), from leaving the top to standing again: longer is sitting.",
     "unit": "ms"
   },
   "SQUAT_PAIR": {
     "path": "src/analysis/coach.ts",
-    "line": 14,
+    "line": 17,
     "doc": "How close (ms) two squats must be to open a session: one alone is a bend to the floor.",
     "unit": "ms"
   },
   "SQUAT_SHALLOW": {
     "path": "src/analysis/squats.ts",
-    "line": 26,
+    "line": 27,
     "doc": "A descent that passed this angle but not SQUAT_DOWN is a shallow squat.",
     "unit": "degrees"
   },
   "SQUAT_TUNING": {
     "path": "src/analysis/squats.ts",
-    "line": 74,
+    "line": 75,
     "doc": "The squat analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "SQUAT_UP": {
     "path": "src/analysis/squats.ts",
-    "line": 23,
+    "line": 24,
     "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor.",
     "unit": "degrees"
   },
@@ -608,7 +809,7 @@
   },
   "TUNING": {
     "path": "src/analysis/coach.ts",
-    "line": 52,
+    "line": 62,
     "doc": "Every analyser's tunable thresholds by their constant's name, as in the source: the defaults are the constants, and a laboratory may change any of them for one coach."
   },
   "TURN_BACK": {

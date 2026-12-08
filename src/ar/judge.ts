@@ -219,8 +219,8 @@ export class ArSession {
   /**
    * Feeds one frame (null: nobody in view) at frame time t. `hands` is the same moment as the
    * pose model saw it, before any filter: a filter flattens a punch thrown at the lens
-   * (docs/ar.md), so the punches and the fists are read there, the framing and the pads' place
-   * from `f`.
+   * (docs/ar.md), so the punches and the fists are read there, the guard, the framing and the
+   * pads' place from `f`.
    */
   update(f: PoseFrame | null, t: number = f?.t ?? 0, hands: PoseFrame | null = f): ArEvent[] {
     if (this.done) return [];
@@ -228,7 +228,7 @@ export class ArSession {
     const step = Math.min(dt, MAX_STEP);
     this.last = t;
     this.analyzer.aspect = this.lens.aspect;
-    const recognised = this.analyzer.update(hands);
+    const recognised = this.analyzer.update(f, hands);
     const snap = this.analyzer.snapshot();
     const here = present(f);
     this.stance = this.config.stance === 'auto' ? snap.stance : this.config.stance;

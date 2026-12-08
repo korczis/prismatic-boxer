@@ -1,7 +1,8 @@
 name: Pages
 
-# main: CI (the same gate as a pull request) -> deploy to GitHub Pages -> verify production.
-# Each stage runs only if the previous one passed; the gates are `needs` of the deploy.
+# main: CI (the same gate as a pull request) -> deploy to GitHub Pages -> verify production ->
+# release. Each stage runs only if the previous one passed; the gates are `needs` of the deploy,
+# and the release `needs` the verified production (ADR 0013).
 on:
   push:
     branches: [main]
@@ -118,3 +119,38 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
+
+  # The release train (ADR 0013, scripts/release/release.mjs). When package.json declares a
+  # version above the last tag (a release pull request landed), it tags the commit production
+  # was just verified to serve and publishes the GitHub release: the notes come from
+  # the commits it holds, the asset is the site that was deployed. Otherwise it says in the summary which
+  # version is due. It never pushes to main; GITHUB_TOKEN creates the tag through the API.
+  release:
+    name: Release
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Download the verified site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: site
+          path: site
+      - name: The artefact is this commit
+        run: test "$(cat site/revision.txt)" = "$GITHUB_SHA"
+      - name: The version and the tags follow the commits
+        run: node scripts/gates/semver.mjs --release
+      - name: Publish the declared release, or say which one is due
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/release.mjs ci --sha "$GITHUB_SHA" --site site

@@ -1,7 +1,10 @@
 import type { Coach } from '../../analysis/coach';
 import { EXERCISES, type Exercise } from '../../vision/types';
 import { armCirclesOverlay } from './armCircles';
+import { jumpingJacksOverlay } from './jumpingJacks';
+import { lungesOverlay } from './lunges';
 import type { ExerciseInput, ExerciseOverlay, Mark } from './marks';
+import { plankOverlay } from './plank';
 import { pushupsOverlay } from './pushups';
 import { shadowboxOverlay } from './shadowbox';
 import { squatsOverlay } from './squats';
@@ -12,6 +15,9 @@ export const OVERLAYS: Record<Exercise, ExerciseOverlay> = {
   pushups: pushupsOverlay,
   shadowbox: shadowboxOverlay,
   squats: squatsOverlay,
+  lunges: lungesOverlay,
+  jumpingJacks: jumpingJacksOverlay,
+  plank: plankOverlay,
 };
 
 /** In the order of EXERCISES, for the help. */

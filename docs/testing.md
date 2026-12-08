@@ -14,7 +14,7 @@ a real browser after every deploy.
 | File | Groups |
 | --- | --- |
 | [`tests/unit/analyser-lab.test.ts`](../tests/unit/analyser-lab.test.ts) | the knobs · a coach tuned for a laboratory · a laboratory run · the laboratory chart |
-| [`tests/unit/analyses.test.ts`](../tests/unit/analyses.test.ts) | analyses: rows of the journal · analyses: the measures · analyses: aggregates · analyses: inferred insights · analyses: generic over the catalogue · analyses: state in the address · demo journal: the synthetic athlete · replay hook for the 3D skeleton · journal: biomechanics readings |
+| [`tests/unit/analyses.test.ts`](../tests/unit/analyses.test.ts) | analyses: rows of the journal · analyses: the measures · analyses: aggregates · analyses: inferred insights · analyses: generic over the catalogue · analyses: lunges, jumping jacks and the plank · analyses: state in the address · demo journal: the synthetic athlete · replay hook for the 3D skeleton · journal: biomechanics readings |
 | [`tests/unit/analysis.test.ts`](../tests/unit/analysis.test.ts) | geometry · body · push-ups · arm circles · shadowboxing |
 | [`tests/unit/ar.test.ts`](../tests/unit/ar.test.ts) | pads (data from TECHNIQUES and COMBOS) · hit judge · sparring partner · journal record · overlay · WebXR · the page's guide |
 | [`tests/unit/biomech-view.test.ts`](../tests/unit/biomech-view.test.ts) | metric table · why nothing is counted · arm circles as the real pose model reads them · telemetry · live chart series · skeleton · overlay over a cropped picture · overlay preferences · HUD layers · biomechanics with the hips or the reach out of sight |
@@ -23,23 +23,31 @@ a real browser after every deploy.
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
 | [`tests/unit/entities.test.ts`](../tests/unit/entities.test.ts) | every row of every table has a page · the relation graph · a new row appears everywhere with no other edit · routes · derivations · the HTML of the pages · the library |
 | [`tests/unit/exercise-overlay.test.ts`](../tests/unit/exercise-overlay.test.ts) | the exercise overlay · the mark renderer |
+| [`tests/unit/exercise-robustness.test.ts`](../tests/unit/exercise-robustness.test.ts) | push-ups and planks · lunges · jumping jacks · the squat analyser · smoothing |
+| [`tests/unit/exercises.test.ts`](../tests/unit/exercises.test.ts) | lunges · jumping jacks · plank · the demo athlete of the new exercises · the coach tells the exercises apart · every exercise appears everywhere through the tables · timed sets of the new exercises · the live exercise chart |
 | [`tests/unit/explain.test.ts`](../tests/unit/explain.test.ts) | the page explainer · the plans explained · the glossary explained · the home page explained · the settings explained |
 | [`tests/unit/figures.test.ts`](../tests/unit/figures.test.ts) | figure helpers · site text files · README link check · algoglyph snapshot |
 | [`tests/unit/framing.test.ts`](../tests/unit/framing.test.ts) | framing · the synthetic athlete at a desk, too close to the camera |
-| [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · mobile-first gate (styles) · the full Flowbite Pro verifier · head gate · gate command lines · gate plumbing |
+| [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · mobile-first gate (styles) · the full Flowbite Pro verifier · head gate · gate command lines · claims gate (plan issue I014) · gate plumbing |
 | [`tests/unit/grading.test.ts`](../tests/unit/grading.test.ts) | technique score · rank · glossary |
 | [`tests/unit/guides.test.ts`](../tests/unit/guides.test.ts) | the guides |
 | [`tests/unit/kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) | kernel (Rust compiled to WebAssembly) |
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
+| [`tests/unit/landing-honest.test.ts`](../tests/unit/landing-honest.test.ts) | the evidence the page states · the address keeps the interactive models · the virtual camera · the honest landing markup |
 | [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
+| [`tests/unit/landing-viewfinder.test.ts`](../tests/unit/landing-viewfinder.test.ts) | the virtual camera's loop · the framing overlay |
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner's projects BoxER is built on |
+| [`tests/unit/lens.test.ts`](../tests/unit/lens.test.ts) | punches through the camera path · the landing laboratory takes the same path · the measurement itself |
 | [`tests/unit/low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) | a slow device: poses far apart (#18) |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
 | [`tests/unit/privacy.test.ts`](../tests/unit/privacy.test.ts) | content security policy (R07) · what left the device · delete-all |
-| [`tests/unit/readme-pages.test.ts`](../tests/unit/readme-pages.test.ts) | the unit of a constant · the suites table of docs/testing.md · the views of docs/app.md · the catalogues of docs/routine.md and docs/getting-started.md · the edge cases of docs/app.md · the replay report of docs/replay.md · counts typed into a feature record · the index of the docs · the privacy page · the gates and browser projects of docs/testing.md · the glossary index · the storage keys of docs/privacy.md |
+| [`tests/unit/pwa.test.ts`](../tests/unit/pwa.test.ts) | precache list · build plugin · service worker · page side |
+| [`tests/unit/readme-pages.test.ts`](../tests/unit/readme-pages.test.ts) | the unit of a constant · the suites table of docs/testing.md · the views of docs/app.md · the catalogues of docs/routine.md and docs/getting-started.md · the edge cases of docs/app.md · a constant added since sources.json was written · the lens table of docs/recognition.md · the replay report of docs/replay.md · counts typed into a feature record · the index of the docs · the privacy page · the gates and browser projects of docs/testing.md · the glossary index · the storage keys of docs/privacy.md |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
-| [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) |
+| [`tests/unit/release.test.ts`](../tests/unit/release.test.ts) | semantic versions · what a range ships · the semver gate · the CHANGELOG generator · the release train · the version in the UI |
+| [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) · replay harness: lunges, jumping jacks and plank |
+| [`tests/unit/routes.test.ts`](../tests/unit/routes.test.ts) | route table |
 | [`tests/unit/squats.test.ts`](../tests/unit/squats.test.ts) | squats · a squat is both legs, the hips going down, and more than one of them |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
 | [`tests/unit/strokes.test.ts`](../tests/unit/strokes.test.ts) | punches of a known speed · the kinetic chain · what the camera only guesses · sway · push-ups of a known work |
@@ -55,9 +63,11 @@ a real browser after every deploy.
 | [`tests/e2e/biomech-camera.spec.ts`](../tests/e2e/biomech-camera.spec.ts) | <details><summary>its tests</summary>the HUD lies on the body the camera shows, crop included</details> |
 | [`tests/e2e/biomech.spec.ts`](../tests/e2e/biomech.spec.ts) | <details><summary>its tests</summary>the HUD draws from the kernel and switches off and on, across a reload · a push-up shows its work at the centre of mass · arm circles show no punch force · nothing flashes: the overlay never jumps in brightness · reduced motion leaves the trails out · the charts draw, pause, go on and maximise · panels switch, close and survive leaving the training and coming back · someone out of sight is told why nothing counts · the demo played fast is no slow device: its rests read as still, not as few frames · the body mass is set in settings, checked, and used · … at … px: axe, no sideways scroll, thumb-sized · a frame is drawn well inside 60 fps · the live charts leave the main thread mostly idle</details> |
 | [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | <details><summary>its tests</summary>the camera starts, the model loads, nobody is in view, and it stops · a refused camera is explained in Czech and the demo takes over · a deep link without go waits for a tap · the camera counts push-ups into the set and ends it at the target · a sagging plank is diagnosed during the set, and a miscount can be taken back · arm circles the wrong way round are corrected · the stage goes full screen and Escape brings it back</details> |
+| [`tests/e2e/cards.spec.ts`](../tests/e2e/cards.spec.ts) | cards |
 | [`tests/e2e/demo.spec.ts`](../tests/e2e/demo.spec.ts) | <details><summary>its tests</summary>the demo athlete is recognised, counted and saved by itself · a saved session can be taken back from the toast · form faults are shown and spoken in Czech</details> |
 | [`tests/e2e/entities.spec.ts`](../tests/e2e/entities.spec.ts) | <details><summary>its tests</summary>every kind has an index and pages, each leading to its neighbours · relations walk both ways and the crumbs lead back · the live chart streams the kernel, and its metric, side and size live in the address · the figure plays, scrubs and fills the screen; sections fold into the address · the journal chart drills into a training, and an empty journal says so · reduced motion draws the window still; the reader starts it · the threshold lines are on the canvas, only where the metric has any · a theme switch repaints the charts · a choice keeps the focus, the pause, the opened list and the figure · an id in the address is text: markup in it never runs · an address named like an object's own method is unknown, not a crash · a rank says what it still needs from the journal · an index searches and filters in the address; unknown pages say so · the hub, an index and pages of every shape are usable</details> |
-| [`tests/e2e/exercise-overlay.spec.ts`](../tests/e2e/exercise-overlay.spec.ts) | <details><summary>its tests</summary>the … analyser draws its own layer over the picture · a sagging plank turns the body line red · the help explains the exercise layer of every exercise and its colours · the overlay switched off draws no exercise layer</details> |
+| [`tests/e2e/exercise-overlay.spec.ts`](../tests/e2e/exercise-overlay.spec.ts) | <details><summary>its tests</summary>the … analyser draws its own layer over the picture · a sagging plank turns the body line red · the help explains the exercise layer of every exercise and its colours · the overlay switched off draws no exercise layer · the gauge counts the … the big number and the journal count · in a set the gauge follows the corrected reps, and a rest shows no count · in a timed round the gauge counts from the round, not from the countdown · on a 320 px phone the framing guide leaves the … gauge clear</details> |
+| [`tests/e2e/exercises.spec.ts`](../tests/e2e/exercises.spec.ts) | at 320 px |
 | [`tests/e2e/explain.spec.ts`](../tests/e2e/explain.spec.ts) | <details><summary>its tests</summary>the plans page explains itself, section by section, and runs its example · a plan explains itself with its own numbers · the explainer opened at …: axe, thumb-sized, no sideways scroll · the glossary explains itself and opens its example full screen · the home page explains itself below the page, with the goal from the journal · the settings explain themselves and a wrong goal is refused with the range they quote</details> |
 | [`tests/e2e/footwork.spec.ts`](../tests/e2e/footwork.spec.ts) | <details><summary>its tests</summary>the training view names the demo athlete's footwork at … px</details> |
 | [`tests/e2e/framing-close.spec.ts`](../tests/e2e/framing-close.spec.ts) | a person too close to the camera |
@@ -65,21 +75,27 @@ a real browser after every deploy.
 | [`tests/e2e/glossary.spec.ts`](../tests/e2e/glossary.spec.ts) | <details><summary>its tests</summary>the glossary list, an entry, the rank and the graded entry are usable · the live technique line is usable · the menu opens the glossary; search and groups narrow it · an entry says what it cannot tell apart, links to its source and drives its figure · a figure plays by itself, stops off screen, and stands still for reduced motion · the rank comes from the person's graded punches, never from the demo · a good signal shows the score, the combination and the stance · … hide the score and grade nothing · a single exercise keeps techniques and grades in its record · the words of training and measuring have their own group, with live thresholds</details> |
 | [`tests/e2e/guides.spec.ts`](../tests/e2e/guides.spec.ts) | <details><summary>its tests</summary>the guides list every exercise and explain the framing overlay · a guide quotes the analysers' own thresholds and links each to its line · the arm-circle guide shows a good and a too-close camera picture · guides at …: figures scale, mobile first, axe</details> |
 | [`tests/e2e/history.spec.ts`](../tests/e2e/history.spec.ts) | <details><summary>its tests</summary>a day on the calendar opens its trainings, a training opens its detail · a week bar opens that week · deleting needs a second tap and can be undone · a chart maximises to the viewport and Escape restores it · the diary is exported and imported as JSON · the charts follow the theme</details> |
+| [`tests/e2e/landing-framing.spec.ts`](../tests/e2e/landing-framing.spec.ts) | <details><summary>its tests</summary>the landing's framing check runs on the visitor's camera</details> |
+| [`tests/e2e/landing-honest.spec.ts`](../tests/e2e/landing-honest.spec.ts) | <details><summary>its tests</summary>the page states the method and the sample, and no accuracy figure · the replay runs in the page and follows the camera noise · the plans, a glossary term and the replay numbers lead into the app · a technique card opens its exercise's page, its button still drives the simulator · ECharts stays unloaded until its charts come near the screen · the virtual camera drives the framing check, and its state is in the address · on the narrowest phone the advice leaves the picture visible · the virtual camera maximises, deep-links, and Escape restores it · under reduced motion the virtual camera holds one judged frame</details> |
 | [`tests/e2e/landing.spec.ts`](../tests/e2e/landing.spec.ts) | <details><summary>its tests</summary>the hero simulator draws the athlete and counts push-ups · the motion picker keeps its state in the address · the faults programme shows a diagnosis · technique cards show their diagrams and start the matching live motion · pause freezes the count, play resumes it · the simulator maximises, deep-links, and Escape restores it · reduced motion shows a still, drawn athlete · the vital signs hold the analyser thresholds and follow the theme · the vital-sign charts take their settled size once the layout has moved · the footer links the owner's projects BoxER is built on · every call to action leads into the app · it fits the screen and every control takes a thumb · the mobile menu opens</details> |
 | [`tests/e2e/library.spec.ts`](../tests/e2e/library.spec.ts) | <details><summary>its tests</summary>the library is usable · the overview leads to the library, and every card to its own page · one search covers every kind and lives in the address · an unknown kind in the address shows the whole library</details> |
 | [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | <details><summary>its tests</summary>a double tap on the camera leaves one camera running (review 2) · stopping while the model loads closes the camera it opened (review 1) · a frame that fails stops the camera and says so (review 4) · the screen wake lock is taken once and again only on return (review 5) · a draft left for hours comes back paused, without phantom work (review 3) · resuming a draft from another page continues it as what it was (review 10) · reloading the saved screen shows the record, not a new training (review 11) · leaving automatic mode mid-set saves the set (review 12) · a malformed day in the address shows the history, not a blank page (review 13a)</details> |
 | [`tests/e2e/local-only.spec.ts`](../tests/e2e/local-only.spec.ts) | <details><summary>its tests</summary>the … page loads nothing from another origin and carries the policy · the demo routine with recording on sends nothing anywhere but this site · the camera path loads the pose model from this site only · settings show what left the device, and delete-all leaves nothing behind · a recorded training is gone after delete-all and a reload</details> |
 | [`tests/e2e/mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts) | mobile first |
+| [`tests/e2e/offline.spec.ts`](../tests/e2e/offline.spec.ts) | <details><summary>its tests</summary>with the network cut, the installed app still serves a training session</details> |
 | [`tests/e2e/overview.spec.ts`](../tests/e2e/overview.spec.ts) | <details><summary>its tests</summary>an empty diary offers the camera, the routine and the demo · the week, the goal and the latest entries come from the journal · the theme cycles dark, light, system and survives a reload · every place is one tap away · on a phone the Pro sidebar opens as a drawer from the menu · controls used in training are at least 48 by 48 at 360 px · with no plan, the overview suggests three to begin with, each one tap away · with a plan under way, the overview leads with the next training and starts it</details> |
 | [`tests/e2e/plans.spec.ts`](../tests/e2e/plans.spec.ts) | <details><summary>its tests</summary>every plan of the catalogue is listed with its derived camera and progress · a plan day runs as a guided routine and its record moves the plan on · a training cut short is recorded but does not meet the plan · a finished plan says so, and an unknown plan falls back to the list · plans at …: mobile first, Flowbite Pro, axe · the longest plan opens with its six days, each with its focus</details> |
-| [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | <details><summary>its tests</summary>production serves the expected commit · the landing page diagnoses its live athlete and leads into the app · the landing links the owner's projects BoxER is built on · the demo athlete is recognised and counted · AR pads go up at the demo athlete and its punches hit them · every kind has pages, and a page draws its live chart and leads on · the camera starts and the pose model loads · the social card, the figures and the project page are served</details> |
+| [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | <details><summary>its tests</summary>production serves the expected commit · the landing page diagnoses its live athlete and leads into the app · the landing links the owner's projects BoxER is built on · the demo athlete is recognised and counted · AR pads go up at the demo athlete and its punches hit them · every kind has pages, and a page draws its live chart and leads on · the camera starts and the pose model loads · the social card, the figures and the project page are served · the installed app serves a training offline, scoped to the site, cached per build · production shows the version package.json declares and the commit it serves</details> |
 | [`tests/e2e/real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts) | <details><summary>its tests</summary>a real recording through the camera path is recognised</details> |
 | [`tests/e2e/routine.spec.ts`](../tests/e2e/routine.spec.ts) | <details><summary>its tests</summary>the whole routine is one guided run and one journal record · ending shadowboxing early keeps exactly the work done · one tap on end does nothing; it disarms by itself · a run ended before any work writes nothing · a hidden tab lands in the right phase with one cue, not a burst · a draft is offered back, or discarded on purpose · discarding a finished run needs a second tap and writes nothing · a failed write keeps the run and says what to do · a record changed elsewhere is a conflict the person settles: …</details> |
 | [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | <details><summary>its tests</summary>the laboratory draws four charts and follows its controls · the laboratory maximises, deep-links, follows the theme and Escape restores it · the laboratory runs the live biomechanics with the same athlete · the glossary and the guides lead to each other · the carousel moves by buttons, dots and keys, and pauses · the carousel plays by itself, and never under reduced motion · news, family and algoglyph show their figures and link out · the head carries the card a link preview reads, and its files exist · under the hood lists features, decisions, rules and lessons</details> |
 | [`tests/e2e/settings.spec.ts`](../tests/e2e/settings.spec.ts) | <details><summary>its tests</summary>settings change the exercises, the routine and the goal · a wrong value is refused with a Czech explanation · every cue can be heard before training, sound and speech are switchable · the theme can be chosen in settings · damaged saved preferences fall back to the defaults instead of breaking the app</details> |
-| [`tests/e2e/shell.spec.ts`](../tests/e2e/shell.spec.ts) | <details><summary>its tests</summary>the skip link stays on the page and moves focus to the content · the sidebar is in the accessibility tree exactly when it is on screen</details> |
+| [`tests/e2e/shell.spec.ts`](../tests/e2e/shell.spec.ts) | <details><summary>its tests</summary>the skip link stays on the page and moves focus to the content · the sidebar is in the accessibility tree exactly when it is on screen · an address no view answers is a 404 inside the shell, with its own title · the sidebar groups training, knowledge and the app, each place with its own icon · the phone drawer takes focus in, gives it back, and hands it to a chosen place · the browser's install offer shows the install buttons, used once</details> |
 | [`tests/e2e/squats.spec.ts`](../tests/e2e/squats.spec.ts) | <details><summary>its tests</summary>the camera counts squats into the set, and a miscount can be taken back · the automatic mode recognises squats and the journal keeps them as squats · settings carry the squat sets, and refuse a wrong one in Czech · a journal from before squats still opens, and squats count apart from push-ups · the squat guide quotes the depth threshold and starts the demo · a recognised squat session is saved to the journal as squats (I022)</details> |
 | [`tests/e2e/technique-guides.spec.ts`](../tests/e2e/technique-guides.spec.ts) | <details><summary>its tests</summary>the guides list a card for every technique, each a link to its guide · a punch guide: number, both stances, steps, faults, ladder, camera and a demo · a combo guide spells out its punches and runs its drill · a footwork guide is honest about the camera, and the glossary leads to it</details> |
+| [`tests/e2e/update.spec.ts`](../tests/e2e/update.spec.ts) | <details><summary>its tests</summary>after a deploy the open pages keep their build: history and camera still open · a chunk the server lost reloads the page once, then the view says so</details> |
+| [`tests/e2e/version.spec.ts`](../tests/e2e/version.spec.ts) | <details><summary>its tests</summary>the app shows the version and the commit it was built from · the landing's footer shows the version and the commit</details> |
+| [`tests/e2e/worker-origin.spec.ts`](../tests/e2e/worker-origin.spec.ts) | <details><summary>its tests</summary>with the service worker in control, a request to another origin fails and none leaves</details> |
 <!-- boxer:derived:end suites -->
 
 No test count is written here: it moves with every change. The suites report their own.
@@ -164,6 +180,63 @@ Every view is checked with axe ([`a11y.ts`](../tests/e2e/a11y.ts)), and the cont
 training must take a thumb (at least 48 CSS px). How to run them in a worktree:
 [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running-the-suites-locally.md).
 
+## Cards
+
+A card is a promise that it leads somewhere. The card gate,
+[`cards.spec.ts`](../tests/e2e/cards.spec.ts) with its judge [`cards.ts`](../tests/e2e/cards.ts),
+visits every route of the route table ([`src/ui/routes.ts`](../src/ui/routes.ts)) and the states
+the navigation cannot list (a plan, a guide, a glossary term, entity pages, a history day and
+session, a running training, a 404), at 375 and 1280 px, over a seeded journal. It is blocking.
+
+The contract, for every view of the app and every branch (the landing and `projekt/` are not
+judged by it). The judge reads what the browser computed, not class names, after it unfolded
+every `<details>` and waited for late content:
+
+- **What a card is.** An element in `#main` that carries `data-card`, or looks raised: a surface
+  of at least 64 × 64 px with rounded corners, a border or a background, and a shadow or a ring,
+  whatever class or stylesheet gave it. Elevation means clickable; a surface that holds
+  controls, a chart or a form is a flat section, built with `PANEL` (`CARD` is the same flat
+  surface, kept for the views that already use it).
+- **What a card must be.** One `<a href>` or `<button>` itself, built with `CARD_LINK` from
+  [`dom.ts`](../src/ui/dom.ts) and marked `data-card`; named (`aria-labelledby`, `aria-label`,
+  text, `alt` or `title`); with no other control inside (links, buttons, fields, labels,
+  `summary`, players, frames, editable text, `tabindex` or an interactive `role`); visibly
+  changed by keyboard focus, which the judge measures by focusing it; at least 44 × 44 CSS px.
+- **Where it leads.** A hash address names a route of the route table, and its `ex`, `plan`,
+  `term` or entity (`#/k/<kind>/<id>`) exists; any other address on the site is served; `#`, an empty address and `javascript:`
+  are refused; a button card is pressed and must change the address to such a place.
+- **The proof.** The same spec injects bad cards of each kind into a real page and asserts each
+  finding by name, so a judge that stopped matching would fail.
+
+A new route is one entry in `ROUTES` (and its view in [`places.ts`](../src/ui/places.ts)): the
+gate, the navigation, the titles, the breadcrumb and the 404 page's list of places follow it.
+
+## The installable app
+
+The service worker ([`src/pwa`](../src/pwa)) is tested at each level.
+[`pwa.test.ts`](../tests/unit/pwa.test.ts) runs every line of the worker against an in-memory
+browser that lives through a deploy, the precache list against a fake build and the build plugin
+into a temporary directory. [`offline.spec.ts`](../tests/e2e/offline.spec.ts) is plan issue
+I014's acceptance: it lets the worker install, installs the app, cuts the network, reloads and
+trains from the cache, with the demo and with the camera.
+[`update.spec.ts`](../tests/e2e/update.spec.ts) deploys a next build under open pages whose lazy
+chunks the server then no longer has: the new version waits and is offered, one tab accepts it,
+and the others still open the history and start the camera. The version line names the new build
+in the tab that accepted it and the old one in the others.
+[`worker-origin.spec.ts`](../tests/e2e/worker-origin.spec.ts) holds the promise that nothing
+leaves the device where the pages' policy does not reach: a same-origin worker file does not
+inherit a meta policy, and with the service worker in control its requests to another origin are
+refused, counted by a real second server. Without a service worker that limit is not there, so
+the pose model must not move into a worker file of its own.
+
+The rest of the suite runs with service workers blocked (`serviceWorkers: 'block'` in
+[`playwright.config.ts`](../playwright.config.ts)), because a worker answers requests that
+`page.route` then never sees. On `localhost` and `127.0.0.1` the app registers its worker only
+when `localStorage['boxer.sw']` is `on`, so a preview never leaves a worker behind for whatever
+the port serves next. [`prod.spec.ts`](../tests/e2e/prod.spec.ts) reads the facts from production
+after every deploy: the worker's scope is the Pages subpath, its one cache is named after the
+deployed commit, and the app trains offline.
+
 ## The offline gates
 
 [`scripts/gates/run.mjs`](../scripts/gates/run.mjs) (`yarn gates`, a CI step) runs the gates that
@@ -173,12 +246,14 @@ need only the tree; each also runs on its own. Read from
 <!-- boxer:derived:begin gates -->
 | Gate | What it holds | Runs in |
 | --- | --- | --- |
+| [`claims.mjs`](../scripts/gates/claims.mjs) | Plan issue I014 (roadmap R14): the landing page claims nothing its evidence does not carry. | `yarn gates`, CI |
 | [`flowbite.mjs`](../scripts/gates/flowbite.mjs) | The CI-side half of fleet.ui-uses-flowbite-pro (rule project.flowbite-gate): the signals a runner without the owner's ~/.claude can judge from the tree alone. | `yarn gates`, CI |
 | [`head.mjs`](../scripts/gates/head.mjs) | The landing's head and the files a browser, a crawler or a link preview asks for (HTML5 Boilerplate, Open Graph, Twitter cards): every tag present, every address absolute where a crawler needs it, the social card a real 1200 x 630 PNG, every icon and manifest entry a file. | `yarn gates`, CI |
 | [`local-only.mjs`](../scripts/gates/local-only.mjs) | Rule project.user-data-stays-local: camera frames, landmarks and the journal never leave the device. | `yarn gates`, CI |
 | [`mobile-first.mjs`](../scripts/gates/mobile-first.mjs) | Rule project.mobile-first, the half that needs no browser: styles start at the smallest screen and grow. | `yarn gates`, CI |
 | [`nda.mjs`](../scripts/gates/nda.mjs) | Rule project.nda-never-named: no client or person under a non-disclosure agreement is named in this public repository: not in a tracked file, not in the built site, not in a commit message. | `yarn gates`, CI |
 | [`published.mjs`](../scripts/gates/published.mjs) | Is this work done? Majordomus asks it when a task finishes (gate `published`, at-finish, .ai/repo/ci/gates.yaml; rules fleet.done-means-deployed-and-verified and project.production-verified). | on its own (`node scripts/gates/published.mjs`) |
+| [`semver.mjs`](../scripts/gates/semver.mjs) | The semver gate (rule project.semver-enforced, ADR 0013): the version the trunk declares and the tags it was released under follow Semantic Versioning and the conventional commits. | `yarn gates`, CI |
 <!-- boxer:derived:end gates -->
 
 The mobile-first gate has a browser half, [`mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts),
@@ -200,7 +275,7 @@ README and these pages; `--check` refuses a stale one, and
 
 | Job | Needs | Steps |
 | --- | --- | --- |
-| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → Offline gates → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → The semver gate refuses every fault by name → Offline gates → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
 
@@ -209,6 +284,7 @@ README and these pages; `--check` refuses a stale one, and
 | CI | — | (the reusable workflow above) |
 | Deploy | `ci` | Configure Pages → Download the validated site → The artefact is this commit → Upload Pages artifact → Deploy → Upload Pages artifact (second attempt) → Deploy (second attempt) |
 | Verify production | `deploy` | Production serves this commit → Install → Install Chromium → Browser checks against production → Upload test evidence |
+| Release | `verify` | Download the verified site → The artefact is this commit → The version and the tags follow the commits → Publish the declared release, or say which one is due |
 <!-- boxer:derived:end ci -->
 
 ## See also
