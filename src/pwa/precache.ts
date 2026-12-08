@@ -28,11 +28,13 @@ export interface SwManifest {
 
 /**
  * Files of public/ no page loads, never stored: the ES-module twin of the MediaPipe runtime
- * (FilesetResolver loads the classic one; the twin is another 15 MB) and the files only crawlers
- * read.
+ * (FilesetResolver loads the classic one; the twin is another 15 MB), the files only crawlers
+ * read, and the note of which sources the kernel was built from. The kernel itself is stored on
+ * install: the exercise scripts are inside it, so push-ups count offline (ADR 0012).
  */
 export const PUBLIC_SKIP: readonly RegExp[] = [
   /^mediapipe\/wasm\/vision_wasm_module_internal\./,
+  /^wasm\/source\.txt$/,
   /^(?:robots\.txt|sitemap\.xml|humans\.txt)$/,
   /(?:^|\/)\.[^/]+$/,
 ];

@@ -2,12 +2,31 @@
 name = "boxer_kernel"
 version = "0.1.0"
 edition = "2021"
-description = "Prismatic BoxER pose kernel: One Euro smoothing and joint angles, for WebAssembly."
+description = "Prismatic BoxER pose kernel: One Euro smoothing, joint angles, biomechanics and the exercise scripts of content/, for WebAssembly."
 license = "MIT"
 publish = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]
+
+# The exercise scripts of content/ (ADR 0012): Rhai with every language feature the scripts do not
+# need switched off, the set the spike measured as `rhai-lean` (crates/rhai-probe). No standard
+# library packages are loaded (Engine::new_raw), no modules, no time, and nothing the module
+# could import from its host: the wasm imports nothing.
+[dependencies]
+rhai = { version = "=1.27.0", default-features = false, features = [
+  "std",
+  "no_time",
+  "no_module",
+  "no_closure",
+  "no_custom_syntax",
+  "only_i32",
+  "no_function",
+  "no_index",
+  "no_object",
+  "no_position",
+  "no_optimize",
+] }
 
 [profile.release]
 opt-level = 3

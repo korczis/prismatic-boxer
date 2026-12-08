@@ -46,16 +46,32 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Model and runtime assets
         run: node scripts/assets.mjs
-      - name: README and docs are derived
-        run: yarn readme:check
+      - name: Content is valid and its derived files current (ADR 0012)
+        run: node scripts/content.mjs --check
       - name: Rust with the WebAssembly target
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
       - name: Kernel tests
-        run: cargo test --manifest-path crates/kernel/Cargo.toml
+        run: cargo test --locked --manifest-path crates/kernel/Cargo.toml
       - name: Build the WebAssembly kernel
         run: node scripts/wasm.mjs
+      - name: The kernel's sources
+        id: kernel
+        run: echo "hash=$(node scripts/wasm.mjs --hash)" >> "$GITHUB_OUTPUT"
+      # The kernel as built here, named by the hash of its sources: `node scripts/wasm.mjs --fetch`
+      # gives it to a worker without the disk for a Rust build (docs/wasm.md).
+      - name: Upload the kernel
+        uses: actions/upload-artifact@v7
+        with:
+          name: kernel-${{ steps.kernel.outputs.hash }}
+          path: public/wasm/
+          if-no-files-found: error
+      - name: The kernel's size and cost per frame
+        run: node scripts/wasm.mjs --measure
+      # The README's figures run the analysers, and push-ups run only in the kernel's scripts.
+      - name: README and docs are derived
+        run: yarn readme:check
       - name: Types
         run: yarn typecheck
       - name: Unit tests with coverage

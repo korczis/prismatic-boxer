@@ -2,7 +2,7 @@ import './landing.css';
 import Alpine from 'alpinejs';
 import 'flowbite';
 import { Hero } from './hero';
-import { EXERCISE_LABEL, FAULT_LABEL, type Diagnosis } from './live';
+import { EXERCISE_LABEL, FAULT_LABEL, KERNEL_FAILED_HTML, type Diagnosis } from './live';
 import {
   readMaximised, readMotion, writeMaximised, writeMotion, type MotionId,
 } from './motions';
@@ -11,6 +11,8 @@ import {
 } from './controls';
 import { LAB_DEFAULTS, readLab, SPEEDS, writeLab, type LabParams } from './lab';
 import type { LiveBio } from './bio';
+import { scriptFailure, scriptsReady, watchScripts } from '../kernel/scripts';
+import { KERNEL_FAILED } from '../ui/labels';
 import { STORY } from './story';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,6 +36,9 @@ const whenNear = (el: Element, then: () => void, margin = '200px') => {
   }, { rootMargin: margin });
   io.observe(el);
 };
+
+/** What runs the analysers at once waits for the exercise scripts too (ADR 0012). */
+const withScripts = <T>(chunk: Promise<T>): Promise<T> => scriptsReady.then(() => chunk);
 
 const replaceQuery = (query: string) =>
   history.replaceState(null, '', `${location.pathname}${query}${location.hash}`);
@@ -77,7 +82,7 @@ Alpine.data('landing', () => ({
       this.drawLab();
     }
     // ECharts loads when its charts come near the screen, not with the first paint.
-    whenNear(vitals, () => void import('./charts').then(({ mountCharts }) => {
+    whenNear(vitals, () => void withScripts(import('./charts')).then(({ mountCharts }) => {
       refreshCharts = mountCharts(vitals, () => ({ dark: this.dark }));
     }), '600px');
     const vf = document.getElementById('viewfinder')!;
@@ -86,7 +91,15 @@ Alpine.data('landing', () => ({
       viewfinder = new Viewfinder(vf, document.querySelector('[data-vf-details]')!,
         { ...this.view }, this.viewPaused);
     }));
-    whenNear(document.getElementById('replay')!, () => this.replaySet(this.rnoise));
+    const replay = document.getElementById('replay')!;
+    whenNear(replay, () => this.replaySet(this.rnoise));
+    // Scripts back after a failure: what was drawn without them is drawn again.
+    watchScripts(() => {
+      if (scriptFailure()) return;
+      if (vitals.querySelector('[data-testid="kernel-failed"]')) refreshCharts?.();
+      if (labRoot.querySelector('[data-testid="kernel-failed"]')) this.drawLab();
+      if (replay.dataset.state === 'failed') this.replaySet(this.rnoise);
+    });
     this.slideCount = document.querySelectorAll('[aria-roledescription="slide"]').length;
     setInterval(() => {
       if (this.playing && !this.held && !document.hidden) this.next();
@@ -100,7 +113,8 @@ Alpine.data('landing', () => ({
   },
 
   show(d: Diagnosis) {
-    this.detectedLabel = d.detected ? EXERCISE_LABEL[d.detected] : STORY.simulator.nothing;
+    const nothing = scriptFailure() ? KERNEL_FAILED.title : STORY.simulator.nothing;
+    this.detectedLabel = d.detected ? EXERCISE_LABEL[d.detected] : nothing;
     this.count = d.count;
     this.faults = d.faults.map((f) => FAULT_LABEL[f]);
   },
@@ -137,7 +151,9 @@ Alpine.data('landing', () => ({
 
   drawLab() {
     const root = document.getElementById('laborator')!;
-    void Promise.all([import('./charts'), import('./bio')]).then(([{ renderLab }, { LiveBio }]) => {
+    void withScripts(Promise.all([import('./charts'), import('./bio')])).then(([
+      { renderLab }, { LiveBio },
+    ]) => {
       renderLab(root, { dark: this.dark }, { ...this.lab });
       bio ??= new LiveBio(document.getElementById('lab-live')!, reducedMotion);
       bio.run({ ...this.lab }, this.dark);
@@ -186,8 +202,14 @@ Alpine.data('landing', () => ({
     replaceQuery(writeReplayNoise(location.search, noise));
     const host = document.getElementById('replay')!;
     host.dataset.state = 'running';
-    void import('./evidence').then(({ replayHtml, runReplay }) => {
+    void withScripts(import('./evidence')).then(({ replayHtml, runReplay }) => {
       const v = runReplay(noise);
+      if (scriptFailure()) {
+        // Push-ups nobody counted are no evidence.
+        host.innerHTML = KERNEL_FAILED_HTML;
+        host.dataset.state = 'failed';
+        return;
+      }
       host.innerHTML = replayHtml(v);
       host.dataset.noise = String(noise);
       host.dataset.counted = String(v.rows.reduce((n, r) => n + r.counted, 0));
