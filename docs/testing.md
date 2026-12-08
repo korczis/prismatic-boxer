@@ -21,7 +21,7 @@ a real browser after every deploy.
 | [`tests/unit/biomech-view.test.ts`](../tests/unit/biomech-view.test.ts) | metric table · why nothing is counted · arm circles as the real pose model reads them · telemetry · live chart series · skeleton · overlay over a cropped picture · overlay preferences · HUD layers · biomechanics with the hips or the reach out of sight |
 | [`tests/unit/biomech.test.ts`](../tests/unit/biomech.test.ts) | biomechanics (mirrors the Rust module) · biomechanics (TypeScript reference) |
 | [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach · saves every action once |
-| [`tests/unit/content-parity.test.ts`](../tests/unit/content-parity.test.ts) | <details><summary>its tests</summary>says on every frame of every trace what the TypeScript table said · says the same at … fps on every trace, programme and motion · reaches every outcome the machine has: reps, partials and every fault</details> |
+| [`tests/unit/content-parity.test.ts`](../tests/unit/content-parity.test.ts) | <details><summary>its tests</summary>says on every frame of every trace what the TypeScript table said · says the same at … fps on every trace, programme and motion · reaches every outcome the machine has: …</details> |
 | [`tests/unit/content.test.ts`](../tests/unit/content.test.ts) | the content gate · definitions in the app · definitions in the docs |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
 | [`tests/unit/entities.test.ts`](../tests/unit/entities.test.ts) | every row of every table has a page · the relation graph · a new row appears everywhere with no other edit · routes · derivations · the HTML of the pages · the library |
@@ -40,7 +40,7 @@ a real browser after every deploy.
 | [`tests/unit/landing-honest.test.ts`](../tests/unit/landing-honest.test.ts) | the evidence the page states · the address keeps the interactive models · the virtual camera · the honest landing markup |
 | [`tests/unit/landing-sections.test.ts`](../tests/unit/landing-sections.test.ts) | the laboratory · family, algoglyph and what is new · the landing page markup · the "under the hood" page |
 | [`tests/unit/landing-viewfinder.test.ts`](../tests/unit/landing-viewfinder.test.ts) | the virtual camera's loop · the framing overlay |
-| [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner's projects BoxER is built on |
+| [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · the motions of the simulator · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner's projects BoxER is built on |
 | [`tests/unit/lens.test.ts`](../tests/unit/lens.test.ts) | punches through the camera path · the landing laboratory takes the same path · the measurement itself |
 | [`tests/unit/low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) | a slow device: poses far apart (#18) |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |

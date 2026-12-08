@@ -554,7 +554,17 @@ it.
 <!-- boxer:derived:begin constants -->
 | Constant | Value | Defined at |
 | --- | --- | --- |
+| `ARMS_STRAIGHT` | `145` | [`content/thresholds/ARMS_STRAIGHT.json:4`](../content/thresholds/ARMS_STRAIGHT.json#L4) |
+| `ARM_VISIBILITY` | `0.5` | [`content/thresholds/ARM_VISIBILITY.json:4`](../content/thresholds/ARM_VISIBILITY.json#L4) |
+| `BRIDGE_MS` | `400` | [`content/thresholds/BRIDGE_MS.json:4`](../content/thresholds/BRIDGE_MS.json#L4) |
+| `BRIDGE_TURN` | `2.5` | [`content/thresholds/BRIDGE_TURN.json:4`](../content/thresholds/BRIDGE_TURN.json#L4) |
+| `CIRCLE_RADIUS` | `0.6` | [`content/thresholds/CIRCLE_RADIUS.json:4`](../content/thresholds/CIRCLE_RADIUS.json#L4) |
+| `CIRCLE_REST` | `0.5` | [`content/thresholds/CIRCLE_REST.json:4`](../content/thresholds/CIRCLE_REST.json#L4) |
+| `CIRCLE_SMOOTHING` | `0.25` | [`content/thresholds/CIRCLE_SMOOTHING.json:4`](../content/thresholds/CIRCLE_SMOOTHING.json#L4) |
+| `CIRCLING_SPEED` | `2` | [`content/thresholds/CIRCLING_SPEED.json:4`](../content/thresholds/CIRCLING_SPEED.json#L4) |
 | `FOREARM_HOLD` | `500` | [`content/thresholds/FOREARM_HOLD.json:4`](../content/thresholds/FOREARM_HOLD.json#L4) |
+| `FORM_SHARE` | `0.5` | [`content/thresholds/FORM_SHARE.json:4`](../content/thresholds/FORM_SHARE.json#L4) |
+| `HALF_TURN` | `3.141592653589793` | [`content/thresholds/HALF_TURN.json:4`](../content/thresholds/HALF_TURN.json#L4) |
 | `KERNEL_RETRY` | `2000` | [`content/thresholds/KERNEL_RETRY.json:4`](../content/thresholds/KERNEL_RETRY.json#L4) |
 | `KERNEL_RETRY_MAX` | `60000` | [`content/thresholds/KERNEL_RETRY_MAX.json:4`](../content/thresholds/KERNEL_RETRY_MAX.json#L4) |
 | `KERNEL_STALL` | `15000` | [`content/thresholds/KERNEL_STALL.json:4`](../content/thresholds/KERNEL_STALL.json#L4) |
@@ -562,12 +572,14 @@ it.
 | `LINE_VISIBILITY` | `0.5` | [`content/thresholds/LINE_VISIBILITY.json:4`](../content/thresholds/LINE_VISIBILITY.json#L4) |
 | `LUNGE_SPLIT` | `0.7` | [`content/thresholds/LUNGE_SPLIT.json:4`](../content/thresholds/LUNGE_SPLIT.json#L4) |
 | `OTHER_LEG_VISIBILITY` | `0.7` | [`content/thresholds/OTHER_LEG_VISIBILITY.json:4`](../content/thresholds/OTHER_LEG_VISIBILITY.json#L4) |
+| `PLANE_REACH` | `0.25` | [`content/thresholds/PLANE_REACH.json:4`](../content/thresholds/PLANE_REACH.json#L4) |
 | `PLANK_TILT` | `55` | [`content/thresholds/PLANK_TILT.json:4`](../content/thresholds/PLANK_TILT.json#L4) |
 | `PUSHUP_DOWN` | `100` | [`content/thresholds/PUSHUP_DOWN.json:4`](../content/thresholds/PUSHUP_DOWN.json#L4) |
 | `PUSHUP_LINE` | `165` | [`content/thresholds/PUSHUP_LINE.json:4`](../content/thresholds/PUSHUP_LINE.json#L4) |
 | `PUSHUP_SHALLOW` | `130` | [`content/thresholds/PUSHUP_SHALLOW.json:4`](../content/thresholds/PUSHUP_SHALLOW.json#L4) |
 | `PUSHUP_SMOOTHING` | `0.5` | [`content/thresholds/PUSHUP_SMOOTHING.json:4`](../content/thresholds/PUSHUP_SMOOTHING.json#L4) |
 | `PUSHUP_UP` | `150` | [`content/thresholds/PUSHUP_UP.json:4`](../content/thresholds/PUSHUP_UP.json#L4) |
+| `SECOND` | `1000` | [`content/thresholds/SECOND.json:4`](../content/thresholds/SECOND.json#L4) |
 | `SQUAT_DOWN` | `100` | [`content/thresholds/SQUAT_DOWN.json:4`](../content/thresholds/SQUAT_DOWN.json#L4) |
 | `SQUAT_DROP` | `0.2` | [`content/thresholds/SQUAT_DROP.json:4`](../content/thresholds/SQUAT_DROP.json#L4) |
 | `SQUAT_DROP_SHALLOW` | `0.1` | [`content/thresholds/SQUAT_DROP_SHALLOW.json:4`](../content/thresholds/SQUAT_DROP_SHALLOW.json#L4) |
@@ -576,15 +588,8 @@ it.
 | `SQUAT_SHALLOW` | `135` | [`content/thresholds/SQUAT_SHALLOW.json:4`](../content/thresholds/SQUAT_SHALLOW.json#L4) |
 | `SQUAT_SMOOTHING` | `0.5` | [`content/thresholds/SQUAT_SMOOTHING.json:4`](../content/thresholds/SQUAT_SMOOTHING.json#L4) |
 | `SQUAT_UP` | `160` | [`content/thresholds/SQUAT_UP.json:4`](../content/thresholds/SQUAT_UP.json#L4) |
-| `ARMS_STRAIGHT` | `145` | [`analysis/armCircles.ts:25`](../src/analysis/armCircles.ts#L25) |
-| `CIRCLE_RADIUS` | `0.6` | [`analysis/armCircles.ts:27`](../src/analysis/armCircles.ts#L27) |
-| `UPRIGHT_TILT` | `35` | [`analysis/armCircles.ts:29`](../src/analysis/armCircles.ts#L29) |
-| `CIRCLING_SPEED` | `2` | [`analysis/armCircles.ts:31`](../src/analysis/armCircles.ts#L31) |
-| `CIRCLE_REST` | `0.5` | [`analysis/armCircles.ts:36`](../src/analysis/armCircles.ts#L36) |
-| `PLANE_REACH` | `0.25` | [`analysis/armCircles.ts:41`](../src/analysis/armCircles.ts#L41) |
-| `BRIDGE_MS` | `400` | [`analysis/armCircles.ts:65`](../src/analysis/armCircles.ts#L65) |
-| `BRIDGE_TURN` | `2.5` | [`analysis/armCircles.ts:67`](../src/analysis/armCircles.ts#L67) |
-| `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
+| `TURN_BACK` | `1.2` | [`content/thresholds/TURN_BACK.json:4`](../content/thresholds/TURN_BACK.json#L4) |
+| `UPRIGHT_TILT` | `35` | [`content/thresholds/UPRIGHT_TILT.json:4`](../content/thresholds/UPRIGHT_TILT.json#L4) |
 | `POSE_GAP` | `500` | [`analysis/body.ts:34`](../src/analysis/body.ts#L34) |
 | `DETECT_HOLD` | `800` | [`analysis/coach.ts:13`](../src/analysis/coach.ts#L13) |
 | `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:15`](../src/analysis/coach.ts#L15) |
