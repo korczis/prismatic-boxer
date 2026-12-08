@@ -66,6 +66,10 @@ frame and keeps the counts.
 
 ## Squats (`squats.ts`)
 
+The rules below are the script [`content/exercises/squats.rhai`](../content/exercises/squats.rhai),
+run by the kernel ([definitions](content.md)); `squats.ts` reads the signals it needs from a
+frame and keeps the counts.
+
 - Analysed only while the torso tilt is below `PLANK_TILT`: a plank is not a squat.
 - The knee angle (hip-knee-ankle) of the leg the camera sees better drives a state machine. A
   leg counts only with its hip, knee and ankle at `LEG_VISIBILITY` or better, so a camera at a
@@ -85,6 +89,10 @@ frame and keeps the counts.
   `SQUAT_MAX_MS`, and a deep bend to the floor facing the camera.
 
 ## Arm circles (`armCircles.ts`)
+
+The rules below are the script [`content/exercises/armCircles.rhai`](../content/exercises/armCircles.rhai),
+run by the kernel ([definitions](content.md)); `armCircles.ts` reads the signals it needs from a
+frame and keeps the counts.
 
 - Analysed only while standing (torso tilt at most `UPRIGHT_TILT`).
 - *Forward* is perpendicular to the shoulder line in the horizontal plane, towards the nose, so
@@ -370,6 +378,10 @@ the picture are scaled by its aspect, so a step measures the same on a wide and 
 
 ## Lunges (`lunges.ts`)
 
+The rules below are the script [`content/exercises/lunges.rhai`](../content/exercises/lunges.rhai),
+run by the kernel ([definitions](content.md)); `lunges.ts` reads the signals it needs from a
+frame and keeps the counts.
+
 Camera side on, whole body in view. Both legs must be seen (hip, knee and ankle at
 `LEG_VISIBILITY` or better) and the torso upright (tilt below `PLANK_TILT`). A leg lost for up to
 `POSE_GAP` is a dropout; a longer gap drops the lunge in progress, and counting restarts from
@@ -408,6 +420,10 @@ standing. A far leg that is never seen well enough counts nothing, neither a lun
 
 ## Jumping jacks (`jumpingJacks.ts`)
 
+The rules below are the script [`content/exercises/jumpingJacks.rhai`](../content/exercises/jumpingJacks.rhai),
+run by the kernel ([definitions](content.md)); `jumpingJacks.ts` reads the signals it needs from a
+frame and keeps the counts.
+
 Camera face on, whole body in view, arms up included. The torso must be upright (tilt below `PLANK_TILT`) and both hips
 and ankles seen; lost for longer than `POSE_GAP`, the jack in progress is forgotten.
 
@@ -430,6 +446,10 @@ and ankles seen; lost for longer than `POSE_GAP`, the jack in progress is forgot
   the arms, so `JACK_MAX_MS` runs out and nothing is counted.
 
 ## Plank (`plank.ts`)
+
+The rules below are the script [`content/exercises/plank.rhai`](../content/exercises/plank.rhai),
+run by the kernel ([definitions](content.md)); `plank.ts` reads the signals it needs from a
+frame and keeps the counts.
 
 Camera side on. A plank is a hold, so the count is **seconds held with the body in line**, not
 reps.

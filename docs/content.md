@@ -9,8 +9,8 @@ interface (`content/exercises/<id>.rhai` and `<id>.json`). The logic is a
 threshold files. Push-ups were the first exercise defined this way (I037), squats the second
 (I042), arm circles the third (I043), jumping jacks the fourth (I045), lunges the fifth
 (I044), the first to keep a window of rows, and the plank the sixth (I046), a timer that reports
-each whole second held. The others are still TypeScript and move one by one
-([ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md)).
+each whole second held. Shadowboxing and its techniques are still TypeScript and move next (I047;
+[ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md)).
 
 A script computes as its TypeScript analyser did: comparisons are exact (Rhai on its own
 compares floats within a relative epsilon, which ended a jumping jack one frame late), and one
@@ -113,10 +113,9 @@ gives the same share as in TypeScript.
 3. Commit and push. CI builds the kernel; after that `node scripts/readme.mjs` and `yarn test`
    fetch it, so no Rust is needed ([how](wasm.md#building-it)).
 
-To try `PUSHUP_UP`, `PUSHUP_SHALLOW`, `PUSHUP_DOWN` or `PUSHUP_LINE` without changing a file, move
-its slider in the
-[analyser laboratory](https://korczis.github.io/prismatic-boxer/app/#/analyzator?ex=pushups): the
-script takes its thresholds as parameters.
+To try a threshold without changing a file, move its slider in the
+[analyser laboratory](https://korczis.github.io/prismatic-boxer/app/#/analyzator?ex=pushups) (any
+scripted exercise): the script takes its thresholds as parameters.
 
 ## What a script may do
 
@@ -148,8 +147,9 @@ It reports through the kernel's host functions and keeps its windows with them:
 
 It declares no variable and no function, and writes no number but 0 and 1.
 [`scripts/content.mjs`](../scripts/content.mjs) refuses the rest, in CI and in `yarn build`. What
-one costs per frame: [the exercise scripts](wasm.md#the-exercise-scripts). The
-push-up script is held to [golden outcomes](../tests/fixtures/content/pushups-rates.golden.json)
-that the TypeScript analyser wrote before the script replaced it: every trace, programme and motion
-of the synthetic athlete at three frame rates
+one costs per frame: [the exercise scripts](wasm.md#the-exercise-scripts). Each
+script is held to golden outcomes (`tests/fixtures/content/<id>.golden.json` and
+[`<id>-rates.golden.json`](../tests/fixtures/content/pushups-rates.golden.json)) that its
+TypeScript analyser wrote before the script replaced it: every trace, programme and motion of the
+synthetic athlete at every frame rate of `RATES`
 ([`content-parity.test.ts`](../tests/unit/content-parity.test.ts)).

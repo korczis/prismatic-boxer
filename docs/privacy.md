@@ -16,7 +16,8 @@ storage. The site is static: GitHub Pages serves files and receives nothing back
   picture) on `window.boxerFrames` in that tab, for replaying a training through the analysers;
   closing the tab drops them, and nothing sends them anywhere.
 - **The per-frame arithmetic** (smoothing, angles, biomechanics) runs in the
-  [Rust kernel](wasm.md) compiled to WebAssembly, or in its TypeScript twin, in the same tab; the push-up script runs only in the kernel.
+  [Rust kernel](wasm.md) compiled to WebAssembly, or in its TypeScript twin, in the same tab; the exercise scripts
+  (push-ups, squats, arm circles, jumping jacks, lunges and the plank) run only in the kernel.
 - **Sound cues** are synthesised locally (Web Audio); spoken corrections use the browser's own
   speech synthesis (see [the limits](#what-this-does-not-protect) for what that can mean).
 - **No analytics, no accounts, no cookies, no script loaded from elsewhere.** MediaPipe, which

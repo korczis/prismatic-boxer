@@ -11,9 +11,6 @@ thing ([`src/ui/router.ts`](../src/ui/router.ts)).
 ## The views
 
 Read from `ROUTES` in [`src/ui/routes.ts`](../src/ui/routes.ts) and `VIEWS` in
-[`src/ui/places.ts`](../src/ui/places.ts), in the order the navigation shows them. On a phone the bottom bar holds the views a training needs at hand; the others are in the
-drawer and linked from the overview.
-Read from `ROUTES` in [`src/ui/routes.ts`](../src/ui/routes.ts) and `VIEWS` in
 [`src/ui/places.ts`](../src/ui/places.ts), in the order the navigation shows them. On a phone the
 bottom bar holds the views a training needs at hand, and its last button, Víc, opens a sheet with
 the others, grouped as in the sidebar; the menu button opens the whole sidebar as a drawer. A view
@@ -21,7 +18,8 @@ explains itself in a lead and folded sections ([`src/ui/explain.ts`](../src/ui/e
 phone the sections wait behind one row.
 
 Search from anywhere ([`src/ui/search.ts`](../src/ui/search.ts)) finds every view and every row
-of the library, case and accents ignored ("drepy" finds "Dřepy"). On a desktop Ctrl+K (⌘K on a
+of the library, case and accents ignored, in Czech or in English ("drepy" and "squats" both find "Dřepy"); it shows
+the best `MAX_HITS` hits and leads to the library for the rest. On a desktop Ctrl+K (⌘K on a
 Mac) or the header's field opens it, the arrows choose a hit, Enter opens it and Escape closes
 it; on a phone the field is at the top of the sheet Víc. Its index is the route table and the
 entity registry, so nothing is listed for it by hand.
@@ -107,8 +105,9 @@ What the app does at the edges, each with the code or test that holds it:
   ([`framing.spec.ts`](../tests/e2e/framing.spec.ts)).
 - **No GPU.** The pose model starts on the GPU and falls back to the CPU
   ([`detectorFrom`](../src/vision/pose.ts)); it is slower, which the signal check below notices.
-- **The push-up script does not load or fails.** Push-ups are not counted; every view says so and
-  offers a reload. The other exercises, the timer and the manual count go on. A download that
+- **The exercise scripts do not load or fail.** Push-ups, squats, arm circles, jumping jacks and
+  lunges are not counted and the plank is not timed; every view says so and offers a reload.
+  Shadowboxing, the timer and the manual count go on. A download that
   fails or stalls is tried again by itself, and the message goes once it succeeds; while the
   script loads, the training view says so
   ([`kernel-failed.spec.ts`](../tests/e2e/kernel-failed.spec.ts),
