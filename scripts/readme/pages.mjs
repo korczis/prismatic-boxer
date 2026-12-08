@@ -30,6 +30,8 @@ export const VIEW_TEXT = {
     + 'backup export and import, deleting a record',
   '/nastaveni': 'Settings: each exercise\'s sets and lengths, the routine\'s order, the weekly '
     + 'goal, the body mass, sound and appearance',
+  '/zmeny': 'The changes: every release of CHANGELOG.md as a timeline, filtered by kind, '
+    + 'area, version and words in the address, each issue and pull request linked',
   '/slovnik': 'The glossary: every entry by group, with its figure, its signal and its limits',
   '/galerie': 'The 3D gallery: every technique as a transparent skeleton that plays by itself, '
     + 'each card a link into the laboratory, and how to embed it',

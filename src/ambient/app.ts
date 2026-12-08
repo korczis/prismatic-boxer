@@ -20,6 +20,7 @@ export const ROUTE_KIND: Record<RoutePath, AmbientKind> = {
   '/navody': 'exercise',
   '/historie': 'session',
   '/analyza': 'session',
+  '/zmeny': 'settings',
   '/nastaveni': 'settings',
   '/slovnik': 'term',
   '/galerie': 'technique',

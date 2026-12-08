@@ -66,6 +66,7 @@ const VIEWS: Record<RoutePath, View> = {
   '/laborator': lazy(() => import('../viz3d/lab').then((m) => m.renderLab)),
   '/analyzator': simulated(async () => renderAnalyser),
   '/k': simulated(() => import('./entity').then((m) => m.renderEntities)),
+  '/zmeny': lazy(() => import('./changelog').then((m) => m.renderChangelog)),
   '/nastaveni': (root) => renderSettings(root),
 };
 

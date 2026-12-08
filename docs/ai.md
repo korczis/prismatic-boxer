@@ -142,6 +142,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 | --- | --- | --- | --- |
 | [`project.bilingual-web`](../.ai/repo/rules/project/bilingual-web.v1.md) | The served web speaks Czech and English, every page and every message in both | blocking | project |
 | [`project.cards-clickable`](../.ai/repo/rules/project/cards-clickable.v1.md) | Every card is one link or button that leads to the page of what it shows | blocking | project |
+| [`project.changelog-visible`](../.ai/repo/rules/project/changelog-visible.v1.md) | The version and its changelog are visible in the product, derived from CHANGELOG.md | blocking | project |
 | [`project.content-per-file`](../.ai/repo/rules/project/content-per-file.v1.md) | One file per definition, and no definition outside its file | blocking | project |
 | [`project.e2e-covers-ui`](../.ai/repo/rules/project/e2e-covers-ui.v1.md) | Every page and view is exercised in a real browser, and again in production | blocking | project |
 | [`project.everything-interlinked`](../.ai/repo/rules/project/everything-interlinked.v1.md) | Every rule, term, chart and claim links to where it is defined | blocking | project |

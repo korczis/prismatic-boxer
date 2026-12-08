@@ -1,0 +1,60 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  filterReleases, KIND_ORDER, parseChangelog, RELEASES, scopes,
+} from '../../src/changelog/changelog';
+import { linkRefs, refUrl } from '../../src/ui/changelog';
+
+const md = readFileSync('CHANGELOG.md', 'utf8');
+
+describe('the changelog as data', () => {
+  it('reads every release and every change of CHANGELOG.md, newest first', () => {
+    const versions = [...md.matchAll(/^## v(\S+) — /gm)].map((m) => m[1]);
+    expect(RELEASES.map((r) => r.version)).toEqual(versions);
+    const items = md.split('\n').filter((l) => l.startsWith('- ')).length;
+    expect(RELEASES.reduce((n, r) => n + r.changes.length, 0)).toBe(items);
+    expect(RELEASES.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date))).toBe(true);
+  });
+
+  it('lists the newest release first, every version a plain X.Y.Z', () => {
+    expect(RELEASES.length).toBeGreaterThan(0);
+    expect(RELEASES.every((r) => /^\d+\.\d+\.\d+$/.test(r.version))).toBe(true);
+    const n = (v: string) => v.split('.').map(Number).reduce((a, b) => a * 1000 + b, 0);
+    expect(RELEASES.map((r) => n(r.version))).toEqual(RELEASES.map((r) => n(r.version))
+      .sort((a, b) => b - a));
+  });
+
+  it('takes the scope, the kind and the references of a change', () => {
+    const [r] = parseChangelog(['## v2.0.0 — 2026-12-09', '', '### Features', '',
+      '- **kernel** cross times (I050, #102)', '- no scope here', '', '### Fixes', '',
+      '- **ui** wraps'].join('\n'));
+    expect(r).toEqual({ version: '2.0.0', date: '2026-12-09', changes: [
+      { kind: 'feat', scope: 'kernel', text: 'cross times (I050, #102)', refs: ['I050', '#102'] },
+      { kind: 'feat', scope: '', text: 'no scope here', refs: [] },
+      { kind: 'fix', scope: 'ui', text: 'wraps', refs: [] },
+    ] });
+  });
+
+  it('refuses a section it cannot name, so a new kind is never dropped silently', () => {
+    expect(() => parseChangelog('## v1.0.0 — 2026-12-09\n### Surprises\n- x'))
+      .toThrow(/unknown section "Surprises"/);
+  });
+
+  it('filters by kind, scope, version and words, dropping a release left empty', () => {
+    const feat = filterReleases(RELEASES, { kind: 'feat' });
+    expect(feat.every((r) => r.changes.every((c) => c.kind === 'feat'))).toBe(true);
+    const [top] = scopes(RELEASES);
+    const scoped = filterReleases(RELEASES, { scope: top[0] });
+    expect(scoped.reduce((n, r) => n + r.changes.length, 0)).toBe(top[1]);
+    expect(filterReleases(RELEASES, { version: RELEASES[0].version })).toHaveLength(1);
+    expect(filterReleases(RELEASES, { match: () => false })).toEqual([]);
+    expect(KIND_ORDER).toContain('feat');
+  });
+
+  it('links a plan issue to its record and a pull request to GitHub', () => {
+    expect(refUrl('I042')).toMatch(/\/blob\/main\/\.ai\/repo\/project\/issues\/I042\.yaml$/);
+    expect(refUrl('#92')).toMatch(/\/issues\/92$/);
+    expect(linkRefs('squats <b> (I042, #92)')).toContain('&lt;b&gt;');
+    expect(linkRefs('squats (I042, #92)').match(/data-testid="change-ref"/g)).toHaveLength(2);
+  });
+});
