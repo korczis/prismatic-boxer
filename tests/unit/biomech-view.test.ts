@@ -238,7 +238,9 @@ describe('live chart series', () => {
     const speed = optionFor(CHARTS[0], rec, TOKENS) as { series: Array<{ id: string; tooltip: {
       formatter(p: { value: number[] }): string } }> };
     const mark = speed.series.find((s) => s.id === 'punches')!;
-    expect(mark.tooltip.formatter({ value: [1, 3.44, 22.6, 1] })).toBe('úder P: 3.4 m/s, ≈ 23 N');
+    // Each number with its class (src/biomech/evidence.ts): the peak indicative, the force a model.
+    expect(mark.tooltip.formatter({ value: [1, 3.44, 22.6, 1] })).toBe('úder P: 3.4 m/s '
+      + '(Orientačně), ≈ 23 N (Hypotetické: model, předpokládaná hmotnost)');
   });
 });
 

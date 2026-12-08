@@ -2,6 +2,7 @@ import * as K from '../kernel/biomech';
 import { SEGMENTS } from '../kernel/biomech';
 import { esc } from '../ui/dom';
 import { DIAGNOSES } from './diagnose';
+import { evidenceOf, evidenceText, LABELS, type Label } from './evidence';
 import { TONE_CLASS } from './exercise/draw';
 import { OVERLAY_LIST } from './exercise/index';
 import { LAYERS } from './hud';
@@ -34,6 +35,24 @@ export function badge(m: Metric): string {
   return '';
 }
 
+const EVIDENCE: Record<Label, string> = {
+  measured: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
+  estimate: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
+  indicative: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+  hypothetical: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
+};
+
+/** The dossier's class of a metric (section 8b), as a badge, with the rate its quality file
+ *  shows it from; the pose rate decides the rest live. */
+export function evidenceBadge(m: Metric): string {
+  const ev = evidenceOf(m, 0);
+  if (!ev.label) return '';
+  const from = ev.minFps === null ? '' : `, od ${ev.minFps} snímků/s`;
+  return `<span class="rounded-sm px-1.5 py-0.5 text-xs font-medium ${EVIDENCE[ev.label]}"
+    data-label="${ev.label}" title="${esc(ev.never ?? '')}">${esc(LABELS[ev.label].cs)}${from}
+    </span>`;
+}
+
 /** A metric's value for the panel: both sides when it has two. */
 export function panelValue(m: Metric, out: ArrayLike<number>, tel: Telemetry): string {
   if (!m.sided) return format(m, m.value(out, 0, tel));
@@ -44,26 +63,38 @@ export function panelValue(m: Metric, out: ArrayLike<number>, tel: Telemetry): s
 export function devPanelHtml(): string {
   return GROUPS.map(([g, title]) => {
     const rows = METRICS.filter((m) => m.group === g).map((m) => `
-      <div class="flex min-w-0 items-baseline justify-between gap-2 border-b border-gray-100 py-1
-        dark:border-gray-700">
+      <div class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 border-b
+        border-gray-100 py-1 dark:border-gray-700">
         <dt class="min-w-0 truncate text-gray-600 dark:text-gray-400" title="${esc(m.name)}">
           ${esc(m.label)} <span class="text-gray-600 dark:text-gray-400">${esc(m.symbol)}</span>
         </dt>
         <dd class="digits shrink-0 font-medium text-gray-900 dark:text-white"
-          data-m="${m.id}">–</dd></div>`).join('');
+          data-m="${m.id}">–</dd>
+        <dd class="basis-full text-end text-xs text-gray-600 dark:text-gray-400"
+          data-ev="${m.id}"></dd></div>`).join('');
     return `<section><h3 class="mb-1 text-xs font-semibold tracking-wide text-gray-600 uppercase
       dark:text-gray-400">${esc(title)}</h3>
       <dl class="grid grid-cols-1 gap-x-6 text-sm sm:grid-cols-2">${rows}</dl></section>`;
   }).join('');
 }
 
-/** Writes the current values into a rendered developer panel. */
+/** Writes the current values into a rendered developer panel: each number, and beside it its
+ *  class and error at the pose rate now, or why the camera is too slow to show it. */
 export function updateDevPanel(el: HTMLElement, out: ArrayLike<number>, tel: Telemetry): void {
   for (const m of METRICS) {
     const cell = el.querySelector<HTMLElement>(`[data-m="${m.id}"]`);
     if (!cell) continue;
     const text = panelValue(m, out, tel);
     if (cell.textContent !== text) cell.textContent = text;
+    const ev = evidenceOf(m);
+    const slow = ev.slow && ev.minFps !== null ? String(ev.minFps) : '';
+    if (cell.dataset.slow !== slow) cell.dataset.slow = slow;
+    const note = el.querySelector<HTMLElement>(`[data-ev="${m.id}"]`);
+    if (!note) continue;
+    const said = evidenceText(ev)?.cs ?? '';
+    if (note.textContent !== said) note.textContent = said;
+    const label = ev.slow ? 'slow' : ev.label ?? '';
+    if (note.dataset.label !== label) note.dataset.label = label;
   }
 }
 
@@ -77,6 +108,7 @@ export function helpHtml(): string {
     const items = METRICS.filter((m) => m.group === g && !m.id.startsWith('ke_')).map((m) => `
       <li class="py-1"><span class="font-medium text-gray-900 dark:text-white">${esc(m.label)}
         (${esc(m.symbol)}${m.unit ? `, ${esc(m.unit)}` : ''})</span> ${badge(m)}
+        ${evidenceBadge(m)}
         <span class="block text-gray-600 dark:text-gray-400">${esc(m.formula(K))}</span></li>`)
       .join('');
     return `<h3 class="mt-3 font-semibold text-gray-900 dark:text-white">${esc(title)}</h3>

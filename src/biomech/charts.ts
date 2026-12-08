@@ -12,7 +12,8 @@
  *   onFrame((f) => charts.push(f.t, bio.step(f)));
  */
 import { ecInit, themeTokens, type Chart, type EChartsOption } from '../ui/charts';
-import { metric, type ChartRole } from './metrics';
+import { evidenceOf, evidenceText, poseRate } from './evidence';
+import { metric, type ChartRole, type Metric } from './metrics';
 import { CHART_HZ, channels, Recorder, WINDOW_S } from './series';
 
 /** One chart of the panel. */
@@ -36,6 +37,26 @@ export const CHARTS: readonly ChartSpec[] = [
 
 type Tokens = ReturnType<typeof themeTokens>;
 
+/** The metrics a chart shows: its channels', the phase plot's angle, and each punch's peak and
+ *  force on the speed chart. */
+export function chartMetrics(spec: ChartSpec): Metric[] {
+  const own = [...new Set(channels(spec.role).map((c) => c.metric))];
+  if (spec.role === 'phase') return [metric('elbowAngle'), ...own];
+  return spec.role === 'speed' ? [...own, metric('punchSpeed'), metric('punchForce')] : own;
+}
+
+/** What a chart may claim at a pose rate: each metric's class and error (src/biomech/evidence.ts),
+ *  or that the camera is too slow for it, whose line is then left empty. */
+export function chartEvidence(spec: ChartSpec, fps = poseRate()): string {
+  return chartMetrics(spec).map((m) => {
+    const said = evidenceText(evidenceOf(m, fps));
+    return said ? `${m.label}: ${said.cs}` : '';
+  }).filter(Boolean).join(' · ');
+}
+
+/** Whether a metric's line is hidden at the pose rate now. */
+const slow = (m: Metric) => evidenceOf(m).slow;
+
 const axis = (t: Tokens, name: string, extra: Record<string, unknown> = {}) => ({
   name,
   nameLocation: 'middle',
@@ -50,16 +71,19 @@ const axis = (t: Tokens, name: string, extra: Record<string, unknown> = {}) => (
 /** The series of a chart from the recorder: what a live update sends. */
 export function seriesFor(spec: ChartSpec, rec: Recorder): EChartsOption['series'] {
   if (spec.role === 'phase') {
+    const hidden = chartMetrics(spec).some(slow);
     return [0, 1].map((side) => ({
       id: `${spec.id}-${side}`,
-      data: rec.phase(`elbowAngle:${side}`, `elbowOmega:${side}`),
+      data: hidden ? [] : rec.phase(`elbowAngle:${side}`, `elbowOmega:${side}`),
     }));
   }
-  const lines = channels(spec.role).map((c) => ({ id: c.key, data: rec.series(c.key) }));
+  const lines = channels(spec.role).map((c) => ({ id: c.key,
+    data: slow(c.metric) ? [] : rec.series(c.key) }));
   if (spec.role !== 'speed') return lines;
   return [...lines, {
     id: 'punches',
-    data: rec.punches.map((p) => [p.t / 1000, p.speed, p.force, p.side]),
+    data: slow(metric('punchSpeed')) ? []
+      : rec.punches.map((p) => [p.t / 1000, p.speed, p.force, p.side]),
   }];
 }
 
@@ -102,9 +126,11 @@ export function optionFor(spec: ChartSpec, rec: Recorder, t: Tokens): EChartsOpt
         type: 'scatter',
         symbolSize: (v: number[]) => 6 + Math.min(14, v[2] / 10),
         itemStyle: { color: t.accent, borderColor: t.ink, borderWidth: 1 },
-        tooltip: { trigger: 'item', formatter: (p: { value: number[] }) =>
-          `úder ${p.value[3] ? 'P' : 'L'}: ${p.value[1].toFixed(1)} m/s, ≈ ${p.value[2]
-            .toFixed(0)} N` },
+        tooltip: { trigger: 'item', formatter: (p: { value: number[] }) => {
+          const said = (id: string) => evidenceText(evidenceOf(metric(id)))?.cs ?? '';
+          return `úder ${p.value[3] ? 'P' : 'L'}: ${p.value[1].toFixed(1)} m/s `
+            + `(${said('punchSpeed')}), ≈ ${p.value[2].toFixed(0)} N (${said('punchForce')})`;
+        } },
         z: 5,
       };
     }
@@ -171,7 +197,9 @@ export function mountBiomechCharts(
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
       ${CHARTS.map((c) => `<figure class="min-w-0">
         <figcaption class="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">${c.title},
-          ${c.unit}</figcaption>
+          ${c.unit}<span class="block font-normal text-gray-600 dark:text-gray-400"
+            data-ev-chart="${c.id}" data-testid="chart-evidence-${c.id}">${chartEvidence(c)}</span>
+          </figcaption>
         <div class="h-48 w-full" data-chart="${c.id}" data-testid="chart-${c.id}" role="img"
           aria-label="${c.title}"></div></figure>`).join('')}
     </div></section>`;
@@ -210,7 +238,12 @@ export function mountBiomechCharts(
   }, 300);
 
   const redraw = () => {
-    for (const spec of CHARTS) charts.get(spec.id)?.live({ series: seriesFor(spec, rec) });
+    for (const spec of CHARTS) {
+      charts.get(spec.id)?.live({ series: seriesFor(spec, rec) });
+      const note = frame.querySelector<HTMLElement>(`[data-ev-chart="${spec.id}"]`);
+      const said = chartEvidence(spec);
+      if (note && note.textContent !== said) note.textContent = said;
+    }
     updates++;
     frame.dataset.updates = String(updates);
   };

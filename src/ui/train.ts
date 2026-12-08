@@ -1,3 +1,4 @@
+import { setPoseRate } from '../biomech/evidence';
 import { mountBiomech } from '../biomech/view';
 import { Coach, type CoachEvent, type Fault } from '../analysis/coach';
 import { SignalMeter } from '../analysis/quality';
@@ -252,6 +253,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const camera = srcKind === 'camera' ? source as CameraSource | null : null;
     const signal = meter.push(frameT, camera ? camera.age?.() ?? 0 : lag);
     scoring = signal.scoreable === true;
+    // The rate every number is judged at (src/biomech/evidence.ts): 0 while it warms up.
+    setPoseRate(signal.fps);
     technique.signal(signal.scoreable);
     footwork.tick(frameT);
     if (srcKind !== 'none') framing.update(frame, aspect(), srcKind === 'camera', fit());
@@ -373,6 +376,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     startGen++;
     source?.stop();
     source = null;
+    setPoseRate(0);
     biomech.reset();
     pause(null);
     // The chart belongs to the source's own clock: the next one starts it afresh.
@@ -1093,6 +1097,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   return () => {
     leaving();
     disposed = true;
+    setPoseRate(0);
     window.removeEventListener('pagehide', leaving);
     clearInterval(timer);
     if (endArmed) clearTimeout(endArmed);

@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
 import { COUNT_MIN_FPS, CUES_MIN_FPS } from '../../src/analysis/gate';
+import { GAUGE_OF, LABELS, slowText } from '../../src/biomech/evidence';
+import { QUALITY_FILES, shownFrom } from '../../src/content';
+import { DEMO_FPS } from '../../src/vision/demo';
 import { axeOn } from './axe';
 import { expect, test } from './fixtures';
 
@@ -111,3 +114,44 @@ test('between the two limits lunges count, and the view says it does not correct
   expect(await paused(page)).toEqual([]);
 });
 
+// I007 item 4, the third tier: a biomechanical number is shown only from the pose rate its
+// quality file is within its error from (content/quality/), and then with its class and error.
+const CIRCLE_SPEED_FROM = shownFrom(QUALITY_FILES[GAUGE_OF.circlingSpeed]).fps!;
+
+async function metricsOf(page: Page, query: string) {
+  await open(page, `mode=auto&demo=circles&panel=metrics&${query}`);
+  const panel = page.getByTestId('bio-panel');
+  // The kernel loads beside the demo; the panel fills once it is in and the clock moves.
+  await expect(async () => {
+    await page.clock.runFor(500);
+    await expect(panel.locator('[data-m="framesPosed"]')).toHaveText(/^[1-9]\d*$/, { timeout: 1 });
+  }).toPass();
+  await page.clock.runFor(4000);
+  return { value: panel.locator('[data-m="circlingSpeed"]'),
+    note: panel.locator('[data-ev="circlingSpeed"]') };
+}
+
+test('a camera too slow for a biomechanical number hides it and says why, and counts on',
+  async ({ page }) => {
+    // Fast enough to count circles, too slow for their speed.
+    const fps = Math.floor(CIRCLE_SPEED_FROM / 2);
+    expect(fps).toBeGreaterThanOrEqual(COUNT_MIN_FPS.armCircles);
+    const { value, note } = await metricsOf(page, `fps=${fps}`);
+    await expect(note).toHaveText(slowText(CIRCLE_SPEED_FROM).cs);
+    await expect(note).toHaveAttribute('data-label', 'slow');
+    await expect(value).toHaveText('–');
+    await expect(value).toHaveAttribute('data-slow', String(CIRCLE_SPEED_FROM));
+    await expect(page.getByTestId('counting-paused')).not.toHaveAttribute('data-why', 'slow');
+    // Force stays a model, whatever the rate.
+    await expect(page.locator('[data-ev="punchForce"]')).toHaveText(LABELS.hypothetical.cs);
+  });
+
+test('at the demo\'s rate the number shows with its class and its error at that rate',
+  async ({ page }) => {
+    expect(CIRCLE_SPEED_FROM).toBeLessThanOrEqual(DEMO_FPS);
+    const { value, note } = await metricsOf(page, '');
+    await expect(value).toHaveText(/^-?\d+\.\d rad\/s$/);
+    await expect(value).toHaveAttribute('data-slow', '');
+    await expect(note)
+      .toHaveText(new RegExp(`^(Odhad|Měřeno) ±\\d+ % při ${DEMO_FPS} snímcích/s$`));
+  });
