@@ -1,10 +1,12 @@
 import { EXERCISE_FILES } from '../content';
 import type { LocalizedText } from '../i18n/pair';
 import { EXERCISES } from '../vision/types';
+import label from './label.json' with { type: 'json' };
 import data from './programme.json' with { type: 'json' };
 
 /**
- * The Po porodu programme (plan I051): every text, move and day lives in programme.json, so this
+ * The Po porodu programme (plan I051): every text, move and day lives in programme.json (its name
+ * and one sentence in label.json, which the app's route table reads without the rest), so this
  * module only types it, checks it and works out what follows from it. A guided move (breathing,
  * the pelvic floor, mobility, kalanetika) is timed and never recognised. An exercise is counted
  * exactly when BoxER recognises it: one of the analysers' exercises, or one whose script exists
@@ -145,7 +147,7 @@ export function programmeErrors(p: Programme): string[] {
   return out;
 }
 
-export const PROGRAMME = data as unknown as Programme;
+export const PROGRAMME = { ...label, ...data } as unknown as Programme;
 
 /** A day's length in seconds. */
 export const dayLength = (d: Day): number => d.blocks.reduce((n, b) => n + b.seconds, 0);

@@ -1,6 +1,7 @@
 import { ENTITY_ROOT, parseEntityPath } from '../entities/route';
 import { tr } from '../i18n/pair';
-import { PROGRAMME } from '../postpartum/programme';
+// The programme's name and sentence only: the programme itself loads with its page.
+import POSTPARTUM from '../postpartum/label.json' with { type: 'json' };
 
 /**
  * The route table: every address of the app, read by the navigation, the page titles, the
@@ -22,9 +23,9 @@ export const ROUTES = [
     blurb: 'Vícedenní tréninkové plány, každý den s vlastním zaměřením.',
   },
   {
-    // Its name and sentence are the programme's own data (src/postpartum/programme.json).
-    path: '/po-porodu', label: tr(PROGRAMME.title), icon: 'heart', tab: false, group: 0,
-    blurb: tr(PROGRAMME.lead),
+    // Its name and sentence are the programme's own data (src/postpartum/label.json).
+    path: '/po-porodu', label: tr(POSTPARTUM.title), icon: 'heart', tab: false, group: 0,
+    blurb: tr(POSTPARTUM.lead),
   },
   {
     path: '/ar', label: 'AR lapy', icon: 'aim', tab: false, group: 0,

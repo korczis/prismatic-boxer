@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { tr } from '../../src/i18n/pair';
 import {
@@ -122,6 +122,21 @@ describe('the page', () => {
     expect(r.blurb).toBe(tr(PROGRAMME.lead));
     expect(postpartumHref('/b/app/')).toBe('/b/app/?theme=ruzova#/po-porodu');
   });
+
+  it('keeps the programme out of the app\'s main bundle: the route table reads only its label',
+    () => {
+      const routes = readFileSync('src/ui/routes.ts', 'utf8');
+      expect(routes).toContain("from '../postpartum/label.json'");
+      expect(routes).not.toMatch(/postpartum\/programme/);
+      const label = JSON.parse(readFileSync('src/postpartum/label.json', 'utf8'));
+      expect(Object.keys(label)).toEqual(['title', 'lead']);
+      expect(PROGRAMME.title).toEqual(label.title);
+      expect(PROGRAMME.lead).toEqual(label.lead);
+      // The programme's own file no longer carries them: one place for each text.
+      const data = JSON.parse(readFileSync('src/postpartum/programme.json', 'utf8'));
+      expect(data).not.toHaveProperty('title');
+      expect(data).not.toHaveProperty('lead');
+    });
 
   it('explains itself with the programme\'s own numbers', () => {
     const e = postpartumExplanation();
