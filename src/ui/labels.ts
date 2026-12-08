@@ -69,6 +69,7 @@ export const PUNCH_TEXT: Record<string, string> = {
   straight: 'Přímé',
   hook: 'Háky',
   uppercut: 'Zvedáky',
+  bodyStraight: 'Přímé na tělo',
   left: 'Levá',
   right: 'Pravá',
   lead: 'Přední ruka',
@@ -92,6 +93,9 @@ export const UNIT_WORDS = {
   set: ['série', 'série', 'sérií'],
   round: ['kolo', 'kola', 'kol'],
   training: ['trénink', 'tréninky', 'tréninků'],
+  week: ['týden', 'týdny', 'týdnů'],
+  /** Genitive, after "z": "1 z 1 týdne", "2 z 5 týdnů". */
+  weekOf: ['týdne', 'týdnů', 'týdnů'],
   /** Genitive, after "z": "1 z 3 tréninků", "0 z 1 tréninku". */
   trainingOf: ['tréninku', 'tréninků', 'tréninků'],
   minute: ['minuta', 'minuty', 'minut'],

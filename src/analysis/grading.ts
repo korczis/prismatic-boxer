@@ -9,7 +9,7 @@ import type { PunchKind } from './techniques';
 /** Elbow angle (degrees) at full reach of a straight punch: none below MIN, full from FULL. */
 export const EXTENSION_MIN = 120;
 export const EXTENSION_FULL = 165;
-/** A bent-arm punch (hook, uppercut, body shot) is best with the elbow in this range. */
+/** A bent-arm punch (hook, uppercut, body shot) is best with the elbow in this range (degrees). */
 export const BENT_BEST_MIN = 70;
 export const BENT_BEST_MAX = 115;
 /** How far (degrees) outside that range the bent-arm score falls to zero. */
@@ -100,7 +100,7 @@ export interface PunchScore {
 export const ramp = (x: number, lo: number, hi: number): number =>
   Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
 
-const STRAIGHT_ARMED: readonly PunchKind[] = ['straight', 'overhand'];
+const STRAIGHT_ARMED: readonly PunchKind[] = ['straight', 'overhand', 'bodyStraight'];
 
 /** The technique score of one punch, 0..100, and each part 0..1. */
 export function scorePunch(m: PunchMeasure): PunchScore {
