@@ -5,7 +5,7 @@ kind: feature
 title: The landing page shows the real recognition running
 short_title: Landing
 headline: Pohotovost pro tvou techniku - the story told as a hospital chart, with the synthetic athlete and the real analysers running live on the page.
-summary: The landing (index.html, src/landing/) draws the kinematic athlete with p5.js, runs it through the same Coach the app uses, explains push-ups, arm circles and shadowboxing with illustrated interactive guides, and charts the elbow angle and arm-circle angle against exported thresholds; every section links to the code it describes.
+summary: The landing (index.html, src/landing/) draws the kinematic athlete with p5.js, runs it through the same Coach the app uses, shows every exercise and technique as a live 3D card that leads into the app, and charts the elbow angle and arm-circle angle against exported thresholds; every section links to the code it describes.
 status: stable
 weight: 10
 domain: project
@@ -19,9 +19,8 @@ tags: [landing, p5, echarts, alpine, flowbite]
 ## What it does
 
 It explains BoxER (Box + ER, an emergency room for your technique) section by section, each
-step naming the mechanism behind it. Movement guides show the camera angle, a sequence of form
-cues and the analyser source; a button switches the live simulator to that movement. The page
-also charts measured motion and starts the app in camera, demo or routine mode.
+step naming the mechanism behind it. Live cards show every exercise and boxing technique in
+motion. The page also charts measured motion and starts the app in camera, demo or routine mode.
 A laboratory runs the athlete at a chosen speed and camera noise through the app's live
 biomechanics charts; further sections show the Prismatic family, the algoglyph physics and what
 is new in the app. The footer links the app, the docs and the family, and lists the owner's
@@ -46,8 +45,7 @@ projects BoxER is built on, from `src/landing/ecosystem.ts`.
 - The hero athlete and the virtual camera read a joint's confidence by the app's one rule
   (`visibility` in `src/analysis/geometry.ts`): a missing, NaN or infinite confidence is unseen,
   so it is neither drawn nor counted in the framing.
-- Each technique card opens its exercise's page in the app (`#/k/exercise/<id>`); the number and
-  the names of the exercises in the copy come from `EXERCISES`.
+- The number and the names of the exercises in the copy come from `EXERCISES`.
 - The plan count and the glossary (count and one term per group) are whole-card links
   (`data-card`) into the app, derived from `PLANS` and `GLOSSARY`.
 - The gate `scripts/gates/claims.mjs` (run by `scripts/gates/run.mjs`, so by gate `gates`)
@@ -70,8 +68,25 @@ projects BoxER is built on, from `src/landing/ecosystem.ts`.
   the framing overlay at once (`APP_ROUTES.framing`), and say that the training records what it
   recognises; `tests/e2e/landing-framing.spec.ts` runs it from
   the landing to an `ok` verdict on Chromium's fake camera.
-- `data-skeleton-slot` marks the hero, each technique figure and the virtual camera: the places
-  where the shared 3D skeleton component (branch `feat/biomech-3d`) is meant to take over.
+
+### Live cards (plan issue I040)
+
+- "Technika v pohybu" (`#cviky`) has one card per row of `EXERCISES` and `TECHNIQUES`, filtered by
+  group (`src/landing/tiles.ts`); a new row is a new card with no edit. A card is one link
+  (`data-card`) to the row's page in the app; `tests/e2e/cards.spec.ts` judges the section.
+- A card on screen mounts the shared 3D skeleton (`<boxer-skeleton>`, `src/viz3d/`) over its still
+  and drops it when it leaves, so the WebGL renderer loads with the first card seen and the page holds one
+  WebGL context. An exercise is played from frames of its guide's motion, a technique by its id.
+- "Nastavit" under a card opens its speed, view, side, stance (boxing only), pause, full screen
+  and links to the guide and the 3D laboratory. The address keeps it
+  (`?card=&cs=&cv=&cd=&ct=`, `?cg=` the group, `?cp=0` paused, `?max=karta`).
+- Under reduced motion the cards are stills and the renderer loads only for a card the person opens
+  or after they press play. When the 3D code does not load, the stills stay and the page says so.
+- The analyses card shows the weekly load of the demo journal, labelled as demo data, or the
+  visitor's own journal when this browser has one. The threshold gauge replays the synthetic
+  athlete through the real coach and shows the training overlay's gauge (`?gauge=`).
+- The hero athlete stays p5 (it is on screen at first paint, where the WebGL renderer must not load) and the
+  virtual camera stays 2D (the framing overlay judges image coordinates).
 
 ECharts loads when the vital-sign charts come near the screen, not with the first paint.
 

@@ -115,20 +115,6 @@ test('the plans, a glossary term and the replay numbers lead into the app', asyn
   }
 });
 
-test('a technique card opens its exercise\'s page, its button still drives the simulator', async ({
-  page, flushCoverage,
-}) => {
-  await page.goto('./');
-  await page.getByTestId('technique-try-pushups').click();
-  await expect(page).toHaveURL(/pushups/);
-  test.skip(process.env.LANDING_ONLY === '1', 'the landing-only build has no app/');
-  await flushCoverage();
-  // Anywhere on the card, not only on its name.
-  await page.getByTestId('technique-circles').click({ position: { x: 20, y: 20 } });
-  await expect(page.getByTestId('entity-page')).toHaveAttribute('data-kind', 'exercise');
-  await expect(page).toHaveURL(/#\/k\/exercise\/armCircles/);
-});
-
 test('ECharts stays unloaded until its charts come near the screen', async ({ page }) => {
   await page.goto('./', { waitUntil: 'networkidle' });
   const drawn = page.locator('#vitalni-funkce canvas');

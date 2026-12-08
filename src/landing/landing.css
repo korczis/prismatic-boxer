@@ -6,6 +6,10 @@
 @source '../biomech/charts.ts';
 /* The framing check's overlay, drawn on the landing by src/landing/viewfinder.ts. */
 @source '../ui/framing.ts';
+/* The 3D skeleton of the live cards, and the tones of the threshold gauge. */
+@source '../viz3d/view.ts';
+@source '../viz3d/common.ts';
+@source '../biomech/exercise/draw.ts';
 @source '../../node_modules/flowbite/lib/esm/components';
 
 @plugin 'flowbite/plugin';
@@ -156,6 +160,21 @@
   .sim-max #viewfinder {
     width: min(100%, calc(70vh * 4 / 3));
   }
+}
+
+/* A live card, maximised: the athlete takes what the text and the controls leave. */
+.tile.sim-max {
+  padding: 0.5rem;
+  background: var(--color-white);
+}
+
+.dark .tile.sim-max {
+  background: var(--color-gray-950);
+}
+
+.tile.sim-max [data-stage] {
+  aspect-ratio: auto;
+  height: max(40vh, 100vh - 30rem);
 }
 
 /* The biomechanics charts, maximised (src/biomech/charts.ts; the app has the same class). */

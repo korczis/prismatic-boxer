@@ -9,6 +9,7 @@ import {
 import {
   readReplayNoise, readView, writeReplayNoise, writeView, type ViewParams,
 } from './controls';
+import { wantsCards } from './card-state';
 import { LAB_DEFAULTS, readLab, SPEEDS, writeLab, type LabParams } from './lab';
 import type { LiveBio } from './bio';
 import { STORY } from './story';
@@ -87,6 +88,13 @@ Alpine.data('landing', () => ({
         { ...this.view }, this.viewPaused);
     }));
     whenNear(document.getElementById('replay')!, () => this.replaySet(this.rnoise));
+    // The live cards: at once when the address names one, else when the section comes near. The
+    // module itself loads three.js only with the first card on screen.
+    const cviky = document.getElementById('cviky')!;
+    const mountCards = () => void import('./cards')
+      .then((m) => m.mountCards(cviky, reducedMotion, replaceQuery));
+    if (wantsCards(location.search)) mountCards();
+    else whenNear(cviky, mountCards);
     this.slideCount = document.querySelectorAll('[aria-roledescription="slide"]').length;
     setInterval(() => {
       if (this.playing && !this.held && !document.hidden) this.next();
@@ -105,15 +113,11 @@ Alpine.data('landing', () => ({
     this.faults = d.faults.map((f) => FAULT_LABEL[f]);
   },
 
-  setMotion(motion: MotionId, scroll = false) {
+  setMotion(motion: MotionId) {
     this.motion = motion;
     replaceQuery(writeMotion(location.search, motion));
     this.show({ detected: null, count: 0, faults: [] });
     hero?.setMotion(motion);
-    if (scroll) document.getElementById('simulator')?.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'center',
-    });
   },
 
   togglePause() {
