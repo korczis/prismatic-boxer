@@ -14,6 +14,8 @@ import { settingsExplanation } from './settings-explain';
 import { plural } from './format';
 import { CUE_TEXT, EXERCISE_NAME } from './labels';
 import { toast, type theme as themeStore } from './stores';
+import { localized } from '../i18n/t';
+import { DEFAULT_THEME, SYSTEM, SYSTEM_LABEL, THEMES } from '../theme/themes';
 
 const CUES = Object.keys(CUE_PATTERNS) as Cue[];
 
@@ -218,9 +220,9 @@ function renderForm(root: HTMLElement, redraw: () => void): () => void {
           <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">Vzhled</h2>
           <label for="f-theme" class="${LABEL}">Motiv</label>
           <select id="f-theme" class="${INPUT} glove" data-testid="f-theme">
-            ${([['dark', 'Tmavý'], ['light', 'Světlý'], ['system', 'Podle systému']] as const)
+            ${[...THEMES.map((t) => [t.id, localized(t.label)]), [SYSTEM, localized(SYSTEM_LABEL)]]
               .map(([v, l]) => `<option value="${v}" ${theme.choice === v ? 'selected' : ''}
-              >${l}</option>`).join('')}
+              >${esc(l)}</option>`).join('')}
           </select>
         </section>
         ${ambientSettings()}
@@ -262,7 +264,7 @@ function renderForm(root: HTMLElement, redraw: () => void): () => void {
   };
   form.addEventListener('submit', onSubmit);
   const themeSel = form.querySelector<HTMLSelectElement>('#f-theme')!;
-  const onTheme = () => theme.set(themeSel.value as 'dark' | 'light' | 'system');
+  const onTheme = () => theme.set(themeSel.value);
   themeSel.addEventListener('change', onTheme);
 
   const card = root.querySelector<HTMLElement>('[data-testid="privacy-card"]')!;
@@ -280,7 +282,7 @@ function renderForm(root: HTMLElement, redraw: () => void): () => void {
     bind('kept').innerHTML = `<span data-testid="privacy-kept" data-count="${keys.length}">V tomto
       prohlížeči BoxER drží ${plural(keys.length, 'záznam', 'záznamy', 'záznamů')}:
       deník, nastavení a rozpracovaný trénink. BoxER nic z toho neposílá. Smazání odstraní
-      všechny; zůstane jen zvolený motiv a prázdná pomocná položka úvodní stránky.</span>`;
+      všechny, i zvolený motiv; zůstane jen prázdná pomocná položka úvodní stránky.</span>`;
     bind('delete').innerHTML = confirming
       ? `<button type="button" class="${BTN.danger}" data-action="delete-all"
           data-testid="delete-all-confirm">${icon('trash', 'mr-2 h-5 w-5')}Opravdu smazat
@@ -308,6 +310,8 @@ function renderForm(root: HTMLElement, redraw: () => void): () => void {
     'delete-all-cancel': () => showPrivacy(),
     'delete-all': () => {
       const gone = deleteAll(localStorage);
+      // The remembered theme is gone too: the page shows the default again, without storing it.
+      theme.set(DEFAULT_THEME, false);
       cues().muted = soundPrefs().muted;
       redraw();
       root.querySelector<HTMLElement>('[data-testid="delete-all"]')!.focus();

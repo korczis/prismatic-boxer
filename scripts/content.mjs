@@ -314,8 +314,9 @@ export function loadContent(root = ROOT) {
     return { thresholds, exercises, catalogue, errors: ['content/ is missing'] };
   }
   for (const entry of readdirSync(dir).sort()) {
-    // content/i18n is the message catalogue (ADR 0014), read by scripts/i18n.mjs below.
-    if (entry === 'schema' || entry === 'i18n') continue;
+    // content/i18n is the message catalogue (ADR 0014), and content/postpartum a programme whose
+    // words are LocalizedText; scripts/i18n.mjs reads both below.
+    if (entry === 'schema' || entry === 'i18n' || entry === 'postpartum') continue;
     if (!KINDS[entry] || !statSync(join(dir, entry)).isDirectory()) {
       errors.push(`content/${entry}: not a kind of definition (${Object.keys(KINDS).join(', ')})`);
     }

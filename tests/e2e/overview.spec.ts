@@ -74,7 +74,7 @@ test('the week, the goal and the latest entries come from the journal', async ({
   await expect(page.getByTestId('session-card')).toHaveAttribute('data-id', 'seed-1');
 });
 
-test('the theme cycles dark, light, system and survives a reload', async ({ page }) => {
+test('the theme cycles dark, light, Růžová, system and survives a reload', async ({ page }) => {
   await page.goto(APP);
   const html = page.locator('html');
   await expect(html).toHaveClass(/dark/);
@@ -82,6 +82,12 @@ test('the theme cycles dark, light, system and survives a reload', async ({ page
   await expect(html).not.toHaveClass(/dark/);
   await page.reload();
   await expect(html).not.toHaveClass(/dark/);
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.getByTestId('theme-toggle').click();
+  await expect(html).toHaveAttribute('data-theme', 'ruzova');
+  await expect(page.getByTestId('theme-toggle')).toHaveAttribute('title', /růžová/);
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'ruzova');
   await page.getByTestId('theme-toggle').click();
   expect(await page.evaluate(() => localStorage.getItem('color-theme'))).toBe('system');
   await page.getByTestId('theme-toggle').click();

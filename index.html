@@ -12,14 +12,8 @@
     <link rel="manifest" href="/site.webmanifest">
     <link rel="author" href="/humans.txt">
     <link rel="sitemap" type="application/xml" href="/sitemap.xml">
-    <script>
-      // Pro anti-flash: the stored theme before the first paint; BoxER is dark unless asked.
-      (function () {
-        var t = localStorage.getItem('color-theme');
-        var dark = t !== 'light';
-        document.documentElement.classList.toggle('dark', dark);
-      })();
-    </script>
+    <!-- The theme: the registry (src/theme/themes.ts) writes it here, before the first paint. -->
+    <!--theme:head-->
     <script type="module" src="/src/landing/main.ts"></script>
   </head>
   <body class="bg-white text-gray-900 antialiased dark:bg-gray-950 dark:text-white"

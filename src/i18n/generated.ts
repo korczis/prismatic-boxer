@@ -2,10 +2,13 @@
 // `node scripts/content.mjs --write` rewrites it; `--check` refuses a hand edit.
 import labels from '../../content/i18n/labels.json' with { type: 'json' };
 import notfound from '../../content/i18n/notfound.json' with { type: 'json' };
+import postpartum from '../../content/i18n/postpartum.json' with { type: 'json' };
 import routes from '../../content/i18n/routes.json' with { type: 'json' };
 import search from '../../content/i18n/search.json' with { type: 'json' };
 import shell from '../../content/i18n/shell.json' with { type: 'json' };
+import showcase from '../../content/i18n/showcase.json' with { type: 'json' };
 import terms from '../../content/i18n/terms.json' with { type: 'json' };
+import theme from '../../content/i18n/theme.json' with { type: 'json' };
 
 /** A text in every language the site speaks: content/schema/localized-text.schema.json. */
 export interface LocalizedText {
@@ -14,7 +17,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { labels, notfound, routes, search, shell, terms };
+export const NAMESPACES = { labels, notfound, postpartum, routes, search, shell, showcase, terms, theme };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -149,6 +152,32 @@ export type MessageKey =
   | 'notfound.notLoaded'
   | 'notfound.notLoadedText'
   | 'notfound.reload'
+  | 'postpartum.ui.days'
+  | 'postpartum.ui.day'
+  | 'postpartum.ui.allDays'
+  | 'postpartum.ui.rules'
+  | 'postpartum.ui.source'
+  | 'postpartum.ui.newTab'
+  | 'postpartum.ui.guides'
+  | 'postpartum.ui.appearance'
+  | 'postpartum.player.start'
+  | 'postpartum.player.pause'
+  | 'postpartum.player.resume'
+  | 'postpartum.player.next'
+  | 'postpartum.player.stop'
+  | 'postpartum.player.done'
+  | 'postpartum.player.left'
+  | 'postpartum.player.camera'
+  | 'postpartum.player.guide'
+  | 'postpartum.player.locked'
+  | 'postpartum.player.notSaved'
+  | 'postpartum.status.timed'
+  | 'postpartum.status.counted'
+  | 'postpartum.status.coming'
+  | 'postpartum.landing.kicker'
+  | 'postpartum.landing.title'
+  | 'postpartum.landing.body'
+  | 'postpartum.landing.open'
   | 'routes.overview.label'
   | 'routes.overview.blurb'
   | 'routes.training.label'
@@ -234,6 +263,138 @@ export type MessageKey =
   | 'shell.langName.cs'
   | 'shell.langName.en'
   | 'shell.brand'
+  | 'showcase.features.title'
+  | 'showcase.features.lead'
+  | 'showcase.features.groups'
+  | 'showcase.features.count'
+  | 'showcase.features.status.stable'
+  | 'showcase.features.status.draft'
+  | 'showcase.features.programmes'
+  | 'showcase.features.programmesLead'
+  | 'showcase.features.fallbackAction'
+  | 'showcase.build.title'
+  | 'showcase.build.lead'
+  | 'showcase.build.counted'
+  | 'showcase.build.stats.rules'
+  | 'showcase.build.stats.adrs'
+  | 'showcase.build.stats.features'
+  | 'showcase.build.stats.gates'
+  | 'showcase.build.stats.tests'
+  | 'showcase.build.stats.releases'
+  | 'showcase.build.stats.plan'
+  | 'showcase.build.stats.kernel'
+  | 'showcase.build.ai.title'
+  | 'showcase.build.ai.body'
+  | 'showcase.build.majordomus.title'
+  | 'showcase.build.majordomus.body'
+  | 'showcase.build.kernel.title'
+  | 'showcase.build.kernel.body'
+  | 'showcase.build.privacy.title'
+  | 'showcase.build.privacy.body'
+  | 'showcase.build.featuresTitle'
+  | 'showcase.build.links'
+  | 'showcase.build.repo'
+  | 'showcase.build.adrs'
+  | 'showcase.build.docs'
+  | 'showcase.build.ai'
+  | 'showcase.build.cta'
+  | 'showcase.next.why'
+  | 'showcase.next.chart'
+  | 'showcase.next.vitals'
+  | 'showcase.next.cards'
+  | 'showcase.next.pipeline'
+  | 'showcase.next.lab'
+  | 'showcase.next.gallery'
+  | 'showcase.next.family'
+  | 'showcase.next.faq'
+  | 'showcase.next.more'
+  | 'showcase.next.install'
+  | 'showcase.next.guides'
+  | 'showcase.next.lab3d'
+  | 'showcase.next.installNote'
+  | 'showcase.next.method'
+  | 'showcase.next.news'
+  | 'showcase.feature.ambient-background.title'
+  | 'showcase.feature.ambient-background.line'
+  | 'showcase.feature.ambient-background.action'
+  | 'showcase.feature.analyser-lab.title'
+  | 'showcase.feature.analyser-lab.line'
+  | 'showcase.feature.analyser-lab.action'
+  | 'showcase.feature.analyses.title'
+  | 'showcase.feature.analyses.line'
+  | 'showcase.feature.analyses.action'
+  | 'showcase.feature.ar-targets.title'
+  | 'showcase.feature.ar-targets.line'
+  | 'showcase.feature.ar-targets.action'
+  | 'showcase.feature.biomech-3d.title'
+  | 'showcase.feature.biomech-3d.line'
+  | 'showcase.feature.biomech-3d.action'
+  | 'showcase.feature.biomechanics-hud.title'
+  | 'showcase.feature.biomechanics-hud.line'
+  | 'showcase.feature.biomechanics-hud.action'
+  | 'showcase.feature.boxing-techniques.title'
+  | 'showcase.feature.boxing-techniques.line'
+  | 'showcase.feature.boxing-techniques.action'
+  | 'showcase.feature.camera-recognition.title'
+  | 'showcase.feature.camera-recognition.line'
+  | 'showcase.feature.camera-recognition.action'
+  | 'showcase.feature.content-per-file.title'
+  | 'showcase.feature.content-per-file.line'
+  | 'showcase.feature.content-per-file.action'
+  | 'showcase.feature.entity-pages.title'
+  | 'showcase.feature.entity-pages.line'
+  | 'showcase.feature.entity-pages.action'
+  | 'showcase.feature.exercise-guides.title'
+  | 'showcase.feature.exercise-guides.line'
+  | 'showcase.feature.exercise-guides.action'
+  | 'showcase.feature.glossary.title'
+  | 'showcase.feature.glossary.line'
+  | 'showcase.feature.glossary.action'
+  | 'showcase.feature.guided-routine.title'
+  | 'showcase.feature.guided-routine.line'
+  | 'showcase.feature.guided-routine.action'
+  | 'showcase.feature.installable-app.title'
+  | 'showcase.feature.installable-app.line'
+  | 'showcase.feature.installable-app.action'
+  | 'showcase.feature.journal-history.title'
+  | 'showcase.feature.journal-history.line'
+  | 'showcase.feature.journal-history.action'
+  | 'showcase.feature.landing.title'
+  | 'showcase.feature.landing.line'
+  | 'showcase.feature.landing.action'
+  | 'showcase.feature.legs-and-core.title'
+  | 'showcase.feature.legs-and-core.line'
+  | 'showcase.feature.legs-and-core.action'
+  | 'showcase.feature.library.title'
+  | 'showcase.feature.library.line'
+  | 'showcase.feature.library.action'
+  | 'showcase.feature.readme-figures.title'
+  | 'showcase.feature.readme-figures.line'
+  | 'showcase.feature.readme-figures.action'
+  | 'showcase.feature.release-train.title'
+  | 'showcase.feature.release-train.line'
+  | 'showcase.feature.release-train.action'
+  | 'showcase.feature.set-summary.title'
+  | 'showcase.feature.set-summary.line'
+  | 'showcase.feature.set-summary.action'
+  | 'showcase.feature.training-plans.title'
+  | 'showcase.feature.training-plans.line'
+  | 'showcase.feature.training-plans.action'
+  | 'showcase.feature.wasm-kernel.title'
+  | 'showcase.feature.wasm-kernel.line'
+  | 'showcase.feature.wasm-kernel.action'
+  | 'showcase.domain.analysis.title'
+  | 'showcase.domain.analysis.line'
+  | 'showcase.domain.install.title'
+  | 'showcase.domain.install.line'
+  | 'showcase.domain.learning.title'
+  | 'showcase.domain.learning.line'
+  | 'showcase.domain.project.title'
+  | 'showcase.domain.project.line'
+  | 'showcase.domain.spatial.title'
+  | 'showcase.domain.spatial.line'
+  | 'showcase.domain.training.title'
+  | 'showcase.domain.training.line'
   | 'terms.jab'
   | 'terms.cross'
   | 'terms.straight'
@@ -276,7 +437,12 @@ export type MessageKey =
   | 'terms.plank'
   | 'terms.core'
   | 'terms.skeleton'
-  | 'terms.landmark';
+  | 'terms.landmark'
+  | 'theme.dark'
+  | 'theme.light'
+  | 'theme.ruzova'
+  | 'theme.system'
+  | 'theme.switch';
 
 /** The parameters of each message that takes any. */
 export interface MessageParams {
@@ -308,4 +474,13 @@ export interface MessageParams {
   'shell.version': { version: string | number; };
   'shell.versionDay': { day: string | number; };
   'shell.switchLabel': { code: string | number; endonym: string | number; name: string | number; };
+  'showcase.features.count': { n: string | number; };
+  'showcase.build.stats.rules': { own: string | number; vendor: string | number; };
+  'showcase.build.stats.features': { draft: string | number; };
+  'showcase.build.stats.tests': { e2e: string | number; unit: string | number; };
+  'showcase.build.stats.releases': { latest: string | number; };
+  'showcase.build.stats.plan': { issues: string | number; milestones: string | number; };
+  'showcase.build.stats.kernel': { files: string | number; scripts: string | number; };
+  'showcase.build.majordomus.body': { blocking: string | number; total: string | number; };
+  'theme.switch': { next: string | number; now: string | number; };
 }

@@ -3,56 +3,11 @@
 // force, curated knowledge) and the derived figures. Nothing on it is typed by hand: a new
 // feature, ADR, rule or lesson appears on the next build. Every record links its source on
 // GitHub. Read in Node only (the Vite plugin in src/landing/html.ts and the unit tests).
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { records } from './ai-records';
 import { esc, externalChip, figureImg, slides, sourceChip } from './render';
 import { sourceUrl, STORY } from './story';
 
-/** A record of the .ai layer: its front matter, its path and its first paragraph. */
-export interface AiRecord {
-  path: string;
-  meta: Record<string, string | string[]>;
-  first: string;
-}
-
-/** Top-level scalars and inline lists ([a, b]) of a Markdown file's YAML front matter. */
-export function frontMatter(text: string): Record<string, string | string[]> {
-  const m = /^---\n([\s\S]*?)\n---/.exec(text);
-  const out: Record<string, string | string[]> = {};
-  if (!m) return out;
-  for (const line of m[1].split('\n')) {
-    const kv = /^([A-Za-z_][\w-]*):\s*(.+)$/.exec(line);
-    if (!kv) continue;
-    const v = kv[2].trim();
-    out[kv[1]] = v.startsWith('[') && v.endsWith(']')
-      ? v.slice(1, -1).split(',').map((x) => x.trim()).filter(Boolean)
-      : v.replace(/^(['"])(.*)\1$/, '$2');
-  }
-  return out;
-}
-
-/** The first paragraph of prose after the front matter and the first heading. */
-export function firstParagraph(text: string): string {
-  const body = text.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/<!--[\s\S]*?-->/g, '');
-  const para = body.split(/\n\s*\n/).map((p) => p.trim())
-    .find((p) => p && !p.startsWith('#') && !p.startsWith('|') && !p.startsWith('```')
-      && !p.startsWith('-'));
-  return (para ?? '').replace(/\s+/g, ' ').replace(/`/g, '');
-}
-
-/** Every Markdown record under `dir` (recursively) whose front matter has `kind`. */
-export function records(root: string, dir: string, kind: string): AiRecord[] {
-  const abs = join(root, dir);
-  if (!existsSync(abs)) return [];
-  const walk = (d: string): string[] => readdirSync(join(root, d)).sort().flatMap((n) => {
-    const p = `${d}/${n}`;
-    return statSync(join(root, p)).isDirectory() ? walk(p) : [p];
-  });
-  return walk(dir).filter((p) => p.endsWith('.md')).map((path) => {
-    const text = readFileSync(join(root, path), 'utf8');
-    return { path, meta: frontMatter(text), first: firstParagraph(text) };
-  }).filter((r) => r.meta.kind === kind);
-}
+export { firstParagraph, frontMatter, records, type AiRecord } from './ai-records';
 
 const str = (v: string | string[] | undefined): string => (Array.isArray(v) ? v.join(', ') : v ?? '');
 const list = (v: string | string[] | undefined): string[] => (Array.isArray(v) ? v : v ? [v] : []);
@@ -119,8 +74,10 @@ export function renderProject(base: string, root = process.cwd()): string {
     const r = d.rules.find((x) => x.meta.id === id);
     return r ? sourceChip({ label: id, path: r.path }) : '';
   };
-  const features = d.features.map((f) => `<article class="${CARD}" `
-    + `data-testid="feature-${esc(str(f.meta.id))}"><span class="${BADGE} mb-3">`
+  // Each record has an anchor, recordAnchor() in src/landing/showcase.ts: the landing links it.
+  const features = d.features.map((f) => `<article class="${CARD} scroll-mt-20" `
+    + `id="f-${esc(str(f.meta.id))}" data-testid="feature-${esc(str(f.meta.id))}">`
+    + `<span class="${BADGE} mb-3">`
     + `${esc(str(f.meta.status))}</span><h3 class="mb-2 text-xl font-bold text-gray-900 `
     + `dark:text-white">${esc(str(f.meta.short_title) || str(f.meta.title))}</h3>`
     + `<p class="mb-3 text-gray-600 dark:text-gray-300">${esc(str(f.meta.headline))}</p>`

@@ -19,7 +19,7 @@ import { INTL_TAG, LOCALES } from '../src/i18n/scheme.mjs';
 export const I18N_DIR = 'content/i18n';
 export const I18N_OUT = 'src/i18n/generated.ts';
 
-const KEY = /^[a-z][A-Za-z0-9]*(?:\.[a-z][A-Za-z0-9]*)*$/;
+const KEY = /^[a-z][A-Za-z0-9-]*(?:\.[a-z][A-Za-z0-9-]*)*$/;
 const NAMESPACE = /^[a-z][a-z0-9]*$/;
 const ENVELOPE = new Set(['$schema', 'namespace', 'description', 'messages']);
 const EXTRA = new Set(['same', 'note']);
@@ -124,7 +124,55 @@ export function loadCatalogue(root) {
     errors.push(...own.map((p) => `${path}${p}`));
     if (!own.length) namespaces.push({ name, path, messages });
   }
+  errors.push(...localizedDefinitionProblems(root));
   return { namespaces, errors };
+}
+
+/** The definitions under content/ that carry their words as LocalizedText (not the catalogue). */
+export const LOCALIZED_DIRS = ['content/postpartum'];
+
+/**
+ * Problems of a definition's LocalizedText values: every object that names a language must be
+ * exactly a LocalizedText, both languages written. Each as "path: message".
+ */
+export function localizedProblems(data, path, locales = LOCALES) {
+  const out = [];
+  const visit = (x, at) => {
+    if (Array.isArray(x)) return x.forEach((v, i) => visit(v, `${at}/${i}`));
+    if (!x || typeof x !== 'object') return undefined;
+    if (locales.some((l) => l in x)) {
+      const keys = Object.keys(x).sort().join();
+      if (keys !== [...locales].sort().join()) {
+        out.push(`${path}${at}: not a LocalizedText (${keys})`);
+      }
+      for (const l of locales) {
+        if (typeof x[l] !== 'string' || !x[l].trim()) {
+          out.push(`${path}${at}: ${l} is missing or empty`);
+        }
+      }
+      return undefined;
+    }
+    return Object.entries(x).forEach(([k, v]) => visit(v, `${at}/${k}`));
+  };
+  visit(data, '');
+  return out;
+}
+
+/** Problems of every definition file under LOCALIZED_DIRS. */
+export function localizedDefinitionProblems(root) {
+  return LOCALIZED_DIRS.flatMap((dir) => {
+    const abs = join(root, dir);
+    if (!existsSync(abs)) return [];
+    return readdirSync(abs).sort().flatMap((f) => {
+      const path = `${dir}/${f}`;
+      if (!f.endsWith('.json')) return [`${path}: not a JSON definition`];
+      try {
+        return localizedProblems(JSON.parse(readFileSync(join(abs, f), 'utf8')), path);
+      } catch (e) {
+        return [`${path}: ${e.message}`];
+      }
+    });
+  });
 }
 
 /** Every key of the catalogue, `<namespace>.<key>`, in file and key order. */

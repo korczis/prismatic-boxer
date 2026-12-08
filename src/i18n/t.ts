@@ -4,7 +4,7 @@
  * check, and so does a message called without the parameters it names. Placeholders and plurals
  * follow src/i18n/message.mjs; numbers and plurals are the language's (Intl).
  */
-import { type MessageKey, type MessageParams, NAMESPACES } from './generated';
+import { type LocalizedText, type MessageKey, type MessageParams, NAMESPACES } from './generated';
 import { intlTag, type Locale, pageLocale } from './locale';
 import { type MessageNode, type ParamValue, parse, render } from './message.mjs';
 
@@ -57,4 +57,17 @@ export function html<K extends MessageKey>(key: K, ...[params, locale]: Args<K>)
   let out = esc(translate(key, stand, locale));
   for (const [mark, v] of marks) out = out.replace(mark, v);
   return out;
+}
+
+/**
+ * A LocalizedText (content/schema/localized-text.schema.json) in `locale`: the one way to read the
+ * words a definition carries itself (a programme's days, a route's own name), beside t().
+ */
+export const localized = (text: LocalizedText, locale: Locale = pageLocale()): string =>
+  text[locale];
+
+/** Both languages of a message, as a LocalizedText: for a definition built from the catalogue. */
+export function textOf(key: MessageKey): LocalizedText {
+  const e = MESSAGES.get(key)!;
+  return { cs: e.cs, en: e.en };
 }

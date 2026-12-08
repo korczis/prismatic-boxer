@@ -1,5 +1,10 @@
 import { ENTITY_ROOT, parseEntityPath } from '../entities/route';
-import { t } from '../i18n/t';
+import type { LocalizedText } from '../i18n/generated';
+import type { Locale } from '../i18n/scheme.mjs';
+import { localized, t, translate } from '../i18n/t';
+// The programme's name and sentence only (a LocalizedText definition): the programme itself
+// loads with its page.
+import POSTPARTUM from '../../content/postpartum/label.json' with { type: 'json' };
 
 /**
  * The route table: every address of the app, read by the navigation, the page titles, the
@@ -21,6 +26,11 @@ export const ROUTES = [
   {
     path: '/plany', label: t('routes.plans.label'), icon: 'routine', tab: true, group: 0,
     blurb: t('routes.plans.blurb'), id: 'plans',
+  },
+  {
+    // Its name and sentence are the programme's own data (content/postpartum/label.json).
+    path: '/po-porodu', label: localized(POSTPARTUM.title), icon: 'heart', tab: false, group: 0,
+    blurb: localized(POSTPARTUM.lead), id: 'postpartum',
   },
   {
     path: '/ar', label: t('routes.ar.label'), icon: 'aim', tab: false, group: 0,
@@ -84,6 +94,14 @@ export interface RouteInfo {
 }
 
 export type RoutePath = (typeof ROUTES)[number]['path'];
+
+/** The routes named by their own data rather than by the routes namespace of the catalogue. */
+const OWN_NAMES: Readonly<Record<string, LocalizedText>> = { postpartum: POSTPARTUM.title };
+
+/** A route's name in `locale`: the catalogue's (`routes.<id>.label`), or its own data's. */
+export const routeName = (r: Pick<RouteInfo, 'id'>, locale: Locale): string =>
+  (OWN_NAMES[r.id] ? localized(OWN_NAMES[r.id], locale)
+    : translate(`routes.${r.id}.label`, undefined, locale));
 
 /** The sidebar's lists, in order: training, knowledge, the app itself. */
 export const GROUPS = 1 + Math.max(...ROUTES.map((r) => r.group ?? 0));

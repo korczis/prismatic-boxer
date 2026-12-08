@@ -406,14 +406,22 @@ knobs.
 ![BoxER's mechanics next to the algoglyph plates that explain them](public/fig/algoglyph-bridge.svg)
 
 <!-- boxer:derived:begin algoglyph -->
-algoglyph's [catalogue](https://korczis.github.io/algoglyph/catalogue.json) held 416 live plates when this page was generated; the plates below are checked against it by `node scripts/algoglyph.mjs --check`.
+algoglyph's [catalogue](https://korczis.github.io/algoglyph/catalogue.json) held 428 live plates when this page was generated; the plates below are checked against it by `node scripts/algoglyph.mjs --check`. A plate marked *model* simulates physics a camera does not measure.
 
-| algoglyph plate | BoxER code | Why it belongs here |
-| --- | --- | --- |
-| [The Driven Oscillator](https://korczis.github.io/algoglyph/#/p/driven-oscillator) | [`src/demo/synth.ts`](src/demo/synth.ts) | The demo athlete's push-ups are an oscillation: the shoulders rise and fall as a cosine. The plate integrates the equation of such motion, damped and driven. |
-| [Lissajous figures and phase](https://korczis.github.io/algoglyph/#/p/lissajous) | [`src/analysis/armCircles.ts`](src/analysis/armCircles.ts) | In arm circles the wrist orbits the shoulder: its two coordinates are two sinusoids a quarter period apart, the 1 : 1 Lissajous figure. A circle from the side, a line from the front. |
-| [A hand on the mouse](https://korczis.github.io/algoglyph/#/p/human-pointing) | [`src/analysis/shadowbox.ts`](src/analysis/shadowbox.ts) | A real hand reaches along a minimum-jerk profile. The demo jab is a simpler half sine; the figure below draws the two side by side. |
-| [Biquad filters, poles and zeros](https://korczis.github.io/algoglyph/#/p/biquad-filters) | [`src/kernel/index.ts`](src/kernel/index.ts) | BoxER's kernel calms camera jitter with a One Euro filter, an adaptive low-pass. The plate shows what a low-pass does to a signal, pole by pole. |
+| algoglyph plate | BoxER code | Linked from | Why it belongs here |
+| --- | --- | --- | --- |
+| [The Driven Oscillator](https://korczis.github.io/algoglyph/#/p/driven-oscillator) | [`src/demo/synth.ts`](src/demo/synth.ts) | the landing page | The demo athlete's push-ups are an oscillation: the shoulders rise and fall as a cosine. The plate integrates the equation of such motion, damped and driven. |
+| [Lissajous figures and phase](https://korczis.github.io/algoglyph/#/p/lissajous) | [`src/analysis/armCircles.ts`](src/analysis/armCircles.ts) | [Točení rukama](https://korczis.github.io/prismatic-boxer/app/#/k/exercise/armCircles), [Kruh](https://korczis.github.io/prismatic-boxer/app/#/k/term/circle), [recognition.md § arm-circles-armcirclests](docs/recognition.md#arm-circles-armcirclests) | In arm circles the wrist orbits the shoulder: its two coordinates are two sinusoids a quarter period apart, the 1 : 1 Lissajous figure. A circle from the side, a line from the front. |
+| [A hand on the mouse](https://korczis.github.io/algoglyph/#/p/human-pointing) | [`src/analysis/shadowbox.ts`](src/analysis/shadowbox.ts) | [Direkt přední rukou](https://korczis.github.io/prismatic-boxer/app/#/k/technique/jab), [Ryv (j)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/jerk) | A real hand reaches along a minimum-jerk profile. The demo jab is a simpler half sine; the figure below draws the two side by side. |
+| [Biquad filters, poles and zeros](https://korczis.github.io/algoglyph/#/p/biquad-filters) | [`src/kernel/index.ts`](src/kernel/index.ts) | [Filtr One Euro](https://korczis.github.io/prismatic-boxer/app/#/k/term/oneEuro), [wasm.md § the-filter](docs/wasm.md#the-filter) | BoxER's kernel calms camera jitter with a One Euro filter, an adaptive low-pass. The plate shows what a low-pass does to a signal, pole by pole. |
+| [The One Euro filter](https://korczis.github.io/algoglyph/#/p/one-euro-filter) | [`src/kernel/index.ts`](src/kernel/index.ts) | [Filtr One Euro](https://korczis.github.io/prismatic-boxer/app/#/k/term/oneEuro), [wasm.md § the-filter](docs/wasm.md#the-filter) | The very filter BoxER's kernel runs over every coordinate of every landmark: a low cutoff and calm when the motion is slow, a high one and hardly any lag when it is fast. The plate lets you set its two parameters yourself. |
+| [Filtering a tracked landmark, compared](https://korczis.github.io/algoglyph/#/p/landmark-filters) | [`src/kernel/index.ts`](src/kernel/index.ts) | [Filtr One Euro](https://korczis.github.io/prismatic-boxer/app/#/k/term/oneEuro), [Bod těla](https://korczis.github.io/prismatic-boxer/app/#/k/term/landmark), [wasm.md § the-filter](docs/wasm.md#the-filter), [recognition.md § punches-and-the-filter](docs/recognition.md#punches-and-the-filter) | An exponential average, One Euro and a Kalman filter on one recording of jabs, measured on what matters: the jitter at rest, the lag on the way out and the peak speed. It shows the lag for which BoxER reads punches before the filter. |
+| [A joint angle from three noisy landmarks](https://korczis.github.io/algoglyph/#/p/joint-angle) | [`src/kernel/index.ts`](src/kernel/index.ts) | [Loket (θ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/elbowAngle), [Rameno (θ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/shoulderAngle), [Kyčel (θ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/hipAngle), [Koleno (θ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/kneeAngle), [Linie těla (θ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/bodyLineAngle), [Rozsah pohybu](https://korczis.github.io/prismatic-boxer/app/#/k/term/range), [wasm.md § the-angles](docs/wasm.md#the-angles), [biomechanics.md § joints](docs/biomechanics.md#joints) | Every joint angle in BoxER is the angle between three points from the camera. The plate shows how far a few pixels of noise move it, why a straight arm never reads 180° and why the picture's angle is not the joint's when the body turns. |
+| [Counting repetitions with hysteresis](https://korczis.github.io/algoglyph/#/p/rep-counting) | [`src/analysis/pushups.ts`](src/analysis/pushups.ts) | [Opakování](https://korczis.github.io/prismatic-boxer/app/#/k/term/rep), [Kliky](https://korczis.github.io/prismatic-boxer/app/#/k/exercise/pushups), [Dřepy](https://korczis.github.io/prismatic-boxer/app/#/k/exercise/squats), [PUSHUP_DOWN](https://korczis.github.io/prismatic-boxer/app/#/k/constant/PUSHUP_DOWN), [PUSHUP_UP](https://korczis.github.io/prismatic-boxer/app/#/k/constant/PUSHUP_UP), [SQUAT_DOWN](https://korczis.github.io/prismatic-boxer/app/#/k/constant/SQUAT_DOWN), [SQUAT_UP](https://korczis.github.io/prismatic-boxer/app/#/k/constant/SQUAT_UP), [Změřené kliky (jádro) (n)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/reps), [recognition.md § push-ups-pushupsts](docs/recognition.md#push-ups-pushupsts), [recognition.md § squats-squatsts](docs/recognition.md#squats-squatsts) | BoxER counts a push-up and a squat with two thresholds and a state: down past one, back past the other. The plate puts one threshold, which counts the noise too, beside such a hysteresis, which counts each repetition once. |
+| [A punch as impulse and contact](https://korczis.github.io/algoglyph/#/p/punch-impulse) *(model)* | [`src/biomech/metrics.ts`](src/biomech/metrics.ts) | [Síla (F̄)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/punchForce), [Energie úderu (Eₚ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/punchEnergy), [Hmotnost paže (mₚ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/punchMass), [biomechanics.md § punches](docs/biomechanics.md#punches) | A model, not a measurement: a punch landing as two bodies with a spring and a damper. Contact is over within one camera frame, so a camera does not see the impact force. BoxER's force is an estimate from the body mass set in Settings (a default until then) and a mean over the whole stroke. |
+| [The kinetic chain of a punch](https://korczis.github.io/algoglyph/#/p/kinetic-chain) *(model)* | [`src/kernel/biomech.ts`](src/kernel/biomech.ts) | [Řetězec kyčel (Δt_hip)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/chainHip), [Řetězec rameno (Δt_sh)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/chainShoulder), [Rotace trupu (φ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/trunkRotation), [biomechanics.md § punches](docs/biomechanics.md#punches) | A model: the punch starts in the hips, goes on through the shoulders and ends in the fist. BoxER measures how many milliseconds before the wrist's peak speed the hip and shoulder lines turn fastest; the plate shows why that order matters. |
+| [Grading a movement with dynamic time warping](https://korczis.github.io/algoglyph/#/p/dynamic-time-warping) | [`src/analysis/grading.ts`](src/analysis/grading.ts) | [Technické skóre](https://korczis.github.io/prismatic-boxer/app/#/k/measure/score), [recognition.md § grading-gradingts](docs/recognition.md#grading-gradingts) | BoxER does not compare a punch with a coach's template: it scores each punch with thresholds on its parts. The plate shows the method that would, whatever the tempo, and where it fails. |
+| [Reaction time through a camera](https://korczis.github.io/algoglyph/#/p/reaction-time) | [`src/ar/judge.ts`](src/ar/judge.ts) | [ar.md § how-a-hit-is-judged](docs/ar.md#how-a-hit-is-judged) | The pads drill times a reaction from the pad going up to the landing of the punch recognition accepts, so the time holds the movement and the recogniser's delay too; the plate shows how a detector's threshold and the frame rate shift such a time. |
 <!-- boxer:derived:end algoglyph -->
 
 ## The landing page and its social card
@@ -425,6 +433,19 @@ diagnosed by the real analysers, with the motion and full-screen state in the ad
 "vital signs" are ECharts curves whose thresholds are the analysers' exported constants; its
 laboratory runs the analysers on the demo athlete with the speed and camera noise you choose.
 Every figure on it is one of those in this README, in Czech ([table below](#figures)).
+
+Two sections sell the product from the repository itself
+([`src/landing/showcase.ts`](src/landing/showcase.ts)). "Co BoxER umí" (`#funkce`) is a card per
+stable or draft [feature record](.ai/repo/features), grouped by the record's `domain` (train,
+learn, analyse, 3D and AR, install), each card one link to where the feature is used, with its
+status badge and call to action; the plan catalogue follows by family. The words and the address
+of a card are `{cs, en}` pairs keyed by the record in
+[`src/landing/showcase.strings.json`](src/landing/showcase.strings.json) (the records stay
+English) and the record's `Opens` line, so a new record is a new card with no edit of the page.
+"Jak je BoxER postavený" (`#jak-je-postaveny`) shows the `.ai` layer, Majordomus supervision, the Rust kernel with its Rhai scripts and local-only
+privacy, with every number (rules, decisions, features, gates, tests, releases, plan issues,
+kernel tests) counted from the repository at build time beside the file it was counted in.
+Every section of the landing ends with one call to action (`data-cta`).
 
 <table>
   <tr>
@@ -709,12 +730,14 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
+| [Po porodu: the programme after birth](docs/postpartum.md) | A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |
 | [Recognition rules](docs/recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
 | [The replay harness](docs/replay.md) | Recognition is judged on recorded landmark traces, not only on motions generated inside a test. |
 | [Roadmap](docs/roadmap.md) | Before BoxER learns another punch, it has to show that it counts a real person correctly. |
 | [The routine and its accounting](docs/routine.md) | A routine is arm circles, push-ups and shadowboxing run as one training and saved as one record. |
 | [Testing](docs/testing.md) | A number in the journal is only as good as the test that pins it. |
+| [Themes](docs/themes.md) | BoxER's themes, dark, light and the pink *Růžová*, are data. |
 | [The pose kernel (Rust → WebAssembly)](docs/wasm.md) | A camera trembles; the analysers should not. |
 <!-- boxer:derived:end docs -->
 
@@ -745,6 +768,7 @@ build of this page.
 | Quality | [`@playwright/test`](https://www.npmjs.com/package/@playwright/test) | `1.65.2` | End-to-end tests in Chromium, fake camera; README rasters |
 | Quality | [`@types/node`](https://www.npmjs.com/package/@types/node) | `22.20.7` | Types for the Node-side tests, gates and configs |
 | Quality | [`@vitest/coverage-v8`](https://www.npmjs.com/package/@vitest/coverage-v8) | `5.1.2` | V8 coverage of the unit suite, read by the new-code gate |
+| Quality | [`iwer`](https://www.npmjs.com/package/iwer) | `2.9.2` | An emulated Quest headset (WebXR) for the VR and AR tests, never shipped |
 | Quality | [`monocart-coverage-reports`](https://www.npmjs.com/package/monocart-coverage-reports) | `3.3.1` | Maps browser V8 coverage back to src/** by source map |
 | Quality | [`vitest`](https://www.npmjs.com/package/vitest) | `5.1.2` | Unit tests of analysers, coach, runner and journal |
 | Docs | [`@types/cytoscape`](https://www.npmjs.com/package/@types/cytoscape) | `3.31.0` | Types for Cytoscape |

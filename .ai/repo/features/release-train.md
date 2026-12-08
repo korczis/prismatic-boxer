@@ -31,3 +31,7 @@ Playwright checks they equal package.json and revision.txt, locally and on produ
 It does not open the release pull request itself: CI may not, and a pull request made with
 `GITHUB_TOKEN` would never be checked (see the decision this record names). It records no
 release from before the train: v1.0.0 and v1.1.0 carry no site asset to take a digest of.
+
+## On the landing
+
+- Opens: `projekt/#f-release-train`

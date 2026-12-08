@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
-import { t } from '../i18n/t';
+import { applyChoice, currentChoice } from '../theme/dom';
+import { DEFAULT_THEME, nextChoice, switchLabel, type ThemeChoice } from '../theme/themes';
 
 /** Alpine stores for the shell's reactive state: the theme and the toasts. */
 export interface Toast {
@@ -9,33 +10,27 @@ export interface Toast {
   run?: () => void;
 }
 
-type ThemeChoice = 'dark' | 'light' | 'system';
+/** The switch's label: the theme shown, and the one a press goes to (lower case inside it). */
+export const themeLabel = (choice: ThemeChoice): string => switchLabel(choice);
 
-const THEME_LABEL: Record<ThemeChoice, string> = {
-  dark: t('shell.themeDark'),
-  light: t('shell.themeLight'),
-  system: t('shell.themeSystem'),
-};
-
+/** The app's theme state; the themes themselves are the registry's (src/theme/themes.ts). */
 export const theme = {
-  choice: 'dark' as ThemeChoice,
+  choice: DEFAULT_THEME as ThemeChoice,
+  id: DEFAULT_THEME as string,
   dark: true,
-  label: THEME_LABEL.dark,
+  label: themeLabel(DEFAULT_THEME),
   init(): void {
-    const t = localStorage.getItem('color-theme');
-    this.set(t === 'light' || t === 'system' ? t : 'dark', false);
+    this.set(currentChoice(), false);
   },
   set(c: ThemeChoice, persist = true): void {
+    const t = applyChoice(c, persist);
     this.choice = c;
-    const sys = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    this.dark = c === 'dark' || (c === 'system' && sys === 'dark');
-    this.label = THEME_LABEL[c];
-    document.documentElement.classList.toggle('dark', this.dark);
-    if (persist) localStorage.setItem('color-theme', c);
-    window.dispatchEvent(new CustomEvent('dark-mode', { detail: this.dark }));
+    this.id = t.id;
+    this.dark = t.dark;
+    this.label = themeLabel(c);
   },
   cycle(): void {
-    this.set(this.choice === 'dark' ? 'light' : this.choice === 'light' ? 'system' : 'dark');
+    this.set(nextChoice(this.choice));
   },
 };
 

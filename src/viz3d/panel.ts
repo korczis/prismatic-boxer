@@ -109,6 +109,8 @@ export function mountPanel(root: HTMLElement, p: Panel, params: URLSearchParams)
   let at = momentOf(params, p.at);
   let playing = !params.has(p.at) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let view: SkeletonView | null = null;
+  /** "Prohlédnout ve VR", shown in full screen where the browser has VR. */
+  let xr: HTMLButtonElement | null = null;
   let disposed = false;
   let visible = false;
   let frame = 0;
@@ -177,6 +179,12 @@ export function mountPanel(root: HTMLElement, p: Panel, params: URLSearchParams)
         showPlaying();
       }
     });
+    // VR from the full screen, where the browser has it (src/viz3d/xr-button.ts).
+    xr = await three.xrButton(() => view, `${BTN.secondary} shrink-0 px-3`);
+    if (xr && !disposed) {
+      xr.hidden = !el.classList.contains(MAX);
+      q('figure-max').before(xr);
+    }
   }
 
   // ---- buttons ----
@@ -203,6 +211,7 @@ export function mountPanel(root: HTMLElement, p: Panel, params: URLSearchParams)
   slider.addEventListener('change', () => setParams({ [p.at]: at.toFixed(2) }));
 
   const unframe = maximisable(el, (on) => {
+    if (xr) xr.hidden = !on;
     setParams({ [p.max[0]]: on ? p.max[1] : null });
     el.dataset.max = String(on);
     slot.className = figureSlotClass(on);

@@ -8,7 +8,7 @@ headline: Every training is one record on this device; the weekly goal and the h
 summary: The journal keeps sessions in localStorage, validated and idempotent by id; the history is an ECharts calendar and weekly bars with a drill-down from the day to the session; export and import are JSON files the person moves.
 status: stable
 weight: 30
-domain: training
+domain: analysis
 rules: [project.user-data-stays-local, project.viz-ergonomics]
 docs: [docs/routine.md, docs/privacy.md]
 adrs: [adr-0001, adr-0002]
@@ -24,3 +24,7 @@ days, and exports and imports the whole journal.
 ## What it does not do
 
 It does not sync between devices: the data never leaves the one it was recorded on.
+
+## On the landing
+
+- Opens: `app/#/historie`

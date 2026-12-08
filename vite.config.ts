@@ -6,6 +6,7 @@ import { i18nHtml, writeMirrors } from './src/i18n/html';
 import { landingHtml } from './src/landing/html';
 import { withCsp } from './src/privacy/local';
 import { serviceWorker } from './src/pwa/plugin';
+import { themeHtml } from './src/theme/plugin';
 
 // GitHub Pages serves the project under /prismatic-boxer/; BASE overrides it (e2e uses /).
 const base = process.env.BASE ?? '/prismatic-boxer/';
@@ -32,7 +33,7 @@ export default defineConfig({
   // Every built page carries the Content Security Policy (roadmap R07); the dev server does not,
   // so its module reloading keeps working. serviceWorker() writes dist/sw.js, the installable,
   // offline app (src/pwa), from the pages as they are written.
-  plugins: [landingHtml(), i18nHtml(), tailwindcss(),
+  plugins: [landingHtml(), i18nHtml(), themeHtml(), tailwindcss(),
     { name: 'boxer-csp', apply: 'build', transformIndexHtml: (html: string) => withCsp(html) },
     serviceWorker()],
   build: {

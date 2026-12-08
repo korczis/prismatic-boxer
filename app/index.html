@@ -12,15 +12,8 @@
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <script>
-      // Three-state theme before the first paint: 'dark', 'light', or absent = dark by default.
-      (function () {
-        var t = localStorage.getItem('color-theme');
-        var sys = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        var dark = t === 'dark' || (t !== 'light' && (t === 'system' ? sys === 'dark' : true));
-        document.documentElement.classList.toggle('dark', dark);
-      })();
-    </script>
+    <!-- The theme: the registry (src/theme/themes.ts) writes it here, before the first paint. -->
+    <!--theme:head-->
   </head>
   <body class="bg-gray-50 antialiased dark:bg-gray-900">
     <a
