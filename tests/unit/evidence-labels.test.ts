@@ -9,7 +9,10 @@ import { format, metric, METRICS } from '../../src/biomech/metrics';
 import { devPanelHtml, evidenceBadge, helpHtml, updateDevPanel } from '../../src/biomech/panel';
 import { Recorder } from '../../src/biomech/series';
 import { EMPTY } from '../../src/biomech/telemetry';
-import { BUDGET_FILES, QUALITY_FILES, ratesOf, shownFrom } from '../../src/content';
+import {
+  BUDGET_FILES, QUALITY_FILES, ratesOf, shownFrom, SOURCE_FILES,
+} from '../../src/content';
+import { buildWorld } from '../../src/entities/registry';
 import { OUT_LEN } from '../../src/kernel/biomech';
 import { GAUGES, gaugeId } from '../../src/replay/accuracy';
 
@@ -207,5 +210,35 @@ describe('where the numbers are shown', () => {
       const series = seriesFor(spec, rec) as Array<{ data: unknown[] }>;
       expect(series.length, spec.id).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('the error budgets as pages (I007 item 6)', () => {
+  const world = buildWorld({ sessions: [] });
+
+  it('gives every budget a page with its limit, its sources and its gauges', () => {
+    const rows = world.rows('budget');
+    expect(rows.map((e) => e.id).sort()).toEqual(Object.keys(BUDGET_FILES).sort());
+    for (const e of rows) {
+      const b = BUDGET_FILES[e.id];
+      const text = JSON.stringify(e.sections);
+      for (const id of b.sources) expect(text, `${e.id} ${id}`).toContain(SOURCE_FILES[id].title);
+      for (const [g, q] of Object.entries(QUALITY_FILES)) {
+        if (q.budget === b.name) expect(text, e.id).toContain(g);
+      }
+    }
+    expect(world.broken).toEqual([]);
+  });
+
+  it('is reached from the glossary: the gate from the count and cue budgets, the rate from '
+    + 'the biomechanical ones', () => {
+    for (const b of Object.values(BUDGET_FILES)) {
+      const term = b.tier === 'biomech' ? 'fps' : 'inputGate';
+      expect(world.out({ kind: 'term', id: term }).some((r) => r.kind === 'budget'
+        && r.id === b.name), `${term} → ${b.name}`).toBe(true);
+    }
+    // A budget behind a metric leads to it.
+    expect(world.out({ kind: 'budget', id: QUALITY_FILES[GAUGE_OF.punchSpeed].budget })
+      .some((r) => r.kind === 'metric' && r.id === 'punchSpeed')).toBe(true);
   });
 });

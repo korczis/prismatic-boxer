@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { COUNT_MIN_FPS, CUES_MIN_FPS } from '../../src/analysis/gate';
 import { GAUGE_OF, LABELS, slowText } from '../../src/biomech/evidence';
-import { QUALITY_FILES, shownFrom } from '../../src/content';
+import { BUDGET_FILES, QUALITY_FILES, shownFrom, SOURCE_FILES } from '../../src/content';
 import { DEMO_FPS } from '../../src/vision/demo';
 import { axeOn } from './axe';
 import { expect, test } from './fixtures';
@@ -154,4 +154,20 @@ test('at the demo\'s rate the number shows with its class and its error at that 
     await expect(value).toHaveAttribute('data-slow', '');
     await expect(note)
       .toHaveText(new RegExp(`^(Odhad|Měřeno) ±\\d+ % při ${DEMO_FPS} snímcích/s$`));
+  });
+
+// I007 item 6: every budget is a page with its sources, reached from the quality gate's term.
+test('the gate\'s term leads to the budgets its limits come from, each with its sources',
+  async ({ page }) => {
+    const b = BUDGET_FILES.BUDGET_REP_COUNT;
+    await page.goto('app/#/k/term/inputGate');
+    await expect(page.getByTestId('entity-page')).toHaveAttribute('data-id', 'inputGate');
+    await page.locator('[data-testid="rel-group"][data-kind="budget"] '
+      + `[data-id="${b.name}"]`).click();
+    await expect(page.getByTestId('entity-page')).toHaveAttribute('data-kind', 'budget');
+    await expect(page.getByTestId('entity-page')).toHaveAttribute('data-id', b.name);
+    for (const id of b.sources) {
+      await expect(page.getByTestId('entity-page')).toContainText(SOURCE_FILES[id].title);
+    }
+    await expect(page.getByTestId('entity-page')).toContainText('pushups.count');
   });

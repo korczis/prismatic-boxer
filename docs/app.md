@@ -72,6 +72,7 @@ opens the kind's own index; `#/k` lists every kind.
 | **Klouby** | [`joint`](entities.md) | 7 | [`src/vision/framing.ts`](../src/vision/framing.ts) |
 | **Segmenty těla** | [`segment`](entities.md) | 14 | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) |
 | **Prahy a konstanty** | [`constant`](entities.md) | 145 | [`src/guides/sources.json`](../src/guides/sources.json) |
+| **Rozpočty chyby** | [`budget`](entities.md) | 11 | [`content/budgets`](../content/budgets) |
 <!-- boxer:derived:end library -->
 
 The search matches every word of the query in any order, with case and accents ignored (`hak`

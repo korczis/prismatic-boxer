@@ -23,7 +23,17 @@ and an energy sparkline (`src/biomech/hud.ts`); motion layers are skipped under
 `prefers-reduced-motion`. Live charts are opt-in and go through the one ECharts layer. Every
 metric says whether it is measured or an estimate, and which joints it needs.
 
+Every number carries the dossier's class (`src/biomech/evidence.ts`, from
+`docs/evidence/forensic-biomechanics.md` section 8b): Measured ±U, Estimate, Indicative, or
+Hypothetical ("model, assumed mass") for force, energy, work and power. A number whose values a
+quality file measured (`content/quality/`) is hidden below the pose rate that file shows it from,
+with "the camera is too slow for this measurement (needs ≥ N fps)". Above that rate it states its
+95th-percentile error at the highest measured rate not above the current one. The panel and the
+charts show both; the HUD hides the number through `format()` and shows no label yet.
+
 ## What it does not do
 
 It shows no number the camera cannot support: a metric whose joints are hidden stays silent,
-and estimates are marked as such.
+and estimates are marked as such. It never presents peak punch speed, acceleration, force,
+impulse, punch power, out-of-plane angles or far-side joints as measured from a phone's camera.
+No real person has been measured; the errors are against the synthetic athlete's truth.

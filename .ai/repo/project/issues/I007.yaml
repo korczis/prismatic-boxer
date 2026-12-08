@@ -4,44 +4,51 @@ title: "R04: A quality gate in front of the analysers"
 slug: "r04-a-quality-gate-in-front-of-the-analysers"
 priority: "p1"
 profile: "implementation"
-# Frame-rate limits, decided on 2026-12-08 by the orchestrating session on the replay measurements
-# (docs/recognition.md, the quality gate). It is not an owner decision and is open to the owner's
-# change. Why: "below 15 fps" would have switched off arm circles, lunges, jumping jacks, squats
-# and planks, which count correctly at 8 fps or less. A low rate loses reps and invents cues, so
-# the two have separate limits. The cue limits are as first decided. The rep limits follow a rule
-# the same session set later that day: an exercise's rep limit is the lowest measured rate from
-# which up no corpus run, at a slow, normal or fast pace, adds reps or starts a false session. A
-# slow camera mostly loses reps, so between the two limits counting goes on and the note says that
-# part of the reps may be missing. staleLimits (src/replay/rates.ts) refuses limits off the rule.
+# The owner's demand, verbatim, which this issue answers: "toto je strasne malinko pro seriozni
+# bimechanics" (the first gate's typed limits), then "profi forenzne podlozena vec, zadny shity.
+# dukazy a testy misto slibu, vse data driven, infered, derived".
 #
-#   exercise                         no cues below   no reps below
-#   shadowboxing                     15 fps          1 fps (nothing invented at any rate)
-#   push-ups                         15 fps          1 fps (nothing invented at any rate)
-#   squats, jumping jacks            8 fps           1 fps (nothing invented at any rate)
-#   lunges                           8 fps           4 fps (lunges invented at 2 and 3 fps)
-#   plank                            2 poses/s       1 pose/s (nothing invented at any rate)
-#   arm circles                      1.5 poses/s     1.5 poses/s, exempt from the rule
+# The error-budget rule (2026-12-08, replacing the typed limits, their staleness check and the arm
+# circles' exemption, all three removed): every quantity BoxER shows is held to an error budget
+# from the literature, one file each in content/budgets/. The budget values are sourced from the
+# dossier docs/evidence/forensic-biomechanics.md, section 8a, each citing its studies in
+# content/sources.json; a budget without a source stops the build. scripts/quality.mjs measures
+# every gauge against the synthetic athlete's exact truth at 5 to 60 poses a second
+# (content/quality/), and the lowest rate from which the largest error stays within the budget is
+# the rate the number is shown from. An exercise is counted from the highest such rate of its count
+# tier (the count, a plank's hold) and corrected from the highest of its cue tier, never below its
+# count's (COUNT_MIN_FPS and CUES_MIN_FPS in src/analysis/gate.ts, derived, never typed). The
+# count's budget is +-1 rep a set (oliosi2026). A count that no rate keeps within its budget keeps
+# counting, labelled Estimate, from the rate where its error stops growing. An exercise with no
+# measured cue quantity takes its correction rate from its count.
 #
-# Arm circles are exempt, pending the same session's decision: the rule gives 6 fps for reps
-# (circles invented at 3 and 5 fps) and 4 fps for cues (a false cue at 3 fps), but
-# tests/e2e/framing.spec.ts proves them counted in a real browser on a runner delivering
-# 1.5 poses a second, and that spec stays unchanged. RATE_EXEMPT carries the reason; the gate test
-# and the derived table list it in every run.
+# Every displayed biomechanical number carries one of the dossier's classes (section 8b):
+# Measured +-U, Estimate, Indicative or Hypothetical (force and energy: "model, assumed mass"),
+# derived in src/biomech/evidence.ts from the quality files and the dossier's own bullets. Below
+# the rate its quality file shows it from, the number is hidden with "the camera is too slow for
+# this measurement (needs >= N fps)"; above it, it carries the p95 error at the highest measured
+# rate not above the current one. Peak punch speed, acceleration, force, impulse, contact time,
+# effective mass, punch power, out-of-plane angles and far-side joints are never shown as measured
+# from a 30 fps phone.
 #
-# The first decision named 1.5 poses/s for the plank cues too. The implementation uses 2, because
-# the plank analyser credits nothing across a gap over POSE_GAP (500 ms): at 1.5 it measured 0
-# seconds held.
+# The demo and the tests' fake camera sample the movement on a deterministic frame clock
+# (src/vision/demo.ts, src/vision/camera.ts): ?speed= plays faster without sampling sparser, ?fps=
+# is a genuinely slower camera, and a slowed film is timed in the movement's own time.
 #
-# Added the same day by the same session, equally open to the owner's change: reps pause only where
-# the count without the gate would be wrong; where only the advice would be, only the cues pause.
-# So push-ups count without the ankles, punches without the far shoulder, and jitter stops reps
-# only for punches, the one count that noise inflates instead of shrinking.
+# No real person has been measured: this is the dossier's validation step V0, the known truth.
 objective: "Visibility, jitter and frame-rate scores; while a key joint is unreliable, counts and cues are suppressed and one recovery prompt plays."
 why: "An unreliable joint still counts and cues today."
 scope:
   - "src/analysis"
   - "src/vision"
   - "src/ui/train.ts"
+  - "src/biomech/evidence.ts"
+  - "src/biomech/metrics.ts"
+  - "src/biomech/panel.ts"
+  - "src/biomech/charts.ts"
+  - "src/entities/kinds/budgets.ts"
+  - "content/budgets"
+  - "content/quality"
   - "tests/unit"
   - "tests/e2e"
 depends_on:
@@ -50,7 +57,9 @@ acceptance_criteria:
   - "In 20 replay cases with a joint the count reads below 0.5 visibility for at least 1 s, or below the exercise's limit (0 reps below the rep limit, 0 cues below the cue limit), the analysers add 0 reps and 0 cues and play at most 1 prompt per 10 s"
   - "On clean traces the gate suppresses fewer than 2% of true reps"
   - "In every corpus run that counts correctly without the gate, with 0 to 5 cm of noise, with the feet hidden (push-ups) or the far shoulder hidden (shadowboxing), the gate holds back fewer than 2% of true reps"
-  - "Every rep limit not listed as exempt is the lowest measured rate from which up no corpus run, at any of three paces, adds reps or starts a false session; between the rep and the cue limit counting goes on and the training view says that part of the reps may be missing"
+  - "Every rate limit is derived from content/quality/ against a budget of content/budgets/ that cites the literature; none is typed and none is exempt; between the count and the cue limit counting goes on and the training view says the cues pause"
+  - "Every displayed biomechanical number carries its dossier class, and below its quality file's rate it is hidden with the slow-camera notice; at or above it, it states its p95 error at the highest measured rate not above the current one"
+  - "Each tier's slow notice is shown by an e2e test at a genuinely slow source (?fps=), and a fast playback (?speed=) samples the movement at the demo's 30 fps"
 validation:
   - "yarn verify"
 evidence_required:

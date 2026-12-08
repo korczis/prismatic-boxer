@@ -387,6 +387,25 @@ A pause that lasts `PAUSE_SHOWN` is explained under the count for as long as it 
 aloud at most once in `PROMPT_EVERY`. While only cues pause, the note says so and nothing is spoken. `?hide=ankles` in the address hides joints of the demo athlete:
 [squats without ankles](https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=single&ex=squats&src=demo&demo=squats&hide=ankles).
 
+The rate is the movement's own. The demo athlete hands on frame k at exactly k steps of movement
+([`DemoSource`](../src/vision/demo.ts)), so `?speed=` plays it faster and still samples it
+`DEMO_FPS` times a second of movement, and `?fps=` makes it a slower camera:
+[lunges at 12 fps](https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=single&ex=lunges&src=demo&demo=lunges&fps=12)
+pause for a slow camera. The camera takes `?speed=` too, for a slowed film (the tests' fake camera):
+[`CameraSource`](../src/vision/camera.ts) times its frames in the movement's own time.
+
+### What a number may claim
+
+Every biomechanical number carries one of the dossier's four classes (section 8b), derived in
+[`src/biomech/evidence.ts`](../src/biomech/evidence.ts): **Measured ±U**, **Estimate**,
+**Indicative** (peaks, acceleration, rotation, depth: a relative value with no unit claim) or
+**Hypothetical: model, assumed mass** (force, energy, work, power). The dossier's bullets of what a
+30 fps phone never shows as measured are matched verbatim by a test. A number whose values a
+quality file measured is hidden below the rate that file shows it from. In its place, *the camera
+is too slow for this measurement (needs ≥ N fps)*. Above that rate it states *±X at N fps*, the
+95th-percentile error at the highest measured rate not above the current one. Every budget is a
+page of the library, with its sources and the gauges held to it.
+
 The limits, from [`content/quality/`](../content/quality/) through
 [`COUNT_MIN_FPS` and `CUES_MIN_FPS`](../src/analysis/gate.ts). It is the synthetic athlete on the
 camera's path, filter included. **No real person has been measured.**

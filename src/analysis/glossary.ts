@@ -1,3 +1,4 @@
+import { BUDGET_FILES } from '../content';
 import { DETECT_HOLD, END_IDLE, type Fault } from './coach';
 import { COUNT_MIN_FPS, CUES_MIN_FPS, PROMPT_EVERY } from './gate';
 import { GRADES, RANKS, RANK_RECENT, SCORE_PARTS } from './grading';
@@ -31,6 +32,8 @@ export interface GlossaryEntry {
   limits?: string;
   /** Exported thresholds it depends on. */
   constants: readonly string[];
+  /** The error budgets (content/budgets/) it is held to: each a page with its sources. */
+  budgets?: readonly string[];
   /** The file that implements it. */
   source: string;
   /** Repository documents (path#anchor) that explain it. */
@@ -192,6 +195,8 @@ export const TERMS: readonly GlossaryEntry[] = [
       + `ujel víc, než dovoluje rozpočet chyby) a pod ${CUES_MIN_FPS.shadowbox} se neopravuje `
       + `technika. Pod ${SCORE_MIN_FPS} se údery nehodnotí.`,
     constants: ['SCORE_MIN_FPS', 'SIGNAL_FRAMES'], source: 'src/analysis/quality.ts',
+    // A biomechanical number is shown from the rate its budget holds at (src/biomech/evidence.ts).
+    budgets: Object.values(BUDGET_FILES).filter((b) => b.tier === 'biomech').map((b) => b.name),
     docs: [DOC.grading], related: ['latency', 'score', 'inputGate'] },
   { id: 'inputGate', group: 'term', name: 'Pojistka vstupu', en: 'quality gate',
     text: 'Když kamera nevidí kloub, podle kterého se cvik počítá, nebo je na cvik moc pomalá, nic '
@@ -199,6 +204,8 @@ export const TERMS: readonly GlossaryEntry[] = [
       + 'opravy. Trénink ukazuje proč.',
     signal: `Co s tím, řekne nahlas nejvýš jednou za ${PROMPT_EVERY / 1000} sekund.`,
     constants: ['JITTER_MAX', 'JITTER_PUNCH', 'RATE_MS', 'RESUME_MS'],
+    // The budgets its rate limits are derived from: those of the count and the cues.
+    budgets: Object.values(BUDGET_FILES).filter((b) => b.tier !== 'biomech').map((b) => b.name),
     source: 'src/analysis/gate.ts',
     docs: [`${REC}#the-quality-gate-gatets`], related: ['visibility', 'fps', 'framing'] },
   { id: 'latency', group: 'term', name: 'Odezva', en: 'latency',

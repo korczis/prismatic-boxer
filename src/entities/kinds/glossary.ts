@@ -83,6 +83,7 @@ function glossaryEntity(e: GlossaryEntry, ctx: Context): Entity {
     ...e.related.map((id) => glossaryRef(id)).filter((r): r is NonNullable<typeof r> => r !== null)
       .map((r) => ({ ...r, via: 'souvisí' })),
     ...refsOf('constant', e.constants.filter(isConstant), 'rozhoduje práh'),
+    ...refsOf('budget', e.budgets ?? [], 'rozpočet chyby'),
   ];
   return entity({
     kind,
