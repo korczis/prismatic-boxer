@@ -4,14 +4,26 @@ import thresholds_FOREARM_HOLD from '../../content/thresholds/FOREARM_HOLD.json'
 import thresholds_KERNEL_RETRY from '../../content/thresholds/KERNEL_RETRY.json' with { type: 'json' };
 import thresholds_KERNEL_RETRY_MAX from '../../content/thresholds/KERNEL_RETRY_MAX.json' with { type: 'json' };
 import thresholds_KERNEL_STALL from '../../content/thresholds/KERNEL_STALL.json' with { type: 'json' };
+import thresholds_LEG_VISIBILITY from '../../content/thresholds/LEG_VISIBILITY.json' with { type: 'json' };
 import thresholds_LINE_VISIBILITY from '../../content/thresholds/LINE_VISIBILITY.json' with { type: 'json' };
+import thresholds_LUNGE_SPLIT from '../../content/thresholds/LUNGE_SPLIT.json' with { type: 'json' };
+import thresholds_OTHER_LEG_VISIBILITY from '../../content/thresholds/OTHER_LEG_VISIBILITY.json' with { type: 'json' };
 import thresholds_PLANK_TILT from '../../content/thresholds/PLANK_TILT.json' with { type: 'json' };
 import thresholds_PUSHUP_DOWN from '../../content/thresholds/PUSHUP_DOWN.json' with { type: 'json' };
 import thresholds_PUSHUP_LINE from '../../content/thresholds/PUSHUP_LINE.json' with { type: 'json' };
 import thresholds_PUSHUP_SHALLOW from '../../content/thresholds/PUSHUP_SHALLOW.json' with { type: 'json' };
 import thresholds_PUSHUP_SMOOTHING from '../../content/thresholds/PUSHUP_SMOOTHING.json' with { type: 'json' };
 import thresholds_PUSHUP_UP from '../../content/thresholds/PUSHUP_UP.json' with { type: 'json' };
+import thresholds_SQUAT_DOWN from '../../content/thresholds/SQUAT_DOWN.json' with { type: 'json' };
+import thresholds_SQUAT_DROP from '../../content/thresholds/SQUAT_DROP.json' with { type: 'json' };
+import thresholds_SQUAT_DROP_SHALLOW from '../../content/thresholds/SQUAT_DROP_SHALLOW.json' with { type: 'json' };
+import thresholds_SQUAT_GAP from '../../content/thresholds/SQUAT_GAP.json' with { type: 'json' };
+import thresholds_SQUAT_MAX_MS from '../../content/thresholds/SQUAT_MAX_MS.json' with { type: 'json' };
+import thresholds_SQUAT_SHALLOW from '../../content/thresholds/SQUAT_SHALLOW.json' with { type: 'json' };
+import thresholds_SQUAT_SMOOTHING from '../../content/thresholds/SQUAT_SMOOTHING.json' with { type: 'json' };
+import thresholds_SQUAT_UP from '../../content/thresholds/SQUAT_UP.json' with { type: 'json' };
 import exercises_pushups from '../../content/exercises/pushups.json' with { type: 'json' };
+import exercises_squats from '../../content/exercises/squats.json' with { type: 'json' };
 import type { ExerciseFile, ThresholdFile } from './types';
 
 /** Every threshold file, in the order of its name. */
@@ -20,16 +32,28 @@ export const THRESHOLD_LIST = [
   thresholds_KERNEL_RETRY,
   thresholds_KERNEL_RETRY_MAX,
   thresholds_KERNEL_STALL,
+  thresholds_LEG_VISIBILITY,
   thresholds_LINE_VISIBILITY,
+  thresholds_LUNGE_SPLIT,
+  thresholds_OTHER_LEG_VISIBILITY,
   thresholds_PLANK_TILT,
   thresholds_PUSHUP_DOWN,
   thresholds_PUSHUP_LINE,
   thresholds_PUSHUP_SHALLOW,
   thresholds_PUSHUP_SMOOTHING,
   thresholds_PUSHUP_UP,
+  thresholds_SQUAT_DOWN,
+  thresholds_SQUAT_DROP,
+  thresholds_SQUAT_DROP_SHALLOW,
+  thresholds_SQUAT_GAP,
+  thresholds_SQUAT_MAX_MS,
+  thresholds_SQUAT_SHALLOW,
+  thresholds_SQUAT_SMOOTHING,
+  thresholds_SQUAT_UP,
 ] as ThresholdFile[];
 
 /** Every exercise interface, in the order of its id. */
 export const EXERCISE_LIST = [
   exercises_pushups,
+  exercises_squats,
 ] as ExerciseFile[];

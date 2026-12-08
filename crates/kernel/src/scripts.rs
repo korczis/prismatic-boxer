@@ -286,12 +286,22 @@ mod tests {
         outs
     }
 
-    /// The events of one output: (kind, a, b) each.
-    fn events(out: &[f64; OUT_CAP]) -> Vec<(f64, f64, f64)> {
-        let at = O_GAUGES + 2 + 1;
+    /// The events of one output of a script with `gauges` gauges: (kind, a, b) each.
+    fn events_of(out: &[f64; OUT_CAP], gauges: usize) -> Vec<(f64, f64, f64)> {
+        let at = O_GAUGES + gauges + 1;
         (0..out[at - 1] as usize)
             .map(|i| (out[at + 3 * i], out[at + 3 * i + 1], out[at + 3 * i + 2]))
             .collect()
+    }
+
+    /// The events of one push-up output (two gauges).
+    fn events(out: &[f64; OUT_CAP]) -> Vec<(f64, f64, f64)> {
+        events_of(out, 2)
+    }
+
+    /// The events of one squat output (one gauge).
+    fn squat_events(out: &[f64; OUT_CAP]) -> Vec<(f64, f64, f64)> {
+        events_of(out, 1)
     }
 
     const DESCENT: [f64; 8] = [160.0, 160.0, 90.0, 90.0, 90.0, 160.0, 170.0, 170.0];
@@ -300,6 +310,58 @@ mod tests {
     fn every_script_compiles_and_the_push_ups_are_first() {
         assert!(Host::new().is_ok());
         assert_eq!(DEFINITIONS[PUSHUPS].id, "pushups");
+    }
+
+    const SQUATS: usize = 1;
+
+    /// Signals of content/exercises/squats.json: present, tilt, knee, kneeSeen, otherKnee,
+    /// otherSeen, hipY, torso, stride; upright, both knees alike and well seen, the feet level.
+    fn stance(knee: f64, hip_y: f64) -> [f64; 9] {
+        [1.0, 5.0, knee, 0.9, knee, 0.9, hip_y, 0.3, 0.0]
+    }
+
+    /// Runs frames 100 ms apart through a fresh squat instance; every frame's output.
+    fn run_squats(host: &mut Host, frames: &[[f64; 9]]) -> Vec<[f64; OUT_CAP]> {
+        let h = host.open(SQUATS, None).unwrap();
+        let outs = frames
+            .iter()
+            .enumerate()
+            .map(|(i, f)| {
+                let mut out = [0.0; OUT_CAP];
+                host.step(h, i as f64 * 100.0, f, &mut out).unwrap();
+                out
+            })
+            .collect();
+        host.close(h);
+        outs
+    }
+
+    #[test]
+    fn a_full_squat_counts_once_and_the_same_bend_in_a_stride_is_a_lunge() {
+        assert_eq!(DEFINITIONS[SQUATS].id, "squats");
+        let mut host = Host::new().unwrap();
+        // Standing, down for four frames with the hips lower, up again; smoothed by half a step.
+        let knees = [170.0, 90.0, 90.0, 90.0, 170.0, 170.0, 170.0];
+        let frames: Vec<_> = knees
+            .iter()
+            .enumerate()
+            .map(|(i, k)| stance(*k, if (1..=4).contains(&i) { 0.6 } else { 0.5 }))
+            .collect();
+        let outs = run_squats(&mut host, &frames);
+        let all: Vec<_> = outs.iter().flat_map(squat_events).collect();
+        assert_eq!(all, vec![(EVENT_REP, 100.0, 600.0)]);
+        assert_eq!(outs[3][O_PHASE], 2.0, "down");
+        assert_eq!(outs[6][O_PHASE], 1.0, "up");
+        assert_eq!(outs[0][O_GAUGES], 170.0, "the knee is shown");
+        let stride: Vec<_> = frames
+            .iter()
+            .map(|f| {
+                let mut g = *f;
+                g[8] = 1.0;
+                g
+            })
+            .collect();
+        assert!(run_squats(&mut host, &stride).iter().flat_map(squat_events).next().is_none());
     }
 
     #[test]

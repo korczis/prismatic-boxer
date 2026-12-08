@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "SQUAT_GAP",
+  "value": 1000,
+  "unit": "ms",
+  "doc": "How long the legs may be out of sight within one squat; after more, it starts over."
+}
