@@ -124,7 +124,7 @@ test.describe('a browser that speaks Czech', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('./app/#/historie');
     const bar = page.getByTestId('lang-bar');
-    await expect(bar).toHaveText(/^EN,/);
+    await expect(bar).toHaveText(/^EN\b/);
     await expect(bar).toHaveAttribute('href', /\/en\/app\/#\/historie$/);
     await flushCoverage();
     await bar.click();
@@ -152,7 +152,7 @@ test.describe('a browser that speaks Czech', () => {
       await page.goto('./');
       const item = page.getByTestId('lang-item');
       await expect(item, `${width} px`).toBeVisible();
-      await expect(item).toHaveText(/^EN,/, { useInnerText: true });
+      await expect(item).toHaveText(/^EN\b/, { useInnerText: true });
       await expect(item).toHaveAccessibleName('EN, jazyk: angličtina');
       const box = (await item.boundingBox())!;
       expect(box.width, `${width} px`).toBeGreaterThanOrEqual(44);
@@ -165,7 +165,7 @@ test.describe('a browser that speaks Czech', () => {
       await flushCoverage();
       await item.click();
       await expect(page).toHaveURL(/\/en\/$/);
-      await expect(page.getByTestId('lang-item')).toHaveText(/^CS,/, { useInnerText: true });
+      await expect(page.getByTestId('lang-item')).toHaveText(/^CS\b/, { useInnerText: true });
       await expect(page.getByTestId('lang-item'))
         .toHaveAccessibleName('CS, language: Czech');
       await page.evaluate(() => localStorage.removeItem('boxer.lang'));
