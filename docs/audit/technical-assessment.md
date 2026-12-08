@@ -3,7 +3,7 @@
 **Audit baseline:** [`06962a4`](https://github.com/korczis/prismatic-boxer/commit/06962a446ef504b50b36352a7ed1a9236ae39286),
 2026-12-07.
 **Re-checked against:** `main` at [`093c6ef`](https://github.com/korczis/prismatic-boxer/commit/093c6effa256ebb983137fe6da62662c16b97bfe)
-with this branch's corrections applied.
+with the corrections of PR #14 applied.
 **Scope:** browser pose acquisition, analysis, synthetic replay, the Rust/WebAssembly kernel,
 workout and session persistence, user diagnostics, tests, CI and publication contracts.
 
@@ -40,10 +40,11 @@ added technique grades that abstain on a weak signal, but the punch count still 
   joint-angle table; [`src/kernel/biomech.ts`](../../src/kernel/biomech.ts) and
   [`crates/kernel/src/biomech.rs`](../../crates/kernel/src/biomech.rs) the biomechanics (speeds,
   accelerations, energy, sway). Each Rust part has a TypeScript twin as fallback and oracle.
-- [`src/analysis/`](../../src/analysis/) runs the push-up, arm-circle and shadowboxing analysers;
+- [`src/analysis/`](../../src/analysis/) runs the push-up, squat, lunge, jumping-jack, plank,
+  arm-circle and shadowboxing analysers;
   shadowboxing adds defence, stance, combinations and technique grading, and
   [`quality.ts`](../../src/analysis/quality.ts) withholds a technique score on a weak signal.
-  [`coach.ts`](../../src/analysis/coach.ts) runs all three on each frame and picks one exercise
+  [`coach.ts`](../../src/analysis/coach.ts) runs all seven on each frame and picks one exercise
   by ordered heuristics.
 - [`src/demo/synth.ts`](../../src/demo/synth.ts) is both the camera-free demo and the source of
   most analyser test movements.
@@ -74,10 +75,10 @@ camera-oriented axes. `drawPose` mirrors only the displayed image X. The analysi
 the model's anatomical labels; lead/rear comes from a stance read from depth
 ([`stance.ts`](../../src/analysis/stance.ts)), experimental by its own note.
 
-The analysers use the confidence of the `world` landmarks. With this branch,
+The analysers use the confidence of the `world` landmarks. Since PR #14,
 [`visibility()`](../../src/analysis/geometry.ts) reads a missing or non-finite confidence, or a
 non-finite coordinate, as 0; at the baseline it read a missing confidence as 1. The biomechanics
-kernel still reads a non-finite confidence of a placed joint as 1. Presence needs at least one
+kernel reads it as 0 too, since #19. Presence needs at least one
 shoulder at the threshold, which supports upper-body boxing with the hips out of the crop, but
 the single `present` boolean conflates person presence with pose usability: the badge reads
 “Nikdo v záběru” even when a person is in view with weak shoulders. The biomechanics hints and
@@ -92,10 +93,10 @@ object travels with the pose.
 Evidence, reproduction, corrections and acceptance criteria are in the
 [risk register](risk-register.md):
 
-1. A missing `visibility` read as confidence 1 (R-01): corrected on this branch for counting,
-   framing, guide shots and the overlay; the biomechanics kernel remains.
+1. A missing `visibility` read as confidence 1 (R-01): corrected in PR #14 for counting,
+   framing, guide shots and the overlay, and in #19 for the biomechanics kernel.
 2. Push-up state survived an absent frame or a non-plank torso, so a later top pose could
-   complete a cycle across the gap (R-02): corrected on this branch.
+   complete a cycle across the gap (R-02): corrected in PR #14.
 3. Punch events have no unknown/abstention, input quality, evidence or reason codes (R-03):
    technique grades now abstain on `main`; counts do not.
 4. Automatic exercise selection is fixed-priority logic; a raised guard alone is shadowboxing
