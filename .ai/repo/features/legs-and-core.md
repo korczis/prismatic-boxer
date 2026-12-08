@@ -2,22 +2,24 @@
 schema: feature/v1
 id: legs-and-core
 kind: feature
-title: Lunges, jumping jacks and a plank, recognised and coached like the rest
+title: Squats, lunges, jumping jacks and a plank, recognised and coached like the rest
 short_title: Legs and core
-headline: Lunges counted per leg, jumping jacks with their tempo and a plank timed only while the body line holds, each told apart from the other exercises by itself.
-summary: The lunge, jumping-jack and plank analysers (lunges.ts, jumpingJacks.ts, plank.ts) join the coach through the exercise table; their thresholds, faults, guides, plans, settings, live charts and demo motions all derive from the same tables.
-status: beta
+headline: Squats counted to depth, lunges counted per leg, jumping jacks with their tempo and a plank timed only while the body line holds, each told apart from the other exercises by itself.
+summary: The squat, lunge, jumping-jack and plank analysers (squats.ts, lunges.ts, jumpingJacks.ts, plank.ts) join the coach through the exercise table; their thresholds, faults, guides, plans, settings, live charts and demo motions all derive from the same tables.
+status: stable
 weight: 12
 domain: training
 rules: [project.user-data-stays-local, project.new-code-tested, project.e2e-covers-ui]
 docs: [docs/recognition.md]
 related: [camera-recognition, exercise-guides, training-plans]
-tags: [recognition, lunges, jumping-jacks, plank]
+tags: [recognition, squats, lunges, jumping-jacks, plank]
 ---
 
 ## What it does
 
-`src/analysis/lunges.ts` counts a rep when the front knee bends to `LUNGE_DOWN` or below and
+`src/analysis/squats.ts` counts a rep when the knees bend to `SQUAT_DOWN` or below and straighten
+past `SQUAT_UP` again, and names a bend to `SQUAT_SHALLOW` that never reached `SQUAT_DOWN` a shallow squat
+(`tests/e2e/squats.spec.ts`, `tests/fixtures/traces/squats.trace.json`). `src/analysis/lunges.ts` counts a rep when the front knee bends to `LUNGE_DOWN` or below and
 straightens again past `LUNGE_UP`, credits it to the front leg and judges the knee past the toes,
 the knee falling in and the torso leaning, at the bottom only. `src/analysis/jumpingJacks.ts`
 counts arms over `JACK_ARMS_UP` with feet wider than `JACK_FEET_OPEN` hip widths and back,

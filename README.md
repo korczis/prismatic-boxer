@@ -20,8 +20,8 @@
 # Prismatic BoxER
 
 **Box + ER. An emergency room for your technique.** You walk in, the camera does the triage.
-It recognises what you are doing (arm circles, push-ups, shadowboxing), counts it, and names
-what is wrong while you are still doing it. The phone leans on a bottle, the gloves stay on,
+It recognises what you are doing (arm circles, push-ups, squats, lunges, jumping jacks, a plank,
+shadowboxing), counts it, and names what is wrong while you are still doing it. The phone leans on a bottle, the gloves stay on,
 and the journal holds only what was measured.
 
 Everything runs in your browser. The pose model is
@@ -37,6 +37,8 @@ browser test keep it that way ([what they prove, and what not](docs/privacy.md))
 | **Watch the demo athlete** (no camera, nothing to allow) | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=demo&demo=demo> |
 | **Hit AR pads** (virtual mitts over the picture; the demo athlete spars with them) | <https://korczis.github.io/prismatic-boxer/app/#/ar?src=demo> |
 | **Run the guided routine** | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=routine> |
+| **See your trainings analysed** (trends, punch mix, grades, bests) | <https://korczis.github.io/prismatic-boxer/app/#/analyza> |
+| **Tune an analyser** (every threshold a slider that recounts the run) | <https://korczis.github.io/prismatic-boxer/app/#/analyzator> |
 | **Browse the library** (exercises, plans, techniques, faults) | <https://korczis.github.io/prismatic-boxer/app/#/knihovna> |
 | **Every technique in 3D** (a transparent skeleton, turnable, with its hits) | <https://korczis.github.io/prismatic-boxer/app/#/galerie> |
 | **The 3D laboratory** (layers, live chart, the demo athlete live) | <https://korczis.github.io/prismatic-boxer/app/#/laborator?technique=cross&speed=0.5> |
@@ -98,8 +100,8 @@ and the landing page tells the same story station by station
 - **Triage.** The pose model finds the body; the coach
   ([`src/analysis/coach.ts`](src/analysis/coach.ts)) decides which exercise is happening, opens
   a session when you start and closes it when you stop.
-- **Diagnosis.** Shallow reps, sagging or piked hips, bent arms, small circles, a dropped
-  guard, a straight punch thrown with a bent arm. Each is a rule with a threshold, named in two
+- **Diagnosis.** Shallow reps, sagging or piked hips, a knee caving in or running past the toes,
+  bent arms, small circles, a dropped guard, a straight punch thrown with a bent arm. Each is a rule with a threshold, named in two
   words while the set is still running ([docs/recognition.md](docs/recognition.md)).
 - **Treatment.** The routine ([`src/workout/runner.ts`](src/workout/runner.ts)) runs arm
   circles, push-ups and shadowboxing with sound cues ([`src/device/audio.ts`](src/device/audio.ts))
@@ -304,10 +306,12 @@ Every technique, fault, metric, grade and rank the app knows, with what it canno
 
 Your camera sees you sweat; nobody else does. Every frame stays in the browser's memory and is
 dropped as soon as the pose model has read it. The model and its WebAssembly runtime are served
-from this site and pinned by sha256 ([`scripts/assets.mjs`](scripts/assets.mjs)); no script,
-font or stylesheet is loaded from another origin, and the e2e suite fails on any request that
-leaves for one ([`tests/e2e/landing.spec.ts`](tests/e2e/landing.spec.ts)). The journal, the
-draft of a running routine and the settings live in `localStorage`; export and import are files
+from this site: the model pinned by sha256, the runtime copied from the pinned
+`@mediapipe/tasks-vision` package ([`scripts/assets.mjs`](scripts/assets.mjs)). No script, font
+or stylesheet is loaded from another origin, and the e2e suite fails on any request that leaves
+for one, on every page ([`tests/e2e/local-only.spec.ts`](tests/e2e/local-only.spec.ts)). The
+journal with its settings, the draft of a running training, and the overlay, sound and theme
+preferences live in `localStorage`; export and import are files
 you move yourself. What is stored under which key: [docs/privacy.md](docs/privacy.md); the
 decision: [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md).
 
@@ -320,21 +324,29 @@ flowchart LR
   pose --> lm[33 landmarks<br/>image + world]
   lm --> framing[Framing<br/>step back · come closer]
   lm --> kernel[Rust kernel, WASM<br/>One Euro · angles]
+  lm -->|raw, for punches| coach
   kernel --> coach[Coach<br/>recognise · count · grade]
   kernel --> bio[Biomechanics<br/>speed · energy · sway]
+  kernel --> ar[AR pads<br/>judge · hits]
+  kernel --> viz3d[3D skeleton<br/>three.js]
   coach --> runner[Runner<br/>routine · plans · restore]
   runner --> journal[(Journal<br/>localStorage)]
   runner --> sound[Sound cues<br/>Web Audio + speech]
   journal --> history[History · rank<br/>ECharts]
+  journal --> analyses[Analyses<br/>ECharts]
   coach --> ui[Training view + HUD<br/>Flowbite Pro]
   bio --> ui
   framing --> ui
+  viz3d --> ui
+  sw[Service worker<br/>offline] -.-> ui
 ```
 
 BoxER is a static site: the landing ([`index.html`](index.html), rendered at build time from
 [`src/landing/`](src/landing) by [`src/landing/html.ts`](src/landing/html.ts)), the app
-([`app/index.html`](app/index.html), [`src/main.ts`](src/main.ts)), and the "under the hood"
-page ([`projekt/index.html`](projekt/index.html)) rendered from the `.ai` layer. The module graph
+([`app/index.html`](app/index.html), [`src/main.ts`](src/main.ts)), the "under the hood"
+page ([`projekt/index.html`](projekt/index.html)) rendered from the `.ai` layer, and the 3D
+skeleton's embed page ([`embed/index.html`](embed/index.html)). A service worker keeps every file
+of the build, so the installed app works offline. The module graph
 is parsed from the `import` statements under `src/` and laid out by Cytoscape, so it shows the
 code as it is. Folder by folder, file by file: [docs/architecture.md](docs/architecture.md);
 the app's views and the library's shelves: [docs/app.md](docs/app.md).
@@ -373,9 +385,7 @@ What BoxER shares with them, and the file of this repository that holds it:
 [algoglyph](https://korczis.github.io/algoglyph/) ([source](https://github.com/korczis/algoglyph))
 is a sister project: a gallery of plates, each one algorithm or physical system running live in
 the browser (2D or 3D), with its parameters exposed as controls and every number it shows
-measured from the running state. It is built on the same stack as BoxER (Vite, TypeScript, p5.js
-in instance mode, Alpine.js, Flowbite Pro on Tailwind) and runs a Rust kernel in WebAssembly for
-its path-finding experiment, as BoxER does for the pose. A copied link reproduces the exact
+measured from the running state. A copied link reproduces the exact
 picture, because a plate's only randomness is seeded from its address.
 
 Several plates explain, live and with controls, the mechanics BoxER relies on. The charts below
@@ -482,21 +492,22 @@ The pieces, one by one:
 ```sh
 yarn typecheck
 yarn test                   # Vitest unit suite (add --coverage for coverage/unit/)
-BASE=/ yarn build && yarn test:e2e   # Playwright, Chromium with a fake camera, desktop + mobile
+BASE=/ yarn build && yarn test:e2e   # Playwright, Chromium with a fake camera: desktop, a 390 px phone, the pose-model specs
 yarn coverage               # the new-code coverage gate
 yarn readme                 # regenerate this README, docs/, public/fig/, the card and the icons
 yarn readme:check           # refuse a stale copy or a broken relative link (CI)
 yarn gates                  # the offline gates (docs/testing.md lists them, read from scripts/gates/)
 yarn gates:head             # the head, the social card and the site files alone
 yarn replay                 # recognition scored on the recorded landmark traces
-yarn shots                  # screenshot the landing (needs `vite preview` running)
+yarn shots                  # screenshot the landing, its laboratory and a phone training (needs `BASE=/ yarn build && BASE=/ npx vite preview --port 4173`)
 ```
 
 [`scripts/assets.mjs`](scripts/assets.mjs) downloads the pose model from a versioned URL and
 refuses it unless it matches the pinned `MODEL_SHA256`; it also copies the MediaPipe
 WebAssembly runtime into `public/`. Neither is committed. [`scripts/wasm.mjs`](scripts/wasm.mjs)
-builds the kernel and refuses to start below the owner's disk floor
-([`disk-floors.md`](.ai/repo/knowledge/curated/disk-floors.md)); CI builds it on the runner.
+builds the kernel and, outside CI, refuses to start with less than 38 GiB free (set
+`BOXER_DISK_FLOOR_GIB` to lower it on your machine;
+[`disk-floors.md`](.ai/repo/knowledge/curated/disk-floors.md) says why); CI builds it on the runner.
 
 Running the suites in a worktree, beside another checkout, or against production:
 [`running-the-suites-locally`](.ai/repo/knowledge/curated/running-the-suites-locally.md).
@@ -507,11 +518,11 @@ Running the suites in a worktree, beside another checkout, or against production
   generators run against the demo athlete, with the expected values written by hand. The owner's
   control routine above is one of them.
 - **End to end (Playwright, Chromium).** Real pages, real clicks, a real camera stream from
-  Chromium's fake device, desktop and a 390 px phone; every control at least 48 × 48 px, no
+  Chromium's fake device, desktop and a 390 px phone; every control used while training at least 48 × 48 px, no
   horizontal scroll, no request to another origin.
-- **Replayed traces.** Recorded landmark traces run through the coach and are scored against
-  the counts a person labelled; recall may not fall below the committed baseline
-  ([docs/replay.md](docs/replay.md)).
+- **Replayed traces.** Landmark traces of the synthetic athlete run through the coach and are
+  scored against their labels; recall may not fall below the committed baseline
+  ([docs/replay.md](docs/replay.md)). No trace of a real person is in the corpus yet.
 
 <!-- boxer:derived:begin demo-replay -->
 The demo athlete's recording, read as the app reads a steady camera (with its filter): 16 of 16 `armCircles`, 6 of 6 `pushups`, 20 of 20 `shadowbox`; false starts: 0. It is synthetic, so it says nothing about people. The landing page replays the same recording.
@@ -523,8 +534,8 @@ The demo athlete's recording, read as the app reads a steady camera (with its fi
   a stale copy and any relative link that leads nowhere. No test count is written down: it moves
   with every change.
 - **Offline gates.** [`scripts/gates/run.mjs`](scripts/gates/run.mjs) runs the Flowbite signals,
-  the local-only rule, the head and social card check, mobile-first styles, the NDA scan and
-  semantic versioning. The browser half of mobile-first measures every page at six widths in
+  the local-only rule, the head and social card check, mobile-first styles, honest claims on the
+  landing, the NDA scan and semantic versioning. The browser half of mobile-first measures every page at six widths in
   both themes ([`project.mobile-first`](.ai/repo/rules/project/mobile-first.v1.md)).
 
 Suites, gates and the production check: [docs/testing.md](docs/testing.md).
@@ -558,7 +569,8 @@ a `BREAKING CHANGE:` footer) raises the major, `feat` the minor, anything else t
 
 [`scripts/gates/semver.mjs`](scripts/gates/semver.mjs) refuses, each by name, a version that is
 not a plain X.Y.Z, a CHANGELOG that does not match it, a `v*` tag that is not vX.Y.Z, tags out of order, a
-skipped version and a bump smaller than the commits demand
+skipped version, a `package.json` behind the newest tag, and a bump smaller than the commits
+demand (refused in the release pull request and the Release job, a notice elsewhere)
 ([`project.semver-enforced`](.ai/repo/rules/project/semver-enforced.v1.md)). The app's sidebar
 and the landing's footer show the version, the commit and its date
 ([`src/ui/version.ts`](src/ui/version.ts)), and the production check compares them with
@@ -575,13 +587,13 @@ rests on:
 | [Camera recognition](.ai/repo/features/camera-recognition.md) | The camera recognises push-ups, arm circles, shadowboxing, lunges, jumping jacks and a plank, counts them and names form faults, all inside the browser. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
 | [Landing](.ai/repo/features/landing.md) | Pohotovost pro tvou techniku - the story told as a hospital chart, with the synthetic athlete and the real analysers running live on the page. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0007](.ai/repo/adrs/0007-one-ui-layer-flowbite-pro-on-tailwind-with-alpine-js-echarts.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [Installable app](.ai/repo/features/installable-app.md) | Nainstalovat - the app installs from the browser and serves a whole training offline, with the camera too once the app is installed or the camera was used, one cache per deployed commit. | — | `stable` |
-| [Legs and core](.ai/repo/features/legs-and-core.md) | Lunges counted per leg, jumping jacks with their tempo and a plank timed only while the body line holds, each told apart from the other exercises by itself. | — | `beta` |
+| [Legs and core](.ai/repo/features/legs-and-core.md) | Squats counted to depth, lunges counted per leg, jumping jacks with their tempo and a plank timed only while the body line holds, each told apart from the other exercises by itself. | — | `stable` |
 | [Biomechanics HUD](.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Guided routine](.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [README figures](.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Set summary](.ai/repo/features/set-summary.md) | When a set ends, a card names the most important fix, the change in faults against the last session and the next target. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [Analyser laboratory](.ai/repo/features/analyser-lab.md) | Analyzátor - each exercise done well and with each fault, counted by its real analyser and drawn by its overlay, every threshold a slider that recounts the run, the tuning in the address. | — | `stable` |
-| [3D skeleton](.ai/repo/features/biomech-3d.md) | Every technique as a glass body with its bones, joints, hand trails and hits, turnable in 3D, in a gallery, a laboratory with live charts, and any page through <boxer-skeleton> or an iframe. | [ADR 0011](.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `beta` |
+| [3D skeleton](.ai/repo/features/biomech-3d.md) | Every technique as a glass body with its bones, joints, hand trails and hits, turnable in 3D, in a gallery, a laboratory with live charts, and any page through <boxer-skeleton> or an iframe. | [ADR 0011](.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Release train](.ai/repo/features/release-train.md) | The version follows the conventional commits under a blocking semver gate, every release is tagged on the commit production was verified to serve, and the app and landing show the version and commit they run. | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | `stable` |
 | [Training plans](.ai/repo/features/training-plans.md) | Plans from a morning warm-up and a desk break to boxing rounds, each day with its own focus, run as guided routines and tick themselves off from the journal. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [Entity pages](.ai/repo/features/entity-pages.md) | Stránky - every exercise, technique, fault, metric, threshold, plan, plan day, term, joint and training has its own page with its relations and the way back, and a live chart where something moves. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
@@ -594,7 +606,7 @@ rests on:
 | [Content per file](.ai/repo/features/content-per-file.md) | One file per threshold and per exercise; push-ups and squats are Rhai scripts the WebAssembly kernel runs, and the analyser laboratory turns their thresholds. | [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | `stable` |
 | [Glossary](.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade, rank and training term, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Living background](.ai/repo/features/ambient-background.md) | Živé pozadí - a blurred p5 field behind every page that moves with the demo athlete, makes way for training and 3D, and takes the hue of the page's kind. | — | `stable` |
-| [AR pads](.ai/repo/features/ar-targets.md) | AR lapy - virtual pads placed from your own shoulders, hit only by punches the camera recognises, scored live and saved as one training. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `experimental` |
+| [AR pads](.ai/repo/features/ar-targets.md) | AR lapy - virtual pads placed from your own shoulders, hit only by punches the camera recognises, scored live and saved as one training. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `draft` |
 <!-- boxer:derived:end features -->
 
 ## Decisions
@@ -660,7 +672,8 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
   camera angle and light is not yet measured
   ([`recognition-tuned-on-a-model.md`](.ai/repo/knowledge/curated/recognition-tuned-on-a-model.md)).
   The [replay harness](docs/replay.md) that will score the pilot's recordings runs today on the
-  demo athlete only. Side-on framing works best for push-ups, front-on for arm circles and shadowboxing.
+  synthetic athlete only. Each exercise has a best camera side, read from its guide
+  ([getting started](docs/getting-started.md)).
 - The Flipper Zero companion of the earlier ChatGPT-built version is not ported; its source was
   not available ([decision 0001](docs/decisions/0001-source-and-visibility.md)).
 

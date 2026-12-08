@@ -4,7 +4,7 @@ Work exists once it is on `main`, served by https://korczis.github.io/prismatic-
 verified there (rules `fleet.done-means-deployed-and-verified`, `project.production-verified`).
 
 1. **Task.** `majordomus start "<task>" --scope <paths>`; `majordomus worktree create <branch>`
-   for a branch (`feature/`, `fix/`, `refactor/`). Read the rules the scope touches.
+   for a branch (`feat/`, `fix/`, `docs/`, `refactor/`; `integrate/` for an integration train). Read the rules the scope touches.
 2. **Change with its tests.** Every added line runs under Vitest or Playwright
    (`project.new-code-tested`); a new view ships its spec (`project.e2e-covers-ui`); a figure or
    number in README/docs is regenerated (`project.readme-derived`).
