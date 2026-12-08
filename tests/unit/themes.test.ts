@@ -1,17 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { currentChoice } from '../../src/theme/dom';
 import { withThemes, THEME_MARK, themeHtml } from '../../src/theme/plugin';
 import {
-  choiceOf, DEFAULT_THEME, isChoice, LIME, nextChoice, prePaintScript, rememberChoice, resolve,
+  addressWithout, choiceOf, DEFAULT_THEME, isChoice, LIME, nextChoice, prePaintScript, rememberChoice, resolve,
   storedChoice, SYSTEM, THEME_KEY, themeById, themeCss, themeErrors, THEMES, type Theme,
 } from '../../src/theme/themes';
 
 const PAGES = ['index.html', 'app/index.html', 'projekt/index.html', 'embed/index.html'];
 
 /** Runs the pre-paint script against a fake page and returns what it set. */
-function prePaint(search: string, stored: string | null, prefersLight = false) {
+function prePaint(search: string, stored: string | null, prefersLight = false,
+  where: { pathname?: string; hash?: string; storage?: boolean } = {}) {
   const store = new Map<string, string>(stored === null ? [] : [[THEME_KEY, stored]]);
+  const replaced: string[] = [];
   const classes = new Set<string>();
   const attrs = new Map<string, string>();
   const meta = { content: '' };
@@ -25,15 +28,21 @@ function prePaint(search: string, stored: string | null, prefersLight = false) {
   runInNewContext(prePaintScript(), {
     window: { localStorage: {
       getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => store.set(k, v),
+      setItem: (k: string, v: string) => {
+        if (where.storage === false) throw new Error('SecurityError');
+        store.set(k, v);
+      },
     } },
     document,
-    location: { search },
+    location: { search, pathname: where.pathname ?? '/app/', hash: where.hash ?? '' },
+    history: { state: null, replaceState: (_s: unknown, _t: string, url: string) => {
+      replaced.push(url);
+    } },
     URLSearchParams,
     matchMedia: () => ({ matches: prefersLight }),
   });
   return { dark: classes.has('dark'), theme: attrs.get('data-theme'), chrome: meta.content,
-    stored: store.get(THEME_KEY) ?? null };
+    stored: store.get(THEME_KEY) ?? null, replaced };
 }
 
 describe('the theme registry', () => {
@@ -118,7 +127,29 @@ describe('the theme registry', () => {
 describe('the theme before the first paint', () => {
   it('opens a link\'s theme and remembers it', () => {
     expect(prePaint('?theme=ruzova', 'dark')).toEqual({ dark: false, theme: 'ruzova',
-      chrome: themeById('ruzova')!.chrome, stored: 'ruzova' });
+      chrome: themeById('ruzova')!.chrome, stored: 'ruzova', replaced: ['/app/'] });
+  });
+
+  it('honours the address once: takes it out, keeping the hash and every other parameter', () => {
+    const r = prePaint('?a=1&theme=ruzova&b=2', 'dark', false, { hash: '#/po-porodu' });
+    expect(r.replaced).toEqual(['/app/?a=1&b=2#/po-porodu']);
+    expect(prePaint('?theme=ruzova', null, false, { hash: '#/po-porodu' }).replaced)
+      .toEqual(['/app/#/po-porodu']);
+    // A later choice survives the reload: the address no longer asks for a theme.
+    expect(prePaint('', 'dark')).toMatchObject({ theme: 'dark', replaced: [] });
+    // An unknown theme is taken out too, and the stored one stands.
+    expect(prePaint('?theme=nope', 'light')).toMatchObject({ theme: 'light', replaced: ['/app/'] });
+    // A device that cannot remember keeps the parameter, and shows the theme it asks for.
+    expect(prePaint('?theme=ruzova', null, false, { storage: false }))
+      .toMatchObject({ theme: 'ruzova', replaced: [] });
+  });
+
+  it('derives the address without the parameter', () => {
+    expect(addressWithout({ pathname: '/app/', search: '?theme=ruzova', hash: '#/x' }))
+      .toBe('/app/#/x');
+    expect(addressWithout({ pathname: '/', search: '?day=1&theme=dark', hash: '' }))
+      .toBe('/?day=1');
+    expect(addressWithout({ pathname: '/', search: '', hash: '' })).toBe('/');
   });
 
   it('opens the stored theme, the system\'s, or dark', () => {
@@ -142,5 +173,51 @@ describe('the theme before the first paint', () => {
     const plugin = themeHtml();
     expect(plugin.transformIndexHtml.order).toBe('pre');
     expect(plugin.transformIndexHtml.handler(THEME_MARK)).toContain('data-theme-tokens');
+  });
+});
+
+describe('the choice a page reads', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A page at `search` with `stored` remembered; `replaced` collects history.replaceState. */
+  function page(search: string, stored: string | null, storage = true) {
+    const store = new Map<string, string>(stored === null ? [] : [[THEME_KEY, stored]]);
+    const replaced: string[] = [];
+    vi.stubGlobal('location', { pathname: '/app/', search, hash: '#/nastaveni' });
+    vi.stubGlobal('history', { state: null, replaceState: (_s: unknown, _t: string, u: string) => {
+      replaced.push(u);
+    } });
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (!storage) throw new Error('SecurityError');
+        store.set(k, v);
+      },
+    });
+    return { store, replaced };
+  }
+
+  it('honours the address once, remembers it and takes it out of the address', () => {
+    const p = page('?theme=ruzova', 'dark');
+    expect(currentChoice()).toBe('ruzova');
+    expect(p.store.get(THEME_KEY)).toBe('ruzova');
+    expect(p.replaced).toEqual(['/app/#/nastaveni']);
+  });
+
+  it('reads the stored choice when the address asks for none, or for an unknown one', () => {
+    page('', null);
+    expect(currentChoice()).toBe(DEFAULT_THEME);
+    const p = page('', 'light');
+    expect(currentChoice()).toBe('light');
+    expect(p.replaced).toEqual([]);
+    const q = page('?theme=nope', 'light');
+    expect(currentChoice()).toBe('light');
+    expect(q.replaced).toEqual(['/app/#/nastaveni']);
+  });
+
+  it('keeps the parameter, and its theme, on a device that cannot remember', () => {
+    const p = page('?theme=ruzova', null, false);
+    expect(currentChoice()).toBe('ruzova');
+    expect(p.replaced).toEqual([]);
   });
 });

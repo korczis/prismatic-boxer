@@ -134,6 +134,18 @@ export function rememberChoice(c: ThemeChoice, s: Pick<Storage, 'setItem'>): voi
 export const isChoice = (c: unknown): c is ThemeChoice =>
   c === SYSTEM || (typeof c === 'string' && !!themeById(c));
 
+/**
+ * The address without its `?theme=`: the path, every other parameter and the hash kept. A page
+ * honours the parameter once, remembers it, then puts this address in place of its own
+ * (history.replaceState), so a later choice is not undone by a reload.
+ */
+export function addressWithout(loc: Pick<Location, 'pathname' | 'search' | 'hash'>): string {
+  const q = new URLSearchParams(loc.search);
+  q.delete(THEME_PARAM);
+  const rest = q.toString();
+  return `${loc.pathname}${rest ? `?${rest}` : ''}${loc.hash}`;
+}
+
 /** The choice in force: the address's (`?theme=`) over the stored one, else the default. */
 export function choiceOf(stored: string | null, search = ''): ThemeChoice {
   const asked = new URLSearchParams(search).get(THEME_PARAM);
@@ -192,15 +204,20 @@ export function themeCss(themes: readonly Theme[] = THEMES): string {
 
 /**
  * The script each page runs in its head, before the first paint: it reads the choice (the
- * address's, which it then remembers, or the stored one), resolves it and sets the `dark` class,
- * `data-theme` and the browser's chrome colour. Written from the registry, never by hand.
+ * address's, which it then remembers and takes out of the address, or the stored one), resolves
+ * it and sets the `dark` class, `data-theme` and the browser's chrome colour. The parameter stays
+ * in the address only when the device cannot remember it. Written from the registry, never by
+ * hand; the address it leaves is addressWithout()'s.
  */
 export function prePaintScript(themes: readonly Theme[] = THEMES): string {
   const table = Object.fromEntries(themes.map((t) => [t.id, [t.dark ? 1 : 0, t.chrome]]));
   return `(function(){var T=${JSON.stringify(table)},K=${JSON.stringify(THEME_KEY)},`
     + `S=${JSON.stringify(SYSTEM)},c=null;`
-    + `try{c=new URLSearchParams(location.search).get(${JSON.stringify(THEME_PARAM)});`
-    + 'var L=window.localStorage;if(c&&(T[c]||c===S))L.setItem(K,c);else c=L.getItem(K);}'
+    + `P=${JSON.stringify(THEME_PARAM)};`
+    + 'try{var Q=new URLSearchParams(location.search);c=Q.get(P);'
+    + 'var L=window.localStorage;if(c&&(T[c]||c===S))L.setItem(K,c);else c=L.getItem(K);'
+    + 'if(Q.has(P)){Q.delete(P);var q=Q.toString();history.replaceState(history.state,"",'
+    + 'location.pathname+(q?"?"+q:"")+location.hash);}}'
     + 'catch(e){}'
     + `if(!(c&&(T[c]||c===S)))c=${JSON.stringify(DEFAULT_THEME)};`
     + 'if(c===S)c=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";'

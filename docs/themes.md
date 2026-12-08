@@ -14,7 +14,9 @@ families, its ECharts tokens and the 3D skeleton's accent; nothing else defines 
   the colour overrides (`:root[data-theme="…"]`, over the stylesheet's own families; Tailwind's
   utilities read `var(--color-…)`, so every class follows) and a script that picks the theme
   before the first paint.
-- **The choice.** A link's `?theme=<id>` wins and is remembered; otherwise the stored choice,
+- **The choice.** A link's `?theme=<id>` is honoured once: the head's script remembers it and
+  takes it out of the address (`history.replaceState`, the path, the other parameters and the
+  hash kept), so a later choice is not undone by a reload. Otherwise the stored choice,
   otherwise dark. The app's switch and Settings offer every theme and the system's; the landing's
   switch cycles the themes. The choice is kept under `color-theme` on this device
   ([privacy](privacy.md)).
