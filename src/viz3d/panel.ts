@@ -1,5 +1,5 @@
 import type { Technique } from '../analysis/techniques';
-import { CARD, esc } from '../ui/dom';
+import { esc, PANEL } from '../ui/dom';
 import { href } from '../ui/router';
 import { failNote } from './common';
 
@@ -17,7 +17,7 @@ export const labHref = (t: Pick<Technique, 'id'>): string =>
 const NEAR = '200px';
 
 /** The card. Its box has its final size from the start, so the page does not jump. */
-export const skeletonCard = (t: Pick<Technique, 'id'>): string => `<section class="${CARD}"
+export const skeletonCard = (t: Pick<Technique, 'id'>): string => `<section class="${PANEL}"
     aria-labelledby="h-3d" data-testid="skeleton-card">
   <h2 id="h-3d" class="text-xl font-bold text-gray-900 dark:text-white">Ve 3D</h2>
   <p class="mt-1 mb-3 text-sm text-gray-700 dark:text-gray-300">Průhledné tělo předvádí techniku

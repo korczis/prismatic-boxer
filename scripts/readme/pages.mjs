@@ -3,6 +3,7 @@
 // suites' groups (docs/testing.md). Everything is read from the source or computed by the app's
 // own modules; the only words typed here are what each view is for, and a view without them
 // stops the build.
+import { posix } from 'node:path';
 import { frontmatter } from './ai.mjs';
 import { table } from './regions.mjs';
 
@@ -29,6 +30,8 @@ export const VIEW_TEXT = {
     + 'each card a link into the laboratory, and how to embed it',
   '/laborator': 'The 3D laboratory: one skeleton with every control and layer, a live chart '
     + 'that seeks it, the values of the shown layers, and the demo athlete live',
+  '/k': 'The index of the entity pages: every row of every table (exercise, technique, fault, '
+    + 'metric, threshold, term, plan, session) has its own page under it, linked both ways',
   '/analyzator': 'The analyser laboratory: each exercise replayed through its real analyser and '
     + 'overlay, every threshold a slider that recounts the run, the tuning kept in the address',
 };
@@ -62,27 +65,36 @@ export function suiteCell(text) {
   return `<details><summary>its tests</summary>${titles.map(cell).join(' · ')}</details>`;
 }
 
-/** The views of the app, read from `NAV` and `VIEWS` of src/main.ts, each with its module. */
-export function appViews(main) {
+/** The files the app's views are read from: the route table, then the views it maps to. */
+export const ROUTE_FILES = ['src/ui/routes.ts', 'src/ui/places.ts'];
+
+/**
+ * The views of the app, read from the route table's entries (`path`, `label`, `tab`) and from
+ * `VIEWS`, each with its module; `dir` is the folder the sources' relative imports start from
+ * (src/ui for ROUTE_FILES).
+ */
+export function appViews(main, dir = 'src') {
   const imports = Object.fromEntries([...main.matchAll(
     /^import \{([^}]+)\} from '\.\/([^']+)';/gm,
-  )].flatMap((m) => m[1].split(',').map((n) => [n.trim(), `src/${m[2]}.ts`])));
+  )].flatMap((m) => m[1].split(',').map((n) => [n.trim(), `${dir}/${m[2]}.ts`])));
   const views = /const VIEWS\b[^\n]*= \{\n([\s\S]*?)\n\};/.exec(main)?.[1] ?? '';
   const nav = [...main.matchAll(
-    /\{ path: '([^']+)', label: '([^']+)', icon: '[^']*', tab: (true|false) \}/g,
+    /\bpath: '([^']+)', label: '([^']+)', icon: '[^']*', tab: (true|false)\b(?:, group: (\w+))?/g,
   )];
-  if (!nav.length) throw new Error('src/main.ts: no NAV entries found');
-  return nav.map(([, path, label, tab]) => {
+  if (!nav.length) throw new Error('the route table: no NAV entries found');
+  return nav.map(([, path, label, tab, group]) => {
     const at = views.indexOf(`'${path}':`);
-    if (at < 0) throw new Error(`src/main.ts: ${path} is in NAV but not in VIEWS`);
+    if (at < 0) throw new Error(`the route table: ${path} is in NAV but not in VIEWS`);
     // The next key may be computed (`[ENTITY_ROOT]:`); its module is not this view's.
     const next = views.slice(at + 1).search(/\n {2}(?:'\/|\[)/);
     const body = views.slice(at, next < 0 ? undefined : at + 1 + next);
-    const lazy = /import\('\.\/([^']+)'\)/.exec(body);
+    const lazy = /import\('(\.\.?\/[^']+)'\)/.exec(body);
     const name = /\b(render\w+)\b/.exec(body)?.[1];
-    const module = lazy ? `src/${lazy[1]}.ts` : imports[name];
-    if (!module) throw new Error(`src/main.ts: no module found for ${path}`);
-    return { path, label, tab: tab === 'true', module, lazy: Boolean(lazy) };
+    const module = lazy ? `${posix.join(dir, lazy[1])}.ts` : imports[name];
+    if (!module) throw new Error(`the route table: no module found for ${path}`);
+    const view = { path, label, tab: tab === 'true', module, lazy: Boolean(lazy) };
+    // `group: null` keeps a route out of the menu.
+    return group === 'null' ? { ...view, menu: false } : view;
   });
 }
 
@@ -98,7 +110,7 @@ export function viewsRegion(views, site, b = '../') {
       VIEW_TEXT[v.path],
       `[\`${v.module.replace(/^src\//, '')}\`](${b}${v.module})`
         + (v.lazy ? ' (loaded when opened)' : ''),
-      v.tab ? 'bottom bar' : 'drawer',
+      v.tab ? 'bottom bar' : v.menu === false ? 'from the library' : 'drawer',
     ];
   }));
 }

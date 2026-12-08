@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
-  headerSentence, libraryRegion,
+  headerSentence, libraryRegion, ROUTE_FILES,
   plansRegion, projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups,
   testTitles, typedCounts, VIEW_TEXT, viewsRegion,
   // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
@@ -91,6 +91,12 @@ describe('the views of docs/app.md', () => {
     ]);
   });
 
+  it('says which view the menu leaves out', () => {
+    const out = appViews(main.replace(/(path: '\/b'[^}]*tab: (?:true|false))/, '$1, group: null'));
+    expect(out.map((v: { menu?: boolean }) => v.menu)).toContain(false);
+    expect(appViews(main).map((v: { menu?: boolean }) => v.menu)).not.toContain(false);
+  });
+
   it('ends a view at the next key even when that key is computed', () => {
     const computed = main.replace("  '/b': renderB,\n",
       "  '/b': renderB,\n  [ROOT]: () => { void import('./ui/other'); },\n");
@@ -108,7 +114,8 @@ describe('the views of docs/app.md', () => {
   });
 
   it('describes every view of the app and links each to its page and its module', () => {
-    const views = appViews(readFileSync('src/main.ts', 'utf8'));
+    const views = appViews(ROUTE_FILES.map((f: string) => readFileSync(f, 'utf8')).join('\n'),
+      'src/ui');
     expect(views.map((v: { path: string }) => v.path).sort())
       .toEqual(Object.keys(VIEW_TEXT).sort());
     const region = viewsRegion(views, SITE);

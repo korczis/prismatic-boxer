@@ -6,7 +6,7 @@ import {
 import { guideOf, type TechniqueGuide } from '../guides/techniques';
 import { sourceUrl } from '../landing/story';
 import { EXERCISES, type Exercise } from '../vision/types';
-import { BTN, CARD, esc, icon, pageHeader } from './dom';
+import { BTN, CARD, CARD_LINK, esc, icon, pageHeader } from './dom';
 import {
   ADVICE_TEXT, BODY_TEXT, counted, EXERCISE_NAME, EXERCISE_TAG, FACING_TEXT, FAULT_TEXT, JOINT_TEXT,
 } from './labels';
@@ -140,8 +140,8 @@ function renderGuide(root: HTMLElement, g: ExerciseGuide): void {
 function renderIndex(root: HTMLElement): void {
   const cards = EXERCISES.map((ex) => {
     const g = GUIDES[ex];
-    return `<a href="${href('/navody', { ex })}" class="${CARD} group flex flex-col gap-3
-        hover:border-primary-400 dark:hover:border-primary-400" data-testid="guide-card-${ex}">
+    return `<a href="${href('/navody', { ex })}" class="${CARD_LINK} group flex flex-col gap-3"
+        data-testid="guide-card-${ex}" data-card>
       <img src="${figureUrl(ex)}" alt="${esc(EXERCISE_NAME[ex])}: správně" width="480"
         height="360" loading="lazy" class="block h-auto w-full rounded-lg bg-gray-950" />
       <span class="text-xs font-semibold tracking-widest text-primary-800 uppercase

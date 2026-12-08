@@ -279,7 +279,6 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   // ---- controls ----
   const bar = document.createElement('div');
   bar.className = 'flex flex-wrap items-center gap-2 bg-gray-950 p-2';
-  bar.hidden = controlsKind === 'none';
   const playBtn = document.createElement('button');
   playBtn.type = 'button';
   playBtn.className = BTN;
@@ -320,7 +319,8 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   }
   // Live views have no timeline.
   scrub.hidden = clock.hidden = playBtn.hidden = !!opts.live;
-  root.append(bar);
+  // A picture without controls has none in the page either: it may stand inside a link.
+  if (controlsKind !== 'none') root.append(bar);
   if (controlsKind !== 'none') {
     root.tabIndex = 0;
     root.setAttribute('role', 'group');

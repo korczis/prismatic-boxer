@@ -4,7 +4,7 @@ import { DemoSource } from '../vision/demo';
 import { loadPrefs, massOf } from '../biomech/prefs';
 import { format, GROUP_NOTES, METRICS, type Metric } from '../biomech/metrics';
 import { ecInit, themeTokens, type Chart, type EChartsOption } from '../ui/charts';
-import { esc, pageHeader } from '../ui/dom';
+import { esc, PANEL, pageHeader } from '../ui/dom';
 import { GROUP_TITLE } from '../ui/labels';
 import { readTrace } from '../replay/trace';
 import { href, parse, setParams, type Route } from '../ui/router';
@@ -116,9 +116,7 @@ const SELECT = 'glove block w-full rounded-lg border border-gray-300 bg-gray-50 
   + 'text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 '
   + 'dark:bg-gray-700 dark:text-white';
 const LABEL = 'mb-2 block text-sm font-medium text-gray-900 dark:text-white';
-const CARD = 'rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 '
-  + 'dark:bg-gray-800';
-const DETAILS = `${CARD} mt-3`;
+const DETAILS = `${PANEL} mt-3`;
 const SUMMARY = 'flex min-h-11 cursor-pointer items-center text-base font-semibold '
   + 'text-gray-900 dark:text-white';
 const PROSE = 'mt-2 space-y-2 text-sm text-gray-700 dark:text-gray-300';
@@ -209,7 +207,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     <p class="mb-3 max-w-3xl text-base text-gray-700 dark:text-gray-300">Technika jako průhledná
       kostra, kterou můžeš otáčet, zpomalit a krokovat, s vrstvami biomechaniky a grafem na stejné
       časové ose. Pro trenéry, sportovce i zvědavce, kteří chtějí vidět, co se v úderu děje.</p>
-    <details class="${CARD} mb-3" data-testid="lab-howto">
+    <details class="${PANEL} mb-3" data-testid="lab-howto">
       <summary class="${SUMMARY}">Jak laboratoř ovládat</summary>
       <ol class="${PROSE} list-decimal ps-5">
         <li>Vyber techniku. Kostra ji přehrává ve smyčce; rychlost změníš pod obrazem (0,1× až 2×).</li>
@@ -250,7 +248,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
           data-testid="lab-close">Zmenšit</button></div>
         <div class="h-[60vh] min-h-80" data-testid="lab-stage"><p class="text-sm text-gray-700
           dark:text-gray-300" data-testid="lab-loading">Načítám 3D kostru…</p></div>
-        <div class="${CARD} mt-3">
+        <div class="${PANEL} mt-3">
           <h2 class="text-base font-semibold text-gray-900 dark:text-white">Časová osa</h2>
           <p class="text-sm text-gray-600 dark:text-gray-400">Rychlost zápěstí (m/s) v čase;
             oranžové značky jsou zásahy, svislá čára je okamžik na kostře. Klepnutí do grafu na
@@ -260,10 +258,10 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
         </div>
       </div>
       <div class="space-y-3">
-        <fieldset class="${CARD}"><legend class="sr-only">Vrstvy</legend>
+        <fieldset class="${PANEL}"><legend class="sr-only">Vrstvy</legend>
           <h2 class="text-base font-semibold text-gray-900 dark:text-white">Vrstvy</h2>
           <ul data-testid="lab-layers">${layerBoxes}</ul></fieldset>
-        <div class="${CARD}">
+        <div class="${PANEL}">
           <h2 class="text-base font-semibold text-gray-900 dark:text-white">Hodnoty v tomto
             okamžiku</h2>
           <table class="mt-2 w-full text-sm text-gray-700 dark:text-gray-300"

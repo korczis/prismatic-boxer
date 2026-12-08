@@ -37,6 +37,7 @@ import { checkLinks } from './readme/links.mjs';
 import { openLoader } from './readme/load.mjs';
 import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
+  ROUTE_FILES,
   libraryRegion, plansRegion,
   projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups, viewsRegion,
 } from './readme/pages.mjs';
@@ -72,6 +73,8 @@ export const FOLDERS = {
   kernel: 'The pose kernel: One Euro filter, joint angles and biomechanics, Rust→WASM with a '
     + 'TypeScript twin',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
+  pwa: 'The installable, offline app: the service worker, its build-derived precache list and '
+    + 'the build plugin that writes sw.js',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
   ui: 'The app\'s views on Flowbite Pro: overview, training, plans, library, guides, glossary, '
     + 'history, settings, the analyser laboratory',
@@ -655,7 +658,8 @@ export async function build(root = ROOT) {
     }
     m.library = await loader.load('/src/ui/library.ts');
     m.plans = await loader.load('/src/workout/plans.ts');
-    const views = appViews(readFileSync(join(root, 'src/main.ts'), 'utf8'));
+    const views = appViews(ROUTE_FILES.map((f) => readFileSync(join(root, f), 'utf8'))
+      .join('\n'), 'src/ui');
     const replays = await replayReports(loader, root);
     const pages = regionsOf({
       acc,

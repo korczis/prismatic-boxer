@@ -7,7 +7,7 @@ import type {
   Block, ChartSpec, Entity, Kind, Link, Part, Piece, Rel, Section, Step,
 } from '../entities/types';
 import { sourceUrl } from '../landing/story';
-import { BTN, CARD, esc, icon, INPUT } from './dom';
+import { BTN, CARD, CARD_LINK as CARD_BASE, esc, icon, INPUT } from './dom';
 import { figureSlotClass, figureSvg } from './figure';
 import { skeletonCard } from '../viz3d/panel';
 import { plural } from './format';
@@ -31,12 +31,8 @@ export interface PageState {
   max: string | null;
 }
 
-/** A whole card that is one link: focus ring, hover and pressed states, a 44 px target. */
-export const CARD_LINK = `${CARD} block h-full min-h-11 transition-colors `
-  + 'motion-reduce:transition-none hover:border-primary-400 hover:bg-gray-50 focus:ring-4 '
-  + 'focus:ring-primary-200 focus:outline-none active:bg-gray-100 '
-  + 'dark:hover:border-primary-400 dark:hover:bg-gray-700 dark:focus:ring-primary-800 '
-  + 'dark:active:bg-gray-600';
+/** The app's clickable card, filling its place in a grid. */
+export const CARD_LINK = `${CARD_BASE} block h-full min-h-11`;
 
 const LINK = 'font-medium text-primary-800 underline decoration-dotted underline-offset-4 '
   + 'hover:no-underline dark:text-primary-400';

@@ -44,6 +44,9 @@ const addElement = (page: Page, id: string, html: string) => page.evaluate(([i, 
   document.getElementById('app')!.prepend(box);
   return said;
 }, [id, html]);
+/** The app reloads once when a chunk is lost (src/pwa/register.ts): as if it just had. */
+const reloadedOnce = (page: Page) => page.addInitScript(() =>
+  sessionStorage.setItem('boxer.reloaded', String(Date.now())));
 /** Holds the renderer's chunk back, so a test can act while a skeleton still loads. */
 const slowRenderer = (page: Page, ms = 2500) => page.route(/\/assets\/view-/, async (route) => {
   await new Promise((done) => setTimeout(done, ms));
@@ -155,16 +158,20 @@ for (const [name, url] of [['guide', `${APP}#/navody?t=leadPivot`],
   });
 }
 
-test('a guide says when the skeleton\'s code does not load', async ({ page }) => {
+test('offline, a guide says why its skeleton is missing and stays open', async ({
+  page, context,
+}) => {
   await page.goto(`${APP}#/navody`);
   await expect(page.getByTestId('technique-guides')).toBeVisible();
-  await page.route(/\/assets\/.+\.js/, (route) => route.abort());
+  // No worker here, so a reload would lose the page: the app must not try one.
+  await context.setOffline(true);
   await page.evaluate(() => {
     location.hash = '#/navody?t=jab';
   });
   const card = page.getByTestId('skeleton-card');
   await card.scrollIntoViewIfNeeded();
-  await expect(card.getByTestId('skeleton-failed')).toBeVisible();
+  await expect(card.getByTestId('skeleton-failed')).toContainText('Jsi bez připojení');
+  await page.waitForTimeout(500);
   await expect(page.getByTestId('tg-steps')).toBeVisible();
 });
 
@@ -740,6 +747,7 @@ for (const [name, url, text] of [
   ['the embed page', 'embed/?technique=hook', 'embed-name'],
 ] as const) {
   test(`${name} says when the renderer does not load`, async ({ page }) => {
+    await reloadedOnce(page);
     await page.route(/\/assets\/view-/, (route) => route.abort());
     await page.goto(url);
     await expect(page.getByTestId('skeleton-failed').first()).toContainText(
@@ -750,11 +758,12 @@ for (const [name, url, text] of [
 }
 
 test('a page whose code does not load says so and loads again', async ({ page, flushCoverage }) => {
+  await reloadedOnce(page);
   await page.route(/\/assets\/gallery-/, (route) => route.abort());
   await page.goto(`${APP}#/galerie`);
-  await expect(page.getByTestId('load-failed')).toBeVisible();
+  await expect(page.getByTestId('view-lost')).toBeVisible();
   await page.unroute(/\/assets\/gallery-/);
   await flushCoverage();
-  await page.getByTestId('load-again').click();
+  await page.getByTestId('view-lost-reload').click();
   await expect(page.getByTestId('gallery-grid')).toBeVisible();
 });

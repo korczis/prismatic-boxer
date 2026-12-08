@@ -35,7 +35,7 @@ const PROSE = 'mt-2 space-y-2 text-sm text-gray-700 dark:text-gray-300';
 function card(t: Technique, moving: boolean): string {
   const attrs = Object.entries(attributesOf(cardSpec(t, moving)))
     .map(([k, v]) => `${k}="${esc(v)}"`).join(' ');
-  return `<li><a href="${labHref(t)}" data-testid="gallery-card" data-technique="${esc(t.id)}"
+  return `<li><a href="${labHref(t)}" data-card data-testid="gallery-card" data-technique="${esc(t.id)}"
     class="group block h-full rounded-lg border border-gray-200 bg-white shadow-sm
       hover:border-primary-400 hover:shadow-md focus:ring-4 focus:ring-primary-300
       focus:outline-none active:scale-[0.99] dark:border-gray-700 dark:bg-gray-800
