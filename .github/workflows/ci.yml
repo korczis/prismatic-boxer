@@ -18,7 +18,8 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The end-to-end suite alone takes 18 to 27 minutes, depending on the runner.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
