@@ -49,15 +49,57 @@ test('three.js loads with the first card on screen, and only cards on screen are
     sum(after, 'sent')} KiB sent) after it`);
   const first = await time(card);
   await expect.poll(() => time(card), { timeout: 10_000 }).not.toBe(first);
-  // One WebGL context for the page; a card that leaves the screen is dropped, its still remains.
-  expect(await page.evaluate(() => (window as unknown as { boxerSkeleton: { shared: {
-    gl: unknown } } }).boxerSkeleton.shared.gl !== null)).toBe(true);
+  // A card that leaves the screen is dropped, its still remains.
   expect(await page.locator('#cviky boxer-skeleton').count()).toBeLessThan(EXERCISES.length);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(card).toHaveAttribute('data-state', 'still');
   await expect(page.locator('#cviky boxer-skeleton')).toHaveCount(0);
   await expect(card.locator('[data-stage] > svg')).toBeAttached();
 });
+
+for (const width of [375, 1280]) {
+  test(`several cards on a ${width} px screen draw through one WebGL context`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop', 'this test sets its own widths');
+    await page.setViewportSize({ width, height: 900 });
+    // Counts what the browser hands out: every canvas, on the page or off it, with a context.
+    await page.addInitScript(() => {
+      const made = new Set<unknown>();
+      (window as unknown as { webgl: Set<unknown> }).webgl = made;
+      for (const C of [HTMLCanvasElement, OffscreenCanvas]) {
+        const get = C.prototype.getContext as (...a: unknown[]) => unknown;
+        C.prototype.getContext = function count(this: unknown, ...a: unknown[]) {
+          const ctx = get.apply(this, a);
+          if (ctx && String(a[0]).includes('webgl')) made.add(ctx);
+          return ctx;
+        } as never;
+      }
+    });
+    const contexts = () => page.evaluate(() =>
+      (window as unknown as { webgl: Set<unknown> }).webgl.size);
+    await page.goto('./', { waitUntil: 'networkidle' });
+    expect(await contexts()).toBe(0);
+    for (const group of ['exercise', 'punch']) {
+      await page.locator('#cviky').scrollIntoViewIfNeeded();
+      await expect(page.locator('#cviky')).toHaveAttribute('data-ready', 'true');
+      await page.getByTestId(`cards-group-${group}`).click();
+      const shown = page.locator('#cviky [data-tile]:visible');
+      // The second card's top at mid screen: the first one's picture is above it.
+      await shown.nth(width < 640 ? 1 : 0).evaluate((e) => window.scrollTo({ behavior: 'instant',
+        top: e.getBoundingClientRect().top + scrollY - innerHeight / 2 }));
+      const several = width < 640 ? 2 : 3;
+      for (let i = 0; i < several; i++) {
+        const card = shown.nth(i);
+        await expect(card.locator('[data-stage]')).toBeInViewport();
+        await live(card);
+        await expect(skeleton(card)).toHaveAttribute('data-renderer', 'webgl');
+        await expect(skeleton(card)).toHaveAttribute('data-state', 'playing');
+      }
+      expect(await contexts()).toBe(1);
+    }
+  });
+}
 
 test('a card takes its speed, view, side and stance, keeps them in the address, and leads into '
   + 'the app', async ({ page, flushCoverage }) => {
