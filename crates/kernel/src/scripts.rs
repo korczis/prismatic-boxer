@@ -257,7 +257,14 @@ impl Host {
 mod tests {
     use super::*;
 
-    const PUSHUPS: usize = 0;
+    /// The index of a definition by its id: content/exercises is read in file-name order.
+    fn index(id: &str) -> usize {
+        DEFINITIONS.iter().position(|d| d.id == id).unwrap()
+    }
+
+    fn pushups() -> usize {
+        index("pushups")
+    }
 
     /// Signals of content/exercises/pushups.json: present, tilt, armVisibility, elbow, forearm,
     /// line, lineSign; a body lying in a plank on its hands with the arm well seen.
@@ -272,7 +279,7 @@ mod tests {
 
     fn run_tuned(host: &mut Host, frames: &[[f64; 7]], tuned: Option<&[f64]>)
         -> Vec<[f64; OUT_CAP]> {
-        let h = host.open(PUSHUPS, tuned).unwrap();
+        let h = host.open(pushups(), tuned).unwrap();
         let outs = frames
             .iter()
             .enumerate()
@@ -307,12 +314,18 @@ mod tests {
     const DESCENT: [f64; 8] = [160.0, 160.0, 90.0, 90.0, 90.0, 160.0, 170.0, 170.0];
 
     #[test]
-    fn every_script_compiles_and_the_push_ups_are_first() {
+    fn every_script_compiles_in_file_name_order() {
         assert!(Host::new().is_ok());
-        assert_eq!(DEFINITIONS[PUSHUPS].id, "pushups");
+        let ids: Vec<_> = DEFINITIONS.iter().map(|d| d.id).collect();
+        let mut sorted = ids.clone();
+        sorted.sort_unstable();
+        assert_eq!(ids, sorted);
+        assert!(ids.contains(&"pushups"));
     }
 
-    const SQUATS: usize = 1;
+    fn squats() -> usize {
+        index("squats")
+    }
 
     /// Signals of content/exercises/squats.json: present, tilt, knee, kneeSeen, otherKnee,
     /// otherSeen, hipY, torso, stride; upright, both knees alike and well seen, the feet level.
@@ -322,7 +335,7 @@ mod tests {
 
     /// Runs frames 100 ms apart through a fresh squat instance; every frame's output.
     fn run_squats(host: &mut Host, frames: &[[f64; 9]]) -> Vec<[f64; OUT_CAP]> {
-        let h = host.open(SQUATS, None).unwrap();
+        let h = host.open(squats(), None).unwrap();
         let outs = frames
             .iter()
             .enumerate()
@@ -338,7 +351,7 @@ mod tests {
 
     #[test]
     fn a_full_squat_counts_once_and_the_same_bend_in_a_stride_is_a_lunge() {
-        assert_eq!(DEFINITIONS[SQUATS].id, "squats");
+        assert_eq!(DEFINITIONS[squats()].id, "squats");
         let mut host = Host::new().unwrap();
         // Standing, down for four frames with the hips lower, up again; smoothed by half a step.
         let knees = [170.0, 90.0, 90.0, 90.0, 170.0, 170.0, 170.0];
@@ -365,7 +378,9 @@ mod tests {
     }
 
 
-    const ARM_CIRCLES: usize = 2;
+    fn arm_circles() -> usize {
+        index("armCircles")
+    }
 
     /// Signals of content/exercises/armCircles.json for two arms circling alike in the sagittal
     /// plane at angle `theta`, straight or bent at the elbow, out of reach in the frontal plane.
@@ -381,7 +396,7 @@ mod tests {
 
     /// The events of a fresh arm-circle instance turned `step` radians a frame, 40 ms apart.
     fn circled(host: &mut Host, step: f64, elbow: f64, frames: usize) -> Vec<(f64, f64, f64)> {
-        let h = host.open(ARM_CIRCLES, None).unwrap();
+        let h = host.open(arm_circles(), None).unwrap();
         let pi = std::f64::consts::PI;
         let mut all = Vec::new();
         for i in 0..frames {
@@ -396,7 +411,7 @@ mod tests {
 
     #[test]
     fn a_full_turn_of_the_arms_is_one_circle_with_its_direction_and_its_form() {
-        assert_eq!(DEFINITIONS[ARM_CIRCLES].id, "armCircles");
+        assert_eq!(DEFINITIONS[arm_circles()].id, "armCircles");
         let mut host = Host::new().unwrap();
         let turn = 2.0 * std::f64::consts::PI;
         // Half a radian a frame: the thirteenth turn completes the circle, 520 ms in.
@@ -489,8 +504,8 @@ mod tests {
     #[test]
     fn instances_keep_their_own_state_and_handles_are_reused() {
         let mut host = Host::new().unwrap();
-        let a = host.open(PUSHUPS, None).unwrap();
-        let b = host.open(PUSHUPS, None).unwrap();
+        let a = host.open(pushups(), None).unwrap();
+        let b = host.open(pushups(), None).unwrap();
         assert_ne!(a, b);
         let mut out = [0.0; OUT_CAP];
         host.step(a, 0.0, &plank(160.0, 175.0, 1.0), &mut out).unwrap();
@@ -500,24 +515,24 @@ mod tests {
         host.step(a, 100.0, &plank(120.0, 175.0, 1.0), &mut out).unwrap();
         assert_eq!(out[O_PHASE], 1.0, "a still remembers its locked-out arms");
         host.close(a);
-        assert_eq!(host.open(PUSHUPS, None), Some(a));
+        assert_eq!(host.open(pushups(), None), Some(a));
         assert_eq!(host.open(99, None), None);
-        assert_eq!(Host::empty().open(PUSHUPS, None), None, "nothing compiled, nothing opens");
+        assert_eq!(Host::empty().open(pushups(), None), None, "nothing compiled, nothing opens");
     }
 
     #[test]
     fn thresholds_are_parameters_of_an_instance() {
         let mut host = Host::new().unwrap();
         let frames: Vec<_> = DESCENT.iter().map(|e| plank(*e, 175.0, 1.0)).collect();
-        let mut tuned: Vec<f64> = DEFINITIONS[PUSHUPS].constants.iter().map(|c| c.1).collect();
-        let down = DEFINITIONS[PUSHUPS].constants.iter().position(|c| c.0 == "PUSHUP_DOWN");
+        let mut tuned: Vec<f64> = DEFINITIONS[pushups()].constants.iter().map(|c| c.1).collect();
+        let down = DEFINITIONS[pushups()].constants.iter().position(|c| c.0 == "PUSHUP_DOWN");
         tuned[down.unwrap()] = 80.0;
         let deeper: Vec<_> =
             run_tuned(&mut host, &frames, Some(&tuned)).iter().flat_map(events).collect();
         assert_eq!(deeper, vec![(EVENT_PARTIAL, 0.0, 0.0), (EVENT_FAULT, 0.0, 0.0)]);
         let files: Vec<_> = run(&mut host, &frames).iter().flat_map(events).collect();
         assert_eq!(files[0].0, EVENT_REP, "another instance keeps the files' thresholds");
-        assert_eq!(host.open(PUSHUPS, Some(&[1.0])), None, "one value per threshold");
+        assert_eq!(host.open(pushups(), Some(&[1.0])), None, "one value per threshold");
     }
 
     #[test]
@@ -525,7 +540,7 @@ mod tests {
         let mut host = Host::new().unwrap();
         let mut out = [0.0; OUT_CAP];
         assert_eq!(host.step(7, 0.0, &plank(1.0, 1.0, 1.0), &mut out), Err(StepError::Handle));
-        let h = host.open(PUSHUPS, None).unwrap();
+        let h = host.open(pushups(), None).unwrap();
         assert_eq!(host.step(h, 0.0, &[1.0], &mut out), Err(StepError::Input));
         let mut tiny = [0.0; 3];
         let refused = host.step(h, 0.0, &plank(160.0, 1.0, 1.0), &mut tiny);
@@ -539,7 +554,7 @@ mod tests {
         let runaway = e.run_with_scope(&mut scope, "let x = 0; loop { x += 1; }");
         assert!(matches!(*runaway.unwrap_err(), EvalAltResult::ErrorTooManyOperations(..)));
         assert!(e.compile_with_scope(&Scope::new(), "undeclared = 1;").is_err(), "strict");
-        FRAME.with(|f| f.borrow_mut().begin(PUSHUPS));
+        FRAME.with(|f| f.borrow_mut().begin(pushups()));
         assert!(e.run("name_fault(\"tired\");").is_err());
         assert!(e.run("name_fault(\"shallow\");").is_ok());
         assert!(e.run("show(\"nothing\", 1.0);").is_err());

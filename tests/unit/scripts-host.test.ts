@@ -32,7 +32,7 @@ describe('the script host', () => {
   });
 
   it('holds the squats and steps an instance (I042)', () => {
-    expect(scripts()!.ids).toEqual(['pushups', 'squats', 'armCircles']);
+    expect(scripts()!.ids).toEqual(['armCircles', 'pushups', 'squats']);
     const frame = scripts()!.open('squats').step(STAND, 0, SQUATS.gauges.length);
     expect(frame).toEqual({ phase: 1, gauges: [170], events: [] });
   });
