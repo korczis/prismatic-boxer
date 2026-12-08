@@ -91,10 +91,12 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | Page | What it explains |
 | --- | --- |
 | [AI supervision](ai.md) | Agents write much of this code, so the repository tells them how. |
+| [Analyses](analyses.md) | The analyses page turns the journal on this device into analysis you drive: trends per exercise, the punch mix, technique grades, form faults, weekly load against the goal, personal bests with the latest progression, biomechanics over trainings, and insights inferred from them. |
 | [The app, view by view](app.md) | The app is one page with a view for each place, chosen by the address after `#`. |
 | [Architecture](architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [BoxER reliability audit](audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
+| [Entity pages](entities.md) | Everything that can have a page has one. |
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
