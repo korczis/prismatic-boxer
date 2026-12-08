@@ -28,6 +28,7 @@ import * as registry from '../../src/entities/registry';
 import * as story from '../../src/landing/story';
 import * as figure from '../../src/ui/figure';
 import * as routes from '../../src/ui/routes';
+import { alternates } from '../../src/i18n/scheme.mjs';
 import { publicPrecache } from '../../src/pwa/precache';
 import * as share from '../../src/ui/share';
 
@@ -92,8 +93,9 @@ describe('share addresses (src/ui/share.ts)', () => {
     const head = share.shareHead(meta);
     expect(head).toContain('<title>A &lt;b&gt;</title>');
     expect(head).toContain('<meta name="description" content="D &quot;q&quot;">');
-    expect(head).toContain('<link rel="alternate" hreflang="x-default" '
-      + 'href="https://x.test/s/a/">');
+    // x-default is whatever the i18n scheme names (its alternates()), never chosen here.
+    const xDefault = alternates('s/a/', 'https://x.test/').find((a) => a.hreflang === 'x-default')!;
+    expect(head).toContain(`<link rel="alternate" hreflang="x-default" href="${xDefault.href}">`);
     expect(head).toContain('<meta property="og:locale" content="cs_CZ">');
     expect(head).toContain('<meta property="og:locale:alternate" content="en_GB">');
     expect(head).toContain('{"name":"\\u003c/script>"}');
