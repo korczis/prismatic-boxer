@@ -49,8 +49,8 @@ export function sessionLine(s: Session): string {
 }
 
 /** Every exercise the app knows, as the start of a sentence: "Točení rukama, kliky a plank". */
-export const exerciseList = (): string => new Intl.ListFormat('cs').format(EXERCISES.map((ex, i) =>
-  (i ? EXERCISE_NAME[ex].toLowerCase() : EXERCISE_NAME[ex])));
+export const exerciseList = (): string => new Intl.ListFormat('cs')
+  .format(EXERCISES.map((ex, i) => (i ? EXERCISE_NAME[ex].toLowerCase() : EXERCISE_NAME[ex])));
 
 export function renderOverview(root: HTMLElement): () => void {
   const today = new Date();
