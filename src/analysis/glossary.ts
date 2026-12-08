@@ -193,10 +193,11 @@ export const TERMS: readonly GlossaryEntry[] = [
     constants: ['SCORE_MIN_FPS', 'SIGNAL_FRAMES'], source: 'src/analysis/quality.ts',
     docs: [DOC.grading], related: ['latency', 'score', 'inputGate'] },
   { id: 'inputGate', group: 'term', name: 'Pojistka vstupu', en: 'quality gate',
-    text: 'Když kamera nevidí kloub, který cvik potřebuje, body těla přeskakují, nebo je kamera na '
-      + 'cvik moc pomalá, nic se nepočítá ani neopravuje. Trénink ukazuje proč.',
+    text: 'Když kamera nevidí kloub, podle kterého se cvik počítá, nebo je na cvik moc pomalá, nic '
+      + 'se nepočítá ani neopravuje. Když by byla špatně jen rada, počítá se dál a zastaví se jen '
+      + 'opravy. Trénink ukazuje proč.',
     signal: `Co s tím, řekne nahlas nejvýš jednou za ${PROMPT_EVERY / 1000} sekund.`,
-    constants: ['JITTER_MAX', 'RATE_MS', 'RESUME_MS'], source: 'src/analysis/gate.ts',
+    constants: ['JITTER_MAX', 'JITTER_PUNCH', 'RATE_MS', 'RESUME_MS'], source: 'src/analysis/gate.ts',
     docs: [`${REC}#the-quality-gate-gatets`], related: ['visibility', 'fps', 'framing'] },
   { id: 'latency', group: 'term', name: 'Odezva', en: 'latency',
     text: 'Čas od snímku z kamery po hotovou pózu. Měří se 95. percentil z posledních snímků, '

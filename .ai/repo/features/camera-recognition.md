@@ -22,9 +22,10 @@ tags: [recognition, mediapipe, wasm, privacy]
 after its evidence holds, and opens and closes a session around it; the training view
 (`src/ui/train.ts`) saves each closed session to the journal.
 
-The quality gate (`src/analysis/gate.ts`) stands in front of the analysers: while a joint the
-exercise needs is unseen or jumping, or the camera is too slow for it, nothing is counted or
-corrected, the training view says why, and one prompt says what to do (rule `project.input-gated`).
+The quality gate (`src/analysis/gate.ts`) stands in front of the analysers: where the count
+would be wrong (a joint it reads is unseen, the camera is too slow, noise invents punches), nothing is
+counted, the training view says why, and one prompt says what to do. Where only the advice would be
+wrong, the cues pause and counting goes on (rule `project.input-gated`).
 
 ## What it does not do
 

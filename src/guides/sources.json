@@ -1,7 +1,7 @@
 {
   "ARM_TO_SHOULDERS": {
     "path": "src/vision/framing.ts",
-    "line": 18,
+    "line": 19,
     "doc": "Arm length (shoulder to wrist) as a multiple of shoulder width. A forearm pointing at the camera looks short, so the reach drawn around a shoulder is never less than this; the unit suite checks it against the synthetic athlete's proportions.",
     "unit": "shoulder widths"
   },
@@ -103,7 +103,7 @@
   },
   "CENTRE_BAND": {
     "path": "src/vision/framing.ts",
-    "line": 24,
+    "line": 25,
     "doc": "How far (share of the width) the shoulders' midpoint may sit from the centre.",
     "unit": "share"
   },
@@ -168,7 +168,7 @@
   },
   "EDGE": {
     "path": "src/vision/framing.ts",
-    "line": 12,
+    "line": 13,
     "doc": "A joint nearer than this share of the picture to its edge is leaving it.",
     "unit": "share"
   },
@@ -258,7 +258,7 @@
   },
   "GROUPS": {
     "path": "src/vision/framing.ts",
-    "line": 40,
+    "line": 41,
     "doc": ""
   },
   "GUARD_GRACE": {
@@ -328,21 +328,27 @@
   },
   "JITTER_FRAMES": {
     "path": "src/analysis/gate.ts",
-    "line": 38,
+    "line": 44,
     "doc": "The stretch (ms) jitter is judged over, and the fewest pictures in it: a slower camera sees the model's own error change with the pose, not jitter.",
     "unit": "frames"
   },
   "JITTER_MAX": {
     "path": "src/analysis/gate.ts",
-    "line": 34,
-    "doc": "Jitter (m) from which a joint is unreliable: how far the length of its bones, which no movement changes, jumps from one picture to the next (median).",
+    "line": 37,
+    "doc": "Jitter (m) from which a joint is unsteady and its exercise is no longer corrected: how far the length of its bones, which no movement changes, jumps from one picture to the next (median).",
     "unit": "m"
   },
   "JITTER_MS": {
     "path": "src/analysis/gate.ts",
-    "line": 37,
+    "line": 43,
     "doc": "The stretch (ms) jitter is judged over, and the fewest pictures in it: a slower camera sees the model's own error change with the pose, not jitter.",
     "unit": "ms"
+  },
+  "JITTER_PUNCH": {
+    "path": "src/analysis/gate.ts",
+    "line": 40,
+    "doc": "Jitter (m) from which punches are no longer counted: there the analyser invents them. Every other exercise only loses reps to jitter, slowly, and pausing would lose the rest too.",
+    "unit": "m"
   },
   "LEG_VISIBILITY": {
     "path": "src/analysis/squats.ts",
@@ -435,13 +441,13 @@
   },
   "LYING_TILT": {
     "path": "src/vision/framing.ts",
-    "line": 26,
+    "line": 27,
     "doc": "Torso tilt (degrees) from which the person lies: push-ups are framed side on, whole body.",
     "unit": "degrees"
   },
   "MIN_SHOULDERS": {
     "path": "src/vision/framing.ts",
-    "line": 22,
+    "line": 23,
     "doc": "Shoulder width, as a share of the picture's width, under which the person is too far.",
     "unit": "share"
   },
@@ -477,7 +483,7 @@
   },
   "PAUSE_SHOWN": {
     "path": "src/analysis/gate.ts",
-    "line": 40,
+    "line": 46,
     "doc": "How long (ms) a pause lasts before the person is told, and the least time between prompts.",
     "unit": "ms"
   },
@@ -554,7 +560,7 @@
   },
   "PROMPT_EVERY": {
     "path": "src/analysis/gate.ts",
-    "line": 41,
+    "line": 47,
     "doc": "How long (ms) a pause lasts before the person is told, and the least time between prompts.",
     "unit": "ms"
   },
@@ -607,19 +613,19 @@
   },
   "RATE_BREAK": {
     "path": "src/analysis/gate.ts",
-    "line": 28,
+    "line": 31,
     "doc": "A pause between two frames (ms) that is a break, no rate: the model starting, a hidden tab.",
     "unit": "ms"
   },
   "RATE_INTERVALS": {
     "path": "src/analysis/gate.ts",
-    "line": 26,
+    "line": 29,
     "doc": "The stretch (ms) the pose rate is averaged over, and the fewest intervals in it.",
     "unit": "frames"
   },
   "RATE_MS": {
     "path": "src/analysis/gate.ts",
-    "line": 25,
+    "line": 28,
     "doc": "The stretch (ms) the pose rate is averaged over, and the fewest intervals in it.",
     "unit": "ms"
   },
@@ -631,7 +637,7 @@
   },
   "REACH_SLACK": {
     "path": "src/vision/framing.ts",
-    "line": 20,
+    "line": 21,
     "doc": "Share of an arm's reach that may leave the picture before the person is told to step back.",
     "unit": "share"
   },
@@ -649,7 +655,7 @@
   },
   "RESUME_MS": {
     "path": "src/analysis/gate.ts",
-    "line": 31,
+    "line": 34,
     "doc": "How long (ms) the input must be good again before counting goes on. Reps finished meanwhile wait, and count once it has.",
     "unit": "ms"
   },
@@ -709,7 +715,7 @@
   },
   "SEEN_VISIBILITY": {
     "path": "src/vision/framing.ts",
-    "line": 10,
+    "line": 11,
     "doc": "Landmark confidence from which a joint counts as seen (the analysers' own floor).",
     "unit": "share"
   },

@@ -2,20 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { POSE_GAP } from '../../src/analysis/body';
 import { Coach, type CoachEvent } from '../../src/analysis/coach';
 import {
-  CUE_MIN_FPS, JITTER_MAX, PROMPT_EVERY, QualityGate, REP_MIN_FPS, RESUME_MS,
+  CUE_MIN_FPS, JITTER_MAX, JITTER_PUNCH, PROMPT_EVERY, QualityGate, REP_MIN_FPS, RESUME_MS,
+  type Pause,
 } from '../../src/analysis/gate';
 import { PlankAnalyzer } from '../../src/analysis/plank';
 import { hideJoints } from '../../src/demo/hide';
 import { pose, SQUAT_MS, type Motion } from '../../src/demo/synth';
 import { createTsKernel } from '../../src/kernel/index';
 import { RECORDINGS } from '../../src/replay/demo';
-import { noisy } from '../../src/replay/lens';
+import { noisy, sideOn } from '../../src/replay/lens';
 import {
   KEPT, LOST, measureRates, paced, RATES, staleLimits, thinned, type RateTable,
 } from '../../src/replay/rates';
 import { pauseText } from '../../src/ui/pause';
-import { missingIn, NEEDS } from '../../src/vision/framing';
-import { EXERCISES, type Exercise, type PoseFrame } from '../../src/vision/types';
+import { GROUPS, JOINT_GROUPS, missingIn, NEEDS } from '../../src/vision/framing';
+import { EXERCISES, LM, type Exercise, type PoseFrame } from '../../src/vision/types';
 
 /** A movement that counts and one that gets corrected, for every exercise. */
 const MOVES: Record<Exercise, readonly [good: Motion, bad: Motion]> = {
@@ -56,8 +57,9 @@ function promptsApart(r: Run) {
 
 describe('a key joint out of sight (I007)', () => {
   const [FROM, TO, END] = [6000, 30000, 36000];
-  const cases = EXERCISES.flatMap((ex) => NEEDS[ex].flatMap(([group]) =>
-    MOVES[ex].map((motion) => ({ ex, group, motion }))));
+  // Only joints the count reads; the others are tested below.
+  const cases = EXERCISES.flatMap((ex) => NEEDS[ex].filter(([, , counted]) => counted > 0)
+    .flatMap(([group]) => MOVES[ex].map((motion) => ({ ex, group, motion }))));
 
   it('has at least 20 replay cases', () => expect(cases.length).toBeGreaterThanOrEqual(20));
 
@@ -87,16 +89,18 @@ describe('a key joint out of sight (I007)', () => {
       expect(coach.paused).toBeNull();
     });
 
-  it('a rep finished while a joint blinks counts once, a little later', () => {
+  it('a cue finished while a joint blinks is given once, a little later', () => {
     const times = thinned(8000, 30);
-    const move = (t: number) => pose('pushups', t, t);
+    const move = (t: number) => pose('pushupsSag', t, t);
+    const cues = (r: Run) => r.added.filter((e) => e.type === 'fault').length;
     const clean = run(times, move, fixed('pushups'));
-    const rep = clean.added[1].t;
-    for (const [ms, counted] of [[POSE_GAP - 100, 0], [POSE_GAP + 300, 1]]) {
+    const at = clean.added.filter((e) => e.type === 'fault')[1].t;
+    for (const [ms, lost] of [[POSE_GAP - 100, 0], [POSE_GAP + 300, 1]]) {
       const r = run(times, (t) => hideJoints(move(t),
-        t >= rep - 50 && t < rep - 50 + ms ? ['ankles'] : []), fixed('pushups'));
-      expect(r.added.length).toBe(clean.added.length - counted);
-      expect(r.coach.count).toBe(clean.coach.count - counted);
+        t >= at - 50 && t < at - 50 + ms ? ['ankles'] : []), fixed('pushups'));
+      expect(cues(r)).toBe(cues(clean) - lost);
+      expect(sum(r.coach.counts('pushups').faults)).toBe(cues(clean) - lost);
+      expect(r.coach.count).toBe(clean.coach.count);
     }
   });
 
@@ -117,6 +121,115 @@ describe('a key joint out of sight (I007)', () => {
   });
 });
 
+/** What the analysers counted themselves, before the gate took anything off. */
+function ungated(c: Coach, ex: Exercise): number {
+  if (ex === 'armCircles') {
+    const { forward, backward } = c.armCircles.snapshot();
+    return forward + backward;
+  }
+  if (ex === 'shadowbox') return c.shadowbox.snapshot().punches;
+  return ex === 'plank' ? Math.floor(c.plank.snapshot().heldMs / 1000) : c[ex].snapshot().reps;
+}
+/** A gate that lets everything through: the coach as it was before there was one. */
+const noGate = () => Object.assign(new QualityGate(false), {
+  update: () => Object.fromEntries(EXERCISES.map((ex) =>
+    [ex, { reps: 'open', cues: 'open', extra: 'open' }])),
+}) as unknown as QualityGate;
+
+/** The pose with single joints unseen. */
+const without = (f: PoseFrame, joints: readonly number[]): PoseFrame => {
+  const cover = (ls: PoseFrame['world']) =>
+    ls.map((l, i) => (joints.includes(i) ? { ...l, visibility: 0.3 } : l));
+  return { ...f, world: cover(f.world), image: cover(f.image) };
+};
+
+describe('counting goes on where the count is right', () => {
+  it.each(EXERCISES)('%s: NEEDS names the joints its analyser reads to count, and no others',
+    (ex) => {
+      const count = (joints: readonly number[]) => run(thinned(12000, 30),
+        (t) => without(pose(MOVES[ex][0], t, t)!, joints), new Coach(ex, {}, noGate())).coach.count;
+      const full = count([]);
+      expect(full).toBeGreaterThan(0);
+      for (const g of GROUPS.filter((x) => x !== 'head')) {
+        const counted = NEEDS[ex].find(([x]) => x === g)?.[2] ?? 0;
+        // All of a group hidden, then one side of it.
+        const [both, one] = [JOINT_GROUPS[g], JOINT_GROUPS[g].slice(1)].map(count);
+        expect(both > 0, `${ex} without ${g}`).toBe(counted === 0);
+        expect(one > 0, `${ex} with one of ${g}`).toBe(counted < 2);
+      }
+    });
+
+  it('push-ups with the feet out of the picture count in full; only the body line is not judged',
+    () => {
+      for (const motion of ['pushups', 'pushupsSag', 'pushupsShallow'] as const) {
+        const at = (hide: string[]) => run(thinned(24000, 30),
+          (t) => hideJoints(pose(motion, t, t), hide), fixed('pushups'));
+        const [seen, hidden] = [at([]), at(['ankles'])];
+        expect(hidden.coach.count).toBe(seen.coach.count);
+        const cues = hidden.coach.counts('pushups').faults;
+        expect(cues).toMatchObject({ hipsSag: 0, hipsPike: 0,
+          shallow: seen.coach.counts('pushups').faults.shallow });
+        expect(hidden.coach.paused).toMatchObject({ why: 'unjudged', counting: true,
+          groups: ['ankles'] });
+        expect(prompts(hidden)).toEqual([]);
+      }
+    });
+
+  it.each(['boxOrthodox', 'boxSouthpaw'] as const)(
+    '%s side on with the far shoulder hidden: every punch of the near hand counts', (motion) => {
+      for (const near of ['left', 'right'] as const) {
+        const turn = (t: number) => {
+          const f = sideOn(pose(motion, t, t)!);
+          // Seen from the other side: the same body, its depth and its width turned round.
+          const back = (ls: PoseFrame['world'], c: number) =>
+            ls.map((l) => ({ ...l, x: 2 * c - l.x, z: -l.z }));
+          const seen = near === 'left' ? f
+            : { ...f, world: back(f.world, 0), image: back(f.image, 0.5) };
+          return without(seen, [near === 'left' ? LM.rShoulder : LM.lShoulder]);
+        };
+        const gated = run(thinned(24000, 30), turn, fixed('shadowbox'));
+        const free = run(thinned(24000, 30), turn, new Coach('shadowbox', {}, noGate()));
+        console.log(`${motion}, ${near} side near: ${gated.coach.count} of ${free.coach.count}`);
+        expect(free.coach.count).toBeGreaterThan(3);
+        expect(gated.coach.count).toBe(free.coach.count);
+        expect(gated.coach.shadowbox.snapshot().byHand[near]).toBe(free.coach.count);
+        expect(gated.coach.paused).toMatchObject({ why: 'unjudged', groups: ['shoulders'] });
+        expect(prompts(gated)).toEqual([]);
+      }
+    });
+
+  it('with 0 to 5 cm of noise, fewer than 2 % of the reps of every run that was right are held',
+    { timeout: 120_000 }, () => {
+      for (const ex of EXERCISES) {
+        let [runs, right, all, held, worst] = [0, 0, 0, 0, 0];
+        for (const fps of [15, 30]) {
+          const at = (cm: number, seed: number, coach: Coach) => {
+            const add = noisy({ cm, lasts: 0 }, seed);
+            return run(thinned(24000, fps), (t) => add(pose(MOVES[ex][0], t, t)!), coach).coach;
+          };
+          const truth = at(0, 1, new Coach(ex, {}, noGate())).count;
+          for (const cm of [0, 1, 2, 3, 4, 5]) {
+            for (const seed of [37, 74, 111, 148, 185]) {
+              runs++;
+              const free = at(cm, seed, new Coach(ex, {}, noGate())).count;
+              // A plank's second may fall on either side of the end.
+              if (Math.abs(free - truth) > (ex === 'plank' ? 1 : 0)) continue;
+              const lost = free - at(cm, seed, fixed(ex)).count;
+              right++;
+              all += free;
+              held += lost;
+              worst = Math.max(worst, lost / free);
+            }
+          }
+        }
+        console.log(`${ex}: right without the gate in ${right} of ${runs} runs, the gate held `
+          + `${held} of ${all} reps, at most ${(100 * worst).toFixed(1)} % of one run`);
+        expect(right).toBeGreaterThan(runs / 4);
+        expect(worst, ex).toBeLessThan(0.02);
+      }
+    });
+});
+
 describe('clean input', () => {
   it('the gate holds back fewer than 2 % of the true reps', () => {
     let all = 0;
@@ -135,16 +248,11 @@ describe('clean input', () => {
             c.update(f, t, raw);
             plank.update(f);
           }
-          const { forward, backward } = c.armCircles.snapshot();
-          const ungated: Record<Exercise, number> = {
-            armCircles: forward + backward, pushups: c.pushups.snapshot().reps,
-            shadowbox: c.shadowbox.snapshot().punches, squats: c.squats.snapshot().reps,
-            lunges: c.lunges.snapshot().reps, jumpingJacks: c.jumpingJacks.snapshot().reps,
-            plank: Math.floor(plank.snapshot().heldMs / 1000),
-          };
           for (const ex of EXERCISES) {
-            all += ungated[ex];
-            held += ungated[ex] - c.counts(ex).count;
+            const own = ex === 'plank' ? Math.floor(plank.snapshot().heldMs / 1000)
+              : ungated(c, ex);
+            all += own;
+            held += own - c.counts(ex).count;
           }
         }
       }
@@ -259,32 +367,45 @@ describe('the rate limits follow from the corpus', () => {
 });
 
 describe('jumping joints', () => {
-  const shaken = (cm: number) => {
+  const shaken = (ex: Exercise, cm: number, fps = 30) => {
     const add = noisy({ cm, lasts: 0 }, 1);
-    return run(thinned(20000, 30), (t) => add(pose('shadowbox', t, t)!), fixed('shadowbox'));
+    return run(thinned(20000, fps), (t) => add(pose(MOVES[ex][0], t, t)!), fixed(ex));
   };
 
-  it('pause counting when the bones change length from picture to picture', () => {
-    const r = shaken(10);
-    expect(r.coach.paused).toMatchObject({ exercise: 'shadowbox', why: 'jumpy' });
-    expect(r.coach.paused!.groups).toContain('wrists');
-    expect(r.added.filter((e) => e.t > 2000)).toEqual([]);
-    expect(promptsApart(r)).toBe(2);
-    expect(JITTER_MAX).toBeLessThan(0.1);
+  it('stop punches where the analyser invents them', () => {
+    const free = run(thinned(20000, 30), (() => {
+      const add = noisy({ cm: 12, lasts: 0 }, 1);
+      return (t: number) => add(pose('shadowbox', t, t)!);
+    })(), new Coach('shadowbox', {}, noGate())).coach.count;
+    const clean = shaken('shadowbox', 0).coach.count;
+    expect(free).toBeGreaterThan(2 * clean);
+    for (const fps of [15, 30]) {
+      const r = shaken('shadowbox', 12, fps);
+      expect(r.coach.paused).toMatchObject({ why: 'jumpy', counting: false });
+      expect(r.coach.paused!.groups).toContain('wrists');
+      expect(r.added.filter((e) => e.t > 4000)).toEqual([]);
+      expect(promptsApart(r)).toBe(2);
+    }
   });
 
-  it('leave the noise the analysers cope with alone', () => {
-    for (const cm of [0, 2, 3]) {
-      const r = shaken(cm);
+  it.each(EXERCISES.filter((ex) => ex !== 'shadowbox'))(
+    '%s: jitter stops the cues and holds back no rep', (ex) => {
+      const r = shaken(ex, 8);
+      expect(r.coach.paused).toMatchObject({ why: 'unsteady', counting: true });
+      expect(r.coach.count).toBe(ungated(r.coach, ex));
+      expect(r.added.filter((e) => e.type === 'fault' && e.t > 4000)).toEqual([]);
       expect(prompts(r)).toEqual([]);
-      expect(r.coach.count).toBe(r.coach.shadowbox.snapshot().punches);
-    }
+    });
+
+  it('leave 2 cm of noise alone', () => {
+    for (const ex of EXERCISES) expect(shaken(ex, 2).coach.paused, ex).toBeNull();
+    expect(JITTER_MAX).toBeLessThan(JITTER_PUNCH);
   });
 });
 
 describe('what the person is told', () => {
-  const text = (why: 'unseen' | 'jumpy' | 'slow' | 'fewer', groups: typeof NEEDS.squats[number][0][]) =>
-    pauseText({ exercise: 'armCircles', why, groups, fps: 1.2 });
+  const text = (why: Pause['why'], groups: Pause['groups'], exercise: Exercise = 'armCircles') =>
+    pauseText({ exercise, why, groups, counting: false, fps: 1.2 });
 
   it('names the joints, the light or the rate, and what to do', () => {
     expect(text('unseen', ['knees', 'ankles'])).toBe('Počítání stojí: nevidím dost dobře kolena, '
@@ -292,6 +413,10 @@ describe('what the person is told', () => {
     expect(text('unseen', ['shoulders', 'wrists'])).toContain('Postav se do záběru');
     expect(text('jumpy', ['wrists'])).toContain('přeskakují (zápěstí). Přidej světlo');
     expect(text('slow', [])).toContain('kamera stíhá 1,2 snímků za sekundu, potřeba je aspoň 1,5');
+    expect(text('unsteady', ['wrists'])).toContain('Počítám dál, ale body těla přeskakují');
+    expect(text('unjudged', ['ankles'], 'pushups')).toBe('Počítám dál. Nevidím ale dost dobře '
+      + 'kotníky, takže neohlídám „Propadlá záda“ a „Zadek dolů“.');
+    expect(text('unjudged', ['shoulders'], 'shadowbox')).toContain('neohlídám „Kryt nahoru“');
     expect(text('fewer', [])).toContain('Některá opakování nebo údery můžou chybět');
   });
 });

@@ -769,13 +769,13 @@ Jeden z 33 bodů, které model MediaPipe Pose najde na těle: nos, ramena, lokty
 
 Jak moc si je model jistý, že bod opravdu vidí, od 0 do 1. Bod pod hranicí se bere jako neviděný a nic se z něj nesoudí.
 
-[`LINE_VISIBILITY` = 0.5](../src/analysis/pushups.ts#L29), [`SEEN_VISIBILITY` = 0.5](../src/vision/framing.ts#L10) · [`src/analysis/geometry.ts`](../src/analysis/geometry.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Bod těla](#landmark) · [Záběr](#framing)
+[`LINE_VISIBILITY` = 0.5](../src/analysis/pushups.ts#L29), [`SEEN_VISIBILITY` = 0.5](../src/vision/framing.ts#L11) · [`src/analysis/geometry.ts`](../src/analysis/geometry.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Bod těla](#landmark) · [Záběr](#framing)
 
 ### <a id="framing"></a>Záběr (framing)
 
 Kontrola před tréninkem: kamera vidí celé tělo a klouby, které cvik potřebuje, a úhel pohledu cviku sedí, třeba kliky z boku. Když ne, řekne jednu opravu.
 
-[`EDGE` = 0.02](../src/vision/framing.ts#L12), [`CENTRE_BAND` = 0.22](../src/vision/framing.ts#L24), [`MIN_SHOULDERS` = 0.08](../src/vision/framing.ts#L22) · [`src/vision/framing.ts`](../src/vision/framing.ts) · [framing-srcvisionframingts](recognition.md#framing-srcvisionframingts) · [Bod těla](#landmark) · [Viditelnost](#visibility)
+[`EDGE` = 0.02](../src/vision/framing.ts#L13), [`CENTRE_BAND` = 0.22](../src/vision/framing.ts#L25), [`MIN_SHOULDERS` = 0.08](../src/vision/framing.ts#L23) · [`src/vision/framing.ts`](../src/vision/framing.ts) · [framing-srcvisionframingts](recognition.md#framing-srcvisionframingts) · [Bod těla](#landmark) · [Viditelnost](#visibility)
 
 ### <a id="fps"></a>Snímková frekvence (frame rate)
 
@@ -787,11 +787,11 @@ Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, 
 
 ### <a id="inputGate"></a>Pojistka vstupu (quality gate)
 
-Když kamera nevidí kloub, který cvik potřebuje, body těla přeskakují, nebo je kamera na cvik moc pomalá, nic se nepočítá ani neopravuje. Trénink ukazuje proč.
+Když kamera nevidí kloub, podle kterého se cvik počítá, nebo je na cvik moc pomalá, nic se nepočítá ani neopravuje. Když by byla špatně jen rada, počítá se dál a zastaví se jen opravy. Trénink ukazuje proč.
 
 **Jak se pozná:** Co s tím, řekne nahlas nejvýš jednou za 10 sekund.
 
-[`JITTER_MAX` = 0.06](../src/analysis/gate.ts#L34), [`RATE_MS` = 2000](../src/analysis/gate.ts#L25), [`RESUME_MS` = 1000](../src/analysis/gate.ts#L31) · [`src/analysis/gate.ts`](../src/analysis/gate.ts) · [the-quality-gate-gatets](recognition.md#the-quality-gate-gatets) · [Viditelnost](#visibility) · [Snímková frekvence](#fps) · [Záběr](#framing)
+[`JITTER_MAX` = 0.05](../src/analysis/gate.ts#L37), [`JITTER_PUNCH` = 0.1](../src/analysis/gate.ts#L40), [`RATE_MS` = 2000](../src/analysis/gate.ts#L28), [`RESUME_MS` = 1000](../src/analysis/gate.ts#L34) · [`src/analysis/gate.ts`](../src/analysis/gate.ts) · [the-quality-gate-gatets](recognition.md#the-quality-gate-gatets) · [Viditelnost](#visibility) · [Snímková frekvence](#fps) · [Záběr](#framing)
 
 ### <a id="latency"></a>Odezva (latency)
 

@@ -68,7 +68,7 @@ opens the kind's own index; `#/k` lists every kind.
 | **Dny plánů** | [`planDay`](entities.md) | 50 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Klouby** | [`joint`](entities.md) | 7 | [`src/vision/framing.ts`](../src/vision/framing.ts) |
 | **Segmenty těla** | [`segment`](entities.md) | 14 | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) |
-| **Prahy a konstanty** | [`constant`](entities.md) | 140 | [`src/guides/sources.json`](../src/guides/sources.json) |
+| **Prahy a konstanty** | [`constant`](entities.md) | 141 | [`src/guides/sources.json`](../src/guides/sources.json) |
 <!-- boxer:derived:end library -->
 
 The search matches every word of the query in any order, with case and accents ignored (`hak`
@@ -102,9 +102,11 @@ What the app does at the edges, each with the code or test that holds it:
 Below `SCORE_MIN_FPS` (24 poses a second), or above `SCORE_MAX_LATENCY` (100 ms at the 95th percentile of pose latency), judged over the last `SIGNAL_FRAMES` (60) frames once `SIGNAL_WARMUP` (15) have arrived, a punch counts and gets no score.
 <!-- boxer:derived:end signal -->
 
-- **Unreliable input.** While a joint the exercise needs is out of sight or jumping, or the camera is
-  too slow for the exercise, nothing is counted or corrected; the training view says why for as long
-  as it lasts, and a spoken prompt says what to do ([the quality gate](recognition.md#the-quality-gate-gatets)).
+- **Unreliable input.** While a joint the count reads is out of sight, or the camera is too slow for
+  the exercise, nothing is counted or corrected; the training view says why for as long as it lasts,
+  and a spoken prompt says what to do ([the quality gate](recognition.md#the-quality-gate-gatets)).
+  Where only the advice would be wrong (push-ups without the feet in view, jumping joints), counting
+  goes on and the view says what is not judged.
 - **No data yet.** The overview and the history say that there is no training yet instead of
   drawing empty charts; the journal starts empty and nothing is sent anywhere to fill it.
 - **Reduced motion.** Under `prefers-reduced-motion` the charts do not animate, the overlay's

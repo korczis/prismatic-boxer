@@ -768,11 +768,11 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (phase.kind === 'work' && countsReps(phase.exercise)) {
       const one = countWord(phase.exercise, 1);
       return `<button type="button" class="${BTN.primary} min-h-28 w-full text-3xl"
-          data-action="rep" data-testid="add-rep" aria-label="Přičíst ${one}">
+          data-action="rep" data-testid="add-rep" aria-label="Přičíst 1 ${one}">
           ${icon('plus', 'mr-2 h-8 w-8')}1</button>
         <div class="grid grid-cols-2 gap-3">
           <button type="button" class="${BTN.secondary}" data-action="unrep"
-            data-testid="remove-rep" aria-label="Odečíst ${one}">−1</button>
+            data-testid="remove-rep" aria-label="−1 ${one}">−1</button>
           <button type="button" class="${BTN.secondary}" data-action="confirm"
             data-index="${phase.index}" data-testid="confirm">
             ${icon('check', 'mr-2 h-5 w-5')}Hotovo</button>
@@ -1234,8 +1234,8 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
           <span data-bind="big-label" class="text-base text-gray-500 dark:text-gray-400"></span>
         </div>
         <div data-bind="counting-paused" data-testid="counting-paused" role="status" hidden
-          class="flex items-center gap-2 rounded-lg bg-yellow-50 p-3 text-base font-semibold text-yellow-800
-          dark:bg-gray-900 dark:text-yellow-300"></div>
+          class="flex items-center gap-2 rounded-lg p-3 text-base font-semibold
+          dark:bg-gray-900"></div>
         <p data-bind="next" data-testid="next" class="text-base font-medium text-gray-700
           dark:text-gray-300"></p>
         <div data-bind="alerts" class="flex flex-col gap-2" aria-live="assertive"></div>

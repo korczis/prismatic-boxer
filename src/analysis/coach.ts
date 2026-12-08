@@ -1,7 +1,7 @@
 import { EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
 import { ArmCircleAnalyzer, CIRCLE_TUNING, type ArmCircleEvent } from './armCircles';
 import { present, torsoTilt } from './body';
-import { Ledger, QualityGate, type Pause } from './gate';
+import { extraCues, Ledger, QualityGate, type Pause } from './gate';
 import { JACK_TUNING, JumpingJackAnalyzer, type JackEvent } from './jumpingJacks';
 import { LUNGE_TUNING, LungeAnalyzer, type LungeEvent } from './lunges';
 import { PLANK_TUNING, PlankAnalyzer, type PlankEvent } from './plank';
@@ -139,7 +139,9 @@ export class Coach {
   /** Whether a recovery prompt may play now: not in the rest between two sets. */
   prompting = true;
   private ledgers = Object.fromEntries(EXERCISES.map((ex) => [ex, { reps: new Ledger<Added>(),
-    cues: new Ledger<Added>() }])) as Record<Exercise, Record<'reps' | 'cues', Ledger<Added>>>;
+    cues: new Ledger<Added>(), extra: new Ledger<Added>(), apart: new Set<string>(extraCues(ex)),
+  }])) as unknown as Record<Exercise,
+    Record<'reps' | 'cues' | 'extra', Ledger<Added>> & { apart: Set<string> }>;
   /** The last exercise done while the camera was too slow to count it. */
   private tried: { exercise: Exercise; t: number } | null = null;
 
@@ -233,7 +235,8 @@ export class Coach {
         // A plank is proved by its own still stretch, so it counts from where that began; the
         // push-ups before it held the line too.
         const { from } = this.plank.snapshot();
-        const base = exercise === 'plank' ? { count: 0, detail: {}, faults: from.faults }
+        const base = exercise === 'plank' ? { count: 0, detail: {},
+          faults: this.ledgers.plank.cues.net(from.faults) }
           : exercise === 'squats' && this.squatBase ? this.squatBase
             : this.candidate.base[exercise];
         this.session = { exercise, startT: this.candidate.since, lastT: t, lastAction: null, base,
@@ -287,7 +290,7 @@ export class Coach {
     }
     const tried = this.tried && t - this.tried.t <= REP_RECENT ? this.tried.exercise : null;
     this.paused = this.gate.pause(this.session?.exercise ?? this.detected ?? tried, t);
-    if (this.paused && this.paused.why !== 'fewer' && this.prompting && this.gate.prompt(t)) {
+    if (this.paused && !this.paused.counting && this.prompting && this.gate.prompt(t)) {
       events.push({ type: 'prompt', t, pause: this.paused });
     }
     return events;
@@ -304,27 +307,32 @@ export class Coach {
       lunges: () => this.lunges.update(f),
       jumpingJacks: () => this.jumpingJacks.update(f),
       // A hold is time, not a rep under way: it stops with the input.
-      plank: () => this.plank.update(verdicts.plank.reps === 'open' ? f : null),
+      plank: () => this.plank.update(
+        verdicts.plank.reps === 'open' || verdicts.plank.first ? f : null),
     };
     return (Object.keys(run) as Exercise[]).flatMap((exercise) => {
-      const { reps, cues } = verdicts[exercise];
+      const { reps, cues, extra } = verdicts[exercise];
       const ledger = this.ledgers[exercise];
       // Only a frame that may not count needs the totals from before it.
-      const before = cues === 'open' ? null : this.totals(exercise);
+      const before = extra === 'open' ? null : this.totals(exercise);
       const added = run[exercise]().map((e) => ({ exercise, e }));
       const gained = (of: (c: Counts) => Record<string, number>) => () => {
         const was = of(before!);
         return Object.fromEntries(Object.entries(of(this.totals(exercise)))
           .map(([k, v]) => [k, v - was[k]]));
       };
-      const isCue = (x: Added) => x.e.type === 'fault';
+      const isCue = (x: Added, apart: boolean) =>
+        x.e.type === 'fault' && ledger.apart.has(x.e.fault) === apart;
+      const faults = (apart: boolean) => gained((c) => Object.fromEntries(
+        Object.entries(c.faults).filter(([k]) => ledger.apart.has(k) === apart)));
       const isStance = (x: Added) => x.e.type === 'stance';
-      const done = added.filter((x) => !isCue(x) && !isStance(x));
+      const done = added.filter((x) => x.e.type !== 'fault' && !isStance(x));
       if (reps === 'shut' && done.length > 0) this.tried = { exercise, t };
       return [
         ...added.filter(isStance),
         ...ledger.reps.take(reps, done, gained(tally)),
-        ...ledger.cues.take(cues, added.filter(isCue), gained((c) => c.faults as Tally)),
+        ...ledger.cues.take(cues, added.filter((x) => isCue(x, false)), faults(false)),
+        ...ledger.extra.take(extra, added.filter((x) => isCue(x, true)), faults(true)),
       ];
     });
   }
@@ -426,9 +434,9 @@ export class Coach {
   /** What counts of an exercise so far: the analyser's totals without what the gate held back. */
   counts(exercise: Exercise): Counts {
     const all = this.totals(exercise);
-    const { reps, cues } = this.ledgers[exercise];
+    const { reps, cues, extra } = this.ledgers[exercise];
     const { count, ...detail } = reps.net(tally(all));
-    return { count, detail, faults: cues.net(all.faults as Tally) };
+    return { count, detail, faults: extra.net(cues.net(all.faults as Tally)) };
   }
 
   private totals(exercise: Exercise): Counts {

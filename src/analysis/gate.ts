@@ -1,14 +1,17 @@
 import {
-  GROUPS, JOINT_GROUPS, missingIn, NEEDS, SEEN_VISIBILITY, type JointGroup,
+  GROUPS, JOINT_GROUPS, missingIn, NEEDS, SEEN_VISIBILITY, uncountable, type JointGroup,
 } from '../vision/framing';
 import { BONES, EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
 import { POSE_GAP } from './body';
+import type { Fault } from './coach';
 import { dist, visibility } from './geometry';
 
 /**
  * The quality gate in front of the analysers (roadmap R04): whether the input is good enough to
- * count an exercise and to correct it. It scores the visibility and the jitter of the joints the
- * exercise needs (framing.ts NEEDS, the only list of them) and the rate the poses come at.
+ * count an exercise and to correct it. Reps pause only where the count would be wrong; where only
+ * the advice would be, the cues pause and counting goes on. It scores the visibility and the
+ * jitter of the joints the exercise needs (framing.ts NEEDS, the only list of them) and the rate
+ * the poses come at.
  */
 
 /** The slowest rate (poses per second) an exercise is corrected at: below it, cues are invented.
@@ -29,13 +32,16 @@ export const RATE_BREAK = 2000;
 /** How long (ms) the input must be good again before counting goes on. Reps finished meanwhile
  *  wait, and count once it has. */
 export const RESUME_MS = 1000;
-/** Jitter (m) from which a joint is unreliable: how far the length of its bones, which no
- *  movement changes, jumps from one picture to the next (median). */
-export const JITTER_MAX = 0.06;
+/** Jitter (m) from which a joint is unsteady and its exercise is no longer corrected: how far the
+ *  length of its bones, which no movement changes, jumps from one picture to the next (median). */
+export const JITTER_MAX = 0.05;
+/** Jitter (m) from which punches are no longer counted: there the analyser invents them. Every
+ *  other exercise only loses reps to jitter, slowly, and pausing would lose the rest too. */
+export const JITTER_PUNCH = 0.1;
 /** The stretch (ms) jitter is judged over, and the fewest pictures in it: a slower camera sees
  *  the model's own error change with the pose, not jitter. */
-export const JITTER_MS = 2000;
-export const JITTER_FRAMES = 15; // frames
+export const JITTER_MS = 3000;
+export const JITTER_FRAMES = 30; // frames
 /** How long (ms) a pause lasts before the person is told, and the least time between prompts. */
 export const PAUSE_SHOWN = 1000;
 export const PROMPT_EVERY = 10000;
@@ -47,12 +53,22 @@ export type Flow = 'open' | 'wait' | 'shut';
 export interface Verdict {
   reps: Flow;
   cues: Flow;
+  /** The cues that read joints the count does not (the fourth column of NEEDS). */
+  extra: Flow;
+  /** The first frame, or the first after a break: the next one is measured from it. */
+  first: boolean;
 }
 
-/** Why counting (or, for `fewer`, only correcting) an exercise is paused. */
+/** The cues of an exercise that read joints its count does not. */
+export const extraCues = (ex: Exercise): Fault[] => NEEDS[ex].flatMap(([, , , cues]) => cues ?? []);
+
+/** Why an exercise is not counted (`unseen`, `jumpy`, `slow`), or counted and not corrected, or
+ *  not for every fault (`fewer` pictures, `unsteady` joints, `unjudged` ones). */
 export interface Pause {
   exercise: Exercise;
-  why: 'unseen' | 'jumpy' | 'slow' | 'fewer';
+  why: 'unseen' | 'jumpy' | 'slow' | 'fewer' | 'unsteady' | 'unjudged';
+  /** Whether counting goes on. */
+  counting: boolean;
   /** The unreliable joints; empty when the camera is slow. */
   groups: JointGroup[];
   /** Poses per second. */
@@ -97,37 +113,46 @@ class Latch {
   }
 }
 
-/** Follows every bone's length; a joint jumps when all the bones that meet in it do. A bone does
- *  when most of its pictures are off by JITTER_MAX: their median is. */
+/** Shuts when joints have been out of sight for POSE_GAP: the model loses one for a picture or
+ *  two all the time, and what is finished then waits. */
+class Sight {
+  private lostAt: number | null = null;
+
+  flow(seen: boolean, t: number): Flow {
+    if (seen) this.lostAt = null;
+    else this.lostAt ??= t;
+    return this.lostAt === null ? 'open' : t - this.lostAt < POSE_GAP ? 'wait' : 'shut';
+  }
+}
+
+/** Follows every bone's length. A bone is off by a limit when most of its pictures are (their
+ *  median is), and a joint when all the bones that meet in it are. */
 class Jitter {
-  private bones = BONES.map(([a, b]) => ({ a, b, first: NaN, middle: NaN, far: 0,
-    seen: [] as Array<{ t: number; far: boolean }> }));
+  private bones = BONES.map(([a, b]) => ({ a, b, first: NaN, middle: NaN,
+    jumps: [] as Array<{ t: number; by: number }> }));
 
   push(f: PoseFrame | null, t: number): void {
     for (const bone of this.bones) {
-      while (bone.seen.length > 0 && bone.seen[0].t <= t - JITTER_MS) {
-        if (bone.seen.shift()!.far) bone.far--;
-      }
+      while (bone.jumps.length > 0 && bone.jumps[0].t <= t - JITTER_MS) bone.jumps.shift();
       const [a, b] = [f?.world[bone.a], f?.world[bone.b]];
-      const sure = a && b && Math.min(visibility(a), visibility(b)) >= SEEN_VISIBILITY;
-      const now = sure ? dist(a, b) : NaN;
+      const seen = a && b && Math.min(visibility(a), visibility(b)) >= SEEN_VISIBILITY;
+      const now = seen ? dist(a, b) : NaN;
       const by = Math.abs(bone.middle - (bone.first + now) / 2);
       [bone.first, bone.middle] = [bone.middle, now];
       // Three pictures in a row: one unseen joint leaves NaN behind.
-      if (Number.isNaN(by)) continue;
-      const far = by >= JITTER_MAX;
-      bone.seen.push({ t, far });
-      if (far) bone.far++;
+      if (!Number.isNaN(by)) bone.jumps.push({ t, by });
     }
   }
 
-  /** The joint groups that jump. */
-  groups(): Set<JointGroup> {
+  /** The joint groups that jump by `limit` metres. */
+  groups(limit: number): Set<JointGroup> {
     const steady = new Set<number>();
     const jumpy = new Set<number>();
-    for (const { a, b, seen, far } of this.bones) {
-      if (seen.length < JITTER_FRAMES) continue;
-      for (const joint of [a, b]) (far * 2 > seen.length ? jumpy : steady).add(joint);
+    for (const { a, b, jumps } of this.bones) {
+      if (jumps.length < JITTER_FRAMES) continue;
+      let far = 0;
+      for (const j of jumps) if (j.by >= limit) far++;
+      for (const joint of [a, b]) (far * 2 > jumps.length ? jumpy : steady).add(joint);
     }
     if (jumpy.size === 0) return new Set();
     return new Set(GROUPS.filter((g) =>
@@ -135,11 +160,19 @@ class Jitter {
   }
 }
 
+interface Lane {
+  sight: Sight;
+  extra: Sight;
+  punch: Latch;
+  steady: Latch;
+  reps: Latch;
+  cues: Latch;
+  pause: Pause | null;
+}
 const fresh = () => Object.fromEntries(EXERCISES.map((ex) => [ex, {
-  reps: new Latch(), cues: new Latch(), steady: new Latch(), lostAt: null, pause: null,
-}])) as Record<Exercise, {
-  reps: Latch; cues: Latch; steady: Latch; lostAt: number | null; pause: Pause | null;
-}>;
+  sight: new Sight(), extra: new Sight(), punch: new Latch(), steady: new Latch(),
+  reps: new Latch(), cues: new Latch(), pause: null,
+}])) as unknown as Record<Exercise, Lane>;
 
 /** Judges the input of every exercise, frame by frame, and limits the recovery prompts. */
 export class QualityGate {
@@ -167,28 +200,37 @@ export class QualityGate {
     this.last = t;
     const fps = this.rate.push(t);
     this.jitter.push(f, t);
-    const jumping = this.jitter.groups();
+    const unsteady = this.jitter.groups(JITTER_MAX);
+    // Groups that jump further are among those that jump at all.
+    const wild = unsteady.size > 0 ? this.jitter.groups(JITTER_PUNCH) : unsteady;
+    const world = f?.world ?? [];
     return Object.fromEntries(EXERCISES.map((ex) => {
       const lane = this.lanes[ex];
-      const unseen = missingIn(f?.world ?? [], ex);
-      const jumpy = NEEDS[ex].map(([g]) => g).filter((g) => jumping.has(g));
-      if (unseen.length === 0) lane.lostAt = null;
-      else lane.lostAt ??= t;
-      // The model loses a joint for a picture or two all the time: such a rep waits.
-      const seen: Flow = lane.lostAt === null ? 'open'
-        : t - lane.lostAt < POSE_GAP ? 'wait' : 'shut';
-      const body = worst(seen, lane.steady.flow(jumpy.length === 0, t));
+      const among = (groups: Set<JointGroup>) => NEEDS[ex].map(([g]) => g)
+        .filter((g) => groups.has(g));
+      const unseen = uncountable(world, ex);
+      const read = NEEDS[ex].filter(([, , , cues]) => cues).map(([g]) => g);
+      const unjudged = read.length ? missingIn(world, ex).filter((g) => read.includes(g)) : [];
+      const jumpy = ex === 'shadowbox' ? among(wild) : [];
+      const shaky = among(unsteady);
       const enough = (min: Record<Exercise, number>) => !this.limits || fps >= min[ex];
       // A frame on its own says nothing about the rate, so it is no reason to wait afterwards.
       const limit = (latch: Latch, min: Record<Exercise, number>): Flow =>
         this.limits && fps === 0 ? 'shut' : latch.flow(enough(min), t);
-      const reps = worst(body, limit(lane.reps, REP_MIN_FPS));
-      const cues = worst(reps, limit(lane.cues, CUE_MIN_FPS));
-      const why = unseen.length ? 'unseen' : jumpy.length ? 'jumpy'
-        : !enough(REP_MIN_FPS) ? 'slow' : !enough(CUE_MIN_FPS) ? 'fewer' : null;
-      lane.pause = why && { exercise: ex, why, fps,
-        groups: why === 'unseen' ? unseen : why === 'jumpy' ? jumpy : [] };
-      return [ex, { reps, cues }];
+      const reps = worst(lane.sight.flow(unseen.length === 0, t),
+        lane.punch.flow(jumpy.length === 0, t), limit(lane.reps, REP_MIN_FPS));
+      const cues = worst(reps, lane.steady.flow(shaky.length === 0, t),
+        limit(lane.cues, CUE_MIN_FPS));
+      const extra = worst(cues, lane.extra.flow(unjudged.length === 0, t));
+      const reasons: Array<readonly [Pause['why'], boolean, JointGroup[]]> = [
+        ['unseen', unseen.length > 0, unseen], ['jumpy', jumpy.length > 0, jumpy],
+        ['slow', !enough(REP_MIN_FPS), []], ['fewer', !enough(CUE_MIN_FPS), []],
+        ['unsteady', shaky.length > 0, shaky], ['unjudged', unjudged.length > 0, unjudged],
+      ];
+      const i = reasons.findIndex(([, holds]) => holds);
+      lane.pause = i < 0 ? null
+        : { exercise: ex, why: reasons[i][0], counting: i > 2, groups: reasons[i][2], fps };
+      return [ex, { reps, cues, extra, first: fps === 0 }];
     })) as Record<Exercise, Verdict>;
   }
 

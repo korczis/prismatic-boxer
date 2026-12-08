@@ -47,7 +47,7 @@ test('squats without the ankles in sight: nothing counts, the view says why, one
     expect(await paused(page)).toHaveLength(2);
     // Axe waits on timers of the page.
     await page.clock.resume();
-    const axe = (await axeOn(page)).include('[data-testid="counting-paused"]');
+    const axe = (await axeOn(page)).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
     expect((await axe.analyze()).violations).toEqual([]);
   });
 
@@ -58,6 +58,20 @@ test('the same squats in full sight count and show no pause', async ({ page }) =
   await expect(page.getByTestId('counting-paused')).toBeHidden();
   expect(await paused(page)).toEqual([]);
 });
+
+test('push-ups with the feet out of the picture count, and the view says what it cannot judge',
+  async ({ page }) => {
+    await open(page, 'mode=single&ex=pushups&demo=faults&hide=ankles');
+    // Sagging push-ups for 4 s of the set: in full view they are corrected (camera.spec.ts).
+    await page.clock.runFor(5000 + 4500);
+    const note = page.getByTestId('counting-paused');
+    await expect(note).toHaveAttribute('data-why', 'unjudged');
+    await expect(note).toContainText('Počítám dál. Nevidím ale dost dobře kotníky');
+    await expect(note).toContainText('„Propadlá záda“');
+    expect(await count(page)).toBeGreaterThanOrEqual(1);
+    await expect(page.locator('[data-fault="hipsSag"]')).toHaveCount(0);
+    expect(await paused(page)).toEqual([]);
+  });
 
 test('a camera too slow for shadowboxing pauses it; stopping takes the note away', async ({
   page,
