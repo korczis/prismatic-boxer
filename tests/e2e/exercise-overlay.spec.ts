@@ -71,25 +71,27 @@ async function stopClock(page: Page) {
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
 }
 
-test('the gauge counts what the big number and the journal count', async ({ page }) => {
-  await open(page, '&demo=circles');
-  await stopClock(page);
-  const big = page.getByTestId('rep-count');
-  for (const ms of [5000, 4000, 4000]) {
-    await page.clock.runFor(ms);
-    await expect(async () => {
-      // The canvas reports every 250 ms.
-      await page.clock.runFor(50);
-      const n = await big.getAttribute('data-count');
-      expect(Number(n)).toBeGreaterThan(0);
-      expect(await gaugeCount(page)).toBe(n);
-    }).toPass();
-  }
-  const last = await big.getAttribute('data-count');
-  await page.getByTestId('stop').click();
-  await expect(page.getByTestId('auto-saved-item').first()).toContainText(
-    new RegExp(`\\b${last}\\b`));
-});
+for (const demo of ['circles', 'squats']) {
+  test(`the gauge counts the ${demo} the big number and the journal count`, async ({ page }) => {
+    await open(page, `&demo=${demo}`);
+    await stopClock(page);
+    const big = page.getByTestId('rep-count');
+    for (const ms of [8000, 4000, 4000]) {
+      await page.clock.runFor(ms);
+      await expect(async () => {
+        // The canvas reports every 250 ms.
+        await page.clock.runFor(50);
+        const n = await big.getAttribute('data-count');
+        expect(Number(n)).toBeGreaterThan(0);
+        expect(await gaugeCount(page)).toBe(n);
+      }).toPass();
+    }
+    const last = await big.getAttribute('data-count');
+    await page.getByTestId('stop').click();
+    await expect(page.getByTestId('auto-saved-item').first()).toContainText(
+      new RegExp(`\\b${last}\\b`));
+  });
+}
 
 test('in a set the gauge follows the corrected reps, and a rest shows no count', async ({
   page,
