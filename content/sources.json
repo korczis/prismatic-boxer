@@ -1,0 +1,147 @@
+{
+  "$schema": "./schema/sources.schema.json",
+  "sources": [
+    {
+      "id": "atha1985",
+      "kind": "article",
+      "authors": "Atha J, Yeadon MR, Sandover J, Parsons KC",
+      "year": 1985,
+      "title": "The damaging punch",
+      "venue": "British Medical Journal (Clinical Research Ed.) 291(6511):1756-1757",
+      "url": "https://doi.org/10.1136/bmj.291.6511.1756",
+      "numbers": [
+        "0.49 m travelled within 0.1 s of start",
+        "impact velocity 8.9 m/s",
+        "peak force 4096 N attained within 14 ms of contact"
+      ]
+    },
+    {
+      "id": "dill2024",
+      "kind": "article",
+      "authors": "Dill S, Ahmadi A, Grimmer M, Haufe D, Rohr M, Zhao Y, Sharbafi M, Hoog Antink C",
+      "year": 2024,
+      "title": "Accuracy evaluation of 3D pose reconstruction algorithms through stereo camera information fusion for physical exercises with MediaPipe Pose",
+      "venue": "Sensors 24(23):7772",
+      "url": "https://doi.org/10.3390/s24237772",
+      "numbers": [
+        "monocular MediaPipe 3D median RMSE 56.3 mm vs stereo 30.1-30.9 mm",
+        "squat knee angle median RMSE: lateral MediaPipe 10.7 deg (near side) vs 25.1 deg (far side)",
+        "frontal monocular worse than lateral",
+        "phones 1080x1920 at 30 fps, Qualisys 100 fps"
+      ]
+    },
+    {
+      "id": "gum2008",
+      "kind": "standard",
+      "authors": "Joint Committee for Guides in Metrology (JCGM/WG 1)",
+      "year": 2008,
+      "title": "JCGM 100:2008 Evaluation of measurement data - Guide to the expression of uncertainty in measurement (GUM 1995 with minor corrections)",
+      "venue": "BIPM",
+      "url": "https://doi.org/10.59161/JCGM100-2008E",
+      "numbers": [
+        "4.3.7: rectangular distribution, u^2 = (a+ - a-)^2/12",
+        "6.3.1: coverage factor k generally 2 to 3; U = k*u_c"
+      ]
+    },
+    {
+      "id": "lafayette2022",
+      "kind": "article",
+      "authors": "Lafayette TBG, Kunst VHL, Melo PVS, Guedes PO, Teixeira JMXN, Vasconcelos CR, Teichrieb V, da Gama AEF",
+      "year": 2022,
+      "title": "Validation of angle estimation based on body tracking data from RGB-D and RGB cameras for biomechanical assessment",
+      "venue": "Sensors 23(1):3",
+      "url": "https://doi.org/10.3390/s23010003",
+      "numbers": [
+        "MediaPipe vs Qualisys overall absolute error 8.57 +/- 3.06 deg",
+        "elbow flexion median AE 13.6-15.9 deg; RMS 21.9-22.5 deg",
+        "30 fps RGB, 180 Hz reference, n = 6"
+      ]
+    },
+    {
+      "id": "oliosi2026",
+      "kind": "article",
+      "authors": "Oliosi E, Ferreira S, Giordano AP, Viveiros G, Parraca J, Pereira P, Guede-Fernández F, Azevedo S",
+      "year": 2026,
+      "title": "Evaluation of smartphone camera positioning on artificial intelligence pose estimation accuracy for exercise detection: observational study",
+      "venue": "JMIR mHealth and uHealth 14:e82412",
+      "url": "https://doi.org/10.2196/82412",
+      "numbers": [
+        "MoveNet, 30 fps 1080p, 44 participants",
+        "push-ups best diagonal 90-180 cm: 85.7% detection, MAE 0.29 reps; worst frontal 360 cm: 20%, MAE 2.70",
+        "squats best diagonal 200 cm: 95.5%, MAE 0.05; worst side 90 cm: 0%, MAE 5",
+        "recommend 180-200 cm, diagonal or frontal"
+      ]
+    },
+    {
+      "id": "rs-primer2017",
+      "kind": "report",
+      "authors": "The Royal Society; Royal Society of Edinburgh (with the Judicial College, Judicial Institute, Judicial Studies Board NI)",
+      "year": 2017,
+      "title": "Forensic gait analysis: a primer for courts (DES4929)",
+      "venue": "The Royal Society, London",
+      "url": "https://royalsociety.org/-/media/about-us/programmes/science-and-law/royal-society-forensic-gait-analysis-primer-for-courts.pdf",
+      "numbers": [
+        "no published and verified error rates for current methodology",
+        "joint-angle variability up to +/-5 deg (SD) in clinical gait labs; +/-5 deg is perhaps the best expected from video",
+        "identification studies used >= 20 fps; CCTV often < 8 fps; identification ability falls with frame rate",
+        "camera position relative to the plane of motion is particularly important"
+      ]
+    },
+    {
+      "id": "sim-peak-recovery",
+      "kind": "simulation",
+      "authors": "BoxER measurement dossier",
+      "year": 2026,
+      "title": "Peak speed and acceleration recovered from a Hann speed pulse sampled at 15-240 fps, at random phase, by central differences (seeded, pure Python)",
+      "venue": "scripts/evidence/sim.py (output: scripts/evidence/sim-output.txt)",
+      "url": "scripts/evidence/sim.py",
+      "numbers": [
+        "80 ms pulse: 0.57 of the true peak at 30 fps, 0.96 at 120, 0.99 at 240",
+        "100 ms pulse: 0.67 at 30 fps, 0.97 at 120",
+        "peak timing RMS error 0.29 frame intervals: 9.8 ms at 30 fps"
+      ]
+    },
+    {
+      "id": "stenum2021",
+      "kind": "article",
+      "authors": "Stenum J, Rossi C, Roemmich RT",
+      "year": 2021,
+      "title": "Two-dimensional video-based analysis of human gait using pose estimation",
+      "venue": "PLOS Computational Biology 17(4):e1008935",
+      "url": "https://doi.org/10.1371/journal.pcbi.1008935",
+      "numbers": [
+        "OpenPose vs 3D mocap: sagittal MAE hip 4.0, knee 5.6, ankle 7.4 deg",
+        "temporal gait MAE 0.02 s",
+        "25 Hz video, 960x540, ~3.3 m distance",
+        "4th-order zero-lag Butterworth 5 Hz on keypoints"
+      ]
+    },
+    {
+      "id": "whiting1988",
+      "kind": "article",
+      "authors": "Whiting WC, Gregor RJ, Finerman GA",
+      "year": 1988,
+      "title": "Kinematic analysis of human upper extremity movements in boxing",
+      "venue": "American Journal of Sports Medicine 16(2):130-136",
+      "url": "https://doi.org/10.1177/036354658801600207",
+      "numbers": [
+        "contact velocities 5.9-8.2 m/s",
+        "peak velocities 6.6-12.5 m/s reached 8-21 ms before contact"
+      ]
+    },
+    {
+      "id": "yue2026",
+      "kind": "article",
+      "authors": "Yue X, Gu Y, Yu B",
+      "year": 2026,
+      "title": "Validation of single-camera MediaPipe BlazePose for knee joint angle measurement across multiple functional tasks",
+      "venue": "JMIR Rehabilitation and Assistive Technologies 13:e102399",
+      "url": "https://doi.org/10.2196/102399",
+      "numbers": [
+        "squat ICC 0.773 with confidence gate >= 0.3; 0.428 and RMSE 25.43 deg without",
+        "static vs goniometer RMSE 15.49 deg with angle-dependent signed error",
+        "15.7% of observations failed the confidence gate"
+      ]
+    }
+  ]
+}

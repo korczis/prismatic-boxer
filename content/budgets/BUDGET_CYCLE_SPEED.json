@@ -1,0 +1,13 @@
+{
+  "$schema": "../schema/budget.schema.json",
+  "name": "BUDGET_CYCLE_SPEED",
+  "quantity": "angularVelocity",
+  "tier": "biomech",
+  "mode": "relative",
+  "value": 0.1,
+  "unit": "share",
+  "sources": [
+    "gum2008"
+  ],
+  "doc": "A tenth of an arm circle's mean angular velocity. The dossier found no validation of angular velocity from video; a circle's mean angular velocity is 2 pi over its period, so it inherits the period's budget, a tenth of the duration measured (gum2008, 4.3.7)."
+}

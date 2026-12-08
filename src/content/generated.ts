@@ -12,7 +12,44 @@ import thresholds_PUSHUP_SHALLOW from '../../content/thresholds/PUSHUP_SHALLOW.j
 import thresholds_PUSHUP_SMOOTHING from '../../content/thresholds/PUSHUP_SMOOTHING.json' with { type: 'json' };
 import thresholds_PUSHUP_UP from '../../content/thresholds/PUSHUP_UP.json' with { type: 'json' };
 import exercises_pushups from '../../content/exercises/pushups.json' with { type: 'json' };
-import type { ExerciseFile, ThresholdFile } from './types';
+import budgets_BUDGET_CYCLE_COUNT from '../../content/budgets/BUDGET_CYCLE_COUNT.json' with { type: 'json' };
+import budgets_BUDGET_CYCLE_SPEED from '../../content/budgets/BUDGET_CYCLE_SPEED.json' with { type: 'json' };
+import budgets_BUDGET_ELBOW_DEPTH from '../../content/budgets/BUDGET_ELBOW_DEPTH.json' with { type: 'json' };
+import budgets_BUDGET_EVENT_TIME from '../../content/budgets/BUDGET_EVENT_TIME.json' with { type: 'json' };
+import budgets_BUDGET_HOLD_SECONDS from '../../content/budgets/BUDGET_HOLD_SECONDS.json' with { type: 'json' };
+import budgets_BUDGET_HOLD_TIME from '../../content/budgets/BUDGET_HOLD_TIME.json' with { type: 'json' };
+import budgets_BUDGET_KNEE_DEPTH from '../../content/budgets/BUDGET_KNEE_DEPTH.json' with { type: 'json' };
+import budgets_BUDGET_PEAK_SPEED from '../../content/budgets/BUDGET_PEAK_SPEED.json' with { type: 'json' };
+import budgets_BUDGET_PUNCH_COUNT from '../../content/budgets/BUDGET_PUNCH_COUNT.json' with { type: 'json' };
+import budgets_BUDGET_REP_COUNT from '../../content/budgets/BUDGET_REP_COUNT.json' with { type: 'json' };
+import budgets_BUDGET_REP_DURATION from '../../content/budgets/BUDGET_REP_DURATION.json' with { type: 'json' };
+import quality_armCircles_circle_speed from '../../content/quality/armCircles.circle.speed.json' with { type: 'json' };
+import quality_armCircles_circle_time from '../../content/quality/armCircles.circle.time.json' with { type: 'json' };
+import quality_armCircles_count from '../../content/quality/armCircles.count.json' with { type: 'json' };
+import quality_jumpingJacks_count from '../../content/quality/jumpingJacks.count.json' with { type: 'json' };
+import quality_jumpingJacks_rep_durationMs from '../../content/quality/jumpingJacks.rep.durationMs.json' with { type: 'json' };
+import quality_jumpingJacks_rep_time from '../../content/quality/jumpingJacks.rep.time.json' with { type: 'json' };
+import quality_lunges_count from '../../content/quality/lunges.count.json' with { type: 'json' };
+import quality_lunges_rep_depth from '../../content/quality/lunges.rep.depth.json' with { type: 'json' };
+import quality_lunges_rep_durationMs from '../../content/quality/lunges.rep.durationMs.json' with { type: 'json' };
+import quality_lunges_rep_time from '../../content/quality/lunges.rep.time.json' with { type: 'json' };
+import quality_plank_count from '../../content/quality/plank.count.json' with { type: 'json' };
+import quality_plank_heldMs from '../../content/quality/plank.heldMs.json' with { type: 'json' };
+import quality_pushups_count from '../../content/quality/pushups.count.json' with { type: 'json' };
+import quality_pushups_rep_depth from '../../content/quality/pushups.rep.depth.json' with { type: 'json' };
+import quality_pushups_rep_durationMs from '../../content/quality/pushups.rep.durationMs.json' with { type: 'json' };
+import quality_pushups_rep_time from '../../content/quality/pushups.rep.time.json' with { type: 'json' };
+import quality_shadowbox_count from '../../content/quality/shadowbox.count.json' with { type: 'json' };
+import quality_shadowbox_punch_peakSpeed from '../../content/quality/shadowbox.punch.peakSpeed.json' with { type: 'json' };
+import quality_shadowbox_punch_time from '../../content/quality/shadowbox.punch.time.json' with { type: 'json' };
+import quality_squats_count from '../../content/quality/squats.count.json' with { type: 'json' };
+import quality_squats_rep_depth from '../../content/quality/squats.rep.depth.json' with { type: 'json' };
+import quality_squats_rep_durationMs from '../../content/quality/squats.rep.durationMs.json' with { type: 'json' };
+import quality_squats_rep_time from '../../content/quality/squats.rep.time.json' with { type: 'json' };
+import sources from '../../content/sources.json' with { type: 'json' };
+import type {
+  BudgetFile, ExerciseFile, QualityFile, SourceFile, ThresholdFile,
+} from './types';
 
 /** Every threshold file, in the order of its name. */
 export const THRESHOLD_LIST = [
@@ -33,3 +70,48 @@ export const THRESHOLD_LIST = [
 export const EXERCISE_LIST = [
   exercises_pushups,
 ] as ExerciseFile[];
+
+/** Every error budget, in the order of its name. */
+export const BUDGET_LIST = [
+  budgets_BUDGET_CYCLE_COUNT,
+  budgets_BUDGET_CYCLE_SPEED,
+  budgets_BUDGET_ELBOW_DEPTH,
+  budgets_BUDGET_EVENT_TIME,
+  budgets_BUDGET_HOLD_SECONDS,
+  budgets_BUDGET_HOLD_TIME,
+  budgets_BUDGET_KNEE_DEPTH,
+  budgets_BUDGET_PEAK_SPEED,
+  budgets_BUDGET_PUNCH_COUNT,
+  budgets_BUDGET_REP_COUNT,
+  budgets_BUDGET_REP_DURATION,
+] as BudgetFile[];
+
+/** Every gauge's measured accuracy, by the gauge's id, in its order. */
+export const QUALITY_LIST: Array<[string, QualityFile]> = [
+  ["armCircles.circle.speed", quality_armCircles_circle_speed as QualityFile],
+  ["armCircles.circle.time", quality_armCircles_circle_time as QualityFile],
+  ["armCircles.count", quality_armCircles_count as QualityFile],
+  ["jumpingJacks.count", quality_jumpingJacks_count as QualityFile],
+  ["jumpingJacks.rep.durationMs", quality_jumpingJacks_rep_durationMs as QualityFile],
+  ["jumpingJacks.rep.time", quality_jumpingJacks_rep_time as QualityFile],
+  ["lunges.count", quality_lunges_count as QualityFile],
+  ["lunges.rep.depth", quality_lunges_rep_depth as QualityFile],
+  ["lunges.rep.durationMs", quality_lunges_rep_durationMs as QualityFile],
+  ["lunges.rep.time", quality_lunges_rep_time as QualityFile],
+  ["plank.count", quality_plank_count as QualityFile],
+  ["plank.heldMs", quality_plank_heldMs as QualityFile],
+  ["pushups.count", quality_pushups_count as QualityFile],
+  ["pushups.rep.depth", quality_pushups_rep_depth as QualityFile],
+  ["pushups.rep.durationMs", quality_pushups_rep_durationMs as QualityFile],
+  ["pushups.rep.time", quality_pushups_rep_time as QualityFile],
+  ["shadowbox.count", quality_shadowbox_count as QualityFile],
+  ["shadowbox.punch.peakSpeed", quality_shadowbox_punch_peakSpeed as QualityFile],
+  ["shadowbox.punch.time", quality_shadowbox_punch_time as QualityFile],
+  ["squats.count", quality_squats_count as QualityFile],
+  ["squats.rep.depth", quality_squats_rep_depth as QualityFile],
+  ["squats.rep.durationMs", quality_squats_rep_durationMs as QualityFile],
+  ["squats.rep.time", quality_squats_rep_time as QualityFile],
+];
+
+/** Every source a budget may cite. */
+export const SOURCE_LIST = sources.sources as SourceFile[];

@@ -25,3 +25,58 @@ export interface ExerciseFile {
   gauges: string[];
   faults: string[];
 }
+
+/** What a measured quantity is (content/schema/budget.schema.json). */
+export type Quantity = 'count' | 'repTime' | 'repDuration' | 'holdTime' | 'extremeAngle'
+  | 'angularVelocity' | 'linearSpeed' | 'acceleration' | 'force' | 'power' | 'energy'
+  | 'punchDuration' | 'defenceWindow';
+/** What a quantity drives: the count, the cues, or a biomechanical readout. */
+export type Tier = 'count' | 'cues' | 'biomech';
+
+/** content/budgets/<NAME>.json: the largest error a quantity may have, from the literature. */
+export interface BudgetFile {
+  name: string;
+  quantity: Quantity;
+  tier: Tier;
+  mode: 'absolute' | 'relative';
+  value: number;
+  unit: string;
+  /** Ids of content/sources.json. */
+  sources: string[];
+  doc: string;
+}
+
+/** One pose rate of a quality file: the accuracy measured there. */
+export interface QualityCell {
+  lagMs: number;
+  bias: number;
+  /** The 95 % limits of agreement, [low, high]. */
+  loa95: number[];
+  rmse: number;
+  p95abs: number;
+  max: number | null;
+  runs: number;
+}
+
+/** content/quality/<exercise>.<gauge>.json, written by scripts/quality.mjs. */
+export interface QualityFile {
+  budget: string;
+  minFps: number | null;
+  byFps: Record<string, QualityCell>;
+  paces: number[];
+  noiseCm: number[];
+  truthFps: number;
+  corpus: string;
+}
+
+/** One entry of content/sources.json. */
+export interface SourceFile {
+  id: string;
+  kind: 'article' | 'standard' | 'report' | 'simulation';
+  authors: string;
+  year: number;
+  title: string;
+  venue: string;
+  url: string;
+  numbers: string[];
+}

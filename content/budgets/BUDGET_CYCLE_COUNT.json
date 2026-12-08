@@ -1,0 +1,13 @@
+{
+  "$schema": "../schema/budget.schema.json",
+  "name": "BUDGET_CYCLE_COUNT",
+  "quantity": "count",
+  "tier": "count",
+  "mode": "absolute",
+  "value": 1,
+  "unit": "reps",
+  "sources": [
+    "oliosi2026"
+  ],
+  "doc": "One cycle a set, for jumping jacks and arm circles. The dossier found no study that counted them from video, so they are held to the rep count of squats and push-ups (oliosi2026), the nearest measured analogue, and stay an estimate until BoxER validates its own counter on people."
+}

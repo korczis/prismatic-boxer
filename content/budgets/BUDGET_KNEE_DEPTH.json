@@ -1,0 +1,15 @@
+{
+  "$schema": "../schema/budget.schema.json",
+  "name": "BUDGET_KNEE_DEPTH",
+  "quantity": "extremeAngle",
+  "tier": "cues",
+  "mode": "absolute",
+  "value": 15.5,
+  "unit": "deg",
+  "sources": [
+    "yue2026",
+    "dill2024",
+    "rs-primer2017"
+  ],
+  "doc": "The deepest knee angle of a squat or lunge: 15.5 deg, the static error of BlazePose against a goniometer (yue2026, RMSE 15.49 deg, angle-dependent and signed). MediaPipe read a squatting knee to 10.7 deg on the camera side and 25.1 deg on the far side (dill2024), and the forensic primer expects at best 5 deg from video (rs-primer2017)."
+}

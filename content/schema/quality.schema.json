@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content/schema/quality.schema.json",
+  "title": "The measured accuracy of one gauge against the synthetic truth (I007)",
+  "description": "content/quality/<exercise>.<gauge>.json, written only by scripts/quality.mjs from src/replay/accuracy.ts. byFps holds, at each pose rate, the Bland-Altman bias and 95 % limits of agreement, the RMS and 95th-percentile error of the worst cell, the largest error over every pace, noise level and start (null when a cell lost more than half of the truth's events), and the median lateness. minFps is the lowest rate whose largest error is within the budget at it and at every rate above, or null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["budget", "minFps", "byFps", "paces", "noiseCm", "truthFps", "corpus"],
+  "properties": {
+    "$schema": { "type": "string", "const": "../schema/quality.schema.json" },
+    "budget": { "type": "string", "pattern": "^BUDGET_[A-Z0-9_]+$" },
+    "minFps": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "byFps": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lagMs", "bias", "loa95", "rmse", "p95abs", "max", "runs"],
+        "properties": {
+          "lagMs": { "type": "number" },
+          "bias": { "type": "number" },
+          "loa95": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+          "rmse": { "type": "number", "minimum": 0 },
+          "p95abs": { "type": "number", "minimum": 0 },
+          "max": { "type": ["number", "null"], "minimum": 0 },
+          "runs": { "type": "number", "minimum": 1 }
+        }
+      }
+    },
+    "paces": { "type": "array", "minItems": 1, "items": { "type": "number", "exclusiveMinimum": 0 } },
+    "noiseCm": { "type": "array", "minItems": 1, "items": { "type": "number", "minimum": 0 } },
+    "truthFps": { "type": "number", "exclusiveMinimum": 0 },
+    "corpus": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
+  }
+}

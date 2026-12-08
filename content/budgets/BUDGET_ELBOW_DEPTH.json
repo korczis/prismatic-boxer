@@ -1,0 +1,13 @@
+{
+  "$schema": "../schema/budget.schema.json",
+  "name": "BUDGET_ELBOW_DEPTH",
+  "quantity": "extremeAngle",
+  "tier": "cues",
+  "mode": "absolute",
+  "value": 22,
+  "unit": "deg",
+  "sources": [
+    "lafayette2022"
+  ],
+  "doc": "The deepest elbow angle of a push-up: 22 deg, the RMS error of MediaPipe's elbow flexion against Qualisys at 30 fps (lafayette2022, RMS 21.9-22.5 deg, median absolute error 13.6-15.9 deg)."
+}

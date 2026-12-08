@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CIRCLE_MS, COMBO_MS, pose, SQUAT_MS, truthEvents } from '../../src/demo/synth';
 import {
-  cellOf, CRITERIA, crossings, exactAngle, exactPeak, GAUGES, gaugeId, measureExercise, minFps,
-  pair, play, TIER_OF, truthOf, UNVERIFIED, type Cell, type Gauge,
+  cellOf, CRITERIA, crossings, cycles, exactAngle, exactPeak, GAUGES, gaugeId, measureExercise, minFps,
+  pair, play, TEMPO, TIER_OF, truthOf, UNVERIFIED, type Cell, type Gauge,
 } from '../../src/replay/accuracy';
 import { LM, type PoseFrame } from '../../src/vision/types';
 
@@ -36,6 +36,25 @@ describe('the synthetic truth', () => {
     // The athlete's own few millimetres of noise move the instant: the truth leaves them out.
     const noisy = crossings((t) => pose('squats', t, t), CRITERIA.squats!, 0, 3 * SQUAT_MS, 1);
     expect(Math.max(...noisy.map((t, i) => Math.abs(t - fine[i])))).toBeGreaterThan(0.01);
+  });
+
+  it('times a rep from the last instant at the top, as every analyser does', () => {
+    const at = (t: number) => pose('squats', t, t, undefined, true);
+    const reps = cycles(at, CRITERIA.squats!, 0, 3 * SQUAT_MS, 1);
+    expect(reps.map((r) => r.t)).toEqual(crossings(at, CRITERIA.squats!, 0, 3 * SQUAT_MS, 1));
+    for (const r of reps) {
+      // Still at the top at the instant it left, no longer a microsecond later.
+      expect(CRITERIA.squats!.high(at(r.left)!)).toBe(true);
+      expect(CRITERIA.squats!.high(at(r.left + 0.01)!)).toBe(false);
+      expect(r.t - r.left).toBeGreaterThan(0);
+      expect(r.t - r.left).toBeLessThan(SQUAT_MS);
+    }
+    const truth = truthOf('squats', 'normal');
+    // The truth of the whole run: every rep shorter than its cycle, which includes the stand.
+    for (const d of truth['rep.durationMs']) {
+      expect(d.value).toBeGreaterThan(0);
+      expect(d.value).toBeLessThan(SQUAT_MS);
+    }
   });
 
   it('counts from the labels and holds the plank for its whole label', () => {
@@ -80,6 +99,9 @@ describe('the gauges', () => {
     const ids = GAUGES.map(gaugeId);
     expect(new Set(ids).size).toBe(ids.length);
     for (const g of GAUGES) expect(TIER_OF[g.quantity]).toBeTruthy();
+    for (const q of TEMPO) expect(TIER_OF[q]).toBe('biomech');
+    expect(TIER_OF.extremeAngle).toBe('cues');
+    for (const g of GAUGES) expect(g.budget).toMatch(/^BUDGET_/);
     for (const id of Object.keys(UNVERIFIED)) expect(ids).not.toContain(id);
   });
 
@@ -99,8 +121,8 @@ describe('the gauges', () => {
 });
 
 describe('an exercise measured end to end', () => {
-  const budget = (x: Gauge) => (x.quantity === 'count' ? { value: 0, kind: 'abs' as const }
-    : { value: 1e6, kind: 'abs' as const });
+  const budget = (x: Gauge) => (x.quantity === 'count' ? { value: 0, mode: 'absolute' as const }
+    : { value: 1e6, mode: 'absolute' as const });
 
   it('gives every gauge a cell at every rate and the lowest rate within its budget', {
     timeout: 60_000,
@@ -116,7 +138,7 @@ describe('an exercise measured end to end', () => {
   });
 
   it('refuses a truth that has not converged for its budget', { timeout: 60_000 }, () => {
-    expect(() => measureExercise('jumpingJacks', () => ({ value: 0, kind: 'abs' })))
+    expect(() => measureExercise('jumpingJacks', () => ({ value: 0, mode: 'absolute' })))
       .toThrow(/the truth at 500 and 1000 fps differ/);
   });
 });

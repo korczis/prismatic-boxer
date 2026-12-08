@@ -43,15 +43,19 @@ export const PAIRED_MIN = 0.5;
 export type Quantity = 'count' | 'repTime' | 'repDuration' | 'holdTime' | 'extremeAngle'
   | 'angularVelocity' | 'linearSpeed' | 'acceleration' | 'force' | 'power' | 'energy'
   | 'punchDuration' | 'defenceWindow';
-export type Tier = 'count' | 'cue' | 'biomech';
+/** What a quantity drives: the count, the cues (corrections), or a biomechanical readout. */
+export type Tier = 'count' | 'cues' | 'biomech';
 
 /** Which tier of the product each quantity belongs to. */
 export const TIER_OF: Record<Quantity, Tier> = {
-  count: 'count', repTime: 'count', repDuration: 'count', holdTime: 'count',
-  extremeAngle: 'cue',
+  count: 'count', holdTime: 'count',
+  extremeAngle: 'cues',
+  repTime: 'biomech', repDuration: 'biomech',
   angularVelocity: 'biomech', linearSpeed: 'biomech', acceleration: 'biomech', force: 'biomech',
   power: 'biomech', energy: 'biomech', punchDuration: 'biomech', defenceWindow: 'biomech',
 };
+/** The biomechanical quantities that are the tempo of a set: when a rep ends, how long it took. */
+export const TEMPO: readonly Quantity[] = ['repTime', 'repDuration'];
 /** Quantities whose budget binds the lag too: the moment is what they measure. */
 export const LAG_BINDS: readonly Quantity[] = ['repTime', 'punchDuration', 'defenceWindow'];
 
@@ -61,30 +65,35 @@ export interface Gauge {
   name: string;
   quantity: Quantity;
   unit: string;
+  /** The budget it is held to: content/budgets/<budget>.json, sourced from the literature. */
+  budget: string;
   /** One reading a run (a count, a hold), else one a rep or punch. */
   total?: boolean;
 }
 
-const g = (exercise: Exercise, name: string, quantity: Quantity, unit: string,
-  extra: Partial<Gauge> = {}): Gauge => ({ exercise, name, quantity, unit, ...extra });
-const reps = (ex: Exercise, depth: boolean) => [
-  g(ex, 'count', 'count', 'reps', { total: true }), g(ex, 'rep.time', 'repTime', 'ms'),
-  g(ex, 'rep.durationMs', 'repDuration', 'ms'),
-  ...(depth ? [g(ex, 'rep.depth', 'extremeAngle', 'deg')] : []),
+const g = (exercise: Exercise, name: string, quantity: Quantity, unit: string, budget: string,
+  extra: Partial<Gauge> = {}): Gauge => ({ exercise, name, quantity, unit, budget, ...extra });
+const reps = (ex: Exercise, count: string, depth: string | null) => [
+  g(ex, 'count', 'count', 'reps', count, { total: true }),
+  g(ex, 'rep.time', 'repTime', 'ms', 'BUDGET_EVENT_TIME'),
+  g(ex, 'rep.durationMs', 'repDuration', 'ms', 'BUDGET_REP_DURATION'),
+  ...(depth ? [g(ex, 'rep.depth', 'extremeAngle', 'deg', depth)] : []),
 ];
 
 /** Every measured gauge. */
 export const GAUGES: readonly Gauge[] = [
-  ...reps('squats', true), ...reps('lunges', true), ...reps('jumpingJacks', false),
-  ...reps('pushups', true),
-  g('armCircles', 'count', 'count', 'reps', { total: true }),
-  g('armCircles', 'circle.time', 'repTime', 'ms'),
-  g('armCircles', 'circle.speed', 'angularVelocity', 'rad/s'),
-  g('plank', 'count', 'count', 's', { total: true }),
-  g('plank', 'heldMs', 'holdTime', 'ms', { total: true }),
-  g('shadowbox', 'count', 'count', 'punches', { total: true }),
-  g('shadowbox', 'punch.time', 'repTime', 'ms'),
-  g('shadowbox', 'punch.peakSpeed', 'linearSpeed', 'm/s'),
+  ...reps('squats', 'BUDGET_REP_COUNT', 'BUDGET_KNEE_DEPTH'),
+  ...reps('lunges', 'BUDGET_REP_COUNT', 'BUDGET_KNEE_DEPTH'),
+  ...reps('jumpingJacks', 'BUDGET_CYCLE_COUNT', null),
+  ...reps('pushups', 'BUDGET_REP_COUNT', 'BUDGET_ELBOW_DEPTH'),
+  g('armCircles', 'count', 'count', 'reps', 'BUDGET_CYCLE_COUNT', { total: true }),
+  g('armCircles', 'circle.time', 'repTime', 'ms', 'BUDGET_EVENT_TIME'),
+  g('armCircles', 'circle.speed', 'angularVelocity', 'rad/s', 'BUDGET_CYCLE_SPEED'),
+  g('plank', 'count', 'count', 's', 'BUDGET_HOLD_SECONDS', { total: true }),
+  g('plank', 'heldMs', 'holdTime', 'ms', 'BUDGET_HOLD_TIME', { total: true }),
+  g('shadowbox', 'count', 'count', 'punches', 'BUDGET_PUNCH_COUNT', { total: true }),
+  g('shadowbox', 'punch.time', 'repTime', 'ms', 'BUDGET_EVENT_TIME'),
+  g('shadowbox', 'punch.peakSpeed', 'linearSpeed', 'm/s', 'BUDGET_PEAK_SPEED'),
 ];
 
 /** What the kernel shows without a truth to hold it to yet: estimates from a body model, which
@@ -247,36 +256,56 @@ export const CRITERIA: Partial<Record<Exercise, Criterion>> = {
  *  signal may touch a threshold more than once within a few milliseconds. */
 export const FIRST_STEP = 0.05;
 
-/** The exact instants (ms) a criterion is met between `from` and `to`: scanned every `step` ms,
- *  the first instant inside that step found every FIRST_STEP ms, then refined by bisection on
- *  the exact poses to a microsecond. */
-export function crossings(at: At, c: Criterion, from: number, to: number, step: number): number[] {
-  const out: number[] = [];
+/** One rep on the exact poses: when it left the top (the last instant `high` held before it was
+ *  armed, where every analyser starts timing it) and when it was done (`t`). */
+export interface Cycle { left: number; t: number }
+
+/** The exact reps between `from` and `to`: scanned every `step` ms, each instant found inside its
+ *  step every FIRST_STEP ms, then refined by bisection on the exact poses to a microsecond. */
+export function cycles(at: At, c: Criterion, from: number, to: number, step: number): Cycle[] {
+  const out: Cycle[] = [];
   let armed = false;
   let prev = from;
+  let top: number | null = null;
   const holds = (x: number) => {
     const g = at(x);
     return g !== null && c.high(g);
   };
+  /** The boundary between `a` (holds === want) and `b` (it does not), to a microsecond. */
+  const bisect = (a: number, b: number, want: boolean) => {
+    while (Math.abs(b - a) > 1e-3) {
+      const m = (a + b) / 2;
+      if (holds(m) === want) a = m;
+      else b = m;
+    }
+    return want ? a : b;
+  };
   for (let x = from; x <= to; x += step) {
     const f = at(x);
-    if (f && !armed && c.low(f)) armed = true;
-    else if (f && armed && c.high(f)) {
+    if (f && !armed && c.high(f)) top = x;
+    if (f && !armed && c.low(f)) {
+      armed = true;
+      if (top !== null) {
+        // The last instant the top held: scanned forward from the last step it held at.
+        let a = top;
+        while (a + FIRST_STEP <= x && holds(a + FIRST_STEP)) a += FIRST_STEP;
+        top = bisect(a, Math.min(a + FIRST_STEP, x), true);
+      }
+    } else if (f && armed && c.high(f)) {
       let b = prev;
       while (!holds(b)) b += FIRST_STEP;
-      let a = b - FIRST_STEP;
-      while (b - a > 1e-3) {
-        const m = (a + b) / 2;
-        if (holds(m)) b = m;
-        else a = m;
-      }
-      out.push(b);
+      out.push({ left: top ?? from, t: bisect(b - FIRST_STEP, b, false) });
       armed = false;
+      top = x;
     }
     prev = x;
   }
   return out;
 }
+
+/** The exact instants (ms) each rep is done between `from` and `to` (cycles). */
+export const crossings = (at: At, c: Criterion, from: number, to: number, step: number): number[] =>
+  cycles(at, c, from, to, step).map((x) => x.t);
 
 /** The truth of every gauge of an exercise at a pace, from the synthetic athlete itself: counts
  *  from its labels, moments from the analysers' own criteria (CRITERIA) or its schedule
@@ -297,15 +326,16 @@ export function truthOf(ex: Exercise, pace: Pace, fps = TRUTH_FPS): Readings {
     // A rep is done when the analyser's own criterion is met on the exact poses; a circle or a
     // punch when the athlete's schedule says (its definition lag is reported, not hidden).
     const events = criterion
-      ? crossings(p.at, criterion, l.from, l.to, step).map((t, k, all) =>
-        ({ t, from: k ? all[k - 1] : l.from, side: undefined }))
+      ? cycles(p.at, criterion, l.from, l.to, step).map(({ left, t }, k, all) =>
+        ({ t, from: k ? all[k - 1].t : l.from, left, side: undefined as 0 | 1 | undefined }))
       : truthEvents(programme[i].motion, programme[i].ms).map((e) =>
-        ({ t: l.from + e.t * scale, from: l.from + e.from * scale, side: e.side }));
-    for (const { t, from, side } of events) {
+        ({ t: l.from + e.t * scale, from: l.from + e.from * scale, left: NaN, side: e.side }));
+    for (const { t, from, left, side } of events) {
       const time = ex === 'armCircles' ? 'circle.time' : ex === 'shadowbox' ? 'punch.time'
         : 'rep.time';
       add(time, { t, value: t, side });
-      if (time === 'rep.time') add('rep.durationMs', { t, value: t - from });
+      // A rep lasts from leaving the top to being done, as every analyser times it.
+      if (time === 'rep.time') add('rep.durationMs', { t, value: t - left });
       const depth = DEPTH[ex];
       if (depth) {
         // The least angle on the grid, then a hundred times finer around it.
@@ -429,7 +459,7 @@ export function minFps(byFps: Record<number, Cell>, budget: number): number | nu
 }
 
 /** A budget: the largest error a quantity may have, absolute (in its unit) or relative. */
-export interface Budget { value: number; kind: 'abs' | 'rel' }
+export interface Budget { value: number; mode: 'absolute' | 'relative' }
 
 export interface Accuracy {
   gauge: Gauge;
@@ -456,7 +486,7 @@ export function measureExercise(ex: Exercise, budgets: (x: Gauge) => Budget): Ac
         for (const phase of START_PHASES) {
           const { readings } = play(ex, { pace, fps, phase, cm, ideal: false });
           for (const x of gauges) {
-            const rel = budgets(x).kind === 'rel';
+            const rel = budgets(x).mode === 'relative';
             (cells[fps][x.name] ??= []).push(pair(truth[pace][x.name] ?? [],
               readings[x.name] ?? [], rel, x.total));
           }
@@ -466,7 +496,7 @@ export function measureExercise(ex: Exercise, budgets: (x: Gauge) => Budget): Ac
   }
   return gauges.map((x) => {
     const budget = budgets(x);
-    const rel = budget.kind === 'rel';
+    const rel = budget.mode === 'relative';
     const spread = Math.max(0, ...paces.flatMap((pace) =>
       (pair(truth[pace][x.name] ?? [], check[pace][x.name] ?? [], rel, x.total) ?? [])
         .map((p) => Math.abs(p.error))));

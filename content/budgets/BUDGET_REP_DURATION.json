@@ -1,0 +1,14 @@
+{
+  "$schema": "../schema/budget.schema.json",
+  "name": "BUDGET_REP_DURATION",
+  "quantity": "repDuration",
+  "tier": "biomech",
+  "mode": "relative",
+  "value": 0.1,
+  "unit": "share",
+  "sources": [
+    "gum2008",
+    "stenum2021"
+  ],
+  "doc": "A tenth of the rep's own duration. A duration is the difference of two quantised instants, u = T/sqrt(6) (gum2008, 4.3.7 applied twice); the dossier's rule keeps that uncertainty within 10 % of the phase measured, the event timing of stenum2021 being 0.02 s against phases of 0.2-2 s."
+}

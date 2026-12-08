@@ -20,7 +20,7 @@ afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force
 function tree(edits: Record<string, string | null> = {}): string {
   const root = mkdtempSync(join(tmpdir(), 'boxer-content-'));
   dirs.push(root);
-  for (const p of ['content', gate.RUST_OUT, gate.TS_OUT]) {
+  for (const p of ['content', gate.RUST_OUT, gate.TS_OUT, gate.RECORD]) {
     cpSync(p, join(root, p), { recursive: true });
   }
   for (const [p, text] of Object.entries(edits)) {
@@ -33,11 +33,18 @@ function tree(edits: Record<string, string | null> = {}): string {
   return root;
 }
 
-function run(root: string, ...argv: string[]): { code: number; said: string } {
+/** The harness's corpus hash here: a copied tree has no harness to hash. */
+const CORPUS: string = gate.corpusHash(process.cwd());
+
+function runWith(root: string, options: object, ...argv: string[]): { code: number; said: string } {
   const lines: string[] = [];
   const say = (l: string) => lines.push(l);
-  return { code: gate.main(argv, root, { log: say, error: say }), said: lines.join('\n') };
+  return {
+    code: gate.main(argv, root, { log: say, error: say }, { corpus: CORPUS, ...options }),
+    said: lines.join('\n'),
+  };
 }
+const run = (root: string, ...argv: string[]) => runWith(root, {}, ...argv);
 
 const JSON_PATH = 'content/exercises/pushups.json';
 const RHAI = 'content/exercises/pushups.rhai';
@@ -46,6 +53,15 @@ const face = JSON.parse(readFileSync(JSON_PATH, 'utf8'));
 const faceWith = (o: object) => JSON.stringify({ ...face, ...o });
 const UP = 'content/thresholds/PUSHUP_UP.json';
 const up = JSON.parse(readFileSync(UP, 'utf8'));
+const COUNT = 'content/budgets/BUDGET_REP_COUNT.json';
+const count = JSON.parse(readFileSync(COUNT, 'utf8'));
+const countWith = (o: object) => JSON.stringify({ ...count, ...o });
+const SQUATS = 'content/quality/squats.count.json';
+const squats = JSON.parse(readFileSync(SQUATS, 'utf8'));
+const squatsWith = (o: object) => JSON.stringify({ ...squats, ...o });
+const record = JSON.parse(readFileSync(gate.RECORD, 'utf8'));
+const recordWith = (entry: object) => JSON.stringify({ ...record,
+  gauges: { ...record.gauges, 'squats.count': entry } });
 
 describe('the content gate', () => {
   it('accepts the tree as committed, and lists it', () => {
@@ -92,10 +108,62 @@ describe('the content gate', () => {
     ['a missing app table', { [gate.TS_OUT]: null }, `${gate.TS_OUT}: stale`],
     ['a changed number not derived', { [UP]: JSON.stringify({ ...up, value: 151 }) },
       `${gate.RUST_OUT}: stale`],
+    ['a budget without sources', { [COUNT]: countWith({ sources: [] }) },
+      `${COUNT}/sources: fewer than 1 items`],
+    ['a budget citing an unknown source', { [COUNT]: countWith({ sources: ['nobody2099'] }) },
+      'no source nobody2099 in content/sources.json'],
+    ['a budget of another tier than its quantity', { [COUNT]: countWith({ tier: 'biomech' }) },
+      'count is tier count, not biomech'],
+    ['budgets without their sources file', { [gate.SOURCES]: null },
+      'content/sources.json is missing'],
+    ['a source of no kind', { [gate.SOURCES]: readFileSync(gate.SOURCES, 'utf8')
+      .replace('"kind": "simulation"', '"kind": "rumour"') }, 'none of article'],
+    ['a quality file of an unknown budget', { [SQUATS]: squatsWith({ budget: 'BUDGET_NONE' }) },
+      'no content/budgets/BUDGET_NONE.json'],
+    ['a quality file of a stale corpus', { [SQUATS]: squatsWith({ corpus: '0'.repeat(16) }) },
+      `measured on ${'0'.repeat(16)}, the harness is now ${CORPUS}`],
+    ['a minFps its errors do not give', { [SQUATS]: squatsWith({ minFps: 5 }) },
+      `${SQUATS}/minFps: 5, but its errors and BUDGET_REP_COUNT`],
+    ['a minFps a changed budget no longer gives', { [COUNT]: countWith({ value: 0.29 }) },
+      `${SQUATS}/minFps: 8, but its errors and BUDGET_REP_COUNT (0.29) give 10`],
+    ['a minFps grown past the record', { [gate.RECORD]: recordWith({ minFps: 5 }) },
+      `${SQUATS}/minFps: 8, grown past the recorded 5 by more than 1.05x`],
+    ['a minFps lost where the record had one', { [SQUATS]: squatsWith({
+      byFps: { ...squats.byFps, 60: { ...squats.byFps[60], max: 2 } }, minFps: null }) },
+    `${SQUATS}/minFps: none, grown past the recorded 8`],
+    ['a gauge the record does not know', { [gate.RECORD]: JSON.stringify({ gauges: {} }) },
+      `${SQUATS}: not in ${gate.RECORD}`],
+    ['a quality file of a bad name', { 'content/quality/squats.json': JSON.stringify(squats) },
+      'not named <exercise>.<gauge>.json'],
   ])('refuses %s', (_, edits, message) => {
     const { code, said } = run(tree(edits), '--check');
     expect(code).toBe(1);
     expect(said).toContain(message);
+  });
+
+  it('refuses a gauge without its quality file, and lets a growth with its reason pass', () => {
+    const missing = runWith(tree({ [SQUATS]: null }), { gauges: ['squats.count'] }, '--check');
+    expect(missing.code).toBe(1);
+    expect(missing.said).toContain('content/quality/squats.count.json is missing');
+    const because = { minFps: 5, because: 'the synthetic squat got faster (I007)' };
+    expect(run(tree({ [gate.RECORD]: recordWith(because) }), '--check').code).toBe(0);
+    // Within 1.05x of the record is no growth.
+    expect(gate.GROWTH).toBe(1.05);
+    expect(run(tree({ [gate.RECORD]: recordWith({ minFps: 7.7 }) }), '--check').code).toBe(0);
+  });
+
+  it('reports a budget still waiting for the dossier, and refuses nothing for it', () => {
+    const root = tree({ [COUNT]: countWith({ sources: ['oliosi2026', gate.PENDING] }) });
+    const { code, said } = run(root, '--check');
+    expect(code).toBe(0);
+    expect(said).toContain('BUDGET_REP_COUNT still cites pending-dossier');
+  });
+
+  it('derives minFps as the lowest rate within budget at it and at every rate above', () => {
+    const cell = (max: number | null) => ({ max });
+    expect(gate.minFpsOf({ 5: cell(3), 10: cell(1), 30: cell(0) }, 1)).toBe(10);
+    expect(gate.minFpsOf({ 5: cell(0), 10: cell(null), 30: cell(0) }, 1)).toBe(30);
+    expect(gate.minFpsOf({ 5: cell(0), 30: cell(2) }, 1)).toBeNull();
   });
 
   it('writes the derived files from the tree', () => {
