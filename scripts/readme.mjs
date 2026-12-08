@@ -38,8 +38,8 @@ import { openLoader } from './readme/load.mjs';
 import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
   libraryRegion, plansRegion,
-  jitterRegion, lensRegion, projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell,
-  testGroups, viewsRegion,
+  jitterRegion, lensRegion, namedRegion, projectsRegion, recordRegion, replayRegion, signalRegion,
+  suiteCell, testGroups, viewsRegion,
 } from './readme/pages.mjs';
 import { renderChartJs, renderMotions, renderSvgs } from './readme/raster.mjs';
 import {
@@ -391,6 +391,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       ])),
       lens: lensRegion(m.lens),
       jitter: jitterRegion(m.lens, m.lab.shake),
+      named: namedRegion(m.lens, m.lab.shake),
     },
     'docs/ml.md': {
       corpus: table(['Programme', 'Segments', 'Length', 'Frames', 'Rules count today'],

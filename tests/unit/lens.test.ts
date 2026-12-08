@@ -5,7 +5,7 @@ import { pose, type Motion } from '../../src/demo/synth';
 import { createTsKernel } from '../../src/kernel/index';
 import { runLab, shake } from '../../src/landing/lab';
 import {
-  isPunch, LENS_ROWS, lensScore, lensSum, noisy, sideOn, walk, type Noise, type Path,
+  isPunch, kindOf, LENS_ROWS, lensScore, lensSum, noisy, sideOn, walk, type Noise, type Path,
 } from '../../src/replay/lens';
 import { LM, type PoseFrame } from '../../src/vision/types';
 
@@ -154,6 +154,19 @@ describe('the measurement itself', () => {
     const mirrored = lensScore({ view: (f) => pose('boxSouthpaw', f.t, f.t)! }, 'boxOrthodox', 30,
       (f) => f, 'app');
     expect([mirrored.read, mirrored.falsePunches]).toEqual([0, 16]);
+  });
+
+  it('knows the technique of every punch, and counts those read under their name', () => {
+    expect((['jab', 'bodyCross', 'overhand', 'leadHook', 'rearUppercut', 'leadBodyHook',
+      'rearBodyUppercut'] as const).map(kindOf)).toEqual(['straight', 'bodyStraight', 'overhand',
+      'hook', 'uppercut', 'bodyHook', 'bodyUppercut']);
+    for (const name of ['facing the lens', 'orthodox', 'southpaw', 'body shots', 'combinations']) {
+      const s = score(name, 30, CLEAN);
+      expect([name, s.named]).toEqual([name, s.punches]);
+    }
+    // Side on with the depth lost, punches are read and misnamed.
+    const flat = score('side on, flat', 30, CLEAN);
+    expect(flat.named).toBeLessThan(flat.read);
   });
 
   it('tells punches from other moves, and scores a wrong one as false', () => {

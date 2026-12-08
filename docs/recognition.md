@@ -216,6 +216,25 @@ Up to 4 cm of that jitter the app reads no punch that nobody threw, and a test h
 Above that the unfiltered punches add some, most of them at 60 fps. Side on, the lead hook travels
 in the picture's depth and is missed on both paths.
 
+A recognised punch can still get the wrong name. Under heavy jitter body shots are named wrongly
+more often than with the filter alone (a straight to the body becomes one to the head). Side on
+with most of the depth lost, straights are read as hooks on both paths.
+
+<!-- boxer:derived:begin named -->
+| Read as the right technique | 30 fps, 0 cm | 30 fps, 4 cm | 30 fps, 10 cm |
+| --- | --- | --- | --- |
+| facing the lens | 25 % → 100 % | 25 % → 94 % | 69 % → 88 % |
+| orthodox | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
+| southpaw | 100 % → 100 % | 100 % → 100 % | 94 % → 100 % |
+| side on | 75 % → 75 % | 75 % → 75 % | 75 % → 75 % |
+| side on, flat | 25 % → 25 % | 31 % → 56 % | 56 % → 69 % |
+| body shots | 100 % → 100 % | 100 % → 100 % | 85 % → 70 % |
+| combinations | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
+| same hand twice | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
+| slow, bent punches | 10 % → 100 % | 40 % → 90 % | 50 % → 80 % |
+| footwork | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
+<!-- boxer:derived:end named -->
+
 **No real person has been measured.** The noise, the lost depth and the walk are models, and the
 pose model's real error is not known.
 

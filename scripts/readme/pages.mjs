@@ -238,6 +238,21 @@ export function jitterRegion({ LENS_ROWS, lensScore, lensSum }, shake, columns =
       .map(([name, rates]) => [name, ...rates.map(([before, app]) => `${before} → ${app}`)]));
 }
 
+/** The share of punches read as the technique they are, under the same jitter, the filter alone
+ *  and as the app reads; only the rows with a punch. */
+export function namedRegion({ LENS_ROWS, lensScore, lensSum }, shake,
+  columns = [[30, 0], [30, 4], [30, 10]]) {
+  const cell = (row, fps, cm) => ['filtered', 'app'].map((path) => {
+    const s = lensSum(row.motions.map((motion) =>
+      lensScore(row, motion, fps, (f) => shake(f, f.t, cm), path)));
+    return s.punches ? `${Math.round((100 * s.named) / s.punches)} %` : '';
+  }).join(' → ');
+  const heads = columns.map(([fps, cm]) => `${fps} fps, ${cm} cm`);
+  return table(['Read as the right technique', ...heads],
+    LENS_ROWS.map((row) => [row.name, ...columns.map(([fps, cm]) => cell(row, fps, cm))])
+      .filter(([, first]) => first.includes('%')));
+}
+
 /** One journal record as the browser stores it, from the control routine run by the engine. */
 export function recordRegion(record, hash) {
   return ['```json', JSON.stringify({ ...record, hash }, null, 2), '```'].join('\n');

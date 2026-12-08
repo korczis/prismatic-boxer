@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
   headerSentence, libraryRegion,
-  plansRegion, projectsRegion, recordRegion, replayRegion, signalRegion, jitterRegion, lensRegion, suiteCell,
+  plansRegion, projectsRegion, recordRegion, replayRegion, signalRegion, jitterRegion, lensRegion, namedRegion,
+  suiteCell,
   testGroups,
   testTitles, typedCounts, VIEW_TEXT, viewsRegion,
   // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
@@ -219,6 +220,17 @@ describe('the lens table of docs/recognition.md', () => {
       '| slip | 50 % → 50 %, false 4 → 0 |',
       '| walk | false 4 → 0 |',
     ]);
+  });
+
+  it('gives the share read as the right technique, for the motions with a punch', () => {
+    const text = namedRegion({
+      LENS_ROWS: ['jab', 'rest'].map((name) => ({ name, motions: [name] })),
+      lensScore: (_row: unknown, motion: string, _fps: number, add: (f: object) => number,
+        path: string) => ({ punches: motion === 'jab' ? 4 : 0,
+        named: path === 'app' ? add({ t: 1 }) : 1 }),
+      lensSum: (s: object[]) => s[0],
+    }, (_f: object, _t: number, cm: number) => cm, [[30, 4], [30, 2]]);
+    expect(text.split('\n').slice(2)).toEqual(['| jab | 25 % → 100 % | 25 % → 50 % |']);
   });
 
   it('lists under jitter only the motions with a punch that nobody threw', () => {

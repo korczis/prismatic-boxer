@@ -1,5 +1,6 @@
 import type { Side } from '../analysis/body';
 import { ShadowboxAnalyzer } from '../analysis/shadowbox';
+import type { PunchKind } from '../analysis/techniques';
 import {
   drillMoves, DRILLS, pose, type Drill, type DrillSpec, type Motion, type Move,
 } from '../demo/synth';
@@ -80,6 +81,15 @@ function handOf(spec: DrillSpec, { at, move }: DrillSpec['moves'][number]): Side
   return leftLeads === /^(jab|lead|bodyJab)/.test(move) ? 'left' : 'right';
 }
 
+/** The technique a drill's punch is. */
+export function kindOf(move: Move): PunchKind {
+  if (move === 'overhand') return 'overhand';
+  if (move === 'jab' || move === 'cross') return 'straight';
+  if (move === 'bodyJab' || move === 'bodyCross') return 'bodyStraight';
+  const name = move.replace(/^(lead|rear)/, '');
+  return `${name[0].toLowerCase()}${name.slice(1)}` as PunchKind;
+}
+
 /** A repeatable source of numbers in [0, 1) (mulberry32). */
 function random(seed: number): () => number {
   let a = seed;
@@ -117,6 +127,8 @@ export interface LensScore {
    *  it was read as), and punches read that nobody threw. */
   punches: number;
   read: number;
+  /** Those of the read punches that were also read as the technique they are. */
+  named: number;
   falsePunches: number;
   /** The same for defence and footwork. */
   moves: number;
@@ -146,10 +158,11 @@ export function lensScore(
   const ms = spec ? spec.cycle * Math.ceil(LENS_MS / spec.cycle) : LENS_MS;
   const due = spec && !rest ? drillMoves(motion as Drill, 0, ms).map(({ at }, i) => {
     const m = spec.moves[i % spec.moves.length];
-    return { at, until: at + m.dur, punch: isPunch(m.move), hand: handOf(spec, m) };
+    return { at, until: at + m.dur, punch: isPunch(m.move), hand: handOf(spec, m),
+      move: m.move };
   }) : [];
   const punches = due.filter((m) => m.punch).length;
-  const out: LensScore = { seconds: ms / 1000, punches, read: 0, falsePunches: 0,
+  const out: LensScore = { seconds: ms / 1000, punches, read: 0, named: 0, falsePunches: 0,
     moves: due.length - punches, readMoves: 0, falseMoves: 0 };
   const kernel = createTsKernel();
   const analyser = new ShadowboxAnalyzer();
@@ -163,6 +176,7 @@ export function lensScore(
       const k = due.findIndex((m) => m.punch === punch && e.t >= m.at
         && (e.type !== 'punch' || e.hand === m.hand)
         && e.t <= m.until + (punch ? PUNCH_LATE : MOVE_LATE));
+      if (punch && k >= 0 && kindOf(due[k].move) === e.kind) out.named++;
       if (k >= 0) due.splice(k, 1);
       out[punch ? (k >= 0 ? 'read' : 'falsePunches') : k >= 0 ? 'readMoves' : 'falseMoves']++;
     }
@@ -174,7 +188,8 @@ export function lensScore(
 export function lensSum(scores: LensScore[]): LensScore {
   const sum = (k: keyof LensScore) => scores.reduce((n, s) => n + s[k], 0);
   return { seconds: sum('seconds'), punches: sum('punches'), read: sum('read'),
-    falsePunches: sum('falsePunches'), moves: sum('moves'), readMoves: sum('readMoves'),
+    named: sum('named'), falsePunches: sum('falsePunches'),
+    moves: sum('moves'), readMoves: sum('readMoves'),
     falseMoves: sum('falseMoves') };
 }
 
