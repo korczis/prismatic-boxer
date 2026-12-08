@@ -285,13 +285,13 @@ Kolena se v dolní fázi dřepu neohnula, až by stehna byla zhruba vodorovně.
 
 Při točení rukama se lokty ohýbají.
 
-[`ARMS_STRAIGHT` = 145](../src/analysis/armCircles.ts#L27) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests)
+[`ARMS_STRAIGHT` = 145](../src/analysis/armCircles.ts#L25) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests)
 
 ### <a id="smallCircles"></a>Malé kruhy
 
 Zápěstí opisuje menší kruh, než paže dovolí.
 
-[`CIRCLE_RADIUS` = 0.6](../src/analysis/armCircles.ts#L29) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests)
+[`CIRCLE_RADIUS` = 0.6](../src/analysis/armCircles.ts#L27) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests)
 
 ### <a id="guardDown"></a>Spadlý kryt
 
@@ -451,7 +451,7 @@ Jeden klik: z horní polohy dolů, dokud loket dost neklesne, a zpátky nahoru d
 
 Jedna celá otáčka natažené paže kolem ramene, dopředu nebo dozadu. Počítá se, až zápěstí oběhne celý kruh.
 
-[`CIRCLE_RADIUS` = 0.6](../src/analysis/armCircles.ts#L29), [`CIRCLING_SPEED` = 2](../src/analysis/armCircles.ts#L33), [`ARMS_STRAIGHT` = 145](../src/analysis/armCircles.ts#L27) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Série](#set)
+[`CIRCLE_RADIUS` = 0.6](../src/analysis/armCircles.ts#L27), [`CIRCLING_SPEED` = 2](../src/analysis/armCircles.ts#L31), [`ARMS_STRAIGHT` = 145](../src/analysis/armCircles.ts#L25) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Série](#set)
 
 ### <a id="set"></a>Série (set)
 

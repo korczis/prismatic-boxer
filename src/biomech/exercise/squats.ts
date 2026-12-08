@@ -1,6 +1,6 @@
 import { LM } from '../../vision/types';
 import {
-  betterSide, depthTone, jointArc, PHASE, type ExerciseOverlay, type Mark,
+  betterSide, depthTone, jointArc, PHASE, statusOf, type ExerciseOverlay, type Mark,
 } from './marks';
 
 const LEG_L = [LM.lHip, LM.lKnee, LM.lAnkle];
@@ -46,7 +46,7 @@ export const squatsOverlay: ExerciseOverlay = {
         { at: SQUAT_DOWN, name: 'SQUAT_DOWN' }, { at: SQUAT_SHALLOW, name: 'SQUAT_SHALLOW' },
         { at: SQUAT_UP, name: 'SQUAT_UP' },
       ],
-      status: leg ? `${i.count} · ${PHASE[s.phase]}` : 'nohy nejsou vidět', tone,
+      status: leg ? statusOf(i, PHASE[s.phase]) : 'nohy nejsou vidět', tone,
     });
     return out;
   },

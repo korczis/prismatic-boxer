@@ -41,15 +41,6 @@ export function gaugeBox(width: number, s: number, badge: Badge | null = null): 
 export const gaugeX = (v: number, min: number, max: number, x: number, w: number): number =>
   x + (Math.max(min, Math.min(max, v)) - min) / (max - min) * w;
 
-function arrowHead(ctx: CanvasRenderingContext2D, x: number, y: number, a: number, size: number) {
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x - size * Math.cos(a - 0.5), y - size * Math.sin(a - 0.5));
-  ctx.lineTo(x - size * Math.cos(a + 0.5), y - size * Math.sin(a + 0.5));
-  ctx.closePath();
-  ctx.fill();
-}
-
 /** Draws the marks of one exercise; `width` is the canvas width, `s` the HUD's scale. */
 export function drawMarks(ctx: CanvasRenderingContext2D, marks: readonly Mark[], width: number,
   s: number, badge: Badge | null = null): void {
@@ -70,7 +61,6 @@ export function drawMarks(ctx: CanvasRenderingContext2D, marks: readonly Mark[],
       ctx.moveTo(m.x1, m.y1);
       ctx.lineTo(m.x2, m.y2);
       ctx.stroke();
-      if (m.arrow) arrowHead(ctx, m.x2, m.y2, Math.atan2(m.y2 - m.y1, m.x2 - m.x1), 9 * s);
     } else if (m.kind === 'circle') {
       ctx.lineWidth = 2 * s;
       ctx.beginPath();

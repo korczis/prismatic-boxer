@@ -62,20 +62,80 @@ test('the overlay switched off draws no exercise layer', async ({ page }) => {
   await expect(page.getByTestId('overlay')).toHaveAttribute('data-exercise', '');
 });
 
+/** The count the gauge shows, '' when it shows none. */
+const gaugeCount = async (page: Page) =>
+  /\|(\d+) · /.exec(await page.getByTestId('overlay').getAttribute('data-gauge') ?? '')?.[1] ?? '';
+
+/** From here on the page's time moves only with runFor. */
+async function stopClock(page: Page) {
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+}
+
 test('the gauge counts what the big number and the journal count', async ({ page }) => {
   await open(page, '&demo=circles');
+  await stopClock(page);
   const big = page.getByTestId('rep-count');
   for (const ms of [5000, 4000, 4000]) {
     await page.clock.runFor(ms);
-    const n = await big.getAttribute('data-count');
-    expect(Number(n)).toBeGreaterThan(0);
-    await expect(page.getByTestId('overlay')).toHaveAttribute('data-gauge',
-      new RegExp(`\\|${n} · `));
+    await expect(async () => {
+      // The canvas reports every 250 ms.
+      await page.clock.runFor(50);
+      const n = await big.getAttribute('data-count');
+      expect(Number(n)).toBeGreaterThan(0);
+      expect(await gaugeCount(page)).toBe(n);
+    }).toPass();
   }
   const last = await big.getAttribute('data-count');
   await page.getByTestId('stop').click();
   await expect(page.getByTestId('auto-saved-item').first()).toContainText(
     new RegExp(`\\b${last}\\b`));
+});
+
+test('in a set the gauge follows the corrected reps, and a rest shows no count', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('app/#/trenink?mode=single&ex=pushups&src=demo&demo=pushups');
+  await expect(page.getByTestId('overlay')).toHaveAttribute('data-gauge', /\|\D/);
+  await stopClock(page);
+  // The countdown: the demo athlete already moves, nothing is counted yet.
+  expect(await gaugeCount(page)).toBe('');
+  await expect(async () => {
+    await page.clock.runFor(250);
+    await expect(page.getByTestId('add-rep')).toBeVisible({ timeout: 1 });
+  }).toPass();
+  await page.clock.runFor(3000);
+  for (let i = 0; i < 3; i++) {
+    await page.getByTestId('add-rep').click();
+    await page.clock.runFor(450);
+  }
+  await expect(async () => {
+    await page.clock.runFor(50);
+    const n = await page.getByTestId('rep-count').getAttribute('data-count');
+    expect(Number(n)).toBeGreaterThan(3);
+    expect(await gaugeCount(page)).toBe(n);
+  }).toPass();
+  await page.getByTestId('confirm').click();
+  await page.clock.runFor(4000);
+  expect(await gaugeCount(page)).toBe('');
+});
+
+test('in a timed round the gauge counts from the round, not from the countdown', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('app/#/trenink?mode=single&ex=armCircles&src=demo&demo=circles');
+  await expect(page.getByTestId('overlay')).toHaveAttribute('data-gauge', /\|\D/);
+  await stopClock(page);
+  expect(await gaugeCount(page)).toBe('');
+  // The first count the gauge shows is the round's own, though the athlete circled before it.
+  await expect(async () => {
+    await page.clock.runFor(100);
+    expect(await gaugeCount(page)).not.toBe('');
+  }).toPass({ intervals: [10] });
+  expect(Number(await gaugeCount(page))).toBeLessThanOrEqual(1);
+  await page.clock.runFor(5000);
+  expect(Number(await gaugeCount(page))).toBeGreaterThan(3);
 });
 
 for (const c of CASES) {

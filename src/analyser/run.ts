@@ -110,7 +110,7 @@ export function runLab(ex: Exercise, tuning: Partial<Tuning> = {}, fps = LAB_FPS
     if (frame) {
       const { x, y, vis, ppm } = screenOf(frame);
       marks = OVERLAYS[ex].marks({ pose: { x, y, vis }, frame, coach,
-        count: coach.count, mirror: false, ppm, s: 1 });
+        count: coach.count, ppm, s: 1 });
     }
     const g = marks.find((m): m is Extract<Mark, { kind: 'gauge' }> => m.kind === 'gauge');
     if (g) gauge = g;

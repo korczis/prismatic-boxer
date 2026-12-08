@@ -244,15 +244,15 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 <!-- boxer:derived:begin constants -->
 | Constant | Value | Defined at |
 | --- | --- | --- |
-| `ARMS_STRAIGHT` | `145` | [`analysis/armCircles.ts:27`](../src/analysis/armCircles.ts#L27) |
-| `CIRCLE_RADIUS` | `0.6` | [`analysis/armCircles.ts:29`](../src/analysis/armCircles.ts#L29) |
-| `UPRIGHT_TILT` | `35` | [`analysis/armCircles.ts:31`](../src/analysis/armCircles.ts#L31) |
-| `CIRCLING_SPEED` | `2` | [`analysis/armCircles.ts:33`](../src/analysis/armCircles.ts#L33) |
-| `CIRCLE_REST` | `0.5` | [`analysis/armCircles.ts:38`](../src/analysis/armCircles.ts#L38) |
-| `PLANE_REACH` | `0.25` | [`analysis/armCircles.ts:43`](../src/analysis/armCircles.ts#L43) |
-| `BRIDGE_MS` | `400` | [`analysis/armCircles.ts:67`](../src/analysis/armCircles.ts#L67) |
-| `BRIDGE_TURN` | `2.5` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
-| `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:71`](../src/analysis/armCircles.ts#L71) |
+| `ARMS_STRAIGHT` | `145` | [`analysis/armCircles.ts:25`](../src/analysis/armCircles.ts#L25) |
+| `CIRCLE_RADIUS` | `0.6` | [`analysis/armCircles.ts:27`](../src/analysis/armCircles.ts#L27) |
+| `UPRIGHT_TILT` | `35` | [`analysis/armCircles.ts:29`](../src/analysis/armCircles.ts#L29) |
+| `CIRCLING_SPEED` | `2` | [`analysis/armCircles.ts:31`](../src/analysis/armCircles.ts#L31) |
+| `CIRCLE_REST` | `0.5` | [`analysis/armCircles.ts:36`](../src/analysis/armCircles.ts#L36) |
+| `PLANE_REACH` | `0.25` | [`analysis/armCircles.ts:41`](../src/analysis/armCircles.ts#L41) |
+| `BRIDGE_MS` | `400` | [`analysis/armCircles.ts:65`](../src/analysis/armCircles.ts#L65) |
+| `BRIDGE_TURN` | `2.5` | [`analysis/armCircles.ts:67`](../src/analysis/armCircles.ts#L67) |
+| `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
 | `DETECT_HOLD` | `800` | [`analysis/coach.ts:10`](../src/analysis/coach.ts#L10) |
 | `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:12`](../src/analysis/coach.ts#L12) |
 | `END_IDLE` | `6000` | [`analysis/coach.ts:14`](../src/analysis/coach.ts#L14) |

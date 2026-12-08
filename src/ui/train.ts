@@ -112,8 +112,6 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   let frameT = 0;
   const frames = createFrameClock();
   let sessionCount = 0;
-  /** The count shown as the big number; null while a clock is shown there. */
-  let bigCount: number | null = null;
   let endArmed: ReturnType<typeof setTimeout> | null = null;
   const detail: Partial<Record<Exercise, Record<string, number>>> = {};
   const faults: Partial<Record<Exercise, Record<string, number>>> = {};
@@ -204,6 +202,16 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     canvas.height = Math.max(1, Math.round(r.height * dpr));
   }
 
+  /** What the journal has so far of the session, the set or the rounds; null outside of work. */
+  function tally(): number | null {
+    if (mode === 'auto') return sessionCount;
+    if (!runner || runner.done) return null;
+    const { phase } = runner.current();
+    if (phase.kind !== 'work') return null;
+    return countsReps(phase.exercise) ? runner.state.reps[phase.index] ?? 0
+      : sumDetail(detail[phase.exercise]);
+  }
+
   function onFrame(frame: PoseFrame | null, t: number) {
     if (disposed) return;
     const began = performance.now();
@@ -225,7 +233,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       fit: fit(),
       guide: overlayOn,
       badge: framing.badge,
-      count: bigCount,
+      count: tally(),
       detectMs: srcKind === 'camera' ? (source as CameraSource).detectMs : null,
       coach,
       explain: mode === 'auto' || !!working,
@@ -574,7 +582,6 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   }
 
   function setBig(text: string, label: string, count: number | null) {
-    bigCount = count;
     const big = bind('big');
     big.textContent = text;
     bind('big-label').textContent = label;

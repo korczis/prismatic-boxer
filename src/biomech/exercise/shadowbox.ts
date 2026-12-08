@@ -1,5 +1,5 @@
 import { LM, type PoseFrame } from '../../vision/types';
-import { MARK_VISIBILITY, seen, type ExerciseOverlay, type Mark } from './marks';
+import { MARK_VISIBILITY, seen, statusOf, type ExerciseOverlay, type Mark } from './marks';
 
 const ARMS = [
   ['left', [LM.lShoulder, LM.lElbow, LM.lWrist]],
@@ -45,7 +45,7 @@ export const shadowboxOverlay: ExerciseOverlay = {
       out.push({ kind: 'label', x: x[wr], y: y[wr] - 18 * i.s, text: `${Math.round(share * 100)} %`,
         tone });
     }
-    const guard = s.guard === null ? '' : ` · kryt ${Math.round(s.guard * 100)} %`;
+    const guard = s.guard === null ? '' : `kryt ${Math.round(s.guard * 100)} %`;
     out.push({
       kind: 'gauge', title: 'Dosah', value: reach === null ? null : reach * 100, unit: '%',
       min: 0, max: 110,
@@ -56,7 +56,7 @@ export const shadowboxOverlay: ExerciseOverlay = {
       ticks: [
         { at: RETRACTED * 100, name: 'RETRACTED' }, { at: EXTENDED * 100, name: 'EXTENDED' },
       ],
-      status: `${i.count}${s.ppm ? ` · ${s.ppm}/min` : ''}${guard}`,
+      status: statusOf(i, s.ppm ? `${s.ppm}/min` : '', guard),
       tone: s.guardUp === false ? 'bad' : 'ok',
     });
     return out;

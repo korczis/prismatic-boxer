@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Coach } from '../../src/analysis/coach';
-import { armSamples, CIRCLE_RADIUS } from '../../src/analysis/armCircles';
+import { CIRCLE_RADIUS } from '../../src/analysis/armCircles';
 import { PUSHUP_DOWN } from '../../src/analysis/pushups';
 import { SQUAT_DOWN } from '../../src/analysis/squats';
 import { drawMarks, gaugeBox, gaugeX, TONE_CLASS, TONE_COLOR } from '../../src/biomech/exercise/draw';
-import { heading } from '../../src/biomech/exercise/armCircles';
 import {
   exerciseMarks, OVERLAY_LIST, OVERLAYS, shownExercise,
 } from '../../src/biomech/exercise/index';
@@ -40,7 +39,7 @@ function run(motion: Motion, ms: number, fixed: Exercise | null,
     coach.update(last, t);
   }
   return { coach, input: { pose: screen(last!), frame: last!, coach, count: coach.count,
-    mirror: false, ppm: 300, s: 1 } };
+    ppm: 300, s: 1 } };
 }
 
 const gauge = (marks: Mark[]) => marks.find((m) => m.kind === 'gauge') as Extract<Mark,
@@ -61,8 +60,7 @@ describe('the exercise overlay', () => {
     const coach = new Coach();
     const f = pose('idle', 0)!;
     expect(shownExercise(coach)).toBeNull();
-    expect(exerciseMarks({ pose: screen(f), frame: f, coach, count: 0, mirror: false, ppm: 300,
-      s: 1 }))
+    expect(exerciseMarks({ pose: screen(f), frame: f, coach, count: 0, ppm: 300, s: 1 }))
       .toEqual({ exercise: null, marks: [] });
   });
 
@@ -112,7 +110,6 @@ describe('the exercise overlay', () => {
   });
 
   it('draws the smallest accepted circle and the wrist reach for arm circles, with the turn', () => {
-    // Face to the camera the hands go up and down on the screen: mid-rise here.
     const { input } = run('circlesForward', 6250, 'armCircles');
     const { marks } = exerciseMarks(input);
     const circles = marks.filter((m) => m.kind === 'circle') as Array<Extract<Mark,
@@ -123,55 +120,21 @@ describe('the exercise overlay', () => {
     expect(circles.filter((c) => !c.dash).map((c) => c.tone)).toEqual(['ok', 'ok']);
     expect(circles[1].r).toBeGreaterThan(circles[0].r);
     expect(CIRCLE_RADIUS).toBeLessThan(1);
-    const arrows = (list: Mark[]) => list.filter((m) => m.kind === 'line' && m.arrow);
-    expect(arrows(marks)).toHaveLength(2);
-    // Drawn too small to read, or an arm the analyser does not read: no arrow.
-    expect(arrows(exerciseMarks({ ...input, s: 1000 }).marks)).toEqual([]);
-    const dim = input.frame.world.map((l, k) => (k === LM.lWrist ? { ...l, visibility: 0.4 } : l));
-    expect(arrows(exerciseMarks({ ...input, frame: { ...input.frame, world: dim } }).marks))
-      .toHaveLength(1);
     expect(gauge(marks).tone).toBe('ok');
     expect(gauge(marks).status).toMatch(/dopředu/);
     const back = exerciseMarks(run('circlesBackward', 6000, 'armCircles').input).marks;
     expect(gauge(back).status).toMatch(/dozadu/);
   });
 
-  it('points the arrow where the circling hand really goes on the screen', () => {
-    // The athlete turned about the vertical axis, seen by a camera straight ahead.
-    const turned = (f: PoseFrame, yaw: number): PoseFrame => ({ ...f, world: f.world.map((l) => ({
-      ...l, x: l.x * Math.cos(yaw) + l.z * Math.sin(yaw),
-      z: l.z * Math.cos(yaw) - l.x * Math.sin(yaw) })) });
-    let checked = 0;
-    for (const motion of ['circlesForward', 'circlesBackward', 'circlesSide'] as const) {
-      for (const yaw of [0, Math.PI / 3, Math.PI / 2, Math.PI]) {
-        const coach = new Coach('armCircles');
-        for (let t = 0; t <= 4000; t += 1000 / 30) {
-          coach.update(turned(pose(motion, t, t)!, yaw), t);
-        }
-        const s = coach.armCircles.snapshot();
-        expect(s.direction).not.toBeNull();
-        for (let t = 4000; t < 5200; t += 1000 / 30) {
-          const f = turned(pose(motion, t, t)!, yaw);
-          const next = turned(pose(motion, t + 10, t + 10)!, yaw);
-          for (const a of armSamples(f)) {
-            const [sh, wr] = a.side === 'left' ? [LM.lShoulder, LM.lWrist]
-              : [LM.rShoulder, LM.rWrist];
-            const move = (k: 'x' | 'y') => (next.world[wr][k] - next.world[sh][k])
-              - (f.world[wr][k] - f.world[sh][k]);
-            const to = heading(f, a, s.plane, s.speed, false);
-            const [mx, my] = [move('x'), move('y')];
-            const size = Math.hypot(to.x, to.y) * Math.hypot(mx, my);
-            if (Math.hypot(to.x, to.y) < 0.4) continue;
-            expect((to.x * mx + to.y * my) / size).toBeGreaterThan(0.8);
-            const selfie = heading(f, a, s.plane, s.speed, true);
-            expect(selfie.x).toBeCloseTo(-to.x);
-            expect(selfie.y).toBeCloseTo(to.y);
-            checked++;
-          }
-        }
-      }
-    }
-    expect(checked).toBeGreaterThan(400);
+  it('shows no count on the gauge in a rest or a countdown', () => {
+    const status = (motion: Motion, ex: Exercise) => {
+      const { input } = run(motion, 7000, ex);
+      return gauge(exerciseMarks({ ...input, count: null }).marks).status;
+    };
+    expect(status('pushups', 'pushups')).toMatch(/^(nahoře|dole)$/);
+    expect(status('squats', 'squats')).toMatch(/^(nahoře|dole)$/);
+    expect(status('circlesForward', 'armCircles')).toMatch(/^dopředu · \d+\/min$/);
+    expect(status('shadowbox', 'shadowbox')).toMatch(/^\d+\/min · kryt \d+ %$/);
   });
 
   it('greys the guard zone of a fist that is near the shoulder but below the chin', () => {
@@ -225,7 +188,7 @@ describe('the exercise overlay', () => {
   it('measures joint angles the short way round, and picks the side it sees', () => {
     const f = pose('pushups', 0)!;
     const input: ExerciseInput = { pose: screen(f), frame: f, coach: new Coach(), count: 0,
-      mirror: false, ppm: 0, s: 1 };
+      ppm: 0, s: 1 };
     const arc = jointArc(input, [LM.lShoulder, LM.lElbow, LM.lWrist], 20, 'ok');
     expect(arc.kind === 'arc' && arc.to - arc.from).toBeLessThanOrEqual(Math.PI);
     const p = screen(f);
@@ -267,7 +230,6 @@ describe('the mark renderer', () => {
       { kind: 'arc', x: 0, y: 0, r: 10, from: 0, to: 1, tone: 'ok' },
       { kind: 'arc', x: 0, y: 0, r: 10, from: 0, to: 1, tone: 'ok', dash: true },
       { kind: 'line', x1: 0, y1: 0, x2: 1, y2: 1, tone: 'bad' },
-      { kind: 'line', x1: 0, y1: 0, x2: 1, y2: 1, tone: 'info', arrow: true },
       { kind: 'circle', x: 0, y: 0, r: 0, tone: 'muted', dash: true },
       { kind: 'dot', x: 0, y: 0, tone: 'warn' },
       { kind: 'label', x: 0, y: 0, text: '90°', tone: 'info' },

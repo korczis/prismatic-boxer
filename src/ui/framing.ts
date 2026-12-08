@@ -51,7 +51,8 @@ export function framingHtml(f: Framing, fit: Fit = FULL): string {
         data-testid="framing-fits" data-fits="${fits.join(' ')}">${fits.length
         ? `Stačí pro: ${esc(names)}`
         : 'Zatím nestačí pro žádný cvik'}</p>
-      <div class="flex flex-wrap gap-1" data-testid="framing-joints">${chips}</div>
+      <div class="flex max-h-5 flex-wrap gap-1 overflow-hidden sm:max-h-none"
+        data-testid="framing-joints">${chips}</div>
     </div>`;
 }
 

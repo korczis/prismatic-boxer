@@ -37,7 +37,7 @@ export interface HudView {
   guide: boolean;
   /** The framing badge's edges in CSS pixels, measured on the page; null when none is shown. */
   badge?: Badge | null;
-  /** The page's big number; null (a clock is shown there) leaves the coach's own count. */
+  /** The count on the gauge, as the journal has it; null shows none. */
   count?: number | null;
   mirror: boolean;
   /** prefers-reduced-motion: no trails, no eased meter. */
@@ -240,7 +240,7 @@ export const LAYERS: readonly Layer[] = [
       if (!c.view.coach) return;
       const { exercise, marks } = exerciseMarks({
         pose: h.pose, frame: c.frame, coach: c.view.coach,
-        count: c.view.count ?? c.view.coach.count, mirror: c.view.mirror, ppm: c.ppm, s: c.s,
+        count: c.view.count ?? null, ppm: c.ppm, s: c.s,
       });
       h.exercise = exercise;
       h.marks = marks;

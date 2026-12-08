@@ -7,7 +7,7 @@
   },
   "ARMS_STRAIGHT": {
     "path": "src/analysis/armCircles.ts",
-    "line": 27,
+    "line": 25,
     "doc": "Elbow angle under which the arms count as bent.",
     "unit": "degrees"
   },
@@ -79,13 +79,13 @@
   },
   "BRIDGE_MS": {
     "path": "src/analysis/armCircles.ts",
-    "line": 67,
+    "line": 65,
     "doc": "How long (ms) an arm may be unreadable in a plane before its turn is no longer joined up. A wrist that crosses the chest passes close to its shoulder as the camera sees it, so each circle has a short stretch with no angle.",
     "unit": "ms"
   },
   "BRIDGE_TURN": {
     "path": "src/analysis/armCircles.ts",
-    "line": 69,
+    "line": 67,
     "doc": "The largest turn (radians) joined up over such a stretch: near half a turn has no direction.",
     "unit": "radians"
   },
@@ -97,24 +97,24 @@
   },
   "CIRCLE_RADIUS": {
     "path": "src/analysis/armCircles.ts",
-    "line": 29,
+    "line": 27,
     "doc": "Wrist distance from the shoulder, as a share of arm length, under which a circle is small.",
     "unit": "share"
   },
   "CIRCLE_REST": {
     "path": "src/analysis/armCircles.ts",
-    "line": 38,
+    "line": 36,
     "doc": "Angular speed (rad/s) under which the arms rest and a circle in progress is forgotten: the loops of separate punches would otherwise add up to a circle over a round.",
     "unit": "rad/s"
   },
   "CIRCLE_TUNING": {
     "path": "src/analysis/armCircles.ts",
-    "line": 141,
+    "line": 139,
     "doc": "The arm-circle analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "CIRCLING_SPEED": {
     "path": "src/analysis/armCircles.ts",
-    "line": 33,
+    "line": 31,
     "doc": "Angular speed (rad/s) above which the arms count as circling.",
     "unit": "rad/s"
   },
@@ -257,7 +257,7 @@
   },
   "PLANE_REACH": {
     "path": "src/analysis/armCircles.ts",
-    "line": 43,
+    "line": 41,
     "doc": "In-plane reach, as a share of arm length, under which an arm's angle in that plane is noise: the wrist then sits near the plane's centre and a millimetre swings the angle by half a turn.",
     "unit": "share"
   },
@@ -475,7 +475,7 @@
   },
   "TURN_BACK": {
     "path": "src/analysis/armCircles.ts",
-    "line": 71,
+    "line": 69,
     "doc": "How far (radians) the arms must turn back before it is a change of direction, not noise.",
     "unit": "radians"
   },
@@ -487,7 +487,7 @@
   },
   "UPRIGHT_TILT": {
     "path": "src/analysis/armCircles.ts",
-    "line": 31,
+    "line": 29,
     "doc": "Torso tilt (degrees) beyond which the person is not standing, so not circling arms.",
     "unit": "degrees"
   }
