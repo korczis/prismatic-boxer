@@ -120,7 +120,7 @@ describe('the views of docs/app.md', () => {
       .toEqual(Object.keys(VIEW_TEXT).sort());
     const region = viewsRegion(views, SITE);
     expect(region).toContain(`[\`#/knihovna\`](${SITE}app/#/knihovna)`);
-    expect(region).toContain('[`ui/library.ts`](../src/ui/library.ts) | drawer |');
+    expect(region).toContain('[`ui/library.ts`](../src/ui/library.ts) | sheet Víc |');
     expect(region).toMatch(/\(loaded when opened\) \| bottom bar \|/);
   });
 

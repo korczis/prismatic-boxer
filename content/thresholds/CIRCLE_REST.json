@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "CIRCLE_REST",
+  "value": 0.5,
+  "unit": "rad/s",
+  "doc": "Angular speed under which the arms rest and a circle in progress is forgotten: the loops of separate punches would otherwise add up to a circle over a round."
+}

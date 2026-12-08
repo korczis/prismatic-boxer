@@ -508,15 +508,16 @@ mod tests {
         kernel_script_close(0);
         assert_eq!(kernel_script_init(), 0);
         assert_eq!(kernel_script_init(), 0, "once");
-        assert_eq!(kernel_script_caps(), 16 << 8 | 32);
+        assert_eq!(kernel_script_caps(), 32 << 8 | 32);
         assert_eq!(kernel_script_count() as usize, content::DEFINITIONS.len());
+        let p = content::DEFINITIONS.iter().position(|d| d.id == "pushups").unwrap() as u32;
         let id = unsafe {
-            core::slice::from_raw_parts(kernel_script_id_ptr(0), kernel_script_id_len(0) as usize)
+            core::slice::from_raw_parts(kernel_script_id_ptr(p), kernel_script_id_len(p) as usize)
         };
         assert_eq!(id, b"pushups");
         assert!(kernel_script_id_ptr(99).is_null());
         assert_eq!(kernel_script_id_len(99), 0);
-        let h = kernel_script_open(0, 0);
+        let h = kernel_script_open(p, 0);
         assert!(h >= 0);
         let plank = [1.0, 80.0, 0.9, 160.0, 0.0, 175.0, 1.0];
         unsafe { core::ptr::copy_nonoverlapping(plank.as_ptr(), kernel_script_input_ptr(), 7) };
@@ -527,8 +528,9 @@ mod tests {
         kernel_script_close(h as u32);
         assert_eq!(kernel_script_step(h as u32, 0.0, 7), scripts::StepError::Handle as i32);
         assert_eq!(kernel_script_open(99, 0), -1);
-        assert_eq!(kernel_script_open(0, 1), -1, "one value per threshold");
-        assert_eq!(kernel_script_open(0, 99), -1, "more than the input holds");
-        assert!(kernel_script_open(0, content::DEFINITIONS[0].constants.len() as u32) >= 0);
+        assert_eq!(kernel_script_open(p, 1), -1, "one value per threshold");
+        assert_eq!(kernel_script_open(p, 99), -1, "more than the input holds");
+        let constants = content::DEFINITIONS[p as usize].constants.len() as u32;
+        assert!(kernel_script_open(p, constants) >= 0);
     }
 }

@@ -8,8 +8,8 @@
       "en": "Prismatic BoxER: a training journal with a camera"
     },
     "description": {
-      "cs": "Zapni kameru a cvič. Prismatic BoxER pozná kliky, točení rukama i shadowboxing, počítá opakování a hlídá techniku. Rozpoznávání běží jen v prohlížeči.",
-      "en": "Turn on the camera and train. Prismatic BoxER recognises push-ups, arm circles and shadowboxing, counts your reps and watches your form. Recognition runs only in your browser."
+      "cs": "Zapni kameru a cvič. Prismatic BoxER pozná, co cvičíš, počítá opakování a hlídá techniku. Rozpoznávání běží jen v prohlížeči.",
+      "en": "Turn on the camera and train. Prismatic BoxER recognises what you are doing, counts your reps and watches your form. Recognition runs only in your browser."
     },
     "skip": { "cs": "Přeskočit na obsah", "en": "Skip to content" },
     "navMain": { "cs": "Hlavní", "en": "Main" },
@@ -84,7 +84,6 @@
       "cs": "Odesílat není co: obraz z kamery ani deník zařízení neopouštějí nikdy.",
       "en": "There is nothing to send: neither the camera picture nor the journal ever leaves the device."
     },
-    "scriptsTitle": { "cs": "Kliky se teď nepočítají.", "en": "Push-ups are not being counted right now." },
     "scriptsText": {
       "cs": "Skript, který je počítá, se nenačetl nebo selhal, a nic se místo něj neodhaduje. Ostatní cviky, časomíra i ruční zápis běží dál. Když za to může připojení, aplikace to zkouší znovu sama; jinak obnov stránku.",
       "en": "The script that counts them did not load or failed, and nothing guesses in its place. The other exercises, the timer and manual entry keep running. If the connection is to blame, the app retries on its own; otherwise reload the page."
@@ -104,6 +103,15 @@
     "versionDay": {
       "cs": "ze dne {day}",
       "en": "of {day}"
+    },
+    "more": { "cs": "Víc", "en": "More" },
+    "moreTitle": { "cs": "Víc z aplikace", "en": "More of the app" },
+    "moreClose": { "cs": "Zavřít nabídku", "en": "Close the menu" },
+    "morePlaces": { "cs": "Další místa", "en": "More places" },
+    "explainFold": {
+      "cs": "Jak stránka funguje",
+      "en": "How this page works",
+      "note": "The one row that holds a page's explanation on a phone (src/ui/explain.ts)."
     },
     "switchLabel": {
       "cs": "{endonym} ({code}), jazyk: {name}",

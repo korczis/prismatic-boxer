@@ -12,68 +12,70 @@ import { t } from '../i18n/t';
 export const ROUTES = [
   {
     path: '/', label: t('routes.overview.label'), icon: 'home', tab: true, group: 0,
-    blurb: t('routes.overview.blurb'),
+    blurb: t('routes.overview.blurb'), id: 'overview',
   },
   {
     path: '/trenink', label: t('routes.training.label'), icon: 'camera', tab: true, group: 0,
-    blurb: t('routes.training.blurb'),
+    blurb: t('routes.training.blurb'), id: 'training',
   },
   {
     path: '/plany', label: t('routes.plans.label'), icon: 'routine', tab: true, group: 0,
-    blurb: t('routes.plans.blurb'),
+    blurb: t('routes.plans.blurb'), id: 'plans',
   },
   {
     path: '/ar', label: t('routes.ar.label'), icon: 'aim', tab: false, group: 0,
-    blurb: t('routes.ar.blurb'),
+    blurb: t('routes.ar.blurb'), id: 'ar',
   },
   {
     path: '/historie', label: t('routes.history.label'), icon: 'history', tab: true, group: 0,
-    blurb: t('routes.history.blurb'),
+    blurb: t('routes.history.blurb'), id: 'history',
   },
   {
     path: '/analyza', label: t('routes.analyses.label'), icon: 'chart', tab: false, group: 0,
-    blurb: t('routes.analyses.blurb'),
+    blurb: t('routes.analyses.blurb'), id: 'analyses',
   },
   {
     path: '/knihovna', label: t('routes.library.label'), icon: 'library', tab: false, group: 1,
-    blurb: t('routes.library.blurb'),
+    blurb: t('routes.library.blurb'), id: 'library',
   },
   {
     path: '/navody', label: t('routes.guides.label'), icon: 'book', tab: false, group: 1,
-    blurb: t('routes.guides.blurb'),
+    blurb: t('routes.guides.blurb'), id: 'guides',
   },
   {
     path: '/slovnik', label: t('routes.glossary.label'), icon: 'glossary', tab: false, group: 1,
-    blurb: t('routes.glossary.blurb'),
+    blurb: t('routes.glossary.blurb'), id: 'glossary',
   },
   {
     path: '/galerie', label: t('routes.gallery.label'), icon: 'cube', tab: false, group: 1,
-    blurb: t('routes.gallery.blurb'),
+    blurb: t('routes.gallery.blurb'), id: 'gallery',
   },
   {
     path: '/laborator', label: t('routes.laboratory.label'), icon: 'beaker', tab: false, group: 1,
-    blurb: t('routes.laboratory.blurb'),
+    blurb: t('routes.laboratory.blurb'), id: 'laboratory',
   },
   {
     path: '/analyzator', label: t('routes.analyser.label'), icon: 'target', tab: false, group: 1,
-    blurb: t('routes.analyser.blurb'),
+    blurb: t('routes.analyser.blurb'), id: 'analyser',
   },
   {
     // Every row of every table has a page under it (src/entities): the library leads there.
     path: '/k', label: t('routes.index.label'), icon: 'library', tab: false, group: null,
-    blurb: t('routes.index.blurb'),
+    blurb: t('routes.index.blurb'), id: 'index',
   },
   {
-    path: '/nastaveni', label: t('routes.settings.label'), icon: 'settings', tab: true, group: 2,
-    blurb: t('routes.settings.blurb'),
+    path: '/nastaveni', label: t('routes.settings.label'), icon: 'settings', tab: false, group: 2,
+    blurb: t('routes.settings.blurb'), id: 'settings',
   },
 ] as const satisfies readonly RouteInfo[];
 
 /** One place: its address and name (title, breadcrumb, navigation, announcement), one sentence
- *  of what it is for, its icon, the phone's bottom bar (`tab`) and the sidebar list (`group`,
- *  null keeps it out of the menu: an embed, a deep tool). */
+ *  of what it is for, its icon, the phone's bottom bar (`tab`; its sheet Víc holds the others)
+ *  and the sidebar list (`group`, null keeps it out of the menu: an embed, a deep tool). */
 export interface RouteInfo {
   path: string;
+  /** Its key in the catalogue: `routes.<id>.label`, `routes.<id>.blurb` (content/i18n). */
+  id: string;
   label: string;
   blurb: string;
   icon: string;

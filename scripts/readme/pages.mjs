@@ -122,7 +122,7 @@ export function viewsRegion(views, site, b = '../') {
       VIEW_TEXT[v.path],
       `[\`${v.module.replace(/^src\//, '')}\`](${b}${v.module})`
         + (v.lazy ? ' (loaded when opened)' : ''),
-      v.tab ? 'bottom bar' : v.menu === false ? 'from the library' : 'drawer',
+      v.tab ? 'bottom bar' : v.menu === false ? 'from the library' : 'sheet Víc',
     ];
   }));
 }

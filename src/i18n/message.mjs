@@ -112,6 +112,13 @@ export function formatNumber(n, tag) {
   return numbers.get(tag).format(n);
 }
 
+const rules = new Map();
+/** The plural rules of a language, made once: a counted word is rendered every frame. */
+const pluralRules = (tag) => {
+  if (!rules.has(tag)) rules.set(tag, new Intl.PluralRules(tag));
+  return rules.get(tag);
+};
+
 /** Renders a parsed message with `params` in the language `tag` (an Intl tag). */
 export function render(ast, params, tag, hash) {
   return ast.map((n) => {
@@ -120,7 +127,7 @@ export function render(ast, params, tag, hash) {
     if (v === undefined) throw new Error(`message: no value for {${n.arg}}`);
     if (!n.plural) return typeof v === 'number' ? formatNumber(v, tag) : String(v);
     const x = Number(v);
-    const branch = n.plural[`=${x}`] ?? n.plural[new Intl.PluralRules(tag).select(x)]
+    const branch = n.plural[`=${x}`] ?? n.plural[pluralRules(tag).select(x)]
       ?? n.plural.other;
     return render(branch, params, tag, formatNumber(x, tag));
   }).join('');

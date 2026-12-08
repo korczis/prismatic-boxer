@@ -72,6 +72,26 @@
         <div class="flex items-center gap-1">
           <button
             type="button"
+            data-modal-target="search"
+            data-modal-toggle="search"
+            aria-controls="search"
+            data-testid="search-open"
+            class="glove mr-1 hidden w-48 items-center gap-2 rounded-lg border border-gray-300
+              bg-gray-50 px-3 text-sm text-gray-600 hover:bg-gray-100 focus:ring-4
+              focus:ring-gray-200 focus:outline-none md:inline-flex lg:w-64 dark:border-gray-600
+              dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 dark:focus:ring-gray-700"
+          >
+            <svg class="h-5 w-5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <span>{{t:search.open}}</span>
+            <kbd data-testid="search-keys" class="ms-auto rounded border border-gray-300 px-1.5
+              font-sans text-xs text-gray-600 dark:border-gray-500 dark:text-gray-300"
+              >Ctrl K</kbd>
+          </button>
+          <button
+            type="button"
             hidden
             data-install
             data-install-offer
@@ -238,7 +258,7 @@
         class="mb-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800
           dark:border-red-800 dark:bg-gray-800 dark:text-red-400"
       >
-        <p><span class="font-semibold">{{t:shell.scriptsTitle}}</span>
+        <p><span class="font-semibold" data-scripted></span>
           {{t:shell.scriptsText}}</p>
         <button type="button" class="glove mt-2 rounded-lg px-3 font-semibold underline
           hover:bg-red-100 dark:hover:bg-gray-700">{{t:shell.reload}}</button>
@@ -256,8 +276,102 @@
       aria-label="{{t:shell.navBottom}}"
       data-behind-drawer
     >
-      <div class="mx-auto grid h-full max-w-lg grid-cols-5 font-medium" data-nav="bottom"></div>
+      <div class="mx-auto grid h-full max-w-lg grid-cols-5 font-medium">
+        <div class="contents" data-nav="bottom"></div>
+        <button
+          type="button"
+          data-drawer-target="more"
+          data-drawer-toggle="more"
+          data-drawer-placement="bottom"
+          aria-controls="more"
+          data-testid="tab-more"
+          class="inline-flex flex-col items-center justify-center px-2 text-gray-500
+            hover:bg-gray-50 aria-[current=true]:text-primary-800 dark:text-gray-400
+            dark:hover:bg-gray-700 dark:aria-[current=true]:text-primary-400"
+        >
+          <svg class="mb-1 h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor"
+            stroke-width="3" stroke-linecap="round" viewBox="0 0 24 24">
+            <path d="M5 12h.01M12 12h.01M19 12h.01" />
+          </svg>
+          <span class="text-xs">{{t:shell.more}}</span>
+        </button>
+      </div>
     </nav>
+
+    <div
+      id="more"
+      tabindex="-1"
+      aria-labelledby="more-title"
+      data-testid="more"
+      class="fixed right-0 bottom-0 left-0 z-[55] max-h-[85dvh] translate-y-full overflow-y-auto
+        rounded-t-lg border-t border-gray-200 bg-white p-4
+        pb-[max(1rem,env(safe-area-inset-bottom))] transition-transform md:hidden
+        dark:border-gray-700 dark:bg-gray-800"
+    >
+      <div class="mx-auto max-w-lg">
+        <div class="mb-2 flex items-center justify-between">
+          <p id="more-title" class="text-base font-semibold text-gray-900 dark:text-white"
+            >{{t:shell.moreTitle}}</p>
+          <button
+            type="button"
+            data-drawer-hide="more"
+            aria-controls="more"
+            data-testid="more-close"
+            class="glove inline-flex items-center justify-center rounded-lg text-gray-500
+              hover:bg-gray-100 hover:text-gray-900 focus:ring-2 focus:ring-gray-300
+              focus:outline-none dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white
+              dark:focus:ring-gray-600"
+          >
+            <svg class="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24">
+              <path d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            <span class="sr-only">{{t:shell.moreClose}}</span>
+          </button>
+        </div>
+        <div class="mb-3" data-search="sheet"></div>
+        <nav data-nav="more" aria-label="{{t:shell.morePlaces}}"></nav>
+      </div>
+    </div>
+
+    <div
+      id="search"
+      tabindex="-1"
+      aria-hidden="true"
+      aria-labelledby="search-title"
+      data-modal-placement="top-center"
+      data-testid="search"
+      class="fixed inset-0 z-[60] hidden h-full max-h-full w-full overflow-x-hidden
+        overflow-y-auto p-4 md:pt-24"
+    >
+      <div class="relative w-full max-w-xl">
+        <div class="relative rounded-lg bg-white shadow dark:bg-gray-800">
+          <div class="flex items-center justify-between border-b border-gray-200 px-4 py-2
+            dark:border-gray-700">
+            <h2 id="search-title" class="text-lg font-semibold text-gray-900 dark:text-white"
+              >{{t:search.title}}</h2>
+            <button
+              type="button"
+              data-modal-hide="search"
+              data-testid="search-close"
+              class="glove inline-flex items-center justify-center rounded-lg text-gray-500
+                hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700
+                dark:hover:text-white"
+            >
+              <svg class="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24">
+                <path d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              <span class="sr-only">{{t:search.close}}</span>
+            </button>
+          </div>
+          <div class="p-4">
+            <div data-search="palette"></div>
+            <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">{{t:search.hint}}</p>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div id="toasts" x-data class="fixed right-4 bottom-20 z-[65] flex flex-col gap-2 md:bottom-4"
       aria-live="polite">

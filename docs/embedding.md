@@ -59,7 +59,8 @@ A page that plays skeletons with `controls="none"` gives its reader a way to sto
 ### The figure of a page
 
 [`src/viz3d/panel.ts`](../src/viz3d/panel.ts) is the moving figure of every page that explains a
-movement: the technique and exercise guides, the entity pages and the glossary. `panelHtml(panel,
+movement: the technique and exercise guides, the entity pages, the glossary and the landing's live
+cards. `panelHtml(panel,
 at, max)` writes it and `mountPanel(root, panel, params)` drives it: one slider, one pause and one
 full-screen button, with the moment and the full screen in the address. The page starts with the
 2D figure of [`src/ui/figure.ts`](../src/ui/figure.ts); three.js loads when the figure comes near

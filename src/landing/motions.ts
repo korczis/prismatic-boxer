@@ -1,4 +1,6 @@
-import { PROGRAMMES, type Segment } from '../demo/synth';
+import { EXERCISE_FILES } from '../content';
+import { PROGRAMMES, truthCount, type Segment } from '../demo/synth';
+import type { Exercise } from '../vision/types';
 
 /** The motions the hero simulator can show, in picker order. */
 export const MOTIONS = [
@@ -46,3 +48,16 @@ export function programmeOf(motion: MotionId): Segment[] {
   const m = MOTIONS.find((x) => x.id === motion)!;
   return PROGRAMMES[m.programme];
 }
+
+/**
+ * The exercises a motion's programme shows, as the athlete's own labels say (synth.ts
+ * truthCount): a new programme or segment needs no edit here.
+ */
+export function exercisesOf(motion: MotionId): Exercise[] {
+  return [...new Set(programmeOf(motion).map((s) => truthCount(s.motion, s.ms).exercise)
+    .filter((x): x is Exercise => x !== null))];
+}
+
+/** Whether a motion shows an exercise a script counts (content/exercises, ADR 0012). */
+export const needsScripts = (motion: MotionId): boolean =>
+  exercisesOf(motion).some((x) => x in EXERCISE_FILES);

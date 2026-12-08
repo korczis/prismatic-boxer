@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "SQUAT_UP",
+  "value": 160,
+  "unit": "deg",
+  "doc": "Knee angle (hip-knee-ankle) at or above which the person stands: a squat starts and ends here."
+}

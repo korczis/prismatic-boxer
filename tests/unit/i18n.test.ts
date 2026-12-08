@@ -21,6 +21,7 @@ const dirs: string[] = [];
 afterEach(() => {
   dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }));
   vi.unstubAllGlobals();
+  vi.resetModules();
 });
 
 describe('the message syntax', () => {
@@ -135,7 +136,9 @@ describe('the shell in English', () => {
     expect(labels.UNIT_WORDS.week).toEqual(['week', 'weeks', 'weeks']);
     expect(labels.FAULT_TEXT.shallow).toMatch(/^Go lower: elbow below \d+°$/);
     expect(labels.GROUP_TITLE.punch).toBe('Punches');
-    expect(labels.KERNEL_FAILED.loading).toBe('Loading the push-up counter…');
+    expect(labels.KERNEL_FAILED.title)
+      .toMatch(/^[A-Z][a-z].*push-ups.*\sand\s.+ are not being counted /);
+    expect(labels.KERNEL_FAILED.loading).toMatch(/^Loading the counters for .*push-ups.*…$/);
     vi.resetModules();
   });
 
@@ -145,6 +148,7 @@ describe('the shell in English', () => {
     expect(labels.UNIT_WORDS.fault).toEqual(['chybu', 'chyby', 'chyb']);
     expect(labels.countWord('plank', 2)).toBe('sekundy');
     expect(labels.DIRECTION_TEXT.forward).toBe('dopředu');
+    expect(labels.KERNEL_FAILED.title).toMatch(/^\S.*kliky.*\sa\s.+ se teď nepočítají$/);
   });
 });
 

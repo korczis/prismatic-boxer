@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "JACK_FEET_OPEN",
+  "value": 2,
+  "unit": "hips",
+  "doc": "Ankles apart across the body, in hip widths, at or above which the feet are out in a jumping jack."
+}

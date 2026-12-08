@@ -63,7 +63,8 @@ The site has four entry points, all static files built by Vite and served by Git
   `<iframe>` ([embedding](embedding.md)).
 
 On a visit outside localhost the app registers a service worker ([`src/pwa/`](../src/pwa/sw.ts))
-that keeps every file of the build, so the installed app works offline ([the app](app.md)).
+that keeps every file of the build (three.js and the background's sketch at their first use), so
+the installed app works offline ([the app](app.md)).
 
 The build (`yarn build`) fetches and pins the pose model, checks that the WebAssembly kernel is
 current, type-checks, bundles, and writes `revision.txt` with the commit it was built from;
@@ -75,8 +76,8 @@ production is verified against that file after every deploy ([testing](testing.m
 - **Pure where it can be.** The analysers, the coach, the kernel, the routine engine and the
   journal take data and return data; none touches the DOM. That is what lets the generator and
   the unit suite run them in Node on the demo athlete.
-- **The DOM lives in the views and the devices.** `src/ui/`, `src/biomech/`, `src/landing/` and
-  `src/viz3d/` render on Flowbite Pro (three.js for the 3D views) and wire their own events; a
+- **The DOM lives in the views and the devices.** `src/ui/`, `src/biomech/`, `src/landing/`,
+  `src/viz3d/` and `src/ambient/` render on Flowbite Pro (three.js for the 3D views) and wire their own events; a
   view returns a function that tears it down. The camera, WebXR, wake lock, full screen and the
   service worker sit behind small modules in `src/vision/`, `src/ar/`, `src/device/` and
   `src/pwa/`.
@@ -84,8 +85,9 @@ production is verified against that file after every deploy ([testing](testing.m
   ([`demo.ts`](../src/vision/demo.ts)) deliver the same `PoseFrame`
   ([`source.ts`](../src/vision/source.ts)), so nothing downstream knows which it got.
 - **Storage under named keys.** The journal ([`journal.ts`](../src/store/journal.ts)), the draft
-  ([`draft.ts`](../src/workout/draft.ts), [`adapters.ts`](../src/ui/adapters.ts)), the overlay
-  and sound preferences and the theme are all that is in `localStorage`, each under a key that
+  ([`draft.ts`](../src/workout/draft.ts), [`adapters.ts`](../src/ui/adapters.ts)), the overlay,
+  sound and background preferences, the theme and p5's empty translation table are all that is in
+  `localStorage`, each under a key that
   [privacy](privacy.md) lists from the code; delete-all removes every `boxer.*` key.
 
 ## The module graph
@@ -115,7 +117,7 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
 | [`src/pwa/`](../src/pwa) | The installable, offline app: the service worker, its build-derived precache list and the build plugin that writes sw.js | [`plugin.ts`](../src/pwa/plugin.ts) [`precache.ts`](../src/pwa/precache.ts) [`register.ts`](../src/pwa/register.ts) [`sw-entry.ts`](../src/pwa/sw-entry.ts) [`sw.ts`](../src/pwa/sw.ts) |
 | [`src/replay/`](../src/replay) | Landmark traces and the replay harness that scores the coach against their labels (roadmap R02) | [`demo.ts`](../src/replay/demo.ts) [`lens.ts`](../src/replay/lens.ts) [`score.ts`](../src/replay/score.ts) [`trace.ts`](../src/replay/trace.ts) |
 | [`src/store/`](../src/store) | The journal: idempotent records, weekly goal, settings, routines | [`analyses.ts`](../src/store/analyses.ts) [`demo.ts`](../src/store/demo.ts) [`journal.ts`](../src/store/journal.ts) [`types.ts`](../src/store/types.ts) |
-| [`src/ui/`](../src/ui) | The app's views on Flowbite Pro: overview, training, plans, library, guides, glossary, history, settings, the analyser laboratory | [`adapters.ts`](../src/ui/adapters.ts) [`analyser-explain.ts`](../src/ui/analyser-explain.ts) [`analyser.ts`](../src/ui/analyser.ts) [`analyses.ts`](../src/ui/analyses.ts) [`ar-chart.ts`](../src/ui/ar-chart.ts) [`ar-guide.ts`](../src/ui/ar-guide.ts) [`ar.ts`](../src/ui/ar.ts) [`charts.ts`](../src/ui/charts.ts) [`clock.ts`](../src/ui/clock.ts) [`dom.ts`](../src/ui/dom.ts) [`entity-html.ts`](../src/ui/entity-html.ts) [`entity.ts`](../src/ui/entity.ts) [`exerciseChart.ts`](../src/ui/exerciseChart.ts) [`explain.ts`](../src/ui/explain.ts) [`figure.ts`](../src/ui/figure.ts) [`footwork-timeline.ts`](../src/ui/footwork-timeline.ts) [`format.ts`](../src/ui/format.ts) [`framing.ts`](../src/ui/framing.ts) [`glossary-explain.ts`](../src/ui/glossary-explain.ts) [`glossary.ts`](../src/ui/glossary.ts) [`guides.ts`](../src/ui/guides.ts) [`history.ts`](../src/ui/history.ts) [`labels.ts`](../src/ui/labels.ts) [`library.ts`](../src/ui/library.ts) [`notfound.ts`](../src/ui/notfound.ts) [`overview-explain.ts`](../src/ui/overview-explain.ts) [`overview.ts`](../src/ui/overview.ts) [`places.ts`](../src/ui/places.ts) [`plans-explain.ts`](../src/ui/plans-explain.ts) [`plans.ts`](../src/ui/plans.ts) [`rank.ts`](../src/ui/rank.ts) [`router.ts`](../src/ui/router.ts) [`routes.ts`](../src/ui/routes.ts) [`settings-explain.ts`](../src/ui/settings-explain.ts) [`settings.ts`](../src/ui/settings.ts) [`shell.ts`](../src/ui/shell.ts) [`stats.ts`](../src/ui/stats.ts) [`stores.ts`](../src/ui/stores.ts) [`summary.ts`](../src/ui/summary.ts) [`technique-guides.ts`](../src/ui/technique-guides.ts) [`technique.ts`](../src/ui/technique.ts) [`train.ts`](../src/ui/train.ts) [`version.ts`](../src/ui/version.ts) [`viz-frame.ts`](../src/ui/viz-frame.ts) |
+| [`src/ui/`](../src/ui) | The app's views on Flowbite Pro: overview, training, plans, library, guides, glossary, history, settings, the analyser laboratory | [`adapters.ts`](../src/ui/adapters.ts) [`analyser-explain.ts`](../src/ui/analyser-explain.ts) [`analyser.ts`](../src/ui/analyser.ts) [`analyses.ts`](../src/ui/analyses.ts) [`ar-chart.ts`](../src/ui/ar-chart.ts) [`ar-guide.ts`](../src/ui/ar-guide.ts) [`ar.ts`](../src/ui/ar.ts) [`charts.ts`](../src/ui/charts.ts) [`clock.ts`](../src/ui/clock.ts) [`dom.ts`](../src/ui/dom.ts) [`entity-html.ts`](../src/ui/entity-html.ts) [`entity.ts`](../src/ui/entity.ts) [`exerciseChart.ts`](../src/ui/exerciseChart.ts) [`explain.ts`](../src/ui/explain.ts) [`figure.ts`](../src/ui/figure.ts) [`footwork-timeline.ts`](../src/ui/footwork-timeline.ts) [`format.ts`](../src/ui/format.ts) [`framing.ts`](../src/ui/framing.ts) [`glossary-explain.ts`](../src/ui/glossary-explain.ts) [`glossary.ts`](../src/ui/glossary.ts) [`guides.ts`](../src/ui/guides.ts) [`history.ts`](../src/ui/history.ts) [`labels.ts`](../src/ui/labels.ts) [`library.ts`](../src/ui/library.ts) [`notfound.ts`](../src/ui/notfound.ts) [`overview-explain.ts`](../src/ui/overview-explain.ts) [`overview.ts`](../src/ui/overview.ts) [`places.ts`](../src/ui/places.ts) [`plans-explain.ts`](../src/ui/plans-explain.ts) [`plans.ts`](../src/ui/plans.ts) [`rank.ts`](../src/ui/rank.ts) [`router.ts`](../src/ui/router.ts) [`routes.ts`](../src/ui/routes.ts) [`search.ts`](../src/ui/search.ts) [`settings-explain.ts`](../src/ui/settings-explain.ts) [`settings.ts`](../src/ui/settings.ts) [`shell.ts`](../src/ui/shell.ts) [`stats.ts`](../src/ui/stats.ts) [`stores.ts`](../src/ui/stores.ts) [`summary.ts`](../src/ui/summary.ts) [`technique-guides.ts`](../src/ui/technique-guides.ts) [`technique.ts`](../src/ui/technique.ts) [`train.ts`](../src/ui/train.ts) [`version.ts`](../src/ui/version.ts) [`viz-frame.ts`](../src/ui/viz-frame.ts) |
 | [`src/vision/`](../src/vision) | Landmark types, the camera with the pose model, the demo source, drawing, framing | [`camera.ts`](../src/vision/camera.ts) [`demo.ts`](../src/vision/demo.ts) [`draw.ts`](../src/vision/draw.ts) [`fit.ts`](../src/vision/fit.ts) [`framing.ts`](../src/vision/framing.ts) [`pose.ts`](../src/vision/pose.ts) [`source.ts`](../src/vision/source.ts) [`types.ts`](../src/vision/types.ts) |
 | [`src/viz3d/`](../src/viz3d) | The 3D skeleton (three.js): <boxer-skeleton>, the embed page, the 3D gallery and laboratory, one shared WebGL renderer | [`clip.ts`](../src/viz3d/clip.ts) [`common.ts`](../src/viz3d/common.ts) [`element.ts`](../src/viz3d/element.ts) [`embed.ts`](../src/viz3d/embed.ts) [`gallery.ts`](../src/viz3d/gallery.ts) [`geometry.ts`](../src/viz3d/geometry.ts) [`index.ts`](../src/viz3d/index.ts) [`lab.ts`](../src/viz3d/lab.ts) [`labels.ts`](../src/viz3d/labels.ts) [`live.ts`](../src/viz3d/live.ts) [`panel.ts`](../src/viz3d/panel.ts) [`registry.ts`](../src/viz3d/registry.ts) [`renderer.ts`](../src/viz3d/renderer.ts) [`running.ts`](../src/viz3d/running.ts) [`spec.ts`](../src/viz3d/spec.ts) [`stage.ts`](../src/viz3d/stage.ts) [`view.ts`](../src/viz3d/view.ts) |
 | [`src/workout/`](../src/workout) | Routine programme, phase runner, draft restore, accounting, training plans | [`draft.ts`](../src/workout/draft.ts) [`plans.ts`](../src/workout/plans.ts) [`program.ts`](../src/workout/program.ts) [`runner.ts`](../src/workout/runner.ts) [`summary.ts`](../src/workout/summary.ts) [`totals.ts`](../src/workout/totals.ts) [`types.ts`](../src/workout/types.ts) |
@@ -123,7 +125,7 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
 
 ## Ambient background
 
-Every page (the landing, the app, the project page) has one living background:
+Every page but the embed (the landing, the app, the project page) has one living background:
 [`src/ambient/`](../src/ambient), mounted with `mountAmbient(document.body)`. It is a fixed,
 `aria-hidden` layer at `z-index: -1` that takes no pointer events, so it never covers content.
 

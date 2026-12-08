@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_HIPS",
+  "value": 0.9,
+  "unit": "share",
+  "doc": "Hip height above the floor, as a share of the leg, at or below which the body is lowered: in a walk, whose steps split the feet and bend the knees too, the hips stay up."
+}

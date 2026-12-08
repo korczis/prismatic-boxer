@@ -205,11 +205,19 @@
     "advice.right": { "cs": "Posuň se doprava", "en": "Move to the right" },
     "advice.ok": { "cs": "Záběr sedí", "en": "The framing is right" },
 
-    "kernel.title": { "cs": "Kliky se teď nepočítají", "en": "Push-ups are not being counted right now" },
+    "kernel.title": {
+      "cs": "{list} se teď nepočítají",
+      "en": "{list} are not being counted right now",
+      "note": "list: every exercise a script counts, lowercase, joined in the language's way."
+    },
     "kernel.text": {
       "cs": "Jejich skript se nenačetl nebo selhal. Ostatní cviky běží dál. Když za to může připojení, zkouší se to znovu samo; jinak obnov stránku.",
       "en": "Their script did not load or failed. The other exercises keep running. If the connection is to blame, it retries on its own; otherwise reload the page."
     },
-    "kernel.loading": { "cs": "Načítám počítání kliků…", "en": "Loading the push-up counter…" }
+    "kernel.loading": {
+      "cs": "Načítám počítání {list}…",
+      "en": "Loading the counters for {list}…",
+      "note": "list: the counted words in the plural (cs genitive: kliků, dřepů)."
+    }
   }
 }

@@ -98,6 +98,57 @@ describe('the content gate', () => {
     expect(said).toContain(message);
   });
 
+  const windowed = (windows: object, more: string) => ({
+    [JSON_PATH]: faceWith({ windows }), [RHAI]: `${script}\n${more}`,
+  });
+  const KEPT = 'keep("bottom", "t", t, "knee", ema);';
+  it.each<[string, Record<string, string | null>, string]>([
+    ['a window not declared', { [RHAI]: `${script}\nkeep("bottom", "t", t);` },
+      'window "bottom" is not declared'],
+    ['a window named by an expression', windowed({ bottom: ['t'] }, `${KEPT}\nkeep(phase, t);`),
+      'keep() names its window by a string'],
+    ['a row without a column', windowed({ bottom: ['t', 'knee'] }, 'keep("bottom", "t", t);'),
+      'keep("bottom") misses the column "knee"'],
+    ['a column the window has not', windowed({ bottom: ['t', 'knee'] },
+      'keep("bottom", "t", t, "knee", ema, "hip", t);'), 'window "bottom" has no column "hip"'],
+    ['a column twice', windowed({ bottom: ['t', 'knee'] }, 'keep("bottom", "t", t, "t", t);'),
+      'keep("bottom") names "t" twice'],
+    ['a column named by an expression', windowed({ bottom: ['t', 'knee'] },
+      'keep("bottom", phase, t, "knee", ema);'), 'keep("bottom") names each column by a string'],
+    ['a column without its value', windowed({ bottom: ['t', 'knee'] },
+      'keep("bottom", "t", t, "knee");'), 'keep("bottom") pairs every column with a value'],
+    ['a window never kept', windowed({ bottom: ['t'] }, 'ema = rows("bottom");'),
+      'window "bottom" is declared and never kept'],
+    ['a read of no column', windowed({ bottom: ['t', 'knee'] },
+      `${KEPT}\nema = quantile_where("bottom", "knee", "hip", ema, PUSHUP_UP);`),
+    'quantile_where("bottom") names no column of the window at argument 3'],
+    ['a read with too few arguments', windowed({ bottom: ['t', 'knee'] },
+      `${KEPT}\nema = first("bottom");`), 'first("bottom") takes 2 arguments'],
+    ['too many windows', windowed(Object.fromEntries(['a', 'b', 'c', 'd', 'e']
+      .map((w) => [w, ['t']])), ['a', 'b', 'c', 'd', 'e'].map((w) => `keep("${w}", "t", t);`)
+      .join('\n')), '/windows: more than 4'],
+    ['a window of a bad name', windowed({ Bad: ['t'] }, 'keep("Bad", "t", t);'),
+      'Bad is not a camelCase name'],
+  ])('refuses %s', (_, edits, message) => {
+    const { code, said } = run(tree(edits), '--check');
+    expect(code).toBe(1);
+    expect(said).toContain(message);
+  });
+
+  it('derives the windows a script keeps rows in', () => {
+    const root = tree(windowed({ bottom: ['t', 'knee'] }, `${KEPT}\nif rows("bottom") > 1 {
+    ema = quantile("bottom", "knee", PUSHUP_UP) + first("bottom", "t");
+    ema = quantile_where("bottom", "knee", "t", t, PUSHUP_UP);
+    forget_before("bottom", t);
+} else { forget("bottom"); }`));
+    expect(run(root, '--write').code).toBe(0);
+    expect(run(root, '--check')).toMatchObject({ code: 0 });
+    expect(readFileSync(join(root, gate.RUST_OUT), 'utf8'))
+      .toContain('windows: &[("bottom", &["t", "knee"])],');
+    expect(gate.windowCalls('keep("w", "a", f(x, (y)), "b", "c,d") // keep("no")'))
+      .toEqual([{ fn: 'keep', args: ['"w"', '"a"', 'f(x, (y))', '"b"', '"c,d"'] }]);
+  });
+
   it('writes the derived files from the tree', () => {
     const root = tree({ [UP]: JSON.stringify({ ...up, value: 151.5 }), [gate.TS_OUT]: null });
     expect(run(root, '--write').code).toBe(0);

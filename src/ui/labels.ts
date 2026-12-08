@@ -1,10 +1,12 @@
 import type { Fault } from '../analysis/coach';
+import { EXERCISE_FILES } from '../content';
 import { LUNGE_DOWN } from '../analysis/lunges';
 import { PUSHUP_DOWN } from '../analysis/pushups';
 import { SQUAT_DOWN } from '../analysis/squats';
 import { TECHNIQUES, type Technique } from '../analysis/techniques';
 import type { Exercise } from '../vision/types';
 import type { Cue, PhaseKind } from '../workout/types';
+import { intlTag } from '../i18n/locale';
 import { t, translate } from '../i18n/t';
 
 // Every word here is the catalogue's (content/i18n/labels.json, ADR 0014), in the page's
@@ -108,5 +110,27 @@ export const GROUP_ORDER: readonly Technique['group'][] = [
 export const ADVICE_TEXT = table('labels.advice', ['nobody', 'back', 'closer', 'left', 'right',
   'ok'] as const);
 
-/** Shown when the push-up script did not load or failed (ADR 0012); app/index.html says more. */
-export const KERNEL_FAILED = table('labels.kernel', ['title', 'text', 'loading'] as const);
+/** The exercises a Rhai script counts (ADR 0012), in the order of content/exercises. */
+const SCRIPTED = Object.keys(EXERCISE_FILES) as Exercise[];
+
+/** A list in the page's language: "kliky, dřepy a výpady", "push-ups, squats and lunges". */
+const enumerate = (xs: readonly string[]) =>
+  new Intl.ListFormat(intlTag(), { type: 'conjunction' }).format(xs);
+
+/** The first letter capitalised. */
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * Shown when the exercise scripts did not load or failed (ADR 0012); app/index.html says more.
+ * It names every exercise a script counts, so a definition added under content/exercises is
+ * named here with no edit.
+ */
+export const KERNEL_FAILED = {
+  title: capital(t('labels.kernel.title', {
+    list: enumerate(SCRIPTED.map((x) => EXERCISE_NAME[x].toLowerCase())),
+  })),
+  text: t('labels.kernel.text'),
+  loading: t('labels.kernel.loading', {
+    list: enumerate(SCRIPTED.map((x) => COUNT_WORDS[x][2])),
+  }),
+} as const;

@@ -64,6 +64,7 @@ const PATHS: Record<string, string> = {
   sound: 'M15.54 8.46a5 5 0 010 7.07M17.66 6.34a8 8 0 010 11.32M5 9v6h4l5 4V5L9 9H5z',
   user: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
   chevron: 'M9 5l7 7-7 7',
+  search: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z',
   download: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4',
   upload: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
   routine: 'M4 6h16M4 12h10M4 18h6m10-3l-3 3-3-3',

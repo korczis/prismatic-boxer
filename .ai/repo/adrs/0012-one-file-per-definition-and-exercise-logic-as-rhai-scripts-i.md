@@ -128,3 +128,36 @@ commit of golden outcomes written by the code it replaces, and ends with that co
    step; measure the cost per frame before choosing how many scripts run on each one.
 5. The remaining thresholds (I038): framing, signal quality and grading.
 6. Guides, glossary, plans and labels (I038): data without logic, a JSON file each, no script.
+
+## Addendum: windows of rows (proposed, 2026-12-08)
+
+Status: proposed. It is not part of the decision until the owner accepts it.
+
+Lunges (I044) judge their form from a quantile over the frames at the bottom of the step, and the
+plank (I046) decides whether the elbows are still from a quantile over the last seconds. A script
+holds numbers, not arrays: the engine is built with `no_index` and `no_object`. So the kernel offers
+**windows**: tables of named columns that the interface declares
+(`"windows": {"bottom": ["t", "knee", "ahead", "valgus", "lean"]}`, at most 4 windows of up to 8
+columns each). The script changes them through these host functions:
+
+- `keep(window, column, value, ...)` appends one row and names every column exactly once.
+- `rows(window)`, `first(window, column)`, `quantile(window, column, q)` and
+  `quantile_where(window, column, by, limit, q)` read.
+- `forget(window)` and `forget_before(window, t)` drop rows (the first column is the row's time).
+
+The rules:
+
+- A window refuses a row past 1024 and never drops one by itself.
+- A value that is not a number (NaN included) is refused when the row is kept.
+- A quantile takes the value at `(n - 1) q` rounded half up, as the TypeScript analysers do.
+- Equal values sort stably.
+- A read of an empty window is refused, so a script checks `rows` first.
+- Sorting is charged to the frame's operation budget.
+- `scripts/content.mjs` refuses, when the content is built, a window or column the interface does
+  not declare, a row kept without one of its columns or with one twice, and a window never kept.
+  The kernel refuses the same while the script runs.
+
+Rows are kept with named pairs rather than a map (`keep(window, #{...})`). A map needs the engine's
+object maps, so the kernel would lose `no_object` and grow. The kernel's size is the scarcer budget
+(`node scripts/wasm.mjs --measure`), and named pairs keep what the map would give: every column is
+named, checked by the gate and the host, and a missing, unknown or repeated column is refused.

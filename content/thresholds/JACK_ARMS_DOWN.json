@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "JACK_ARMS_DOWN",
+  "value": 50,
+  "unit": "deg",
+  "doc": "Arm elevation from hanging down at or below which the arms are down again, by the sides: with the feet together, the jack is closed."
+}

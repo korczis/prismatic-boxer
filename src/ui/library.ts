@@ -18,6 +18,8 @@ export interface LibraryItem {
   kind: string;
   id: string;
   name: string;
+  /** The English term, when the row has one. */
+  en?: string;
   /** A short line above the text: the English term or the row's group. */
   tag: string;
   text: string;
@@ -39,6 +41,7 @@ const itemOf = (e: Entity): LibraryItem => ({
   kind: e.kind,
   id: e.id,
   name: e.title,
+  ...(e.en ? { en: e.en } : {}),
   tag: e.en ?? e.facet,
   text: e.summary,
   href: entityHref(e),
@@ -73,8 +76,9 @@ function card(i: LibraryItem): string {
         { at: FIGURE_AT })}</span>` : '';
   return `<li><a href="${esc(i.href)}" data-card data-testid="library-item" data-kind="${esc(
     i.kind)}" data-id="${esc(i.id)}" class="${CARD_LINK} flex flex-col gap-2">${art}
-    <span class="text-xs font-semibold text-primary-800 dark:text-primary-400">${esc(i.tag)}</span>
-    <span class="text-lg font-bold break-words text-gray-900 dark:text-white">${esc(i.name)}
+    <span class="text-xs font-semibold wrap-anywhere text-primary-800 dark:text-primary-400">${esc(
+      i.tag)}</span>
+    <span class="text-lg font-bold wrap-anywhere text-gray-900 dark:text-white">${esc(i.name)}
     </span><span class="text-sm text-gray-600 dark:text-gray-300">${esc(i.text)}</span></a></li>`;
 }
 

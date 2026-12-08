@@ -1,0 +1,56 @@
+{
+  "$schema": "../schema/exercise.schema.json",
+  "id": "jumpingJacks",
+  "doc": "Jumping jacks, counted from the arms' elevation and the ankles apart across the body while the person stands upright: arms up over the head with the feet apart, then arms down with the feet together, within the longest time a jack takes, is one. A jack whose arms rose past half way while the feet left the closed stance, but that never reached both ends at once, is incomplete and names what was missing.",
+  "constants": [
+    "PLANK_TILT",
+    "POSE_GAP",
+    "ARM_VISIBILITY",
+    "LEG_VISIBILITY",
+    "JACK_ARMS_UP",
+    "JACK_ARMS_DOWN",
+    "JACK_ARMS_HALF",
+    "JACK_FEET_OPEN",
+    "JACK_FEET_CLOSED",
+    "JACK_MAX_MS"
+  ],
+  "signals": [
+    "present",
+    "tilt",
+    "leftArm",
+    "leftSeen",
+    "rightArm",
+    "rightSeen",
+    "legsSeen",
+    "hips",
+    "across"
+  ],
+  "state": {
+    "phase": "unknown",
+    "seen": false,
+    "lastT": 0,
+    "held": false,
+    "lift": 0,
+    "lifted": false,
+    "arms": 0,
+    "feet": 0,
+    "closed": false,
+    "begin": false,
+    "maxArms": 0,
+    "maxFeet": 0,
+    "repStart": 0
+  },
+  "phases": [
+    "unknown",
+    "in",
+    "out"
+  ],
+  "gauges": [
+    "arms",
+    "feet"
+  ],
+  "faults": [
+    "armsLow",
+    "feetNarrow"
+  ]
+}
