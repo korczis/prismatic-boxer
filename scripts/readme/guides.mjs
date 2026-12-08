@@ -76,7 +76,8 @@ export function constantSources(files, thresholds = []) {
     const lines = f.text.split('\n');
     lines.forEach((line, i) => {
       const m = /^export const ([A-Z][A-Z_]+) = (-?[\d.]+;)?/.exec(line);
-      if (!m) return;
+      // A constant read from its threshold file has that file as its source, with its unit.
+      if (!m || (!m[2] && out[m[1]]?.path.startsWith('content/thresholds/'))) return;
       const doc = docAbove(lines, i);
       out[m[1]] = { path: f.path, line: i + 1, doc,
         ...(m[2] ? { unit: unitAt(m[1], line, doc) } : {}) };
