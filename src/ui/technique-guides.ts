@@ -117,7 +117,8 @@ const termLink = (id: string, testid: string) => {
     dark:hover:bg-gray-700">${esc(g.name)}</a>`;
 };
 
-function body(g: TechniqueGuide, at: number): string {
+/** The sections of one guide as HTML. */
+export function guideBody(g: TechniqueGuide, at: number): string {
   const steps = `<ol class="space-y-3" data-testid="tg-step-list">${g.steps.map((s, i) => `<li
       class="flex gap-3" data-testid="tg-step"><span class="digits flex h-8 w-8 shrink-0
       items-center justify-center rounded-full bg-primary-400 text-sm font-bold text-gray-900"
@@ -242,7 +243,7 @@ export function renderTechniqueGuide(root: HTMLElement, g: TechniqueGuide, at0: 
       jak to spravit, cvičení a cesta k mistrovství. Zelená čísla jsou prahy, se kterými
       aplikace opravdu běží, a vedou na řádek kódu. Obrázek vpravo (na telefonu dole) je
       kostra syntetického boxera; tlačítko ukázky ho pustí v tréninku.</p>
-    ${body(g, at)}</article>`);
+    ${guideBody(g, at)}</article>`);
   const slider = root.querySelector<HTMLInputElement>('[data-testid="tg-at"]')!;
   const fig = root.querySelector<HTMLElement>('[data-bind="tg-figure"]')!;
   slider.addEventListener('input', () => {

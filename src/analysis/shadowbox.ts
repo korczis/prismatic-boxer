@@ -60,7 +60,7 @@ export const BODY_STRAIGHT_DROP = 0.15;
 export const STRAIGHT_ELBOW = 150;
 /** Distance (m) the wrist must travel within PUNCH_WINDOW for a hook or an uppercut. */
 export const SWING = 0.25;
-export const PUNCH_WINDOW = 350;
+export const PUNCH_WINDOW = 350; // ms
 /** Pause after a punch before the same hand can throw again (ms). */
 export const REFRACTORY = 300;
 /** How long a dropped guard may last before it is a fault (ms). */
