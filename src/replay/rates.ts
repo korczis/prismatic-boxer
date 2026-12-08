@@ -24,7 +24,8 @@ interface Paced {
   end: number;
 }
 
-export function paced(programme: readonly Segment[], pace: number): Paced {
+/** `exact`: the poses without the synthetic athlete's own noise, for a truth. */
+export function paced(programme: readonly Segment[], pace: number, exact = false): Paced {
   const labels: TraceLabel[] = [];
   const parts: Array<Segment & { from: number; rate: number }> = [];
   let end = 0;
@@ -43,7 +44,7 @@ export function paced(programme: readonly Segment[], pace: number): Paced {
     end,
     at: (t) => {
       const p = parts.findLast((x) => x.from <= t)!;
-      return pose(p.motion, (t - p.from) * p.rate, t);
+      return pose(p.motion, (t - p.from) * p.rate, t, undefined, exact);
     },
   };
 }

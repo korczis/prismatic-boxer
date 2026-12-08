@@ -157,6 +157,39 @@ export function truthCount(motion: Motion, ms: number,
   throw new Error(`no labelled truth for the drill ${motion}`);
 }
 
+/** One exact event of a motion: when a rep, circle or punch is done, as truthCount counts it
+ *  (ms from the motion's start), when it began, and the hand (0 left, 1 right) of a punch. */
+export interface TruthEvent { t: number; from: number; side?: 0 | 1 }
+
+/** The exact events of `ms` of a motion: the truth event times and durations are measured
+ *  against (src/replay/accuracy.ts). A rep or circle is done when its cycle ends; a punch half
+ *  way along its path, out and back. Motions with nothing to time give none. */
+export function truthEvents(motion: Motion, ms: number,
+  definition: PushupDefinition = DEFAULT_PUSHUP_DEFINITION): TruthEvent[] {
+  const every = (period: number) => {
+    const out: TruthEvent[] = [];
+    for (let c = 0; c + period <= ms; c += period) out.push({ t: c + period, from: c });
+    return out;
+  };
+  if (motion === 'pushups') return every(definition.cycleMs);
+  if (motion === 'circlesForward' || motion === 'circlesBackward') return every(CIRCLE_MS);
+  if (motion === 'squats') return every(SQUAT_MS);
+  if (motion === 'lunges') return every(LUNGE_MS);
+  if (motion === 'jacks') return every(JACK_MS);
+  if (motion === 'shadowbox') {
+    const hand = { jab: 0, cross: 1, hook: 0, upper: 1 } as const;
+    const out: TruthEvent[] = [];
+    for (let c = 0; c < ms; c += COMBO_MS) {
+      for (const [kind, p] of Object.entries(COMBO) as Array<[keyof typeof COMBO, typeof COMBO.jab]>) {
+        const t = c + p.at + p.dur / 2;
+        if (t <= ms) out.push({ t, from: c + p.at, side: hand[kind] });
+      }
+    }
+    return out.sort((a, b) => a.t - b.t);
+  }
+  return [];
+}
+
 const UPPER = 0.28;
 const FORE = 0.27;
 const REACH = UPPER + FORE;
@@ -254,16 +287,16 @@ export function programmeAt(p: Segment[], t: number,
 
 /** The pose of one motion at its local time `local`, stamped with `t`. */
 export function pose(motion: Motion, local: number, t: number = local,
-  definition: PushupDefinition = DEFAULT_PUSHUP_DEFINITION): PoseFrame | null {
+  definition: PushupDefinition = DEFAULT_PUSHUP_DEFINITION, exact = false): PoseFrame | null {
   if (motion === 'absent') return null;
-  if (motion in DRILLS) return frame(drillPose(DRILLS[motion as Drill], local), t);
+  if (motion in DRILLS) return frame(drillPose(DRILLS[motion as Drill], local), t, exact);
   const j = motion.startsWith('pushups') ? plank(motion, local, definition)
     : motion.startsWith('squats') ? squat(motion, local)
       : motion.startsWith('lunges') ? lunge(motion, local)
         : motion.startsWith('jacks') ? jack(motion, local)
           : motion.startsWith('plank') ? plankHold(motion, local)
             : standing(motion, local);
-  return frame(j, t);
+  return frame(j, t, exact);
 }
 
 /**
@@ -446,7 +479,9 @@ function elbow(s: Vec, target: Vec, hint: Vec): { elbow: Vec; wrist: Vec } {
   return { elbow: add(s, add(scale(u, along), scale(p, height))), wrist: add(s, d) };
 }
 
-function frame(j: Joints, t: number): PoseFrame {
+/** A pose's landmarks; `exact` leaves out the few millimetres of noise (`noise`) every other
+ *  frame carries, for the truth the app's readings are measured against. */
+function frame(j: Joints, t: number, exact = false): PoseFrame {
   const hipMid = scale(add(j[LM.lHip]!, j[LM.rHip]!), 0.5);
   const world: Landmark[] = [];
   const image: Landmark[] = [];
@@ -454,7 +489,7 @@ function frame(j: Joints, t: number): PoseFrame {
     const p = j[i] ?? j[LM.nose]!;
     const known = j[i] !== undefined;
     const visibility = known ? (j.vis?.[i] ?? 0.95) : 0.1;
-    const n = (k: number) => noise(t, i * 3 + k) * 0.004;
+    const n = (k: number) => (exact ? 0 : noise(t, i * 3 + k) * 0.004);
     const w = { x: p.x - hipMid.x + n(0), y: p.y - hipMid.y + n(1), z: p.z - hipMid.z + n(2) };
     world.push({ ...w, visibility });
     if (j.camera) {

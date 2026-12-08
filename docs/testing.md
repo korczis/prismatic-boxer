@@ -13,6 +13,7 @@ a real browser after every deploy.
 <!-- boxer:derived:begin suites -->
 | File | Groups |
 | --- | --- |
+| [`tests/unit/accuracy.test.ts`](../tests/unit/accuracy.test.ts) | the synthetic truth · errors and limits · the gauges · an exercise measured end to end |
 | [`tests/unit/ambient.test.ts`](../tests/unit/ambient.test.ts) | palette: colour maths · palette: every kind on every page and theme keeps text at AA · policy · kinds · signal · the canvas · the stored choice |
 | [`tests/unit/analyser-lab.test.ts`](../tests/unit/analyser-lab.test.ts) | the knobs · a coach tuned for a laboratory · a laboratory run · the laboratory chart · the demo of an exercise |
 | [`tests/unit/analyses.test.ts`](../tests/unit/analyses.test.ts) | analyses: rows of the journal · analyses: the measures · analyses: aggregates · analyses: inferred insights · analyses: generic over the catalogue · analyses: lunges, jumping jacks and the plank · analyses: state in the address · demo journal: the synthetic athlete · replay hook for the 3D skeleton · journal: biomechanics readings |
