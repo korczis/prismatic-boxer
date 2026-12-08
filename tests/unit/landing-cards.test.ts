@@ -10,7 +10,7 @@ import {
   writeCards, writeGauge, type CardSettings,
 } from '../../src/landing/card-state';
 import { cameraFor, panelHtml } from '../../src/landing/card-panel';
-import { gaugeHtml, gaugeReplay, INSIGHT, loadHtml } from '../../src/landing/insight';
+import { GAUGE_STILL_MS, gaugeHtml, gaugeReplay, INSIGHT, loadHtml } from '../../src/landing/insight';
 import { demoWeeks, esc, renderPage, tileLinks } from '../../src/landing/render';
 import { stillSvg, tileGroups, tiles } from '../../src/landing/tiles';
 import { DEMO_WEEKS } from '../../src/store/demo';
@@ -156,6 +156,11 @@ describe('the analyses card and the threshold gauge', () => {
       for (const t of at(1500).ticks) expect(html).toContain(t.name);
       expect(page).toContain(`data-testid="gauge-${ex}"`);
     }
+    // The page is built with a reading, whichever exercise comes first.
+    for (const ex of EXERCISES) {
+      expect(gaugeReplay(ex, GUIDES[ex].motion)(GAUGE_STILL_MS).value, ex).not.toBeNull();
+    }
+    expect(page).toMatch(/data-testid="gauge-value">[^<–]*\d[^<–]*<\/span>/);
     const pushups = gaugeReplay('pushups', 'pushups');
     expect(pushups(0).status).toMatch(/^0/);
     expect(pushups(4500).status).toMatch(/^[12] /);

@@ -1,8 +1,11 @@
 import type { Stance } from '../analysis/techniques';
+import { EXERCISE_FILES } from '../content';
 import type { Motion } from '../demo/synth';
+import { scriptFailure, scriptsLoading, watchScripts } from '../kernel/scripts';
 import { weeklyLoad } from '../store/analyses';
 import { Journal } from '../store/journal';
 import { addDays, dayOf } from '../ui/format';
+import { KERNEL_FAILED } from '../ui/labels';
 import type { Exercise } from '../vision/types';
 import { defineBoxerSkeleton, TAG, type BoxerSkeleton } from '../viz3d/element';
 import type { SkeletonSpec } from '../viz3d/spec';
@@ -13,6 +16,7 @@ import {
   type CardSettings, type CardsState, type CardView,
 } from './card-state';
 import { GAUGE_STILL_MS, gaugeHtml, gaugeReplay, loadHtml } from './insight';
+import { KERNEL_FAILED_HTML } from './live';
 
 /**
  * The live cards of #cviky (markup: src/landing/render.ts `techniques`). A card on screen mounts
@@ -210,31 +214,50 @@ export function mountCards(root: HTMLElement, reduced: boolean,
   ownLoad($('[data-testid="landing-analyses"]'));
 }
 
-/** The threshold gauge: a replay on screen while the section plays, one still reading otherwise. */
+/**
+ * The threshold gauge: a replay on screen while the section plays, one still reading otherwise.
+ * An exercise counted by a script (ADR 0012) waits for the kernel, and says so when it failed.
+ */
 function mountGauge(root: HTMLElement, playing: () => boolean,
   replace: (query: string) => void): void {
   const card = root.querySelector<HTMLAnchorElement>('[data-testid="landing-gauge"]')!;
   const box = card.querySelector<HTMLElement>('[data-gauge]')!;
   const name = card.querySelector<HTMLElement>('[data-gauge-name]')!;
   const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-gauge-pick]')];
-  let at: ReturnType<typeof gaugeReplay>;
+  let chosen: HTMLButtonElement;
+  let at: ReturnType<typeof gaugeReplay> | null = null;
   let t = 0;
   let last = 0;
   let visible = false;
   let raf = 0;
   const draw = () => {
-    box.innerHTML = gaugeHtml(at(t));
+    const gauge = at?.(t);
+    // A script that failed on this very frame took the replay away and said so.
+    if (!gauge || !at) return;
+    box.innerHTML = gaugeHtml(gauge);
     box.dataset.t = String(Math.round(t));
   };
+  const start = () => {
+    const ex = chosen.dataset.gaugePick as Exercise;
+    at = null;
+    t = GAUGE_STILL_MS;
+    if (ex in EXERCISE_FILES && (scriptsLoading() || scriptFailure())) {
+      delete box.dataset.t;
+      box.innerHTML = scriptFailure() ? KERNEL_FAILED_HTML : '<span class="block p-4 text-sm '
+        + `text-gray-600 dark:text-gray-300" data-testid="gauge-loading">${
+          KERNEL_FAILED.loading}</span>`;
+      return;
+    }
+    at = gaugeReplay(ex, chosen.dataset.motion as Motion);
+    draw();
+  };
   const pick = (b: HTMLButtonElement) => {
-    const ex = b.dataset.gaugePick as Exercise;
+    chosen = b;
     for (const x of picks) x.setAttribute('aria-pressed', String(x === b));
     card.href = b.dataset.href!;
     name.textContent = b.textContent;
-    box.dataset.exercise = ex;
-    at = gaugeReplay(ex, b.dataset.motion as Motion);
-    t = GAUGE_STILL_MS;
-    draw();
+    box.dataset.exercise = b.dataset.gaugePick;
+    start();
   };
   const loop = (now: number) => {
     raf = visible ? requestAnimationFrame(loop) : 0;
@@ -252,6 +275,9 @@ function mountGauge(root: HTMLElement, playing: () => boolean,
     });
   }
   pick(picks.find((b) => b.dataset.gaugePick === readGauge(location.search)) ?? picks[0]);
+  watchScripts(() => {
+    if (chosen.dataset.gaugePick! in EXERCISE_FILES) start();
+  });
   new IntersectionObserver((seen) => {
     visible = seen[seen.length - 1].isIntersecting;
     last = performance.now();

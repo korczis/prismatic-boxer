@@ -155,3 +155,49 @@ test('the landing draws what it can, says what it cannot, then draws the rest', 
   await expect(page.locator('[data-chart="elbow"]')).toHaveAttribute('data-rendered', /./);
   expect(errors).toEqual([]);
 });
+
+/** The landing's threshold gauge, on screen, its section ready. */
+const gauge = async (page: Page) => {
+  await page.locator('#cviky').scrollIntoViewIfNeeded();
+  await expect(page.locator('#cviky')).toHaveAttribute('data-ready', 'true');
+  const card = page.getByTestId('landing-gauge');
+  await card.scrollIntoViewIfNeeded();
+  return card;
+};
+
+test('the landing gauge of push-ups waits for a late kernel, says it failed, then reads', async ({
+  page,
+}) => {
+  const errors = pageErrors(page);
+  let answer = () => {};
+  const late = new Promise<void>((done) => { answer = done; });
+  await page.route(WASM, async (route) => {
+    await late;
+    await route.fulfill({ status: 404 });
+  });
+  await page.goto('?gauge=pushups');
+  const card = await gauge(page);
+  await expect(card.getByTestId('gauge-loading')).toHaveText('Načítám počítání kliků…');
+  await expect(card.getByTestId('gauge-value')).toHaveCount(0);
+  answer();
+  await expect(card.getByTestId('kernel-failed')).toContainText('Kliky se teď nepočítají');
+  await expect(card.getByTestId('gauge-loading')).toHaveCount(0);
+  await back(page);
+  await expect(card.getByTestId('gauge-value')).toHaveText(/\d/, { timeout: 30_000 });
+  await expect(card.getByTestId('kernel-failed')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('with a script that fails, the landing gauge says so for push-ups only', async ({ page }) => {
+  const errors = pageErrors(page);
+  await failing(page);
+  await page.goto('?gauge=pushups');
+  const card = await gauge(page);
+  await expect(card.getByTestId('kernel-failed')).toBeVisible();
+  await page.getByTestId('gauge-squats').click();
+  await expect(card.getByTestId('gauge-value')).toHaveText(/\d/);
+  await expect(card.getByTestId('kernel-failed')).toHaveCount(0);
+  await page.getByTestId('gauge-pushups').click();
+  await expect(card.getByTestId('kernel-failed')).toBeVisible();
+  expect(errors).toEqual([]);
+});
