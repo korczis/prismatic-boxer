@@ -70,10 +70,11 @@ async function fit(page: Page, width: number): Promise<void> {
  * The findings of every url at every width, by page and width. A page is opened once, at the
  * narrowest width, and widened: the app and the landing adapt by CSS, ResizeObserver and media
  * query listeners, and nothing is hidden or built by the width a page was opened at. A live one
- * is opened anew for each width.
+ * is opened anew for each width. What was judged is kept in the report, as the list `judged`.
  */
 async function judge(page: Page, urls: string[]): Promise<Record<string, string[]>> {
   const report: Record<string, string[]> = {};
+  const judged: string[] = [];
   for (const url of urls) {
     for (const width of WIDTHS) {
       if (width === WIDTHS[0] || live(url)) {
@@ -82,9 +83,13 @@ async function judge(page: Page, urls: string[]): Promise<Record<string, string[
       }
       await fit(page, width);
       const bad = await findings(page);
-      if (bad.length) report[`/${url} at ${width} px`] = bad;
+      const at = `/${url} at ${width} px`;
+      judged.push(at);
+      if (bad.length) report[at] = bad;
     }
   }
+  await test.info().attach('judged', { body: judged.join('\n'), contentType: 'text/plain' });
+  console.log(`mobile first: ${test.info().title}: ${judged.length} pages and widths judged`);
   return report;
 }
 
