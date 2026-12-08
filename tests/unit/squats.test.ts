@@ -5,8 +5,10 @@ import { pose, PROGRAMMES, SQUAT_MS, truthCount } from '../../src/demo/synth';
 import { Journal } from '../../src/store/journal';
 import { buildProgram } from '../../src/workout/program';
 import { DEFAULT_SETTINGS } from '../../src/workout/types';
-import { countsReps, EXERCISES, LM } from '../../src/vision/types';
-import { coach, feed, frames, upperBody } from './helpers';
+import { countsReps, EXERCISES, LM, type PoseFrame } from '../../src/vision/types';
+import {
+  bendKnees, coach, feed, frames, play, savedCounts, upperBody, type Scene,
+} from './helpers';
 
 const ends = (events: CoachEvent[]) =>
   events.flatMap((e) => (e.type === 'end' ? [e.summary] : []));
@@ -117,5 +119,152 @@ describe('squats', () => {
     store.set('boxer.journal.v1', JSON.stringify({ version: 1, sessions: [], settings: old }));
     const j = new Journal(kv);
     expect(j.settings.squats).toEqual(DEFAULT_SETTINGS.squats);
+  });
+});
+
+describe('a squat is both legs, the hips going down, and more than one of them', () => {
+  const idle = (ms: number): Scene => ({ ms });
+  const END = idle(14000);
+  /** Squats to 85 degrees, 1.2 s down and 1.2 s up, every `period` ms. */
+  const reps = (n: number, period: number, hold = 0): Scene => ({
+    ms: n * period,
+    map: (f, t) => {
+      const c = t % period;
+      const k = c < 1200 ? c / 1200 : c < 1200 + hold ? 1 : Math.max(0, (2400 + hold - c) / 1200);
+      return bendKnees(f, 175 - 90 * k);
+    },
+  });
+  const down: Scene = { ms: 1000, map: (f, t) => bendKnees(f, 175 - 0.09 * t) };
+  const up: Scene = { ms: 1000, map: (f, t) => bendKnees(f, 85 + 0.09 * t) };
+  const sit = (ms: number): Scene => ({ ms, map: (f) => bendKnees(f, 85) });
+  const hidden = (ids: number[], visibility = 0.1) => (f: PoseFrame): PoseFrame => {
+    const g = structuredClone(f);
+    for (const k of ids) g.world[k].visibility = g.image[k].visibility = visibility;
+    return g;
+  };
+  const LEGS = [LM.lKnee, LM.rKnee, LM.lAnkle, LM.rAnkle];
+  const actions = (scenes: Scene[]) => play(scenes, 'squats').filter((e) => e.type === 'action');
+
+  it('saves one session of ten at every pace up to a rep every 9.5 seconds', () => {
+    for (const period of [2500, 3500, 4400, 5000, 7000, 9000, 9500]) {
+      expect([period, savedCounts(play([idle(2000), reps(10, period), END]))])
+        .toEqual([period, ['squats 10']]);
+    }
+    expect(savedCounts(play([idle(2000), reps(10, 5000, 2000), END]))).toEqual(['squats 10']);
+  });
+
+  it('counts every squat at 30, 10 and 5 fps, also with one leg badly seen', () => {
+    for (const fps of [30, 10, 5]) {
+      for (const map of [undefined, hidden([LM.lKnee, LM.lAnkle]), hidden([LM.rKnee])]) {
+        const set: Scene[] = [idle(1000), { ms: 8 * SQUAT_MS, motion: 'squats', map }, END];
+        expect(savedCounts(play(set, null, fps))).toEqual(['squats 8']);
+        expect(savedCounts(play(set, 'squats', fps))).toEqual(['squats 8']);
+      }
+    }
+  });
+
+  it('keeps a rep whose legs are lost for a moment at the bottom', () => {
+    const blink: Scene = { ms: 400, map: (f) => hidden(LEGS)(bendKnees(f, 85)) };
+    expect(actions([idle(1000), down, blink, up, END])).toHaveLength(1);
+  });
+
+  it('adds no squat for what happens between, before or after push-ups', () => {
+    const set: Scene[] = [down, { ms: 10000, motion: 'pushups' }, sit(500), up, idle(3000)];
+    expect(savedCounts(play([idle(2000), ...set, ...set, END])))
+      .toEqual(['pushups 5', 'pushups 5']);
+    expect(actions([idle(2000), ...set, ...set, END])).toEqual([]);
+  });
+
+  it('adds no squat for a sit on a chair, or for a bottom nobody saw the end of', () => {
+    for (const bottom of [sit(30000), { ms: 20000, motion: 'absent' } as Scene,
+      { ms: 20000, map: hidden(LEGS) } as Scene]) {
+      const scenes = [idle(2000), down, bottom, up, END];
+      expect(savedCounts(play(scenes))).toEqual([]);
+      expect(actions(scenes)).toEqual([]);
+    }
+  });
+
+  it('does not open a session for one bend to the floor, nor add it to a later set', () => {
+    expect(savedCounts(play([idle(2000), reps(1, 2400), END]))).toEqual([]);
+    expect(savedCounts(play([idle(2000), reps(1, 2400), idle(15000), reps(5, 2500), END])))
+      .toEqual(['squats 5']);
+    // The same while boxing, where no pause starts the count anew.
+    const box: Scene = { ms: 15000, motion: 'shadowbox' };
+    expect(savedCounts(play([box, reps(1, 2400), box, reps(5, 2500), END])).at(-1))
+      .toBe('squats 5');
+  });
+
+  it('needs two squats again after a set that another exercise ended', () => {
+    const scenes = (ms: number): Scene[] => [idle(1000), reps(3, 2500), { ms, motion: 'pushups' },
+      reps(1, 2400), END];
+    expect(savedCounts(play(scenes(6000))).filter((s) => s.startsWith('squats')))
+      .toEqual(['squats 3']);
+    // Lying down for one unfinished push-up ends no set: the next squat continues it.
+    expect(savedCounts(play(scenes(2000)))).toEqual(['squats 4']);
+  });
+
+  it('counts the first squat of a set done with the guard up', () => {
+    const guard: Scene = { ms: 5 * 2500, motion: 'blocks',
+      map: (f, t) => bendKnees(f, 175 - 90 * Math.sin((Math.PI * (t % 2500)) / 2500)) };
+    expect(savedCounts(play([guard, END]))).toContain('squats 5');
+  });
+
+  it('counts no knee that bends without the other, nor legs stretched on a chair', () => {
+    const run: Scene = { ms: 10000, map: (f, t) => {
+      const s = Math.sin((2 * Math.PI * t) / 700);
+      return bendKnees(f, 172 - 100 * Math.max(0, s), 172 - 100 * Math.max(0, -s));
+    } };
+    const chair: Scene = { ms: 16000, map: (f, t) =>
+      bendKnees(f, 130 - 40 * Math.cos((2 * Math.PI * t) / 4000), undefined, 0.4) };
+    const quad: Scene = { ms: 6000, map: (f, t) =>
+      bendKnees(f, 175 - 120 * Math.min(1, t / 1000, (6000 - t) / 1000), 175) };
+    const lunge: Scene = { ms: 10000, map: (f, t) =>
+      hidden([LM.lKnee], Math.floor(t / 700) % 2 ? 0.9 : 0.96)(bendKnees(f, 95, 170, 0.2)) };
+    for (const scene of [run, chair, quad, lunge]) {
+      expect(savedCounts(play([idle(1000), scene, scene, END]))).toEqual([]);
+      expect(actions([idle(1000), scene, scene, END])).toEqual([]);
+    }
+    // With the standing leg out of sight, the hips that stay up still tell.
+    const oneSeen: Scene = { ...quad, map: (f, t) =>
+      hidden([LM.rKnee, LM.rAnkle])(quad.map!(f, t)) };
+    expect(actions([idle(1000), oneSeen, END])).toEqual([]);
+  });
+
+  it('keeps a set with rests between its reps in one session', () => {
+    const set = [2000, 5000, 1000, 7000, 3000].flatMap((rest) => [reps(2, 2400), idle(rest)]);
+    expect(savedCounts(play([idle(1000), ...set, END]))).toEqual(['squats 10']);
+  });
+
+  it('adds no squat and no fault for walking before and after a set', () => {
+    const walk: Scene = { ms: 8000, map: (f, t) => {
+      const s = Math.sin((2 * Math.PI * t) / 1100);
+      return bendKnees(f, 172 - 57 * Math.max(0, s), 172 - 57 * Math.max(0, -s));
+    } };
+    for (const far of [0.95, 0.4]) {
+      const seen: Scene = { ...walk, map: (f, t) =>
+        hidden([LM.rKnee, LM.rAnkle], far)(walk.map!(f, t)) };
+      const ends = play([idle(1000), seen, reps(5, 2500), seen, END])
+        .flatMap((e) => (e.type === 'end' ? [e.summary] : []));
+      expect(ends).toHaveLength(1);
+      expect(ends[0]).toMatchObject({ exercise: 'squats', count: 5, faults: {} });
+    }
+  });
+
+  it('lets a far leg of low confidence neither add squats nor stop real ones', () => {
+    // The pose model guesses the far knee: straight, or bending on its own.
+    for (const far of [0.2, 0.45, 0.55, 0.65]) {
+      const guess = hidden([LM.rHip, LM.rKnee, LM.rAnkle], far);
+      const wild = (t: number) => 130 + 45 * Math.sin(t / 250);
+      for (const right of [() => 175, wild]) {
+        const squat: Scene = { ms: 20000, map: (f, t) => {
+          const left = 130 + 45 * Math.cos((2 * Math.PI * t) / 2500);
+          const drop = 0.15 - 0.15 * Math.cos((2 * Math.PI * t) / 2500);
+          return guess(bendKnees(f, left, right(t), drop));
+        } };
+        expect([far, savedCounts(play([idle(1000), squat, END]))]).toEqual([far, ['squats 8']]);
+        const still: Scene = { ms: 20000, map: (f, t) => guess(bendKnees(f, 175, right(t), 0)) };
+        expect(play([idle(1000), still, END]).filter((e) => e.type === 'end')).toEqual([]);
+      }
+    }
   });
 });

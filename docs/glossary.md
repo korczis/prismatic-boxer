@@ -757,7 +757,7 @@ Trenér pozná cvik sám: když důkaz pro jeden cvik chvíli vydrží, otevře 
 
 **Jak se pozná:** Důkaz musí vydržet 800 ms; 6 s bez cviku záznam zavře.
 
-[`DETECT_HOLD` = 800](../src/analysis/coach.ts#L13), [`END_IDLE` = 6000](../src/analysis/coach.ts#L17) · [`src/analysis/coach.ts`](../src/analysis/coach.ts) · [which-exercise-coachts](recognition.md#which-exercise-coachts) · [Bod těla](#landmark) · [Deník](#journal)
+[`DETECT_HOLD` = 800](../src/analysis/coach.ts#L13), [`END_IDLE` = 6000](../src/analysis/coach.ts#L19) · [`src/analysis/coach.ts`](../src/analysis/coach.ts) · [which-exercise-coachts](recognition.md#which-exercise-coachts) · [Bod těla](#landmark) · [Deník](#journal)
 
 ### <a id="landmark"></a>Bod těla (landmark)
 

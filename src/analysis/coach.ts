@@ -13,6 +13,8 @@ import { techniqueOf, type PunchKind, type Stance } from './techniques';
 export const DETECT_HOLD = 800;
 /** How long after a squat the squats stay recognised (ms): longer than one slow rep. */
 export const SQUAT_HOLD = 3500;
+/** How close (ms) two squats must be to open a session: one alone is a bend to the floor. */
+export const SQUAT_PAIR = 10000;
 /** How long without the exercise ends an automatic session (ms). */
 export const END_IDLE = 6000;
 /** How long (ms) after a push-up a rest at the top, on straight arms, still belongs to the set. */
@@ -98,9 +100,12 @@ export class Coach {
   private lastPunch = -Infinity;
   private lastCircle = -Infinity;
   private lastPushup = -Infinity;
+  /** The last squat that belongs to a set, the last one at all, and the counts before a set. */
   private lastSquat = -Infinity;
   private lastLunge = -Infinity;
   private lastJack = -Infinity;
+  private anySquat = -Infinity;
+  private squatBase: Counts | null = null;
   private session: {
     exercise: Exercise;
     startT: number;
@@ -173,7 +178,11 @@ export class Coach {
     for (const { exercise, e } of raw) {
       if (e.type === 'punch') this.lastPunch = e.t;
       if (e.type === 'circle') this.lastCircle = e.t;
-      if (exercise === 'squats' && e.type === 'rep') this.lastSquat = e.t;
+      if (exercise === 'squats' && e.type === 'rep') {
+        const inSet = this.session?.exercise === 'squats' || e.t - this.anySquat <= SQUAT_PAIR;
+        if (inSet) this.lastSquat = e.t;
+        this.anySquat = e.t;
+      }
       if (exercise === 'pushups') this.lastPushup = e.t;
       // Only a whole lunge or jack opens a session: steps and raised arms look like unfinished
       // ones. In a session, an unfinished one is the exercise done badly, and keeps it open.
@@ -181,6 +190,8 @@ export class Coach {
       if (opens('lunges')) this.lastLunge = e.t;
       if (opens('jumpingJacks')) this.lastJack = e.t;
     }
+    // A lone squat is forgotten; the first of a set waits here for the second.
+    if (t - this.anySquat > SQUAT_PAIR) this.squatBase = this.counts('squats');
 
     const evidence = isHere ? this.evidence(f, t) : null;
     if (!this.candidate || this.candidate.exercise !== evidence) {
@@ -194,7 +205,7 @@ export class Coach {
     if (this.candidate.exercise !== this.detected && t - this.candidate.since >= DETECT_HOLD) {
       this.detected = this.candidate.exercise;
       events.push({ type: 'detected', t, exercise: this.detected });
-      // The same exercise again before END_IDLE is the same session, after a pause.
+      // The open session's own exercise, recognised again after a pause, continues it.
       if (!this.fixed && this.detected && this.detected !== this.session?.exercise) {
         if (this.session) {
           this.session.lastT = this.session.lastAction ?? this.session.lastT;
@@ -205,7 +216,8 @@ export class Coach {
         // push-ups before it held the line too.
         const { from } = this.plank.snapshot();
         const base = exercise === 'plank' ? { count: 0, detail: {}, faults: from.faults }
-          : this.candidate.base[exercise];
+          : exercise === 'squats' && this.squatBase ? this.squatBase
+            : this.candidate.base[exercise];
         this.session = { exercise, startT: this.candidate.since, lastT: t, lastAction: null, base,
           heldBase: from.heldMs, bestMs: 0, stillMs: 0 };
         // What was done until now belongs to this session or the last one, never to the next.
@@ -250,7 +262,8 @@ export class Coach {
     }
     const ongoing = this.fixed || this.detected === this.session?.exercise;
     if (this.session && ongoing) this.session.lastT = t;
-    if (!this.fixed && this.session && t - this.session.lastT >= END_IDLE) {
+    const idle = this.session && t - this.session.lastT >= END_IDLE;
+    if (!this.fixed && this.session && idle && !this.resumed()) {
       this.session.lastT = this.session.lastAction ?? this.session.lastT;
       events.push(this.close());
     }
@@ -264,12 +277,24 @@ export class Coach {
     return [this.close()];
   }
 
+  /**
+   * Whether the open session's exercise is back after a pause, proved by new reps, circles or
+   * punches. They continue the session: closing it would count them here and in the next one.
+   */
+  private resumed(): boolean {
+    const e = this.session?.exercise;
+    return !!e && this.candidate?.exercise === e
+      && this.counts(e).count > this.candidate.base[e].count;
+  }
+
   private close(): CoachEvent {
     const s = this.session!;
     const { count, detail, faults } = this.summarise(s);
     this.session = null;
     // Counted once: the same exercise again starts from here.
     if (this.candidate) this.candidate.base[s.exercise] = this.counts(s.exercise);
+    // After a set, the next one again needs two squats.
+    if (s.exercise === 'squats') this.lastSquat = this.anySquat = -Infinity;
     return {
       type: 'end',
       t: s.lastT,

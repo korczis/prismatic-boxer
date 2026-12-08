@@ -6,7 +6,7 @@ import { JACK_MAX_MS, JumpingJackAnalyzer } from '../../src/analysis/jumpingJack
 import { LUNGE_MAX_MS, LungeAnalyzer } from '../../src/analysis/lunges';
 import { PlankAnalyzer } from '../../src/analysis/plank';
 import { SquatAnalyzer } from '../../src/analysis/squats';
-import { JACK_MS, LUNGE_MS, pose, type Motion } from '../../src/demo/synth';
+import { JACK_MS, LUNGE_MS, pose, SQUAT_MS, type Motion } from '../../src/demo/synth';
 import { LM, type PoseFrame } from '../../src/vision/types';
 
 // The thresholds of the new exercises were set on the demo athlete. These tests feed them what
@@ -357,6 +357,19 @@ describe('the squat analyser', () => {
   it('counts no bend in a split stance', () => {
     const a = new SquatAnalyzer();
     for (let t = 0; t < 9600; t += 33) expect(a.update(pose('lunges', t, t))).toEqual([]);
+  });
+
+  it('and the lunge analyser share no rep, alone or one after the other', () => {
+    for (const fps of [10, 30]) {
+      const squats = go('squats', 5 * SQUAT_MS);
+      const lunges = go('lunges', 4 * LUNGE_MS);
+      const saved = (...parts: Part[]) => short(sessions([stand, ...parts, rest], fps));
+      expect(saved(squats)).toEqual(['squats 5']);
+      expect(saved(stance(squats, 2.2))).toEqual(['squats 5']);
+      expect(saved(lunges)).toEqual(['lunges 4']);
+      expect(saved(lunges, stand, squats)).toEqual(['lunges 4', 'squats 5']);
+      expect(saved(squats, stand, lunges)).toEqual(['squats 5', 'lunges 4']);
+    }
   });
 });
 

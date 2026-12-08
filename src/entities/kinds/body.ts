@@ -2,7 +2,7 @@ import * as K from '../../kernel/biomech';
 import { SEGMENTS } from '../../kernel/biomech';
 import { TUNABLES } from '../../analyser/tunables';
 import { GLOSSARY } from '../../analysis/glossary';
-import { TECHNIQUES } from '../../analysis/techniques';
+import { TECHNIQUES, type Technique } from '../../analysis/techniques';
 import { GROUP_NOTES, METRICS, type Metric } from '../../biomech/metrics';
 import { GROUPS } from '../../biomech/panel';
 import { GUIDES } from '../../guides/catalogue';
@@ -15,13 +15,14 @@ import { EXERCISES } from '../../vision/types';
 import { demoSeries } from '../demo';
 import {
   cap, constantMetric, constantNames, constantText, decimal, faultConstants, faultExercises,
-  groupsOf, sourceOf, unitOf,
+  groupsOf, isConstant, sourceOf, unitOf,
 } from '../derive';
 import {
   boxingExercises, constantChart, exerciseOfFile, metricChart, metricExercises, motionOfConstant,
 } from '../live';
 import type { Entity, Kind } from '../types';
 import { entity } from './make';
+import { techniqueKindOf } from './refs';
 import { cycleOf, laboratory } from './training';
 
 /**
@@ -204,6 +205,7 @@ const FILE_ROLE: Record<string, string> = {
   'src/analysis/body.ts': 'Počítají s ním analyzátory výpadů, panáků a planku',
   'src/analysis/coach.ts': 'Podle něj trenér pozná, který cvik právě děláš a kdy skončil',
   'src/analysis/defence.ts': 'Patří k rozpoznání obrany',
+  'src/analysis/footwork.ts': 'Patří k rozpoznání práce nohou',
   'src/analysis/grading.ts': 'Patří k hodnocení úderů',
   'src/analysis/quality.ts': 'Hlídá, jestli je signál kamery dost dobrý na hodnocení',
   'src/analysis/stance.ts': 'Patří k rozpoznání postoje',
@@ -230,6 +232,14 @@ export function roleOf(name: string): string {
   return [...(knob ? [`${knob.label} ${constantText(name)}`] : []), ...(uses.length ? uses
     : [ex ? `Počítá s ním analyzátor cviku ${EXERCISE_NAME[ex]}` : FILE_ROLE[path]
       ?? `Konstanta z ${fileName(path)}`])].map((x) => `${x}.`).join(' ');
+}
+
+/** For a constant no technique names: the techniques read with other constants of its file. */
+function techniquesBeside(name: string): Technique[] {
+  if (TECHNIQUES.some((t) => t.constants.includes(name))) return [];
+  const { path } = sourceOf(name);
+  return TECHNIQUES.filter((t) => t.constants.some((c) => isConstant(c)
+    && sourceOf(c).path === path));
 }
 
 function constantEntity(name: string): Entity {
@@ -260,6 +270,8 @@ function constantEntity(name: string): Entity {
       ...(ex ? [{ kind: 'exercise', id: ex, via: 'práh analyzátoru cviku' }] : []),
       ...GLOSSARY.filter((e) => e.group === 'term' && e.source === src.path)
         .map((e) => ({ kind: 'term', id: e.id, via: 've stejném souboru' })),
+      ...(ex ? [] : techniquesBeside(name)
+        .map((t) => ({ kind: techniqueKindOf(t), id: t.id, via: 'patří k rozpoznání' }))),
     ],
     charts: () => constantChart(`${name} na ukázkovém sportovci`, [name]),
     ...(motion ? { figure: technique?.figure ?? { motion, from: 0, to: cycleOf(ex!), hand: null },

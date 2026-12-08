@@ -1,6 +1,6 @@
 import { LM, type PoseFrame } from '../vision/types';
 import { footSplit, present, torsoTilt } from './body';
-import { angleDeg, Ema, visibility } from './geometry';
+import { angleDeg, Ema, mid, visibility } from './geometry';
 import { LUNGE_SPLIT } from './lunges';
 import { PLANK_TILT } from './pushups';
 
@@ -27,6 +27,38 @@ export const SQUAT_DOWN = 100;
 export const SQUAT_SHALLOW = 135;
 /** Landmark confidence below which a leg is not judged at all. */
 export const LEG_VISIBILITY = 0.5;
+/** Confidence from which the other leg has a say too: below it, its knee is partly a guess. */
+export const OTHER_LEG_VISIBILITY = 0.7;
+/** How far the hips must go down in the picture for a squat, as a share of the torso's height
+ *  standing; half of it for a shallow one. Knees that bend on a chair or in a run stay above. */
+export const SQUAT_DROP = 0.2;
+/** Longest squat (ms), from leaving the top to standing again: longer is sitting. */
+export const SQUAT_MAX_MS = 8000;
+/** How long (ms) the legs may be out of sight within one squat; after more it starts over. */
+export const SQUAT_GAP = 1000;
+
+const LEGS = [[LM.lHip, LM.lKnee, LM.lAnkle], [LM.rHip, LM.rKnee, LM.rAnkle]];
+
+/** Both legs, the better seen first: the knee angle, and the confidence of its worst joint. */
+function legs(f: PoseFrame): Array<{ angle: number; seen: number }> {
+  return LEGS.map((ids) => {
+    const [h, k, a] = ids.map((id) => f.world[id]);
+    return { angle: angleDeg(h, k, a), seen: Math.min(...[h, k, a].map(visibility)) };
+  }).sort((x, y) => y.seen - x.seen);
+}
+
+/** Whether one knee is bent and the other, seen well, is not: a step, a run, a stretch. */
+function oneLegged(f: PoseFrame, bent: number): boolean {
+  const [a, b] = legs(f);
+  return b.seen >= OTHER_LEG_VISIBILITY && Math.min(a.angle, b.angle) <= bent
+    && Math.max(a.angle, b.angle) > bent;
+}
+
+/** The height of the hips in the picture, and of the torso above them (y grows downwards). */
+function hips(f: PoseFrame): { y: number; torso: number } {
+  const { y } = mid(f.image[LM.lHip], f.image[LM.rHip]);
+  return { y, torso: y - mid(f.image[LM.lShoulder], f.image[LM.rShoulder]).y };
+}
 
 /**
  * The knee angle of the leg the camera sees better, or null when neither hip, knee and ankle is
@@ -34,13 +66,8 @@ export const LEG_VISIBILITY = 0.5;
  * nobody did.
  */
 export function kneeAngle(f: PoseFrame): number | null {
-  const left = [LM.lHip, LM.lKnee, LM.lAnkle];
-  const right = [LM.rHip, LM.rKnee, LM.rAnkle];
-  const seen = (ids: number[]) => Math.min(...ids.map((k) => visibility(f.world[k])));
-  const ids = seen(left) >= seen(right) ? left : right;
-  if (seen(ids) < LEG_VISIBILITY) return null;
-  const [h, k, a] = ids.map((id) => f.world[id]);
-  return angleDeg(h, k, a);
+  const [best] = legs(f);
+  return best.seen < LEG_VISIBILITY ? null : best.angle;
 }
 
 /** Counts squats from the knee angle and judges their depth. */
@@ -57,9 +84,16 @@ export class SquatAnalyzer {
   private partials = 0;
   private faults: Record<SquatFault, number> = { shallowSquat: 0 };
   private minKnee = 180;
-  /** Pictures of the bend in progress, and those of them with one foot ahead. */
+  /** Pictures of the bend in progress, and those of them with only one knee bent. */
   private bent = 0;
+  private oneLeg = 0;
+  /** Those of them with one foot ahead of the other. */
   private split = 0;
+  /** The hips at the top, and the lowest they got since. */
+  private top = { y: 0, torso: 0 };
+  private low = 0;
+  /** The last picture the legs were seen in. */
+  private lastSeen = 0;
   private repStart = 0;
   private lastRepMs: number | null = null;
 
@@ -69,24 +103,36 @@ export class SquatAnalyzer {
     if (!present(f) || torsoTilt(f) >= PLANK_TILT) return [];
     const raw = kneeAngle(f);
     if (raw === null) return [];
+    // A squat cannot be completed across a stretch nobody saw: push-ups, or a walk out of view.
+    if (f.t - this.lastSeen > SQUAT_GAP) {
+      this.knee.reset();
+      this.phase = 'unknown';
+    }
+    this.lastSeen = f.t;
     const a = this.knee.next(raw);
     const events: SquatEvent[] = [];
     if (this.phase === 'unknown') {
-      if (a >= t.SQUAT_UP) this.phase = 'up';
-      this.repStart = f.t;
+      if (a >= t.SQUAT_UP) this.stand(f);
       return events;
     }
     this.minKnee = Math.min(this.minKnee, a);
+    const { y } = hips(f);
+    this.low = Math.max(this.low, y);
     if (a <= t.SQUAT_SHALLOW) {
       this.bent++;
+      if (oneLegged(f, t.SQUAT_SHALLOW)) this.oneLeg++;
       if (footSplit(f) >= LUNGE_SPLIT) this.split++;
     }
     if (this.phase === 'up' && a <= t.SQUAT_DOWN) {
       this.phase = 'down';
     } else if (a >= t.SQUAT_UP) {
+      // Down from the top and up again: someone who sat down and stretched the legs stays low.
+      const drop = (this.low - Math.max(this.top.y, y)) / this.top.torso;
       // A bend in a split stance is a lunge (or a step), also when the far leg is badly seen and
       // the lunge analyser counts nothing.
-      const squat = this.split * 2 <= this.bent;
+      const squat = Math.max(this.oneLeg, this.split) * 2 <= this.bent
+        && f.t - this.repStart <= SQUAT_MAX_MS
+        && drop >= (this.phase === 'down' ? SQUAT_DROP : SQUAT_DROP / 2);
       if (squat && this.phase === 'down') {
         this.reps++;
         this.lastRepMs = f.t - this.repStart;
@@ -97,13 +143,21 @@ export class SquatAnalyzer {
         this.faults.shallowSquat++;
         events.push({ type: 'fault', t: f.t, fault: 'shallowSquat' });
       }
-      this.phase = 'up';
-      this.minKnee = 180;
-      this.bent = 0;
-      this.split = 0;
-      this.repStart = f.t;
+      this.stand(f);
     }
     return events;
+  }
+
+  /** Standing: the next squat is measured from here. */
+  private stand(f: PoseFrame): void {
+    this.phase = 'up';
+    this.minKnee = 180;
+    this.bent = 0;
+    this.oneLeg = 0;
+    this.split = 0;
+    this.top = hips(f);
+    this.low = this.top.y;
+    this.repStart = f.t;
   }
 
   snapshot(): SquatSnapshot {

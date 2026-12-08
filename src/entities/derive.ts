@@ -39,7 +39,8 @@ export const isConstant = (name: string): boolean =>
 const UNIT_TEXT: Record<string, string> = {
   degrees: '°', radians: 'rad', fps: 'snímků za sekundu', frames: 'snímků', sessions: 'tréninků',
   'hip widths': 'šířky boků', hips: 'šířky boků',
-  'shoulder widths': 'šířky ramen', 'heights of the neck': 'výšky krku', share: 'podíl',
+  'shoulder widths': 'šířky ramen', 'heights of the neck': 'výšky krku',
+  'torso lengths': 'délky trupu', share: 'podíl',
 };
 
 /** A constant's unit in Czech: the guides' own, else the one derived from its source line. */
@@ -83,8 +84,9 @@ export function namedPieces(text: string, names: readonly string[]): Piece[] {
 export const refsOf = (kind: string, ids: readonly string[], via: string) =>
   [...new Set(ids)].map((id) => ({ kind, id, via }));
 
-/** How long the coach watches a motion to say which exercise it is (ms). */
-export const WATCH_MS = 4000;
+/** How long the coach watches a motion to say which exercise it is (ms): squats are recognised
+ *  on the second one, about 6 s in. */
+export const WATCH_MS = 8000;
 const FRAME_MS = 1000 / 30;
 const exerciseCache = new Map<Motion, Exercise | null>();
 

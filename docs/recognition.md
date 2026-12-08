@@ -59,6 +59,15 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
   about parallel to the floor) is a full squat, counted when the person stands up again.
 - A descent that passed `SQUAT_SHALLOW` but not `SQUAT_DOWN` is a **shallow squat**. It is not
   counted; it adds a partial and the fault.
+- **Both knees bend.** When the other leg is seen at `OTHER_LEG_VISIBILITY` or better and stays
+  straight for more than half of the bend, it is a step, a run or a stretch. A leg seen worse than
+  that has no say.
+- **The hips go down and come up again** in the picture, by `SQUAT_DROP` of the torso's height
+  (half of it for a shallow squat). Legs stretched on a chair move no hips.
+- **In one go.** A bend longer than `SQUAT_MAX_MS` is sitting. Legs out of sight, or a plank, for
+  more than `SQUAT_GAP` start the analyser over, so getting up after push-ups is no squat.
+- What these rules cannot tell apart from a squat: sitting down and standing up within
+  `SQUAT_MAX_MS`, and a deep bend to the floor facing the camera.
 
 ## Arm circles (`armCircles.ts`)
 
@@ -349,18 +358,18 @@ Every analyser sees every frame. Evidence is taken from the first rule that matc
    The legs come before the arms: a lunge or a jack moves the arms too, never the other way.
 4. Arms still turning at `CIRCLING_SPEED`, with a whole circle in the last 2 s: arm circles.
    Punches swing the arms fast too, but never through a full turn.
-5. A squat counted in the last `SQUAT_HOLD`: squats. A squat is slow, so the hold is longer
-   than one rep.
+5. A squat of a set in the last `SQUAT_HOLD`: squats. A set begins with two squats within
+   `SQUAT_PAIR`, and the first one counts too; one alone is a bend to the floor and is not saved.
 6. A punch in the last 2.5 s, or the guard up: shadowboxing.
 7. Otherwise nothing.
 
-Evidence must hold for `DETECT_HOLD` before it counts as detected. In automatic mode, a
-detection opens a session. Counts are measured from where the previous stretch began, so the
-reps that proved the exercise are not lost; a plank counts from the start of its own still
-stretch. Opening or closing a session moves that mark, so no rep is counted twice, and the same
-exercise again before `END_IDLE` continues its session. The session closes when a different exercise is
-detected, or after `END_IDLE` without it, and it ends at its last counted action. In fixed mode
-(a routine step), the caller opens and closes the session.
+Evidence must hold for `DETECT_HOLD` before it counts as detected. In automatic mode, a detection
+opens a session. Counts are measured from where the previous stretch began, so the reps that proved
+the exercise are not lost; a plank counts from the start of its own still stretch. Opening or
+closing a session moves that mark, so no action counts in two sessions: new reps, circles or punches after
+a pause shorter than `END_IDLE` continue the open session. The session closes when a different
+exercise is detected, or after `END_IDLE` without it, and it ends at its last counted action. In
+fixed mode (a routine step), the caller opens and closes the session.
 
 ## How the rules are tested
 
@@ -451,9 +460,10 @@ it.
 | `POSE_GAP` | `500` | [`analysis/body.ts:34`](../src/analysis/body.ts#L34) |
 | `DETECT_HOLD` | `800` | [`analysis/coach.ts:13`](../src/analysis/coach.ts#L13) |
 | `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:15`](../src/analysis/coach.ts#L15) |
-| `END_IDLE` | `6000` | [`analysis/coach.ts:17`](../src/analysis/coach.ts#L17) |
-| `PUSHUP_REST` | `6000` | [`analysis/coach.ts:19`](../src/analysis/coach.ts#L19) |
-| `REP_RECENT` | `3000` | [`analysis/coach.ts:21`](../src/analysis/coach.ts#L21) |
+| `SQUAT_PAIR` | `10000` | [`analysis/coach.ts:17`](../src/analysis/coach.ts#L17) |
+| `END_IDLE` | `6000` | [`analysis/coach.ts:19`](../src/analysis/coach.ts#L19) |
+| `PUSHUP_REST` | `6000` | [`analysis/coach.ts:21`](../src/analysis/coach.ts#L21) |
+| `REP_RECENT` | `3000` | [`analysis/coach.ts:23`](../src/analysis/coach.ts#L23) |
 | `SLIP_SHIFT` | `0.3` | [`analysis/defence.ts:9`](../src/analysis/defence.ts#L9) |
 | `ROLL_DIP` | `0.5` | [`analysis/defence.ts:11`](../src/analysis/defence.ts#L11) |
 | `ROLL_SHIFT` | `0.4` | [`analysis/defence.ts:13`](../src/analysis/defence.ts#L13) |
@@ -553,6 +563,10 @@ it.
 | `SQUAT_DOWN` | `100` | [`analysis/squats.ts:25`](../src/analysis/squats.ts#L25) |
 | `SQUAT_SHALLOW` | `135` | [`analysis/squats.ts:27`](../src/analysis/squats.ts#L27) |
 | `LEG_VISIBILITY` | `0.5` | [`analysis/squats.ts:29`](../src/analysis/squats.ts#L29) |
+| `OTHER_LEG_VISIBILITY` | `0.7` | [`analysis/squats.ts:31`](../src/analysis/squats.ts#L31) |
+| `SQUAT_DROP` | `0.2` | [`analysis/squats.ts:34`](../src/analysis/squats.ts#L34) |
+| `SQUAT_MAX_MS` | `8000` | [`analysis/squats.ts:36`](../src/analysis/squats.ts#L36) |
+| `SQUAT_GAP` | `1000` | [`analysis/squats.ts:38`](../src/analysis/squats.ts#L38) |
 | `STANCE_MARGIN` | `0.08` | [`analysis/stance.ts:9`](../src/analysis/stance.ts#L9) |
 | `STANCE_SMOOTH` | `0.05` | [`analysis/stance.ts:11`](../src/analysis/stance.ts#L11) |
 | `SEEN_VISIBILITY` | `0.5` | [`vision/framing.ts:10`](../src/vision/framing.ts#L10) |

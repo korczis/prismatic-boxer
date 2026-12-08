@@ -168,7 +168,7 @@
   },
   "END_IDLE": {
     "path": "src/analysis/coach.ts",
-    "line": 17,
+    "line": 19,
     "doc": "How long without the exercise ends an automatic session (ms).",
     "unit": "ms"
   },
@@ -200,7 +200,7 @@
     "path": "src/analysis/footwork.ts",
     "line": 15,
     "doc": "A foot has moved once it is this far (torso lengths) from where it rested.",
-    "unit": "m"
+    "unit": "torso lengths"
   },
   "FOOT_SETTLE": {
     "path": "src/analysis/footwork.ts",
@@ -212,7 +212,7 @@
     "path": "src/analysis/footwork.ts",
     "line": 17,
     "doc": "Both feet are still again when neither moved more than this (torso lengths) in FOOT_SETTLE.",
-    "unit": "m"
+    "unit": "torso lengths"
   },
   "FOOT_VISIBILITY": {
     "path": "src/analysis/footwork.ts",
@@ -415,6 +415,12 @@
     "doc": "Shoulder width, as a share of the picture's width, under which the person is too far.",
     "unit": "share"
   },
+  "OTHER_LEG_VISIBILITY": {
+    "path": "src/analysis/squats.ts",
+    "line": 31,
+    "doc": "Confidence from which the other leg has a say too: below it, its knee is partly a guess.",
+    "unit": "share"
+  },
   "OVERHAND_RISE": {
     "path": "src/analysis/shadowbox.ts",
     "line": 79,
@@ -502,7 +508,7 @@
     "path": "src/analysis/footwork.ts",
     "line": 23,
     "doc": "A planted foot (a pivot's axis) moves less than this (torso lengths) at its stillest point: a pivot turns on the ball of the foot, so its heel and ankle swing while its toe stays.",
-    "unit": "m"
+    "unit": "torso lengths"
   },
   "POSE_GAP": {
     "path": "src/analysis/body.ts",
@@ -530,7 +536,7 @@
   },
   "PUSHUP_REST": {
     "path": "src/analysis/coach.ts",
-    "line": 19,
+    "line": 21,
     "doc": "How long (ms) after a push-up a rest at the top, on straight arms, still belongs to the set.",
     "unit": "ms"
   },
@@ -571,7 +577,7 @@
   },
   "REP_RECENT": {
     "path": "src/analysis/coach.ts",
-    "line": 21,
+    "line": 23,
     "doc": "How recent (ms) a lunge or a jumping jack must be to keep its exercise detected.",
     "unit": "ms"
   },
@@ -682,10 +688,34 @@
     "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor.",
     "unit": "degrees"
   },
+  "SQUAT_DROP": {
+    "path": "src/analysis/squats.ts",
+    "line": 34,
+    "doc": "How far the hips must go down in the picture for a squat, as a share of the torso's height standing; half of it for a shallow one. Knees that bend on a chair or in a run stay above.",
+    "unit": "share"
+  },
+  "SQUAT_GAP": {
+    "path": "src/analysis/squats.ts",
+    "line": 38,
+    "doc": "How long (ms) the legs may be out of sight within one squat; after more it starts over.",
+    "unit": "ms"
+  },
   "SQUAT_HOLD": {
     "path": "src/analysis/coach.ts",
     "line": 15,
     "doc": "How long after a squat the squats stay recognised (ms): longer than one slow rep.",
+    "unit": "ms"
+  },
+  "SQUAT_MAX_MS": {
+    "path": "src/analysis/squats.ts",
+    "line": 36,
+    "doc": "Longest squat (ms), from leaving the top to standing again: longer is sitting.",
+    "unit": "ms"
+  },
+  "SQUAT_PAIR": {
+    "path": "src/analysis/coach.ts",
+    "line": 17,
+    "doc": "How close (ms) two squats must be to open a session: one alone is a bend to the floor.",
     "unit": "ms"
   },
   "SQUAT_SHALLOW": {
@@ -696,7 +726,7 @@
   },
   "SQUAT_TUNING": {
     "path": "src/analysis/squats.ts",
-    "line": 48,
+    "line": 75,
     "doc": "The squat analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "SQUAT_UP": {
@@ -733,7 +763,7 @@
     "path": "src/analysis/footwork.ts",
     "line": 25,
     "doc": "A sideways step moves the feet' midpoint at least this far (torso lengths).",
-    "unit": "share"
+    "unit": "torso lengths"
   },
   "STRAIGHT_ELBOW": {
     "path": "src/analysis/shadowbox.ts",
@@ -761,7 +791,7 @@
   },
   "TUNING": {
     "path": "src/analysis/coach.ts",
-    "line": 60,
+    "line": 62,
     "doc": "Every analyser's tunable thresholds by their constant's name, as in the source: the defaults are the constants, and a laboratory may change any of them for one coach."
   },
   "TURN_BACK": {

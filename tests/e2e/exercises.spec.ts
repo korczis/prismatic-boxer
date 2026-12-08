@@ -80,6 +80,8 @@ test('a single set of lunges counts the camera\'s reps into the set', async ({ p
   await expect(page.getByTestId('final-table')).toContainText('Výpady');
   expect(Number(await page.getByTestId('total-reps').textContent())).toBeGreaterThanOrEqual(3);
   // The diary counts lunges as lunges, not as push-ups.
+  // A single set is saved by hand; only then is there an entry to open.
+  await page.getByTestId('save').click();
   await page.getByTestId('open-entry').click();
   await expect(page.getByTestId('session-block')).toContainText(/\d+ výpad/);
   await expect(page.getByTestId('session-block')).not.toContainText('kliků');

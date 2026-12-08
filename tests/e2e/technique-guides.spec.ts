@@ -99,6 +99,11 @@ test('a footwork guide is honest about the camera, and the glossary leads to it'
   await page.getByTestId('tg-links').locator('summary').click();
   await page.getByTestId('tg-glossary').click();
   await expect(page.getByTestId('term-detail')).toHaveAttribute('data-term', 'leadPivot');
+  // So does the technique's own page, whose figure follows the foot that moves.
+  await page.goto(`${APP}#/k/technique/leadPivot`);
+  await expect(page.getByTestId('skeleton-slot').first()).toHaveAttribute('data-joints', '28');
+  await page.locator('[data-testid="entity-app-page"][href="#/navody?t=leadPivot"]').click();
+  await expect(page.getByTestId('technique-guide')).toHaveAttribute('data-id', 'leadPivot');
   // An unknown technique shows the list of guides.
   await page.goto(`${APP}#/navody?t=nothing`);
   await expect(page.getByTestId('technique-guides')).toBeVisible();
