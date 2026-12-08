@@ -776,9 +776,20 @@ test('the analyser and the 3D laboratory lead to the same exercise in each other
   await expect(page).toHaveURL(/#\/laborator\?src=demo&demo=squats/);
   const back = page.getByTestId('lab-analyser');
   await expect(back).toHaveAttribute('href', '#/analyzator?ex=squats');
+  // The exercise plays, so no technique is chosen and the guide is the exercise's.
+  const read = page.getByTestId('lab-glossary');
+  await expect(page.getByTestId('lab-technique')).toHaveValue('');
+  await expect(read).toHaveAttribute('href', '#/navody?ex=squats');
+  await expect(read).toHaveText('návod: Dřepy');
   // A chosen technique is boxing, whatever played before it.
   await page.getByTestId('lab-technique').selectOption('hook');
   await expect(back).toHaveAttribute('href', '#/analyzator?ex=shadowbox');
+  await expect(read).toHaveAttribute('href', '#/slovnik?term=hook');
+  await expect(read).toHaveText('slovník: tato technika');
+  // A recording has no technique of its own.
+  await page.getByTestId('lab-trace').setInputFiles('tests/fixtures/traces/demo.trace.json');
+  await expect(read).toHaveAttribute('href', '#/slovnik?group=technique');
+  await expect(page.getByTestId('lab-technique')).toHaveValue('');
   await back.click();
   await expect(page.getByTestId('analyser-tab-shadowbox')).toHaveAttribute('aria-current', 'page');
 });

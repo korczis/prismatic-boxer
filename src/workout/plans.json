@@ -354,7 +354,7 @@
       "name": "Celé tělo",
       "level": "beginner",
       "summary": "Nohy, střed těla a kondice bez vybavení: panáky na zahřátí, výpady na obě nohy a plank na závěr.",
-      "confirmBetween": false,
+      "confirmBetween": true,
       "days": [
         {
           "focus": "Seznámení: kratší série, ať najdeš správnou hloubku výpadu a místo, kde tě kamera vidí celého.",

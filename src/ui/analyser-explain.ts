@@ -56,7 +56,7 @@ export function analyserExplanation(ex: Exercise): PageExplanation {
     ],
     mistakes: [
       { mistake: 'Posunul jsem práh a výsledek je stejný.', fix: 'Pohyb v záznamu mezi starou a '
-        + 'novou hodnotou neprochází; posuň práh dál a sleduj křivku v grafu.' },
+        + 'novou hodnotou neprochází; posuň práh dál, nebo zkus příklad odtud.' },
       { mistake: 'Stránka hlásí, že prahy ztratily pořadí.', fix: 'Analyzátor pak některé fáze '
         + 'nerozliší; vrať poslední posun, nebo dej Výchozí.' },
       { mistake: 'Trénink po úpravě počítá stejně.', fix: 'Tak to má být: laboratoř trénink '

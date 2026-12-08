@@ -50,7 +50,11 @@ test.describe('a person at a desk, framed well, circling the arms', () => {
     await expect(page.getByTestId('camera-error')).toHaveAttribute('data-code', 'lost');
     await expect(page.getByTestId('camera-error')).toContainText('Kamera se odpojila');
     await expect(page.getByTestId('auto-saved-item')).toHaveCount(0);
-    const refused = page.getByTestId('toast').filter({ hasText: 'Zápis se nepodařil (plno)' });
+    // What the camera saw last is not what it sees now.
+    await expect(page.getByTestId('presence')).toBeHidden();
+    await expect(page.getByTestId('detected-exercise')).toHaveText('Čekám na cvik');
+    const refused = page.getByTestId('toast').filter({ hasText: 'Zápis do deníku se nepodařil' });
+    await expect(refused).not.toContainText('plno');
     await refused.getByTestId('toast-action').click();
     await expect(refused).toHaveCount(0);
     const n = await big.getAttribute('data-count');
