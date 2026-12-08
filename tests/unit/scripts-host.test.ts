@@ -5,7 +5,7 @@ import { threshold } from '../../src/content';
 import {
   failScripts, scriptFailure, scriptHost, scripts, scriptsReady,
 } from '../../src/kernel/scripts';
-import { corpus, outcome } from './pushup-corpus';
+import { corpus, outcome } from './content-corpus';
 
 // The kernel's script host from the page's side (ADR 0012): the built WebAssembly, its refusals,
 // thresholds as parameters, and what happens when the kernel does not load.

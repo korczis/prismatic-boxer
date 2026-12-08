@@ -1,13 +1,33 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
-import type { PushupEvent, PushupSnapshot } from '../../src/analysis/pushups';
 import {
   DEMO, DRILLS, pose, PROGRAMMES, programmeAt, programmeLength, type Drill, type Motion,
 } from '../../src/demo/synth';
+import { noisy } from '../../src/replay/lens';
 import { decodeFrame, readTrace } from '../../src/replay/trace';
 import type { PoseFrame } from '../../src/vision/types';
 import { frames, upperBody } from './helpers';
 import { jitter } from './kernel-helpers';
+
+/** A synthetic programme at `fps`, as the camera would deliver it. */
+const programme = (name: string, fps = 30) => {
+  const p = PROGRAMMES[name];
+  const out: Array<PoseFrame | null> = [];
+  for (let t = 0; t < programmeLength(p); t += 1000 / fps) out.push(programmeAt(p, t));
+  return out;
+};
+
+/** Every frame changed by `change`, on a copy. */
+const edit = (fs: Array<PoseFrame | null>, change: (g: PoseFrame) => void) => fs.map((f) => {
+  if (!f) return f;
+  const g = structuredClone(f);
+  change(g);
+  return g;
+});
+
+/** The jittered demo programme the kernel's filter tests use. */
+const jitterDemo = () => Array.from({ length: Math.ceil(programmeLength(DEMO) / (1000 / 30)) },
+  (_, i) => jitter(programmeAt(DEMO, (i * 1000) / 30)!, (i * 1000) / 30));
 
 /**
  * The push-up corpus of the content parity test (ADR 0012): every committed landmark trace and
@@ -16,18 +36,6 @@ import { jitter } from './kernel-helpers';
  * camera jitter and a low frame rate.
  */
 export function corpus(): Record<string, Array<PoseFrame | null>> {
-  const programme = (name: string, fps = 30) => {
-    const p = PROGRAMMES[name];
-    const out: Array<PoseFrame | null> = [];
-    for (let t = 0; t < programmeLength(p); t += 1000 / fps) out.push(programmeAt(p, t));
-    return out;
-  };
-  const edit = (fs: Array<PoseFrame | null>, change: (g: PoseFrame) => void) => fs.map((f) => {
-    if (!f) return f;
-    const g = structuredClone(f);
-    change(g);
-    return g;
-  });
   const pushups = frames('pushups', 20000);
   return {
     ...traces(),
@@ -56,8 +64,62 @@ export function corpus(): Record<string, Array<PoseFrame | null>> {
     }),
     'motion:pushups:lost': pushups.map((f) => (f && f.t >= 9000 && f.t < 10000 ? null : f)),
     'motion:pushups:desk': upperBody(pushups),
-    'jitter:demo': Array.from({ length: Math.ceil(programmeLength(DEMO) / (1000 / 30)) },
-      (_, i) => jitter(programmeAt(DEMO, (i * 1000) / 30)!, (i * 1000) / 30)),
+    'jitter:demo': jitterDemo(),
+  };
+}
+
+/** Landmark noise of the quality gate's measurements (cm), white and lasting 300 ms. */
+export const SQUAT_NOISE = [2, 4] as const;
+
+/**
+ * The squat corpus (I042): every committed trace and the synthetic athlete in the shapes that
+ * reach every branch of the squat machine: deep and shallow squats, lunges and push-ups that must
+ * not count, the far leg guessed or hidden, lost frames past SQUAT_GAP, a desk camera, a slow
+ * squat past SQUAT_MAX_MS, low frame rates, and the landmark noise at which squats lose reps.
+ */
+export function squatCorpus(): Record<string, Array<PoseFrame | null>> {
+  const squats = frames('squats', 20000);
+  const shaken = (fs: Array<PoseFrame | null>, cm: number, lasts: number) => {
+    const shake = noisy({ cm, lasts }, 7);
+    return fs.map((f) => f && shake(f));
+  };
+  return {
+    ...traces(),
+    'programme:demo': programme('demo'),
+    'programme:squats': programme('squats'),
+    'programme:faults': programme('faults'),
+    'programme:body': programme('body'),
+    'programme:squats@8fps': programme('squats', 8),
+    'programme:squats@15fps': programme('squats', 15),
+    'motion:squatsShallow': frames('squatsShallow', 20000),
+    'motion:lunges': frames('lunges', 20000),
+    'motion:lungesShallow': frames('lungesShallow', 20000),
+    'motion:pushups': frames('pushups', 20000),
+    'motion:squats:farLegGuessed': edit(squats, (g) => {
+      for (const k of [24, 26, 28]) g.world[k].visibility = 0.6;
+      g.world[26].z -= 0.3;
+    }),
+    'motion:squats:farLegHidden': edit(squats, (g) => {
+      for (const k of [24, 26, 28]) g.world[k].visibility = 0.1;
+    }),
+    'motion:squats:legsOccluded': squats.map((f) => {
+      if (!f || Math.floor(f.t / 1700) % 3 !== 1) return f;
+      const g = structuredClone(f);
+      for (const id of [23, 24, 25, 26, 27, 28]) g.world[id].visibility = 0.2;
+      return g;
+    }),
+    'motion:squats:lost': squats.map((f) => (f && f.t >= 9000 && f.t < 10500 ? null : f)),
+    'motion:squats:desk': upperBody(squats),
+    // Four times slower still counts; six times is longer than SQUAT_MAX_MS: sitting.
+    ...Object.fromEntries([4, 6].map((k) => [`motion:squats:${k}xSlower`,
+      Array.from({ length: 1800 }, (_, i) => (i * 1000) / 30)
+        .map((t) => pose('squats', t / k, t))])),
+    ...Object.fromEntries(SQUAT_NOISE.flatMap((cm) => [
+      [`noise:squats:${cm}cm`, shaken(squats, cm, 0)],
+      [`noise:squats:${cm}cm:300ms`, shaken(squats, cm, 300)],
+      [`noise:programme:squats:${cm}cm`, shaken(programme('squats'), cm, 300)],
+    ])),
+    'jitter:demo': jitterDemo(),
   };
 }
 
@@ -118,28 +180,46 @@ export function* matrix(): Generator<[string, Array<PoseFrame | null>]> {
 /** Frames summed into one value of `Outcome.gauges`. */
 const WINDOW = 30;
 
+/** What an analyser of a script reports: reps with their depth and time, and faults. */
+export type CorpusEvent =
+  | { type: 'rep'; t: number; depth: number; durationMs: number }
+  | { type: 'fault'; t: number; fault: string };
+
+/** The counts every such analyser keeps. */
+export interface CorpusSnapshot {
+  reps: number;
+  partials: number;
+  faults: Record<string, number>;
+}
+
+export interface CorpusAnalyser {
+  update(f: PoseFrame | null): CorpusEvent[];
+  snapshot(): CorpusSnapshot;
+}
+
 /**
- * What a run of the push-up analyser said on every frame. The digest covers what is discrete:
- * the events, the counts, the phase and whether each gauge is shown. The gauges themselves are
- * angles, whose last bits differ between processors (arm64, x64), so they are kept as sums over
- * WINDOW frames, [elbow, body line] each, and compared with a tolerance.
+ * What a run of an analyser said on every frame. The digest covers what is discrete: the events,
+ * the counts, the phase and whether each gauge is shown. The gauges themselves are angles, whose
+ * last bits differ between processors (arm64, x64), so they are kept as sums over WINDOW frames,
+ * one per gauge (a push-up's elbow and body line, a squat's knee), compared with a tolerance.
  */
 export interface Outcome {
   frames: number;
   digest: string;
-  gauges: Array<[number, number]>;
+  gauges: number[][];
   events: string[];
-  final: PushupSnapshot;
+  final: CorpusSnapshot;
 }
 
+/** The gauges of the push-up analyser's snapshot, in its golden files' order. */
+export const PUSHUP_GAUGES = ['elbowAngle', 'bodyLine'] as const;
+
 /** Feeds an analyser a corpus entry and records what it said on every frame. */
-export function outcome(
-  analyser: { update(f: PoseFrame | null): PushupEvent[]; snapshot(): PushupSnapshot },
-  fs: Array<PoseFrame | null>,
-): Outcome {
+export function outcome(analyser: CorpusAnalyser, fs: Array<PoseFrame | null>,
+  names: readonly string[] = PUSHUP_GAUGES): Outcome {
   const hash = createHash('sha256');
   const events: string[] = [];
-  const gauges: Array<[number, number]> = [];
+  const gauges: number[][] = [];
   for (const [i, f] of fs.entries()) {
     const ev = analyser.update(f);
     for (const e of ev) {
@@ -147,14 +227,17 @@ export function outcome(
         ? `rep@${Math.round(e.t)} depth ${e.depth} ${Math.round(e.durationMs)} ms`
         : `${e.fault}@${Math.round(e.t)}`);
     }
-    const { elbowAngle, bodyLine, ...counts } = analyser.snapshot();
-    const shown = [elbowAngle !== null, bodyLine !== null];
+    const counts: Record<string, unknown> = { ...analyser.snapshot() as object };
+    const values = names.map((n) => counts[n] as number | null);
+    for (const n of names) delete counts[n];
+    const shown = values.map((v) => v !== null);
     hash.update(`${JSON.stringify([f?.t ?? null, ev, counts, shown])}\n`);
-    if (i % WINDOW === 0) gauges.push([0, 0]);
+    if (i % WINDOW === 0) gauges.push(names.map(() => 0));
     const sum = gauges[gauges.length - 1];
-    sum[0] += elbowAngle ?? 0;
-    sum[1] += bodyLine ?? 0;
+    values.forEach((v, k) => {
+      sum[k] += v ?? 0;
+    });
   }
   return { frames: fs.length, digest: hash.digest('hex'), events, final: analyser.snapshot(),
-    gauges: gauges.map(([a, b]) => [Number(a.toFixed(4)), Number(b.toFixed(4))]) };
+    gauges: gauges.map((g) => g.map((v) => Number(v.toFixed(4)))) };
 }
