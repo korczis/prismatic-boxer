@@ -829,7 +829,7 @@ Práce bez pohybu: svaly drží polohu, třeba plank. Nepočítají se opakován
 
 Jak daleko se kloub v opakování ohne a zase natáhne. Aplikace počítá jen opakování, která dojdou až dolů; mělké ohlásí jako chybu.
 
-**Jak se pozná:** Dole aspoň: klik loket 100°, dřep koleno 100°, výpad přední koleno 105°.
+**Jak se pozná:** Dole nejvýš: klik loket 100°, dřep koleno 100°, výpad přední koleno 105°.
 
 [`PUSHUP_DOWN` = 100](../src/analysis/pushups.ts#L23), [`SQUAT_DOWN` = 100](../src/analysis/squats.ts#L25), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L33) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts) · [lunges-lungests](recognition.md#lunges-lungests) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Opakování](#rep) · [Mělký klik](#shallow) · [Mělký dřep](#shallowSquat) · [Mělký výpad](#lungeShallow)
 
