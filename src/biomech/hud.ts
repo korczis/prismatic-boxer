@@ -1,6 +1,7 @@
 import { ANGLES } from '../kernel';
 import { at, OUT, S, SEEN } from '../kernel/biomech';
 import type { Coach } from '../analysis/coach';
+import { project } from '../vision/draw';
 import type { Fit } from '../vision/fit';
 import type { Exercise, PoseFrame } from '../vision/types';
 import { drawMarks, gaugeBox, type Badge } from './exercise/draw';
@@ -45,12 +46,19 @@ export interface HudView {
   massKg: number;
   /** The coach whose analysers the exercise layer draws; null draws no exercise layer. */
   coach?: Coach | null;
+  /** Unfiltered detector output, shown only in the user-enabled debug blend. */
+  raw?: PoseFrame | null;
+  debug?: boolean;
+  fps?: number;
+  detectMs?: number | null;
+  delegate?: string | null;
 }
 
 /** Everything a layer reads on one frame. */
 interface Ctx {
   ctx: CanvasRenderingContext2D;
   frame: PoseFrame;
+  raw: PoseFrame | null;
   out: Float32Array;
   tel: Telemetry;
   view: HudView;
@@ -165,6 +173,36 @@ export const LAYERS: readonly Layer[] = [
     motion: false,
     draw(h, c) {
       drawSkeleton(c.ctx, h.pose, c.out, { scale: c.s, massKg: c.view.massKg });
+    },
+  },
+  {
+    id: 'raw-confidence',
+    label: 'Surové body MediaPipe: průhlednost ukazuje jistotu před vyhlazením',
+    motion: false,
+    draw(_h, c) {
+      const { raw, ctx, view, s } = c;
+      if (!view.debug || !raw) return;
+      ctx.lineWidth = 1.5 * s;
+      for (let i = 0; i < raw.image.length; i++) {
+        const point = raw.image[i];
+        if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+        const confidence = Math.max(0, Math.min(1, point.visibility ?? 0));
+        if (confidence < 0.05) continue;
+        const p = project(point, { width: view.width, height: view.height,
+          mirror: view.mirror, fit: view.fit });
+        ctx.globalAlpha = confidence;
+        ctx.strokeStyle = confidence >= 0.5 ? HUD_COLORS.cool : HUD_COLORS.warn;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, (2 + confidence * 3) * s, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const rate = view.fps && view.fps > 0 ? `${view.fps} fps` : 'čekám na FPS';
+      const latency = view.detectMs === null || view.detectMs === undefined
+        ? 'model —' : `model ${Math.round(view.detectMs)} ms`;
+      const delegate = view.delegate ? ` · ${view.delegate}` : '';
+      pill(c, view.width - 8 * s, 8 * s,
+        [`RAW · průhlednost = jistota`, `${rate} · ${latency}${delegate}`], false, true);
     },
   },
   {
@@ -495,13 +533,15 @@ export class Hud {
     this.pose.smooth(frame, view.width, view.height, view.mirror, view.fit);
     const s = view.dpr * Math.max(1, Math.min(view.width, view.height) / view.dpr / 480);
     const c: Ctx = {
-      ctx, frame, out, tel, view, s, compact: view.width / view.dpr < COMPACT_PX,
+      ctx, frame, raw: view.raw ?? null, out, tel, view, s,
+      compact: view.width / view.dpr < COMPACT_PX,
       plank: out[at(S.PLANK)] === 1,
       ppm: pixelsPerMetre(this.pose, frame),
     };
     this.record(c);
     for (const layer of LAYERS) {
-      if ((layer.motion && view.reducedMotion) || (layer.corner && view.guide)) continue;
+      if ((layer.motion && view.reducedMotion) || (layer.corner && view.guide)
+        || (layer.id === 'raw-confidence' && !view.debug)) continue;
       layer.draw(this, c);
       this.drawn.push(layer.id);
     }

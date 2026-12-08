@@ -275,6 +275,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       badge: framing.badge,
       count: tally(),
       detectMs: srcKind === 'camera' ? (source as CameraSource).detectMs : null,
+      fps: srcKind === 'camera' ? (source as CameraSource).fps : undefined,
+      delegate: srcKind === 'camera' ? (source as CameraSource).delegate : null,
+      raw,
       coach,
       explain: mode === 'auto' || !!working,
     });

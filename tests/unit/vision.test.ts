@@ -161,7 +161,8 @@ describe('camera source', () => {
     await cam.start((f, v) => got.push([f, v]));
     expect(r.media.getUserMedia).toHaveBeenCalledWith({
       audio: false,
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 },
+        frameRate: { ideal: 30, max: 30 } },
     });
     expect(r.video.srcObject).not.toBeNull();
     expect(r.video.muted && r.video.playsInline).toBe(true);

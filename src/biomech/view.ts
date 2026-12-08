@@ -35,6 +35,12 @@ export interface FrameInfo {
   count: number | null;
   /** The pose model's time on this frame (ms); null for the demo athlete. */
   detectMs: number | null;
+  /** Source rate and delegate: meaningful only on the camera input. */
+  fps?: number;
+  delegate?: string | null;
+  /** The detector output before the One Euro filter, to compare against the displayed pose. */
+  raw?: PoseFrame | null;
+  debug?: boolean;
   coach: Coach | null;
   /** Whether a missing count needs explaining now (not during a rest). */
   explain: boolean;
@@ -68,7 +74,7 @@ const TAB_ON = 'bg-primary-400 text-gray-900';
 const TAB_OFF = 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 '
   + 'dark:hover:bg-gray-700 dark:hover:text-white';
 
-function markup(hud: boolean): string {
+function markup(hud: boolean, debug: boolean): string {
   return `<div class="flex flex-wrap items-center gap-2">
       <label class="inline-flex min-h-11 cursor-pointer items-center pe-2">
         <input type="checkbox" role="switch" class="peer sr-only" data-testid="hud-toggle"
@@ -79,6 +85,16 @@ function markup(hud: boolean): string {
           after:border-gray-300 after:bg-white after:content-[''] peer-checked:after:translate-x-5
           dark:bg-gray-700 dark:peer-focus-visible:ring-primary-800"></span>
         <span class="ms-3 text-sm font-medium text-gray-900 dark:text-white">HUD</span>
+      </label>
+      <label class="inline-flex min-h-11 cursor-pointer items-center pe-2">
+        <input type="checkbox" role="switch" class="peer sr-only" data-testid="raw-pose-toggle"
+          ${debug ? 'checked' : ''} />
+        <span class="relative h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-primary-600
+          peer-focus-visible:ring-4 peer-focus-visible:ring-primary-300 after:absolute
+          after:start-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:border
+          after:border-gray-300 after:bg-white after:content-[''] peer-checked:after:translate-x-5
+          dark:bg-gray-700 dark:peer-focus-visible:ring-primary-800"></span>
+        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-white">Surová jistota</span>
       </label>
       <div class="flex flex-wrap gap-1" role="group" aria-label="Biomechanika">
         ${PANELS.map((id) => `<button type="button" class="${TAB}" data-panel="${id}"
@@ -104,12 +120,14 @@ export function mountBiomech(o: ViewOptions): BiomechView {
   const hud = new Hud();
   const rec = new Recorder();
   const twin = createTsBiomech(massOf(prefs));
-  let on = o.params.has('hud') ? o.params.get('hud') !== '0' : prefs.hud;
+  let debug = o.params.get('debug') === '1';
+  let on = debug || (o.params.has('hud') ? o.params.get('hud') !== '0' : prefs.hud);
   let panel: PanelId | null = null;
   let bio: Biomech | null = null;
   let charts: BiomechCharts | null = null;
   let hint = new Hint();
   let tel = rec.snapshot();
+  let latestInfo: FrameInfo | null = null;
   let refreshed = -Infinity;
   let jumps = 0;
   let jumpAt = -Infinity;
@@ -121,10 +139,12 @@ export function mountBiomech(o: ViewOptions): BiomechView {
   let lastAt: number | null = null;
   let disposed = false;
 
-  o.host.innerHTML = markup(on);
+  o.host.innerHTML = markup(on, debug);
   const el = <T extends HTMLElement>(id: string) =>
     o.host.querySelector<T>(`[data-testid="${id}"]`)!;
   const toggle = el<HTMLInputElement>('hud-toggle');
+  const rawToggle = el<HTMLInputElement>('raw-pose-toggle');
+  rawToggle.checked = debug;
   const box = el('bio-panel');
   const hintEl = el('hud-hint');
   const readout = el('hud-readout');
@@ -157,6 +177,11 @@ export function mountBiomech(o: ViewOptions): BiomechView {
     on = toggle.checked;
     savePrefs({ hud: on });
     o.setParams({ hud: on ? '1' : '0' });
+    if (!on && debug) {
+      debug = false;
+      rawToggle.checked = false;
+      o.setParams({ debug: null });
+    }
     hud.reset();
     refreshed = -Infinity;
   };
@@ -168,7 +193,20 @@ export function mountBiomech(o: ViewOptions): BiomechView {
     savePrefs({ panel: id ?? 'none' });
     o.setParams({ panel: id ?? 'none' });
   };
+  const onRawToggle = () => {
+    debug = rawToggle.checked;
+    if (debug && !on) {
+      on = true;
+      toggle.checked = true;
+      savePrefs({ hud: true });
+      hud.reset();
+      o.setParams({ hud: '1' });
+    }
+    o.setParams({ debug: debug ? '1' : null });
+    hud.reset();
+  };
   toggle.addEventListener('change', onToggle);
+  rawToggle.addEventListener('change', onRawToggle);
   o.host.addEventListener('click', onTab);
   // Nothing opens by itself: drawing charts competes with the pose model for the main thread.
   const first = o.params.get('panel') ?? prefs.panel;
@@ -181,6 +219,10 @@ export function mountBiomech(o: ViewOptions): BiomechView {
     const d = o.canvas.dataset;
     d.overlay = on && bio ? 'hud' : 'skeleton';
     d.layers = hud.drawn.join(' ');
+    d.debug = String(debug);
+    d.inputFps = latestInfo?.fps === undefined ? '' : String(latestInfo.fps);
+    d.detectMs = latestInfo?.detectMs == null ? '' : latestInfo.detectMs.toFixed(1);
+    d.delegate = latestInfo?.delegate ?? '';
     // What the exercise layer concluded, for the page's tests: the exercise, the gauge's tone
     // and status, where the gauge sits, and the tones of the marks on the body.
     const gauge = hud.marks.find((m) => m.kind === 'gauge');
@@ -206,7 +248,8 @@ export function mountBiomech(o: ViewOptions): BiomechView {
       const dpr = width / Math.max(1, o.canvas.clientWidth);
       hud.draw(ctx, frame, bio.out, tel, {
         width, height, dpr, mirror, fit, guide, badge, count, reducedMotion: still.matches,
-        massKg: bio.out[at(S.MASS)], coach: info.coach,
+        massKg: bio.out[at(S.MASS)], coach: info.coach, raw: info.raw, debug: info.debug ?? debug,
+        fps: info.fps, detectMs: info.detectMs, delegate: info.delegate,
       }, info.t);
     } else {
       hud.drawn = [];
@@ -222,6 +265,7 @@ export function mountBiomech(o: ViewOptions): BiomechView {
     },
     timed: rec.timed.bind(rec),
     frame(frame, info) {
+      latestInfo = info;
       if (info.detectMs !== null) rec.time('detect', info.detectMs);
       rec.observe(frame, info.coach);
       const b = bio;
@@ -260,6 +304,7 @@ export function mountBiomech(o: ViewOptions): BiomechView {
       hintEl.dataset.reason = '';
       refreshed = jumpAt = -Infinity;
       lastAt = null;
+      latestInfo = null;
       jumps = 0;
       // The last pose of the source that ended does not stay on the screen. Setting the size
       // wipes a canvas without drawing: when drawing is what failed, the error still shows.
@@ -268,6 +313,7 @@ export function mountBiomech(o: ViewOptions): BiomechView {
     dispose() {
       disposed = true;
       toggle.removeEventListener('change', onToggle);
+      rawToggle.removeEventListener('change', onRawToggle);
       o.host.removeEventListener('click', onTab);
       charts?.dispose();
       charts = null;

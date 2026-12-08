@@ -3,7 +3,7 @@ import { optionFor, CHARTS, seriesFor } from '../../src/biomech/charts';
 import {
   diagnose, DIAGNOSES, Hint, HINT_HOLD_MS, MIN_FPS, type Evidence,
 } from '../../src/biomech/diagnose';
-import { Hud, LAYERS } from '../../src/biomech/hud';
+import { Hud, LAYERS, type HudView } from '../../src/biomech/hud';
 import { applies, format, metric, METRICS } from '../../src/biomech/metrics';
 import { devPanelHtml, GROUPS, helpHtml, panelValue } from '../../src/biomech/panel';
 import { HUD_KEY, loadPrefs, massOf, savePrefs } from '../../src/biomech/prefs';
@@ -364,7 +364,7 @@ describe('HUD layers', () => {
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) });
     return { ctx, texts, dashes };
   }
-  const view = {
+  const view: HudView = {
     width: 800, height: 600, dpr: 1, fit: FULL, guide: false, mirror: false, reducedMotion: false,
     massKg: 75,
   };
@@ -379,7 +379,8 @@ describe('HUD layers', () => {
 
   it('draws every layer for a seen body and nothing for nobody or half a pose', () => {
     const f = pose('shadowbox', 100)!;
-    expect(draw(f).hud.drawn).toEqual(LAYERS.map((l) => l.id));
+    expect(draw(f).hud.drawn).toEqual(LAYERS.filter((l) => l.id !== 'raw-confidence')
+      .map((l) => l.id));
     expect(draw(f, { ...view, guide: true }).hud.drawn).not.toContain('panel');
     expect(draw(null).hud.drawn).toEqual([]);
     expect(draw({ ...f, image: f.image.slice(0, 10) }).hud.drawn).toEqual([]);
@@ -400,6 +401,16 @@ describe('HUD layers', () => {
     const angle = (t: string) => t.startsWith('θ');
     expect(draw(f).texts.some(angle)).toBe(true);
     expect(draw(f, { ...view, width: 330, height: 250 }).texts.some(angle)).toBe(false);
+  });
+
+  it('blends raw detector confidence over the smoothed pose only when debug is enabled', () => {
+    const f = structuredClone(pose('shadowbox', 100)!);
+    const plain = draw(f);
+    expect(plain.hud.drawn).not.toContain('raw-confidence');
+    const debug = draw(f, { ...view, raw: f, debug: true, fps: 24, detectMs: 42, delegate: 'GPU' });
+    expect(debug.hud.drawn).toContain('raw-confidence');
+    expect(debug.texts).toContain('RAW · průhlednost = jistota');
+    expect(debug.texts).toContain('24 fps · model 42 ms · GPU');
   });
 });
 
