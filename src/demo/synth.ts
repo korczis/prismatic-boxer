@@ -35,6 +35,9 @@ export type LegMotion =
   | 'jacks'
   | 'jacksLowArms'
   | 'jacksNarrow'
+  | 'highKnees'
+  | 'highKneesLow'
+  | 'highKneesLean'
   | 'plank'
   | 'plankHigh'
   | 'plankSag'
@@ -95,6 +98,8 @@ const COMBO = { jab: { at: 0, dur: 300 }, cross: { at: 500, dur: 300 },
 export const LUNGE_MS = 2400;
 /** One jumping jack, closed to closed (ms). */
 export const JACK_MS = 1000;
+/** Two high knees, the left and then the right (ms). */
+export const HIGH_KNEES_MS = 1000;
 /** A faulty plank breaks its line for the first half of every PLANK_CYCLE_MS. */
 export const PLANK_CYCLE_MS = 4000;
 
@@ -242,8 +247,9 @@ export function pose(motion: Motion, local: number, t: number = local): PoseFram
     : motion.startsWith('squats') ? squat(motion, local)
       : motion.startsWith('lunges') ? lunge(motion, local)
         : motion.startsWith('jacks') ? jack(motion, local)
-          : motion.startsWith('plank') ? plankHold(motion, local)
-            : standing(motion, local);
+          : motion.startsWith('highKnees') ? highKnees(motion, local)
+            : motion.startsWith('plank') ? plankHold(motion, local)
+              : standing(motion, local);
   return frame(j, t);
 }
 
@@ -1183,6 +1189,42 @@ function jack(motion: Motion, t: number): Joints {
   }
   // The feet stay on the floor of the picture while the legs spread.
   j.lift = LEGS - feet;
+  return j;
+}
+
+/**
+ * High knees on the spot, face on: the knees take turns coming up to the hands, held still in
+ * front of the hips. Leaning back shows from the side only, so that athlete turns sideways.
+ */
+function highKnees(motion: Motion, t: number): Joints {
+  const p = (t % HIGH_KNEES_MS) / HIGH_KNEES_MS;
+  const peak = (motion === 'highKneesLow' ? 62 : 95) * RAD;
+  const lean = (motion === 'highKneesLean' ? 28 : 0) * RAD;
+  const at = (x: number, up: number) => v(x, -up * Math.cos(lean), up * Math.sin(lean));
+  const j: Joints = {
+    [LM.nose]: add(at(0, 0.72), v(0, 0, -0.08)),
+    [LM.lShoulder]: at(0.18, 0.5),
+    [LM.rShoulder]: at(-0.18, 0.5),
+  };
+  for (const side of [1, -1] as const) {
+    const q = side > 0 ? p * 2 : p * 2 - 1;
+    const a = q > 0 && q < 1 ? peak * bump(q) : 0;
+    const hip = v(side * 0.1, 0, 0);
+    const knee = add(hip, scale(v(0, Math.cos(a), -Math.sin(a)), THIGH));
+    const s = j[side > 0 ? LM.lShoulder : LM.rShoulder]!;
+    const hand = elbow(s, v(side * 0.14, -0.02, -0.3), v(side, 1, 1));
+    const ids = side > 0 ? [LM.lHip, LM.lKnee, LM.lAnkle, LM.lElbow, LM.lWrist]
+      : [LM.rHip, LM.rKnee, LM.rAnkle, LM.rElbow, LM.rWrist];
+    [hip, knee, add(knee, v(0, SHIN, 0)), hand.elbow, hand.wrist].forEach((pt, i) => {
+      j[ids[i]] = pt;
+    });
+  }
+  if (lean > 0) {
+    for (const id of Object.values(LM)) {
+      const q = j[id];
+      if (q) j[id] = v(q.z, q.y, -q.x);
+    }
+  }
   return j;
 }
 
