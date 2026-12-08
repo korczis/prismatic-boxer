@@ -1,7 +1,7 @@
 import { massOf, loadPrefs } from '../biomech/prefs';
 import type { PoseFrame } from '../vision/types';
 import { estimateNote, failNote } from './common';
-import { mountSkeleton, type SkeletonView } from './index';
+import type { SkeletonView } from './view';
 
 /**
  * The 3D panel of the training view (`?3d=1`): the body the camera sees, turnable, beside the
@@ -42,7 +42,8 @@ export function livePanel(host: HTMLElement, on: boolean): LivePanel {
     note.className = 'mt-2 text-sm text-gray-600 dark:text-gray-400';
     host.append(box, note);
     try {
-      const v = await mountSkeleton(box, { label: 'Živá 3D kostra', controls: 'none',
+      const { createSkeletonView } = await import('./view');
+      const v = await createSkeletonView(box, { label: 'Živá 3D kostra', controls: 'none',
         layers: ['body', 'skeleton', 'trails', 'hits'] },
       { live: true, synthetic, massKg: massOf(loadPrefs()) });
       if (mine !== gen) return v.dispose();
