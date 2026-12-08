@@ -1,19 +1,14 @@
 import { EXERCISE_FILES } from '../content';
-import { PROGRAMMES, type Segment } from '../demo/synth';
+import { PROGRAMMES, truthCount, type Segment } from '../demo/synth';
 import type { Exercise } from '../vision/types';
 
-/** The motions the hero simulator can show, in picker order, with the exercises they show. */
+/** The motions the hero simulator can show, in picker order. */
 export const MOTIONS = [
-  { id: 'pushups', label: 'Kliky', programme: 'pushups', exercises: ['pushups'] },
-  { id: 'circles', label: 'Točení', programme: 'circles', exercises: ['armCircles'] },
-  { id: 'shadowbox', label: 'Shadowbox', programme: 'shadowbox', exercises: ['shadowbox'] },
-  { id: 'faults', label: 'Chyby', programme: 'faults', exercises: ['pushups', 'shadowbox'] },
-] as const satisfies ReadonlyArray<{ id: string; label: string; programme: string;
-  exercises: readonly Exercise[]; }>;
-
-/** Whether a motion shows an exercise a script counts (content/exercises, ADR 0012). */
-export const needsScripts = (motion: MotionId): boolean =>
-  MOTIONS.find((m) => m.id === motion)!.exercises.some((x) => x in EXERCISE_FILES);
+  { id: 'pushups', label: 'Kliky', programme: 'pushups' },
+  { id: 'circles', label: 'Točení', programme: 'circles' },
+  { id: 'shadowbox', label: 'Shadowbox', programme: 'shadowbox' },
+  { id: 'faults', label: 'Chyby', programme: 'faults' },
+] as const;
 
 export type MotionId = (typeof MOTIONS)[number]['id'];
 
@@ -53,3 +48,16 @@ export function programmeOf(motion: MotionId): Segment[] {
   const m = MOTIONS.find((x) => x.id === motion)!;
   return PROGRAMMES[m.programme];
 }
+
+/**
+ * The exercises a motion's programme shows, as the athlete's own labels say (synth.ts
+ * truthCount): a new programme or segment needs no edit here.
+ */
+export function exercisesOf(motion: MotionId): Exercise[] {
+  return [...new Set(programmeOf(motion).map((s) => truthCount(s.motion, s.ms).exercise)
+    .filter((x): x is Exercise => x !== null))];
+}
+
+/** Whether a motion shows an exercise a script counts (content/exercises, ADR 0012). */
+export const needsScripts = (motion: MotionId): boolean =>
+  exercisesOf(motion).some((x) => x in EXERCISE_FILES);
