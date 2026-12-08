@@ -1,5 +1,5 @@
 import { DETECT_HOLD, END_IDLE, type Fault } from './coach';
-import { CUE_MIN_FPS, PROMPT_EVERY } from './gate';
+import { COUNT_MIN_FPS, CUES_MIN_FPS, PROMPT_EVERY } from './gate';
 import { GRADES, RANKS, RANK_RECENT, SCORE_PARTS } from './grading';
 import { LUNGE_DOWN } from './lunges';
 import { PLANK_LINE } from './plank';
@@ -188,8 +188,9 @@ export const TERMS: readonly GlossaryEntry[] = [
   { id: 'fps', group: 'term', name: 'Snímková frekvence', en: 'frame rate',
     text: 'Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, takže '
       + 'při nízké frekvenci z něj kamera vidí jen pár snímků.',
-    signal: `Pod ${SCORE_MIN_FPS} snímků za sekundu se údery počítají, ale nehodnotí. Pod `
-      + `${CUE_MIN_FPS.shadowbox} se neopravuje technika a může chybět část úderů.`,
+    signal: `Pod ${COUNT_MIN_FPS.shadowbox} snímků za sekundu se údery nepočítají (počet by `
+      + `ujel víc, než dovoluje rozpočet chyby) a pod ${CUES_MIN_FPS.shadowbox} se neopravuje `
+      + `technika. Pod ${SCORE_MIN_FPS} se údery nehodnotí.`,
     constants: ['SCORE_MIN_FPS', 'SIGNAL_FRAMES'], source: 'src/analysis/quality.ts',
     docs: [DOC.grading], related: ['latency', 'score', 'inputGate'] },
   { id: 'inputGate', group: 'term', name: 'Pojistka vstupu', en: 'quality gate',

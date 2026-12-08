@@ -1,4 +1,4 @@
-import { extraCues, REP_MIN_FPS, type Pause } from '../analysis/gate';
+import { COUNT_MIN_FPS, CUES_MIN_FPS, extraCues, type Pause } from '../analysis/gate';
 import { esc, icon } from './dom';
 import { FAULT_TEXT, JOINT_TEXT } from './labels';
 
@@ -14,12 +14,12 @@ const TONE = {
 export function pauseText(p: Pause): string {
   const fps = `${decimal(p.fps)} snímků za sekundu`;
   if (p.why === 'fewer') {
-    return `Kamera je pomalá (${fps}), takže může chybět část opakování. Chyby v technice `
-      + 'teď neopravuju.';
+    return `Počítám dál, ale na opravy techniky je kamera pomalá (${fps}, potřeba je aspoň `
+      + `${decimal(CUES_MIN_FPS[p.exercise])}). Chyby v technice teď neopravuju.`;
   }
   if (p.why === 'slow') {
     return `Počítání stojí: kamera stíhá ${fps}, potřeba je aspoň `
-      + `${decimal(REP_MIN_FPS[p.exercise])}. Zavři ostatní karty a aplikace.`;
+      + `${decimal(COUNT_MIN_FPS[p.exercise])}. Zavři ostatní karty a aplikace.`;
   }
   const joints = p.groups.map((g) => JOINT_TEXT[g].toLowerCase()).join(', ');
   if (p.why === 'unsteady') {

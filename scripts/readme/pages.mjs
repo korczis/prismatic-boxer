@@ -225,42 +225,6 @@ export function signalRegion(q) {
     + `\`SIGNAL_WARMUP\` (${q.SIGNAL_WARMUP}) have arrived, a punch counts and gets no score.`;
 }
 
-/** The rate table of src/replay/rates.ts from the generator's cache (`previous`, the text of
- *  scripts/readme/rates.json) when `hash` names it, else `measure()`d now, which replays the
- *  whole corpus at every rate; with the cache's text to commit. */
-export function cachedRates(previous, hash, measure) {
-  const old = previous ? JSON.parse(previous) : null;
-  const plain = old?.hash === hash ? old.table : Object.fromEntries(
-    Object.entries(measure()).map(([pace, byRate]) => [pace, [...byRate]]));
-  return {
-    table: Object.fromEntries(Object.entries(plain).map(([pace, rows]) => [pace, new Map(rows)])),
-    text: `${JSON.stringify({ hash, table: plain }, null, 2)}\n`,
-  };
-}
-
-/** The quality gate's rate limits, and at each pose rate what the corpus keeps of the reps by a
- *  slow, a normal and a fast athlete, what it invents (counts beyond the labels, sessions where
- *  nothing was done, over the three paces) and its false cues at a normal pace
- *  (src/replay/rates.ts). An exempt limit shows what the rule would give. */
-export function ratesRegion({ RATES, RATE_EXEMPT, repLimit }, measured,
-  { REP_MIN_FPS, CUE_MIN_FPS }, names) {
-  const percent = (x) => Math.round(100 * x);
-  const paces = ['slow', 'normal', 'fast'];
-  const cell = (ex, fps) => {
-    const at = paces.map((pace) => measured[pace].get(fps)[ex]);
-    const total = (k) => at.reduce((n, c) => n + c[k], 0);
-    const many = (n, what) => n && `${n} ${what}${n === 1 ? '' : 's'}`;
-    return [at.map((c) => percent(c.recall)).join(' / '),
-      total('added') && `+${total('added')}`, many(total('falseStarts'), 'false start'),
-      many(at[1].falseCues, 'false cue')].filter(Boolean).join(', ');
-  };
-  const reps = (ex) => `${REP_MIN_FPS[ex]} fps${RATE_EXEMPT[ex]
-    ? ` (exempt, rule: ${repLimit(measured, ex)} fps)` : ''}`;
-  return table(['Exercise', 'No reps below', 'No cues below', ...RATES.map((r) => `${r} fps`)],
-    Object.keys(REP_MIN_FPS).map((ex) => [names[ex], reps(ex), `${CUE_MIN_FPS[ex]} fps`,
-      ...RATES.map((r) => cell(ex, r))]));
-}
-
 /** Frame rate and noise (cm, white) of each column of the lens table. */
 export const LENS_COLUMNS = [[15, 0], [30, 0], [15, 1], [30, 1], [30, 2]];
 

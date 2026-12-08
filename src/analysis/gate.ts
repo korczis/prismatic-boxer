@@ -1,6 +1,7 @@
 import {
   GROUPS, JOINT_GROUPS, missingIn, NEEDS, SEEN_VISIBILITY, uncountable, type JointGroup,
 } from '../vision/framing';
+import { BUDGET_FILES, QUALITY_FILES, shownFrom, type Tier } from '../content';
 import { BONES, EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
 import { POSE_GAP } from './body';
 import type { Fault } from './coach';
@@ -14,18 +15,28 @@ import { dist, visibility } from './geometry';
  * the poses come at.
  */
 
-/** The slowest rate (poses per second) an exercise is corrected at: below it, cues are invented.
- *  Measured on the replay corpus (src/replay/rates.ts), and a test holds them to it. */
-export const CUE_MIN_FPS: Record<Exercise, number> = {
-  armCircles: 1.5, pushups: 15, shadowbox: 15, squats: 8, lunges: 8, jumpingJacks: 8, plank: 2,
-};
-/** The slowest rate (poses per second) an exercise is counted at: the lowest measured rate from
- *  which up the corpus invents no count (src/replay/rates.ts, repLimit). A low rate loses reps
- *  long before it invents them, so counting goes on below the cue limit and a note says that
- *  reps may be missing. */
-export const REP_MIN_FPS: Record<Exercise, number> = {
-  armCircles: 1.5, pushups: 1, shadowbox: 1, squats: 1, lunges: 4, jumpingJacks: 1, plank: 1,
-};
+/** The gauges of each exercise in a tier, by the tier of the budget each quality file names. */
+export function gaugesIn(ex: Exercise, tier: Tier): string[] {
+  return Object.keys(QUALITY_FILES).filter((id) => id.startsWith(`${ex}.`)
+    && BUDGET_FILES[QUALITY_FILES[id].budget]?.tier === tier);
+}
+
+/** The rate (poses per second) a gauge is shown from; Infinity when no rate gives it. */
+const fromFps = (id: string) => shownFrom(QUALITY_FILES[id]).fps ?? Infinity;
+
+/** The slowest rate (poses per second) an exercise is counted at: the highest rate any gauge of
+ *  its count tier (the count, a hold) needs to stay within its error budget, measured against
+ *  the synthetic truth (content/quality/, I007). Below it the count is off by more than the
+ *  literature allows, so counting pauses. */
+export const COUNT_MIN_FPS: Record<Exercise, number> = Object.fromEntries(EXERCISES.map((ex) =>
+  [ex, Math.max(...gaugesIn(ex, 'count').map(fromFps))])) as Record<Exercise, number>;
+
+/** The slowest rate an exercise is corrected at: never below its count, and as high as any gauge
+ *  of its cue tier (a depth, an extreme angle) needs. An exercise with no measured cue quantity
+ *  is corrected from its count's rate; docs/recognition.md lists which. */
+export const CUES_MIN_FPS: Record<Exercise, number> = Object.fromEntries(EXERCISES.map((ex) =>
+  [ex, Math.max(COUNT_MIN_FPS[ex], ...gaugesIn(ex, 'cues').map(fromFps))])) as
+  Record<Exercise, number>;
 /** The stretch (ms) the pose rate is averaged over, and the fewest intervals in it. */
 export const RATE_MS = 2000;
 export const RATE_INTERVALS = 4; // frames
@@ -186,7 +197,7 @@ export class QualityGate {
   private current: { key: string; since: number } | null = null;
   private lastPrompt = -Infinity;
 
-  /** `limits: false` leaves the pose rate out: how the rate limits themselves are measured. */
+  /** `limits: false` leaves the pose rate out: how the accuracy behind the limits is measured. */
   constructor(private readonly limits = true) {}
 
   /** `f` is the pose as the model returned it, before the filter. */
@@ -220,13 +231,13 @@ export class QualityGate {
       const limit = (latch: Latch, min: Record<Exercise, number>): Flow =>
         this.limits && fps === 0 ? 'shut' : latch.flow(enough(min), t);
       const reps = worst(lane.sight.flow(unseen.length === 0, t),
-        lane.punch.flow(jumpy.length === 0, t), limit(lane.reps, REP_MIN_FPS));
+        lane.punch.flow(jumpy.length === 0, t), limit(lane.reps, COUNT_MIN_FPS));
       const cues = worst(reps, lane.steady.flow(shaky.length === 0, t),
-        limit(lane.cues, CUE_MIN_FPS));
+        limit(lane.cues, CUES_MIN_FPS));
       const extra = worst(cues, lane.extra.flow(unjudged.length === 0, t));
       const reasons: Array<readonly [Pause['why'], boolean, JointGroup[]]> = [
         ['unseen', unseen.length > 0, unseen], ['jumpy', jumpy.length > 0, jumpy],
-        ['slow', !enough(REP_MIN_FPS), []], ['fewer', !enough(CUE_MIN_FPS), []],
+        ['slow', !enough(COUNT_MIN_FPS), []], ['fewer', !enough(CUES_MIN_FPS), []],
         ['unsteady', shaky.length > 0, shaky], ['unjudged', unjudged.length > 0, unjudged],
       ];
       const i = reasons.findIndex(([, holds]) => holds);

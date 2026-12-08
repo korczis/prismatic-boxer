@@ -13,13 +13,15 @@
 // are ECharts rendered to SVG on the server, and the .ai tables are read from .ai/ and
 // .github/workflows/. The p5.js and Chart.js figures are rasters, which differ by a few pixels
 // between platforms, so they are kept out of the byte comparison (scripts/readme/raster.mjs).
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   adrs, knowledgeNotes, ownerDecisions, policySummary, productFeatures, rules, workflows,
 } from './readme/ai.mjs';
+import {
+  accuracyRegion, agreementRegion, budgetsRegion, limitsRegion,
+} from './readme/accuracy.mjs';
 import { biomechRegions, punchSeries, punchSvg, repSeries, repSvg } from './readme/biomech.mjs';
 import { bodyMapSvg, helperJoints, jointLabel, jointsRead } from './readme/bodymap.mjs';
 import {
@@ -31,19 +33,19 @@ import {
 } from './readme/data.mjs';
 import { entitiesRegion } from './readme/entities.mjs';
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
-import { closure, graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
+import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
 import { loadContent, usedBy } from './content.mjs';
 import { contentRegions, scriptsRegion } from './readme/content.mjs';
-import { ensureKernel, sourceHash } from './wasm.mjs';
+import { ensureKernel } from './wasm.mjs';
 import { constantSources, guideFigures } from './readme/guides.mjs';
 import { cards, FIGURES, figPath, illustrations } from './readme/illustrations.mjs';
 import { checkLinks } from './readme/links.mjs';
 import { openLoader } from './readme/load.mjs';
 import {
-  appViews, assetsRegion, cachedRates, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
+  appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
   ROUTE_FILES,
   libraryRegion, plansRegion,
-  demoReplayRegion, jitterRegion, lensRegion, namedRegion, projectsRegion, ratesRegion,
+  demoReplayRegion, jitterRegion, lensRegion, namedRegion, projectsRegion,
   recordRegion,
   replayRegion, signalRegion,
   suiteCell, testGroups, viewsRegion,
@@ -60,19 +62,6 @@ import { r } from './readme/svg.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const IMG = 'docs/img';
-/** The generator's cache of the frame-rate table, which takes the corpus replayed at every rate. */
-export const RATES_CACHE = 'scripts/readme/rates.json';
-
-/** What the frame-rate table is derived from, 16 hex digits: every file src/replay/rates.ts
- *  loads, and the sources of the kernel the push-up script runs in. */
-export function ratesHash(root = ROOT) {
-  const h = createHash('sha256');
-  for (const p of closure(root, 'src/replay/rates.ts')) {
-    h.update(`${p}\0`).update(readFileSync(join(root, p))).update('\0');
-  }
-  return h.update(`kernel\0${sourceHash(root)}`).digest('hex').slice(0, 16);
-}
-
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
   ambient: 'The living background of every page: a lazy p5 field stirred by the athlete, in '
@@ -425,7 +414,11 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         a.readNames.map((n) => `${jointLabel(n)} (${m.types.LM[n]})`).join(', '),
       ])),
       lens: lensRegion(m.lens),
-      rates: ratesRegion(m.rates, m.rateTable, analysisModules['src/analysis/gate.ts'], NAMES),
+      limits: limitsRegion(analysisModules['src/analysis/gate.ts'], NAMES, m.content.shownFrom,
+        d.tree.quality),
+      budgets: budgetsRegion(d.tree),
+      accuracy: accuracyRegion(d.tree, m.content.shownFrom),
+      agreement: agreementRegion(d.tree),
       jitter: jitterRegion(m.lens, m.lab.shake),
       named: namedRegion(m.lens, m.lab.shake),
     },
@@ -615,12 +608,7 @@ export async function build(root = ROOT) {
     m.framing = await loader.load('/src/vision/framing.ts');
     m.guides = await loader.load('/src/guides/catalogue.ts');
     m.lens = await loader.load('/src/replay/lens.ts');
-    m.rates = await loader.load('/src/replay/rates.ts');
-    const cache = join(root, RATES_CACHE);
-    const rates = cachedRates(existsSync(cache) ? readFileSync(cache, 'utf8') : null,
-      ratesHash(root), m.rates.measureRates);
-    out[RATES_CACHE] = rates.text;
-    m.rateTable = rates.table;
+    m.content = await loader.load('/src/content/index.ts');
     m.lab = await loader.load('/src/landing/lab.ts');
     m.labels = await loader.load('/src/ui/labels.ts');
     m.ecosystem = await loader.load('/src/landing/ecosystem.ts');

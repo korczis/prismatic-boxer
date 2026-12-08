@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { COUNT_MIN_FPS, CUES_MIN_FPS } from '../../src/analysis/gate';
 import { axeOn } from './axe';
 import { expect, test } from './fixtures';
 
@@ -76,26 +77,33 @@ test('push-ups with the feet out of the picture count, and the view says what it
 test('a camera too slow for lunges pauses them; stopping takes the note away', async ({
   page,
 }) => {
-  // Ten times the athlete's pace: 3 poses a second of movement, under the 4 lunges need, where
-  // the corpus starts inventing lunges.
+  // Ten times the athlete's pace: 3 poses a second of movement, far under the rate lunges are
+  // counted within their error budget (COUNT_MIN_FPS, from content/quality/).
   await open(page, 'mode=single&ex=lunges&demo=lunges&speed=10');
   const note = page.getByTestId('counting-paused');
   await page.clock.runFor(5000 + 4000);
   await expect(note).toHaveAttribute('data-why', 'slow');
-  await expect(note).toContainText('potřeba je aspoň 4');
+  await expect(note).toContainText(`potřeba je aspoň ${COUNT_MIN_FPS.lunges}`);
   expect(await count(page)).toBe(0);
   expect((await paused(page)).length).toBeGreaterThan(0);
   await page.getByTestId('stop').click();
   await expect(note).toBeHidden();
 });
 
-test('between the two limits punches count, and the view says part may be missing', async ({
+test('between the two limits lunges count, and the view says it does not correct them', async ({
   page,
 }) => {
-  await open(page, 'mode=auto&demo=shadowbox&speed=3');
-  await page.clock.runFor(6000);
+  // 30 poses a second at 1.15 times the athlete's pace: 26 a second of movement, between the
+  // rate lunges are counted from and the rate their depth is within its budget from.
+  const speed = 1.15;
+  const fps = 30 / speed;
+  expect(fps).toBeGreaterThan(COUNT_MIN_FPS.lunges);
+  expect(fps).toBeLessThan(CUES_MIN_FPS.lunges);
+  await open(page, `mode=single&ex=lunges&demo=lunges&speed=${speed}`);
+  await page.clock.runFor(14000);
   await expect(page.getByTestId('counting-paused')).toHaveAttribute('data-why', 'fewer');
-  await expect(page.getByTestId('counting-paused')).toContainText('může chybět část opakování');
-  expect(await count(page)).toBeGreaterThan(3);
+  await expect(page.getByTestId('counting-paused')).toContainText('na opravy techniky je kamera '
+    + 'pomalá');
+  expect(await count(page)).toBeGreaterThan(0);
   expect(await paused(page)).toEqual([]);
 });

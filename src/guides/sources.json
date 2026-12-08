@@ -328,25 +328,25 @@
   },
   "JITTER_FRAMES": {
     "path": "src/analysis/gate.ts",
-    "line": 46,
+    "line": 57,
     "doc": "The stretch (ms) jitter is judged over, and the fewest pictures in it: a slower camera sees the model's own error change with the pose, not jitter.",
     "unit": "frames"
   },
   "JITTER_MAX": {
     "path": "src/analysis/gate.ts",
-    "line": 39,
+    "line": 50,
     "doc": "Jitter (m) from which a joint is unsteady and its exercise is no longer corrected: how far the length of its bones, which no movement changes, jumps from one picture to the next (median).",
     "unit": "m"
   },
   "JITTER_MS": {
     "path": "src/analysis/gate.ts",
-    "line": 45,
+    "line": 56,
     "doc": "The stretch (ms) jitter is judged over, and the fewest pictures in it: a slower camera sees the model's own error change with the pose, not jitter.",
     "unit": "ms"
   },
   "JITTER_PUNCH": {
     "path": "src/analysis/gate.ts",
-    "line": 42,
+    "line": 53,
     "doc": "Jitter (m) from which punches are no longer counted: there the analyser invents them. Every other exercise only loses reps to jitter, slowly, and pausing would lose the rest too.",
     "unit": "m"
   },
@@ -501,7 +501,7 @@
   },
   "PAUSE_SHOWN": {
     "path": "src/analysis/gate.ts",
-    "line": 48,
+    "line": 59,
     "doc": "How long (ms) a pause lasts before the person is told, and the least time between prompts.",
     "unit": "ms"
   },
@@ -578,7 +578,7 @@
   },
   "PROMPT_EVERY": {
     "path": "src/analysis/gate.ts",
-    "line": 49,
+    "line": 60,
     "doc": "How long (ms) a pause lasts before the person is told, and the least time between prompts.",
     "unit": "ms"
   },
@@ -642,19 +642,19 @@
   },
   "RATE_BREAK": {
     "path": "src/analysis/gate.ts",
-    "line": 33,
+    "line": 44,
     "doc": "A pause between two frames (ms) that is a break, no rate: the model starting, a hidden tab.",
     "unit": "ms"
   },
   "RATE_INTERVALS": {
     "path": "src/analysis/gate.ts",
-    "line": 31,
+    "line": 42,
     "doc": "The stretch (ms) the pose rate is averaged over, and the fewest intervals in it.",
     "unit": "frames"
   },
   "RATE_MS": {
     "path": "src/analysis/gate.ts",
-    "line": 30,
+    "line": 41,
     "doc": "The stretch (ms) the pose rate is averaged over, and the fewest intervals in it.",
     "unit": "ms"
   },
@@ -684,7 +684,7 @@
   },
   "RESUME_MS": {
     "path": "src/analysis/gate.ts",
-    "line": 36,
+    "line": 47,
     "doc": "How long (ms) the input must be good again before counting goes on. Reps finished meanwhile wait, and count once it has.",
     "unit": "ms"
   },

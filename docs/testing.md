@@ -33,7 +33,7 @@ a real browser after every deploy.
 | [`tests/unit/explain.test.ts`](../tests/unit/explain.test.ts) | the page explainer · the plans explained · the glossary explained · the home page explained · the laboratory explained · the settings explained |
 | [`tests/unit/figures.test.ts`](../tests/unit/figures.test.ts) | figure helpers · site text files · README link check · algoglyph snapshot |
 | [`tests/unit/framing.test.ts`](../tests/unit/framing.test.ts) | framing · the synthetic athlete at a desk, too close to the camera |
-| [`tests/unit/gate.test.ts`](../tests/unit/gate.test.ts) | a key joint out of sight (I007) · counting goes on where the count is right · clean input · a slow camera · the rate limits follow from the corpus · jumping joints · what the person is told |
+| [`tests/unit/gate.test.ts`](../tests/unit/gate.test.ts) | a key joint out of sight (I007) · counting goes on where the count is right · clean input · a slow camera · the rate limits follow from the measured accuracy (I007) · jumping joints · what the person is told |
 | [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · mobile-first gate (styles) · the full Flowbite Pro verifier · head gate · gate command lines · claims gate (plan issue I014) · gate plumbing |
 | [`tests/unit/grading.test.ts`](../tests/unit/grading.test.ts) | technique score · rank · glossary |
 | [`tests/unit/guides.test.ts`](../tests/unit/guides.test.ts) | the guides |
@@ -50,7 +50,7 @@ a real browser after every deploy.
 | [`tests/unit/privacy.test.ts`](../tests/unit/privacy.test.ts) | content security policy (R07) · the usage report of MediaPipe · what left the device · delete-all |
 | [`tests/unit/pwa.test.ts`](../tests/unit/pwa.test.ts) | precache list · build plugin · service worker · page side |
 | [`tests/unit/quality.test.ts`](../tests/unit/quality.test.ts) | the quality files |
-| [`tests/unit/readme-pages.test.ts`](../tests/unit/readme-pages.test.ts) | the unit of a constant · the suites table of docs/testing.md · the views of docs/app.md · the catalogues of docs/routine.md and docs/getting-started.md · the edge cases of docs/app.md · a constant added since sources.json was written · the lens table of docs/recognition.md · the replay report of docs/replay.md · counts typed into a feature record · the index of the docs · the privacy page · the gates and browser projects of docs/testing.md · the glossary index · the storage keys of docs/privacy.md · the frame-rate table |
+| [`tests/unit/readme-pages.test.ts`](../tests/unit/readme-pages.test.ts) | the unit of a constant · the suites table of docs/testing.md · the views of docs/app.md · the catalogues of docs/routine.md and docs/getting-started.md · the edge cases of docs/app.md · a constant added since sources.json was written · the lens table of docs/recognition.md · the replay report of docs/replay.md · counts typed into a feature record · the index of the docs · the privacy page · the gates and browser projects of docs/testing.md · the glossary index · the storage keys of docs/privacy.md · the accuracy tables |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/release.test.ts`](../tests/unit/release.test.ts) | semantic versions · what a range ships · the semver gate · the CHANGELOG generator · the release train · the version in the UI |
@@ -104,7 +104,7 @@ a real browser after every deploy.
 | [`tests/e2e/plans.spec.ts`](../tests/e2e/plans.spec.ts) | <details><summary>its tests</summary>every plan of the catalogue is listed with its derived camera and progress · a plan with squats shows their sets and total, and starts as a guided routine · a plan day runs as a guided routine and its record moves the plan on · a training cut short is recorded but does not meet the plan · a finished plan says so, and an unknown plan falls back to the list · plans at …: mobile first, Flowbite Pro, axe · the longest plan opens with its six days, each with its focus</details> |
 | [`tests/e2e/pose-rate.spec.ts`](../tests/e2e/pose-rate.spec.ts) | <details><summary>its tests</summary>pose rate with the background on, off, and as a still layer</details> |
 | [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | <details><summary>its tests</summary>production serves the expected commit · every page is served with the content security policy · the landing page diagnoses its live athlete and leads into the app · the landing links the owner's projects BoxER is built on · the demo athlete is recognised and counted · AR pads go up at the demo athlete and its punches hit them · every kind has pages, and a page draws its live chart and leads on · the camera starts and the pose model loads · the social card, the figures and the project page are served · the living background runs on production, and what it costs · the installed app serves a training offline, scoped to the site, cached per build · production shows the version package.json declares and the commit it serves</details> |
-| [`tests/e2e/quality-gate.spec.ts`](../tests/e2e/quality-gate.spec.ts) | <details><summary>its tests</summary>squats without the ankles in sight: nothing counts, the view says why, one prompt in 10 s · the same squats in full sight count and show no pause · push-ups with the feet out of the picture count, and the view says what it cannot judge · a camera too slow for lunges pauses them; stopping takes the note away · between the two limits punches count, and the view says part may be missing</details> |
+| [`tests/e2e/quality-gate.spec.ts`](../tests/e2e/quality-gate.spec.ts) | <details><summary>its tests</summary>squats without the ankles in sight: nothing counts, the view says why, one prompt in 10 s · the same squats in full sight count and show no pause · push-ups with the feet out of the picture count, and the view says what it cannot judge · a camera too slow for lunges pauses them; stopping takes the note away · between the two limits lunges count, and the view says it does not correct them</details> |
 | [`tests/e2e/real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts) | <details><summary>its tests</summary>a real recording through the camera path is recognised</details> |
 | [`tests/e2e/routine.spec.ts`](../tests/e2e/routine.spec.ts) | <details><summary>its tests</summary>the whole routine is one guided run and one journal record · ending shadowboxing early keeps exactly the work done · one tap on end does nothing; it disarms by itself · a run ended before any work writes nothing · a hidden tab lands in the right phase with one cue, not a burst · a draft is offered back, or discarded on purpose · discarding a finished run needs a second tap and writes nothing · a failed write keeps the run and says what to do · a record changed elsewhere is a conflict the person settles: …</details> |
 | [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | <details><summary>its tests</summary>the laboratory draws four charts and follows its controls · the laboratory maximises, deep-links, follows the theme and Escape restores it · the laboratory runs the live biomechanics with the same athlete · the glossary and the guides lead to each other · the carousel moves by buttons, dots and keys, and pauses · the carousel plays by itself, and never under reduced motion · news, family and algoglyph show their figures and link out · the head carries the card a link preview reads, and its files exist · under the hood lists features, decisions, rules and lessons</details> |
@@ -290,11 +290,13 @@ gate, `published.mjs`, runs at finish: it passes only when production serves the
 
 [`scripts/readme.mjs`](../scripts/readme.mjs) regenerates every figure and derived table of the
 README and these pages; `--check` refuses a stale one, and
-[`readme.test.ts`](../tests/unit/readme.test.ts) runs it. The frame-rate table replays the whole
-corpus at every rate, so the generator keeps it in
-[`scripts/readme/rates.json`](../scripts/readme/rates.json), named by a hash of every file
-`src/replay/rates.ts` loads and of the kernel's sources (`ratesHash`). It replays only when that
-hash changes, and a unit test refuses a cache the hash no longer names.
+[`readme.test.ts`](../tests/unit/readme.test.ts) runs it. The accuracy tables read
+[`content/quality/`](../content/quality/), which only
+[`scripts/quality.mjs`](../scripts/quality.mjs) writes: it films the synthetic athlete at every
+pose rate, pace, noise level and start (about half a minute), and
+[`scripts/content.mjs`](../scripts/content.mjs) refuses a file measured by other code than the
+harness of now (its corpus hash covers every file `src/replay/accuracy.ts` loads, the budgets'
+modes and the kernel's sources), so a change to an analyser is remeasured in the same commit.
 
 ## CI and production
 
