@@ -328,6 +328,46 @@ test('offline, a guide says why its skeleton is missing and keeps the 2D figure'
   await expect(page.getByTestId('tg-steps')).toBeVisible();
 });
 
+test('the training shows the body live in 3D, only when asked', async ({ page }) => {
+  const loaded: string[] = [];
+  page.on('request', (r) => {
+    if (/\/assets\/view-/.test(r.url())) loaded.push(r.url());
+  });
+  await page.goto(`${APP}#/trenink?mode=auto&src=demo&demo=shadowbox`);
+  await expect(page.getByTestId('model-status')).toHaveAttribute('data-state', 'ready');
+  const panel = page.getByTestId('live-3d');
+  const toggle = page.getByTestId('live-3d-toggle');
+  await expect(panel).toBeHidden();
+  await page.waitForTimeout(500);
+  expect(loaded).toEqual([]);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/[?&]3d=1/);
+  await drawn(page, skeleton(page, panel));
+  await expect(skeleton(page, panel)).toHaveAttribute('data-state', 'live');
+  await expect(panel).toContainText('jsou odhad, ne měření: syntetický model');
+  expect((await (await axeOn(page)).include('[data-testid="live-3d"]').analyze()).violations)
+    .toEqual([]);
+  // The address opens it again; switched off it is gone, and so is its view.
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await drawn(page, skeleton(page, panel));
+  await toggle.click();
+  await expect(panel).toBeHidden();
+  await expect(page).not.toHaveURL(/3d=1/);
+  expect(await viewCount(page)).toBe(0);
+});
+
+test('a live skeleton that does not load says so; the training goes on', async ({ page }) => {
+  await reloadedOnce(page);
+  await page.route(/\/assets\/view-/, (route) => route.abort());
+  await page.goto(`${APP}#/trenink?mode=auto&src=demo&demo=shadowbox&3d=1`);
+  await expect(page.getByTestId('live-3d').getByTestId('skeleton-failed'))
+    .toContainText('3D kostru se nepodařilo načíst');
+  await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise',
+    'shadowbox', { timeout: 15_000 });
+});
+
 test('reduced motion: the cards hold the moment of the hit, still', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`${APP}#/galerie?group=punch`);
