@@ -78,6 +78,7 @@ pub const DEFINITIONS: &[Definition] = &[
         phases: &["still", "forward", "backward"],
         gauges: &["speed"],
         faults: &["bentArms", "smallCircles"],
+        windows: &[],
     },
     Definition {
         id: "jumpingJacks",
@@ -113,6 +114,7 @@ pub const DEFINITIONS: &[Definition] = &[
         phases: &["unknown", "in", "out"],
         gauges: &["arms", "feet"],
         faults: &["armsLow", "feetNarrow"],
+        windows: &[],
     },
     Definition {
         id: "pushups",
@@ -145,6 +147,7 @@ pub const DEFINITIONS: &[Definition] = &[
         phases: &["unknown", "up", "down"],
         gauges: &["elbowAngle", "bodyLine"],
         faults: &["shallow", "hipsSag", "hipsPike"],
+        windows: &[],
     },
     Definition {
         id: "squats",
@@ -188,5 +191,6 @@ pub const DEFINITIONS: &[Definition] = &[
         phases: &["unknown", "up", "down"],
         gauges: &["kneeAngle"],
         faults: &["shallowSquat"],
+        windows: &[],
     },
 ];

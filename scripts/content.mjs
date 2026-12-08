@@ -12,7 +12,8 @@
 // schema does not declare, a value of the wrong type, a name that is not its file name, a
 // script without its interface or the other way round, a dangling reference (a threshold,
 // signal, state variable, phase, gauge, fault or host function the script names and the
-// interface does not declare), a declaration the script never uses, a number written into a
+// interface does not declare, a window or column it does not declare, a row kept without every
+// column), a declaration the script never uses, a number written into a
 // script instead of a threshold file, and a derived file edited by hand or left stale.
 //
 //   node scripts/content.mjs --check    exit 1 listing every problem, 0 when the tree holds
@@ -39,7 +40,23 @@ export const RUST_OUT = 'crates/kernel/src/content.rs';
 export const TS_OUT = 'src/content/generated.ts';
 
 /** What the kernel offers a script (crates/kernel/src/scripts.rs). */
-export const HOST_FUNCTIONS = ['count_rep', 'count_partial', 'name_fault', 'show', 'show_phase'];
+/**
+ * The window functions, by name: how many arguments each takes (keep: the window, then a column
+ * and its value per column) and which of them name a column of the window.
+ */
+export const WINDOW_FUNCTIONS = {
+  keep: { arity: null, columns: [] },
+  rows: { arity: 1, columns: [] },
+  first: { arity: 2, columns: [1] },
+  quantile: { arity: 3, columns: [1] },
+  quantile_where: { arity: 5, columns: [1, 2] },
+  forget: { arity: 1, columns: [] },
+  forget_before: { arity: 2, columns: [] },
+};
+export const HOST_FUNCTIONS = ['count_rep', 'count_partial', 'name_fault', 'show', 'show_phase',
+  ...Object.keys(WINDOW_FUNCTIONS)];
+/** The most windows one script may declare (crates/kernel/src/scripts.rs MAX_WINDOWS). */
+export const MAX_WINDOWS = 4;
 const KEYWORDS = new Set(['if', 'else', 'true', 'false', 'while', 'loop', 'break', 'continue']);
 /** Numbers a script may write itself: comparisons with nothing and with a whole one. */
 const LITERALS = new Set(['0', '1']);
@@ -145,6 +162,96 @@ export function lex(source) {
   return { strings, numbers, words, calls };
 }
 
+/**
+ * Every call of a window function in a script, with its arguments as written (comments dropped,
+ * string literals kept, split at the commas outside parentheses and strings).
+ */
+export function windowCalls(source) {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
+  const calls = [];
+  const names = Object.keys(WINDOW_FUNCTIONS).join('|');
+  for (const m of code.matchAll(new RegExp(`\\b(${names})\\s*\\(`, 'g'))) {
+    const args = [];
+    let depth = 0;
+    let arg = '';
+    let i = m.index + m[0].length;
+    for (; i < code.length; i++) {
+      const c = code[i];
+      if (c === '"') {
+        const end = code.indexOf('"', i + 1);
+        arg += code.slice(i, end + 1);
+        i = end;
+      } else if (c === '(') {
+        depth++;
+        arg += c;
+      } else if (c === ')' && depth > 0) {
+        depth--;
+        arg += c;
+      } else if (c === ')' || (c === ',' && depth === 0)) {
+        args.push(arg.trim());
+        arg = '';
+        if (c === ')') break;
+      } else arg += c;
+    }
+    calls.push({ fn: m[1], args: args.filter((a, k) => a !== '' || k < args.length - 1) });
+  }
+  return calls;
+}
+
+/** The string a literal argument writes, or null for any other expression. */
+const literal = (a) => (/^"[^"\\]*"$/.test(a ?? '') ? a.slice(1, -1) : null);
+
+/** What a script does with its windows that its interface does not allow. */
+function windowProblems(ex, source) {
+  const out = [];
+  const windows = ex.windows ?? {};
+  if (Object.keys(windows).length > MAX_WINDOWS) {
+    out.push(`/windows: more than ${MAX_WINDOWS}`);
+  }
+  for (const w of Object.keys(windows)) {
+    if (!/^[a-z][A-Za-z0-9]*$/.test(w)) out.push(`/windows: ${w} is not a camelCase name`);
+  }
+  const kept = new Set();
+  for (const { fn, args } of windowCalls(source)) {
+    const w = literal(args[0]);
+    if (w === null) {
+      out.push(`.rhai: ${fn}() names its window by a string`);
+      continue;
+    }
+    const cols = windows[w];
+    if (!cols) {
+      out.push(`.rhai: window "${w}" is not declared`);
+      continue;
+    }
+    const { arity, columns } = WINDOW_FUNCTIONS[fn];
+    if (fn === 'keep') {
+      kept.add(w);
+      if (args.length % 2 === 0) out.push(`.rhai: keep("${w}") pairs every column with a value`);
+      const named = args.slice(1).filter((_, k) => k % 2 === 0).map(literal);
+      for (const [k, c] of named.entries()) {
+        if (c === null) out.push(`.rhai: keep("${w}") names each column by a string`);
+        else if (!cols.includes(c)) out.push(`.rhai: window "${w}" has no column "${c}"`);
+        else if (named.indexOf(c) !== k) out.push(`.rhai: keep("${w}") names "${c}" twice`);
+      }
+      for (const c of cols) {
+        if (!named.includes(c)) out.push(`.rhai: keep("${w}") misses the column "${c}"`);
+      }
+      continue;
+    }
+    if (args.length !== arity) out.push(`.rhai: ${fn}("${w}") takes ${arity} arguments`);
+    for (const k of columns) {
+      const c = literal(args[k]);
+      if (c === null || !cols.includes(c)) {
+        out.push(`.rhai: ${fn}("${w}") names no column of the window at argument ${k + 1}`);
+      }
+    }
+  }
+  for (const w of Object.keys(windows)) {
+    if (!kept.has(w)) out.push(`.rhai: window "${w}" is declared and never kept`);
+  }
+  return out;
+}
+
 /** What a script names that its interface does not declare, and the other way round. */
 export function scriptProblems(ex, source, thresholds) {
   const out = [];
@@ -152,6 +259,8 @@ export function scriptProblems(ex, source, thresholds) {
   const constants = new Set(ex.constants);
   const variables = new Set([...ex.signals, ...Object.keys(ex.state), 't']);
   const named = new Set([...ex.phases, ...ex.gauges, ...ex.faults]);
+  const windows = Object.entries(ex.windows ?? {});
+  const allowed = new Set([...named, ...windows.flat(2)]);
   for (const n of ex.constants) {
     if (!thresholds.has(n)) out.push(`/constants: no content/thresholds/${n}.json`);
   }
@@ -179,7 +288,7 @@ export function scriptProblems(ex, source, thresholds) {
       out.push(`.rhai: ${w} is not declared`);
     }
   }
-  for (const s of new Set(strings)) if (!named.has(s)) out.push(`.rhai: "${s}" is not declared`);
+  for (const s of new Set(strings)) if (!allowed.has(s)) out.push(`.rhai: "${s}" is not declared`);
   const used = new Set(words);
   for (const n of [...ex.constants, ...ex.signals, ...Object.keys(ex.state)]) {
     if (!used.has(n)) out.push(`.rhai: ${n} is declared and never used`);
@@ -187,7 +296,7 @@ export function scriptProblems(ex, source, thresholds) {
   for (const n of named) {
     if (!strings.includes(n)) out.push(`.rhai: "${n}" is declared and never used`);
   }
-  return out;
+  return [...out, ...windowProblems(ex, source)];
 }
 
 /**
@@ -301,6 +410,8 @@ export function rustSource({ thresholds, exercises }) {
       `        phases: ${list(ex.phases)},`,
       `        gauges: ${list(ex.gauges)},`,
       `        faults: ${list(ex.faults)},`,
+      `        windows: &[${Object.entries(ex.windows ?? {})
+        .map(([w, cols]) => `(${str(w)}, ${list(cols)})`).join(', ')}],`,
       '    },',
     ].join('\n')),
     '];',

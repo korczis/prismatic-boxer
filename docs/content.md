@@ -63,7 +63,12 @@ script takes its thresholds as parameters.
 ## What a script may do
 
 It reads the thresholds, signals and state its interface declares, and `t`, the frame's time in
-milliseconds. It reports through the kernel's host functions:
+milliseconds. Where it needs more than the last frame (the frames at the bottom of a lunge, the
+elbows of the last seconds of a plank), it keeps rows in the windows its interface declares:
+tables of named columns, the first a row's time, at most 1024 rows each, a read of an empty one
+refused
+([ADR 0012, addendum](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md#addendum-windows-of-rows-proposed-2026-12-08)).
+It reports through the kernel's host functions and keeps its windows with them:
 
 <!-- boxer:derived:begin host -->
 | Function | Reports |
