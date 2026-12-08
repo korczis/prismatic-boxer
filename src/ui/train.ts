@@ -4,6 +4,7 @@ import { SignalMeter } from '../analysis/quality';
 import { PUNCH_KINDS } from '../analysis/techniques';
 import { isFullscreen, toggleFullscreen } from '../device/fullscreen';
 import { keepAwake } from '../device/wakelock';
+import { scriptFailure, scriptsLoading, watchScripts } from '../kernel/scripts';
 import { sessionFromRun, type NewSession } from '../store/journal';
 import type { Session } from '../store/types';
 import type { CameraSource } from '../vision/camera';
@@ -24,7 +25,7 @@ import { $, BTN, esc, icon, onAction } from './dom';
 import { clock, countdown, duration } from './format';
 import { framingOverlay } from './framing';
 import {
-  countOf, countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT,
+  countOf, countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, KERNEL_FAILED, PHASE_TEXT,
 } from './labels';
 import { go, href, setParams, type Route } from './router';
 import { dismissToast, toast } from './stores';
@@ -174,6 +175,14 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   void cues().unlock().catch(() => undefined);
   cues().muted = soundPrefs().muted;
 
+  // The stage says it too: in full screen the page's own alert is out of sight.
+  const unwatchScripts = watchScripts(() => {
+    const el = bind('scripts');
+    el.hidden = !scriptsLoading() && !scriptFailure();
+    el.textContent = scriptFailure() ? KERNEL_FAILED.title : KERNEL_FAILED.loading;
+    el.className = `absolute inset-x-3 top-3 w-fit ${badge(scriptFailure() ? 'red' : 'gray')}`;
+  });
+
   // ---- frames -------------------------------------------------------------------------------
 
   function setModel(state: 'idle' | 'loading' | 'ready' | 'error', text: string) {
@@ -206,8 +215,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       ${icon('alert', 'h-5 w-5 shrink-0')}
       <div class="flex-1"><p class="font-semibold">${esc(help.title)}</p>
         <p class="mt-1">${esc(help.text)}</p>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <button type="button" class="${BTN.secondary}" data-action="camera"
+        <div class="mt-3 flex flex-wrap gap-2"><button type="button" class="${BTN.secondary}" data-action="camera"
             >Zkusit znovu</button>
           <button type="button" class="${BTN.secondary}" data-action="demo"
             data-testid="fallback-demo">Pustit ukázku</button>
@@ -1075,6 +1083,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     clearInterval(timer);
     if (endArmed) clearTimeout(endArmed);
     unbind();
+    unwatchScripts();
     stopSource();
     biomech.dispose();
     body3d.dispose();
@@ -1100,11 +1109,12 @@ function countText(ex: Exercise, n: number): string {
   return `${n} ${countWord(ex, n)}`;
 }
 
-function badge(tone: 'green' | 'gray' | 'lime'): string {
+function badge(tone: 'green' | 'gray' | 'lime' | 'red'): string {
   const c = {
     green: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
     gray: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
     lime: 'bg-primary-100 text-primary-900 dark:bg-primary-400 dark:text-gray-900',
+    red: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
   }[tone];
   return `rounded-md px-2.5 py-1 text-xs font-semibold ${c}`;
 }
@@ -1222,6 +1232,7 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
             px-3 text-sm font-semibold text-primary-400 underline hover:bg-gray-800"
             data-testid="stage-guide">Kam s kamerou: návod</a>
         </div>
+        <p data-bind="scripts" data-testid="stage-scripts" hidden></p>
         <div data-bind="summary" data-testid="set-summary" role="status" tabindex="0" hidden
           aria-label="Souhrn série" class="absolute inset-x-0 bottom-0 max-h-full min-h-full
           scroll-mt-32 overflow-y-auto sm:min-h-0 border-t border-gray-200 bg-white px-4 py-1

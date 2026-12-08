@@ -1,6 +1,7 @@
 import {
   entryById, GLOSSARY, GROUP_NAME, type GlossaryEntry, type GlossaryGroup,
 } from '../analysis/glossary';
+import { THRESHOLD_FILES } from '../content';
 import { guideOf } from '../guides/techniques';
 import * as framing from '../vision/framing';
 import { sourceUrl } from '../landing/story';
@@ -14,7 +15,8 @@ import { INSET, momentOf, mountPanel, panelHtml, type Panel } from '../viz3d/pan
 
 /**
  * Every exported number of the analysers by name: the glossary shows the value it runs with.
- * Every module under src/analysis/ is read, so a new analyser's thresholds appear by themselves.
+ * Every module under src/analysis/ is read, so a new analyser's thresholds appear by themselves,
+ * and so is every threshold file of content/ (ADR 0012).
  */
 const ANALYSIS: Record<string, Record<string, unknown>> = import.meta.glob('../analysis/*.ts',
   { eager: true });
@@ -22,6 +24,7 @@ export const CONSTANTS: Record<string, number> = Object.fromEntries(
   // The framing check's thresholds live with the camera, not the analysers.
   [...Object.values(ANALYSIS), framing]
     .flatMap((m) => Object.entries(m))
+    .concat(Object.values(THRESHOLD_FILES).map((t) => [t.name, t.value]))
     .filter(([k, v]) => /^[A-Z][A-Z_]+$/.test(k) && typeof v === 'number') as Array<
       [string, number]>,
 );

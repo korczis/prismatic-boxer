@@ -13,6 +13,12 @@ scope:
   - "tests"
 depends_on:
   - "I037"
+  - "I042"
+  - "I043"
+  - "I044"
+  - "I045"
+  - "I046"
+  - "I047"
 acceptance_criteria:
   - "No definition table in src/ is hand-typed: each is derived from content/ and the gate proves it"
 validation:

@@ -1,5 +1,6 @@
 import { WebGLRenderer } from 'three';
 import { Ring } from '../biomech/telemetry';
+import { RUNNING_EVENT } from './running';
 
 /**
  * One WebGL renderer for every 3D skeleton on the page, and one animation loop. A browser gives
@@ -77,6 +78,9 @@ export class Shared {
   failure: string | null = null;
   scale = 1;
   isLost = false;
+  /** Whether a view is on screen; `onRunning` hears every change. */
+  running = false;
+  onRunning: (on: boolean) => void = () => undefined;
   private raf = 0;
   private measured = 0;
   private width = 1;
@@ -113,6 +117,13 @@ export class Shared {
 
   remove(v: Drawable): void {
     this.views.delete(v);
+    if (!this.views.size) this.setRunning(false);
+  }
+
+  private setRunning(on: boolean): void {
+    if (on === this.running) return;
+    this.running = on;
+    this.onRunning(on);
   }
 
   /** Starts the loop if it is not running. */
@@ -147,6 +158,7 @@ export class Shared {
       }
     }
     if (drew) this.measure(performance.now() - t0);
+    this.setRunning([...this.views].some((v) => v.active));
   }
 
   /** Records a frame's time and steps the pixel ratio down when the device cannot keep up. */
@@ -164,6 +176,7 @@ export class Shared {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.views.clear();
+    this.setRunning(false);
     this.gl?.dispose();
   }
 }
@@ -179,6 +192,9 @@ export function shared(): Shared {
       memory: nav.deviceMemory ?? 0,
       coarse: matchMedia('(pointer: coarse)').matches,
     }));
+    instance.onRunning = (on) => {
+      document.dispatchEvent(new CustomEvent(RUNNING_EVENT, { detail: on }));
+    };
     // A handle for diagnostics and the end-to-end suite: lose and restore the context on demand.
     (globalThis as { boxerSkeleton?: unknown }).boxerSkeleton = {
       shared: instance,

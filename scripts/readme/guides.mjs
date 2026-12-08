@@ -61,10 +61,16 @@ export function unitAt(name, line, doc) {
   return unit;
 }
 
-/** `export const NAME =` lines of the analysers and the framing, as {NAME: {path, line, doc}},
- *  a number with its unit. */
-export function constantSources(files) {
+/**
+ * `export const NAME =` lines of the analysers and the framing, and the files of
+ * content/thresholds/ (ADR 0012), as {NAME: {path, line, doc}}, a number with its unit.
+ */
+export function constantSources(files, thresholds = []) {
   const out = {};
+  for (const t of thresholds) {
+    out[t.name] = { path: t.path, line: t.line, doc: t.doc,
+      unit: t.unit === 'deg' ? 'degrees' : t.unit };
+  }
   const scope = (p) => p.startsWith('src/analysis/') || p === 'src/vision/framing.ts';
   for (const f of files.filter((x) => scope(x.path))) {
     const lines = f.text.split('\n');

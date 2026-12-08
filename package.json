@@ -11,8 +11,8 @@
   },
   "scripts": {
     "assets": "node scripts/assets.mjs",
-    "dev": "node scripts/assets.mjs && node scripts/wasm.mjs && vite",
-    "build": "node scripts/assets.mjs && node scripts/wasm.mjs --check && tsc --noEmit && vite build && node scripts/revision.mjs",
+    "dev": "node scripts/assets.mjs && (node scripts/wasm.mjs --check || node scripts/wasm.mjs) && vite",
+    "build": "node scripts/content.mjs --check && node scripts/assets.mjs && node scripts/wasm.mjs --check && tsc --noEmit && vite build && node scripts/revision.mjs",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -20,6 +20,7 @@
     "coverage": "node scripts/coverage.mjs",
     "shots": "node scripts/shots.mjs",
     "wasm": "node scripts/wasm.mjs",
+    "content": "node scripts/content.mjs --write",
     "readme": "node scripts/readme.mjs --with-raster",
     "readme:check": "node scripts/readme.mjs --check",
     "replay": "node scripts/replay.mjs",

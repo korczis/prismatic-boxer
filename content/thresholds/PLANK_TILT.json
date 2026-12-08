@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANK_TILT",
+  "value": 55,
+  "unit": "deg",
+  "doc": "Torso tilt from vertical from which the person counts as lying in a plank."
+}

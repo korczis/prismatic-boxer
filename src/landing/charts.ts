@@ -6,6 +6,8 @@ import {
 } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
+import { scriptFailure } from '../kernel/scripts';
+import { KERNEL_FAILED_HTML } from './live';
 import { LAB_CHARTS, labOptions, runLab, type LabParams } from './lab';
 import { STORY } from './story';
 import {
@@ -63,14 +65,27 @@ function markValues(option: unknown): number[] {
   return series.flatMap((s) => (s.markLine?.data ?? []).map((d) => Number(d.yAxis)));
 }
 
+/** Without the push-up script its charts have nothing true to draw: their boxes say so. */
+function sayKernelFailed(root: ParentNode, boxes: string): void {
+  for (const el of root.querySelectorAll<HTMLElement>(boxes)) {
+    echarts.getInstanceByDom(el)?.dispose();
+    el.innerHTML = KERNEL_FAILED_HTML;
+  }
+}
+
 /** Renders every registered chart whose box is on the page, in the given theme. */
 export function renderCharts(root: ParentNode, theme: ChartTheme): number {
   let n = 0;
   for (const c of CHARTS) {
+    const option = c.build(theme);
+    if (c.id === 'elbow' && scriptFailure()) {
+      sayKernelFailed(root, '[data-chart="elbow"]');
+      continue;
+    }
     const el = root.querySelector<HTMLElement>(`[data-chart="${c.id}"]`);
     const chart = el && ecInit(el);
     if (!el || !chart) continue;
-    apply(chart, el, c.build(theme));
+    apply(chart, el, option);
     el.dataset.rendered = theme.dark ? 'dark' : 'light';
     el.dataset.marks = markValues(chart.getOption()).join(',');
     n++;
@@ -98,6 +113,10 @@ export function mountCharts(root: HTMLElement, theme: () => ChartTheme): () => v
  */
 export function renderLab(root: ParentNode, theme: ChartTheme, p: LabParams): number {
   const result = runLab(p);
+  if (scriptFailure() && p.motion.startsWith('pushups')) {
+    sayKernelFailed(root, '[data-lab-chart]');
+    return 0;
+  }
   const options = labOptions(result, STORY.lab.words, theme);
   let n = 0;
   for (const id of LAB_CHARTS) {
