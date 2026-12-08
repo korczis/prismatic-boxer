@@ -202,7 +202,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     canvas.height = Math.max(1, Math.round(r.height * dpr));
   }
 
-  /** What the journal has so far of the session, the set or the rounds; null outside of work. */
+  /** What the journal has so far of the session, the set or all the rounds; null outside of work. */
   function tally(): number | null {
     if (mode === 'auto') return sessionCount;
     if (!runner || runner.done) return null;
@@ -309,6 +309,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   /** The source failed (or never started): say why and offer the way out. */
   function failSource(code: string) {
+    closeAuto();
     stopSource();
     srcKind = 'none';
     setModel('error', 'Kamera neběží');
@@ -358,6 +359,11 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       sessionCount = e.summary.count;
       saveAuto(e);
     }
+  }
+
+  /** Ends automatic mode's open session, if any, and saves it. */
+  function closeAuto() {
+    if (coach && mode === 'auto') for (const e of coach.stop(frameT)) handleAuto(e);
   }
 
   function saveAuto(e: Extract<CoachEvent, { type: 'end' }>) {
@@ -753,7 +759,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     camera: () => void startSource('camera'),
     demo: () => void startSource('demo'),
     stop: () => {
-      if (coach && mode === 'auto') for (const e of coach.stop(frameT)) handleAuto(e);
+      closeAuto();
       stopSource();
       srcKind = 'none';
       setModel('idle', '');
@@ -953,9 +959,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   return () => {
     // Leaving in automatic mode closes the set in progress, as stopping would: it is saved.
-    if (mode === 'auto' && coach && srcKind !== 'none') {
-      for (const e of coach.stop(frameT)) handleAuto(e);
-    }
+    closeAuto();
     // The draft records the moment it was left, so a long absence is not counted as work.
     seen();
     disposed = true;

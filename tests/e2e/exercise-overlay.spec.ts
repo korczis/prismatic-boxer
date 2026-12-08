@@ -71,6 +71,17 @@ async function stopClock(page: Page) {
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
 }
 
+/** A guided set still in its countdown, the gauge drawn, however late the kernel loads. */
+async function openSet(page: Page, q: string) {
+  await page.clock.install({ time: new Date('2026-12-07T07:00:00') });
+  await page.clock.pauseAt(new Date('2026-12-07T07:00:01'));
+  await page.goto(`app/#/trenink?mode=single&${q}`);
+  await expect(async () => {
+    await page.clock.runFor(10);
+    expect(await page.getByTestId('overlay').getAttribute('data-gauge')).toMatch(/\|\D/);
+  }).toPass({ intervals: [50] });
+}
+
 for (const demo of ['circles', 'squats']) {
   test(`the gauge counts the ${demo} the big number and the journal count`, async ({ page }) => {
     await open(page, `&demo=${demo}`);
@@ -96,10 +107,7 @@ for (const demo of ['circles', 'squats']) {
 test('in a set the gauge follows the corrected reps, and a rest shows no count', async ({
   page,
 }) => {
-  await page.clock.install();
-  await page.goto('app/#/trenink?mode=single&ex=pushups&src=demo&demo=pushups');
-  await expect(page.getByTestId('overlay')).toHaveAttribute('data-gauge', /\|\D/);
-  await stopClock(page);
+  await openSet(page, 'ex=pushups&src=demo&demo=pushups');
   // The countdown: the demo athlete already moves, nothing is counted yet.
   expect(await gaugeCount(page)).toBe('');
   await expect(async () => {
@@ -122,13 +130,10 @@ test('in a set the gauge follows the corrected reps, and a rest shows no count',
   expect(await gaugeCount(page)).toBe('');
 });
 
-test('in a timed round the gauge counts from the round, not from the countdown', async ({
+test('in timed rounds the gauge counts the rounds, not the countdown', async ({
   page,
 }) => {
-  await page.clock.install();
-  await page.goto('app/#/trenink?mode=single&ex=armCircles&src=demo&demo=circles');
-  await expect(page.getByTestId('overlay')).toHaveAttribute('data-gauge', /\|\D/);
-  await stopClock(page);
+  await openSet(page, 'ex=armCircles&src=demo&demo=circles');
   expect(await gaugeCount(page)).toBe('');
   // The first count the gauge shows is the round's own, though the athlete circled before it.
   await expect(async () => {

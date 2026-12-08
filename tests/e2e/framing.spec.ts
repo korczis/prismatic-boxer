@@ -24,6 +24,26 @@ test.use(camera(video('desk-windmill', {
 })));
 
 test.describe('a person at a desk, framed well, circling the arms', () => {
+  test('a camera that fails in automatic mode saves what it counted', async ({ page }) => {
+    test.setTimeout(120_000);
+    await startCamera(page);
+    const big = page.getByTestId('rep-count');
+    await expect.poll(async () => Number(await big.getAttribute('data-count')), {
+      timeout: 60_000,
+    }).toBeGreaterThanOrEqual(2);
+    await page.evaluate(() => {
+      CanvasRenderingContext2D.prototype.clearRect = () => {
+        throw new Error('broken canvas');
+      };
+    });
+    await expect(page.getByTestId('camera-error')).toHaveAttribute('data-code', 'model-failed', {
+      timeout: 20_000,
+    });
+    const n = await big.getAttribute('data-count');
+    await expect(page.getByTestId('auto-saved-item')).toHaveCount(1);
+    await expect(page.getByTestId('auto-saved-item')).toContainText(new RegExp(`\\b${n}\\b`));
+  });
+
   test('the camera sees the athlete, counts arm circles and says the framing is right', async ({
     page,
   }) => {

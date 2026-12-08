@@ -29,11 +29,12 @@ export function framingHtml(f: Framing, fit: Fit = FULL): string {
     const n = f.seen[g];
     const all = JOINT_GROUPS[g].length;
     const tone = n === all ? TONE.ok : n > 0 ? TONE.warn : TONE.off;
-    // A phone's picture is small: there only what is missing is worth covering it.
-    return `<span class="rounded-md px-2 py-0.5 text-xs font-medium ${tone}${n === all
-      ? ' hidden sm:inline' : ''}" data-joint="${g}"
+    return `<span class="rounded-md px-2 py-0.5 text-xs font-medium ${tone}" data-joint="${g}"
       data-seen="${n}">${esc(JOINT_TEXT[g])}${all > 1 ? ` ${n}/${all}` : ''}</span>`;
   }).join('');
+  // A phone's picture is small: there one line names only what is missing, cut with an ellipsis.
+  const unseen = GROUPS.filter((g) => f.seen[g] < JOINT_GROUPS[g].length)
+    .map((g) => JOINT_TEXT[g].toLowerCase()).join(', ');
   const fits = EXERCISES.filter((ex) => f.missing[ex].length === 0);
   const names = fits.length === EXERCISES.length ? 'všechny cviky'
     : fits.map((ex) => EXERCISE_NAME[ex]).join(', ');
@@ -51,8 +52,9 @@ export function framingHtml(f: Framing, fit: Fit = FULL): string {
         data-testid="framing-fits" data-fits="${fits.join(' ')}">${fits.length
         ? `Stačí pro: ${esc(names)}`
         : 'Zatím nestačí pro žádný cvik'}</p>
-      <div class="flex max-h-5 flex-wrap gap-1 overflow-hidden sm:max-h-none"
-        data-testid="framing-joints">${chips}</div>
+      ${unseen ? `<p class="w-fit max-w-full truncate rounded-md px-2 py-0.5 text-xs font-medium
+        sm:hidden ${TONE.warn}" data-testid="framing-unseen">Nevidím: ${esc(unseen)}</p>` : ''}
+      <div class="hidden flex-wrap gap-1 sm:flex" data-testid="framing-joints">${chips}</div>
     </div>`;
 }
 
