@@ -66,10 +66,10 @@ export async function expectFiguresFit(page: Page, selector: string): Promise<nu
  *  controls are still on the screen. */
 export async function expectWideFigure(page: Page, figure: Locator): Promise<void> {
   const { width, height } = page.viewportSize()!;
-  // The frame pads 16 px on each side.
+  // The frame stands 8 px from the edge, with a border of 1 px and 16 px of padding.
   await expect.poll(async () => Math.round((await figure.locator(
     '[data-bind="figure"]').boundingBox())!.width))
-    .toBe(Math.min(768, width - 32));
+    .toBe(Math.min(768, width - 50));
   const button = (await figure.getByTestId('figure-max').boundingBox())!;
   expect(button.y + button.height).toBeLessThanOrEqual(height);
 }

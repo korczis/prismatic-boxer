@@ -1,4 +1,5 @@
 import { massOf, loadPrefs } from '../biomech/prefs';
+import { MAX, maxButton } from '../ui/viz-frame';
 import type { PoseFrame } from '../vision/types';
 import { estimateNote, failNote } from './common';
 import type { SkeletonView } from './view';
@@ -38,9 +39,16 @@ export function livePanel(host: HTMLElement, on: boolean): LivePanel {
     const mine = gen;
     const box = document.createElement('div');
     box.className = 'h-72 w-full sm:h-96';
+    // It grows with the panel when the panel fills the screen (src/ui/viz-frame.ts).
+    box.dataset.chart = 'live-3d';
+    const foot = document.createElement('div');
+    foot.className = 'mt-2 flex items-center justify-between gap-2';
     const note = document.createElement('p');
-    note.className = 'mt-2 text-sm text-gray-600 dark:text-gray-400';
-    host.append(box, note);
+    note.className = 'text-sm text-gray-600 dark:text-gray-400';
+    foot.append(note);
+    foot.insertAdjacentHTML('beforeend', maxButton('live-3d', '', host.classList.contains(MAX),
+      'živou 3D kostru'));
+    host.append(box, foot);
     try {
       const { createSkeletonView } = await import('./view');
       const v = await createSkeletonView(box, { label: 'Živá 3D kostra', controls: 'none',

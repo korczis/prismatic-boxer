@@ -348,6 +348,13 @@ test('the training shows the body live in 3D, only when asked', async ({ page })
   await expect(panel).toContainText('jsou odhad, ne měření: syntetický model');
   expect((await (await axeOn(page)).include('[data-testid="live-3d"]').analyze()).violations)
     .toEqual([]);
+  // It fills the screen like every chart of the training, and Escape brings it back.
+  const small = (await skeleton(page, panel).boundingBox())!.height;
+  await page.getByTestId('max-live-3d').click();
+  await expect.poll(async () => (await skeleton(page, panel).boundingBox())!.height)
+    .toBeGreaterThan(small + 40);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await skeleton(page, panel).boundingBox())!.height).toBe(small);
   // The address opens it again; switched off it is gone, and so is its view.
   await page.reload();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');

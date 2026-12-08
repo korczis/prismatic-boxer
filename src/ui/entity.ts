@@ -289,7 +289,7 @@ function renderPage(root: HTMLElement, w: World, e: Entity, route: Route): () =>
   /** Lets one chart fill the screen (or none); its button keeps the focus. */
   const setMax = (what: string | null) => {
     const changed = what ?? s.max;
-    figure?.setMax(false);
+    figure?.close();
     s.max = what;
     setParams({ max: what });
     for (const el of cards) {

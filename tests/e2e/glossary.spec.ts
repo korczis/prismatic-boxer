@@ -99,7 +99,7 @@ test('an entry says what it cannot tell apart, links to its source and drives it
   await expect(page.getByTestId('figure-wrap')).toHaveAttribute('data-max', 'true');
   await expect(page).toHaveURL(/max=1/);
   const box = (await page.getByTestId('figure-wrap').boundingBox())!;
-  expect(box.width).toBe(page.viewportSize()!.width);
+  expect(box.width).toBe(page.viewportSize()!.width - 16);
   await expectWideFigure(page, page.getByTestId('figure-wrap'));
   await expect(page.getByTestId('figure-play')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('figure-play').click();

@@ -4,6 +4,7 @@ import {
   FIGURE_AT, FIGURE_PITCH, FIGURE_YAW, figureSlotClass, figureSvg, type FigureSpec,
 } from '../ui/figure';
 import { href, setParams } from '../ui/router';
+import { MAX, maximisable } from '../ui/viz-frame';
 import { failNote } from './common';
 import type { SkeletonView } from './view';
 
@@ -51,11 +52,9 @@ export interface Panel {
   frame?: string;
 }
 
-const frameOf = (p: Panel, max: boolean): string => (max
-  ? 'fixed inset-0 z-[80] flex flex-col overflow-auto bg-white p-4 dark:bg-gray-900'
-  : p.frame ?? CARD);
-const maxText = (max: boolean) => (max ? 'Zmenšit (Esc)' : 'Na celou obrazovku');
-const maxIcon = (max: boolean) => icon(max ? 'close' : 'expand', 'h-6 w-6');
+/** The figure's frame; a figure that fills the screen needs its own ground and no margin. */
+const frameOf = (p: Panel, max: boolean): string => `${p.frame ?? CARD} [&.viz-max]:mt-0
+  [&.viz-max]:bg-white dark:[&.viz-max]:bg-gray-900 ${max ? MAX : ''}`;
 const playIcon = (on: boolean) => icon(on ? 'pause' : 'play', 'h-6 w-6');
 
 /** The moment (0..1) an address names for a figure; the usual still moment without one. */
@@ -67,9 +66,9 @@ export function panelHtml(p: Panel, at: number, max: boolean): string {
   const { motion, hand, foot } = p.figure;
   const tip = foot ? 'kotníku' : hand ? 'zápěstí' : 'hlavy';
   return `<figure class="${frameOf(p, max)}" data-testid="${esc(p.id)}" data-max="${max}"
-      data-renderer="svg">
+      data-frame="${esc(p.id)}" data-renderer="svg">
     <div data-testid="${esc(p.slot ?? 'figure')}" ${p.attrs ?? ''}
-      class="${figureSlotClass(max)}" data-bind="figure">${
+      class="${figureSlotClass(max)}" data-bind="figure" data-chart="figure">${
       figureSvg(p.figure, { at, title: p.title })}</div>
     <div class="mt-2 flex items-center gap-2">
       <button type="button" data-testid="figure-play" aria-pressed="false"
@@ -78,8 +77,9 @@ export function panelHtml(p: Panel, at: number, max: boolean): string {
       <input id="${esc(p.slider)}" type="range" min="0" max="100" step="1" value="${
         Math.round(at * 100)}" data-testid="figure-at" class="h-11 w-full min-w-0 cursor-pointer
         accent-primary-400" />
-      <button type="button" data-testid="figure-max" aria-pressed="${max}" aria-label="${
-        maxText(max)}" class="${BTN.secondary} px-3">${maxIcon(max)}</button>
+      <button type="button" data-testid="figure-max" data-viz-max aria-pressed="${max}"
+        aria-label="Na celou obrazovku (Esc vrátí)" class="${BTN.secondary} px-3">${
+        icon('expand', 'h-6 w-6')}</button>
     </div>
     <figcaption class="mt-2 text-sm break-words text-gray-600 dark:text-gray-400">${p.note
       ?? ''}${p.brief ? '' : ` Syntetický sportovec, pohyb <code>${esc(motion)}</code>, třikrát zpomaleně. Pohyb
@@ -93,7 +93,8 @@ export function panelHtml(p: Panel, at: number, max: boolean): string {
 }
 
 export interface PanelHandle {
-  setMax(on: boolean): void;
+  /** Brings a figure that fills the screen back. */
+  close(): void;
   dispose(): void;
 }
 
@@ -106,7 +107,6 @@ export function mountPanel(root: HTMLElement, p: Panel, params: URLSearchParams)
   const slider = q<HTMLInputElement>('figure-at');
   const play = q('figure-play');
   let at = momentOf(params, p.at);
-  let max = el.dataset.max === 'true';
   let playing = !params.has(p.at) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let view: SkeletonView | null = null;
   let disposed = false;
@@ -202,24 +202,11 @@ export function mountPanel(root: HTMLElement, p: Panel, params: URLSearchParams)
   // The address once the slider is let go, not at every step of a drag (Safari limits them).
   slider.addEventListener('change', () => setParams({ [p.at]: at.toFixed(2) }));
 
-  const button = q('figure-max');
-  const setMax = (on: boolean) => {
-    if (on === max) return;
-    max = on;
+  const unframe = maximisable(el, (on) => {
     setParams({ [p.max[0]]: on ? p.max[1] : null });
-    el.className = frameOf(p, on);
     el.dataset.max = String(on);
     slot.className = figureSlotClass(on);
-    button.setAttribute('aria-pressed', String(on));
-    button.setAttribute('aria-label', maxText(on));
-    button.innerHTML = maxIcon(on);
-    button.focus();
-  };
-  button.addEventListener('click', () => setMax(!max));
-  const onKey = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape') setMax(false);
-  };
-  document.addEventListener('keydown', onKey);
+  });
 
   const near = new IntersectionObserver((seen) => {
     if (!seen.some((s) => s.isIntersecting)) return;
@@ -237,13 +224,15 @@ export function mountPanel(root: HTMLElement, p: Panel, params: URLSearchParams)
   showPlaying();
 
   return {
-    setMax,
+    close() {
+      if (el.classList.contains(MAX)) q('figure-max').click();
+    },
     dispose() {
       disposed = true;
       run();
       near.disconnect();
       seen.disconnect();
-      document.removeEventListener('keydown', onKey);
+      unframe();
       view?.dispose();
     },
   };

@@ -175,6 +175,14 @@ export function replayRegion({ reports, baseline, slack }) {
   ].join('\n');
 }
 
+/** The demo athlete's recording as the landing page replays it: counts only, each with its n. */
+export function demoReplayRegion(view) {
+  const counts = view.rows.map((r) => `${r.counted} of ${r.labelled} \`${r.exercise}\``).join(', ');
+  return `The demo athlete's recording, read as the app reads a steady camera (with its filter): ${
+    counts}; false starts: ${view.falseStarts}. It is synthetic, so it says nothing about people. `
+    + 'The landing page replays the same recording.';
+}
+
 /** Number words a record would use to type a count. "one" is left out: "one record" is a design,
  *  not a count. */
 const NUMBER_WORDS = 'two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|'
