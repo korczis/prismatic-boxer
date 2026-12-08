@@ -116,6 +116,7 @@ derives.
 | [Glossary](../.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade, rank and training term, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Living background](../.ai/repo/features/ambient-background.md) | Živé pozadí - a blurred p5 field behind every page that moves with the demo athlete, makes way for training and 3D, and takes the hue of the page's kind. | — | `stable` |
 | [AR pads](../.ai/repo/features/ar-targets.md) | AR lapy - virtual pads placed from your own shoulders, hit only by punches the camera recognises, scored live and saved as one training. | [ADR 0001](../.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](../.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0005](../.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `draft` |
+| [Link previews](../.ai/repo/features/share-previews.md) | Sdílení - each route, index and entity page has a share page with its own tags and its own preview card of the synthetic athlete, in Czech and English. | — | `stable` |
 <!-- boxer:derived:end features -->
 
 ## Curated knowledge
@@ -232,7 +233,7 @@ What a change has to pass before it reaches production, read from the workflows:
 
 | Job | Needs | Steps |
 | --- | --- | --- |
-| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → Content is valid and its derived files current (ADR 0012) → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → The kernel's sources → Upload the kernel → The kernel's size and cost per frame → README and docs are derived → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → Pose rate with and without the background → New code is tested → The coverage gate refuses an untested line → The semver gate refuses every fault by name → The bilingual gate refuses every fault by name → Offline gates → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → Content is valid and its derived files current (ADR 0012) → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → The kernel's sources → Upload the kernel → The kernel's size and cost per frame → README and docs are derived → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → Pose rate with and without the background → New code is tested → The coverage gate refuses an untested line → The semver gate refuses every fault by name → The bilingual gate refuses every fault by name → Offline gates → The head gate refuses a broken share page → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
 

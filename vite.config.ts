@@ -4,9 +4,11 @@ import { defineConfig } from 'vitest/config';
 import { buildInfo } from './scripts/release/build-info.mjs';
 import { i18nHtml, writeMirrors } from './src/i18n/html';
 import { landingHtml } from './src/landing/html';
+import { SITE_URL, STORY } from './src/landing/story';
 import { withCsp } from './src/privacy/local';
 import { serviceWorker } from './src/pwa/plugin';
 import { themeHtml } from './src/theme/plugin';
+import { appHead } from './src/ui/share';
 
 // GitHub Pages serves the project under /prismatic-boxer/; BASE overrides it (e2e uses /).
 const base = process.env.BASE ?? '/prismatic-boxer/';
@@ -33,7 +35,13 @@ export default defineConfig({
   // Every built page carries the Content Security Policy (roadmap R07); the dev server does not,
   // so its module reloading keeps working. serviceWorker() writes dist/sw.js, the installable,
   // offline app (src/pwa), from the pages as they are written.
-  plugins: [landingHtml(), i18nHtml(), themeHtml(), tailwindcss(),
+  // The app's head gets its link-preview tags (src/ui/share.ts) before i18nHtml() moves them to
+  // each language's address; every route and entity page has its own share page, written after
+  // the build by scripts/share.mjs.
+  plugins: [landingHtml(),
+    { name: 'boxer-share-head', transformIndexHtml: { order: 'pre' as const,
+      handler: (html: string) => appHead(html, SITE_URL, STORY.meta) } },
+    i18nHtml(), themeHtml(), tailwindcss(),
     { name: 'boxer-csp', apply: 'build', transformIndexHtml: (html: string) => withCsp(html) },
     serviceWorker()],
   build: {

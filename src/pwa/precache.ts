@@ -37,6 +37,10 @@ export const PUBLIC_SKIP: readonly RegExp[] = [
   /^mediapipe\/wasm\/vision_wasm_module_internal\./,
   /^wasm\/source\.txt$/,
   /^(?:robots\.txt|sitemap\.xml|humans\.txt)$/,
+  // The share pages and their cards (src/ui/share.ts) are for link crawlers; a visitor's browser
+  // leaves them for the app at once. scripts/share.mjs writes them after the build, so no
+  // manifest lists them; this keeps it so if they ever come from public/.
+  /^(?:[a-z]{2}\/)?s\//,
   /(?:^|\/)\.[^/]+$/,
 ];
 

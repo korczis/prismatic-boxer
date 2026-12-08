@@ -12,7 +12,7 @@
   "scripts": {
     "assets": "node scripts/assets.mjs",
     "dev": "node scripts/assets.mjs && (node scripts/wasm.mjs --check || node scripts/wasm.mjs) && vite",
-    "build": "node scripts/content.mjs --check && node scripts/assets.mjs && node scripts/wasm.mjs --check && tsc --noEmit && vite build && node scripts/revision.mjs",
+    "build": "node scripts/content.mjs --check && node scripts/assets.mjs && node scripts/wasm.mjs --check && tsc --noEmit && vite build && node scripts/share.mjs && node scripts/revision.mjs",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -28,6 +28,7 @@
     "algoglyph:check": "node scripts/algoglyph.mjs --check",
     "gates": "node scripts/gates/run.mjs",
     "gates:head": "node scripts/gates/head.mjs",
+    "share": "node scripts/share.mjs",
     "published": "node scripts/gates/published.mjs",
     "verify": "yarn typecheck && yarn test --coverage && COVERAGE=1 BASE=/ yarn build && COVERAGE=1 yarn test:e2e && node scripts/coverage.mjs && node scripts/gates/run.mjs && node scripts/readme.mjs --check",
     "quick": "yarn typecheck && yarn test && node scripts/readme.mjs --check && node scripts/gates/run.mjs",

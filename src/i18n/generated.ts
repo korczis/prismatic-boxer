@@ -6,6 +6,7 @@ import plates from '../../content/i18n/plates.json' with { type: 'json' };
 import postpartum from '../../content/i18n/postpartum.json' with { type: 'json' };
 import routes from '../../content/i18n/routes.json' with { type: 'json' };
 import search from '../../content/i18n/search.json' with { type: 'json' };
+import share from '../../content/i18n/share.json' with { type: 'json' };
 import shell from '../../content/i18n/shell.json' with { type: 'json' };
 import showcase from '../../content/i18n/showcase.json' with { type: 'json' };
 import terms from '../../content/i18n/terms.json' with { type: 'json' };
@@ -19,7 +20,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { labels, notfound, plates, postpartum, routes, search, shell, showcase, terms, theme, xr };
+export const NAMESPACES = { labels, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -221,6 +222,15 @@ export type MessageKey =
   | 'search.libraryText'
   | 'search.library'
   | 'search.count'
+  | 'share.app'
+  | 'share.index'
+  | 'share.pages'
+  | 'share.links'
+  | 'share.linked'
+  | 'share.athlete'
+  | 'share.athleteShort'
+  | 'share.open'
+  | 'share.tagline'
   | 'shell.title'
   | 'shell.description'
   | 'shell.skip'
