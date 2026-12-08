@@ -530,6 +530,30 @@
     "domain.training.line": {
       "cs": "Zapni kameru, nebo spusť ukázku: BoxER pozná cvik, spočítá ho a řekne, co opravit.",
       "en": "Turn on the camera or start the demo: BoxER recognises the exercise, counts it and tells you what to fix."
+    },
+    "feature.i18n.title": {
+      "cs": "Česky i anglicky",
+      "en": "Czech and English"
+    },
+    "feature.i18n.line": {
+      "cs": "Každá stránka česky na své adrese a anglicky pod en/, s přepínačem, který drží místo, a jazykem podle adresy, tvé volby nebo prohlížeče.",
+      "en": "Every page in Czech at its own address and in English under en/, with a switcher that keeps your place, and the language chosen by the address, your choice or the browser."
+    },
+    "feature.i18n.action": {
+      "cs": "Záznam funkce",
+      "en": "Feature record"
+    },
+    "feature.share-previews.title": {
+      "cs": "Náhled každé stránky",
+      "en": "A preview for every page"
+    },
+    "feature.share-previews.line": {
+      "cs": "Každá stránka aplikace i každý záznam má vlastní stránku ke sdílení s obrázkem, takže odkaz ve zprávě ukáže, kam vede.",
+      "en": "Every page of the app and every record has its own page to share, with a picture, so a link in a message shows where it leads."
+    },
+    "feature.share-previews.action": {
+      "cs": "Záznam funkce",
+      "en": "Feature record"
     }
   }
 }

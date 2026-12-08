@@ -4,7 +4,7 @@ import { t, translate } from '../i18n/t';
 import { fold, matches } from './format';
 import { kindNames, library, type LibraryItem } from './library';
 import { href } from './router';
-import { ROUTES } from './routes';
+import { routeName, ROUTES } from './routes';
 
 /**
  * Search from anywhere: one index over the app's pages (src/ui/routes.ts) and every row of every
@@ -38,7 +38,7 @@ const english = (i: LibraryItem): string => i.en
 export function searchIndex(): Hit[] {
   const names = kindNames();
   return [
-    ...ROUTES.map((r) => ({ name: r.label, en: translate(`routes.${r.id}.label`, undefined, 'en'),
+    ...ROUTES.map((r) => ({ name: r.label, en: routeName(r, 'en'),
       tag: t('search.page'), text: r.blurb, href: `#${r.path}`, also: '' })),
     ...library().map((i) => ({ name: i.name, en: english(i), tag: names[i.kind], text: i.text,
       href: i.href, also: i.tag })),

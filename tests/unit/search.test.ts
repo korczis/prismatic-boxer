@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { library } from '../../src/ui/library';
-import { ROUTES } from '../../src/ui/routes';
+import { routeName, ROUTES } from '../../src/ui/routes';
 import { EXERCISE_NAME } from '../../src/ui/labels';
 import { t, translate } from '../../src/i18n/t';
 import { MAX_HITS, rank, searchIndex } from '../../src/ui/search';
@@ -25,7 +25,7 @@ describe('search from anywhere', () => {
   });
 
   it('names pages and exercises from the catalogue, so they cannot drift from the app', () => {
-    for (const r of ROUTES) expect(translate(`routes.${r.id}.label`)).toBe(r.label);
+    for (const r of ROUTES) expect(routeName(r, 'cs')).toBe(r.label);
     for (const ex of EXERCISES) expect(translate(`labels.exercise.${ex}`)).toBe(EXERCISE_NAME[ex]);
     expect(t('search.count', { n: 2 })).toBe('2 výsledky');
     expect(t('search.count', { n: 5 }, 'en')).toBe('5 results');
@@ -35,7 +35,7 @@ describe('search from anywhere', () => {
   it('leads to every view and exercise by its Czech or English name, and shows a few', () => {
     for (const r of ROUTES) {
       for (const lang of ['cs', 'en'] as const) {
-        const name = translate(`routes.${r.id}.label`, undefined, lang);
+        const name = routeName(r, lang);
         expect(rank(index, name)[0].href).toBe(`#${r.path}`);
       }
     }

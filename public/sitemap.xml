@@ -74,6 +74,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/plany/"/>
   </url>
   <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/po-porodu/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/po-porodu/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/po-porodu/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/po-porodu/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/po-porodu/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/po-porodu/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/po-porodu/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/po-porodu/"/>
+  </url>
+  <url>
     <loc>https://korczis.github.io/prismatic-boxer/s/ar/</loc>
     <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/ar/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/ar/"/>

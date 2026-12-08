@@ -28,3 +28,7 @@ It writes no English the registry does not have: until the catalogue carries Eng
 summaries, the English pages say them in Czech, and the README counts every such fallback. The
 English share pages open the Czech app until the site's English app is built. The app has no
 share button yet; the share pages are found through the sitemap and by their addresses.
+
+## On the landing
+
+- Opens: `projekt/#f-share-previews`

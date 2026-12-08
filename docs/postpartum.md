@@ -28,9 +28,14 @@ asked for it on 2026-12-08; the plan is milestone M011 (I050 to I053 under
 
 ## The data
 
-Every day, move and text is data: [`src/postpartum/programme.json`](../src/postpartum/programme.json),
-each text a `{cs, en}` pair ([`src/i18n/pair.ts`](../src/i18n/pair.ts)). The programme's name
-and one sentence sit apart in [`src/postpartum/label.json`](../src/postpartum/label.json): the
+Every day, move and text is data, a definition under `content/`:
+[`content/postpartum/programme.json`](../content/postpartum/programme.json), each text a
+LocalizedText, Czech and English side by side
+([`content/schema/localized-text.schema.json`](../content/schema/localized-text.schema.json),
+ADR 0014), read with `localized()` from [`src/i18n/t.ts`](../src/i18n/t.ts). The page's own
+buttons and statuses are the catalogue's
+[`content/i18n/postpartum.json`](../content/i18n/postpartum.json). The programme's name
+and one sentence sit apart in [`content/postpartum/label.json`](../content/postpartum/label.json): the
 app's route table ([`src/ui/routes.ts`](../src/ui/routes.ts)) reads only them, so the programme
 itself downloads with its page, not with every page of the app.
 [`src/postpartum/programme.ts`](../src/postpartum/programme.ts) types it, refuses a bare string,

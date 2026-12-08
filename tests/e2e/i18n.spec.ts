@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
-import routes from '../../content/i18n/routes.json' with { type: 'json' };
 import { translate } from '../../src/i18n/t';
-import { ROUTES } from '../../src/ui/routes';
+import { routeName, ROUTES } from '../../src/ui/routes';
 import { onItsDevice, withoutLayer } from './a11y';
 import { axeOn } from './axe';
 import { expect, test } from './fixtures';
@@ -11,12 +10,9 @@ import { expect, test } from './fixtures';
 // languages at 360 and 1280 px. The suite itself runs as a Czech browser (playwright.config.ts);
 // each group here says which browser it is.
 
-const messages = routes.messages as Record<string, { cs: string; en: string }>;
-/** A route's name in a language, through the catalogue entry whose Czech name it carries. */
-const nameOf = (path: string, lang: 'cs' | 'en') => {
-  const label = ROUTES.find((r) => r.path === path)!.label;
-  return Object.values(messages).find((m) => m.cs === label)![lang];
-};
+/** A route's name in a language: the catalogue's, or its own data's (src/ui/routes.ts). */
+const nameOf = (path: string, lang: 'cs' | 'en') =>
+  routeName(ROUTES.find((r) => r.path === path)!, lang);
 
 /** The head marks of a page in `lang`: its own lang, three alternates and its og:locale. */
 async function expectLanguage(page: Page, lang: 'cs' | 'en'): Promise<void> {
