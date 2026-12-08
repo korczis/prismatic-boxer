@@ -10,8 +10,9 @@ import { type Place, PLACES, placeOf } from './ui/places';
 import { GROUPS } from './ui/routes';
 import { parse } from './ui/router';
 import {
-  closeDrawers, closeDrawersWith, DRAWERS, focusDrawer, keepSidebarHonest, skipTo,
+  closeDrawers, closeDrawersWith, focusDrawer, keepSidebarHonest, overlay, OVERLAYS, skipTo,
 } from './ui/shell';
+import { mountSearch } from './ui/search';
 import { startAlpine, toast } from './ui/stores';
 import { versionHtml } from './ui/version';
 import {
@@ -94,13 +95,33 @@ function route(): void {
 
 const { toasts } = startAlpine();
 mountAmbient(document.body);
-for (const [id, button] of Object.entries(DRAWERS)) {
-  const drawer = document.getElementById(id)!;
-  keepSidebarHonest(drawer);
-  focusDrawer(drawer, document.querySelector(`[data-testid="${button}"]`)!,
-    document.querySelectorAll<HTMLElement>('[data-behind-drawer]'));
+const main = document.getElementById('main')!;
+const sidebar = document.getElementById('sidebar')!;
+for (const [id, [type, button]] of Object.entries(OVERLAYS)) {
+  const el = document.getElementById(id)!;
+  if (type === 'Drawer') keepSidebarHonest(el);
+  // The search lies over the desktop's sidebar too.
+  focusDrawer(el, document.querySelector(`[data-testid="${button}"]`)!, [
+    ...document.querySelectorAll<HTMLElement>('[data-behind-drawer]'),
+    ...type === 'Modal' ? [sidebar] : []]);
 }
-closeDrawersWith(document.getElementById('main')!);
+closeDrawersWith(main);
+// Search from anywhere: the palette (Ctrl/Cmd+K) and the field of the sheet Víc.
+const picked = () => closeDrawers(main);
+mountSearch(document.querySelector('[data-search="palette"]')!, 'palette', {
+  picked, autofocus: true,
+});
+const places = document.querySelector<HTMLElement>('[data-nav="more"]')!;
+mountSearch(document.querySelector('[data-search="sheet"]')!, 'sheet', {
+  picked, typed: (on) => { places.hidden = on; },
+});
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k') return;
+  e.preventDefault();
+  overlay('search')?.show();
+});
+document.querySelector('[data-testid="search-keys"]')!.textContent =
+  /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K';
 document.getElementById('build-version')!.outerHTML = versionHtml();
 skipTo(document.querySelector('[data-testid="skip"]')!, document.getElementById('main')!);
 cues().muted = soundPrefs().muted;

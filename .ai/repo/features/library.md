@@ -24,6 +24,10 @@ techniques, faults, metrics, constants, plans, plan days, terms and the rest, ea
 case and accents ignored (`matches` in `src/ui/format.ts`). On a phone it is in the
 sheet Víc of the bottom bar, and the overview links to it (`tests/e2e/library.spec.ts`, `tests/unit/entities.test.ts`).
 
+The same rows, with every view of the route table, are what the search from anywhere finds
+(`src/ui/search.ts`: Ctrl/Cmd+K and the header's field on a desktop, the field of the sheet Víc on a
+phone; `tests/e2e/search.spec.ts`, `tests/unit/search.test.ts`).
+
 ## What it does not do
 
 It holds no text of its own and no item without a page; trainings stay off the shelf, since they

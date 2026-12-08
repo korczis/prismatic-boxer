@@ -20,17 +20,21 @@ export function keepSidebarHonest(sidebar: HTMLElement, pinned = 768): void {
 }
 
 /**
- * The phone's drawers (the sidebar, the sheet Víc) are dialogs (Flowbite marks one aria-modal
- * while open): opening one takes focus to the current place in it, or to its first link, closing
- * it gives focus back to its button unless the page has already put focus elsewhere (a chosen
- * place focuses the content), and the button says whether the drawer is open. While it is open,
- * what lies `behind` it is inert, as aria-modal promises: Tab stays in the drawer.
+ * The shell's overlays (the sidebar and the sheet Víc on a phone, the search everywhere) are
+ * dialogs (Flowbite marks one aria-modal while open): opening one takes focus to its field, else
+ * the current place in it, else its first link; closing it gives focus back to where it was (or
+ * its button) unless the page has already put focus elsewhere (a chosen place focuses the
+ * content), and the button says whether it is open. While it is open, what lies `behind` it is
+ * inert, as aria-modal promises: Tab stays in it; closing gives each back what it was.
  */
 export function focusDrawer(
   sidebar: HTMLElement, toggle: HTMLElement, behind: Iterable<HTMLElement>,
 ): void {
   const rest = [...behind];
   let open = false;
+  /** Where the focus was when it opened, and what was inert then. */
+  let before: Element | null = null;
+  let was: boolean[] = [];
   const sync = () => {
     const now = sidebar.getAttribute('aria-modal') === 'true';
     if (now === open) return;
@@ -38,33 +42,46 @@ export function focusDrawer(
     toggle.setAttribute('aria-expanded', String(open));
     // Read first: making the page inert takes the focus off it.
     const at = document.activeElement;
-    for (const e of rest) e.inert = open;
     if (open) {
-      (sidebar.querySelector<HTMLElement>('[aria-current="page"]')
+      before = at;
+      was = rest.map((e) => e.inert);
+      for (const e of rest) e.inert = true;
+      (sidebar.querySelector<HTMLElement>('[data-autofocus]')
+        ?? sidebar.querySelector<HTMLElement>('[aria-current="page"]')
         ?? sidebar.querySelector<HTMLElement>('a[href]'))?.focus();
-    } else if (sidebar.contains(at) || at === document.body) {
-      toggle.focus();
+      return;
+    }
+    rest.forEach((e, i) => { e.inert = was[i]; });
+    if (sidebar.contains(at) || at === document.body) {
+      (before instanceof HTMLElement && before !== document.body ? before : toggle).focus();
     }
   };
   new MutationObserver(sync).observe(sidebar, { attributeFilter: ['aria-modal'] });
   toggle.setAttribute('aria-expanded', 'false');
 }
 
-/** Flowbite's own instance of a drawer, as far as the shell uses it. */
-interface Drawer { hide(): void; isVisible(): boolean }
+/** Flowbite's own instance of a drawer or a modal, as far as the shell uses it. */
+interface Overlay { show(): void; hide(): void; isVisible(): boolean }
 
-/** The phone's drawers by id, each with the test id of the button that opens it. */
-export const DRAWERS = { sidebar: 'menu', more: 'tab-more' } as const;
+/** The shell's overlays by id: Flowbite's component and the test id of the button that opens it. */
+export const OVERLAYS = {
+  sidebar: ['Drawer', 'menu'], more: ['Drawer', 'tab-more'], search: ['Modal', 'search-open'],
+} as const;
 
-/** Closes the open drawer, if any, and takes focus to the page. */
-export function closeDrawers(main: HTMLElement): void {
+/** Flowbite's instance of an overlay; none before Flowbite has made them (the first route). */
+export function overlay(id: keyof typeof OVERLAYS): Overlay | undefined {
   const fb = (window as unknown as { FlowbiteInstances?: {
-    instanceExists(t: string, id: string): boolean; getInstance(t: string, id: string): Drawer;
+    instanceExists(t: string, id: string): boolean; getInstance(t: string, id: string): Overlay;
   } }).FlowbiteInstances;
-  for (const id of Object.keys(DRAWERS)) {
-    // The first page is routed before Flowbite has made them.
-    if (!fb?.instanceExists('Drawer', id)) continue;
-    const drawer = fb.getInstance('Drawer', id);
+  const [type] = OVERLAYS[id];
+  return fb?.instanceExists(type, id) ? fb.getInstance(type, id) : undefined;
+}
+
+/** Closes the open overlay, if any, and takes focus to the page. */
+export function closeDrawers(main: HTMLElement): void {
+  for (const id of Object.keys(OVERLAYS) as Array<keyof typeof OVERLAYS>) {
+    const drawer = overlay(id);
+    if (!drawer) continue;
     if (!drawer.isVisible()) continue;
     drawer.hide();
     // The drawer took the focus with it: the page has it now, once focusDrawer has seen the

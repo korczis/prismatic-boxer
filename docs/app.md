@@ -17,6 +17,12 @@ the others, grouped as in the sidebar; the menu button opens the whole sidebar a
 explains itself in a lead and folded sections ([`src/ui/explain.ts`](../src/ui/explain.ts)); on a
 phone the sections wait behind one row.
 
+Search from anywhere ([`src/ui/search.ts`](../src/ui/search.ts)) finds every view and every row
+of the library, case and accents ignored ("drepy" finds "Dřepy"). On a desktop Ctrl+K (⌘K on a
+Mac) or the header's field opens it, the arrows choose a hit, Enter opens it and Escape closes
+it; on a phone the field is at the top of the sheet Víc. Its index is the route table and the
+entity registry, so nothing is listed for it by hand.
+
 <!-- boxer:derived:begin views -->
 | View | Address | What it is for | Module | Phone |
 | --- | --- | --- | --- | --- |
