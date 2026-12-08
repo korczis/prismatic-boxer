@@ -13,6 +13,12 @@ export const LOCALES = /** @type {const} */ (['cs', 'en']);
 /** The language served without a prefix, at the addresses that existed before English. */
 export const DEFAULT_LOCALE = 'cs';
 
+/**
+ * The language of `x-default`, the page for a browser none of the languages matches. The owner
+ * decided such a browser gets English (ADR 0014), so it is not the default language above.
+ */
+export const X_DEFAULT_LOCALE = 'en';
+
 /** The public address of the site, the root of every absolute URL (canonical, og:url, sitemap). */
 export const SITE_URL = 'https://korczis.github.io/prismatic-boxer/';
 
@@ -80,12 +86,12 @@ export function switchHref(here, locale, base = '/') {
 
 /**
  * The page's alternates for `<link rel="alternate" hreflang>` and the sitemap: one per language,
- * then `x-default`, which is the default language's address.
+ * then `x-default`, the address of X_DEFAULT_LOCALE (English).
  */
 export function alternates(rest, site = SITE_URL) {
   return [
     ...LOCALES.map((l) => ({ hreflang: l, href: localizedUrl(rest, l, site) })),
-    { hreflang: 'x-default', href: localizedUrl(rest, DEFAULT_LOCALE, site) },
+    { hreflang: 'x-default', href: localizedUrl(rest, X_DEFAULT_LOCALE, site) },
   ];
 }
 

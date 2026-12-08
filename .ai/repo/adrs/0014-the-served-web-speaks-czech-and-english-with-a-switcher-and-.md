@@ -77,7 +77,9 @@ change nobody can review, so the decision separates the foundation from the extr
   accessible name says it in both, and it keeps the route, query and hash and stores the choice.
 - **The head** of every page carries `<html lang>`, `<link rel="alternate" hreflang>` for each
   language and `x-default`, `og:locale` with `og:locale:alternate`; the sitemap lists every page
-  with its alternates.
+  with its alternates. `x-default`, the page for a browser no language matches, is the English
+  address (`X_DEFAULT_LOCALE` in the scheme), because the owner decided such a browser gets
+  English; Czech stays the default only in that it keeps the addresses without a prefix.
 - **Enforced.** Rule `project.bilingual-web` and its gate `scripts/gates/i18n.mjs` refuse a
   message missing or empty in a language, placeholder sets that differ, a plural without a
   category its language needs, Czech equal to English unless marked `same: true`, a built page

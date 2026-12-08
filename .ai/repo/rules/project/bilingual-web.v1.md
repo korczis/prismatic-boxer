@@ -35,7 +35,8 @@ The gate finds them first.
   take their language from `src/i18n/locale.ts`, never a hard-coded `'cs-CZ'`.
 - **Pages.** Each page of `src/i18n/scheme.mjs` is built at its Czech address and under `en/`,
   each with `<html lang>` of its address, `<link rel="alternate" hreflang>` for every language
-  and `x-default`, `og:locale` (and `og:locale:alternate`), and the switcher, which keeps the
+  and `x-default` (the English address: a browser no language matches gets English),
+  `og:locale` (and `og:locale:alternate`), and the switcher, which keeps the
   route, query and hash and stores the choice. The one automatic redirect is the bare root entry
   (src/i18n/entry.ts): the stored choice, else the browser's languages once per session, never a
   crawler. Hash routes and anchors are the same in both languages.

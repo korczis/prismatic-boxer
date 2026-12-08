@@ -5,6 +5,7 @@ export type Page = '' | 'app/' | 'projekt/' | 'embed/';
 
 export const LOCALES: readonly ['cs', 'en'];
 export const DEFAULT_LOCALE: 'cs';
+export const X_DEFAULT_LOCALE: 'en';
 export const SITE_URL: string;
 export const PAGES: readonly ['', 'app/', 'projekt/', 'embed/'];
 export const INTL_TAG: Readonly<Record<Locale, string>>;

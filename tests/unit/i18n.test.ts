@@ -268,7 +268,7 @@ describe('the bilingual pages', () => {
     expect(en).toContain('<meta property="og:url" content="https://x.test/en/">');
     expect(en).toContain('<meta property="og:locale" content="en_GB">');
     expect(en).toContain('<meta property="og:locale:alternate" content="cs_CZ">');
-    expect(en).toContain('<link rel="alternate" hreflang="x-default" href="https://x.test/">');
+    expect(en).toContain('<link rel="alternate" hreflang="x-default" href="https://x.test/en/">');
     expect(en.match(/og:locale"/g)).toHaveLength(1);
     const cs = localizeHead(head, '', 'cs', 'https://x.test/');
     expect(cs).toContain('<link rel="canonical" href="https://x.test/">');
