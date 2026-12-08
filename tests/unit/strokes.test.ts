@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { PUNCH_ERROR } from '../../src/biomech/metrics';
+import { PUNCH_BIAS, PUNCH_ERROR } from '../../src/biomech/metrics';
 import { createTsKernel } from '../../src/kernel';
-import { at, GRAVITY, OUT, S } from '../../src/kernel/biomech';
+import { at, GRAVITY, OUT, peakOfMean, S, sampledShare } from '../../src/kernel/biomech';
 import type { PoseFrame } from '../../src/vision/types';
 import { cleanFrame, normal, shaken } from './kernel-helpers';
 import { boxerAt, SHAPES, truth, type Shape, type Stroke } from './strokes';
@@ -64,12 +64,35 @@ describe('punches of a known speed', () => {
         expect(means[2][i], shape).toBeGreaterThan(means[1][i]);
       }
     }
-    const range = (xs: number[]) => `${Math.min(...xs).toFixed(0)} to ${Math.max(...xs).toFixed(0)}`;
+    const range = (xs: number[]) => `${Math.min(...xs).toFixed(0)} to ${Math.max(...xs).toFixed(0)} (mean ${mean(xs).toFixed(0)})`;
     console.info(`${fps} fps: speed ${range(err.speed)} %, force ${range(err.force)} %`);
     expect(Math.min(...err.speed)).toBeGreaterThan(-PUNCH_ERROR.speedLow);
     expect(Math.max(...err.speed)).toBeLessThan(PUNCH_ERROR.speedHigh);
     expect(Math.min(...err.force)).toBeGreaterThan(-PUNCH_ERROR.forceLow);
     expect(Math.max(...err.force)).toBeLessThan(PUNCH_ERROR.forceHigh);
+    // Many punches average out where the frames fell: their mean is near the truth.
+    expect(Math.abs(mean(err.speed))).toBeLessThan(PUNCH_BIAS.speed);
+    expect(Math.abs(mean(err.force))).toBeLessThan(PUNCH_BIAS.force);
+  });
+
+  it('are corrected for the peak a frame averages away, and only as much as it can', () => {
+    // a frame as long as the stroke would see a fifth of its peak; the correction stops at
+    // SAMPLING_MAX of the stroke, so a stroke that seems to last one frame is not blown up
+    expect(sampledShare(0.01, 0.01)).toBeCloseTo(1, 2);
+    expect(sampledShare(0.4, 0.4)).toBeLessThan(sampledShare(0.4, 0.2));
+    expect(peakOfMean(0, 0.033, 0.033, 0.4)).toBe(1);
+    expect(peakOfMean(3, 0.033, 0.033, 0)).toBe(1);
+    expect(peakOfMean(3, 0, 0.033, 0.4)).toBe(1);
+    expect(peakOfMean(3, 0.033, 0, 0.4)).toBe(1);
+    // 3 m/s over 41 cm lasts about 260 ms: a 33 ms frame loses little; 7 m/s over 41 cm, more
+    const slow = peakOfMean(3, 0.033, 0.033, 0.41);
+    const fast = peakOfMean(7, 0.033, 0.033, 0.41);
+    expect(slow).toBeGreaterThan(1);
+    expect(slow).toBeLessThan(1.05);
+    expect(fast).toBeGreaterThan(slow);
+    expect(peakOfMean(50, 0.04, 0.04, 0.41)).toBeCloseTo(1 / sampledShare(0.4, 0.4), 6);
+    // two overlapping spans a frame apart lose less than one span per frame
+    expect(peakOfMean(7, 0.033, 0.0167, 0.41)).toBeLessThan(fast);
   });
 
   it.each([

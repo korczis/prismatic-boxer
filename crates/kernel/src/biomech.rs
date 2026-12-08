@@ -49,6 +49,9 @@ pub const JUMP_SPEED: f64 = 12.0;
 pub const SETTLE_MS: f64 = 60.0;
 /// A wrist's speed is its mean over at least this long (ms): one frame at 25 and 30 fps, two at 60.
 pub const SPAN_MS: f64 = 25.0;
+/// The longest span, as a share of the stroke's duration, whose loss the peak speed is corrected
+/// for: a frame's speed is its mean, which misses the peak of a stroke that lasts few frames.
+pub const SAMPLING_MAX: f64 = 0.4;
 /// A thrown hand is back when its reach falls below this share of the arm's length.
 pub const REACH_BACK: f64 = 0.6;
 /// How far before a punch starts the kinetic chain is searched (ms).
@@ -352,6 +355,8 @@ pub struct Biomech {
     ended: [f64; 2],
     cur_speed: [f64; 2],
     fast_t: [f64; 2],
+    fast_span: [f64; 2],
+    fast_step: [f64; 2],
     cur_energy: [f64; 2],
     stroke: [f64; 2],
     cur_reach: [f64; 2],
@@ -444,6 +449,8 @@ impl Biomech {
             ended: [f64::NEG_INFINITY; 2],
             cur_speed: [0.0; 2],
             fast_t: [0.0; 2],
+            fast_span: [0.0; 2],
+            fast_step: [0.0; 2],
             cur_energy: [0.0; 2],
             stroke: [0.0; 2],
             cur_reach: [0.0; 2],
@@ -1021,6 +1028,8 @@ impl Biomech {
                 self.onset[side] = t_ms;
                 self.cur_speed[side] = sp;
                 self.fast_t[side] = t_ms;
+                self.fast_span[side] = span;
+                self.fast_step[side] = dt;
                 self.cur_energy[side] = energy;
                 self.stroke[side] = self.stroke_so_far(side);
                 self.cur_reach[side] = reach;
@@ -1044,17 +1053,28 @@ impl Biomech {
             if sp > self.cur_speed[side] {
                 self.cur_speed[side] = sp;
                 self.fast_t[side] = t_ms;
+                self.fast_span[side] = span;
+                self.fast_step[side] = dt;
             }
             return;
         }
         self.active[side] = false;
         self.retracting[side] = true;
         self.punches[side] += 1.0;
-        self.last_speed[side] = self.cur_speed[side];
-        self.last_energy[side] = self.cur_energy[side];
+        let k = peak_of_mean(
+            self.cur_speed[side],
+            self.fast_span[side],
+            self.fast_step[side],
+            self.stroke[side],
+        );
+        self.last_speed[side] = self.cur_speed[side] * k;
+        self.last_energy[side] = self.cur_energy[side] * k * k;
+        // a record is never below a punch it saw
+        self.side_peak[side] = self.side_peak[side].max(self.last_speed[side]);
+        self.session_peak = self.session_peak.max(self.last_speed[side]);
         // The energy goes into the arm and out of it again along the stroke.
         self.last_force[side] = if self.stroke[side] > 0.0 {
-            2.0 * self.cur_energy[side] / self.stroke[side]
+            2.0 * self.last_energy[side] / self.stroke[side]
         } else {
             0.0
         };
@@ -1249,12 +1269,69 @@ impl Default for Biomech {
     }
 }
 
+/// How far a minimum-jerk movement has gone at share `u` of its time.
+fn min_jerk(u: f64) -> f64 {
+    let q = u.clamp(0.0, 1.0);
+    q * q * q * (10.0 - 15.0 * q + 6.0 * q * q)
+}
+
+/// The mean, over where the frames fall, of the fastest mean speed of a minimum-jerk stroke as a
+/// share of its peak speed, for means over `h` of the stroke's duration taken every `step` of it.
+pub fn sampled_share(h: f64, step: f64) -> f64 {
+    let phases = 16;
+    let mut sum = 0.0;
+    for j in 0..phases {
+        let mut best: f64 = 0.0;
+        let mut a = -h - ((j as f64 + 0.5) / phases as f64) * step;
+        while a < 1.0 {
+            best = best.max((min_jerk(a + h) - min_jerk(a)) / h);
+            a += step;
+        }
+        sum += best;
+    }
+    sum / phases as f64 / 1.875
+}
+
+/// The factor from the fastest mean speed `mean` (m/s, over `span` s, one every `step` s) to the
+/// stroke's expected peak speed, for a stroke `path` metres long: a minimum-jerk stroke of that
+/// path and peak lasts 1.875 · path / peak, which says how much of the peak a span averages away.
+/// 1 when there is no path; the span is never taken as over SAMPLING_MAX of the stroke.
+pub fn peak_of_mean(mean: f64, span: f64, step: f64, path: f64) -> f64 {
+    if !(mean > 0.0 && span > 0.0 && step > 0.0 && path > 0.0) {
+        return 1.0;
+    }
+    let mut peak = mean;
+    for _ in 0..8 {
+        let duration = 1.875 * path / peak;
+        let h = (span / duration).min(SAMPLING_MAX);
+        peak = mean / sampled_share(h, h * step / span);
+    }
+    peak / mean
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const FPS60: f64 = 1000.0 / 60.0;
     const FPS30: f64 = 1000.0 / 30.0;
+
+    #[test]
+    fn a_punch_is_corrected_for_the_peak_a_frame_averages_away() {
+        assert!((sampled_share(0.01, 0.01) - 1.0).abs() < 0.01);
+        assert!(sampled_share(0.4, 0.4) < sampled_share(0.4, 0.2));
+        assert_eq!(peak_of_mean(0.0, 0.033, 0.033, 0.4), 1.0);
+        assert_eq!(peak_of_mean(3.0, 0.033, 0.033, 0.0), 1.0);
+        assert_eq!(peak_of_mean(3.0, 0.0, 0.033, 0.4), 1.0);
+        assert_eq!(peak_of_mean(3.0, 0.033, 0.0, 0.4), 1.0);
+        let slow = peak_of_mean(3.0, 0.033, 0.033, 0.41);
+        let fast = peak_of_mean(7.0, 0.033, 0.033, 0.41);
+        assert!(slow > 1.0 && slow < 1.05);
+        assert!(fast > slow);
+        let capped = peak_of_mean(50.0, 0.04, 0.04, 0.41);
+        assert!((capped - 1.0 / sampled_share(SAMPLING_MAX, SAMPLING_MAX)).abs() < 1e-6);
+        assert!(peak_of_mean(7.0, 0.033, 0.0167, 0.41) < fast);
+    }
 
     /// A standing body (world metres, y down) with both arms hanging, every joint seen.
     fn standing() -> [f32; BIO_INPUTS] {
