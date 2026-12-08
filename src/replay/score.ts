@@ -73,6 +73,10 @@ const overlaps = (a: { from: number; to: number }, b: { from: number; to: number
 const ratio = (n: number, d: number) =>
   (d === 0 ? null : Math.round((n / d) * 10000) / 10000);
 
+/** Prints a count-derived metric without presenting a missing denominator as a perfect score. */
+export const formatMetric = (value: number | null): string =>
+  value === null ? 'n/a' : value.toFixed(4);
+
 /** Scores the sessions of a replay against the trace's labels. */
 export function score(trace: Trace, sessions: ReplaySession[] = replay(trace)): Report {
   const byExercise = {} as Record<Exercise, ExerciseScore>;

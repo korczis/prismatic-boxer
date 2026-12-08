@@ -118,8 +118,10 @@ node scripts/replay.mjs --definition /tmp/pushup-deep-fast.json
 ```
 
 The headless replay uses four complete push-ups, then arm circles and a rest. It prints the
-hand-labelled and Coach counts and exits non-zero unless Coach counts all four push-ups, sees the
-following arm-circle motion, and records no false starts. It accepts a different JSON file without changing TypeScript. To use the bundled default
+hand-labelled and Coach counts with precision, recall and F1 (undefined values show as `n/a`). It
+exits non-zero unless Coach counts all four push-ups, sees the following arm-circle motion, and
+records no false starts. It accepts a different JSON file without changing TypeScript. To use the
+bundled default
 in the app, edit the JSON above and rebuild; open `app/#/trenink?mode=single&ex=pushups&src=demo&demo=pushups`
 in the built site (or run `yarn dev` and use the same fragment). A program segment ends at its
 declared duration: frames stop there, while the independent truth label counts only complete

@@ -20,6 +20,13 @@ aggregate exercise counts, so it cannot produce event-level punch confusion matr
 error. The perfect synthetic results below validate generator-to-analyser consistency only;
 real-person recognition remains **unvalidated**.
 
+The custom-definition CLI now formats nullable precision, recall and F1 safely. A smoke run of its
+default sequence exposed a separate synthetic limitation: four push-ups were counted, but only one
+of two labelled arm circles was counted (F1 0.6667). The command returned success because this
+mode's existing acceptance condition checks that arm-circle activity is detected, not that both
+circles are counted. The standard committed trace baseline does not cover this transition sequence;
+this result is disclosed here rather than folded into the standard trace totals.
+
 ## Initial state and merged corrections
 
 - The clean initial revision was `06962a446ef504b50b36352a7ed1a9236ae39286`. Its full `yarn verify`
@@ -75,7 +82,7 @@ of the expected truth, so these numbers must not be presented as human accuracy.
 | --- | --- |
 | `yarn install --frozen-lockfile` | **Passed:** restored dependencies from the committed lockfile; no lockfile changes. |
 | `yarn test --coverage` (before the final rebase, base `283b960`) | **Not green:** 982 passed, 1 skipped, 6 failed. Five WASM tests cannot run because `public/wasm/boxer_kernel.wasm` is absent. A separate `viz3d` color-scale expectation fails at `tests/unit/viz3d.test.ts:625`; this is outside the replay change and was not modified. |
-| Focused replay and derived-page tests | **Passed:** 53 tests in 2 files. |
+| Focused replay and derived-page tests | **Passed:** 54 tests in 2 files, including nullable metric formatting. |
 | `yarn typecheck` | **Passed** after restoring the locked `three` dependency. |
 | `yarn replay` | **Passed:** deterministic checked-in traces hold their regression baseline. |
 | `COVERAGE_BASE=origin/main node scripts/coverage.mjs --no-e2e` | **Passed:** 35 changed executable source lines covered, 0 exemptions. |
@@ -107,6 +114,9 @@ The focused checks establish the changed metric behavior. They do not replace th
    diagnostics; the current presence badge remains a boolean proxy.
 4. Investigate the observed `viz3d` color-scale test mismatch on the shared base, then rebuild and
    run the Rust/WASM and browser gates on a host meeting the repository's disk requirements.
+5. Add the custom push-up-to-circles transition to the committed replay corpus and decide whether
+   its success contract should require exact circle count; the current smoke mode only requires
+   detection of the following activity.
 
 No 10/10 score is warranted. Synthetic regression coverage is useful, but recognition correctness,
 real-world robustness, calibration and representative-device performance remain unverified.

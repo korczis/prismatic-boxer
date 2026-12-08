@@ -56,7 +56,9 @@ async function main(argv) {
       for (const exercise of ['pushups', 'armCircles']) {
         const result = report.byExercise[exercise];
         console.log(`${exercise.padEnd(11)} labelled ${result.labelled}  counted ${result.counted}`
-          + `  precision ${result.precision.toFixed(4)}  recall ${result.recall.toFixed(4)}`);
+          + `  precision ${score.formatMetric(result.precision)}`
+          + `  recall ${score.formatMetric(result.recall)}`
+          + `  F1 ${score.formatMetric(result.f1)}`);
       }
       console.log(`${definition.id}: cycleMs=${definition.cycleMs}, `
         + `bottomHeightM=${definition.bottomHeightM} m; 4 push-ups and arm-circle flow expected`);

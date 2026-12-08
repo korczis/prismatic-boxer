@@ -4,7 +4,7 @@ import { pose, truthCount } from '../../src/demo/synth';
 import { createTsKernel } from '../../src/kernel/index';
 import { demoTrace, RECORDINGS } from '../../src/replay/demo';
 import {
-  baselineOf, RECALL_SLACK, regressions, replay, score, type Baseline,
+  baselineOf, formatMetric, RECALL_SLACK, regressions, replay, score, type Baseline,
 } from '../../src/replay/score';
 import {
   decodeFrame, encodeFrame, readTrace, serialise, TRACE_FORMAT, TRACE_JOINTS, type Trace,
@@ -86,6 +86,12 @@ describe('labelled truth of the demo athlete', () => {
 });
 
 describe('replay harness (R02)', () => {
+  it('formats undefined nullable metrics as n/a instead of throwing', () => {
+    expect(formatMetric(null)).toBe('n/a');
+    expect(formatMetric(0)).toBe('0.0000');
+    expect(formatMetric(0.9474)).toBe('0.9474');
+  });
+
   it('the committed recordings are what the demo athlete records today', () => {
     expect(read('demo.trace.json'), 'run node scripts/replay.mjs --record')
       .toBe(serialise(demoTrace()));
