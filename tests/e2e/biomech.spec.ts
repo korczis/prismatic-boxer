@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { onItsDevice } from './a11y';
+import { onItsDevice, withoutLayer } from './a11y';
 import { axeOn } from './axe';
 import { expect, test } from './fixtures';
 
@@ -223,7 +223,8 @@ for (const width of [360, 1440]) {
       }
       for (const dark of [true, false]) {
         await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark);
-        const axe = await (await axeOn(page)).include('[data-bind="biomech"]').analyze();
+        const axe = await withoutLayer(page, async () =>
+          (await axeOn(page)).include('[data-bind="biomech"]').analyze());
         expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 160)} `
           + `${v.nodes[0].failureSummary}`)).toEqual([]);
       }

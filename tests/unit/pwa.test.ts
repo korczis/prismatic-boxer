@@ -37,12 +37,15 @@ const chunk = (fileName: string, extra: Partial<{
 const BUNDLE: BundleInfo = {
   'assets/app.js': chunk('assets/app.js', {
     isEntry: true, facadeModuleId: '/repo/app/index.html', imports: ['assets/shared.js'],
-    dynamicImports: ['assets/history.js', 'assets/vision.js', 'assets/gone.js'],
+    dynamicImports: ['assets/history.js', 'assets/vision.js', 'assets/gone.js', 'assets/sketch.js'],
     css: ['assets/app.css'],
   }),
   'assets/shared.js': chunk('assets/shared.js', { imports: ['assets/app.js'] }),
   'assets/history.js': chunk('assets/history.js', { imports: ['assets/shared.js'] }),
   'assets/vision.js': chunk('assets/vision.js', { assets: ['assets/kernel.wasm'] }),
+  // The living background: decoration, which shares p5 with the landing.
+  'assets/sketch.js': { ...chunk('assets/sketch.js', { imports: ['assets/p5.js'] }),
+    moduleIds: ['/repo/src/ambient/signal.ts', '/repo/src/ambient/sketch.ts'] },
   'assets/main.js': chunk('assets/main.js', {
     isEntry: true, facadeModuleId: '/repo/index.html', imports: ['assets/p5.js'],
   }),
@@ -70,10 +73,9 @@ const PUBLIC = [
 
 describe('precache list', () => {
   it('walks a page\'s chunks, lazy ones and their styles and assets, not other pages\'', () => {
-    expect(pageGraph(BUNDLE, '/repo/')).toEqual([
-      'assets/app.css', 'assets/app.js', 'assets/history.js', 'assets/kernel.wasm',
-      'assets/shared.js', 'assets/vision.js',
-    ]);
+    expect(pageGraph(BUNDLE, '/repo/')).toEqual(['assets/app.css', 'assets/app.js',
+      'assets/history.js', 'assets/kernel.wasm', 'assets/p5.js', 'assets/shared.js',
+      'assets/sketch.js', 'assets/vision.js']);
     expect(pageGraph(BUNDLE, '/repo', 'index.html')).toEqual(['assets/main.js', 'assets/p5.js']);
     expect(pages(BUNDLE, '/repo/'))
       .toEqual(['app/index.html', 'embed/index.html', 'index.html']);
@@ -116,11 +118,14 @@ describe('precache list', () => {
     expect(new Set(urls).size).toBe(urls.length);
   });
 
-  it('leaves the pose model and its runtime out of the install download', () => {
+  it('leaves the pose model, its runtime and the background\'s sketch out of the install', () => {
     const m = swManifest(BUNDLE, '/repo', PUBLIC, 'r', (f) => f, sha256);
-    expect(m.lazy.map((f) => f.url)).toEqual(['mediapipe/wasm/vision_wasm_internal.js',
-      'mediapipe/wasm/vision_wasm_internal.wasm', 'models/pose_landmarker_full.task']);
-    expect(m.files.filter((f) => /mediapipe|models/.test(f.url))).toEqual([]);
+    expect(m.lazy.map((f) => f.url)).toEqual(['assets/sketch.js',
+      'mediapipe/wasm/vision_wasm_internal.js', 'mediapipe/wasm/vision_wasm_internal.wasm',
+      'models/pose_landmarker_full.task']);
+    expect(m.files.filter((f) => /mediapipe|models|sketch/.test(f.url))).toEqual([]);
+    // What the sketch shares with a page is that page's, stored on install.
+    expect(m.files.map((f) => f.url)).toContain('assets/p5.js');
     for (const f of CAMERA_FILES) expect(m.lazy.map((x) => x.url)).toContain(f);
   });
 
@@ -130,7 +135,7 @@ describe('precache list', () => {
       const m = swManifest({ ...BUNDLE, 'assets/three.js': { ...chunk('assets/three.js'),
         moduleIds: ['/repo/src/viz3d/view.ts', id] } }, '/repo', PUBLIC, 'r', (f) => f, sha256);
       expect(m.files.map((f) => f.url)).not.toContain('assets/three.js');
-      expect(m.lazy[0]).toEqual({ url: 'assets/three.js', hash: 'assets/three.js' });
+      expect(m.lazy).toContainEqual({ url: 'assets/three.js', hash: 'assets/three.js' });
       expect(m.files.map((f) => f.url)).toContain('assets/history.js');
     }
   });
@@ -200,7 +205,7 @@ describe('build plugin', () => {
     expect(sw).toContain(`{"url":"app/","hash":"${sha256('bytes of app/index.html')}"}`);
     expect(sw).toContain(`{"url":"wasm/boxer_kernel.wasm","hash":"${sha256('wasm')}"}`);
     expect(info).toHaveBeenCalledWith(expect.stringMatching(
-      /stores 14 files on install, 0 on first use, cache \S+-\S+/));
+      /stores 14 files on install, 1 on first use, cache \S+-\S+/));
     // Without a public directory and an output directory of its own: the configured one.
     const bare = serviceWorker();
     const none = { root: '/repo', publicDir: '', build: { minify: true, outDir: out }, logger: { info } };

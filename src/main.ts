@@ -1,5 +1,6 @@
 import 'flowbite';
 import './styles.css';
+import { mountAmbient } from './ambient/app';
 import { ENTITY_ROOT } from './entities/route';
 import { scriptFailure, watchScripts } from './kernel/scripts';
 import { cues, soundPrefs } from './ui/adapters';
@@ -84,6 +85,7 @@ function route(): void {
 }
 
 const { toasts } = startAlpine();
+mountAmbient(document.body);
 keepSidebarHonest(document.getElementById('sidebar')!);
 focusDrawer(document.getElementById('sidebar')!, document.querySelector('[data-testid="menu"]')!,
   document.querySelectorAll<HTMLElement>('[data-behind-drawer]'));

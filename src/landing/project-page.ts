@@ -3,6 +3,7 @@
 import './landing.css';
 import Alpine from 'alpinejs';
 import 'flowbite';
+import { mountAmbient } from '../ambient';
 import { keepSidebarHonest } from '../ui/shell';
 
 Alpine.data('page', () => ({
@@ -17,6 +18,7 @@ Alpine.data('page', () => ({
 
 window.Alpine = Alpine;
 Alpine.start();
+mountAmbient(document.body);
 // The sidebar is pinned from lg up, a drawer below; there a chosen section closes it.
 const sidebar = document.getElementById('sidebar')!;
 keepSidebarHonest(sidebar, 1024);

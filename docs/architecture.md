@@ -83,6 +83,7 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
 <!-- boxer:derived:begin modules -->
 | Folder | Owns | Files |
 | --- | --- | --- |
+| [`src/ambient/`](../src/ambient) | The living background of every page: a lazy p5 field stirred by the athlete, in the hue of the page's kind, within a contrast budget | [`app.ts`](../src/ambient/app.ts) [`index.ts`](../src/ambient/index.ts) [`kinds.ts`](../src/ambient/kinds.ts) [`meter.ts`](../src/ambient/meter.ts) [`palette.ts`](../src/ambient/palette.ts) [`policy.ts`](../src/ambient/policy.ts) [`settings.ts`](../src/ambient/settings.ts) [`signal.ts`](../src/ambient/signal.ts) [`sketch.ts`](../src/ambient/sketch.ts) [`tokens.ts`](../src/ambient/tokens.ts) |
 | [`src/analyser/`](../src/analyser) | The analyser laboratory: each exercise replayed through its tuned analyser and overlay, the knobs, the run and its chart | [`chart.ts`](../src/analyser/chart.ts) [`run.ts`](../src/analyser/run.ts) [`tunables.ts`](../src/analyser/tunables.ts) |
 | [`src/analysis/`](../src/analysis) | Geometry, the analysers, boxing techniques and grading, and the coach that recognises the exercise | [`armCircles.ts`](../src/analysis/armCircles.ts) [`body.ts`](../src/analysis/body.ts) [`coach.ts`](../src/analysis/coach.ts) [`defence.ts`](../src/analysis/defence.ts) [`footwork.ts`](../src/analysis/footwork.ts) [`geometry.ts`](../src/analysis/geometry.ts) [`glossary.ts`](../src/analysis/glossary.ts) [`grading.ts`](../src/analysis/grading.ts) [`jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) [`lunges.ts`](../src/analysis/lunges.ts) [`plank.ts`](../src/analysis/plank.ts) [`pushups.ts`](../src/analysis/pushups.ts) [`quality.ts`](../src/analysis/quality.ts) [`shadowbox.ts`](../src/analysis/shadowbox.ts) [`squats.ts`](../src/analysis/squats.ts) [`stance.ts`](../src/analysis/stance.ts) [`techniques.ts`](../src/analysis/techniques.ts) |
 | [`src/ar/`](../src/ar) | AR pads: targets placed from the body, the hit judge, the sparring demo, WebXR | [`judge.ts`](../src/ar/judge.ts) [`overlay.ts`](../src/ar/overlay.ts) [`pads.ts`](../src/ar/pads.ts) [`record.ts`](../src/ar/record.ts) [`sparring.ts`](../src/ar/sparring.ts) [`xr.ts`](../src/ar/xr.ts) |
@@ -103,6 +104,54 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
 | [`src/viz3d/`](../src/viz3d) | The 3D skeleton (three.js): <boxer-skeleton>, the embed page, the 3D gallery and laboratory, one shared WebGL renderer | [`clip.ts`](../src/viz3d/clip.ts) [`common.ts`](../src/viz3d/common.ts) [`element.ts`](../src/viz3d/element.ts) [`embed.ts`](../src/viz3d/embed.ts) [`gallery.ts`](../src/viz3d/gallery.ts) [`geometry.ts`](../src/viz3d/geometry.ts) [`index.ts`](../src/viz3d/index.ts) [`lab.ts`](../src/viz3d/lab.ts) [`labels.ts`](../src/viz3d/labels.ts) [`live.ts`](../src/viz3d/live.ts) [`panel.ts`](../src/viz3d/panel.ts) [`registry.ts`](../src/viz3d/registry.ts) [`renderer.ts`](../src/viz3d/renderer.ts) [`spec.ts`](../src/viz3d/spec.ts) [`stage.ts`](../src/viz3d/stage.ts) [`view.ts`](../src/viz3d/view.ts) |
 | [`src/workout/`](../src/workout) | Routine programme, phase runner, draft restore, accounting, training plans | [`draft.ts`](../src/workout/draft.ts) [`plans.ts`](../src/workout/plans.ts) [`program.ts`](../src/workout/program.ts) [`runner.ts`](../src/workout/runner.ts) [`summary.ts`](../src/workout/summary.ts) [`totals.ts`](../src/workout/totals.ts) [`types.ts`](../src/workout/types.ts) |
 <!-- boxer:derived:end modules -->
+
+## Ambient background
+
+Every page (the landing, the app, the project page) has one living background:
+[`src/ambient/`](../src/ambient), mounted with `mountAmbient(document.body)`. It is a fixed,
+`aria-hidden` layer at `z-index: -1` that takes no pointer events, so it never covers content.
+
+- **What it draws.** A [p5](../src/landing/p5.ts) sketch ([`sketch.ts`](../src/ambient/sketch.ts),
+  a lazy chunk fetched when the page is idle) draws a field of particles whose flow is
+  the athlete's joints and their velocities ([`signal.ts`](../src/ambient/signal.ts): `flow()`),
+  a light streak behind each wrist, and a pulse wherever a wrist's speed peaks above
+  `PULSE_SPEED`. The athlete is the demo programme (`DEMO`). Where a pose is
+  recognised (the training page, the AR pads) there is no layer at all: no canvas, no loop, no
+  blur, since even a still is composited again under every frame of the camera. Beside a 3D view
+  (the gallery, the laboratory, a technique's guide and entity page) it is one still without the
+  blur ([`app.ts`](../src/ambient/app.ts): `busyAt()`, [`policy.ts`](../src/ambient/policy.ts):
+  `makeWay()`).
+- **What the page sets.** The hue and the motion come from the page's kind
+  ([`kinds.ts`](../src/ambient/kinds.ts): `LOOKS`, `MOTIONS`). An entity's kind is its
+  registry's (`src/entities/registry.ts`), read from the address ([`app.ts`](../src/ambient/app.ts): `appKind()`); the app's places
+  map through `ROUTE_KIND`. A page can override with `ambient.set({ palette, intensity })`.
+- **Contrast, by construction.** Colours are theme tokens resolved in the browser
+  ([`tokens.ts`](../src/ambient/tokens.ts): any CSS colour syntax, painted on a 1x1 canvas and
+  read back). The layer's opacity is `budget()` of [`palette.ts`](../src/ambient/palette.ts):
+  the highest at which every mix of its colours, over every surface, keeps every text token at
+  WCAG AA plus a margin. The sketch clamps every pixel to the `bounds()` the budget counted, since
+  repeated 8-bit blending drifts past the colours drawn. In the light theme the hue is a pastel, chosen for the most colour that
+  budget allows. The public pages' full-width sections keep 80 % of their surface
+  ([`ambient.css`](../src/ambient/ambient.css)); the app's cards stay opaque.
+- **Cost.** [`policy.ts`](../src/ambient/policy.ts) decides once and again on evidence:
+  `TIERS` gives the resolution (a quarter or an eighth of the screen), the frame cap and the
+  particle count; a weak device (`LOW_CORES`, `LOW_MEMORY_GB`) gets the lite tier; the
+  sketch measures its frames ([`meter.ts`](../src/ambient/meter.ts), medians after a warm-up) and
+  steps down a tier when they cost over `FRAME_BUDGET_MS` or come `LATE_FACTOR` times too late.
+  What it learned holds until a reload or the person's switch (`limit()`). The sketch and p5 are
+  fetched when the page is idle, after its first render.
+  A hidden tab pauses it, and so does `IDLE_MS` without a touch, a key or a scroll.
+  The frame time and the main-thread share are recorded by
+  `tests/e2e/ambient.spec.ts` in CI and by `tests/e2e/prod.spec.ts` on production.
+- **Respect.** Reduced motion draws one still; save-data paints a CSS gradient and never
+  fetches the sketch; the settings switch it off or set its intensity (`AMBIENT_KEY`), and the
+  public pages' navbar has the same switch (`[data-ambient-toggle]`, WCAG 2.2.2); an exception in
+  the sketch removes the layer and the page carries on. The service worker stores the sketch on
+  first use, not on install (`LAZY_MODULES` in [`precache.ts`](../src/pwa/precache.ts)); offline
+  without it the page shows the CSS gradient and asks again when the network is back.
+- **Guests of p5.** After `setup()` p5 sets `touch-action: none` on every canvas of the document;
+  the first frame gives the other canvases their own value back, or a finger could not scroll
+  over the training overlay.
 
 ## Decisions
 

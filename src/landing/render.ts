@@ -133,11 +133,22 @@ export const NAV_CLOSE = '</nav></header>';
 export const FOOTER_OPEN = '<footer class="border-t border-gray-800 bg-gray-950">';
 export const FOOTER_CLOSE = '</footer>';
 
+/**
+ * The two faces of a [data-ambient-toggle] button (mountAmbient() in src/ambient/index.ts shows
+ * the one that applies): moving content needs a way to stop it on the page itself (WCAG 2.2.2).
+ */
+const ambientFaces = (label: string): string => ([['on', 'pause', STORY.nav.ambientOff],
+  ['off', 'play', STORY.nav.ambientOn]] as const).map(([when, name, text]) =>
+  `<span data-when="${when}" class="inline-flex items-center gap-2"${when === 'off' ? ' hidden'
+    : ''}>${icon(name)}<span class="${label}">${esc(text)}</span></span>`).join('');
+
 /** The navbar; `prefix` is put before the in-page anchors (the landing's address elsewhere). */
 export function navbar(base: string, prefix = ''): string {
   const n = STORY.nav;
+  // From lg to xl the links stand closer, so the bar with the background's switch keeps one row.
   const links = n.links.map((l) => '<li><a href="' + esc(prefix + l.href) + '" class="flex min-h-12 '
-    + 'items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 lg:hover:bg-transparent '
+    + 'items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 lg:px-2 xl:px-3 '
+    + 'lg:hover:bg-transparent '
     + 'lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-800 '
     + `dark:lg:hover:bg-transparent dark:lg:hover:text-primary-400">${esc(l.label)}</a></li>`);
   return NAV_OPEN + '<div class="mx-auto flex max-w-screen-xl flex-wrap '
@@ -145,6 +156,9 @@ export function navbar(base: string, prefix = ''): string {
     + `<a href="${esc(base)}" class="flex min-h-12 items-center gap-2 text-lg text-gray-900 `
     + `dark:text-white">${logo()}${brand()}</a>`
     + '<div class="flex items-center gap-1 lg:order-2">'
+    // Under 375 px the bar has no room for it: the menu holds it there.
+    + `<span class="hidden min-[375px]:block"><button type="button" class="${ICON_BTN}" `
+    + `data-ambient-toggle data-testid="ambient-toggle">${ambientFaces('sr-only')}</button></span>`
     + `<button type="button" class="${ICON_BTN}" data-testid="theme-toggle" `
     + `@click="toggleTheme()" aria-label="${esc(n.theme)}">`
     + `<span x-show="!dark">${icon('moon')}</span><span x-show="dark" x-cloak>${icon('sun')}</span>`
@@ -156,7 +170,11 @@ export function navbar(base: string, prefix = ''): string {
     + `<span class="sr-only">${esc(n.menu)}</span>${icon('menu', 'h-6 w-6')}</button></div>`
     + '<div id="nav-menu" class="hidden w-full items-center justify-between lg:order-1 '
     + 'lg:flex lg:w-auto"><ul class="mt-2 flex flex-col font-medium lg:mt-0 lg:flex-row '
-    + `lg:space-x-2">${links.join('')}</ul></div></div>` + NAV_CLOSE;
+    + `lg:space-x-2">${links.join('')}<li class="min-[375px]:hidden"><button type="button" `
+    + 'class="flex min-h-12 w-full items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 '
+    + 'dark:text-gray-300 dark:hover:bg-gray-800" data-ambient-toggle '
+    + `data-testid="ambient-toggle-menu">${ambientFaces('')}</button></li></ul></div></div>`
+    + NAV_CLOSE;
 }
 
 function simulator(base: string): string {

@@ -61,6 +61,8 @@ const IMG = 'docs/img';
 
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
+  ambient: 'The living background of every page: a lazy p5 field stirred by the athlete, in '
+    + 'the hue of the page\'s kind, within a contrast budget',
   ar: 'AR pads: targets placed from the body, the hit judge, the sparring demo, WebXR',
   analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
     + 'recognises the exercise',
@@ -102,7 +104,8 @@ export const KEYS = {
   SOUND_KEY: 'Sound on or off, and spoken corrections on or off',
   'color-theme': 'Light or dark, once the person chose one',
   translationKey: 'An empty p5.js translation table, stored so that p5 does not fetch one from '
-    + 'another origin (the landing only)',
+    + 'another origin (the landing\'s hero and the living background)',
+  AMBIENT_KEY: 'The living background: on or off, and its intensity',
 };
 
 /** Exported numeric constants of the analysers, with the line that defines each. */

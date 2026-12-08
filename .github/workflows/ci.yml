@@ -82,6 +82,17 @@ jobs:
         env:
           COVERAGE: '1'
         run: yarn test:e2e
+      # The background must leave the device to the pose model: a change to it logs the pose rate
+      # with it on, off and as a still layer, in turns on this one runner.
+      - name: Pose rate with and without the background
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          POSE_RATE: '1'
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: >-
+          git diff --quiet "$BASE_SHA...HEAD" -- src/ambient ||
+          npx playwright test --project=pose pose-rate --retries=0 --reporter=list
+          --output=test-results/pose-rate
       - name: New code is tested
         env:
           COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
