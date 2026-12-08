@@ -82,14 +82,14 @@ describe('the evidence the page states', () => {
   });
 
   it('replays the synthetic trace through the coach, with and without camera noise', () => {
-    const clean = runReplay(0);
+    const at = Array.from({ length: REPLAY_NOISE_MAX / REPLAY_NOISE_STEP + 1 },
+      (_, i) => runReplay(i * REPLAY_NOISE_STEP));
+    const clean = at[0];
     expect(clean.events).toBe(SYNTHETIC.events);
     expect(clean.negatives).toBe(SYNTHETIC.negatives);
     // With no noise everything labelled is counted, as the page says (replayLead).
     for (const r of clean.rows) expect([r.counted, r.matched]).toEqual([r.labelled, r.labelled]);
     // What every slider position counts (circles, push-ups, punches).
-    const at = Array.from({ length: REPLAY_NOISE_MAX / REPLAY_NOISE_STEP + 1 },
-      (_, i) => runReplay(i * REPLAY_NOISE_STEP));
     expect(at.map((v) => v.rows.map((r) => r.counted).join(' '))).toEqual([
       '16 6 20', '16 6 20', '16 6 20', '16 6 20', '16 6 19', '16 6 19', '16 6 19',
       '16 5 20', '16 5 20', '16 5 20', '16 5 20',
