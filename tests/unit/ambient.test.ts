@@ -1,7 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GLOSSARY } from '../../src/analysis/glossary';
-import { appKind, POSE_ROUTES, ROUTE_KIND } from '../../src/ambient/app';
+import { TECHNIQUES } from '../../src/analysis/techniques';
+import { appKind, ROUTE_KIND, stands, STILL_ROUTES } from '../../src/ambient/app';
 import { clampIntensity, MIN_INTENSITY, readPref } from '../../src/ambient/index';
 import {
   FALLBACK, lookOf, LOOKS, MOTIONS, MOTION_TEXT, type AmbientKind,
@@ -22,7 +24,8 @@ import {
 import { fits, KEEP_HEIGHT, scatter, STILL_AT, STILL_STEPS } from '../../src/ambient/sketch';
 import { ROUTES } from '../../src/ui/routes';
 import { COMBO_MS, DEMO, pose, programmeAt } from '../../src/demo/synth';
-import { kinds } from '../../src/entities/registry';
+import { buildWorld, kinds } from '../../src/entities/registry';
+import { entityHref } from '../../src/entities/route';
 
 // ---- Theme tokens, read from the very stylesheets the pages ship ------------------------------
 
@@ -291,7 +294,41 @@ describe('kinds', () => {
   it('gives every route of the route table a kind, and names only routes that exist', () => {
     const paths = ROUTES.map((r) => r.path);
     expect(Object.keys(ROUTE_KIND).sort()).toEqual([...paths].sort());
-    for (const p of POSE_ROUTES) expect(paths).toContain(p);
+  });
+
+  it('stands on every route whose view opens the camera or is a 3D view', () => {
+    // Read from the sources, so a new view with a camera or a 3D scene cannot be forgotten.
+    const places = readFileSync('src/ui/places.ts', 'utf8');
+    const viewFile = (path: string) => {
+      const line = places.split('\n').find((l) => l.startsWith(`  '${path}': `))!;
+      const from = /import\('([^']+)'\)/.exec(line)?.[1] ?? new RegExp(
+        `import \\{ ${/render\w+/.exec(line)![0]} \\} from '([^']+)'`).exec(places)![1];
+      return join('src/ui', `${from}.ts`);
+    };
+    const heavy = ROUTES.map((r) => r.path).filter((p) => viewFile(p).startsWith('src/viz3d/')
+      || readFileSync(viewFile(p), 'utf8').includes('cameraSource('));
+    expect([...STILL_ROUTES].sort()).toEqual(heavy.sort());
+    for (const p of heavy) expect(stands(`#${p}`), p).toBe(true);
+    // A view elsewhere starts a 3D skeleton only on one technique's page (the next test);
+    // another file here needs its own answer in stands().
+    const starts = (readdirSync('src', { recursive: true }) as string[])
+      .filter((f) => /^(?!viz3d\/|ui\/places).*\.ts$/.test(f)
+        && /(?:from |import\()'[./]+\/viz3d\//.test(readFileSync(join('src', f), 'utf8')));
+    // entity-html.ts is the HTML of entity.ts.
+    expect(starts.sort()).toEqual(['ui/entity-html.ts', 'ui/entity.ts', 'ui/technique-guides.ts']);
+  });
+
+  it('stands on the pages that show one technique in 3D, and on no other entity or guide', () => {
+    const world = buildWorld({ sessions: [] });
+    for (const e of world.kinds.flatMap((k) => world.rows(k.id))) {
+      expect(stands(entityHref(e)), entityHref(e)).toBe(!!e.hook?.technique);
+    }
+    for (const t of TECHNIQUES) expect(stands(`#/navody?t=${t.id}`)).toBe(true);
+    for (const hash of ['', '#/', '#/nikde', '#/navody', '#/navody?t=nic', '#/navody?ex=squats',
+      '#/k', '#/k/technique', '#/k/technique/nic', '#/slovnik?term=jab']) {
+      expect(stands(hash), hash).toBe(false);
+    }
+    expect(stands('#/trenink?src=demo')).toBe(true);
   });
 
   it('reads an entity\'s kind from the address before the place', () => {

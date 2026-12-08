@@ -212,12 +212,47 @@ test.describe('the living background', () => {
     await expect.poll(() => ink(page)).toEqual(still);
   });
 
-  test('stands still over the AR pads too', async ({ page }) => {
-    await page.goto('./app/#/ar?src=demo&rounds=2&go=1');
-    await expect(host(page)).toHaveAttribute('data-kind', 'training');
-    await expect(host(page)).toHaveAttribute('data-mode', 'still');
-    await expect(host(page)).toHaveAttribute('data-reason', 'busy');
-    await inked(page);
+  // The AR pads read a live pose; the others draw a 3D skeleton, as a page or as a card on it.
+  for (const [hash, kind] of [['#/ar?src=demo&rounds=2&go=1', 'training'],
+    ['#/galerie', 'technique'], ['#/laborator', 'technique'], ['#/navody?t=jab', 'exercise'],
+    ['#/k/technique/jab', 'technique']]) {
+    test(`stands still at ${hash} too`, async ({ page }) => {
+      await page.goto(`./app/${hash}`);
+      await expect(host(page)).toHaveAttribute('data-kind', kind);
+      await expect(host(page)).toHaveAttribute('data-mode', 'still');
+      await expect(host(page)).toHaveAttribute('data-reason', 'busy');
+      await expect(host(page)).toHaveAttribute('data-state', 'paused');
+      await inked(page);
+      await page.evaluate(() => { location.hash = '#/navody'; });
+      await expect(host(page)).toHaveAttribute('data-reason', 'ok');
+      await running(page);
+    });
+  }
+
+  test('asks for the sketch only after the page\'s own first render', async ({ page }) => {
+    const asked: string[] = [];
+    page.on('request', (r) => {
+      if (/\/sketch-[^/]*\.js/.test(r.url())) asked.push(r.url());
+    });
+    // The browser is never idle until the test says so.
+    await page.addInitScript(() => {
+      const idle = window.requestIdleCallback.bind(window);
+      const held: IdleRequestCallback[] = [];
+      window.requestIdleCallback = (cb) => held.push(cb);
+      Object.assign(window, { goIdle: () => held.splice(0).forEach((cb) => idle(cb)) });
+    });
+    for (const [url, content] of [['./app/', '#app h1'], ['./', 'main h1']]) {
+      asked.length = 0;
+      await page.goto(url);
+      await expect(page.locator(content).first()).toBeVisible();
+      await expect(host(page)).toHaveAttribute('data-mode', 'live');
+      await page.waitForTimeout(500);
+      expect(asked, url).toEqual([]);
+      await expect(page.getByTestId('ambient-canvas')).toHaveCount(0);
+      await page.evaluate(() => (window as unknown as { goIdle(): void }).goIdle());
+      await running(page);
+      expect(asked.length, url).toBeGreaterThan(0);
+    }
   });
 
   test('pauses while the tab is hidden and resumes when it is back', async ({ page }) => {
@@ -503,6 +538,24 @@ test.describe('the living background', () => {
       if (width < 375) await page.getByTestId('nav-menu-toggle').click();
       await nav.getByRole('button', { name: 'Zapnout živé pozadí' }).click();
       await running(page);
+    }
+  });
+
+  test('its switch takes no more of the navbar than the links gave up', async ({ page }) => {
+    // Widths, not rows: whether a row is full depends on the machine's fonts, this does not.
+    for (const width of [1160, 1279]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('./');
+      const [now, before] = await page.evaluate(() => {
+        const list = document.querySelector('#nav-menu ul')!;
+        const tools = document.querySelector('[data-testid="theme-toggle"]')!.parentElement!;
+        const need = () => list.getBoundingClientRect().width + tools.getBoundingClientRect().width;
+        const withSwitch = need();
+        tools.querySelector('[data-ambient-toggle]')!.parentElement!.style.display = 'none';
+        list.querySelectorAll('a').forEach((a) => { a.style.paddingInline = '0.75rem'; });
+        return [withSwitch, need()];
+      });
+      expect(now, `${width} px`).toBeLessThanOrEqual(before);
     }
   });
 

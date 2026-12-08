@@ -1,4 +1,6 @@
 import { entryById } from '../analysis/glossary';
+import { TECHNIQUES } from '../analysis/techniques';
+import { techniqueKindOf } from '../entities/kinds/refs';
 import { parseEntityPath } from '../entities/route';
 import { parse } from '../ui/router';
 import { routeAt, type RoutePath } from '../ui/routes';
@@ -21,13 +23,16 @@ export const ROUTE_KIND: Record<RoutePath, AmbientKind> = {
   '/analyza': 'session',
   '/nastaveni': 'settings',
   '/slovnik': 'term',
+  '/galerie': 'technique',
+  '/laborator': 'technique',
   '/analyzator': 'metric',
   // The entity pages sit under the library, the shelf that leads to them.
   '/k': 'library',
 };
 
-/** The routes that recognise a live pose: the processor is theirs, so the background stands. */
-export const POSE_ROUTES: readonly RoutePath[] = ['/trenink', '/ar'];
+/** The routes that recognise a live pose or are a 3D view: the processor and the graphics are
+ *  theirs, so the background stands. */
+export const STILL_ROUTES: readonly RoutePath[] = ['/trenink', '/ar', '/galerie', '/laborator'];
 
 const routeOfPath = (path: string) => routeAt(path)?.path as RoutePath | undefined;
 
@@ -40,12 +45,22 @@ export function appKind(hash: string = location.hash): AmbientKind {
   return asked ?? ROUTE_KIND[routeOfPath(r.path) ?? '/'];
 }
 
-/** The app mounts the background and keeps it on the page's kind; on POSE_ROUTES it stands. */
+/**
+ * Whether the background stands at an address: on STILL_ROUTES, and on the two pages that show
+ * one technique's 3D skeleton (src/viz3d/panel.ts), its guide and its entity page.
+ */
+export function stands(hash: string = location.hash): boolean {
+  const r = parse(hash);
+  const path = routeOfPath(r.path);
+  if (STILL_ROUTES.some((p) => p === path)) return true;
+  if (path === '/navody') return TECHNIQUES.some((t) => t.id === r.params.get('t'));
+  const e = parseEntityPath(r.path);
+  return TECHNIQUES.some((t) => t.id === e?.id && techniqueKindOf(t) === e.kind);
+}
+
+/** The app mounts the background and keeps it on the page's kind; where it `stands()`, still. */
 export function mountAmbient(root: HTMLElement): Ambient {
-  const sync = () => {
-    const path = routeOfPath(parse().path);
-    ambient.set({ palette: appKind(), busy: POSE_ROUTES.some((p) => p === path) });
-  };
+  const sync = () => ambient.set({ palette: appKind(), busy: stands() });
   window.addEventListener('hashchange', sync);
   mount(root);
   sync();

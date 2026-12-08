@@ -48,8 +48,8 @@ export function ambientSettings(): string {
       <p class="${P}">Za obsahem stránek běží rozmazaná animace, která kreslí data aplikace.
         Částice proudí podle pohybu ukázkového sportovce, toho, který cvičí v ukázce tréninku.
         Jeho zápěstí za sebou nechávají světelné stopy a každý rychlý úder vyšle měkký puls.
-        Barva a pohyb pole říkají, na jakém druhu stránky jsi. Na stránce tréninku pozadí stojí,
-        aby měl procesor výkon na rozpoznávání tvého pohybu.</p>
+        Barva a pohyb pole říkají, na jakém druhu stránky jsi. Při tréninku, u AR lap a u
+        3D kostry pozadí stojí, aby zařízení mělo výkon na rozpoznávání pohybu a na 3D.</p>
       <label class="mt-4 flex min-h-12 items-center gap-3"><input type="checkbox"
         name="ambient" ${ambient.on ? 'checked' : ''} class="h-6 w-6 rounded"
         data-testid="f-ambient" aria-describedby="ambient-status" />

@@ -9,6 +9,7 @@ import type {
 import { sourceUrl } from '../landing/story';
 import { BTN, CARD, CARD_LINK as CARD_BASE, esc, icon, INPUT } from './dom';
 import { figureSlotClass, figureSvg } from './figure';
+import { skeletonCard } from '../viz3d/panel';
 import { plural } from './format';
 
 /**
@@ -178,7 +179,7 @@ export const chosenMetric = (c: ChartSpec & { type: 'demo' }, s: PageState): str
 export const chosenSide = (c: ChartSpec & { type: 'demo' }, s: PageState): number =>
   s.side ?? c.side;
 
-/** The 2D figure of the synthetic athlete inside the slot the 3D component will take. */
+/** The 2D figure of the synthetic athlete, with the motion it draws as data. */
 export function figureHtml(e: Entity, s: PageState): string {
   const hook = e.hook!;
   const max = s.max === 'figure';
@@ -350,6 +351,7 @@ export function pageHtml(w: World, e: Entity, s: PageState): string {
       data-joints="${(e.hook.joints ?? []).join(',')}" data-testid="skeleton-slot"></div>` : ''}
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       ${e.figure ? figureHtml(e, s) : ''}
+      ${e.hook?.technique ? skeletonCard({ id: e.hook.technique }) : ''}
       ${e.charts.map((c, i) => chartHtml(c, i, s)).join('')}
     </div>
     ${e.sections.map((x, i) => sectionHtml(x, open(x.id, i))).join('')}

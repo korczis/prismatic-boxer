@@ -3,6 +3,7 @@
 // suites' groups (docs/testing.md). Everything is read from the source or computed by the app's
 // own modules; the only words typed here are what each view is for, and a view without them
 // stops the build.
+import { posix } from 'node:path';
 import { frontmatter } from './ai.mjs';
 import { table } from './regions.mjs';
 
@@ -25,6 +26,10 @@ export const VIEW_TEXT = {
   '/nastaveni': 'Settings: each exercise\'s sets and lengths, the routine\'s order, the weekly '
     + 'goal, the body mass, sound and appearance',
   '/slovnik': 'The glossary: every entry by group, with its figure, its signal and its limits',
+  '/galerie': 'The 3D gallery: every technique as a transparent skeleton that plays by itself, '
+    + 'each card a link into the laboratory, and how to embed it',
+  '/laborator': 'The 3D laboratory: one skeleton with every control and layer, a live chart '
+    + 'that seeks it, the values of the shown layers, and the demo athlete live',
   '/ar': 'AR pads: targets placed from the shoulders, hit only by a recognised punch, scored '
     + 'live with charts per pad and saved as one training; WebXR where the browser offers it',
   '/k': 'The index of the entity pages: every row of every table (exercise, technique, fault, '
@@ -85,9 +90,9 @@ export function appViews(main, dir = 'src') {
     // The next key may be computed (`[ENTITY_ROOT]:`); its module is not this view's.
     const next = views.slice(at + 1).search(/\n {2}(?:'\/|\[)/);
     const body = views.slice(at, next < 0 ? undefined : at + 1 + next);
-    const lazy = /import\('\.\/([^']+)'\)/.exec(body);
+    const lazy = /import\('(\.\.?\/[^']+)'\)/.exec(body);
     const name = /\b(render\w+)\b/.exec(body)?.[1];
-    const module = lazy ? `${dir}/${lazy[1]}.ts` : imports[name];
+    const module = lazy ? `${posix.join(dir, lazy[1])}.ts` : imports[name];
     if (!module) throw new Error(`the route table: no module found for ${path}`);
     const view = { path, label, tab: tab === 'true', module, lazy: Boolean(lazy) };
     // `group: null` keeps a route out of the menu.

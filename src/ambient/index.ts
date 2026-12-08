@@ -27,7 +27,7 @@ export interface AmbientOptions {
   palette?: string;
   /** MIN_INTENSITY..1: how strongly the athlete stirs the field and how bright its streaks. */
   intensity?: number;
-  /** The page reads a live pose (the training, the AR pads): the layer is one still. */
+  /** The page reads a live pose or shows a 3D view: the layer is one still. */
   busy?: boolean;
 }
 
@@ -75,7 +75,7 @@ export class Ambient {
 
   /** A page sets what the background shows; unset keys keep their value. */
   set({ palette = this.kind, intensity = this.intensity, busy = this.busy }: AmbientOptions): void {
-    // An address that only changes a parameter must not draw the training page's still again.
+    // An address that only changes a parameter must not draw the still again.
     if (palette === this.kind && intensity === this.intensity && busy === this.busy) return;
     this.kind = palette;
     this.intensity = clampIntensity(intensity);

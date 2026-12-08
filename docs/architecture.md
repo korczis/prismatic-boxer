@@ -100,6 +100,7 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
 | [`src/store/`](../src/store) | The journal: idempotent records, weekly goal, settings, routines | [`analyses.ts`](../src/store/analyses.ts) [`demo.ts`](../src/store/demo.ts) [`journal.ts`](../src/store/journal.ts) [`types.ts`](../src/store/types.ts) |
 | [`src/ui/`](../src/ui) | The app's views on Flowbite Pro: overview, training, plans, library, guides, glossary, history, settings, the analyser laboratory | [`adapters.ts`](../src/ui/adapters.ts) [`analyser.ts`](../src/ui/analyser.ts) [`analyses.ts`](../src/ui/analyses.ts) [`ar-chart.ts`](../src/ui/ar-chart.ts) [`ar-guide.ts`](../src/ui/ar-guide.ts) [`ar.ts`](../src/ui/ar.ts) [`charts.ts`](../src/ui/charts.ts) [`clock.ts`](../src/ui/clock.ts) [`dom.ts`](../src/ui/dom.ts) [`entity-html.ts`](../src/ui/entity-html.ts) [`entity.ts`](../src/ui/entity.ts) [`exerciseChart.ts`](../src/ui/exerciseChart.ts) [`explain.ts`](../src/ui/explain.ts) [`figure.ts`](../src/ui/figure.ts) [`footwork-timeline.ts`](../src/ui/footwork-timeline.ts) [`format.ts`](../src/ui/format.ts) [`framing.ts`](../src/ui/framing.ts) [`glossary-explain.ts`](../src/ui/glossary-explain.ts) [`glossary.ts`](../src/ui/glossary.ts) [`guides.ts`](../src/ui/guides.ts) [`history.ts`](../src/ui/history.ts) [`labels.ts`](../src/ui/labels.ts) [`library.ts`](../src/ui/library.ts) [`notfound.ts`](../src/ui/notfound.ts) [`overview-explain.ts`](../src/ui/overview-explain.ts) [`overview.ts`](../src/ui/overview.ts) [`places.ts`](../src/ui/places.ts) [`plans-explain.ts`](../src/ui/plans-explain.ts) [`plans.ts`](../src/ui/plans.ts) [`rank.ts`](../src/ui/rank.ts) [`router.ts`](../src/ui/router.ts) [`routes.ts`](../src/ui/routes.ts) [`settings-explain.ts`](../src/ui/settings-explain.ts) [`settings.ts`](../src/ui/settings.ts) [`shell.ts`](../src/ui/shell.ts) [`stats.ts`](../src/ui/stats.ts) [`stores.ts`](../src/ui/stores.ts) [`technique-guides.ts`](../src/ui/technique-guides.ts) [`technique.ts`](../src/ui/technique.ts) [`train.ts`](../src/ui/train.ts) [`version.ts`](../src/ui/version.ts) |
 | [`src/vision/`](../src/vision) | Landmark types, the camera with the pose model, the demo source, drawing, framing | [`camera.ts`](../src/vision/camera.ts) [`demo.ts`](../src/vision/demo.ts) [`draw.ts`](../src/vision/draw.ts) [`fit.ts`](../src/vision/fit.ts) [`framing.ts`](../src/vision/framing.ts) [`pose.ts`](../src/vision/pose.ts) [`source.ts`](../src/vision/source.ts) [`types.ts`](../src/vision/types.ts) |
+| [`src/viz3d/`](../src/viz3d) | The 3D skeleton (three.js): <boxer-skeleton>, the embed page, the 3D gallery and laboratory, one shared WebGL renderer | [`clip.ts`](../src/viz3d/clip.ts) [`common.ts`](../src/viz3d/common.ts) [`element.ts`](../src/viz3d/element.ts) [`embed.ts`](../src/viz3d/embed.ts) [`gallery.ts`](../src/viz3d/gallery.ts) [`geometry.ts`](../src/viz3d/geometry.ts) [`index.ts`](../src/viz3d/index.ts) [`lab.ts`](../src/viz3d/lab.ts) [`panel.ts`](../src/viz3d/panel.ts) [`registry.ts`](../src/viz3d/registry.ts) [`renderer.ts`](../src/viz3d/renderer.ts) [`spec.ts`](../src/viz3d/spec.ts) [`stage.ts`](../src/viz3d/stage.ts) [`view.ts`](../src/viz3d/view.ts) |
 | [`src/workout/`](../src/workout) | Routine programme, phase runner, draft restore, accounting, training plans | [`draft.ts`](../src/workout/draft.ts) [`plans.ts`](../src/workout/plans.ts) [`program.ts`](../src/workout/program.ts) [`runner.ts`](../src/workout/runner.ts) [`totals.ts`](../src/workout/totals.ts) [`types.ts`](../src/workout/types.ts) |
 <!-- boxer:derived:end modules -->
 
@@ -113,8 +114,10 @@ Every page (the landing, the app, the project page) has one living background:
   a lazy chunk fetched when the page is idle) draws a field of particles whose flow is
   the athlete's joints and their velocities ([`signal.ts`](../src/ambient/signal.ts): `flow()`),
   a light streak behind each wrist, and a pulse wherever a wrist's speed peaks above
-  `PULSE_SPEED`. The athlete is the demo programme (`DEMO`). On the training page and
-  the AR pads (`POSE_ROUTES`) the layer is one still without the blur (`lighten()`): the pose model needs the processor.
+  `PULSE_SPEED`. The athlete is the demo programme (`DEMO`). On the training page,
+  the AR pads, the 3D gallery and laboratory (`STILL_ROUTES`), and on a technique's guide and
+  entity page with its 3D skeleton ([`app.ts`](../src/ambient/app.ts): `stands()`), the layer is
+  one still without the blur (`lighten()`): the pose model and the 3D view need the device.
 - **What the page sets.** The hue and the motion come from the page's kind
   ([`kinds.ts`](../src/ambient/kinds.ts): `LOOKS`, `MOTIONS`). An entity's kind is its
   registry's (`src/entities/registry.ts`), read from the address ([`app.ts`](../src/ambient/app.ts): `appKind()`); the app's places
@@ -141,7 +144,7 @@ Every page (the landing, the app, the project page) has one living background:
   fetches the sketch; the settings switch it off or set its intensity (`AMBIENT_KEY`), and the
   public pages' navbar has the same switch (`[data-ambient-toggle]`, WCAG 2.2.2); an exception in
   the sketch removes the layer and the page carries on. The service worker stores the sketch on
-  first use, not on install (`DECORATION` in [`precache.ts`](../src/pwa/precache.ts)); offline
+  first use, not on install (`LAZY_MODULES` in [`precache.ts`](../src/pwa/precache.ts)); offline
   without it the page shows the CSS gradient and asks again when the network is back.
 - **Guests of p5.** After `setup()` p5 sets `touch-action: none` on every canvas of the document;
   the first frame gives the other canvases their own value back, or a finger could not scroll

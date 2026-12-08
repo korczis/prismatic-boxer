@@ -4,7 +4,7 @@ id: ambient-background
 kind: feature
 title: Every page has a living background drawn from the app's own signal
 short_title: Living background
-headline: Živé pozadí - a blurred p5 field behind every page that moves with the demo athlete, stands still while training, and takes the hue of the page's kind.
+headline: Živé pozadí - a blurred p5 field behind every page that moves with the demo athlete, stands still while training and beside 3D, and takes the hue of the page's kind.
 summary: src/ambient/ mounts one fixed layer behind the landing, the app and the project page. A lazily loaded p5 sketch draws it at a fraction of the screen's resolution; particles flow with the athlete's joints, wrists leave light streaks and every wrist-speed peak sends a pulse. Its opacity is a contrast budget computed from the theme tokens, so every text over it keeps WCAG AA; reduced motion, save-data, weak and slow devices each get a cheaper form, and the settings keep the person's choice.
 status: stable
 weight: 45
@@ -29,9 +29,11 @@ p5 build `src/landing/p5.ts`) draws:
   peaks above `PULSE_SPEED` shoulder widths per second (at most one per `PULSE_GAP_MS` a hand);
 - a glow over the hips that swells with the athlete's mean joint speed.
 
-The signal is the demo athlete (`DEMO` of `src/demo/synth.ts`). On the training page and the AR
-pads (`POSE_ROUTES`) the layer is one still without the blur (`lighten()`): recognising the pose outranks decoration, and even the
-lite animation took processor time the pose model needs.
+The signal is the demo athlete (`DEMO` of `src/demo/synth.ts`). On the training page, the AR
+pads, the 3D gallery and the 3D laboratory (`STILL_ROUTES`), and on a technique's guide and entity
+page, which show its 3D skeleton (`stands()` of `src/ambient/app.ts`), the layer is one still
+without the blur (`lighten()`): the page's own work outranks decoration, and even the lite
+animation took processor time the pose model needs.
 
 The page's kind sets the hue and the motion (`LOOKS`, `MOTIONS` in `src/ambient/kinds.ts`). An
 entity's kind is its registry's (`src/entities/registry.ts`), read from the address by `appKind()`
@@ -57,7 +59,7 @@ switch (`limit()`). The sketch is fetched when the page is idle, after its own f
 Reduced motion draws one still; save-data paints a CSS gradient and never downloads the sketch;
 a hidden tab, an off-screen layer or `IDLE_MS` without any input pauses it; an
 exception in the sketch removes the layer. The service worker stores the sketch on first use, not
-on install (`DECORATION` of `src/pwa/precache.ts`); offline without it, the page shows the CSS
+on install (`LAZY_MODULES` of `src/pwa/precache.ts`, beside the 3D engine); offline without it, the page shows the CSS
 gradient, does not reload itself for a lost decoration, and asks again when the network is back. A height change
 within `KEEP_HEIGHT` (a phone's address bar) leaves the canvas alone, and paper shows no layer.
 
@@ -71,7 +73,7 @@ blocked it holds for the page.
 ## What it does not do
 
 It is not a second renderer of the athlete: no skeleton is drawn, only the field it stirs; the
-3D component (feat/biomech-3d) stays the only 3D renderer. A pulse is a wrist-speed peak, not a
+3D component (`src/viz3d/`) stays the only 3D renderer. A pulse is a wrist-speed peak, not a
 recognised punch: the training view counts and grades punches. It never covers content (the
 layer is below everything and takes no pointer events) and never sends anything anywhere.
 
@@ -79,10 +81,12 @@ layer is below everything and takes no pointer events) and never sends anything 
 
 `tests/unit/ambient.test.ts` holds the colour maths, the budget for every kind on both
 stylesheets in both themes (tokens read from `src/styles.css`, `src/landing/landing.css` and
-Tailwind's own theme), every decision of the policy, the kinds of every route and entity, the
+Tailwind's own theme), every decision of the policy, the kinds of every route and entity,
+that every view with a camera or a 3D scene (read from the sources) is a still, the
 signal's pulses on the demo athlete's punches, and the stored choice.
 `tests/e2e/ambient.spec.ts` checks in Chromium that the layer renders inked pixels behind the
-content of every page, follows the kind and the theme, stands still while training, pauses when hidden, shows a still under reduced motion, paints CSS under save-data
+content of every page, follows the kind and the theme, stands still while training and beside 3D, is
+fetched only after the page's first render, pauses when hidden, shows a still under reduced motion, paints CSS under save-data
 without fetching the sketch, steps down on a weak or slow device and remembers it, removes itself on failure, keeps one loop
 after tab switches, leaves the page's canvases scrollable by touch, keeps its picture through a
 resize, obeys the settings, the navbar switch and another tab, and keeps every text over it at AA

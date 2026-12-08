@@ -2,8 +2,9 @@
  * What the service worker stores, derived from the build and never typed by hand: every HTML
  * page of the build (the app, the landing, under the hood, and any page a later change adds)
  * with every chunk, stylesheet and asset it loads, dynamic imports included (the history's
- * charts, the MediaPipe library, any lazy 3D chunk; decoration waits for its first use), plus
- * every file of public/ but the few no page ever asks for. Paths are relative to the site's base, so one list serves under / (the e2e
+ * charts, the MediaPipe library), plus every file of public/ but the few no page ever asks for.
+ * The chunks with three.js and with the living background's sketch are stored like the camera's
+ * files: when wanted. Paths are relative to the site's base, so one list serves under / (the e2e
  * build) and under /prismatic-boxer/ (Pages).
  */
 
@@ -20,7 +21,7 @@ export interface SwManifest {
   version: string;
   /** Stored on install. */
   files: SwFile[];
-  /** Too big for every visitor, or decoration: stored on first use, or all at once when the app is installed. */
+  /** Too big for every visitor: stored on first use, or all at once when the app is installed. */
   lazy: SwFile[];
   /** The page a navigation under `app/` falls back to offline. */
   shell: string;
@@ -40,8 +41,10 @@ export const PUBLIC_SKIP: readonly RegExp[] = [
 /** The pose model and its runtime: only the camera needs them. */
 export const LAZY = /^(?:mediapipe|models)\//;
 
-/** Modules a page only decorates itself with (the living background's sketch). */
-export const DECORATION = /\/src\/ambient\/sketch\.ts$/;
+/** A chunk with one of these modules waits with the LAZY files: three.js is big and only some
+ *  visitors open the 3D skeleton; the background's sketch is decoration, and offline without it
+ *  the page shows a gradient. */
+export const LAZY_MODULES = /\/node_modules\/three\/|\/src\/ambient\/sketch\.ts$/;
 
 /** What the camera loads besides the app; with both stored it starts offline. */
 export const CAMERA_FILES = [
@@ -56,6 +59,8 @@ export interface ChunkInfo {
   facadeModuleId: string | null;
   imports: string[];
   dynamicImports: string[];
+  /** The source modules in the chunk. */
+  moduleIds?: string[];
   viteMetadata?: { importedCss: Set<string>; importedAssets: Set<string> };
 }
 export type BundleInfo = Record<string, ChunkInfo | { type: 'asset'; fileName: string }>;
@@ -78,11 +83,9 @@ export function pages(bundle: BundleInfo, root: string): string[] {
  * Every output file the page `page` (relative to the project `root`) loads: its entry chunk, the
  * chunks it imports statically and dynamically, their stylesheets and assets. Throws when the
  * bundle has no entry for the page, so a renamed page fails the build instead of shipping a
- * worker that caches nothing. A chunk whose module matches `skip` is left out, with whatever only
- * it loads.
+ * worker that caches nothing.
  */
-export function pageGraph(bundle: BundleInfo, root: string, page = APP_PAGE, skip?: RegExp):
-  string[] {
+export function pageGraph(bundle: BundleInfo, root: string, page = APP_PAGE): string[] {
   const chunks = Object.values(bundle).filter((c): c is ChunkInfo => c.type === 'chunk');
   const want = `${root.replace(/\\/g, '/').replace(/\/$/, '')}/${page}`;
   const entry = chunks.find((c) => c.isEntry && c.facadeModuleId?.replace(/\\/g, '/') === want);
@@ -90,7 +93,7 @@ export function pageGraph(bundle: BundleInfo, root: string, page = APP_PAGE, ski
   const byName = new Map(chunks.map((c) => [c.fileName, c]));
   const out = new Set<string>();
   const walk = (c: ChunkInfo) => {
-    if (out.has(c.fileName) || skip?.test(c.facadeModuleId?.replace(/\\/g, '/') ?? '')) return;
+    if (out.has(c.fileName)) return;
     out.add(c.fileName);
     for (const f of c.viteMetadata?.importedCss ?? []) out.add(f);
     for (const f of c.viteMetadata?.importedAssets ?? []) out.add(f);
@@ -124,19 +127,22 @@ export function swManifest(
   hashOf: (file: string, fromPublic: boolean) => string, digest: (text: string) => string,
 ): SwManifest {
   const all = pages(bundle, root);
-  const graphs = (skip?: RegExp) =>
-    new Set([APP_PAGE, ...all].flatMap((p) => pageGraph(bundle, root, p, skip)));
-  const graph = graphs(DECORATION);
+  const graph = new Set(pageGraph(bundle, root, APP_PAGE));
+  for (const p of all) for (const f of pageGraph(bundle, root, p)) graph.add(f);
   const entry = (fromPublic: boolean) => (f: string): SwFile => ({
     url: pageUrl(f), hash: hashOf(f, fromPublic),
   });
   const pub = publicPrecache(publicFiles);
+  const big = new Set(Object.values(bundle).filter((c) => c.type === 'chunk'
+    && c.moduleIds?.some((id) => LAZY_MODULES.test(id.replace(/\\/g, '/'))))
+    .map((c) => c.fileName));
+  const built = [...graph].sort();
   const files = [
-    ...[...all, ...[...graph].sort()].map(entry(false)),
+    ...[...all, ...built.filter((f) => !big.has(f))].map(entry(false)),
     ...pub.filter((f) => !LAZY.test(f)).map(entry(true)),
   ];
   const lazy = [
-    ...[...graphs()].filter((f) => !graph.has(f)).sort().map(entry(false)),
+    ...built.filter((f) => big.has(f)).map(entry(false)),
     ...pub.filter((f) => LAZY.test(f)).map(entry(true)),
   ];
   const sum = digest([...files, ...lazy].map((f) => `${f.hash} ${f.url}`).join('\n'));

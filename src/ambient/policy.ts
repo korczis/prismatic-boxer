@@ -71,8 +71,8 @@ export function decide(env: Env): Plan {
 }
 
 /**
- * Recognising the pose outranks decoration: on a page that reads a live pose (the training,
- * the AR pads) the animation stands, as one still without the blur.
+ * The page's own work outranks decoration: where a live pose is read or a 3D view is drawn
+ * (src/ambient/app.ts: stands()) the animation stands, as one still without the blur.
  */
 export function lighten(p: Plan): Plan {
   return p.mode === 'live' ? plan('still', 'lite', 'busy') : p;
@@ -113,8 +113,8 @@ export const REASON_TEXT: Record<Reason, string> = {
   'save-data': 'Prohlížeč šetří data, proto se animace nestahuje a pozadí je jen barevný '
     + 'přechod.',
   'low-end': `Slabší zařízení, proto úsporně: ${tierText('lite')}.`,
-  'busy': 'Rozpoznávání pózy potřebuje procesor, proto tu pozadí stojí jako jeden statický '
-    + 'snímek.',
+  'busy': 'Rozpoznávání pózy a 3D pohledy potřebují výkon zařízení, proto tu pozadí stojí jako '
+    + 'jeden statický snímek.',
   'missing': 'Animace se nestáhla, třeba jsi bez připojení, proto je pozadí jen barevný přechod. '
     + 'Až budeš zase online, zkusí se to znovu.',
   'slow': 'Snímky byly na tomto zařízení příliš drahé nebo chodily pozdě, proto pozadí přešlo na '

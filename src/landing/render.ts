@@ -142,8 +142,10 @@ const ambientFaces = (label: string): string => ([['on', 'pause', STORY.nav.ambi
 /** The navbar; `prefix` is put before the in-page anchors (the landing's address elsewhere). */
 export function navbar(base: string, prefix = ''): string {
   const n = STORY.nav;
+  // From lg to xl the links stand closer, so the bar with the background's switch keeps one row.
   const links = n.links.map((l) => '<li><a href="' + esc(prefix + l.href) + '" class="flex min-h-12 '
-    + 'items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 lg:hover:bg-transparent '
+    + 'items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 lg:px-2 xl:px-3 '
+    + 'lg:hover:bg-transparent '
     + 'lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-800 '
     + `dark:lg:hover:bg-transparent dark:lg:hover:text-primary-400">${esc(l.label)}</a></li>`);
   return NAV_OPEN + '<div class="mx-auto flex max-w-screen-xl flex-wrap '

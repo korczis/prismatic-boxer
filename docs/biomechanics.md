@@ -363,8 +363,18 @@ The live charts and the developer panel never open by themselves: drawing them c
 pose model for the main thread. `?panel=<id>` opens one
 ([`src/biomech/view.ts`](../src/biomech/view.ts)).
 
+## In 3D
+
+The [3D laboratory](https://korczis.github.io/prismatic-boxer/app/#/laborator?technique=cross&speed=0.5)
+draws the same numbers on a transparent 3D body: its layers select their metrics from this table
+by what each declares (joint angles as arcs, the centre of mass and its plumb line, the support
+area, the punch force, the shoulder-hip separation), and a chart of the clip under it seeks the
+skeleton when clicked. The [3D gallery](https://korczis.github.io/prismatic-boxer/app/#/galerie)
+plays every technique. The component, its spec and its layers: [Embedding](embedding.md).
+
 ## See also
 
 - [The pose kernel](wasm.md): the filter, the ABI and the build.
 - [Recognition rules](recognition.md): what the analysers count.
 - [Privacy](privacy.md): what stays in this browser, the body mass included.
+- [Embedding the 3D skeleton](embedding.md): `<boxer-skeleton>`, the iframe, the layers.

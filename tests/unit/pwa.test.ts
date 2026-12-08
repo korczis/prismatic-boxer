@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { ResolvedConfig } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  APP_PAGE, type BundleInfo, CAMERA_FILES, DECORATION, pageGraph, pages, pageUrl, publicPrecache,
+  APP_PAGE, type BundleInfo, CAMERA_FILES, pageGraph, pages, pageUrl, publicPrecache,
   type SwManifest, swManifest,
 } from '../../src/pwa/precache';
 import {
@@ -44,10 +44,8 @@ const BUNDLE: BundleInfo = {
   'assets/history.js': chunk('assets/history.js', { imports: ['assets/shared.js'] }),
   'assets/vision.js': chunk('assets/vision.js', { assets: ['assets/kernel.wasm'] }),
   // The living background: decoration, which shares p5 with the landing.
-  'assets/sketch.js': chunk('assets/sketch.js', {
-    facadeModuleId: '/repo/src/ambient/sketch.ts', imports: ['assets/p5.js', 'assets/noise.js'],
-  }),
-  'assets/noise.js': chunk('assets/noise.js'),
+  'assets/sketch.js': { ...chunk('assets/sketch.js', { imports: ['assets/p5.js'] }),
+    moduleIds: ['/repo/src/ambient/signal.ts', '/repo/src/ambient/sketch.ts'] },
   'assets/main.js': chunk('assets/main.js', {
     isEntry: true, facadeModuleId: '/repo/index.html', imports: ['assets/p5.js'],
   }),
@@ -75,11 +73,9 @@ const PUBLIC = [
 
 describe('precache list', () => {
   it('walks a page\'s chunks, lazy ones and their styles and assets, not other pages\'', () => {
-    const own = ['assets/app.css', 'assets/app.js', 'assets/history.js', 'assets/kernel.wasm'];
-    expect(pageGraph(BUNDLE, '/repo/')).toEqual([...own, 'assets/noise.js', 'assets/p5.js',
-      'assets/shared.js', 'assets/sketch.js', 'assets/vision.js']);
-    expect(pageGraph(BUNDLE, '/repo/', APP_PAGE, DECORATION)).toEqual([...own, 'assets/shared.js',
-      'assets/vision.js']);
+    expect(pageGraph(BUNDLE, '/repo/')).toEqual(['assets/app.css', 'assets/app.js',
+      'assets/history.js', 'assets/kernel.wasm', 'assets/p5.js', 'assets/shared.js',
+      'assets/sketch.js', 'assets/vision.js']);
     expect(pageGraph(BUNDLE, '/repo', 'index.html')).toEqual(['assets/main.js', 'assets/p5.js']);
     expect(pages(BUNDLE, '/repo/'))
       .toEqual(['app/index.html', 'embed/index.html', 'index.html']);
@@ -124,12 +120,24 @@ describe('precache list', () => {
 
   it('leaves the pose model, its runtime and the background\'s sketch out of the install', () => {
     const m = swManifest(BUNDLE, '/repo', PUBLIC, 'r', (f) => f, sha256);
-    expect(m.lazy.map((f) => f.url)).toEqual(['assets/noise.js', 'assets/sketch.js', 'mediapipe/wasm/vision_wasm_internal.js',
-      'mediapipe/wasm/vision_wasm_internal.wasm', 'models/pose_landmarker_full.task']);
-    expect(m.files.filter((f) => /mediapipe|models|sketch|noise/.test(f.url))).toEqual([]);
+    expect(m.lazy.map((f) => f.url)).toEqual(['assets/sketch.js',
+      'mediapipe/wasm/vision_wasm_internal.js', 'mediapipe/wasm/vision_wasm_internal.wasm',
+      'models/pose_landmarker_full.task']);
+    expect(m.files.filter((f) => /mediapipe|models|sketch/.test(f.url))).toEqual([]);
     // What the sketch shares with a page is that page's, stored on install.
     expect(m.files.map((f) => f.url)).toContain('assets/p5.js');
     for (const f of CAMERA_FILES) expect(m.lazy.map((x) => x.url)).toContain(f);
+  });
+
+  it('leaves the chunk that holds three.js out of it too, on either kind of path', () => {
+    for (const id of ['/repo/node_modules/three/build/three.module.js',
+      'C:\\repo\\node_modules\\three\\build\\three.module.js']) {
+      const m = swManifest({ ...BUNDLE, 'assets/three.js': { ...chunk('assets/three.js'),
+        moduleIds: ['/repo/src/viz3d/view.ts', id] } }, '/repo', PUBLIC, 'r', (f) => f, sha256);
+      expect(m.files.map((f) => f.url)).not.toContain('assets/three.js');
+      expect(m.lazy).toContainEqual({ url: 'assets/three.js', hash: 'assets/three.js' });
+      expect(m.files.map((f) => f.url)).toContain('assets/history.js');
+    }
   });
 });
 
@@ -197,7 +205,7 @@ describe('build plugin', () => {
     expect(sw).toContain(`{"url":"app/","hash":"${sha256('bytes of app/index.html')}"}`);
     expect(sw).toContain(`{"url":"wasm/boxer_kernel.wasm","hash":"${sha256('wasm')}"}`);
     expect(info).toHaveBeenCalledWith(expect.stringMatching(
-      /stores 14 files on install, 2 on first use, cache \S+-\S+/));
+      /stores 14 files on install, 1 on first use, cache \S+-\S+/));
     // Without a public directory and an output directory of its own: the configured one.
     const bare = serviceWorker();
     const none = { root: '/repo', publicDir: '', build: { minify: true, outDir: out }, logger: { info } };
@@ -599,6 +607,12 @@ describe('page side', () => {
     expect(reload).toHaveBeenCalledTimes(1);
     now += 60_000;
     lose();
+    expect(reload).toHaveBeenCalledTimes(2);
+    // Offline a reload could only lose the page.
+    const cut = new EventTarget();
+    reloadOnLostChunk(cut, { getItem: () => null, setItem: () => undefined }, reload, () => now,
+      () => true);
+    cut.dispatchEvent(new Event('vite:preloadError'));
     expect(reload).toHaveBeenCalledTimes(2);
   });
 

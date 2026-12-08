@@ -17,19 +17,7 @@ import { COACHING, STEP_PART_NAME, type Coaching, type StepPart } from './coachi
 
 export type GuideGroup = Technique['group'];
 
-export const GROUP_TITLE: Record<GuideGroup, string> = {
-  punch: 'Údery',
-  combo: 'Kombinace',
-  defence: 'Obrana',
-  footwork: 'Práce nohou',
-  pivot: 'Otočky',
-  stance: 'Postoj',
-};
-
-/** The order the groups are listed in. */
-export const GROUP_ORDER: readonly GuideGroup[] = [
-  'punch', 'combo', 'defence', 'footwork', 'pivot', 'stance',
-];
+export { GROUP_ORDER, GROUP_TITLE } from '../ui/labels';
 
 export interface GuideStep {
   /** What the step is about: a part of the body, or a punch of a combination. */
