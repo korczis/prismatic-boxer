@@ -42,7 +42,7 @@ into these phases:
 - **Countdown** gives you time to step back; it counts nothing.
 - **Work** with a length runs on the clock. Arm circles turn forward, then backward, and both
   halves make one set.
-- **Work** without a length is a push-up set: it ends on *Hotovo*, or when the camera counts
+- **Work** without a length is a push-up or squat set: it ends on *Hotovo*, or when the camera counts
   the target. Its reps count; its duration does not, because nobody pressed a stopwatch.
 - **Rest** between sets is measured and counts as rest, once the next set has started.
 - **Ready** waits for *Jsem připraven* between exercises ("Připrav se: Kliky", and "Nasaď

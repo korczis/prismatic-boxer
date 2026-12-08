@@ -60,7 +60,7 @@ journal streams in training by training (off under reduced motion).
 for every exercise, the coach and the TypeScript biomechanics kernel watch the exercise's guide
 motion and the motion of each of its faults, and a seeded generator scales those runs from
 training to training. The same day and seed always give the same journal. It is labelled demo,
-shown with a banner, and written to the journal only when the person chooses "save".
+shown with a banner, and written to the journal only when the person chooses **Uložit ukázku do deníku**.
 
 ## Hook for the 3D skeleton
 
