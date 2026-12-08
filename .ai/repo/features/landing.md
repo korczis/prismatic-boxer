@@ -88,6 +88,31 @@ projects BoxER is built on, from `src/landing/ecosystem.ts`.
 - The hero athlete stays p5 (it is on screen at first paint, where the WebGL renderer must not load) and the
   virtual camera stays 2D (the framing overlay judges image coordinates).
 
+### Every feature, and how BoxER is built, from the repository
+
+- "Co BoxER umí" (`#funkce`, after the hero) has one card per stable or draft record of
+  `.ai/repo/features`, grouped by the record's `domain` in the domains' weight order
+  (`src/landing/showcase.ts`, `featureGroups`). A card is one link (`data-card`) to the
+  record's `Opens` address, with its status badge (`stable`, `draft`; a `deprecated` record is
+  listed nowhere) and its call to action. The address is the record's `## On the landing`
+  line `Opens`; the words are `{cs, en}` pairs keyed by the record in
+  `src/landing/showcase.strings.json` (`feature.<id>.title`), since the records stay English. A
+  new record is a new card with no landing edit; without its pairs it still appears, in its
+  English words, linked to its anchor on the "under the hood" page, and
+  `tests/unit/landing-showcase.test.ts` (`copyFindings`) refuses that in this repository.
+  The plan catalogue follows, by family (`programmeFamilies`, the levels of `PLANS`).
+- "Jak je BoxER postavený" (`#jak-je-postaveny`) tells the `.ai` layer, Majordomus supervision,
+  the Rust kernel with its Rhai scripts and local-only privacy; every number in it
+  (`repoFacts`: rules in force and how many block, decisions, features, gates, declared tests,
+  releases, closed plan issues, kernel tests and exercise scripts) is counted from the files at
+  build time and shown beside the file it was counted in, with the commit it was counted at.
+  The `project` domain's features are its cards.
+- Every section ends with one call to action (`data-cta`), the whole width on a phone;
+  `tests/e2e/landing-story.spec.ts` follows each at a phone's and a desktop's width in
+  both themes.
+- The new words are `{cs, en}` pairs in `src/landing/showcase.strings.json` (`tr`), ready for
+  the English pages.
+
 ECharts loads when the vital-sign charts come near the screen, not with the first paint. Each
 vital-sign and laboratory chart fills the viewport by its button and returns with Escape
 (`src/ui/viz-frame.ts`, the app's own helper).
@@ -97,3 +122,7 @@ vital-sign and laboratory chart fills the viewport by its button and returns wit
 It records nothing: the landing's simulator keeps no journal. It claims no accuracy on people:
 nobody has measured it yet. The virtual camera shows the synthetic athlete without measurement
 noise; on a real camera light, clothing and gloves matter too.
+
+## On the landing
+
+- Opens: `projekt/#f-landing`

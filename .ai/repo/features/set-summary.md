@@ -27,3 +27,7 @@ card over the picture in the routine, a single exercise and the automatic mode
 
 It stores no targets and changes no setting or plan. It does not compare rep counts of single sets
 across sessions, because the journal keeps totals.
+
+## On the landing
+
+- Opens: `app/#/trenink?mode=routine&src=demo&go=1`

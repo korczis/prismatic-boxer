@@ -26,3 +26,7 @@ exercise scripts of `content/` (`crates/kernel/src/scripts.rs`).
 
 It does not yet run every analyser: push-ups are a script in the kernel, the other exercises'
 state machines are still TypeScript.
+
+## On the landing
+
+- Opens: `projekt/#f-wasm-kernel`
