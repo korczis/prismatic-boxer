@@ -25,8 +25,8 @@ function setMax(frame: HTMLElement, on: boolean) {
  *  each change. Returns the way to unwire them. */
 export function maximisable(root: HTMLElement, changed?: (on: boolean) => void): () => void {
   const onClick = (ev: Event) => {
-    const button = (ev.target as Element).closest('[data-viz-max]');
-    const frame = button?.closest<HTMLElement>('[data-frame]');
+    const frame = (ev.target as Element).closest('[data-viz-max]')
+      ?.closest<HTMLElement>('[data-frame]');
     if (!frame) return;
     setMax(frame, !frame.classList.contains(MAX));
     changed?.(frame.classList.contains(MAX));
