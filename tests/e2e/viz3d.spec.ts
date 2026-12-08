@@ -228,8 +228,9 @@ test('every figure of a guide shares one WebGL context, and leaving the page fre
   page,
 }) => {
   await watchWebgl(page, true);
-  await page.goto(`${APP}#/navody?ex=squats`);
+  await page.goto(`${APP}#/navody?ex=pushups`);
   const figures = page.locator('[data-testid="guide"] figure[data-renderer]');
+  await expect(figures.first()).toBeAttached();
   const n = await figures.count();
   expect(n).toBeGreaterThan(2);
   for (let i = 0; i < n; i++) {
@@ -285,6 +286,7 @@ test('a guide for less motion opens still, at its usual moment', async ({ page }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`${APP}#/navody?t=jab`);
   const figure = page.getByTestId('tg-figure');
+  await figure.scrollIntoViewIfNeeded();
   await drawn(page, skeleton(page, figure));
   await expect(figure.getByTestId('figure-play')).toHaveAccessibleName('Přehrát pohyb');
   await expect(skeleton(page, figure)).toHaveAttribute('data-state', 'paused');
@@ -296,8 +298,8 @@ test('a guide for less motion opens still, at its usual moment', async ({ page }
 
 test('a guide left while its skeleton loads leaves nothing behind', async ({ page }) => {
   await slowRenderer(page, 1500);
-  await page.goto(`${APP}#/navody?t=jab`);
   const asked = page.waitForRequest(/\/assets\/view-/);
+  await page.goto(`${APP}#/navody?t=jab`);
   await page.getByTestId('tg-figure').scrollIntoViewIfNeeded();
   await asked;
   const came = page.waitForResponse(/\/assets\/view-/);

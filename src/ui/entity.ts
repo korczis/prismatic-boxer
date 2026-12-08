@@ -9,7 +9,8 @@ import { ecInit, themeTokens } from './charts';
 import { esc, icon, onAction, pageHeader, setCrumbs } from './dom';
 import {
   chartBoxClass, chartText, chosenMetric, chosenSide, entityCard, facetsHtml, figureOf, frameClass,
-  hasFigure, hubHtml, indexHtml, maxIcon, maxLabel, missingHtml, pageHtml, sideClass, type PageState,
+  hasFigure, hubHtml, indexHtml, maxIcon, maxLabel, missingHtml, pageHtml, sideClass,
+  type PageState,
 } from './entity-html';
 import { go, setParams, type Route } from './router';
 import { momentOf, mountPanel } from '../viz3d/panel';
