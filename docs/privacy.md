@@ -48,7 +48,7 @@ The package has no switch for it.
 
 BoxER answers that request inside the page before it is sent
 ([`refuseMetrics`](../src/privacy/metrics.ts)), and the page's policy would block it if that
-failed. **v1.0.0, v1.1.0 and every build served before this was added did neither**, so a
+failed. **v1.0.0, v1.1.0 and every build served before the policy did neither**, so a
 training in front of the camera could send that report to Google.
 
 ## How the promise is held
