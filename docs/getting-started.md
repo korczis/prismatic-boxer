@@ -18,8 +18,11 @@ Nothing to install, no account. Open one of these on a phone or a laptop:
 | Find an exercise, plan or technique | [`app/#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) (the library) |
 | Read the story first | [the landing page](https://korczis.github.io/prismatic-boxer/) |
 
-The app speaks Czech ([ADR 0008](../.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md));
-[the app, view by view](app.md) says in English what each view does and where to find it.
+The app speaks Czech and English ([ADR 0014](../.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md)): the same addresses under
+[`en/`](https://korczis.github.io/prismatic-boxer/en/app/) are English, and the switcher in the
+top bar or the menu moves between them, keeping the place. Most views are still Czech on the
+English pages until their words reach the catalogue; [the app, view by view](app.md) says in
+English what each view does and where to find it.
 
 Where to put the phone, read from the guides the app shows ([`GUIDES`](../src/guides/catalogue.ts)):
 

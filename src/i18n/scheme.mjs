@@ -19,9 +19,6 @@ export const SITE_URL = 'https://korczis.github.io/prismatic-boxer/';
 /** The pages of the site, as paths under the base ('' is the landing). */
 export const PAGES = /** @type {const} */ (['', 'app/', 'projekt/', 'embed/']);
 
-/** Where the visitor's own choice is kept (the switcher writes it). */
-export const STORAGE_KEY = 'boxer.lang';
-
 /** The tag every `Intl` formatter and the speech voice use for a language. */
 export const INTL_TAG = { cs: 'cs-CZ', en: 'en-GB' };
 
@@ -92,7 +89,7 @@ export function alternates(rest, site = SITE_URL) {
   ];
 }
 
-/** The language of a list of browser languages: Czech or Slovak gives Czech, anything else English. */
+/** The language of a list of browser languages: Czech or Slovak give Czech, any other English. */
 export function negotiate(languages) {
   for (const tag of languages ?? []) {
     const primary = String(tag).toLowerCase().split('-')[0];

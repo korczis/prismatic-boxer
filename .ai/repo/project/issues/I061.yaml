@@ -1,0 +1,30 @@
+id: "I061"
+milestone: "M012"
+title: "The app's views in English"
+slug: "views-in-english"
+priority: "p1"
+profile: "implementation"
+objective: "Extract every view under src/ui (overview, training, plans, AR, history, analyses, library, settings, the analyser laboratory and the explainers), src/biomech, src/analyser, src/ambient and src/viz3d into content/i18n, move their Intl calls to src/i18n/locale.ts, and add each route to src/i18n/views.ts EXTRACTED_VIEWS. May be split per view."
+why: "The foundation extracts the shell; on /en/app/ every view but the 404 is still Czech, marked lang=\"cs\"."
+scope:
+  - "src/ui"
+  - "src/biomech"
+  - "src/analyser"
+  - "src/ambient"
+  - "src/viz3d"
+  - "embed/index.html"
+  - "content/i18n"
+  - "src/i18n/views.ts"
+  - "scripts/gates/i18n-allowlist.json"
+  - "tests"
+depends_on: []
+acceptance_criteria:
+  - "every file of the scope leaves scripts/gates/i18n-allowlist.json"
+  - "EXTRACTED_VIEWS holds every route of src/ui/routes.ts, and 'embed/' is in EXTRACTED_PAGES"
+  - "tests/e2e/i18n.spec.ts asserts each route's h1 in English on /en/app/"
+validation:
+  - "node scripts/gates/i18n.mjs"
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

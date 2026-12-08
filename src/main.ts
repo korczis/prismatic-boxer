@@ -2,6 +2,10 @@ import 'flowbite';
 import './styles.css';
 import { mountAmbient } from './ambient/app';
 import { ENTITY_ROOT } from './entities/route';
+import { pageLocale } from './i18n/locale';
+import { mountSwitcher } from './i18n/switcher';
+import { t } from './i18n/t';
+import { viewLang } from './i18n/views';
 import { scriptFailure, watchScripts } from './kernel/scripts';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
@@ -75,6 +79,10 @@ function route(): void {
   }
   setCrumbs(!here ? [[NOT_FOUND, '']]
     : here.path === '/' ? [] : [[here.label, `#${here.path}`]]);
+  // On a page in another language, a view whose words are not yet in the catalogue says so.
+  const lang = viewLang(pageLocale(), here ? here.path : null);
+  if (lang) root.lang = lang;
+  else root.removeAttribute('lang');
   cleanup = view(root, r);
   const label = here?.label ?? NOT_FOUND;
   // An entity page names itself once its row is known (src/ui/entity.ts).
@@ -91,6 +99,7 @@ focusDrawer(document.getElementById('sidebar')!, document.querySelector('[data-t
   document.querySelectorAll<HTMLElement>('[data-behind-drawer]'));
 document.getElementById('build-version')!.outerHTML = versionHtml();
 skipTo(document.querySelector('[data-testid="skip"]')!, document.getElementById('main')!);
+mountSwitcher(document, window, import.meta.env.BASE_URL);
 cues().muted = soundPrefs().muted;
 window.addEventListener('hashchange', route);
 // The first tap anywhere unlocks sound for the cues that follow without a tap.
@@ -131,8 +140,8 @@ if (import.meta.env.PROD && shouldRegister(location.hostname, localStorage)) {
       container: navigator.serviceWorker, win: window, doc: document, reload,
     }, (accept) => {
       toasts.dismiss(offered);
-      offered = toast('Nová verze aplikace je připravená. Běžící trénink nejdřív dokonči.', {
-        action: 'Načíst znovu', run: accept, ms: 0,
+      offered = toast(t('shell.updateReady'), {
+        action: t('shell.updateLoad'), run: accept, ms: 0,
       });
     });
     tell('hello');

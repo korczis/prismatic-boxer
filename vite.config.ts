@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import { buildInfo } from './scripts/release/build-info.mjs';
+import { i18nHtml, writeMirrors } from './src/i18n/html';
 import { landingHtml } from './src/landing/html';
 import { withCsp } from './src/privacy/local';
 import { serviceWorker } from './src/pwa/plugin';
@@ -15,6 +16,10 @@ const input: Record<string, string> = { main: 'index.html' };
 if (existsSync('app/index.html')) input.app = 'app/index.html';
 if (existsSync('projekt/index.html')) input.projekt = 'projekt/index.html';
 if (existsSync('embed/index.html')) input.embed = 'embed/index.html';
+// Every page again in English, at en/ (ADR 0014): copies of the sources above, written here and
+// ignored by git; i18nHtml() makes each copy the language its address names. Unit tests read
+// this config too and need no pages.
+if (!process.env.VITEST) Object.assign(input, writeMirrors(process.cwd()));
 
 // The version, commit and commit date of this build (ADR 0013), for src/ui/version.ts: injected into
 // the browser's code, and set on globalThis for the landing, which renders here in Node.
@@ -27,7 +32,7 @@ export default defineConfig({
   // Every built page carries the Content Security Policy (roadmap R07); the dev server does not,
   // so its module reloading keeps working. serviceWorker() writes dist/sw.js, the installable,
   // offline app (src/pwa), from the pages as they are written.
-  plugins: [landingHtml(), tailwindcss(),
+  plugins: [landingHtml(), i18nHtml(), tailwindcss(),
     { name: 'boxer-csp', apply: 'build', transformIndexHtml: (html: string) => withCsp(html) },
     serviceWorker()],
   build: {

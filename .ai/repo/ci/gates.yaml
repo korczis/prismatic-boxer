@@ -28,7 +28,11 @@ gates:
   - id: gates
     job: verify
     runs: node scripts/gates/run.mjs
-    summary: offline gates - Flowbite signals (the full Pro verifier where installed), user data stays local, head and social card, mobile-first styles, no NDA name, semantic versioning (rule project.semver-enforced)
+    summary: offline gates - Flowbite signals (the full Pro verifier where installed), user data stays local, head and social card, mobile-first styles, the bilingual web in cs and en with its shrinking allowlist (rule project.bilingual-web), no NDA name, semantic versioning (rule project.semver-enforced)
+  - id: i18n-self-test
+    job: verify
+    runs: node scripts/gates/i18n.mjs --self-test
+    summary: the bilingual gate refuses each fault by name on fixture trees (a message missing a language, placeholders that differ, a plural without a category, Czech equal to English, an unknown page key, a built page without its sibling, lang, hreflang or og:locale, a new or grown Czech literal, a list that did not shrink), and holds for a clean one (rule project.bilingual-web)
   - id: semver-self-test
     job: verify
     runs: node scripts/gates/semver.mjs --self-test

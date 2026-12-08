@@ -82,6 +82,10 @@ export const FOLDERS = {
     + 'labels (roadmap R02)',
   kernel: 'The pose kernel: One Euro filter, joint angles and biomechanics, Rust→WASM with a '
     + 'TypeScript twin',
+  i18n: 'The bilingual site (ADR 0014): the URL scheme, t() over the catalogue of '
+    + 'content/i18n, the page\'s language for Intl and speech, the switcher, the root entry '
+    + 'redirect, and the '
+    + 'build plugin that makes the en/ mirrors',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
   pwa: 'The installable, offline app: the service worker, its build-derived precache list and '
     + 'the build plugin that writes sw.js',
@@ -106,6 +110,8 @@ export const KEYS = {
   translationKey: 'An empty p5.js translation table, stored so that p5 does not fetch one from '
     + 'another origin (the landing\'s hero and the living background)',
   AMBIENT_KEY: 'The living background: on or off, and its intensity',
+  LANG_KEY: 'The language chosen with the switcher (cs or en); the site\'s bare root address '
+    + 'follows it (ADR 0014)',
 };
 
 /** Exported numeric constants of the analysers, with the line that defines each. */

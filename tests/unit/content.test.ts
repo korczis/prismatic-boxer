@@ -20,7 +20,7 @@ afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force
 function tree(edits: Record<string, string | null> = {}): string {
   const root = mkdtempSync(join(tmpdir(), 'boxer-content-'));
   dirs.push(root);
-  for (const p of ['content', gate.RUST_OUT, gate.TS_OUT]) {
+  for (const p of ['content', ...Object.keys(gate.derived(gate.loadContent()))]) {
     cpSync(p, join(root, p), { recursive: true });
   }
   for (const [p, text] of Object.entries(edits)) {

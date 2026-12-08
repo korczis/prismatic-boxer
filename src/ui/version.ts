@@ -3,6 +3,8 @@
 // build-info.mjs). The app's sidebar and the landing's footer show it, linked to the release
 // notes and to the commit.
 
+import { intlTag } from '../i18n/locale';
+import { html } from '../i18n/t';
 import { REPO_URL } from '../landing/story';
 
 /** `sha` and `date` are empty in a build made without git. */
@@ -26,9 +28,9 @@ export const releaseUrl = (b: BuildInfo): string =>
   `${REPO_URL}/releases?q=v${b.version}&expanded=true`;
 export const commitUrl = (b: BuildInfo): string => `${REPO_URL}/commit/${b.sha}`;
 
-/** `7. 12. 2026`: the day of the commit, in Czech and in UTC. */
+/** `7. 12. 2026` (`07/12/2026` in English): the day of the commit, in UTC. */
 export const buildDay = (b: BuildInfo): string => new Date(b.date)
-  .toLocaleDateString('cs-CZ', { timeZone: 'UTC' });
+  .toLocaleDateString(intlTag(), { timeZone: 'UTC' });
 
 /** Either surface: one wrapping row whose links take a thumb (48 px both ways). */
 const ROW = 'flex flex-wrap items-center gap-x-1 text-sm';
@@ -51,7 +53,9 @@ export function versionHtml(b: BuildInfo = build(), style = APP_STYLE): string {
   const a = (href: string, text: string, id: string) => `<a href="${href.replace('&', '&amp;')}" `
     + `target="${style.target}" rel="noopener" data-testid="${id}" class="${style.a}">${text}</a>`;
   return `<p data-testid="build-version" class="${style.p}" data-version="${b.version}" `
-    + `data-sha="${b.sha}">Verze ${a(releaseUrl(b), b.version, 'version-release')}`
+    + `data-sha="${b.sha}">${html('shell.version', { version: a(releaseUrl(b), b.version,
+      'version-release') })}`
     + (b.sha && ` · ${a(commitUrl(b), b.sha.slice(0, 7), 'version-commit')}`)
-    + (b.date && ` · ze dne <time datetime="${b.date}">${buildDay(b)}</time>`) + '</p>';
+    + (b.date && ` · ${html('shell.versionDay', {
+      day: `<time datetime="${b.date}">${buildDay(b)}</time>` })}`) + '</p>';
 }

@@ -17,6 +17,7 @@ import { scriptFailure, scriptsReady, watchScripts } from '../kernel/scripts';
 import { KERNEL_FAILED } from '../ui/labels';
 import { STORY } from './story';
 import { maximisable } from '../ui/viz-frame';
+import { mountSwitcher } from '../i18n/switcher';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** How long a slide stays before the carousel moves on by itself. */
@@ -256,6 +257,7 @@ Alpine.data('landing', () => ({
 window.Alpine = Alpine;
 Alpine.start();
 mountAmbient(document.body);
+mountSwitcher(document, window, import.meta.env.BASE_URL);
 
 declare global {
   interface Window {

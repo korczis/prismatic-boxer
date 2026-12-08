@@ -4,9 +4,13 @@
      outside them. -->
 
 The app is one page with a view for each place, chosen by the address after `#`. It speaks
-Czech, so this page names each view in Czech and says in English what it is for. A view keeps
-its state in the address (`#/knihovna?q=hák`, `#/historie?day=…`), so a copied link opens the same
-thing ([`src/ui/router.ts`](../src/ui/router.ts)).
+Czech at `app/` and English at `en/app/`
+([ADR 0014](../.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md));
+the address after `#` is the same in both. Most views are still Czech on the English pages until
+their words reach the catalogue (`content/i18n/`), so this page names each view in Czech and says
+in English what it is for. A view keeps its state in the address (`#/knihovna?q=hák`,
+`#/historie?day=…`), so a copied link opens the same thing
+([`src/ui/router.ts`](../src/ui/router.ts)).
 
 ## The views
 

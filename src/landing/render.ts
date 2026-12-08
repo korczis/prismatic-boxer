@@ -170,7 +170,9 @@ export function navbar(base: string, prefix = ''): string {
     + `<span class="sr-only">${esc(n.menu)}</span>${icon('menu', 'h-6 w-6')}</button></div>`
     + '<div id="nav-menu" class="hidden w-full items-center justify-between lg:order-1 '
     + 'lg:flex lg:w-auto"><ul class="mt-2 flex flex-col font-medium lg:mt-0 lg:flex-row '
-    + `lg:space-x-2">${links.join('')}<li class="min-[375px]:hidden"><button type="button" `
+    // The language switcher (ADR 0014), rendered per page by src/i18n/html.ts.
+    + `lg:space-x-2">${links.join('')}<!--i18n:switch:item--><li class="min-[375px]:hidden">`
+    + '<button type="button" '
     + 'class="flex min-h-12 w-full items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 '
     + 'dark:text-gray-300 dark:hover:bg-gray-800" data-ambient-toggle '
     + `data-testid="ambient-toggle-menu">${ambientFaces('')}</button></li></ul></div></div>`

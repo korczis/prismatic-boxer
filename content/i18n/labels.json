@@ -1,0 +1,215 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "labels",
+  "description": "The words of src/ui/labels.ts: exercise names and their counted words, fault corrections (read mid-set and spoken), cues, phases, sources, units, levels, joints, technique groups and the framing advice. English follows the terms namespace.",
+  "messages": {
+    "exercise.armCircles": { "cs": "Točení rukama", "en": "Arm circles" },
+    "exercise.pushups": { "cs": "Kliky", "en": "Push-ups" },
+    "exercise.shadowbox": { "cs": "Shadowboxing", "en": "Shadowboxing", "same": true },
+    "exercise.squats": { "cs": "Dřepy", "en": "Squats" },
+    "exercise.lunges": { "cs": "Výpady", "en": "Lunges" },
+    "exercise.jumpingJacks": { "cs": "Panáky", "en": "Jumping jacks" },
+    "exercise.plank": { "cs": "Plank", "en": "Plank", "same": true },
+
+    "count.pushups": {
+      "cs": "{n, plural, one {klik} few {kliky} other {kliků}}",
+      "en": "{n, plural, one {push-up} other {push-ups}}"
+    },
+    "count.armCircles": {
+      "cs": "{n, plural, one {kruh} few {kruhy} other {kruhů}}",
+      "en": "{n, plural, one {circle} other {circles}}"
+    },
+    "count.shadowbox": {
+      "cs": "{n, plural, one {úder} few {údery} other {úderů}}",
+      "en": "{n, plural, one {punch} other {punches}}"
+    },
+    "count.squats": {
+      "cs": "{n, plural, one {dřep} few {dřepy} other {dřepů}}",
+      "en": "{n, plural, one {squat} other {squats}}"
+    },
+    "count.lunges": {
+      "cs": "{n, plural, one {výpad} few {výpady} other {výpadů}}",
+      "en": "{n, plural, one {lunge} other {lunges}}"
+    },
+    "count.jumpingJacks": {
+      "cs": "{n, plural, one {panák} few {panáky} other {panáků}}",
+      "en": "{n, plural, one {jumping jack} other {jumping jacks}}"
+    },
+    "count.plank": {
+      "cs": "{n, plural, one {sekunda} few {sekundy} other {sekund}}",
+      "en": "{n, plural, one {second} other {seconds}}",
+      "note": "A plank counts the seconds it was held with the body in line."
+    },
+
+    "tag.armCircles": { "cs": "Mobilita", "en": "Mobility" },
+    "tag.pushups": { "cs": "Síla", "en": "Strength" },
+    "tag.shadowbox": { "cs": "Box", "en": "Boxing" },
+    "tag.squats": { "cs": "Nohy", "en": "Legs" },
+    "tag.lunges": { "cs": "Nohy", "en": "Legs" },
+    "tag.jumpingJacks": { "cs": "Kondice", "en": "Conditioning" },
+    "tag.plank": { "cs": "Střed těla", "en": "Core" },
+
+    "fault.shallow": { "cs": "Jdi níž — loket pod {deg}°", "en": "Go lower: elbow below {deg}°" },
+    "fault.hipsSag": { "cs": "Propadlá záda — zpevni střed", "en": "Sagging back: brace your core" },
+    "fault.hipsPike": { "cs": "Zadek dolů — tělo v jedné linii", "en": "Hips down: body in one line" },
+    "fault.bentArms": { "cs": "Natáhni ruce", "en": "Straighten your arms" },
+    "fault.smallCircles": { "cs": "Větší kruhy", "en": "Bigger circles" },
+    "fault.guardDown": { "cs": "Kryt nahoru — ruce k bradě", "en": "Guard up: hands to your chin" },
+    "fault.bentPunch": { "cs": "Dopnout úder", "en": "Extend the punch" },
+    "fault.shallowSquat": {
+      "cs": "Níž do dřepu — koleno pod {deg}°",
+      "en": "Squat lower: knee below {deg}°"
+    },
+    "fault.lungeShallow": {
+      "cs": "Jdi níž — přední koleno k {deg}°",
+      "en": "Go lower: front knee to {deg}°"
+    },
+    "fault.kneeForward": {
+      "cs": "Koleno nad kotník, ne před špičku",
+      "en": "Knee over the ankle, not past the toes"
+    },
+    "fault.kneeValgus": { "cs": "Koleno ven — nepadat dovnitř", "en": "Knee out: don't let it cave in" },
+    "fault.torsoLean": { "cs": "Trup zpříma", "en": "Torso upright" },
+    "fault.armsLow": { "cs": "Ruce až nad hlavu", "en": "Hands all the way overhead" },
+    "fault.feetNarrow": { "cs": "Nohy víc od sebe", "en": "Feet wider apart" },
+    "fault.plankSag": { "cs": "Boky nahoru — zpevni břicho", "en": "Hips up: brace your abs" },
+    "fault.plankPike": { "cs": "Boky dolů — tělo v jedné linii", "en": "Hips down: body in one line" },
+
+    "cue.countdown": { "cs": "Odpočet", "en": "Countdown" },
+    "cue.start": { "cs": "Začátek práce", "en": "Work starts" },
+    "cue.turn": { "cs": "Změna směru", "en": "Change direction" },
+    "cue.rest": { "cs": "Pauza", "en": "Rest" },
+    "cue.ready": { "cs": "Připrav se", "en": "Get ready" },
+    "cue.done": { "cs": "Konec", "en": "Done" },
+    "cue.padHit": { "cs": "AR lapa: zásah", "en": "AR pad: hit" },
+    "cue.padMiss": { "cs": "AR lapa: minuto", "en": "AR pad: missed" },
+
+    "phase.countdown": { "cs": "Připrav se", "en": "Get ready" },
+    "phase.work": { "cs": "Práce", "en": "Work" },
+    "phase.rest": { "cs": "Pauza", "en": "Rest" },
+    "phase.ready": { "cs": "Čeká na tebe", "en": "Waiting for you" },
+
+    "direction.forward": { "cs": "dopředu", "en": "forwards" },
+    "direction.backward": { "cs": "dozadu", "en": "backwards" },
+
+    "detail.straight": { "cs": "Přímé", "en": "Straights" },
+    "detail.hook": { "cs": "Háky", "en": "Hooks" },
+    "detail.uppercut": { "cs": "Zvedáky", "en": "Uppercuts" },
+    "detail.bodyStraight": { "cs": "Přímé na tělo", "en": "Straights to the body" },
+    "detail.left": { "cs": "Levá", "en": "Left" },
+    "detail.right": { "cs": "Pravá", "en": "Right" },
+    "detail.lead": { "cs": "Přední ruka", "en": "Lead hand" },
+    "detail.rear": { "cs": "Zadní ruka", "en": "Rear hand" },
+    "detail.forward": { "cs": "Dopředu", "en": "Forwards" },
+    "detail.backward": { "cs": "Dozadu", "en": "Backwards" },
+    "detail.reps": { "cs": "Opakování", "en": "Reps" },
+    "detail.partials": { "cs": "Neúplné", "en": "Partial" },
+    "detail.padTargets": { "cs": "AR lapy", "en": "AR pads" },
+    "detail.padHits": { "cs": "Zásahy lap", "en": "Pad hits" },
+    "detail.padMisses": { "cs": "Minuté lapy", "en": "Pads missed" },
+    "detail.padReactionMs": { "cs": "Reakce (ms)", "en": "Reaction (ms)" },
+    "detail.padAccuracy": { "cs": "Přesnost (%)", "en": "Accuracy (%)" },
+    "detail.heldS": { "cs": "Výdrž (s)", "en": "Hold (s)" },
+    "detail.bestS": { "cs": "Nejdelší výdrž (s)", "en": "Longest hold (s)" },
+
+    "source.routine": { "cs": "Sestava", "en": "Routine" },
+    "source.single": { "cs": "Cvik", "en": "Exercise" },
+    "source.camera": { "cs": "Kamera", "en": "Camera" },
+    "source.demo": { "cs": "Ukázka", "en": "Demo" },
+    "source.manual": { "cs": "Ruční zápis", "en": "Manual entry" },
+
+    "unit.set": {
+      "cs": "{n, plural, one {# série} few {# série} other {# sérií}}",
+      "en": "{n, plural, one {# set} other {# sets}}"
+    },
+    "unit.round": {
+      "cs": "{n, plural, one {# kolo} few {# kola} other {# kol}}",
+      "en": "{n, plural, one {# round} other {# rounds}}"
+    },
+    "unit.training": {
+      "cs": "{n, plural, one {# trénink} few {# tréninky} other {# tréninků}}",
+      "en": "{n, plural, one {# training} other {# trainings}}"
+    },
+    "unit.week": {
+      "cs": "{n, plural, one {# týden} few {# týdny} other {# týdnů}}",
+      "en": "{n, plural, one {# week} other {# weeks}}"
+    },
+    "unit.weekOf": {
+      "cs": "{n, plural, one {# týdne} few {# týdnů} other {# týdnů}}",
+      "en": "{n, plural, one {# week} other {# weeks}}",
+      "note": "After \"z\" / \"of\": \"1 z 1 týdne\", \"1 of 1 week\"."
+    },
+    "unit.trainingOf": {
+      "cs": "{n, plural, one {# tréninku} few {# tréninků} other {# tréninků}}",
+      "en": "{n, plural, one {# training} other {# trainings}}",
+      "note": "After \"z\" / \"of\": \"0 z 1 tréninku\", \"0 of 1 training\"."
+    },
+    "unit.minute": {
+      "cs": "{n, plural, one {# minuta} few {# minuty} other {# minut}}",
+      "en": "{n, plural, one {# minute} other {# minutes}}"
+    },
+    "unit.plan": {
+      "cs": "{n, plural, one {# plán} few {# plány} other {# plánů}}",
+      "en": "{n, plural, one {# plan} other {# plans}}"
+    },
+    "unit.day": {
+      "cs": "{n, plural, one {# den} few {# dny} other {# dní}}",
+      "en": "{n, plural, one {# day} other {# days}}"
+    },
+    "unit.fault": {
+      "cs": "{n, plural, one {# chybu} few {# chyby} other {# chyb}}",
+      "en": "{n, plural, one {# fault} other {# faults}}",
+      "note": "Czech accusative: \"hlídá 1 chybu, 2 chyby, 5 chyb\"."
+    },
+
+    "level.beginner": { "cs": "Lehký", "en": "Easy" },
+    "level.intermediate": { "cs": "Střední", "en": "Medium" },
+    "level.advanced": { "cs": "Náročný", "en": "Hard" },
+    "level.break": { "cs": "Krátký", "en": "Short" },
+
+    "camera.desk": { "cs": "Kamera na stole stačí", "en": "A camera on the desk will do" },
+    "camera.room": { "cs": "Celé tělo, kamera v místnosti", "en": "Whole body, camera across the room" },
+    "body.upper": { "cs": "Horní polovina těla", "en": "Upper body" },
+    "body.full": { "cs": "Celé tělo", "en": "Whole body" },
+    "facing.front": { "cs": "čelem ke kameře", "en": "facing the camera" },
+    "facing.side": { "cs": "bokem ke kameře", "en": "side-on to the camera" },
+
+    "joint.head": { "cs": "Hlava", "en": "Head" },
+    "joint.shoulders": { "cs": "Ramena", "en": "Shoulders" },
+    "joint.elbows": { "cs": "Lokty", "en": "Elbows" },
+    "joint.wrists": { "cs": "Zápěstí", "en": "Wrists" },
+    "joint.hips": { "cs": "Boky", "en": "Hips" },
+    "joint.knees": { "cs": "Kolena", "en": "Knees" },
+    "joint.ankles": { "cs": "Kotníky", "en": "Ankles" },
+
+    "group.punch": { "cs": "Údery", "en": "Punches" },
+    "group.combo": { "cs": "Kombinace", "en": "Combinations" },
+    "group.defence": { "cs": "Obrana", "en": "Defence" },
+    "group.footwork": { "cs": "Práce nohou", "en": "Footwork" },
+    "group.pivot": { "cs": "Otočky", "en": "Pivots" },
+    "group.stance": { "cs": "Postoj", "en": "Stance" },
+
+    "advice.nobody": {
+      "cs": "Nikoho nevidím: postav se před kameru",
+      "en": "I can't see anyone: stand in front of the camera"
+    },
+    "advice.back": {
+      "cs": "Ustup dál, ať jsi celý v záběru",
+      "en": "Step back so all of you is in the picture"
+    },
+    "advice.closer": {
+      "cs": "Pojď blíž, v obraze jsi moc malý",
+      "en": "Come closer, you are too small in the picture"
+    },
+    "advice.left": { "cs": "Posuň se doleva", "en": "Move to the left" },
+    "advice.right": { "cs": "Posuň se doprava", "en": "Move to the right" },
+    "advice.ok": { "cs": "Záběr sedí", "en": "The framing is right" },
+
+    "kernel.title": { "cs": "Kliky se teď nepočítají", "en": "Push-ups are not being counted right now" },
+    "kernel.text": {
+      "cs": "Jejich skript se nenačetl nebo selhal. Ostatní cviky běží dál. Když za to může připojení, zkouší se to znovu samo; jinak obnov stránku.",
+      "en": "Their script did not load or failed. The other exercises keep running. If the connection is to blame, it retries on its own; otherwise reload the page."
+    },
+    "kernel.loading": { "cs": "Načítám počítání kliků…", "en": "Loading the push-up counter…" }
+  }
+}

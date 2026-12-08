@@ -31,6 +31,14 @@ the journal is `localStorage`. There is no server to send a frame to, no account
 telemetry: the usage report MediaPipe would send to Google is refused in the page. A gate and a
 browser test keep it that way ([what they prove, and what not](docs/privacy.md)).
 
+The web speaks Czech and English ([ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md)): Czech at the addresses below, English under
+[`/en/`](https://korczis.github.io/prismatic-boxer/en/). The address decides, then the language
+you chose with the switcher on every page, then your browser's (Czech or Slovak stay Czech).
+The app's shell, its navigation and the not-found page are in English already; the views, the
+guides and the landing's story follow ([milestone M012](.ai/repo/project/milestones/M012.yaml)),
+and a gate lets no new Czech word in without its English
+([`project.bilingual-web`](.ai/repo/rules/project/bilingual-web.v1.md)).
+
 | Try it | |
 |---|---|
 | **Turn on the camera** | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera&go=1> |
@@ -46,10 +54,10 @@ browser test keep it that way ([what they prove, and what not](docs/privacy.md))
 | **Open any page** (every exercise, technique, fault, metric, threshold, plan day) | <https://korczis.github.io/prismatic-boxer/app/#/k> |
 | **The story, with a live simulator** | <https://korczis.github.io/prismatic-boxer/> |
 | **Under the hood** (features, decisions, rules, knowledge) | <https://korczis.github.io/prismatic-boxer/projekt/> |
+| **In English** (every page, the same addresses under `en/`) | <https://korczis.github.io/prismatic-boxer/en/app/> |
 
 New here? [Getting started](docs/getting-started.md) takes you from the first training to the
-first pull request; [the app, view by view](docs/app.md) says in English what each Czech view
-does.
+first pull request; [the app, view by view](docs/app.md) says in English what each view does.
 
 <p align="center">
   <a href="https://korczis.github.io/prismatic-boxer/">
@@ -583,6 +591,7 @@ rests on:
 | --- | --- | --- | --- |
 | [Camera recognition](.ai/repo/features/camera-recognition.md) | The camera recognises push-ups, arm circles, shadowboxing, lunges, jumping jacks and a plank, counts them and names form faults, all inside the browser. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
 | [Landing](.ai/repo/features/landing.md) | Pohotovost pro tvou techniku - the story told as a hospital chart, with the synthetic athlete and the real analysers running live on the page. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0007](.ai/repo/adrs/0007-one-ui-layer-flowbite-pro-on-tailwind-with-alpine-js-echarts.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
+| [Czech and English](.ai/repo/features/i18n.md) | Every page in Czech at its own address and in English under en/, chosen by the address, the visitor's choice or the browser, with a switcher that keeps the place. | [ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `draft` |
 | [Installable app](.ai/repo/features/installable-app.md) | Nainstalovat - the app installs from the browser and serves a whole training offline, with the camera too once the app is installed or the camera was used, one cache per deployed commit. | — | `stable` |
 | [Legs and core](.ai/repo/features/legs-and-core.md) | Squats counted to depth, lunges counted per leg, jumping jacks with their tempo and a plank timed only while the body line holds, each told apart from the other exercises by itself. | — | `stable` |
 | [Biomechanics HUD](.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
@@ -621,14 +630,15 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 | [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | One source of poses: the kinematic athlete drives the demo, the landing and every test | `accepted` | 2026-12-07 |
 | [ADR 0006](.ai/repo/adrs/0006-a-static-site-on-github-pages-the-deployed-artefact-is-the-o.md) | A static site on GitHub Pages: the deployed artefact is the one CI tested, and production is checked in a browser | `accepted` | 2026-12-07 |
 | [ADR 0007](.ai/repo/adrs/0007-one-ui-layer-flowbite-pro-on-tailwind-with-alpine-js-echarts.md) | One UI layer: Flowbite Pro on Tailwind with Alpine.js; ECharts for charts, p5 for the athlete | `accepted` | 2026-12-07 |
-| [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | The product speaks Czech; code, documents and records are English | `accepted` | 2026-12-07 |
+| [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | The product speaks Czech; code, documents and records are English | `superseded` | 2026-12-08 |
 | [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | One metric table declares every biomechanical measure, and every surface is generated from it | `accepted` | 2026-12-07 |
 | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | Documentation is derived from the repository and refused in CI when stale | `accepted` | 2026-12-07 |
 | [ADR 0011](.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) | three.js draws the 3D biomechanics scenes, through one shared renderer per page | `accepted` | 2026-12-07 |
 | [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | One file per definition, and exercise logic as Rhai scripts in the WebAssembly kernel | `accepted` | 2026-12-07 |
 | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, declared by a release pull request | `proposed` | 2026-12-07 |
+| [ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md) | The served web speaks Czech and English, with a switcher and language detection; code, documents and records stay English | `accepted` | 2026-12-08 |
 
-13 decisions (12 accepted, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
+14 decisions (12 accepted, 1 superseded, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
 <!-- boxer:derived:end decisions -->
 
 ## Built on the owner's projects
@@ -647,7 +657,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 79 rules in force (project: 15, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 80 rules in force (project: 16, vendor/fleet: 3, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->

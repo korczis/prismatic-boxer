@@ -7,7 +7,6 @@ export const LOCALES: readonly ['cs', 'en'];
 export const DEFAULT_LOCALE: 'cs';
 export const SITE_URL: string;
 export const PAGES: readonly ['', 'app/', 'projekt/', 'embed/'];
-export const STORAGE_KEY: 'boxer.lang';
 export const INTL_TAG: Readonly<Record<Locale, string>>;
 export const OG_LOCALE: Readonly<Record<Locale, string>>;
 export const ENDONYM: Readonly<Record<Locale, string>>;

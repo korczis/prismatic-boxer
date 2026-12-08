@@ -1,0 +1,28 @@
+id: "I060"
+milestone: "M012"
+title: "The landing and the project page in English"
+slug: "landing-in-english"
+priority: "p1"
+profile: "implementation"
+objective: "Extract src/landing (story.ts, render.ts and the modules they read) and index.html's and projekt/index.html's own words into content/i18n, render the landing and /projekt/ per language at build time (fillLanding with a locale), and mark '' and 'projekt/' in EXTRACTED_PAGES."
+why: "The foundation (ADR 0014) builds /en/ and /en/projekt/ with an English head and switcher, but their body is still Czech, marked lang=\"cs\"."
+scope:
+  - "src/landing"
+  - "content/i18n"
+  - "index.html"
+  - "projekt/index.html"
+  - "src/i18n/html.ts"
+  - "scripts/gates/i18n-allowlist.json"
+  - "tests"
+depends_on: []
+acceptance_criteria:
+  - "src/landing/* and index.html, projekt/index.html leave scripts/gates/i18n-allowlist.json"
+  - "the landing's own Intl calls read src/i18n/locale.ts, not 'cs-CZ'"
+  - "/en/ and /en/projekt/ carry no lang=\"cs\" body, and the landing's switcher has a place in the row of links between 1024 and 1279 px"
+  - "tests/e2e/i18n.spec.ts asserts English headings on /en/ and /en/projekt/"
+validation:
+  - "node scripts/gates/i18n.mjs"
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

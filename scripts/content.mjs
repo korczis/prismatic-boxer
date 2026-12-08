@@ -25,6 +25,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { i18nDerived, loadCatalogue } from './i18n.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -199,9 +200,13 @@ export function loadContent(root = ROOT) {
   const errors = [];
   const thresholds = [];
   const exercises = [];
-  if (!existsSync(dir)) return { thresholds, exercises, errors: ['content/ is missing'] };
+  if (!existsSync(dir)) {
+    const catalogue = { namespaces: [], errors: [] };
+    return { thresholds, exercises, catalogue, errors: ['content/ is missing'] };
+  }
   for (const entry of readdirSync(dir).sort()) {
-    if (entry === 'schema') continue;
+    // content/i18n is the message catalogue (ADR 0014), read by scripts/i18n.mjs below.
+    if (entry === 'schema' || entry === 'i18n') continue;
     if (!KINDS[entry] || !statSync(join(dir, entry)).isDirectory()) {
       errors.push(`content/${entry}: not a kind of definition (${Object.keys(KINDS).join(', ')})`);
     }
@@ -258,7 +263,9 @@ export function loadContent(root = ROOT) {
     errors.push(...scriptProblems(ex, ex.source, names).map((p) =>
       (p.startsWith('.rhai') ? `${ex.script}${p.slice(5)}` : `${ex.path}${p}`)));
   }
-  return { thresholds, exercises, errors };
+  const catalogue = loadCatalogue(root);
+  errors.push(...catalogue.errors);
+  return { thresholds, exercises, catalogue, errors };
 }
 
 /** Which exercises read a threshold, by threshold name. */
@@ -336,6 +343,7 @@ export function tsSource({ thresholds, exercises }) {
 export const derived = (content) => ({
   [RUST_OUT]: rustSource(content),
   [TS_OUT]: tsSource(content),
+  ...(content.catalogue ? i18nDerived(content.catalogue) : {}),
 });
 
 /** Derived files that differ from what the tree gives. */
@@ -360,7 +368,10 @@ export function main(argv, root = process.env.CONTENT_ROOT || ROOT, log = consol
     log.error(`content: ${errors.length} problem(s); see ADR 0012 and content/schema/`);
     return 1;
   }
-  log.log(`content: ${thresholds.length} threshold(s), ${exercises.length} exercise(s)`
+  const { namespaces } = content.catalogue;
+  const keys = namespaces.reduce((n, ns) => n + Object.keys(ns.messages).length, 0);
+  log.log(`content: ${thresholds.length} threshold(s), ${exercises.length} exercise(s), `
+    + `${keys} message(s) in ${namespaces.length} namespace(s)`
     + `${argv.includes('--check') ? '; the tree holds' : ''}`);
   if (!argv.includes('--check') && !argv.includes('--write')) {
     for (const t of thresholds) log.log(`  ${t.name} = ${t.value} ${t.unit}  ${t.path}:${t.line}`);

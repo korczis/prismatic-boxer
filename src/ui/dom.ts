@@ -1,3 +1,5 @@
+import { t } from '../i18n/t';
+
 /** Escapes text for HTML. */
 export function esc(v: unknown): string {
   return String(v ?? '')
@@ -153,7 +155,8 @@ export function setCrumbs(crumbs: Array<[string, string]>): void {
   }).join('');
   ol.innerHTML = `<li class="inline-flex items-center"><a href="#/" class="inline-flex min-h-11
     items-center text-sm text-gray-700 hover:text-gray-900 dark:text-gray-300
-    dark:hover:text-white">${icon('home', 'mr-2 h-4 w-4')}Aplikace</a></li>${items}`;
+    dark:hover:text-white">${icon('home', 'mr-2 h-4 w-4')}${esc(t('shell.crumbRoot'))}</a></li>`
+    + items;
 }
 
 /** Page header: the page's title, and its trail in the shell's breadcrumb. */

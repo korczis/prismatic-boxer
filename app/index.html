@@ -3,11 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Prismatic BoxER: tréninkový deník s kamerou</title>
+    <title>{{t:shell.title}}</title>
     <meta
       name="description"
-      content="Zapni kameru a cvič. Prismatic BoxER pozná kliky, točení rukama i shadowboxing,
-      počítá opakování a hlídá techniku. Rozpoznávání běží jen v prohlížeči."
+      content="{{t:shell.description}}"
     />
     <meta name="theme-color" content="#111312" />
     <link rel="manifest" href="/site.webmanifest" />
@@ -30,12 +29,12 @@
       data-behind-drawer
       class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70]
         focus:rounded-lg focus:bg-primary-400 focus:px-4 focus:py-2 focus:text-gray-900"
-      >Přeskočit na obsah</a
+      >{{t:shell.skip}}</a
     >
     <nav
       class="fixed top-0 right-0 left-0 z-50 border-b border-gray-200 bg-white px-4 py-2.5
         dark:border-gray-700 dark:bg-gray-800"
-      aria-label="Hlavní"
+      aria-label="{{t:shell.navMain}}"
       data-behind-drawer
     >
       <div class="flex flex-wrap items-center justify-between">
@@ -56,10 +55,10 @@
                 d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h6a1 1 0
                 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" />
             </svg>
-            <span class="sr-only">Otevřít menu</span>
+            <span class="sr-only">{{t:shell.menuOpen}}</span>
           </button>
           <a href="../" class="mr-4 flex min-h-12 items-center" data-testid="brand"
-            title="Prismatic BoxER: úvodní stránka">
+            title="{{t:shell.brandTitle}}">
             <svg class="mr-2 h-7 w-7 text-primary-700 dark:text-primary-400" viewBox="0 0 32 32"
               aria-hidden="true" fill="currentColor">
               <path d="M3 26 13 6h5L8 26zm9 0 10-20h5L17 26z" />
@@ -76,7 +75,7 @@
             hidden
             data-install
             data-install-offer
-            title="Nainstalovat BoxER jako aplikaci, která funguje i bez připojení"
+            title="{{t:shell.installTitle}}"
             data-testid="install"
             class="glove hidden items-center justify-center rounded-lg border border-gray-300
               bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:ring-4
@@ -87,7 +86,7 @@
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
               <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Nainstalovat
+            {{t:shell.install}}
           </button>
           <a
             href="#/trenink?mode=auto&src=camera"
@@ -103,8 +102,9 @@
                 002-2V8a2
                 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
             </svg>
-            Zapnout kameru
+            {{t:shell.camera}}
           </a>
+          <!--i18n:switch:bar-->
           <button
             id="theme-toggle"
             type="button"
@@ -116,7 +116,7 @@
               hover:bg-gray-100 focus:ring-4 focus:ring-gray-200 focus:outline-none
               dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-700"
           >
-            <span class="sr-only" x-text="$store.theme.label">Přepnout motiv</span>
+            <span class="sr-only" x-text="$store.theme.label">{{t:shell.themeToggle}}</span>
             <svg x-show="$store.theme.dark" x-cloak class="h-5 w-5" fill="currentColor"
               viewBox="0 0 20 20" aria-hidden="true">
               <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
@@ -161,13 +161,12 @@
             stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24">
             <path d="M6 18L18 6M6 6l12 12" />
           </svg>
-          <span class="ml-3">Zavřít menu</span>
+          <span class="ml-3">{{t:shell.menuClose}}</span>
         </button>
         <div class="mt-5 border-t border-gray-200 pt-5 dark:border-gray-700">
           <div hidden data-install-offer data-testid="install-offer" class="mb-5 px-2">
             <p class="mb-3 text-sm text-gray-700 dark:text-gray-300">
-              Nainstaluj si BoxER jako aplikaci: otevře se ve vlastním okně bez lišty prohlížeče
-              a trénink běží i bez připojení.</p>
+              {{t:shell.installOffer}}</p>
             <button
               type="button"
               data-install
@@ -181,21 +180,17 @@
                 viewBox="0 0 24 24">
                 <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              Nainstalovat aplikaci
+              {{t:shell.installApp}}
             </button>
             <details class="mt-2">
               <summary class="flex min-h-11 cursor-pointer items-center text-sm font-medium
-                text-gray-900 dark:text-white">Co instalace znamená</summary>
-              <p class="text-sm text-gray-700 dark:text-gray-300">Prohlížeč uloží aplikaci do
-                zařízení: ikonu na plochu nebo do nabídky, stránky, model pro rozpoznání pózy
-                a jeho běhové prostředí. Nic se nikam neposílá, deník zůstává v tomto zařízení.
-                S připojením aplikace sama hledá novou verzi, když ji spustíš nebo se k ní
-                vrátíš, a nabídne ti ji k načtení. Odinstaluješ ji jako kteroukoli jinou
-                aplikaci.</p>
+                text-gray-900 dark:text-white">{{t:shell.installWhat}}</summary>
+              <p class="text-sm text-gray-700 dark:text-gray-300">{{t:shell.installExplain}}</p>
             </details>
           </div>
+          <div class="mb-3"><!--i18n:switch:side--></div>
           <p class="px-2 text-xs text-gray-500 dark:text-gray-400">
-            Rozpoznávání běží jen ve tvém prohlížeči. Obraz z kamery nikam neodchází.
+            {{t:shell.local}}
           </p>
           <p id="build-version"></p>
         </div>
@@ -218,24 +213,19 @@
             3.86a2 2 0 00-3.42 0z" />
         </svg>
         <div>
-          <p><span class="font-semibold">Jsi offline.</span> Trénink, deník i návody běží dál
-            z tohoto zařízení.</p>
+          <p><span class="font-semibold">{{t:shell.offlineTitle}}</span>
+            {{t:shell.offlineText}}</p>
           <details>
             <summary class="flex min-h-11 cursor-pointer items-center font-medium"
-              >Co funguje bez připojení</summary>
+              >{{t:shell.offlineWhat}}</summary>
             <ul class="list-disc space-y-1 ps-5">
-              <li>Ukázka tréninku bez kamery.</li>
-              <li hidden data-offline-camera="stored">Trénink s kamerou: model pro rozpoznání
-                pózy a jeho běhové prostředí jsou v tomto zařízení uložené.</li>
-              <li hidden data-offline-camera="missing">Trénink s kamerou zatím ne: model pro
-                rozpoznání pózy tu ještě není uložený. Uloží se, když s připojením zapneš kameru
-                nebo si aplikaci nainstaluješ.</li>
-              <li>Deník, historie, plány, návody, knihovna a slovník.</li>
-              <li>3D kostra, když jsi ji už s připojením otevřel nebo máš aplikaci
-                nainstalovanou.</li>
-              <li>Co čeká na připojení: nová verze aplikace. Až se síť vrátí, aplikace se po ní
-                podívá a nabídne ti ji k načtení.</li>
-              <li>Odesílat není co: obraz z kamery ani deník zařízení neopouštějí nikdy.</li>
+              <li>{{t:shell.offlineDemo}}</li>
+              <li hidden data-offline-camera="stored">{{t:shell.offlineCameraStored}}</li>
+              <li hidden data-offline-camera="missing">{{t:shell.offlineCameraMissing}}</li>
+              <li>{{t:shell.offlineJournal}}</li>
+              <li>{{t:shell.offlineSkeleton}}</li>
+              <li>{{t:shell.offlineWaits}}</li>
+              <li>{{t:shell.offlineNothingSent}}</li>
             </ul>
           </details>
         </div>
@@ -248,12 +238,10 @@
         class="mb-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800
           dark:border-red-800 dark:bg-gray-800 dark:text-red-400"
       >
-        <p><span class="font-semibold">Kliky se teď nepočítají.</span> Skript, který je počítá, se
-          nenačetl nebo selhal, a nic se místo něj neodhaduje. Ostatní cviky, časomíra i ruční
-          zápis běží dál. Když za to může připojení, aplikace to zkouší znovu sama; jinak obnov
-          stránku.</p>
+        <p><span class="font-semibold">{{t:shell.scriptsTitle}}</span>
+          {{t:shell.scriptsText}}</p>
         <button type="button" class="glove mt-2 rounded-lg px-3 font-semibold underline
-          hover:bg-red-100 dark:hover:bg-gray-700">Obnovit stránku</button>
+          hover:bg-red-100 dark:hover:bg-gray-700">{{t:shell.reload}}</button>
       </div>
       <nav class="mb-4 flex" aria-label="Breadcrumb" data-testid="breadcrumb">
         <ol id="crumbs" class="flex min-w-0 flex-wrap items-center gap-x-1 md:gap-x-2"></ol>
@@ -265,7 +253,7 @@
     <nav
       class="fixed right-0 bottom-0 left-0 z-50 h-16 border-t border-gray-200 bg-white md:hidden
         dark:border-gray-700 dark:bg-gray-800"
-      aria-label="Dolní navigace"
+      aria-label="{{t:shell.navBottom}}"
       data-behind-drawer
     >
       <div class="mx-auto grid h-full max-w-lg grid-cols-5 font-medium" data-nav="bottom"></div>
@@ -288,7 +276,7 @@
                   hover:bg-gray-100 dark:text-primary-400 dark:hover:bg-gray-700"
                 @click="$store.toasts.act(t.id)" x-text="t.action"></button>
             </template>
-            <button type="button" aria-label="Zavřít"
+            <button type="button" aria-label="{{t:shell.close}}"
               class="glove inline-flex items-center justify-center rounded-lg text-gray-400
                 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
               @click="$store.toasts.dismiss(t.id)">

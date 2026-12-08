@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { t } from '../i18n/t';
 
 /** Alpine stores for the shell's reactive state: the theme and the toasts. */
 export interface Toast {
@@ -11,9 +12,9 @@ export interface Toast {
 type ThemeChoice = 'dark' | 'light' | 'system';
 
 const THEME_LABEL: Record<ThemeChoice, string> = {
-  dark: 'Motiv: tmavý (přepnout na světlý)',
-  light: 'Motiv: světlý (přepnout na systémový)',
-  system: 'Motiv: podle systému (přepnout na tmavý)',
+  dark: t('shell.themeDark'),
+  light: t('shell.themeLight'),
+  system: t('shell.themeSystem'),
 };
 
 export const theme = {

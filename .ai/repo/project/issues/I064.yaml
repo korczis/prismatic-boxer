@@ -1,0 +1,27 @@
+id: "I064"
+milestone: "M012"
+title: "Content definitions, techniques and plans carry LocalizedText"
+slug: "definitions-localized"
+priority: "p2"
+profile: "implementation"
+objective: "Give every word of the definitions as LocalizedText (content/schema/localized-text.schema.json): the techniques table (src/analysis/techniques.ts), the grading words, the training plans and routines, and any name or doc in content/ a person reads; scripts/content.mjs validates them."
+why: "Technique names, plan days and grades are data; the rule wants their words in both languages beside the definition, not in a view."
+scope:
+  - "src/analysis/techniques.ts"
+  - "src/analysis/grading.ts"
+  - "src/workout"
+  - "content"
+  - "scripts/content.mjs"
+  - "scripts/gates/i18n-allowlist.json"
+  - "tests"
+depends_on: []
+acceptance_criteria:
+  - "every definition's name and description validate as LocalizedText"
+  - "src/analysis/techniques.ts, src/analysis/grading.ts and src/workout/* leave scripts/gates/i18n-allowlist.json"
+validation:
+  - "node scripts/content.mjs --check"
+  - "node scripts/gates/i18n.mjs"
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

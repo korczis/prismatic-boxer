@@ -1,68 +1,71 @@
 import { ENTITY_ROOT, parseEntityPath } from '../entities/route';
+import { t } from '../i18n/t';
 
 /**
  * The route table: every address of the app, read by the navigation, the page titles, the
  * breadcrumb, the 404 page, the card gate (tests/e2e/cards.spec.ts) and the mobile-first gate.
  * A new view is one entry here plus its view in src/ui/places.ts (the compiler refuses a route
- * without a view); nothing else names it. No DOM here, so the tests import it too.
+ * without a view); nothing else names it. No DOM here, so the tests import it too. The names
+ * and blurbs are the catalogue's (content/i18n/routes.json), in the page's language; the paths
+ * are the same in every language.
  */
 export const ROUTES = [
   {
-    path: '/', label: 'Přehled', icon: 'home', tab: true, group: 0,
-    blurb: 'Dnešní den, týdenní cíl, rychlý start a poslední tréninky.',
+    path: '/', label: t('routes.overview.label'), icon: 'home', tab: true, group: 0,
+    blurb: t('routes.overview.blurb'),
   },
   {
-    path: '/trenink', label: 'Trénink', icon: 'camera', tab: true, group: 0,
-    blurb: 'Kamera nebo ukázka bez kamery: počítá opakování a hlídá techniku.',
+    path: '/trenink', label: t('routes.training.label'), icon: 'camera', tab: true, group: 0,
+    blurb: t('routes.training.blurb'),
   },
   {
-    path: '/plany', label: 'Plány', icon: 'routine', tab: true, group: 0,
-    blurb: 'Vícedenní tréninkové plány, každý den s vlastním zaměřením.',
+    path: '/plany', label: t('routes.plans.label'), icon: 'routine', tab: true, group: 0,
+    blurb: t('routes.plans.blurb'),
   },
   {
-    path: '/ar', label: 'AR lapy', icon: 'aim', tab: false, group: 0,
-    blurb: 'Virtuální lapy nad obrazem z kamery: objeví se u tvého těla a ty je trefuješ.',
+    path: '/ar', label: t('routes.ar.label'), icon: 'aim', tab: false, group: 0,
+    blurb: t('routes.ar.blurb'),
   },
   {
-    path: '/historie', label: 'Historie', icon: 'history', tab: true, group: 0,
-    blurb: 'Deník tréninků: kalendář, zápisy jednotlivých dnů a záloha deníku do souboru.',
+    path: '/historie', label: t('routes.history.label'), icon: 'history', tab: true, group: 0,
+    blurb: t('routes.history.blurb'),
   },
   {
-    path: '/analyza', label: 'Analýzy', icon: 'chart', tab: false, group: 0,
-    blurb: 'Tvůj deník v grafech: trendy, údery, známky techniky, chyby a osobní rekordy.',
+    path: '/analyza', label: t('routes.analyses.label'), icon: 'chart', tab: false, group: 0,
+    blurb: t('routes.analyses.blurb'),
   },
   {
-    path: '/knihovna', label: 'Knihovna', icon: 'library', tab: false, group: 1,
-    blurb: 'Všechny cviky a boxerské techniky na jednom místě.',
+    path: '/knihovna', label: t('routes.library.label'), icon: 'library', tab: false, group: 1,
+    blurb: t('routes.library.blurb'),
   },
   {
-    path: '/navody', label: 'Návody', icon: 'book', tab: false, group: 1,
-    blurb: 'Jak cvik provést, kam postavit kameru a jaké chyby aplikace pozná.',
+    path: '/navody', label: t('routes.guides.label'), icon: 'book', tab: false, group: 1,
+    blurb: t('routes.guides.blurb'),
   },
   {
-    path: '/slovnik', label: 'Slovník', icon: 'glossary', tab: false, group: 1,
-    blurb: 'Pojmy tréninku a měření, každý s vysvětlením a odkazy.',
+    path: '/slovnik', label: t('routes.glossary.label'), icon: 'glossary', tab: false, group: 1,
+    blurb: t('routes.glossary.blurb'),
   },
   {
-    path: '/galerie', label: '3D galerie', icon: 'cube', tab: false, group: 1,
-    blurb: 'Každá technika jako průhledná kostra v pohybu, podle skupin.',
+    path: '/galerie', label: t('routes.gallery.label'), icon: 'cube', tab: false, group: 1,
+    blurb: t('routes.gallery.blurb'),
   },
   {
-    path: '/laborator', label: '3D laboratoř', icon: 'beaker', tab: false, group: 1,
-    blurb: 'Jedna kostra zblízka: otáčej ji, zpomal a zapínej vrstvy biomechaniky.',
+    path: '/laborator', label: t('routes.laboratory.label'), icon: 'beaker', tab: false, group: 1,
+    blurb: t('routes.laboratory.blurb'),
   },
   {
-    path: '/analyzator', label: 'Analyzátor', icon: 'target', tab: false, group: 1,
-    blurb: 'Přehraj si cvik skutečným analyzátorem a sleduj, jak jeho prahy mění výsledek.',
+    path: '/analyzator', label: t('routes.analyser.label'), icon: 'target', tab: false, group: 1,
+    blurb: t('routes.analyser.blurb'),
   },
   {
     // Every row of every table has a page under it (src/entities): the library leads there.
-    path: '/k', label: 'Rejstřík', icon: 'library', tab: false, group: null,
-    blurb: 'Každý cvik, technika, chyba, veličina i práh na vlastní stránce, provázané odkazy.',
+    path: '/k', label: t('routes.index.label'), icon: 'library', tab: false, group: null,
+    blurb: t('routes.index.blurb'),
   },
   {
-    path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true, group: 2,
-    blurb: 'Série a opakování cviků, sestava, týdenní cíl, údaje o těle, zvuk a vzhled.',
+    path: '/nastaveni', label: t('routes.settings.label'), icon: 'settings', tab: true, group: 2,
+    blurb: t('routes.settings.blurb'),
   },
 ] as const satisfies readonly RouteInfo[];
 
