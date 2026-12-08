@@ -20,7 +20,8 @@ import {
   groupsOf, isConstant, sourceOf, unitOf,
 } from '../derive';
 import {
-  boxingExercises, constantChart, exerciseOfFile, metricChart, metricExercises, motionOfConstant,
+  boxingExercises, constantChart, exerciseOfFile, exercisesOfFile, metricChart, metricExercises,
+  motionOfConstant,
 } from '../live';
 import type { Entity, Kind } from '../types';
 import { entity } from './make';
@@ -274,7 +275,8 @@ function constantEntity(name: string): Entity {
         href: `${sourceUrl(src.path)}#L${src.line}`, external: true }] }] },
     ],
     rels: [
-      ...(ex ? [{ kind: 'exercise', id: ex, via: 'práh analyzátoru cviku' }] : []),
+      ...exercisesOfFile(src.path)
+        .map((id) => ({ kind: 'exercise', id, via: 'práh analyzátoru cviku' })),
       ...(isDownload(src.path) ? Object.keys(EXERCISE_FILES)
         .map((id) => ({ kind: 'exercise', id, via: 'čeká na skript cviku' })) : []),
       ...GLOSSARY.filter((e) => e.group === 'term' && e.source === src.path)

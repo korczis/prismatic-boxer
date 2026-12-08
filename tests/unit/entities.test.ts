@@ -203,7 +203,11 @@ describe('the relation graph', () => {
     // Raised arms are the shoulder's angle; a knee ahead or inside and a lean are no joint's.
     expect(faultMetric('armsLow')?.id).toBe('shoulderAngle');
     for (const f of ['kneeForward', 'kneeValgus', 'torsoLean']) expect(faultMetric(f), f).toBeNull();
-    expect(out('constant', 'LUNGE_SPLIT')).toEqual(['exercise/lunges']);
+    // A shared threshold leads to every exercise whose script reads it (the lunges read it in
+    // TypeScript until I044).
+    expect(out('constant', 'LUNGE_SPLIT')).toEqual(['exercise/squats']);
+    expect(out('constant', 'PLANK_TILT')).toEqual(expect.arrayContaining(['exercise/pushups',
+      'exercise/squats']));
     expect(out('exercise', 'plank')).not.toContain('metric/reps');
     expect(faultMetric('guardDown')).toBeNull();
     expect(faultMetric('nothing')).toBeNull();

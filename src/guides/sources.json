@@ -411,9 +411,10 @@
     "unit": "degrees"
   },
   "LUNGE_SPLIT": {
-    "path": "src/analysis/lunges.ts",
-    "line": 44,
-    "doc": "How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level. A threshold file (content/thresholds/LUNGE_SPLIT.json), read by the squat script too."
+    "path": "content/thresholds/LUNGE_SPLIT.json",
+    "line": 4,
+    "doc": "How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level.",
+    "unit": "share"
   },
   "LUNGE_TUNING": {
     "path": "src/analysis/lunges.ts",
