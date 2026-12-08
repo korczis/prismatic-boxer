@@ -1,4 +1,4 @@
-import { expectUsable, WIDTHS } from './a11y';
+import { expectUsable, onItsDevice, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
@@ -7,7 +7,8 @@ for (const w of WIDTHS) {
   test.describe(`at ${w.name}`, () => {
     test.use({ viewport: { width: w.width, height: w.height } });
 
-    test('the library is usable', async ({ page }) => {
+    test('the library is usable', async ({ page, isMobile }) => {
+      onItsDevice(isMobile, w.width);
       await page.goto(`${APP}#/knihovna`);
       await expect(page.getByTestId('shelf-technique')).toBeVisible();
       await expectUsable(page);
