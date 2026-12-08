@@ -274,10 +274,10 @@ export type MessageKey =
   | 'shell.moreClose'
   | 'shell.morePlaces'
   | 'shell.explainFold'
-  | 'shell.switchLabel'
   | 'shell.langName.cs'
   | 'shell.langName.en'
   | 'shell.brand'
+  | 'shell.switchSuffix'
   | 'showcase.features.title'
   | 'showcase.features.lead'
   | 'showcase.features.groups'
@@ -508,7 +508,7 @@ export interface MessageParams {
   'search.count': { n: string | number; };
   'shell.version': { version: string | number; };
   'shell.versionDay': { day: string | number; };
-  'shell.switchLabel': { code: string | number; endonym: string | number; name: string | number; };
+  'shell.switchSuffix': { name: string | number; };
   'showcase.features.count': { n: string | number; };
   'showcase.build.stats.rules': { own: string | number; vendor: string | number; };
   'showcase.build.stats.features': { draft: string | number; };
