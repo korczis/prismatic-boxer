@@ -1,0 +1,769 @@
+import type { Locator, Page } from '@playwright/test';
+import { TECHNIQUES } from '../../src/analysis/techniques';
+import { expect, test } from './fixtures';
+
+// The 3D skeleton in a real browser (WebGL in software on CI): the gallery, the laboratory, the
+// custom element, the embed page; pixels drawn, state in the address, one shared renderer.
+
+const APP = 'app/';
+
+/** The share of a skeleton's canvas drawn over the background (#0b1120); a canvas nothing was
+ *  drawn into yet is transparent and counts nothing. */
+const ink = (canvas: Locator) => canvas.evaluate((c: HTMLCanvasElement) => {
+  const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
+  let on = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 255 && Math.abs(data[i] - 11) + Math.abs(data[i + 1] - 17)
+      + Math.abs(data[i + 2] - 32) > 40) on++;
+  }
+  return on / (data.length / 4);
+});
+
+const skeleton = (page: Page, root = page.locator('body')) =>
+  root.getByTestId('skeleton').first();
+
+type Handle = { view: { push(f: unknown, t: number): boolean; onChange(cb: () => void): void;
+  stage: { update(): void } } } & HTMLElement;
+const viewCount = (page: Page) => page.evaluate(() => (window as unknown as { boxerSkeleton: {
+  shared: { views: Set<unknown> } } }).boxerSkeleton.shared.views.size);
+const context = (page: Page, what: 'loseContext' | 'restoreContext') => page.evaluate((w) =>
+  (window as unknown as { boxerSkeleton: Record<string, () => void> }).boxerSkeleton[w](), what);
+/** Adds a <boxer-skeleton> on top of the page; resolves with the first event it sends. */
+const addElement = (page: Page, id: string, html: string) => page.evaluate(([i, h]) => {
+  const box = document.createElement('div');
+  box.innerHTML = h;
+  const el = box.firstElementChild as HTMLElement;
+  el.id = i;
+  // The events bubble: a parent hears them.
+  const said = new Promise<string>((done) => {
+    for (const type of ['skeleton-ready', 'skeleton-error']) {
+      box.addEventListener(type, (e) => done(type === 'skeleton-error'
+        ? `${type}: ${(e as CustomEvent<string>).detail}` : type), { once: true });
+    }
+  });
+  document.getElementById('app')!.prepend(box);
+  return said;
+}, [id, html]);
+/** The app reloads once when a chunk is lost (src/pwa/register.ts): as if it just had. */
+const reloadedOnce = (page: Page) => page.addInitScript(() =>
+  sessionStorage.setItem('boxer.reloaded', String(Date.now())));
+/** Holds the renderer's chunk back, so a test can act while a skeleton still loads. */
+const slowRenderer = (page: Page, ms = 2500) => page.route(/\/assets\/view-/, async (route) => {
+  await new Promise((done) => setTimeout(done, ms));
+  await route.continue();
+});
+
+/** A view draws only on screen: it is brought there first. */
+async function drawn(_page: Page, s: Locator): Promise<number> {
+  await expect(s).toHaveAttribute('data-state', /playing|paused|live/, { timeout: 20_000 });
+  await s.scrollIntoViewIfNeeded();
+  let share = 0;
+  await expect.poll(async () => (share = await ink(s.getByTestId('skeleton-canvas'))), {
+    timeout: 15_000,
+  }).toBeGreaterThan(0.004);
+  return share;
+}
+
+test('the gallery shows every technique as a 3D skeleton, one renderer for all', async ({ page }) => {
+  await page.goto(`${APP}#/galerie`);
+  const cards = page.getByTestId('gallery-card');
+  await expect(cards).toHaveCount(TECHNIQUES.length);
+  const first = skeleton(page, cards.first());
+  await drawn(page, first);
+  await expect(first).toHaveAttribute('data-renderer', 'webgl');
+  await expect(first).toHaveAttribute('data-hits', '1');
+  // Every card is a view of the one loop; the page holds one WebGL context.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { boxerSkeleton: {
+    shared: { views: Set<unknown> } } }).boxerSkeleton.shared.views.size))
+    .toBe(TECHNIQUES.length);
+  await page.getByTestId('gallery-group-defence').click();
+  await expect(page).toHaveURL(/galerie\?group=defence/);
+  await expect(cards).toHaveCount(TECHNIQUES.filter((t) => t.group === 'defence').length);
+  await page.getByTestId('gallery-group-all').click();
+  await page.getByTestId('gallery-embed').locator('summary').click();
+  await expect(page.getByTestId('snippet-iframe')).toContainText('embed/?technique=cross');
+  await page.locator('[data-testid="gallery-card"][data-technique="hook"]').click();
+  await expect(page).toHaveURL(/#\/laborator\?technique=hook/);
+  // The address changes before the page does: until then the first skeleton is a gallery card.
+  await drawn(page, skeleton(page, page.getByTestId('lab-stage')));
+});
+
+test('every group of the table has its cards, footwork and pivots too', async ({ page }) => {
+  await page.goto(`${APP}#/galerie?group=footwork&motion=0`);
+  for (const group of new Set(TECHNIQUES.map((t) => t.group))) {
+    await page.getByTestId(`gallery-group-${group}`).click();
+    const ids = TECHNIQUES.filter((t) => t.group === group).map((t) => t.id);
+    await expect.poll(() => page.getByTestId('gallery-card').evaluateAll((l) =>
+      l.map((e) => (e as HTMLElement).dataset.technique))).toEqual(ids);
+  }
+  await page.getByTestId('gallery-group-footwork').click();
+  await expect(page).toHaveURL(/group=footwork/);
+  await drawn(page, skeleton(page, page.locator('[data-technique="stepLeft"]')));
+});
+
+for (const [name, url] of [['gallery', `${APP}#/galerie`], ['laboratory', `${APP}#/laborator`]]) {
+  test(`scrolling the ${name} replaces nothing on it`, async ({ page }) => {
+    await page.goto(url);
+    const count = name === 'gallery' ? TECHNIQUES.length : 1;
+    await expect(page.getByTestId('skeleton')).toHaveCount(count, { timeout: 20_000 });
+    await drawn(page, skeleton(page));
+    const removed = await page.evaluate(async () => {
+      const gone: string[] = [];
+      const seen = new MutationObserver((l) => {
+        for (const m of l) for (const n of m.removedNodes) {
+          if (n instanceof Element && (n.matches('[data-testid="skeleton"], boxer-skeleton, section')
+            || n.querySelector('[data-testid="skeleton"]'))) gone.push(n.outerHTML.slice(0, 80));
+        }
+      });
+      seen.observe(document.getElementById('app')!, { childList: true, subtree: true });
+      for (let y = 0; y <= document.documentElement.scrollHeight; y += 400) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      window.scrollTo(0, 0);
+      await new Promise((r) => setTimeout(r, 300));
+      seen.disconnect();
+      return gone;
+    });
+    expect(removed).toEqual([]);
+    await expect(page.getByTestId('skeleton')).toHaveCount(count);
+  });
+}
+
+for (const [name, url] of [['guide', `${APP}#/navody?t=leadPivot`],
+  ['entity page', `${APP}#/k/technique/leadPivot`]]) {
+  test(`a technique's ${name} shows it in 3D, loaded when it comes near`, async ({ page }, info) => {
+    const loaded: string[] = [];
+    page.on('request', (r) => {
+      if (/\/assets\/view-/.test(r.url())) loaded.push(r.url());
+    });
+    // On a phone the guide's card is far below the first screen.
+    await page.goto(url);
+    const card = page.getByTestId('skeleton-card');
+    await expect(card).toBeAttached();
+    if (info.project.name === 'mobile' && name === 'guide') {
+      await page.waitForTimeout(500);
+      expect(loaded).toEqual([]);
+    }
+    await card.scrollIntoViewIfNeeded();
+    const s = skeleton(page, card);
+    await drawn(page, s);
+    expect(loaded.length).toBeGreaterThan(0);
+    await expect(s).toHaveAttribute('data-state', 'playing');
+    await s.getByTestId('skeleton-play').click();
+    await expect(s).toHaveAttribute('data-state', 'paused');
+    await page.getByTestId('skeleton-card-lab').click();
+    await expect(page).toHaveURL(/laborator\?technique=leadPivot/);
+    await drawn(page, skeleton(page, page.getByTestId('lab-stage')));
+  });
+}
+
+test('offline, a guide says why its skeleton is missing and stays open', async ({
+  page, context,
+}) => {
+  await page.goto(`${APP}#/navody`);
+  await expect(page.getByTestId('technique-guides')).toBeVisible();
+  // No worker here, so a reload would lose the page: the app must not try one.
+  await context.setOffline(true);
+  await page.evaluate(() => {
+    location.hash = '#/navody?t=jab';
+  });
+  const card = page.getByTestId('skeleton-card');
+  await card.scrollIntoViewIfNeeded();
+  await expect(card.getByTestId('skeleton-failed')).toContainText('Jsi bez připojení');
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId('tg-steps')).toBeVisible();
+});
+
+test('reduced motion: the cards hold the moment of the hit, still', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${APP}#/galerie?group=punch`);
+  const first = skeleton(page);
+  await drawn(page, first);
+  await expect(first).toHaveAttribute('data-state', 'paused');
+  const t = await first.getAttribute('data-t');
+  await page.waitForTimeout(400);
+  await expect(first).toHaveAttribute('data-t', t!);
+});
+
+test('the laboratory: layers, colour, speed, camera, time and the chart, in the address', async ({
+  page,
+}, info) => {
+  const all = 'body,skeleton,ghosts,trails,hits,angles,segments,com,balance,force,chain,labels';
+  await page.goto(`${APP}#/laborator?technique=cross&layers=${all}&t=300`);
+  const s = skeleton(page);
+  await drawn(page, s);
+  await expect(s).toHaveAttribute('data-layers', all.replaceAll(',', ' '));
+  await expect(s).toHaveAttribute('data-state', 'paused');
+  await expect(page.getByTestId('lab-readouts').locator('tbody tr').first()).toBeVisible();
+  const before = await ink(s.getByTestId('skeleton-canvas'));
+  await page.getByTestId('lab-layer-body').uncheck();
+  await expect(page).toHaveURL(/layers=skeleton%2C/);
+  await expect(s).not.toHaveAttribute('data-layers', /body/);
+  // A view scrolled away draws nothing: look at it again to see the change.
+  await s.scrollIntoViewIfNeeded();
+  await expect.poll(() => ink(s.getByTestId('skeleton-canvas'))).toBeLessThan(before);
+  await page.getByTestId('lab-layer-labels').uncheck();
+  await page.getByTestId('lab-layer-labels').check();
+  await page.getByTestId('lab-colour').selectOption('speed');
+  await expect(page).toHaveURL(/color-by=speed/);
+  await page.getByTestId('lab-colour').selectOption({ index: 2 });
+  await expect(page).toHaveURL(/color-by=\w+/);
+  await page.getByTestId('lab-colour').selectOption('');
+  await page.getByTestId('skeleton-speed').selectOption('0.25');
+  await expect(page).toHaveURL(/speed=0.25/);
+  await page.getByTestId('skeleton-camera').selectOption('side');
+  await expect(page).toHaveURL(/camera=side/);
+  await page.getByTestId('skeleton-camera').selectOption('follow');
+  await page.getByTestId('skeleton-play').click();
+  await expect(s).toHaveAttribute('data-state', 'playing');
+  await page.waitForTimeout(500);
+  await page.getByTestId('skeleton-play').click();
+  await expect(s).toHaveAttribute('data-state', 'paused');
+  await page.getByTestId('skeleton-scrub').fill('200');
+  await expect(s).toHaveAttribute('data-t', '200');
+  await expect(page).toHaveURL(/t=200/);
+  // A click in the chart moves the skeleton to that moment.
+  const chart = page.getByTestId('lab-chart');
+  await chart.scrollIntoViewIfNeeded();
+  const box = (await chart.boundingBox())!;
+  await chart.click({ position: { x: box.width * 0.8, y: box.height / 2 } });
+  await expect.poll(async () => Number(await s.getAttribute('data-t'))).toBeGreaterThan(300);
+  // The device may draw at a smaller pixel ratio: the views follow the shared scale.
+  await page.evaluate(() => {
+    (window as unknown as { boxerSkeleton: { shared: { scale: number } } })
+      .boxerSkeleton.shared.scale = 0.8;
+  });
+  await page.getByTestId('skeleton-play').click();
+  await expect.poll(async () => Number(await s.getAttribute('data-dpr'))).toBeLessThan(
+    info.project.name === 'mobile' ? 2.4 : 1.6);
+  // Measured while it plays on screen, past the first frames that compile the shaders.
+  await s.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(2000);
+  const frameMs = Number(await s.getAttribute('data-frame-ms'));
+  const fps = Number(await s.getAttribute('data-fps'));
+  test.info().annotations.push({ type: 'frame-ms p95', description: `${frameMs}` },
+    { type: 'fps', description: `${fps}` });
+  console.log(`viz3d ${info.project.name}: frame p95 ${frameMs} ms, ${fps} fps`);
+  // Software WebGL on CI: a bound that catches a stalled loop, not a phone's budget.
+  expect(frameMs).toBeLessThan(1000);
+});
+
+test('the laboratory turns with the mouse and the keyboard, and maximises', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'mouse and keyboard: the desktop project');
+  await page.goto(`${APP}#/laborator?technique=hook&speed=0.5`);
+  const s = skeleton(page);
+  await drawn(page, s);
+  const canvas = s.getByTestId('skeleton-canvas');
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 30, { steps: 5 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(/camera=\d+%2C/);
+  await s.focus();
+  const yaw = () => Number(/camera=(\d+)/.exec(page.url())![1]);
+  const y0 = yaw();
+  for (const k of ['ArrowLeft', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'x']) {
+    await page.keyboard.press(k);
+  }
+  await page.keyboard.type('+=-');
+  await expect.poll(yaw).not.toBe(y0);
+  await page.keyboard.press('Space');
+  await expect(s).toHaveAttribute('data-state', 'paused');
+  await page.keyboard.press('Home');
+  await expect(s).toHaveAttribute('data-t', '0');
+  await page.keyboard.press('Space');
+  await expect(s).toHaveAttribute('data-state', 'playing');
+  await page.getByTestId('lab-max').click();
+  await expect(page).toHaveURL(/max=1/);
+  const frame = page.getByTestId('lab-frame');
+  await expect(frame).toHaveAttribute('data-max', 'true');
+  expect((await frame.boundingBox())!.width).toBeGreaterThan(1200);
+  // The keyboard is inside the frame: what it covers cannot be reached.
+  await expect(page.getByTestId('lab-close')).toBeFocused();
+  expect(await page.getByTestId('lab-technique').evaluate((e) => !!e.closest('[inert]'))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('lab-max')).toBeFocused();
+  expect(await page.locator('[inert]').count()).toBe(0);
+  await expect(frame).toHaveAttribute('data-max', 'false');
+  await expect(page).not.toHaveURL(/max=1/);
+  await page.getByTestId('lab-technique').selectOption('uppercut');
+  await expect(page).toHaveURL(/technique=uppercut/);
+  await drawn(page, skeleton(page));
+});
+
+test('a recording plays in the laboratory; a file that is no recording says why', async ({
+  page,
+}) => {
+  await page.goto(`${APP}#/laborator?technique=jab&loop=0&speed=2`);
+  const s = skeleton(page);
+  await drawn(page, s);
+  // Without a loop, the clip stops at its end.
+  await expect(s).toHaveAttribute('data-state', 'paused', { timeout: 10_000 });
+  await page.getByTestId('lab-trace').setInputFiles('tests/fixtures/traces/demo.trace.json');
+  await expect.poll(async () => Number(await skeleton(page).getAttribute('data-frames')), {
+    timeout: 20_000 }).toBeGreaterThan(300);
+  for (const text of ['not json', 'null', '[]']) {
+    await page.getByTestId('lab-errors').evaluate((e) => (e.textContent = ''));
+    await page.getByTestId('lab-trace').setInputFiles({ name: 'x.json',
+      mimeType: 'application/json', buffer: Buffer.from(text) });
+    await expect(page.getByTestId('lab-errors')).toContainText('Záznam se nepodařilo přečíst');
+  }
+});
+
+test('a missing recording says why; leaving while one loads leaves nothing behind', async ({
+  page,
+}) => {
+  await page.goto(`${APP}#/laborator?trace=missing.json`);
+  await expect(skeleton(page)).toHaveAttribute('data-state', 'error', { timeout: 20_000 });
+  await expect(page.getByTestId('skeleton-notice')).toContainText('Data se nepodařilo načíst');
+  await page.getByTestId('skeleton-play').click();
+  await expect(skeleton(page)).toHaveAttribute('data-state', 'error');
+  // The recording is still on its way when the person goes elsewhere: the late view is freed.
+  await page.evaluate(async () => {
+    const shown = new Promise((r) => addEventListener('hashchange', r, { once: true }));
+    location.hash = '#/laborator?trace=also-missing.json';
+    await shown;
+    location.hash = '#/';
+  });
+  await expect(page.getByTestId('skeleton')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { boxerSkeleton: {
+    shared: { views: Set<unknown> } } }).boxerSkeleton.shared.views.size)).toBe(0);
+});
+
+test('the demo athlete live in 3D, mirrored; a lost context comes back', async ({ page }) => {
+  await page.goto(`${APP}#/laborator?src=demo&demo=shadowbox&mirror=1`);
+  const s = skeleton(page);
+  await expect(s).toHaveAttribute('data-state', 'live', { timeout: 20_000 });
+  await drawn(page, s);
+  await expect(s.getByTestId('skeleton-scrub')).toBeHidden();
+  await expect.poll(async () => Number(await s.getAttribute('data-frames'))).toBeGreaterThan(30);
+  await expect.poll(async () => Number(await s.getAttribute('data-hits')), { timeout: 30_000 })
+    .toBeGreaterThan(0);
+  await page.evaluate(() => (window as unknown as { boxerSkeleton: { loseContext(): void } })
+    .boxerSkeleton.loseContext());
+  await expect(s).toHaveAttribute('data-state', 'lost');
+  await expect(s.getByTestId('skeleton-notice')).toBeVisible();
+  await page.evaluate(() => (window as unknown as { boxerSkeleton: { restoreContext(): void } })
+    .boxerSkeleton.restoreContext());
+  await expect(s).toHaveAttribute('data-state', 'live');
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  // Leaving the page stops the source and frees the view.
+  await page.goto(`${APP}#/`);
+  await expect(page.getByTestId('skeleton')).toHaveCount(0);
+});
+
+test('<boxer-skeleton>: attributes, a JSON spec, the 2D drawing, removal', async ({ page }) => {
+  await page.goto(`${APP}#/galerie?group=stance`);
+  await drawn(page, skeleton(page));
+  const views = () => page.evaluate(() => (window as unknown as { boxerSkeleton: {
+    shared: { views: Set<unknown> } } }).boxerSkeleton.shared.views.size);
+  await expect.poll(views).toBe(TECHNIQUES.filter((t) => t.group === 'stance').length);
+  const n = await views();
+  await page.evaluate(() => {
+    const el = document.createElement('boxer-skeleton');
+    el.id = 'probe';
+    el.setAttribute('ghosts', '2');
+    el.innerHTML = '<script type="application/json">{"technique":"uppercut","nope":1,'
+      + '"events":[{"t":300,"force":200}]}</script>';
+    document.getElementById('app')!.prepend(el);
+  });
+  const probe = page.locator('#probe');
+  // While a new view loads the old one still shows: the newest is the last.
+  const view = probe.getByTestId('skeleton').last();
+  await expect(probe).toHaveAttribute('data-errors', /unknown field nope/);
+  await drawn(page, view);
+  await expect(view).toHaveAttribute('data-layers', /ghosts/);
+  await expect(view).toHaveAttribute('data-hits', '1');
+  await expect.poll(views).toBe(n + 1);
+  // Two changes in a row: the later one wins, the earlier view is thrown away.
+  await page.evaluate(async () => {
+    const el = document.getElementById('probe')!;
+    el.setAttribute('technique', 'cross');
+    await new Promise((r) => setTimeout(r, 0));
+    el.setAttribute('renderer', '2d');
+    el.setAttribute('ghosts', '0');
+  });
+  await expect(probe.getByTestId('skeleton')).toHaveCount(1);
+  await expect(view).toHaveAttribute('data-renderer', '2d');
+  await expect(view).not.toHaveAttribute('data-layers', /ghosts/);
+  await drawn(page, view);
+  // On screen through a whole loop of the clip, so the 2D drawing marks its hit.
+  await page.waitForTimeout(1500);
+  await expect.poll(views).toBe(n + 1);
+  // The view's own API turns the camera.
+  await page.evaluate(() => (document.getElementById('probe') as HTMLElement & {
+    view: { setCamera(c: string): void } }).view.setCamera('side'));
+  const technique = await page.evaluate(() => {
+    const el = document.getElementById('probe') as HTMLElement & { spec: { technique?: string } };
+    el.removeAttribute('technique');
+    el.spec = { technique: 'slip', camera: 'top' } as never;
+    return el.spec.technique;
+  });
+  expect(technique).toBe('slip');
+  await expect(probe).not.toHaveAttribute('data-errors', /./);
+  await page.evaluate(() => {
+    const bad = document.createElement('boxer-skeleton');
+    bad.id = 'bad';
+    bad.innerHTML = '<script type="application/json">{oops</script>';
+    document.getElementById('app')!.append(bad);
+    const gone = document.createElement('boxer-skeleton');
+    document.getElementById('app')!.append(gone);
+    gone.remove();
+  });
+  await expect(page.locator('#bad')).toHaveAttribute('data-errors', /spec JSON/);
+  await drawn(page, page.locator('#bad').getByTestId('skeleton'));
+  await page.evaluate(() => document.getElementById('probe')!.remove());
+  await expect.poll(views).toBe(n + 1);
+});
+
+test('the embed page: one skeleton filling the frame, its state in the address', async ({
+  page,
+}, info) => {
+  await page.goto('embed/?technique=hook&camera=top&speed=0.25&ghosts=9&color-by=speed');
+  await expect(page.getByTestId('embed')).toHaveAttribute('data-ready', 'true');
+  await expect(page).toHaveTitle(/Hák/);
+  const s = skeleton(page);
+  await drawn(page, s);
+  await expect(page.getByTestId('embed-techniques').locator('a')).toHaveCount(TECHNIQUES.length);
+  await expect(page.getByTestId('embed-technique-hook')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('embed-open')).toHaveAttribute('href', /laborator\?technique=hook/);
+  await expect(page.getByTestId('embed-open')).toHaveAttribute('target', '_blank');
+  await page.goto('embed/?sequence=jab,cross&camera=nowhere');
+  await expect(page.getByTestId('embed')).toHaveAttribute('data-errors', /camera/);
+  await expect(page.getByTestId('embed-name')).toHaveText('3D kostra');
+  await expect(skeleton(page)).toHaveAttribute('data-hits', '2');
+  if (info.project.name === 'mobile') {
+    await page.getByTestId('embed-menu').click();
+  }
+  await page.getByTestId('embed-technique-cross').click();
+  await expect(page).toHaveURL(/technique=cross/);
+  await drawn(page, skeleton(page));
+});
+
+test('the maximised laboratory opens and closes by tap', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch: the mobile project');
+  await page.goto(`${APP}#/laborator?technique=jab&max=1`);
+  const frame = page.getByTestId('lab-frame');
+  const close = page.getByTestId('lab-close');
+  await drawn(page, skeleton(page));
+  await expect(frame).toHaveAttribute('data-max', 'true');
+  expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await close.tap();
+  await expect(frame).toHaveAttribute('data-max', 'false');
+  await expect(close).toBeHidden();
+  await expect(page).not.toHaveURL(/max=1/);
+  await page.getByTestId('lab-max').tap();
+  await expect(frame).toHaveAttribute('data-max', 'true');
+  await expect(page).toHaveURL(/max=1/);
+  await close.tap();
+  await expect(frame).toHaveAttribute('data-max', 'false');
+});
+
+test('the address is written once after a run of changes, never while nothing changes', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { writes: number };
+    w.writes = 0;
+    const real = history.replaceState.bind(history);
+    history.replaceState = (...a: Parameters<typeof real>) => {
+      w.writes++;
+      real(...a);
+    };
+  });
+  const writes = () => page.evaluate(() => (window as unknown as { writes: number }).writes);
+  await page.goto(`${APP}#/laborator?technique=cross`);
+  const s = skeleton(page);
+  await drawn(page, s);
+  await expect(page).toHaveURL(/camera=three-quarter/);
+  const playing = await writes();
+  await page.waitForTimeout(1500);
+  expect(await writes()).toBe(playing);
+  // Safari refuses the 101st address change in 10 s: 300 moves of the slider are one or a few.
+  await s.getByTestId('skeleton-scrub').evaluate(async (el: HTMLInputElement) => {
+    for (let i = 1; i <= 300; i++) {
+      el.value = String(i);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      if (i % 10 === 0) await new Promise((r) => setTimeout(r, 10));
+    }
+  });
+  await expect(page).toHaveURL(/[?&]t=300(&|$)/);
+  expect(await writes() - playing).toBeLessThan(10);
+  const paused = await writes();
+  await page.waitForTimeout(1000);
+  expect(await writes()).toBe(paused);
+});
+
+test('two choices while the first skeleton still loads leave one skeleton', async ({ page }) => {
+  await slowRenderer(page);
+  await page.goto(`${APP}#/laborator?technique=jab`);
+  await expect(page.getByTestId('lab-loading')).toBeVisible();
+  await page.getByTestId('lab-technique').selectOption('hook');
+  await page.getByTestId('lab-technique').selectOption('uppercut');
+  await drawn(page, skeleton(page));
+  await expect(page.getByTestId('skeleton')).toHaveCount(1);
+  await expect(page.getByTestId('lab-loading')).toHaveCount(0);
+  await expect.poll(() => viewCount(page)).toBe(1);
+  const name = TECHNIQUES.find((t) => t.id === 'uppercut')!.name;
+  await expect(page.getByTestId('skeleton-canvas')).toHaveAttribute('aria-label',
+    new RegExp(`: ${name}\\.`));
+  await page.evaluate(() => {
+    location.hash = '#/';
+  });
+  await expect.poll(() => viewCount(page)).toBe(0);
+});
+
+test('a technique chosen after the live athlete plays, and the address says so', async ({ page }) => {
+  // A name every object has is no programme: the default one boxes.
+  await page.goto(`${APP}#/laborator?src=demo&demo=constructor`);
+  const s = skeleton(page);
+  await expect(s).toHaveAttribute('data-state', 'live', { timeout: 20_000 });
+  await expect.poll(async () => Number(await s.getAttribute('data-frames'))).toBeGreaterThan(5);
+  await page.getByTestId('lab-technique').selectOption('hook');
+  await expect(s).toHaveAttribute('data-state', 'playing');
+  await expect(s.getByTestId('skeleton-scrub')).toBeVisible();
+  await expect(page).toHaveURL(/technique=hook/);
+  await expect(page).not.toHaveURL(/src=|demo=/);
+  await expect(page.getByTestId('lab-glossary')).toHaveAttribute('href', /term=hook/);
+});
+
+test('a technique replaces the sequence, and starts at its start', async ({ page }) => {
+  await page.goto(`${APP}#/laborator?sequence=jab,cross&t=900`);
+  const s = skeleton(page);
+  await expect(s).toHaveAttribute('data-hits', '2', { timeout: 20_000 });
+  await expect(s).toHaveAttribute('data-t', '900');
+  await page.getByTestId('lab-technique').selectOption('uppercut');
+  await expect(s).toHaveAttribute('data-hits', '1');
+  await expect(s).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveURL(/technique=uppercut/);
+  await expect(page).not.toHaveURL(/sequence=|[?&]t=/);
+});
+
+test('the laboratory counts with the body mass of the settings', async ({ page }) => {
+  // The picture's name says the strongest hit; the arm's force grows with the body's mass.
+  const force = async () => {
+    const canvas = page.getByTestId('lab-stage').getByTestId('skeleton-canvas');
+    await expect(canvas).toHaveAttribute('aria-label', /odhadem \d+ N/, { timeout: 20_000 });
+    return Number(/odhadem (\d+) N/.exec((await canvas.getAttribute('aria-label'))!)![1]);
+  };
+  await page.goto(`${APP}#/laborator?technique=hook`);
+  const usual = await force();
+  await page.goto(`${APP}#/nastaveni`);
+  await page.getByTestId('f-bodyMass').fill('150');
+  await page.getByTestId('save-settings').click();
+  await expect(page.getByTestId('toast')).toContainText('Nastavení uloženo');
+  await page.goto(`${APP}#/laborator?technique=hook`);
+  // Twice the usual 75 kg; both numbers are rounded to whole newtons.
+  expect(Math.abs(await force() - 2 * usual)).toBeLessThanOrEqual(2);
+});
+
+test('time out of sight is not playback', async ({ page }) => {
+  const list = 'jab,cross,hook,uppercut,jab,cross,hook,uppercut';
+  await page.goto(`${APP}#/laborator?sequence=${list}&loop=0`);
+  const s = skeleton(page);
+  await drawn(page, s);
+  const time = async () => Number(await s.getAttribute('data-t'));
+  const before = await time();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(s).not.toBeInViewport();
+  await page.waitForTimeout(4000);
+  await s.scrollIntoViewIfNeeded();
+  await expect.poll(time).toBeGreaterThan(before);
+  expect(await time() - before).toBeLessThan(3000);
+  await expect(s).toHaveAttribute('data-state', 'playing');
+});
+
+test('the page scrolls over the skeleton; the wheel zooms with Ctrl or after a click', async ({
+  page,
+}, info) => {
+  await page.goto(`${APP}#/laborator?technique=jab`);
+  const s = skeleton(page);
+  await drawn(page, s);
+  const canvas = s.getByTestId('skeleton-canvas');
+  await expect(canvas).toHaveCSS('touch-action', 'pan-y');
+  // The controls stand under the picture, not over the feet.
+  const pic = (await canvas.boundingBox())!;
+  expect((await s.getByTestId('skeleton-play').boundingBox())!.y)
+    .toBeGreaterThanOrEqual(pic.y + pic.height - 1);
+  if (info.project.name === 'mobile') return;
+  const scrolled = () => page.evaluate(() => window.scrollY);
+  const over = async () => {
+    const b = (await canvas.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  };
+  await expect(page).toHaveURL(/camera=three-quarter/);
+  const y0 = await scrolled();
+  await over();
+  await page.mouse.wheel(0, 60);
+  await expect.poll(scrolled).toBeGreaterThan(y0);
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/camera=three-quarter/);
+  const dist = () => Number(/camera=[\d.-]+%2C[\d.-]+%2C([\d.]+)/.exec(page.url())?.[1] ?? 0);
+  await over();
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -60);
+  await page.keyboard.up('Control');
+  await expect.poll(dist).toBeGreaterThan(0);
+  const near = dist();
+  const y1 = await scrolled();
+  await over();
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(s).toBeFocused();
+  await page.mouse.wheel(0, 200);
+  await expect.poll(dist).toBeGreaterThan(near);
+  expect(await scrolled()).toBe(y1);
+});
+
+test('a fault in one skeleton or one listener stops no other', async ({ page }) => {
+  await page.goto(`${APP}#/galerie?group=punch`);
+  const cards = page.getByTestId('gallery-card');
+  const one = skeleton(page, cards.nth(0));
+  const two = skeleton(page, cards.nth(1));
+  await drawn(page, two);
+  await drawn(page, one);
+  const heard = await page.evaluate(async () => {
+    const el = document.querySelector('boxer-skeleton') as unknown as Handle;
+    const error = new Promise<string>((done) => {
+      addEventListener('error', (e) => done(e.message), { once: true });
+    });
+    el.view.onChange(() => {
+      throw new Error('listener broke');
+    });
+    return error;
+  });
+  expect(heard).toContain('listener broke');
+  await expect(one).toHaveAttribute('data-state', 'playing');
+  await page.evaluate(() => {
+    (document.querySelector('boxer-skeleton') as unknown as Handle).view.stage.update = () => {
+      throw new Error('drawing broke');
+    };
+  });
+  await expect(one).toHaveAttribute('data-state', 'error');
+  await expect(one.getByTestId('skeleton-notice')).toContainText('Kreslení selhalo: drawing broke');
+  await two.scrollIntoViewIfNeeded();
+  const t = await two.getAttribute('data-t');
+  await expect(two).not.toHaveAttribute('data-t', t!);
+});
+
+test('a lost context keeps an error said and a new skeleton playing', async ({ page }) => {
+  await page.goto(`${APP}#/galerie?group=stance`);
+  await drawn(page, skeleton(page, page.getByTestId('gallery-grid')));
+  expect(await addElement(page, 'broken', '<boxer-skeleton trace="missing.json"></boxer-skeleton>'))
+    .toContain('skeleton-error: Data se nepodařilo načíst');
+  const broken = skeleton(page, page.locator('#broken'));
+  await expect(broken).toHaveAttribute('data-state', 'error');
+  await context(page, 'loseContext');
+  await expect(skeleton(page, page.getByTestId('gallery-grid')))
+    .toHaveAttribute('data-state', 'lost');
+  // Mounted while the context is away: drawn in 2D meanwhile, playing when it returns.
+  expect(await addElement(page, 'late', '<boxer-skeleton technique="hook"></boxer-skeleton>'))
+    .toBe('skeleton-ready');
+  const late = skeleton(page, page.locator('#late'));
+  await expect(late).toHaveAttribute('data-state', 'lost');
+  await context(page, 'restoreContext');
+  await expect(late).toHaveAttribute('data-state', 'playing');
+  await drawn(page, late);
+  await expect(broken).toHaveAttribute('data-state', 'error');
+  await expect(broken.getByTestId('skeleton-notice')).toContainText('Data se nepodařilo načíst');
+});
+
+test('an attribute replaces the JSON source; guessed depth and the 2D drawing are said', async ({
+  page,
+}) => {
+  await page.goto(`${APP}#/galerie?group=stance`);
+  await drawn(page, skeleton(page));
+  await addElement(page, 'attr', '<boxer-skeleton technique="uppercut"><script '
+    + 'type="application/json">{"sequence":["jab","cross"],"events":[{"t":1,"force":1},'
+    + '{"t":2,"force":1},{"t":3,"force":1}]}</script></boxer-skeleton>');
+  const s = skeleton(page, page.locator('#attr'));
+  await expect(s).toHaveAttribute('data-hits', '1');
+  await expect(s.getByTestId('skeleton-note')).toBeHidden();
+  // A frame with image points and no world points: the depth is lifted, and said to be, also by
+  // a skeleton that is scrolled away and not drawn.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(s).not.toBeInViewport();
+  await page.evaluate(() => {
+    const image = Array.from({ length: 33 }, (_, j) => ({ x: 0.5 + (j % 2 ? 0.1 : -0.1),
+      y: j / 33, z: 0, visibility: 1 }));
+    (document.getElementById('attr') as Handle).view.push({ t: 1e6, world: [], image }, 1e6);
+  });
+  await expect(s.getByTestId('skeleton-note')).toContainText('hloubka je jen odhad');
+  await addElement(page, 'flat', '<boxer-skeleton renderer="2d"></boxer-skeleton>');
+  await expect(skeleton(page, page.locator('#flat')).getByTestId('skeleton-note'))
+    .toContainText('Kreslí se bez WebGL');
+});
+
+test('one button stops and starts every card, and the address keeps it', async ({ page }) => {
+  await page.goto(`${APP}#/galerie?group=stance`);
+  const motion = page.getByTestId('gallery-motion');
+  const states = () => page.getByTestId('skeleton').evaluateAll((l) =>
+    [...new Set(l.map((e) => (e as HTMLElement).dataset.state))]);
+  await drawn(page, skeleton(page));
+  await expect(page.getByTestId('skeleton')).toHaveCount(
+    TECHNIQUES.filter((t) => t.group === 'stance').length);
+  await motion.click();
+  await expect(motion).toHaveText('Přehrát pohyb');
+  await expect.poll(states).toEqual(['paused']);
+  await expect(page).toHaveURL(/motion=0/);
+  await page.getByTestId('gallery-group-defence').click();
+  await expect(page).toHaveURL(/group=defence/);
+  await expect(page).toHaveURL(/motion=0/);
+  await expect(page.getByTestId('skeleton')).toHaveCount(
+    TECHNIQUES.filter((t) => t.group === 'defence').length);
+  await expect.poll(states).toEqual(['paused']);
+  await motion.click();
+  await expect(motion).toHaveText('Pozastavit pohyb');
+  await expect.poll(states).toEqual(['playing']);
+  await expect(page).not.toHaveURL(/motion=0/);
+});
+
+test('motion stopped before the cards load: they come up still', async ({ page }) => {
+  await slowRenderer(page);
+  await page.goto(`${APP}#/galerie?group=stance`);
+  await page.getByTestId('gallery-motion').click();
+  await expect(skeleton(page)).toHaveAttribute('data-state', 'paused', { timeout: 20_000 });
+});
+
+test('reduced motion: the button still plays the cards', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${APP}#/galerie?group=stance`);
+  await expect(skeleton(page)).toHaveAttribute('data-state', 'paused', { timeout: 20_000 });
+  await page.getByTestId('gallery-motion').click();
+  await expect(skeleton(page)).toHaveAttribute('data-state', 'playing');
+  await expect(page).not.toHaveURL(/motion/);
+});
+
+for (const [name, url, text] of [
+  ['the gallery', `${APP}#/galerie?group=stance`, 'gallery-steps'],
+  ['the laboratory', `${APP}#/laborator`, 'lab-layers'],
+  ['the embed page', 'embed/?technique=hook', 'embed-name'],
+] as const) {
+  test(`${name} says when the renderer does not load`, async ({ page }) => {
+    await reloadedOnce(page);
+    await page.route(/\/assets\/view-/, (route) => route.abort());
+    await page.goto(url);
+    await expect(page.getByTestId('skeleton-failed').first()).toContainText(
+      '3D kostru se nepodařilo načíst');
+    await expect(page.getByTestId(text)).toBeVisible();
+    await expect(page.getByTestId('skeleton')).toHaveCount(0);
+  });
+}
+
+test('a page whose code does not load says so and loads again', async ({ page, flushCoverage }) => {
+  await reloadedOnce(page);
+  await page.route(/\/assets\/gallery-/, (route) => route.abort());
+  await page.goto(`${APP}#/galerie`);
+  await expect(page.getByTestId('view-lost')).toBeVisible();
+  await page.unroute(/\/assets\/gallery-/);
+  await flushCoverage();
+  await page.getByTestId('view-lost-reload').click();
+  await expect(page.getByTestId('gallery-grid')).toBeVisible();
+});

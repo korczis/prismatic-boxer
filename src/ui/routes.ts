@@ -44,6 +44,14 @@ export const ROUTES = [
     blurb: 'Pojmy tréninku a měření, každý s vysvětlením a odkazy.',
   },
   {
+    path: '/galerie', label: '3D galerie', icon: 'cube', tab: false, group: 1,
+    blurb: 'Každá technika jako průhledná kostra v pohybu, podle skupin.',
+  },
+  {
+    path: '/laborator', label: '3D laboratoř', icon: 'beaker', tab: false, group: 1,
+    blurb: 'Jedna kostra zblízka: otáčej ji, zpomal a zapínej vrstvy biomechaniky.',
+  },
+  {
     path: '/analyzator', label: 'Analyzátor', icon: 'target', tab: false, group: 1,
     blurb: 'Přehraj si cvik skutečným analyzátorem a sleduj, jak jeho prahy mění výsledek.',
   },

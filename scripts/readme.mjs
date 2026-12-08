@@ -86,6 +86,8 @@ export const FOLDERS = {
   ui: 'The app\'s views on Flowbite Pro: overview, training, plans, library, guides, glossary, '
     + 'history, settings, the analyser laboratory',
   vision: 'Landmark types, the camera with the pose model, the demo source, drawing, framing',
+  viz3d: 'The 3D skeleton (three.js): <boxer-skeleton>, the embed page, the 3D gallery and '
+    + 'laboratory, one shared WebGL renderer',
   workout: 'Routine programme, phase runner, draft restore, accounting, training plans',
 };
 

@@ -174,6 +174,10 @@ describe('the relation graph', () => {
     expect(via('combo', '1-back', 'skládá se z')).toEqual(['jab', 'stepBack']);
     expect(via('technique', 'stepLeft', 'sleduje kloub')).toEqual(['ankles']);
     expect(row('technique', 'stepLeft').hook?.joints).toEqual([LM.lAnkle]);
+    // A technique's page shows it in 3D; a page of another kind has no skeleton.
+    expect(pageHtml(w(), row('technique', 'stepLeft'), STATE))
+      .toContain('<boxer-skeleton technique="stepLeft"');
+    expect(pageHtml(w(), row('exercise', 'pushups'), STATE)).not.toContain('<boxer-skeleton');
     expect(row('technique', 'leadPivot').hook?.joints).toEqual([LM.rAnkle]);
   });
 

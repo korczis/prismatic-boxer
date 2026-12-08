@@ -19,7 +19,7 @@ tags: [pwa, service-worker, offline, install, shell, route-table, cards]
 
 - **Precache, derived.** `swManifest` in `src/pwa/precache.ts` walks the build's entry chunks:
   every HTML page (`pages`) and everything it imports statically or dynamically with its CSS and
-  assets (`pageGraph`), so a lazy chunk a later change adds (a 3D or a generative-art library) is cached without an
+  assets (`pageGraph`), so a lazy chunk a later change adds is cached without an
   edit. From `public/` it takes every file but `PUBLIC_SKIP`: the MediaPipe runtime's ES-module
   twin, which FilesetResolver never loads, and the crawler files.
 - **Versioned per build.** The cache is `boxer-<commit 12>-<digest 8>`: the commit is CI's
@@ -29,9 +29,11 @@ tags: [pwa, service-worker, offline, install, shell, route-table, cards]
   already holds and fetches the rest as `<file>?v=<hash>` past the HTTP and CDN caches. Bytes
   that do not match their hash (an edge still on the last deploy) fail the install; the browser
   tries again later and the version in use stays whole.
-- **The camera's files come when they are wanted.** The pose model and the MediaPipe runtime are
+- **Big files come when they are wanted.** The pose model, the MediaPipe runtime and the chunk
+  with `three.js` (`LAZY_MODULES`) are
   stored on first use, or when the visitor installs the app, and carried over to the next build
-  while their bytes stay the same. The offline notice says whether they are stored.
+  while their bytes stay the same. The offline notice says whether the
+  camera's are stored, and a 3D page says why its skeletons are missing.
 - **A deploy under open pages.** A new version waits; a toast offers it, and accepting reloads
   that tab only. The worker notes which cache served each page, answers the page from it and
   drops a cache when no open page can need it. A page no worker serves reloads once when a lazy

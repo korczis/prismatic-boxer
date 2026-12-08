@@ -32,6 +32,10 @@ test('with the network cut, the installed app still serves a training session', 
   }
   // A visitor who only looks around does not download the pose model and its runtime.
   expect(cached.paths.filter((p) => /^(?:models|mediapipe)\//.test(p))).toEqual([]);
+  // Nor three.js: the gallery itself is stored, the renderer of its skeletons is not.
+  const renderer = /^assets\/view-[^/]+\.js$/;
+  expect(cached.paths.filter((p) => renderer.test(p))).toEqual([]);
+  expect(cached.paths.some((p) => /^assets\/gallery-/.test(p))).toBe(true);
 
   // The app's own address without its slash, with the network cut: the app, at its address.
   await context.setOffline(true);
@@ -41,6 +45,10 @@ test('with the network cut, the installed app still serves a training session', 
   await page.getByTestId('offline').locator('summary').click();
   await expect(page.locator('[data-offline-camera="missing"]')).toBeVisible();
   await expect(page.locator('[data-offline-camera="stored"]')).toBeHidden();
+  // The 3D gallery opens and says why its skeletons are missing.
+  await page.goto(`${scope}app/?x=2#/galerie?group=stance`);
+  await expect(page.getByTestId('gallery-card').first()).toBeVisible();
+  await expect(page.getByTestId('skeleton-failed').first()).toContainText('Jsi bez připojení');
   await context.setOffline(false);
   await page.goto('app/');
 
@@ -50,6 +58,8 @@ test('with the network cut, the installed app still serves a training session', 
   await page.locator('[data-install]').first().evaluate((b) => (b as HTMLElement).click());
   await expect.poll(async () => (await stored()).paths, { timeout: 60_000 })
     .toEqual(expect.arrayContaining([...CAMERA_FILES, 'mediapipe/wasm/vision_wasm_internal.js']));
+
+  expect((await stored()).paths.some((p) => renderer.test(p))).toBe(true);
 
   // Online, the worker passes what it has not cached through untouched: a missing page gets
   // the server's own answer (404 on Pages; vite preview answers its fallback), never the shell.
@@ -82,6 +92,11 @@ test('with the network cut, the installed app still serves a training session', 
   await page.goto('app/?offline=2#/trenink?mode=auto&src=camera&go=1');
   await expect(page.getByTestId('model-status')).toHaveAttribute('data-state', 'ready', {
     timeout: 60_000,
+  });
+  // The 3D skeletons too.
+  await page.goto('app/?offline=3#/galerie?group=stance');
+  await expect(page.getByTestId('skeleton').first()).toHaveAttribute('data-state', 'playing', {
+    timeout: 20_000,
   });
   // Any view of the app opens offline, its 404 view too.
   await page.goto('app/#/neexistuje');

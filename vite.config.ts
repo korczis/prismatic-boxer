@@ -9,10 +9,12 @@ import { serviceWorker } from './src/pwa/plugin';
 // GitHub Pages serves the project under /prismatic-boxer/; BASE overrides it (e2e uses /).
 const base = process.env.BASE ?? '/prismatic-boxer/';
 
-// Three pages: the landing at the root, the app under app/, under the hood at projekt/.
+// The pages: the landing at the root, the app under app/, under the hood at projekt/, and the
+// 3D skeleton to put in an <iframe> at embed/.
 const input: Record<string, string> = { main: 'index.html' };
 if (existsSync('app/index.html')) input.app = 'app/index.html';
 if (existsSync('projekt/index.html')) input.projekt = 'projekt/index.html';
+if (existsSync('embed/index.html')) input.embed = 'embed/index.html';
 
 // The version, commit and commit date of this build (ADR 0013), for src/ui/version.ts: injected into
 // the browser's code, and set on globalThis for the landing, which renders here in Node.

@@ -123,6 +123,17 @@ describe('precache list', () => {
     expect(m.files.filter((f) => /mediapipe|models/.test(f.url))).toEqual([]);
     for (const f of CAMERA_FILES) expect(m.lazy.map((x) => x.url)).toContain(f);
   });
+
+  it('leaves the chunk that holds three.js out of it too, on either kind of path', () => {
+    for (const id of ['/repo/node_modules/three/build/three.module.js',
+      'C:\\repo\\node_modules\\three\\build\\three.module.js']) {
+      const m = swManifest({ ...BUNDLE, 'assets/three.js': { ...chunk('assets/three.js'),
+        moduleIds: ['/repo/src/viz3d/view.ts', id] } }, '/repo', PUBLIC, 'r', (f) => f, sha256);
+      expect(m.files.map((f) => f.url)).not.toContain('assets/three.js');
+      expect(m.lazy[0]).toEqual({ url: 'assets/three.js', hash: 'assets/three.js' });
+      expect(m.files.map((f) => f.url)).toContain('assets/history.js');
+    }
+  });
 });
 
 describe('build plugin', () => {
@@ -591,6 +602,12 @@ describe('page side', () => {
     expect(reload).toHaveBeenCalledTimes(1);
     now += 60_000;
     lose();
+    expect(reload).toHaveBeenCalledTimes(2);
+    // Offline a reload could only lose the page.
+    const cut = new EventTarget();
+    reloadOnLostChunk(cut, { getItem: () => null, setItem: () => undefined }, reload, () => now,
+      () => true);
+    cut.dispatchEvent(new Event('vite:preloadError'));
     expect(reload).toHaveBeenCalledTimes(2);
   });
 

@@ -45,6 +45,8 @@ const VIEWS: Record<RoutePath, View> = {
   '/knihovna': simulated(async () => renderLibrary),
   '/navody': renderGuides,
   '/slovnik': renderGlossary,
+  '/galerie': lazy(() => import('../viz3d/gallery').then((m) => m.renderGallery)),
+  '/laborator': lazy(() => import('../viz3d/lab').then((m) => m.renderLab)),
   '/analyzator': simulated(async () => renderAnalyser),
   '/k': simulated(() => import('./entity').then((m) => m.renderEntities)),
   '/nastaveni': (root) => renderSettings(root),
