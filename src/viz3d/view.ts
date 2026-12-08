@@ -3,7 +3,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Ring } from '../biomech/telemetry';
 import { BONES, LANDMARK_COUNT, type PoseFrame } from '../vision/types';
 import { clipOf, techniqueById, Track, type Sample } from './clip';
+import { estimateNote } from './common';
 import { N3, SEEN } from './geometry';
+import { placeBoxes } from './labels';
 import { defaultLayers, knownLayers } from './registry';
 import { QUALITY, shared, type Shared } from './renderer';
 import {
@@ -18,6 +20,10 @@ import { HIT_MS, Stage } from './stage';
  * the labels, the controls. createSkeletonView is what <boxer-skeleton>, the embed page, the
  * gallery, the laboratory and the training panel all mount.
  */
+
+/** What a page that brings its own clip needs, in the one chunk that holds three.js. */
+export { clipOf, motionTrack } from './clip';
+export { shared } from './renderer';
 
 /** The scene's background: an x-ray lightbox in both themes. */
 export const BACKGROUND = '#0b1120';
@@ -70,6 +76,12 @@ export interface ViewOptions {
   /** A live view: no clip, frames come through push(). */
   live?: boolean;
   massKg?: number;
+  /** What plays, built by the page itself, in place of the spec's own data. */
+  track?: Track;
+  /** false: the page has its own buttons; turning and the keyboard stay. */
+  bar?: boolean;
+  /** A live source is the synthetic athlete, not a person. */
+  synthetic?: boolean;
   fetchJson?: (url: string) => Promise<unknown>;
   /** The loop and renderer; the page's shared one unless a test gives its own. */
   shared?: Shared;
@@ -93,7 +105,7 @@ export function describe(spec: SkeletonSpec, track: Track): string {
   const hits = track.events.filter((e) => e.kind === 'hit').length;
   return `3D kostra v průhledném těle: ${what}. `
     + (hits ? `Zásahy: ${hits}, nejsilnější odhadem ${Math.round(Math.max(
-      ...track.events.map((e) => e.force)))} N. ` : '')
+      ...track.events.map((e) => e.force)))} N (${estimateNote(track)}). ` : '')
     + 'Šipky otáčejí pohledem, plus a minus přibližují, mezerník spouští a zastavuje.';
 }
 
@@ -188,8 +200,9 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   // A page of cards mounts them all at once: one task each, so a tap or a scroll gets in between.
   await new Promise((next) => setTimeout(next));
   try {
-    track = opts.live ? new Track({ live: true, name: 'live', massKg: opts.massKg })
-      : await clipOf(spec, { fetchJson: opts.fetchJson, massKg: opts.massKg });
+    track = opts.live ? new Track({ live: true, name: 'live', massKg: opts.massKg,
+      synthetic: opts.synthetic })
+      : opts.track ?? await clipOf(spec, { fetchJson: opts.fetchJson, massKg: opts.massKg });
   } catch (e) {
     failure = `Data se nepodařilo načíst: ${messageOf(e)}`;
     track = new Track({ name: 'empty' });
@@ -321,7 +334,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   // Live views have no timeline.
   scrub.hidden = clock.hidden = playBtn.hidden = !!opts.live;
   // A picture without controls has none in the page either: it may stand inside a link.
-  if (controlsKind !== 'none') root.append(bar);
+  if (controlsKind !== 'none' && opts.bar !== false) root.append(bar);
   if (controlsKind !== 'none') {
     root.tabIndex = 0;
     root.setAttribute('role', 'group');
@@ -436,25 +449,52 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     }
   }
 
+  /** The side each label stood on in the last frame. */
+  const sides = new Map<string, 1 | -1>();
+
   function placeLabels(): void {
-    const spans = labels.children;
+    if (!stage.labels.length && !labels.childElementCount) return;
     stage.root.updateMatrixWorld();
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    stage.labels.forEach((l, k) => {
-      let el = spans[k] as HTMLElement | undefined;
-      if (!el) {
-        el = document.createElement('span');
-        el.className = 'absolute rounded bg-gray-900/85 px-1.5 text-sm whitespace-nowrap text-white';
-        labels.append(el);
-      }
-      const p = stage.root.localToWorld(l.at.clone()).project(camera);
-      el.hidden = p.z > 1;
-      el.textContent = l.text;
-      el.style.transform = `translate(${Math.round(((p.x + 1) / 2) * w + 8)}px, `
-        + `${Math.round(((1 - p.y) / 2) * h - 10)}px)`;
+    const shown = stage.labels.map((l) => ({ l,
+      p: stage.root.localToWorld(l.at.clone()).project(camera) }))
+      .filter(({ p }) => p.z <= 1 && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1);
+    while (labels.childElementCount < shown.length) {
+      const el = document.createElement('span');
+      el.className = 'absolute top-0 left-0 rounded bg-gray-900/85 px-1.5 py-0.5 text-sm '
+        + 'leading-tight whitespace-pre text-white';
+      el.dataset.testid = 'skeleton-label';
+      labels.append(el);
+    }
+    const spans = [...labels.children] as HTMLElement[];
+    spans.forEach((el, k) => {
+      el.hidden = k >= shown.length;
+      if (el.hidden) return;
+      const { lines, estimate } = shown[k].l;
+      el.textContent = [...lines, ...(estimate ? [estimateNote(track)] : [])].join('\n');
     });
-    for (let k = stage.labels.length; k < spans.length; k++) (spans[k] as HTMLElement).hidden = true;
+    const places = placeBoxes(shown.map(({ p }, k) => ({ x: ((p.x + 1) / 2) * w,
+      y: ((1 - p.y) / 2) * h, w: spans[k].offsetWidth, h: spans[k].offsetHeight })), w, h,
+    shown.map(({ l }) => sides.get(l.key)));
+    // A line ties a box to its joint: the next free place may be a little away.
+    ctx.save();
+    ctx.scale(canvas.width / w, canvas.height / h);
+    ctx.strokeStyle = 'rgba(229, 231, 235, 0.6)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    places.forEach((at, k) => {
+      const el = spans[k];
+      el.hidden = !at;
+      if (!at) return;
+      sides.set(shown[k].l.key, at.side);
+      el.style.transform = `translate(${at.left}px, ${at.top}px)`;
+      const { p } = shown[k];
+      ctx.moveTo(((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h);
+      ctx.lineTo(at.side > 0 ? at.left : at.left + el.clientWidth, at.top + el.clientHeight / 2);
+    });
+    ctx.stroke();
+    ctx.restore();
   }
 
   let sample: Sample | null = null;

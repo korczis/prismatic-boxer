@@ -9,6 +9,11 @@ import { GROUP_ORDER } from '../ui/labels';
 /** Body density (kg/m³) that turns a segment's share of the mass into its thickness. */
 export const BODY_DENSITY = 1050;
 
+/** Where the estimated values (≈) of a picture come from, short enough to stand next to them:
+ *  a force in newtons is never a measurement. */
+export const estimateNote = (t: { massKg: number; synthetic: boolean }): string =>
+  `${t.synthetic ? 'syntetický model' : 'odhad modelu'}, tělo ${t.massKg} kg`;
+
 /** The technique groups the table holds, in the order the guides list them. */
 export const groupsOf = (list: readonly Technique[] = TECHNIQUES): Array<Technique['group']> =>
   GROUP_ORDER.filter((g) => list.some((t) => t.group === g));

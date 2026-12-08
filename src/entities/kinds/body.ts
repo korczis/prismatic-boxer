@@ -9,6 +9,7 @@ import { GROUPS } from '../../biomech/panel';
 import { GUIDES } from '../../guides/catalogue';
 import { sourceUrl } from '../../landing/story';
 import { CONSTANTS } from '../../ui/glossary';
+import { cycleOf } from '../../ui/figure';
 import { plural } from '../../ui/format';
 import { EXERCISE_NAME } from '../../ui/labels';
 import { href } from '../../ui/router';
@@ -24,7 +25,7 @@ import {
 import type { Entity, Kind } from '../types';
 import { entity } from './make';
 import { techniqueKindOf } from './refs';
-import { cycleOf, laboratory } from './training';
+import { laboratory } from './training';
 
 /**
  * The biomechanics side: every row of the metric table (ADR 0009), de Leva's body segments the

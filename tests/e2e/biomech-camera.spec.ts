@@ -36,3 +36,31 @@ test('the HUD lies on the body the camera shows, crop included', async ({ page }
     v.videoWidth / v.videoHeight);
   expect(ratio).toBeCloseTo(16 / 9, 1);
 });
+
+test('the live 3D skeleton leaves the pose model its frames', async ({ page }) => {
+  test.setTimeout(240_000);
+  const rate = async (more: string) => {
+    await page.goto('about:blank');
+    await startCamera(page, `&record=1&panel=none${more}`);
+    await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true', {
+      timeout: 60_000,
+    });
+    if (more) {
+      const s = page.getByTestId('live-3d').getByTestId('skeleton');
+      await expect(s).toHaveAttribute('data-state', 'live', { timeout: 30_000 });
+      await s.scrollIntoViewIfNeeded();
+    }
+    const seen = () => page.evaluate(() => [(globalThis as unknown as { boxerFrames: unknown[] })
+      .boxerFrames.length, performance.now()]);
+    const [a, from] = await seen();
+    await page.waitForTimeout(10_000);
+    const [b, to] = await seen();
+    return ((b - a) * 1000) / (to - from);
+  };
+  const off = await rate('');
+  const on = await rate('&3d=1');
+  console.info(`poses per second on the camera: ${off.toFixed(1)}, with the live 3D skeleton `
+    + on.toFixed(1));
+  // A runner without a GPU draws the skeleton on the processor the model needs: half is its floor.
+  expect(on).toBeGreaterThan(off / 2);
+});
