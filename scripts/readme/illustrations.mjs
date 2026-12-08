@@ -175,7 +175,9 @@ export function illustrations(x) {
       wrist: d.wristPath.map((p) => [p.z, p.y]),
       jab: d.jab,
       kern: { raw: kern.raw, smooth: kern.smooth },
-      plates: family.PLATES.map((p) => ({ ...p, title: family.plateTitle(p.id) })),
+      // The figure draws the plates it has a chart and words for; the rest are linked in text.
+      plates: family.PLATES.filter((p) => p.id in W.bridge.what)
+        .map((p) => ({ ...p, title: family.plateTitle(p.id) })),
     }, W.bridge);
   }
   return { files: out, measured: d };

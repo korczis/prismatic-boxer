@@ -195,6 +195,14 @@ with the drill, on an error and when the page is left. It needs no network and n
 site's Content Security Policy holds. The tests stub `navigator.xr` and `XRWebGLLayer`; no real
 headset has run it.
 
+## Explained on algoglyph
+
+<!-- boxer:derived:begin algoglyph -->
+Live simulations in the sister gallery [algoglyph](https://korczis.github.io/algoglyph/), on synthetic data; none of them sees a camera. Written by `scripts/readme.mjs` from `PLATES` in [`src/landing/family.ts`](../src/landing/family.ts).
+
+- [Reaction time through a camera](https://korczis.github.io/algoglyph/#/p/reaction-time): The pads drill times a reaction from the pad going up to the landing of the punch recognition accepts, so the time holds the movement and the recogniser's delay too; the plate shows how a detector's threshold and the frame rate shift such a time. Here: [How a hit is judged](#how-a-hit-is-judged).
+<!-- boxer:derived:end algoglyph -->
+
 ## Limits
 
 - The camera sees a hand, not an impact: a hit is a landing point and a speed, never a force.

@@ -886,7 +886,7 @@ export function algoglyph(base: string): string {
     + `<a href="${esc(ALGOGLYPH_URL)}" data-testid="algoglyph-visit" rel="noopener" `
     + `class="${BTN_PRIMARY} shrink-0">${icon('external')}${esc(a.visit)}</a></div>`
     + figureImg(base, a.figure, a.alt, 'mb-10')
-    + '<div class="grid grid-cols-1 gap-6 md:grid-cols-2">'
+    + '<div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">'
     + PLATES.map((p) => `<article data-testid="plate-${esc(p.id)}" class="flex flex-col `
       + 'rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">'
       + '<p class="mb-1 font-mono text-xs uppercase tracking-widest text-primary-800 '

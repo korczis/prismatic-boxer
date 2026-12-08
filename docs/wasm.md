@@ -191,6 +191,17 @@ exempt). Why the floor exists: [`disk-floors`](../.ai/repo/knowledge/curated/dis
 Why a Rust crate with a TypeScript oracle:
 [ADR 0003](../.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md).
 
+## Explained on algoglyph
+
+<!-- boxer:derived:begin algoglyph -->
+Live simulations in the sister gallery [algoglyph](https://korczis.github.io/algoglyph/), on synthetic data; none of them sees a camera. Written by `scripts/readme.mjs` from `PLATES` in [`src/landing/family.ts`](../src/landing/family.ts).
+
+- [Biquad filters, poles and zeros](https://korczis.github.io/algoglyph/#/p/biquad-filters): BoxER's kernel calms camera jitter with a One Euro filter, an adaptive low-pass. The plate shows what a low-pass does to a signal, pole by pole. Here: [The filter](#the-filter).
+- [The One Euro filter](https://korczis.github.io/algoglyph/#/p/one-euro-filter): The very filter BoxER's kernel runs over every coordinate of every landmark: a low cutoff and calm when the motion is slow, a high one and hardly any lag when it is fast. The plate lets you set its two parameters yourself. Here: [The filter](#the-filter).
+- [Filtering a tracked landmark, compared](https://korczis.github.io/algoglyph/#/p/landmark-filters): An exponential average, One Euro and a Kalman filter on one recording of jabs, measured on what matters: the jitter at rest, the lag on the way out and the peak speed. It shows the lag for which BoxER reads punches before the filter. Here: [The filter](#the-filter).
+- [A joint angle from three noisy landmarks](https://korczis.github.io/algoglyph/#/p/joint-angle): Every joint angle in BoxER is the angle between three points from the camera. The plate shows how far a few pixels of noise move it, why a straight arm never reads 180° and why the picture's angle is not the joint's when the body turns. Here: [The angles](#the-angles).
+<!-- boxer:derived:end algoglyph -->
+
 ## See also
 
 - [Biomechanics](biomechanics.md): the kernel's third job, every metric with its formula.

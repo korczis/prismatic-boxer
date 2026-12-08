@@ -712,6 +712,17 @@ it.
 | `LYING_TILT` | `55` | [`vision/framing.ts:26`](../src/vision/framing.ts#L26) |
 <!-- boxer:derived:end constants -->
 
+## Explained on algoglyph
+
+<!-- boxer:derived:begin algoglyph -->
+Live simulations in the sister gallery [algoglyph](https://korczis.github.io/algoglyph/), on synthetic data; none of them sees a camera. Written by `scripts/readme.mjs` from `PLATES` in [`src/landing/family.ts`](../src/landing/family.ts).
+
+- [Lissajous figures and phase](https://korczis.github.io/algoglyph/#/p/lissajous): In arm circles the wrist orbits the shoulder: its two coordinates are two sinusoids a quarter period apart, the 1 : 1 Lissajous figure. A circle from the side, a line from the front. Here: [Arm circles (`armCircles.ts`)](#arm-circles-armcirclests).
+- [Filtering a tracked landmark, compared](https://korczis.github.io/algoglyph/#/p/landmark-filters): An exponential average, One Euro and a Kalman filter on one recording of jabs, measured on what matters: the jitter at rest, the lag on the way out and the peak speed. It shows the lag for which BoxER reads punches before the filter. Here: [Punches and the filter](#punches-and-the-filter).
+- [Counting repetitions with hysteresis](https://korczis.github.io/algoglyph/#/p/rep-counting): BoxER counts a push-up and a squat with two thresholds and a state: down past one, back past the other. The plate puts one threshold, which counts the noise too, beside such a hysteresis, which counts each repetition once. Here: [Push-ups (`pushups.ts`)](#push-ups-pushupsts), [Squats (`squats.ts`)](#squats-squatsts).
+- [Grading a movement with dynamic time warping](https://korczis.github.io/algoglyph/#/p/dynamic-time-warping): BoxER does not compare a punch with a coach's template: it scores each punch with thresholds on its parts. The plate shows the method that would, whatever the tempo, and where it fails. Here: [Grading (`grading.ts`)](#grading-gradingts).
+<!-- boxer:derived:end algoglyph -->
+
 ## See also
 
 - [Glossary](glossary.md): every technique (with its figure), fault, score part, grade, rank and
