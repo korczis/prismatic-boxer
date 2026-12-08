@@ -14,6 +14,16 @@ function run(at: At, ms: number, fps = 30, a = new HighKneeAnalyzer()) {
   return { a, events, s: a.snapshot() };
 }
 const motion = (m: Motion): At => (t) => pose(m, t);
+/** The motion turned `yaw` degrees from facing the camera. */
+const turned = (m: Motion, yaw: number): At => (t) => {
+  const f = pose(m, t)!;
+  const [c, s] = [Math.cos((yaw * Math.PI) / 180), Math.sin((yaw * Math.PI) / 180)];
+  f.world.forEach((l, i) => {
+    Object.assign(l, { x: l.x * c + l.z * s, z: l.z * c - l.x * s });
+    f.image[i].x = 0.5 + l.x * 0.45;
+  });
+  return f;
+};
 
 describe('high knees', () => {
   it('counts every knee of the demo athlete, left and right, and its pace', () => {
@@ -37,6 +47,15 @@ describe('high knees', () => {
     const { s } = run((t) => k.smooth(pose('highKnees', t)!), 10 * HIGH_KNEES_MS, fps);
     expect(s.reps).toBeGreaterThanOrEqual(19);
     expect(s.reps).toBeLessThanOrEqual(20);
+  });
+
+  it.each([0, 45, 90])('counts them with pumping arms, turned %i degrees', (yaw) => {
+    for (const fps of [30, 10, 5]) {
+      const { s } = run(turned('highKneesRun', yaw), 10 * HIGH_KNEES_MS, fps);
+      expect(s.reps).toBeGreaterThanOrEqual(19);
+      expect(s.reps).toBeLessThanOrEqual(20);
+      expect(s.faults).toEqual({ kneesLow: 0, leanBack: 0 });
+    }
   });
 
   it('names knees that stay low and counts none of them', () => {
@@ -103,10 +122,16 @@ describe('high knees', () => {
   });
 
   it('is read as no other exercise by the analysers', () => {
-    for (const m of ['highKnees', 'highKneesLow', 'highKneesLean'] as Motion[]) {
+    // With the arms pumping, as people do them, from the front, at an angle and from the side.
+    const ways: Array<[string, At]> = [
+      ...(['highKnees', 'highKneesLow', 'highKneesLean'] as const).map((m) =>
+        [m, motion(m)] as [string, At]),
+      ...[0, 45, 90].map((yaw) => [`run ${yaw}`, turned('highKneesRun', yaw)] as [string, At]),
+    ];
+    for (const [m, at] of ways) {
       for (const fps of [30, 10, 5]) {
         const c = new Coach();
-        for (let t = 0; t < 10_000; t += 1000 / fps) c.update(pose(m, t)!, t);
+        for (let t = 0; t < 10_000; t += 1000 / fps) c.update(at(t), t);
         const counts = [c.squats, c.lunges, c.jumpingJacks].flatMap((a) =>
           [a.snapshot().reps, a.snapshot().partials]);
         const { forward, backward } = c.armCircles.snapshot();

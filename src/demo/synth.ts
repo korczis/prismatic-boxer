@@ -36,6 +36,7 @@ export type LegMotion =
   | 'jacksLowArms'
   | 'jacksNarrow'
   | 'highKnees'
+  | 'highKneesRun'
   | 'highKneesLow'
   | 'highKneesLean'
   | 'plank'
@@ -1194,7 +1195,8 @@ function jack(motion: Motion, t: number): Joints {
 
 /**
  * High knees on the spot, face on: the knees take turns coming up to the hands, held still in
- * front of the hips. Leaning back shows from the side only, so that athlete turns sideways.
+ * front of the hips, or (highKneesRun) with the arms pumping as in a run, each against its leg.
+ * Leaning back shows from the side only, so that athlete turns sideways.
  */
 function highKnees(motion: Motion, t: number): Joints {
   const p = (t % HIGH_KNEES_MS) / HIGH_KNEES_MS;
@@ -1212,7 +1214,14 @@ function highKnees(motion: Motion, t: number): Joints {
     const hip = v(side * 0.1, 0, 0);
     const knee = add(hip, scale(v(0, Math.cos(a), -Math.sin(a)), THIGH));
     const s = j[side > 0 ? LM.lShoulder : LM.rShoulder]!;
-    const hand = elbow(s, v(side * 0.14, -0.02, -0.3), v(side, 1, 1));
+    // A runner's arm swings from the shoulder, the elbow held near a right angle: the hand goes
+    // from beside the hip up to the chin while the other knee rises.
+    const swing = (10 - 45 * Math.sin(2 * Math.PI * p) * side) * RAD;
+    const upper = add(s, scale(v(side * 0.12, Math.cos(swing), -Math.sin(swing)), UPPER));
+    const hand = motion === 'highKneesRun'
+      ? { elbow: upper, wrist: add(upper, scale(v(-side * 0.2, -Math.sin(swing),
+        -Math.cos(swing)), REACH - UPPER)) }
+      : elbow(s, v(side * 0.14, -0.02, -0.3), v(side, 1, 1));
     const ids = side > 0 ? [LM.lHip, LM.lKnee, LM.lAnkle, LM.lElbow, LM.lWrist]
       : [LM.rHip, LM.rKnee, LM.rAnkle, LM.rElbow, LM.rWrist];
     [hip, knee, add(knee, v(0, SHIN, 0)), hand.elbow, hand.wrist].forEach((pt, i) => {
