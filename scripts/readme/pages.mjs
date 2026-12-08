@@ -13,6 +13,9 @@ export const VIEW_TEXT = {
   '/trenink': 'The training view: the camera (or the demo athlete), the live diagnosis, the '
     + 'biomechanics overlay, and the guided routine',
   '/plany': 'Training plans: a series of days with targets, ticked off from the journal',
+  '/analyza': 'Analyses of the journal: trends per exercise, punch mix, grades, faults with their '
+    + 'fixes, weekly load, personal bests, biomechanics and inferred insights, each drilling to '
+    + 'its trainings ([analyses](analyses.md))',
   '/knihovna': 'The library: one searchable shelf over every page the app has (exercises, '
     + 'techniques, faults, metrics, thresholds, plans, terms), each card leading to its page',
   '/navody': 'Exercise guides: where the camera goes, what good form looks like, the faults '

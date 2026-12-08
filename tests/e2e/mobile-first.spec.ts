@@ -14,6 +14,7 @@ const STATES = [
   'app/#/navody?ex=armCircles',
   'app/#/slovnik?term=jab',
   'app/#/plany?plan=boxerska-kondice',
+  'app/#/analyza?demo=1&drill=fault:guardDown',
   // The entity pages: the hub, an index, and pages with a figure, a demo chart and a journal.
   'app/#/k',
   'app/#/k/fault',
