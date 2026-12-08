@@ -204,7 +204,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     canvas.height = Math.max(1, Math.round(r.height * dpr));
   }
 
-  function onFrame(frame: PoseFrame | null, t: number) {
+  function onFrame(frame: PoseFrame | null, t: number, raw = frame) {
     if (disposed) return;
     const began = performance.now();
     frameT = frames.seen(frame?.t ?? t);
@@ -215,8 +215,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     technique.signal(signal.scoreable);
     footwork.tick(frameT);
     if (srcKind !== 'none') framing.update(frame, aspect(), srcKind === 'camera', fit());
-    if (mode === 'auto') feedAuto(frame);
-    else feedRun(frame);
+    if (mode === 'auto') feedAuto(frame, raw);
+    else feedRun(frame, raw);
     const working = runner && !runner.done && runner.state.status === 'running'
       && runner.current().phase.kind === 'work';
     biomech.frame(frame, {
@@ -278,7 +278,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (runner) saveMeta(meta());
     const s = source;
     try {
-      await s.start((f, _v, t) => onFrame(f, t));
+      await s.start((f, _v, t, raw) => onFrame(f, t, raw));
       if (!current()) {
         s.stop();
         return;
@@ -331,11 +331,11 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   // ---- automatic mode -----------------------------------------------------------------------
 
-  function feedAuto(frame: PoseFrame | null) {
+  function feedAuto(frame: PoseFrame | null, raw: PoseFrame | null) {
     if (!coach) return;
     coach.shadowbox.scoring = scoring;
     coach.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
-    for (const e of coach.update(frame, frameT)) handleAuto(e);
+    for (const e of coach.update(frame, frameT, raw)) handleAuto(e);
     paint();
   }
 
@@ -394,7 +394,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     saveMeta(meta());
   }
 
-  function feedRun(frame: PoseFrame | null) {
+  function feedRun(frame: PoseFrame | null, raw: PoseFrame | null) {
     if (!runner || runner.done) return;
     const { phase } = runner.current();
     if (coachFor !== phase.exercise) {
@@ -405,7 +405,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const working = phase.kind === 'work' && runner.state.status === 'running';
     coach!.shadowbox.scoring = scoring;
     coach!.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
-    for (const e of coach!.update(frame, frameT)) {
+    for (const e of coach!.update(frame, frameT, raw)) {
       if (e.type === 'presence') setPresence(e.present);
       else if (e.type === 'detected') setDetected(e.exercise);
       technique.note(e);

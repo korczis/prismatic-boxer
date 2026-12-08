@@ -1,4 +1,5 @@
 import { Coach } from '../analysis/coach';
+import type { Kernel } from '../kernel/index';
 import { EXERCISES, type Exercise } from '../vision/types';
 import { decodeFrame, type Trace } from './trace';
 
@@ -10,8 +11,12 @@ export interface ReplaySession {
   count: number;
 }
 
-/** Replays a trace through the coach in automatic mode, as a camera would feed it. */
-export function replay(trace: Trace): ReplaySession[] {
+/**
+ * Replays a trace through the coach in automatic mode. With a kernel it is the camera's path in
+ * the training view: the filter for everything but the punches, which are read before it.
+ * Without one, the coach reads the trace as it is.
+ */
+export function replay(trace: Trace, kernel: Kernel | null = null): ReplaySession[] {
   const coach = new Coach();
   const out: ReplaySession[] = [];
   const take = (events: ReturnType<Coach['update']>) => {
@@ -25,7 +30,8 @@ export function replay(trace: Trace): ReplaySession[] {
   let last = 0;
   for (const row of trace.frames) {
     last = row[0];
-    take(coach.update(decodeFrame(row), last));
+    const seen = decodeFrame(row);
+    take(coach.update(seen && kernel ? kernel.smooth(seen) : seen, last, seen));
   }
   take(coach.stop(last));
   return out;

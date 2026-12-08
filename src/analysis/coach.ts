@@ -116,7 +116,8 @@ export class Coach {
     return [{ type: 'start', t, exercise: this.fixed }];
   }
 
-  update(f: PoseFrame | null, t: number = f?.t ?? 0): CoachEvent[] {
+  /** `hands` is the pose before the filter, for the punches only (ShadowboxAnalyzer.update). */
+  update(f: PoseFrame | null, t: number = f?.t ?? 0, hands: PoseFrame | null = f): CoachEvent[] {
     const events: CoachEvent[] = [];
     const isHere = present(f);
     if (isHere !== this.seen) {
@@ -126,7 +127,7 @@ export class Coach {
     const raw = [
       ...this.pushups.update(f).map((e) => ({ exercise: 'pushups' as const, e })),
       ...this.armCircles.update(f).map((e) => ({ exercise: 'armCircles' as const, e })),
-      ...this.shadowbox.update(f).map((e) => ({ exercise: 'shadowbox' as const, e })),
+      ...this.shadowbox.update(f, hands).map((e) => ({ exercise: 'shadowbox' as const, e })),
       ...this.squats.update(f).map((e) => ({ exercise: 'squats' as const, e })),
     ];
     for (const { exercise, e } of raw) {
