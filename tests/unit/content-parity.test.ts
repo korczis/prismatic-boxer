@@ -1,22 +1,24 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ArmCircleAnalyzer } from '../../src/analysis/armCircles';
+import { JumpingJackAnalyzer } from '../../src/analysis/jumpingJacks';
 import { LungeAnalyzer } from '../../src/analysis/lunges';
 import { PushupAnalyzer } from '../../src/analysis/pushups';
 import { SquatAnalyzer } from '../../src/analysis/squats';
 import type { PoseFrame } from '../../src/vision/types';
 import {
-  armCircleCorpus, corpus, lungeCorpus, matrix, outcome, PUSHUP_GAUGES, RATES, squatCorpus,
-  type CorpusAnalyser, type Outcome,
+  armCircleCorpus, corpus, jackCorpus, lungeCorpus, matrix, outcome, PUSHUP_GAUGES, RATES,
+  squatCorpus, type CorpusAnalyser, type Outcome,
 } from './content-corpus';
 
 // The golden outcomes of each definition were written by its TypeScript analyser as it stood
 // before the definition moved to content/ (ADR 0012): push-ups at 3c2ea1b, with the forearm rule
 // of the plank (I037); squats at the commit that wrote tests/fixtures/content/squats*.json
-// (I042); arm circles and lunges at the commits that wrote tests/fixtures/content/<id>*.json
-// (I043, I044). The test holds every later analyser to them, frame by frame (the digest and the
-// gauge sums cover every frame). BOXER_GOLDEN=write rewrites every file, BOXER_GOLDEN=write:<id> those
-// of one definition, which is only right when a change of behaviour is intended and reviewed.
+// (I042); arm circles, jumping jacks and lunges at the commits that wrote
+// tests/fixtures/content/<id>*.json (I043, I045, I044). The test holds every later analyser to
+// them, frame by frame (the digest and the gauge sums cover every frame). BOXER_GOLDEN=write
+// rewrites every file, BOXER_GOLDEN=write:<id> those of one definition, which is only right when
+// a change of behaviour is intended and reviewed.
 
 /** Equal angles (or sums of 30 of them) on any processor: within a thousandth of a degree. */
 const near = (a: number, b: number, what: string) =>
@@ -51,6 +53,8 @@ const DEFINITIONS: readonly Definition[] = [
     counts: REPS, faults: ['shallowSquat'] },
   { id: 'armCircles', make: () => new ArmCircleAnalyzer(), corpus: armCircleCorpus,
     gauges: ['speed'], counts: ['forward', 'backward'], faults: ['bentArms', 'smallCircles'] },
+  { id: 'jumpingJacks', make: () => new JumpingJackAnalyzer(), corpus: jackCorpus,
+    gauges: ['arms', 'feet'], counts: REPS, faults: ['armsLow', 'feetNarrow'] },
   { id: 'lunges', make: () => kneesFlat(new LungeAnalyzer()), corpus: lungeCorpus,
     gauges: ['kneeLeft', 'kneeRight'], counts: ['reps', 'partials', 'left', 'right'],
     faults: ['lungeShallow', 'kneeForward', 'kneeValgus', 'torsoLean'] },

@@ -14,6 +14,13 @@ export const REPORTS = {
   name_fault: 'a fault of the interface',
   show: 'a gauge of the interface and its value on this frame',
   show_phase: 'the phase the exercise is in',
+  keep: 'a row of a window: every column of the interface named once, with its value',
+  rows: 'how many rows a window holds',
+  first: 'a column of the oldest row of a window, which must hold one',
+  quantile: 'a quantile of a column of a window, which must hold a row',
+  quantile_where: 'a quantile of a column over the rows whose other column is at most a limit',
+  forget: 'every row of a window dropped',
+  forget_before: 'the oldest rows of a window dropped while their time is before a limit',
 };
 
 export function contentRegions({ thresholds, exercises }) {

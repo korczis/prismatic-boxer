@@ -11,6 +11,12 @@ import thresholds_CIRCLING_SPEED from '../../content/thresholds/CIRCLING_SPEED.j
 import thresholds_FOREARM_HOLD from '../../content/thresholds/FOREARM_HOLD.json' with { type: 'json' };
 import thresholds_FORM_SHARE from '../../content/thresholds/FORM_SHARE.json' with { type: 'json' };
 import thresholds_HALF_TURN from '../../content/thresholds/HALF_TURN.json' with { type: 'json' };
+import thresholds_JACK_ARMS_DOWN from '../../content/thresholds/JACK_ARMS_DOWN.json' with { type: 'json' };
+import thresholds_JACK_ARMS_HALF from '../../content/thresholds/JACK_ARMS_HALF.json' with { type: 'json' };
+import thresholds_JACK_ARMS_UP from '../../content/thresholds/JACK_ARMS_UP.json' with { type: 'json' };
+import thresholds_JACK_FEET_CLOSED from '../../content/thresholds/JACK_FEET_CLOSED.json' with { type: 'json' };
+import thresholds_JACK_FEET_OPEN from '../../content/thresholds/JACK_FEET_OPEN.json' with { type: 'json' };
+import thresholds_JACK_MAX_MS from '../../content/thresholds/JACK_MAX_MS.json' with { type: 'json' };
 import thresholds_KERNEL_RETRY from '../../content/thresholds/KERNEL_RETRY.json' with { type: 'json' };
 import thresholds_KERNEL_RETRY_MAX from '../../content/thresholds/KERNEL_RETRY_MAX.json' with { type: 'json' };
 import thresholds_KERNEL_STALL from '../../content/thresholds/KERNEL_STALL.json' with { type: 'json' };
@@ -20,6 +26,7 @@ import thresholds_LUNGE_SPLIT from '../../content/thresholds/LUNGE_SPLIT.json' w
 import thresholds_OTHER_LEG_VISIBILITY from '../../content/thresholds/OTHER_LEG_VISIBILITY.json' with { type: 'json' };
 import thresholds_PLANE_REACH from '../../content/thresholds/PLANE_REACH.json' with { type: 'json' };
 import thresholds_PLANK_TILT from '../../content/thresholds/PLANK_TILT.json' with { type: 'json' };
+import thresholds_POSE_GAP from '../../content/thresholds/POSE_GAP.json' with { type: 'json' };
 import thresholds_PUSHUP_DOWN from '../../content/thresholds/PUSHUP_DOWN.json' with { type: 'json' };
 import thresholds_PUSHUP_LINE from '../../content/thresholds/PUSHUP_LINE.json' with { type: 'json' };
 import thresholds_PUSHUP_SHALLOW from '../../content/thresholds/PUSHUP_SHALLOW.json' with { type: 'json' };
@@ -37,6 +44,7 @@ import thresholds_SQUAT_UP from '../../content/thresholds/SQUAT_UP.json' with { 
 import thresholds_TURN_BACK from '../../content/thresholds/TURN_BACK.json' with { type: 'json' };
 import thresholds_UPRIGHT_TILT from '../../content/thresholds/UPRIGHT_TILT.json' with { type: 'json' };
 import exercises_armCircles from '../../content/exercises/armCircles.json' with { type: 'json' };
+import exercises_jumpingJacks from '../../content/exercises/jumpingJacks.json' with { type: 'json' };
 import exercises_pushups from '../../content/exercises/pushups.json' with { type: 'json' };
 import exercises_squats from '../../content/exercises/squats.json' with { type: 'json' };
 import type { ExerciseFile, ThresholdFile } from './types';
@@ -54,6 +62,12 @@ export const THRESHOLD_LIST = [
   thresholds_FOREARM_HOLD,
   thresholds_FORM_SHARE,
   thresholds_HALF_TURN,
+  thresholds_JACK_ARMS_DOWN,
+  thresholds_JACK_ARMS_HALF,
+  thresholds_JACK_ARMS_UP,
+  thresholds_JACK_FEET_CLOSED,
+  thresholds_JACK_FEET_OPEN,
+  thresholds_JACK_MAX_MS,
   thresholds_KERNEL_RETRY,
   thresholds_KERNEL_RETRY_MAX,
   thresholds_KERNEL_STALL,
@@ -63,6 +77,7 @@ export const THRESHOLD_LIST = [
   thresholds_OTHER_LEG_VISIBILITY,
   thresholds_PLANE_REACH,
   thresholds_PLANK_TILT,
+  thresholds_POSE_GAP,
   thresholds_PUSHUP_DOWN,
   thresholds_PUSHUP_LINE,
   thresholds_PUSHUP_SHALLOW,
@@ -84,6 +99,7 @@ export const THRESHOLD_LIST = [
 /** Every exercise interface, in the order of its id. */
 export const EXERCISE_LIST = [
   exercises_armCircles,
+  exercises_jumpingJacks,
   exercises_pushups,
   exercises_squats,
 ] as ExerciseFile[];

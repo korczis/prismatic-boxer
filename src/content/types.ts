@@ -1,5 +1,5 @@
 /** How a threshold reads in a sentence (content/schema/threshold.schema.json). */
-export type Unit = 'deg' | 'share' | 'ms' | 'm' | 'rad' | 'rad/s';
+export type Unit = 'deg' | 'share' | 'ms' | 'm' | 'rad' | 'rad/s' | 'hips';
 
 /** content/thresholds/<NAME>.json */
 export interface ThresholdFile {
@@ -24,4 +24,6 @@ export interface ExerciseFile {
   phases: string[];
   gauges: string[];
   faults: string[];
+  /** The script's windows by name, each the names of its columns, the first its rows' time. */
+  windows?: Record<string, string[]>;
 }

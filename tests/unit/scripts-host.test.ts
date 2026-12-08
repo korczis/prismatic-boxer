@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PUSHUP_TUNING, PushupAnalyzer, PUSHUPS } from '../../src/analysis/pushups';
 import { SQUAT_TUNING, SquatAnalyzer, SQUATS } from '../../src/analysis/squats';
 import { ARM_CIRCLES } from '../../src/analysis/armCircles';
+import { JUMPING_JACKS } from '../../src/analysis/jumpingJacks';
 import { threshold } from '../../src/content';
 import {
   failScripts, scriptFailure, scriptHost, scripts, scriptsReady,
@@ -32,7 +33,7 @@ describe('the script host', () => {
   });
 
   it('holds the squats and steps an instance (I042)', () => {
-    expect(scripts()!.ids).toEqual(['armCircles', 'pushups', 'squats']);
+    expect(scripts()!.ids).toEqual(['armCircles', 'jumpingJacks', 'pushups', 'squats']);
     const frame = scripts()!.open('squats').step(STAND, 0, SQUATS.gauges.length);
     expect(frame).toEqual({ phase: 1, gauges: [170], events: [] });
   });
@@ -42,6 +43,12 @@ describe('the script host', () => {
     const frame = scripts()!.open('armCircles')
       .step([1, 5, ...arms, ...arms], 0, ARM_CIRCLES.gauges.length);
     expect(frame).toEqual({ phase: 0, gauges: [0], events: [] });
+  });
+
+  it('holds the jumping jacks and steps an instance (I045): closed, the next jack starts', () => {
+    const frame = scripts()!.open('jumpingJacks')
+      .step([1, 5, 30, 0.9, 30, 0.9, 0.9, 0.25, 0.25], 0, JUMPING_JACKS.gauges.length);
+    expect(frame).toEqual({ phase: 1, gauges: [30, 1], events: [] });
   });
 
   it('refuses an unknown script, wrong inputs and a wrong number of thresholds', () => {
@@ -147,16 +154,16 @@ async function counted(name: 'pushups' | 'squats' | 'lunges') {
 /** The exports of a kernel whose scripts fail on every frame. */
 const broken = () => {
   const memory = new WebAssembly.Memory({ initial: 1 });
-  new Uint8Array(memory.buffer).set(new TextEncoder().encode('pushupssquatsarmCircles'), 64);
+  new Uint8Array(memory.buffer).set(new TextEncoder().encode('pushupssquatsarmCirclesjumpingJacks'), 64);
   return { exports: {
     memory,
     kernel_script_init: () => 0,
     kernel_script_error_ptr: () => 64,
     kernel_script_error_len: () => 7,
     kernel_script_caps: () => 16 << 8 | 32,
-    kernel_script_count: () => 3,
-    kernel_script_id_ptr: (i: number) => [64, 71, 77][i],
-    kernel_script_id_len: (i: number) => [7, 6, 10][i],
+    kernel_script_count: () => 4,
+    kernel_script_id_ptr: (i: number) => [64, 71, 77, 87][i],
+    kernel_script_id_len: (i: number) => [7, 6, 10, 12][i],
     kernel_script_input_ptr: () => 128,
     kernel_script_open: () => 0,
     kernel_script_step: () => -2,
@@ -213,13 +220,13 @@ describe('on a page', () => {
     expect(page.root.dataset.scripts).toBe('ready');
     expect(await counted('lunges')).toBeGreaterThan(0);
     expect(page.root.dataset.scripts).toBe('failed');
-    // The coach runs the push-ups, then the arm circles, then the squats: the last failure is
-    // what the page shows.
-    expect(page.scriptFailure()).toBe('squats: over its operation budget (pushups)');
+    // The coach runs the push-ups, the arm circles, the squats, then the jumping jacks: the last
+    // failure is what the page shows.
+    expect(page.scriptFailure()).toBe('jumpingJacks: over its operation budget (pushups)');
     expect(page.logged.mock.calls.map(([m]) => String(m).split(':')[1].trim()))
-      .toEqual(['pushups', 'armCircles', 'squats']);
+      .toEqual(['pushups', 'armCircles', 'squats', 'jumpingJacks']);
     // Once per analyser, not once per frame.
-    expect(page.logged).toHaveBeenCalledTimes(3);
+    expect(page.logged).toHaveBeenCalledTimes(4);
   });
 
   it('a kernel that is here and does not compile is not downloaded again', async () => {
