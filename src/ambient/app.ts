@@ -6,6 +6,7 @@ import { parse } from '../ui/router';
 import { routeAt, type RoutePath } from '../ui/routes';
 import { ambient, mountAmbient as mount, type Ambient } from './index';
 import { LOOKS, type AmbientKind } from './kinds';
+import type { Busy } from './policy';
 
 // The app's side of the background: the kind of the page the address names. An entity's own
 // kind wins (an entity page's #/k/<kind>, the library's ?kind=, the glossary's ?group= or the group
@@ -30,9 +31,14 @@ export const ROUTE_KIND: Record<RoutePath, AmbientKind> = {
   '/k': 'library',
 };
 
-/** The routes that recognise a live pose or are a 3D view: the processor and the graphics are
- *  theirs, so the background stands. */
-export const STILL_ROUTES: readonly RoutePath[] = ['/trenink', '/ar', '/galerie', '/laborator'];
+/** The routes that need the device for themselves: those that recognise a pose, from the camera
+ *  or the demo, and the 3D views. */
+export const BUSY_ROUTES: Partial<Record<RoutePath, Busy>> = {
+  '/trenink': 'pose',
+  '/ar': 'pose',
+  '/galerie': '3d',
+  '/laborator': '3d',
+};
 
 const routeOfPath = (path: string) => routeAt(path)?.path as RoutePath | undefined;
 
@@ -46,21 +52,21 @@ export function appKind(hash: string = location.hash): AmbientKind {
 }
 
 /**
- * Whether the background stands at an address: on STILL_ROUTES, and on the two pages that show
- * one technique's 3D skeleton (src/viz3d/panel.ts), its guide and its entity page.
+ * What needs the device at an address: BUSY_ROUTES, and the 3D skeleton (src/viz3d/panel.ts) on
+ * the two pages that show one technique, its guide and its entity page.
  */
-export function stands(hash: string = location.hash): boolean {
+export function busyAt(hash: string = location.hash): Busy {
   const r = parse(hash);
-  const path = routeOfPath(r.path);
-  if (STILL_ROUTES.some((p) => p === path)) return true;
-  if (path === '/navody') return TECHNIQUES.some((t) => t.id === r.params.get('t'));
+  const path = routeOfPath(r.path) ?? '/';
   const e = parseEntityPath(r.path);
-  return TECHNIQUES.some((t) => t.id === e?.id && techniqueKindOf(t) === e.kind);
+  const card = TECHNIQUES.some((t) => (path === '/navody' ? t.id === r.params.get('t')
+    : t.id === e?.id && techniqueKindOf(t) === e.kind));
+  return BUSY_ROUTES[path] ?? (card ? '3d' : 'no');
 }
 
-/** The app mounts the background and keeps it on the page's kind; where it `stands()`, still. */
+/** The app mounts the background and keeps it on the page's kind, out of the way of its work. */
 export function mountAmbient(root: HTMLElement): Ambient {
-  const sync = () => ambient.set({ palette: appKind(), busy: stands() });
+  const sync = () => ambient.set({ palette: appKind(), busy: busyAt() });
   window.addEventListener('hashchange', sync);
   mount(root);
   sync();

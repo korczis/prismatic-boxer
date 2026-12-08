@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GLOSSARY } from '../../src/analysis/glossary';
 import { TECHNIQUES } from '../../src/analysis/techniques';
-import { appKind, ROUTE_KIND, stands, STILL_ROUTES } from '../../src/ambient/app';
+import { appKind, BUSY_ROUTES, busyAt, ROUTE_KIND } from '../../src/ambient/app';
 import { clampIntensity, MIN_INTENSITY, readPref } from '../../src/ambient/index';
 import {
   FALLBACK, lookOf, LOOKS, MOTIONS, MOTION_TEXT, type AmbientKind,
@@ -14,7 +14,7 @@ import {
   parseRgb, readable, stillGradient, SURFACE_TOKENS, TEXT_TOKENS, toCss, type Rgb, type Theme,
 } from '../../src/ambient/palette';
 import {
-  decide, degrade, FRAME_BUDGET_MS, LATE_FACTOR, lighten, limit, LOW_CORES, LOW_MEMORY_GB,
+  decide, degrade, FRAME_BUDGET_MS, LATE_FACTOR, limit, LOW_CORES, LOW_MEMORY_GB, makeWay,
   MEASURE_FRAMES, missing, REASON_TEXT, TIERS, tierText, WARMUP_FRAMES, type Env, type Reason,
 } from '../../src/ambient/policy';
 import { kindName, PAGE_NAME } from '../../src/ambient/settings';
@@ -199,14 +199,19 @@ describe('policy', () => {
       .toMatchObject({ tier: 'full' });
   });
 
-  it('stands still on a page that needs the processor, and changes nothing else', () => {
+  it('stands still beside a 3D view, and is off where a pose is recognised', () => {
     for (const cores of [1, 8]) {
-      expect(lighten(decide(env({ cores })))).toMatchObject({ mode: 'still', tier: 'lite',
-        reason: 'busy', ...TIERS.lite });
+      const live = decide(env({ cores }));
+      expect(makeWay(live, 'no')).toBe(live);
+      expect(makeWay(live, '3d')).toMatchObject({ mode: 'still', tier: 'lite', reason: 'busy',
+        ...TIERS.lite });
     }
     expect(TIERS.lite.blurPx).toBe(0);
     const still = decide(env({ reducedMotion: true }));
-    expect(lighten(still)).toBe(still);
+    expect(makeWay(still, '3d')).toBe(still);
+    for (const e of [env(), env({ reducedMotion: true }), env({ saveData: true })]) {
+      expect(makeWay(decide(e), 'pose')).toMatchObject({ mode: 'off', reason: 'pose' });
+    }
   });
 
   it('steps down a tier only on a measured run that is too expensive or late', () => {
@@ -296,7 +301,7 @@ describe('kinds', () => {
     expect(Object.keys(ROUTE_KIND).sort()).toEqual([...paths].sort());
   });
 
-  it('stands on every route whose view opens the camera or is a 3D view', () => {
+  it('is off on every route that opens the camera, and a still on every 3D view', () => {
     // Read from the sources, so a new view with a camera or a 3D scene cannot be forgotten.
     const places = readFileSync('src/ui/places.ts', 'utf8');
     const viewFile = (path: string) => {
@@ -305,12 +310,15 @@ describe('kinds', () => {
         `import \\{ ${/render\w+/.exec(line)![0]} \\} from '([^']+)'`).exec(places)![1];
       return join('src/ui', `${from}.ts`);
     };
-    const heavy = ROUTES.map((r) => r.path).filter((p) => viewFile(p).startsWith('src/viz3d/')
-      || readFileSync(viewFile(p), 'utf8').includes('cameraSource('));
-    expect([...STILL_ROUTES].sort()).toEqual(heavy.sort());
-    for (const p of heavy) expect(stands(`#${p}`), p).toBe(true);
+    const paths = ROUTES.map((r) => r.path);
+    const of = (busy: string) => Object.entries(BUSY_ROUTES).filter(([, b]) => b === busy)
+      .map(([p]) => p).sort();
+    expect(of('pose')).toEqual(paths.filter((p) => readFileSync(viewFile(p), 'utf8')
+      .includes('cameraSource(')).sort());
+    expect(of('3d')).toEqual(paths.filter((p) => viewFile(p).startsWith('src/viz3d/')).sort());
+    for (const [p, busy] of Object.entries(BUSY_ROUTES)) expect(busyAt(`#${p}`), p).toBe(busy);
     // A view elsewhere starts a 3D skeleton only on one technique's page (the next test);
-    // another file here needs its own answer in stands().
+    // another file here needs its own answer in busyAt().
     const starts = (readdirSync('src', { recursive: true }) as string[])
       .filter((f) => /^(?!viz3d\/|ui\/places).*\.ts$/.test(f)
         && /(?:from |import\()'[./]+\/viz3d\//.test(readFileSync(join('src', f), 'utf8')));
@@ -321,14 +329,14 @@ describe('kinds', () => {
   it('stands on the pages that show one technique in 3D, and on no other entity or guide', () => {
     const world = buildWorld({ sessions: [] });
     for (const e of world.kinds.flatMap((k) => world.rows(k.id))) {
-      expect(stands(entityHref(e)), entityHref(e)).toBe(!!e.hook?.technique);
+      expect(busyAt(entityHref(e)), entityHref(e)).toBe(e.hook?.technique ? '3d' : 'no');
     }
-    for (const t of TECHNIQUES) expect(stands(`#/navody?t=${t.id}`)).toBe(true);
+    for (const t of TECHNIQUES) expect(busyAt(`#/navody?t=${t.id}`)).toBe('3d');
     for (const hash of ['', '#/', '#/nikde', '#/navody', '#/navody?t=nic', '#/navody?ex=squats',
       '#/k', '#/k/technique', '#/k/technique/nic', '#/slovnik?term=jab']) {
-      expect(stands(hash), hash).toBe(false);
+      expect(busyAt(hash), hash).toBe('no');
     }
-    expect(stands('#/trenink?src=demo')).toBe(true);
+    expect(busyAt('#/trenink?src=demo')).toBe('pose');
   });
 
   it('reads an entity\'s kind from the address before the place', () => {

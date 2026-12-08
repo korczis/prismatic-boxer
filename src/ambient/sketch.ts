@@ -254,6 +254,10 @@ export function startSketch(host: HTMLElement, a: Ambient): Sketch {
       // noLoop() leaves the frame already asked for, and loop() would start a second chain.
       cancelAnimationFrame((inst as unknown as { _requestAnimId: number })._requestAnimId);
     },
-    remove: () => void inst.remove(),
+    remove() {
+      // p5 starts asynchronously: a sketch taken away before its setup() must not run it later.
+      (inst as unknown as { hitCriticalError: boolean }).hitCriticalError = true;
+      void inst.remove();
+    },
   };
 }

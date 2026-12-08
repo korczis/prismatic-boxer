@@ -4,8 +4,11 @@
 export type Mode = 'live' | 'still' | 'css' | 'off';
 export type Tier = 'full' | 'lite';
 export type Reason =
-  | 'ok' | 'user-off' | 'reduced-motion' | 'save-data' | 'low-end' | 'slow' | 'busy' | 'missing'
-  | 'error';
+  | 'ok' | 'user-off' | 'reduced-motion' | 'save-data' | 'low-end' | 'slow' | 'busy' | 'pose'
+  | 'missing' | 'error';
+
+/** What of the page's own needs the device: nothing, a 3D view, or the recognition of a pose. */
+export type Busy = 'no' | '3d' | 'pose';
 
 export interface Env {
   /** The person's choice in the settings. */
@@ -71,11 +74,13 @@ export function decide(env: Env): Plan {
 }
 
 /**
- * The page's own work outranks decoration: where a live pose is read or a 3D view is drawn
- * (src/ambient/app.ts: stands()) the animation stands, as one still without the blur.
+ * The page's own work outranks decoration (src/ambient/app.ts: busyAt()). Beside a 3D view the
+ * animation stands, as one still without the blur. Where a pose is recognised there is no layer
+ * at all: even a still is composited again under every frame of the camera.
  */
-export function lighten(p: Plan): Plan {
-  return p.mode === 'live' ? plan('still', 'lite', 'busy') : p;
+export function makeWay(p: Plan, busy: Busy): Plan {
+  if (busy === 'pose') return plan('off', 'lite', 'pose');
+  return busy === '3d' && p.mode === 'live' ? plan('still', 'lite', 'busy') : p;
 }
 
 /**
@@ -113,8 +118,8 @@ export const REASON_TEXT: Record<Reason, string> = {
   'save-data': 'Prohlížeč šetří data, proto se animace nestahuje a pozadí je jen barevný '
     + 'přechod.',
   'low-end': `Slabší zařízení, proto úsporně: ${tierText('lite')}.`,
-  'busy': 'Rozpoznávání pózy a 3D pohledy potřebují výkon zařízení, proto tu pozadí stojí jako '
-    + 'jeden statický snímek.',
+  'busy': '3D pohled potřebuje výkon zařízení, proto tu pozadí stojí jako jeden statický snímek.',
+  'pose': 'Rozpoznávání pohybu potřebuje celý výkon zařízení, proto je tu pozadí vypnuté.',
   'missing': 'Animace se nestáhla, třeba jsi bez připojení, proto je pozadí jen barevný přechod. '
     + 'Až budeš zase online, zkusí se to znovu.',
   'slow': 'Snímky byly na tomto zařízení příliš drahé nebo chodily pozdě, proto pozadí přešlo na '

@@ -23,6 +23,7 @@
 <rect x="3592" y="36" width="12" height="12" rx="3" fill="#d55181"/><text x="3610" y="46" font-size="13" font-weight="700" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" fill="#f4f6ef">pwa/</text>
 <path d="M390 110C418 110 418 162 390 162" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M390 110C418 110 418 214 390 214" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M390 110C418 110 418 370 390 370" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M390 110C1512 110 1512 422 2634 422" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M390 110C1512 110 1512 942 2634 942" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M390 110C408 110 408 474 426 474" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>

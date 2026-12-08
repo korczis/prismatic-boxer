@@ -75,7 +75,7 @@ Everything persistent is in `localStorage`, under these keys:
 <!-- boxer:derived:begin storage -->
 | Key | Holds | Defined at |
 | --- | --- | --- |
-| `boxer.ambient` | The living background: on or off, and its intensity | [`ambient/index.ts:16`](../src/ambient/index.ts#L16) |
+| `boxer.ambient` | The living background: on or off, and its intensity | [`ambient/index.ts:17`](../src/ambient/index.ts#L17) |
 | `boxer.hud.v1` | The overlay switch, the open panel and the body mass, if the person set one | [`biomech/prefs.ts:4`](../src/biomech/prefs.ts#L4) |
 | `color-theme` | Light or dark, once the person chose one | [`landing/main.ts:222`](../src/landing/main.ts#L222) |
 | `<language>-<P5_VERSION>` | An empty p5.js translation table, stored so that p5 does not fetch one from another origin (the landing's hero and the living background) | [`landing/p5-offline.ts:8`](../src/landing/p5-offline.ts#L8) |

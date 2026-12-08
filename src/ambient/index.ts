@@ -3,7 +3,8 @@ import { lookOf } from './kinds';
 import type { Meter } from './meter';
 import { stillGradient, type Palette } from './palette';
 import {
-  decide, degrade, lighten, limit, missing, REASON_TEXT, type Mode, type Plan, type Reason,
+  decide, degrade, limit, makeWay, missing, REASON_TEXT, type Busy, type Mode, type Plan,
+  type Reason,
 } from './policy';
 import type { Sketch } from './sketch';
 import { resolvePalette } from './tokens';
@@ -27,8 +28,8 @@ export interface AmbientOptions {
   palette?: string;
   /** MIN_INTENSITY..1: how strongly the athlete stirs the field and how bright its streaks. */
   intensity?: number;
-  /** The page reads a live pose or shows a 3D view: the layer is one still. */
-  busy?: boolean;
+  /** The page shows a 3D view (the layer is one still) or recognises a pose (there is none). */
+  busy?: Busy;
 }
 
 export interface Status {
@@ -64,7 +65,7 @@ export class Ambient {
   /** The person's switch. */
   on = true;
   intensity = 1;
-  busy = false;
+  busy: Busy = 'no';
   /** When the person last did something; IDLE_MS later the animation rests. */
   lastActive = performance.now();
   /** The step down or the failure this page has seen: kept until the switch is used. */
@@ -166,15 +167,19 @@ export class Ambient {
   private prefer(on: boolean, intensity: number): void {
     if (on !== this.on) {
       // The switch is a fresh start: a failed sketch is built again, a slow one measured again.
-      if (this.learned?.reason === 'error') {
-        this.sketch?.remove();
-        this.sketch = null;
-      }
+      if (this.learned?.reason === 'error') this.drop();
       this.learned = null;
     }
     this.on = on;
     this.intensity = intensity;
     this.replan();
+  }
+
+  /** Takes the sketch away, canvas and loop; the next plan that draws builds a new one. */
+  private drop(): void {
+    this.sketch?.remove();
+    this.sketch = null;
+    delete this.host!.dataset.frames;
   }
 
   private readonly wake = (): void => {
@@ -195,7 +200,7 @@ export class Ambient {
       cores: nav.hardwareConcurrency,
       memoryGb: nav.deviceMemory,
     });
-    this.adopt(limit(this.busy ? lighten(plan) : plan, this.learned));
+    this.adopt(limit(makeWay(plan, this.busy), this.learned));
   }
 
   private adopt(plan: Plan): void {
@@ -204,7 +209,9 @@ export class Ambient {
     document.documentElement.dataset.ambient = plan.mode;
     Object.assign(host.dataset, { mode: plan.mode, tier: plan.tier, reason: plan.reason });
     host.hidden = plan.mode === 'off';
-    host.style.setProperty('--ambient-blur', `${plan.blurPx}px`);
+    // blur(0px) would still be a filter for the compositor.
+    host.style.setProperty('--ambient-filter', plan.blurPx ? `blur(${plan.blurPx}px)` : 'none');
+    if (this.busy === 'pose') this.drop();
     if (this.draws() && !this.sketch) {
       // After the page's own first render, which must not wait for the animation's code.
       const load = () => { if (this.draws()) this.load().catch(() => this.fail()); };

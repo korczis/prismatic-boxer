@@ -114,10 +114,12 @@ Every page (the landing, the app, the project page) has one living background:
   a lazy chunk fetched when the page is idle) draws a field of particles whose flow is
   the athlete's joints and their velocities ([`signal.ts`](../src/ambient/signal.ts): `flow()`),
   a light streak behind each wrist, and a pulse wherever a wrist's speed peaks above
-  `PULSE_SPEED`. The athlete is the demo programme (`DEMO`). On the training page,
-  the AR pads, the 3D gallery and laboratory (`STILL_ROUTES`), and on a technique's guide and
-  entity page with its 3D skeleton ([`app.ts`](../src/ambient/app.ts): `stands()`), the layer is
-  one still without the blur (`lighten()`): the pose model and the 3D view need the device.
+  `PULSE_SPEED`. The athlete is the demo programme (`DEMO`). Where a pose is
+  recognised (the training page, the AR pads) there is no layer at all: no canvas, no loop, no
+  blur, since even a still is composited again under every frame of the camera. Beside a 3D view
+  (the gallery, the laboratory, a technique's guide and entity page) it is one still without the
+  blur ([`app.ts`](../src/ambient/app.ts): `busyAt()`, [`policy.ts`](../src/ambient/policy.ts):
+  `makeWay()`).
 - **What the page sets.** The hue and the motion come from the page's kind
   ([`kinds.ts`](../src/ambient/kinds.ts): `LOOKS`, `MOTIONS`). An entity's kind is its
   registry's (`src/entities/registry.ts`), read from the address ([`app.ts`](../src/ambient/app.ts): `appKind()`); the app's places

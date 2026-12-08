@@ -10,7 +10,7 @@ import { expect, test } from './fixtures';
 import { THEMES } from './mobile-first';
 
 // The living background (src/ambient) in a real Chromium: it renders behind every page, follows
-// the page's kind, stands still where a live pose is read, pauses when hidden, honours reduced
+// the page's kind, is off where a pose is recognised, pauses when hidden, honours reduced
 // motion, save-data and a weak device, keeps the person's choice, never costs a text its
 // contrast, and measures itself.
 
@@ -52,6 +52,19 @@ const flip = (page: Page, hidden: boolean) => page.evaluate((h) => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
   document.dispatchEvent(new Event('visibilitychange'));
 }, hidden);
+
+/** How many p5 loops run: p5 asks for every frame with its own bound _draw. */
+const loops = (page: Page) => page.evaluate(async () => {
+  const real = window.requestAnimationFrame.bind(window);
+  let asked = 0;
+  window.requestAnimationFrame = (f) => {
+    if (f.name === 'bound _draw') asked += 1;
+    return real(f);
+  };
+  for (let k = 0; k < 30; k++) await new Promise((done) => { real(done); });
+  window.requestAnimationFrame = real;
+  return asked / 30;
+});
 
 const running = async (page: Page) => {
   await expect(host(page)).toHaveAttribute('data-state', 'running');
@@ -192,40 +205,81 @@ test.describe('the living background', () => {
     await running(page);
   });
 
-  test('stands still on the training page, and moves again elsewhere', async ({ page }) => {
-    await page.goto('./app/#/trenink?mode=auto&src=demo&demo=shadowbox&go=1');
-    // Recognising the pose needs the processor: one still, no blur, no loop.
-    await expect(host(page)).toHaveAttribute('data-mode', 'still');
-    await expect(host(page)).toHaveAttribute('data-reason', 'busy');
-    await expect(host(page)).toHaveAttribute('data-state', 'paused');
-    await inked(page);
-    const still = await ink(page);
-    await page.waitForTimeout(700);
-    expect(await ink(page)).toEqual(still);
-    await page.evaluate(() => { location.hash = '#/'; });
-    await expect(host(page)).toHaveAttribute('data-reason', 'ok');
+  // A pose is recognised there, from the camera (framing.spec.ts) or the demo.
+  for (const hash of ['#/trenink?mode=auto&src=demo&demo=shadowbox&go=1',
+    '#/ar?src=demo&rounds=2&go=1']) {
+    test(`is wholly off at ${hash}: no canvas, no loop, no blur`, async ({ page }) => {
+      const asked: string[] = [];
+      page.on('request', (r) => {
+        if (/\/sketch-[^/]*\.js/.test(r.url())) asked.push(r.url());
+      });
+      const gone = async () => {
+        await expect(host(page)).toHaveAttribute('data-reason', 'pose');
+        await expect(host(page)).toBeHidden();
+        await expect(host(page).locator('canvas')).toHaveCount(0);
+        expect(await loops(page)).toBe(0);
+        expect(await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => {
+          const s = getComputedStyle(e);
+          return `${s.filter} ${s.backdropFilter}`.includes('blur');
+        }).map((e) => e.outerHTML.slice(0, 120)))).toEqual([]);
+      };
+      // Opened directly, it never asks for the sketch.
+      await page.goto(`./app/${hash}`);
+      await gone();
+      // Past LOAD_WITHIN_MS (src/ambient/index.ts).
+      await page.waitForTimeout(2500);
+      expect(asked).toEqual([]);
+      await page.evaluate(() => { location.hash = '#/'; });
+      await running(page);
+      // From a moving page the canvas and its loop are taken away; elsewhere they come back.
+      await page.evaluate((h) => { location.hash = h; }, hash);
+      await gone();
+      await page.evaluate(() => { location.hash = '#/nastaveni'; });
+      await running(page);
+      await expect(page.getByTestId('ambient-canvas')).toHaveCount(1);
+    });
+  }
+
+  test('a sketch taken away while it starts does not come back by itself', async ({ page }) => {
+    await page.goto('./app/');
     await running(page);
-    // Coming back from a moving page, pulses and all, draws the still and not a failure.
-    await page.evaluate(() => { location.hash = '#/trenink'; });
-    await expect(host(page)).toHaveAttribute('data-frames', '1');
-    await expect(host(page)).toHaveAttribute('data-mode', 'still');
-    await expect.poll(() => ink(page)).toEqual(still);
+    // Each round builds a sketch and leaves for the training at another moment of its start.
+    for (const ms of [0, 5, 20, 60]) {
+      await page.evaluate(async (wait) => {
+        location.hash = '#/';
+        await new Promise((done) => { requestIdleCallback(() => setTimeout(done, wait)); });
+        location.hash = '#/trenink';
+      }, ms);
+      await expect(host(page)).toHaveAttribute('data-reason', 'pose');
+      await page.waitForTimeout(300);
+      await expect(host(page).locator('canvas')).toHaveCount(0);
+      expect(await loops(page)).toBe(0);
+    }
   });
 
-  // The AR pads read a live pose; the others draw a 3D skeleton, as a page or as a card on it.
-  for (const [hash, kind] of [['#/ar?src=demo&rounds=2&go=1', 'training'],
-    ['#/galerie', 'technique'], ['#/laborator', 'technique'], ['#/navody?t=jab', 'exercise'],
-    ['#/k/technique/jab', 'technique']]) {
-    test(`stands still at ${hash} too`, async ({ page }) => {
+  // A 3D skeleton is drawn there, as the page or as a card on it.
+  for (const [hash, kind] of [['#/galerie', 'technique'], ['#/laborator', 'technique'],
+    ['#/navody?t=jab', 'exercise'], ['#/k/technique/jab', 'technique']]) {
+    test(`stands still at ${hash}, without the blur`, async ({ page }) => {
       await page.goto(`./app/${hash}`);
       await expect(host(page)).toHaveAttribute('data-kind', kind);
       await expect(host(page)).toHaveAttribute('data-mode', 'still');
       await expect(host(page)).toHaveAttribute('data-reason', 'busy');
       await expect(host(page)).toHaveAttribute('data-state', 'paused');
       await inked(page);
+      const canvas = page.getByTestId('ambient-canvas');
+      expect(await canvas.evaluate((c) => getComputedStyle(c).filter)).toBe('none');
+      const still = await ink(page);
+      await page.waitForTimeout(500);
+      expect(await ink(page)).toEqual(still);
       await page.evaluate(() => { location.hash = '#/navody'; });
       await expect(host(page)).toHaveAttribute('data-reason', 'ok');
       await running(page);
+      expect(await canvas.evaluate((c) => getComputedStyle(c).filter)).toContain('blur');
+      // Coming back from a moving page, pulses and all, draws the same still and not a failure.
+      await page.evaluate((h) => { location.hash = h; }, hash);
+      await expect(host(page)).toHaveAttribute('data-frames', '1');
+      await expect.poll(() => ink(page)).toEqual(still);
     });
   }
 
@@ -277,30 +331,19 @@ test.describe('the living background', () => {
       await flip(page, true);
       await flip(page, false);
     }
-    // p5 asks for every frame with its own bound _draw.
-    const perFrame = await page.evaluate(async () => {
-      const real = window.requestAnimationFrame.bind(window);
-      let asked = 0;
-      window.requestAnimationFrame = (f) => {
-        if (f.name === 'bound _draw') asked += 1;
-        return real(f);
-      };
-      for (let k = 0; k < 30; k++) await new Promise((done) => { real(done); });
-      window.requestAnimationFrame = real;
-      return asked / 30;
-    });
+    const perFrame = await loops(page);
     expect(perFrame).toBeGreaterThan(0.5);
     expect(perFrame).toBeLessThan(1.5);
   });
 
-  test('leaves a finger free to scroll over the training overlay', async ({ page }) => {
-    await page.goto('./app/#/trenink?mode=auto&src=demo&demo=shadowbox&go=1');
+  test('leaves a finger free to scroll over the page\'s own canvas', async ({ page }) => {
+    await page.goto('./app/#/analyzator');
     await inked(page);
     const touch = (sel: string) => page.locator(sel).first()
       .evaluate((c) => getComputedStyle(c).touchAction);
     // p5 has put its touch-action on the document's canvases: only its own keeps it.
     expect(await touch('#ambient canvas')).toBe('none');
-    expect(await touch('[data-testid="overlay"]')).toBe('auto');
+    expect(await touch('[data-testid="analyser-canvas"]')).toBe('auto');
   });
 
   test('rests when nothing happens, and wakes at the next touch', async ({ page }) => {
@@ -383,12 +426,12 @@ test.describe('the living background', () => {
     await expect(page.getByTestId('ambient-status')).toContainText('příliš drahé', {
       timeout: 20_000 });
     await expect(host(page)).toHaveAttribute('data-mode', 'still', { timeout: 20_000 });
-    // Neither another page nor the training view's own replanning brings the cost back.
-    for (const path of ['#/trenink', '#/nastaveni']) {
+    // Neither another page nor a 3D view's own replanning brings the cost back.
+    for (const path of ['#/galerie', '#/nastaveni']) {
       await page.evaluate((p) => { location.hash = p; }, path);
       await expect(page.locator('html')).toHaveAttribute('data-route', path.slice(1));
       await expect(host(page)).toHaveAttribute('data-mode', 'still');
-      await expect(host(page)).toHaveAttribute('data-reason', path === '#/trenink' ? 'busy'
+      await expect(host(page)).toHaveAttribute('data-reason', path === '#/galerie' ? 'busy'
         : 'slow');
     }
     // The person's switch does.
@@ -620,8 +663,9 @@ test.describe('the living background', () => {
     }, info) => {
       test.setTimeout(240_000);
       await page.addInitScript((t) => localStorage.setItem('color-theme', t), theme);
-      for (const url of ['', 'projekt/', 'app/#/slovnik?group=fault', 
-        ...ROUTES.map((r) => `app/#${r.path}`)]) {
+      // Where a pose is recognised there is no layer.
+      for (const url of ['', 'projekt/', 'app/#/slovnik?group=fault', ...ROUTES.map((r) => r.path)
+        .filter((p) => p !== '/trenink' && p !== '/ar').map((p) => `app/#${p}`)]) {
         await page.goto('about:blank');
         await page.goto(`./${url}`);
         await inked(page);

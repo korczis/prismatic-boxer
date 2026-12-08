@@ -88,6 +88,7 @@ a real browser after every deploy.
 | [`tests/e2e/offline.spec.ts`](../tests/e2e/offline.spec.ts) | <details><summary>its tests</summary>with the network cut, the installed app still serves a training session</details> |
 | [`tests/e2e/overview.spec.ts`](../tests/e2e/overview.spec.ts) | <details><summary>its tests</summary>an empty diary offers the camera, the routine and the demo · the week, the goal and the latest entries come from the journal · the theme cycles dark, light, system and survives a reload · every place is one tap away · on a phone the Pro sidebar opens as a drawer from the menu · controls used in training are at least 48 by 48 at 360 px · with no plan, the overview suggests three to begin with, each one tap away · with a plan under way, the overview leads with the next training and starts it</details> |
 | [`tests/e2e/plans.spec.ts`](../tests/e2e/plans.spec.ts) | <details><summary>its tests</summary>every plan of the catalogue is listed with its derived camera and progress · a plan with squats shows their sets and total, and starts as a guided routine · a plan day runs as a guided routine and its record moves the plan on · a training cut short is recorded but does not meet the plan · a finished plan says so, and an unknown plan falls back to the list · plans at …: mobile first, Flowbite Pro, axe · the longest plan opens with its six days, each with its focus</details> |
+| [`tests/e2e/pose-rate.spec.ts`](../tests/e2e/pose-rate.spec.ts) | <details><summary>its tests</summary>pose rate with the background on, off, and as a still layer</details> |
 | [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | <details><summary>its tests</summary>production serves the expected commit · every page is served with the content security policy · the landing page diagnoses its live athlete and leads into the app · the landing links the owner's projects BoxER is built on · the demo athlete is recognised and counted · AR pads go up at the demo athlete and its punches hit them · every kind has pages, and a page draws its live chart and leads on · the camera starts and the pose model loads · the social card, the figures and the project page are served · the living background runs on production, and what it costs · the installed app serves a training offline, scoped to the site, cached per build · production shows the version package.json declares and the commit it serves</details> |
 | [`tests/e2e/real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts) | <details><summary>its tests</summary>a real recording through the camera path is recognised</details> |
 | [`tests/e2e/routine.spec.ts`](../tests/e2e/routine.spec.ts) | <details><summary>its tests</summary>the whole routine is one guided run and one journal record · ending shadowboxing early keeps exactly the work done · one tap on end does nothing; it disarms by itself · a run ended before any work writes nothing · a hidden tab lands in the right phase with one cue, not a burst · a draft is offered back, or discarded on purpose · discarding a finished run needs a second tap and writes nothing · a failed write keeps the run and says what to do · a record changed elsewhere is a conflict the person settles: …</details> |
@@ -148,6 +149,12 @@ rate the page received (the median gap between poses) and refuses a runner under
 second as too slow, so such a runner fails as one, with its rate in the message; every run logs
 its rate (`framing: the runner delivered N poses/s`). A pose spec that fails on CI: read its
 `*.trace.json` in the evidence first; the frame times say how fast the runner was.
+
+[`pose-rate.spec.ts`](../tests/e2e/pose-rate.spec.ts) measures what the living background costs the
+pose model: the same camera with the background on, off and as a still layer under the page, in
+turns on one machine. CI runs it alone, after the suite, for a pull request that changes
+`src/ambient/`; only the rates of one run compare. Elsewhere:
+`POSE_RATE=1 npx playwright test --project=pose pose-rate`.
 
 A check on a real person is opt-in and local. `BOXER_REAL_VIDEO` names a recording for
 [`real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts), and `BOXER_REAL_LANDMARKS` a landmark
@@ -282,7 +289,7 @@ README and these pages; `--check` refuses a stale one, and
 
 | Job | Needs | Steps |
 | --- | --- | --- |
-| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → The semver gate refuses every fault by name → Offline gates → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → Pose rate with and without the background → New code is tested → The coverage gate refuses an untested line → The semver gate refuses every fault by name → Offline gates → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
 
