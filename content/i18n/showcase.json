@@ -411,6 +411,18 @@
       "cs": "Návod na dřep",
       "en": "Squat guide"
     },
+    "feature.academy.title": {
+      "cs": "Akademie",
+      "en": "Academy"
+    },
+    "feature.academy.line": {
+      "cs": "Učební plán ze všeho, co kamera pozná: kurz pro cviky a pro každý druh techniky, kombinace až po svých úderech, splněno z deníku.",
+      "en": "A curriculum of everything the camera recognises: a course for the exercises and each kind of technique, combinations after their punches, done from the journal."
+    },
+    "feature.academy.action": {
+      "cs": "Otevřít akademii",
+      "en": "Open the academy"
+    },
     "feature.library.title": {
       "cs": "Knihovna",
       "en": "Library"

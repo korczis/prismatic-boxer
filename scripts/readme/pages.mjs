@@ -22,6 +22,9 @@ export const VIEW_TEXT = {
   '/analyza': 'Analyses of the journal: trends per exercise, punch mix, grades, faults with their '
     + 'fixes, weekly load, personal bests, biomechanics and inferred insights, each drilling to '
     + 'its trainings ([analyses](analyses.md))',
+  '/akademie': 'The academy: a course per exercise and technique kind, every lesson with its '
+    + 'steps (read, watch the demo athlete, try it on camera), ordered from punches to '
+    + 'combinations, done from the journal or ticked on the device',
   '/knihovna': 'The library: one searchable shelf over every page the app has (exercises, '
     + 'techniques, faults, metrics, thresholds, plans, terms), each card leading to its page',
   '/navody': 'Exercise guides: where the camera goes, what good form looks like, the faults '
