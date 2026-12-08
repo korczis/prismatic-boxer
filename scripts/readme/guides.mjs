@@ -156,11 +156,5 @@ export function guideFigures(m) {
       out[`${GUIDE_DIR}/${ex}-${shot.name}.svg`] = cameraSvg(m, shot);
     }
   }
-  for (const [fault, g] of Object.entries(m.guides.FAULT_GUIDES)) {
-    if (!g.motion) continue;
-    const ex = m.types.EXERCISES.find((e) => m.guides.faultsOf(e).includes(fault));
-    out[`${GUIDE_DIR}/fault-${fault}.svg`] = formSvg(m, g.motion, m.guides.GUIDES[ex].view,
-      `Chyba: ${m.labels.FAULT_TEXT[fault]}`);
-  }
   return out;
 }

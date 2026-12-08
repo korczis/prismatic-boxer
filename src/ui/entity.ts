@@ -8,12 +8,11 @@ import { journal } from './adapters';
 import { ecInit, themeTokens } from './charts';
 import { esc, icon, onAction, pageHeader, setCrumbs } from './dom';
 import {
-  chartBoxClass, chartText, chosenMetric, chosenSide, entityCard, facetsHtml, frameClass, hubHtml, indexHtml,
-  maxIcon, maxLabel, missingHtml, pageHtml, sideClass, type PageState,
+  chartBoxClass, chartText, chosenMetric, chosenSide, entityCard, facetsHtml, figureOf, frameClass,
+  hasFigure, hubHtml, indexHtml, maxIcon, maxLabel, missingHtml, pageHtml, sideClass, type PageState,
 } from './entity-html';
-import { FIGURE_AT, figureSlotClass, figureSvg } from './figure';
 import { go, setParams, type Route } from './router';
-import { loadSkeleton } from '../viz3d/panel';
+import { momentOf, mountPanel } from '../viz3d/panel';
 
 /**
  * The entity pages' view (#/k, #/k/<kind>, #/k/<kind>/<id>): it mounts the text of
@@ -219,7 +218,7 @@ function stateOf(route: Route): PageState {
   const open = p.get('open');
   return {
     open: open === null ? null : open.split(',').filter(Boolean),
-    at: Math.min(1, Math.max(0, Number(p.get('t') ?? FIGURE_AT) || 0)),
+    at: momentOf(p, 't'),
     metric: p.get('m'),
     side: p.has('side') ? Number(p.get('side') === '1') : null,
     max: p.get('max'),
@@ -229,39 +228,10 @@ function stateOf(route: Route): PageState {
 function renderPage(root: HTMLElement, w: World, e: Entity, route: Route): () => void {
   const k = w.kind(e.kind)!;
   const s = stateOf(route);
-  let playing = false;
-  let frame = 0;
-
-  const stopFigure = () => {
-    playing = false;
-    cancelAnimationFrame(frame);
-    root.querySelector('[data-testid="figure-play"]')?.setAttribute('aria-pressed', 'false');
-  };
-  const drawFigure = () => {
-    const slot = root.querySelector<HTMLElement>('[data-bind="figure"]');
-    if (!slot || !e.figure) return;
-    slot.innerHTML = figureSvg(e.figure, { at: s.at, title: e.title });
-    root.querySelector<HTMLInputElement>('[data-testid="figure-at"]')!.value = String(
-      Math.round(s.at * 100));
-  };
-  const playFigure = () => {
-    if (!e.figure) return;
-    playing = true;
-    root.querySelector('[data-testid="figure-play"]')!.setAttribute('aria-pressed', 'true');
-    // A third of real speed: a jab takes 0.3 s, too fast to follow.
-    const span = 3 * (e.figure.to - e.figure.from);
-    const t0 = performance.now() - s.at * span;
-    const tick = (now: number) => {
-      if (!playing) return;
-      s.at = ((now - t0) % span) / span;
-      drawFigure();
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-  };
-
   root.innerHTML = pageHtml(w, e, s);
-  loadSkeleton(root);
+  // The figure keeps its own moment and size; the page's state is about the charts.
+  const figure = hasFigure(e) ? mountPanel(root, figureOf(e), route.params) : null;
+  if (s.max === 'figure') s.max = null;
   setCrumbs([LIBRARY, [k.title, kindHref(k.id)], [e.title, entityHref(e)]]);
   titled(root, e.title);
 
@@ -315,32 +285,21 @@ function renderPage(root: HTMLElement, w: World, e: Entity, route: Route): () =>
       setParams({ m: sel.value });
       choose();
     }));
-  root.querySelector<HTMLInputElement>('[data-testid="figure-at"]')?.addEventListener('input',
-    (ev) => {
-      stopFigure();
-      s.at = Number((ev.target as HTMLInputElement).value) / 100;
-      drawFigure();
-      setParams({ t: s.at.toFixed(2) });
-    });
-
-  /** Lets one figure or chart fill the screen (or none); its button keeps the focus. */
+  /** Lets one chart fill the screen (or none); its button keeps the focus. */
   const setMax = (what: string | null) => {
     const changed = what ?? s.max;
+    figure?.setMax(false);
     s.max = what;
     setParams({ max: what });
-    const figure = root.querySelector<HTMLElement>('[data-testid="entity-figure"]');
-    for (const el of [...(figure ? [figure] : []), ...cards]) {
-      const kind = el === figure ? 'figure' : 'chart';
-      const key = el === figure ? 'figure' : `chart-${el.dataset.chartIndex}`;
+    for (const el of cards) {
+      const key = `chart-${el.dataset.chartIndex}`;
       const on = key === what;
       el.className = frameClass(on);
       el.dataset.max = String(on);
-      if (el === figure) {
-        el.querySelector('[data-bind="figure"]')!.className = figureSlotClass(on);
-      } else boxOf(el).className = chartBoxClass(on);
-      const button = el.querySelector<HTMLElement>(`[data-testid="${kind}-max"]`)!;
+      boxOf(el).className = chartBoxClass(on);
+      const button = el.querySelector<HTMLElement>('[data-testid="chart-max"]')!;
       button.setAttribute('aria-pressed', String(on));
-      button.setAttribute('aria-label', maxLabel(on, kind));
+      button.setAttribute('aria-label', maxLabel(on));
       button.innerHTML = maxIcon(on);
       if (key === changed) button.focus();
     }
@@ -349,15 +308,12 @@ function renderPage(root: HTMLElement, w: World, e: Entity, route: Route): () =>
     if (ev.key === 'Escape' && s.max) setMax(null);
   };
 
-  if (e.figure && !route.params.has('t') && !reduced()) playFigure();
   root.addEventListener('toggle', onToggle, true);
   document.addEventListener('keydown', onKey);
   window.addEventListener('dark-mode', onTheme);
   const indexOf = (el: HTMLElement) => cards.indexOf(el.closest<HTMLElement>(
     '[data-testid="entity-chart"]')!);
   const unbind = onAction(root, {
-    'figure-play': () => (playing ? stopFigure() : playFigure()),
-    'figure-max': () => setMax(s.max === 'figure' ? null : 'figure'),
     'chart-max': (el) => {
       const key = `chart-${indexOf(el)}`;
       setMax(s.max === key ? null : key);
@@ -370,7 +326,7 @@ function renderPage(root: HTMLElement, w: World, e: Entity, route: Route): () =>
     'chart-pause': (el) => showRunning(el, charts[indexOf(el)]!.toggle!()),
   });
   return () => {
-    stopFigure();
+    figure?.dispose();
     charts.forEach((c) => c?.dispose());
     unbind();
     root.removeEventListener('toggle', onToggle, true);

@@ -2,11 +2,12 @@ import { Coach } from '../analysis/coach';
 import { TECHNIQUES, type Technique } from '../analysis/techniques';
 import { metric as metricById, METRICS, type Metric } from '../biomech/metrics';
 import { EMPTY, type Telemetry } from '../biomech/telemetry';
-import { pose, travelAt } from '../demo/synth';
+import { DRILLS, pose, travelAt } from '../demo/synth';
 import {
   at as scalar, createTsBiomech, DEFAULT_MASS_KG, OUT, OUT_LEN, S, type Biomech,
 } from '../kernel/biomech';
 import { decodeFrame, readTrace, type TraceLabel } from '../replay/trace';
+import type { FigureSpec } from '../ui/figure';
 import { LANDMARK_COUNT, LM, type Landmark, type PoseFrame } from '../vision/types';
 import { dist3, liftImage, N3, SEEN, toScene } from './geometry';
 import type { EventInput, SkeletonSpec } from './spec';
@@ -61,6 +62,9 @@ export class Track {
   events: Hit[] = [];
   /** Joints lit as the active chain. */
   highlight: number[] = [];
+  /** The part of the clip a figure's slider spans (ms): the move itself, without the guard
+   *  before and after. */
+  window: { from: number; to: number } | null = null;
   readonly name: string;
   /** The body mass (kg) every estimate is computed for. */
   readonly massKg: number;
@@ -250,23 +254,44 @@ export function chainOf(events: readonly Hit[], tips: readonly number[] = []): n
 export const techniqueById = (id: string): Technique | undefined =>
   TECHNIQUES.find((t) => t.id === id);
 
-/** A technique's frames: its drill window from the synthetic athlete, with the guard before
- *  and after, at TECHNIQUE_FPS, in the clip's own time from 0. World landmarks are centred on the
- *  hips, so a step would slide under a body that stays: the drill's travel is added, measured
- *  from the middle of the move, which keeps the body in the picture. */
-export function techniqueFrames(tech: Technique, offset = 0): PoseFrame[] {
-  const { motion, from, to } = tech.figure;
-  const a = Math.max(0, from - LEAD_MS);
-  const b = to + TAIL_MS;
+/**
+ * The synthetic athlete doing a figure's window, with `lead` and `tail` ms around it, at
+ * TECHNIQUE_FPS, from `offset`. World landmarks are centred on the hips, so a step would slide
+ * under a body that stays and a squat would lift the floor: the drill's travel is added, measured
+ * from the middle of the move, which keeps the body in the picture, and the lowest point of the
+ * body keeps the height it starts at.
+ */
+export function figureClip({ motion, from, to }: Pick<FigureSpec, 'motion' | 'from' | 'to'>,
+  lead = 0, tail = 0, offset = 0): PoseFrame[] {
+  const a = Math.max(0, from - lead);
   const mid = travelAt(motion, (from + to) / 2);
   const out: PoseFrame[] = [];
-  for (let t = a; t <= b; t += 1000 / TECHNIQUE_FPS) {
+  let floor = Number.NaN;
+  for (let t = a; t <= to + tail; t += 1000 / TECHNIQUE_FPS) {
     const f = pose(motion, t, t);
+    if (!f) continue; // untested: every motion a figure shows has a pose at every time
     const go = travelAt(motion, t);
-    const world = f?.world.map((l) => ({ ...l, x: l.x + go.x - mid.x, z: l.z + go.z - mid.z }));
-    if (f && world) out.push({ ...f, world, t: offset + t - a });
+    const low = Math.max(...f.world.map((l) => l.y));
+    if (Number.isNaN(floor)) floor = low;
+    out.push({ ...f, t: offset + t - a, world: f.world.map((l) => ({ ...l,
+      x: l.x + go.x - mid.x, y: l.y + floor - low, z: l.z + go.z - mid.z })) });
   }
   return out;
+}
+
+/** A technique's frames: its drill window with the guard before and after. */
+export const techniqueFrames = (tech: Technique, offset = 0): PoseFrame[] =>
+  figureClip(tech.figure, LEAD_MS, TAIL_MS, offset);
+
+/** A figure of no technique (an exercise, a fault) as a clip: its window, boxing or not. */
+export function motionTrack(figure: FigureSpec, massKg?: number): Track {
+  const track = new Track({ name: figure.motion, massKg, synthetic: true });
+  track.boxingHint = figure.motion in DRILLS || figure.motion.startsWith('shadowbox');
+  for (const f of figureClip(figure)) track.push(f, f.t);
+  track.window = { from: 0, to: figure.to - figure.from };
+  // Only a punch has a chain to light; an exercise works the whole body.
+  track.highlight = track.events.length ? chainOf(track.events) : [];
+  return track;
 }
 
 /** Where in its clip a technique's own move is (ms), the wrist it strikes with and the ankle it
@@ -346,6 +371,9 @@ export async function clipOf(spec: SkeletonSpec, opts: {
     track.push(f, f.t);
   }
   track.dropped = Math.max(0, frames.length - MAX_FRAMES);
+  if (windows.length === 1) {
+    track.window = { from: windows[0].from, to: windows[0].to - HIT_SLACK_MS };
+  }
   if (spec.events) track.events = eventsFrom(spec.events, track);
   else if (windows.length) {
     // A drill's window shows the neighbouring moves too: a technique's hits are those of its own

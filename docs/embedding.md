@@ -56,11 +56,15 @@ load; the place of the skeleton then says so.
 A page that plays skeletons with `controls="none"` gives its reader a way to stop them
 (WCAG 2.2.2), as the gallery does with one button that calls `el.view.pause()` and `play()`.
 
-### A card for a technique
+### The figure of a page
 
-`skeletonCard(technique)` of [`src/viz3d/panel.ts`](../src/viz3d/panel.ts) is the card the
-technique guides and entity pages show, and `loadSkeleton(root)` loads the element when the card
-comes near the screen. Importing the module loads no three.js.
+[`src/viz3d/panel.ts`](../src/viz3d/panel.ts) is the moving figure of every page that explains a
+movement: the technique and exercise guides, the entity pages and the glossary. `panelHtml(panel,
+at, max)` writes it and `mountPanel(root, panel, params)` drives it: one slider, one pause and one
+full-screen button, with the moment and the full screen in the address. The page starts with the
+2D figure of [`src/ui/figure.ts`](../src/ui/figure.ts); three.js loads when the figure comes near
+the screen and the skeleton takes its place. Without WebGL or a connection the 2D figure stays and
+the same buttons drive it. Importing the module loads no three.js.
 
 ### The module
 

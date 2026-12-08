@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { axeOn } from './axe';
 import { expect, test } from './fixtures';
 
@@ -64,11 +64,12 @@ export async function expectFiguresFit(page: Page, selector: string): Promise<nu
 
 /** A figure filling the screen is as wide as the screen allows, up to max-w-3xl (768 px), and its
  *  controls are still on the screen. */
-export async function expectWideFigure(page: Page, testid: string): Promise<void> {
+export async function expectWideFigure(page: Page, figure: Locator): Promise<void> {
   const { width, height } = page.viewportSize()!;
   // The frame pads 16 px on each side.
-  await expect.poll(async () => Math.round((await page.getByTestId(testid).boundingBox())!.width))
+  await expect.poll(async () => Math.round((await figure.locator(
+    '[data-bind="figure"]').boundingBox())!.width))
     .toBe(Math.min(768, width - 32));
-  const button = (await page.getByTestId('figure-max').boundingBox())!;
+  const button = (await figure.getByTestId('figure-max').boundingBox())!;
   expect(button.y + button.height).toBeLessThanOrEqual(height);
 }

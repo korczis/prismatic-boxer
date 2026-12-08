@@ -190,9 +190,10 @@ keeps its search (`q`) and filter (`f`). A link reopens the page exactly as it w
 
 Pages with a figure render it inside `[data-skeleton-slot="<kind>:<id>"]` with the motion, its
 window, the hand and the joints as data attributes; pages without one carry the same slot hidden,
-keyed and with their joints. The 2D figure of [`src/ui/figure.ts`](../src/ui/figure.ts) fills
-them. A hook that names a `technique` adds a card with the [3D skeleton](embedding.md) doing it
-([`src/viz3d/panel.ts`](../src/viz3d/panel.ts)), loaded when the card comes near the screen.
+keyed and with their joints. The [3D skeleton](embedding.md#the-figure-of-a-page)
+fills them when the figure comes near the screen
+([`src/viz3d/panel.ts`](../src/viz3d/panel.ts)); until then, and without WebGL, the 2D figure
+does. A hook that names a `technique` links to it in the 3D laboratory.
 
 ## Integration with the other pages
 

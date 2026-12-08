@@ -10,10 +10,10 @@ import { METRICS, type Metric } from '../../src/biomech/metrics';
 import { pose, programmeAt, PROGRAMMES } from '../../src/demo/synth';
 import { at, OUT, S, SEGMENTS } from '../../src/kernel/biomech';
 import { demoTrace } from '../../src/replay/demo';
-import { LM, type PoseFrame } from '../../src/vision/types';
+import { EXERCISES, LM, type PoseFrame } from '../../src/vision/types';
 import {
-  chainOf, clipOf, colourValues, direction, eventsFrom, frameOf, jointSpeed, LIVE_MS,
-  MAX_FRAMES, scaleOf, SPEED_FULL, techniqueById, Track, velocityOf, windowOf,
+  chainOf, clipOf, colourValues, direction, eventsFrom, figureClip, frameOf, jointSpeed, LIVE_MS,
+  MAX_FRAMES, motionTrack, scaleOf, SPEED_FULL, techniqueById, Track, velocityOf, windowOf,
 } from '../../src/viz3d/clip';
 import { estimateNote } from '../../src/viz3d/common';
 import * as G from '../../src/viz3d/geometry';
@@ -891,14 +891,51 @@ describe('viz3d pages: what they derive', () => {
     expect(G2.cardSpec(TECHNIQUES[0], false).playback!.autoplay).toBe(false);
     const { labHref } = await import('../../src/viz3d/panel');
     expect(labHref(TECHNIQUES[1])).toBe('#/laborator?technique=cross&speed=0.5');
-    const { skeletonCard } = await import('../../src/viz3d/panel');
-    for (const t of TECHNIQUES) {
-      expect(skeletonCard(t)).toContain(`<boxer-skeleton technique="${t.id}"`);
-    }
     const s = G2.snippets('https://x.test/');
     expect(s.iframe).toContain('https://x.test/embed/?technique=cross');
     expect(s.element).toContain('<boxer-skeleton');
     expect(s.module).toContain('mountSkeleton');
+  });
+
+  it('draws a page\'s figure in 2D first, with the buttons the skeleton will use', async () => {
+    const { momentOf, panelHtml } = await import('../../src/viz3d/panel');
+    expect([momentOf(new URLSearchParams(''), 'at'), momentOf(new URLSearchParams('at=7'), 'at'),
+      momentOf(new URLSearchParams('at=x'), 'at')]).toEqual([0.55, 1, 0]);
+    const jab = TECHNIQUES.find((t) => t.id === 'jab')!;
+    const p = { figure: jab.figure, title: 'Jab', at: 'at', max: ['max', 'figure'] as const,
+      id: 'one', slider: 's' };
+    const html = panelHtml({ ...p, technique: 'jab' }, 0.2, false);
+    for (const part of ['data-testid="one" data-max="false"', 'data-renderer="svg"', 'data-at="0.2"',
+      'value="20"', 'dráha zápěstí', 'href="#/laborator?technique=jab&amp;speed=0.5"']) {
+      expect(html).toContain(part);
+    }
+    expect(panelHtml({ ...p, figure: { ...jab.figure, hand: null } }, 0, true))
+      .toMatch(/data-max="true"[^]*dráha hlavy/);
+    expect(panelHtml({ ...p, figure: { ...jab.figure, foot: 'left' } }, 0, false))
+      .toContain('dráha kotníku');
+    const brief = panelHtml({ ...p, note: 'Chyba.', brief: true }, 0, false);
+    expect(brief).toContain('>Chyba.</figcaption>');
+  });
+
+  it('plays an exercise on a floor that stands still, once round without a seam', async () => {
+    const { cycleOf } = await import('../../src/ui/figure');
+    const { GUIDES } = await import('../../src/guides/catalogue');
+    for (const ex of EXERCISES) {
+      const { motion } = GUIDES[ex];
+      const to = cycleOf(ex);
+      const track = motionTrack({ motion, from: 0, to, hand: null }, 80);
+      expect(track.window).toEqual({ from: 0, to });
+      expect([track.massKg, track.synthetic, track.boxingHint])
+        .toEqual([80, true, ex === 'shadowbox']);
+      expect(track.highlight.length > 0, ex).toBe(ex === 'shadowbox');
+      const low = figureClip({ motion, from: 0, to })
+        .map((f) => Math.max(...f.world.map((l) => l.y)));
+      expect(Math.max(...low) - Math.min(...low), ex).toBeLessThan(1e-9);
+      const [a, b] = [0, to].map((t) => pose(motion, t, t)!.world);
+      const jump = Math.max(...a.map((l, i) => Math.hypot(l.x - b[i].x, l.y - b[i].y,
+        l.z - b[i].z)));
+      expect(jump, `${ex} repeats`).toBeLessThan(0.03);
+    }
   });
 
   it('reads the laboratory from its address and charts the clip', async () => {

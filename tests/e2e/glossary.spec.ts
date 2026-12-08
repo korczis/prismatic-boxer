@@ -88,23 +88,19 @@ test('an entry says what it cannot tell apart, links to its source and drives it
   await expect(page.getByTestId('term-doc').first()).toHaveAttribute('href',
     /docs\/recognition\.md#boxing-techniques-techniquests$/);
   await expect(page.locator('[data-constant="EXTENDED"]')).toHaveText('0.85');
-  const svg = page.getByTestId('figure').locator('svg');
-  const still = await svg.innerHTML();
   await page.getByTestId('figure-at').fill('50');
-  await expect(svg).toHaveAttribute('data-at', '0.5');
   await expect(page).toHaveURL(/t=0\.50/);
-  expect(await svg.innerHTML()).not.toBe(still);
 
   const play = page.getByTestId('figure-play');
   await play.click();
   await expect(play).toHaveAttribute('aria-pressed', 'true');
-  await expect(svg).not.toHaveAttribute('data-at', '0.5');
+  await expect(page.getByTestId('figure-at')).not.toHaveValue('50');
   await page.getByTestId('figure-max').click();
   await expect(page.getByTestId('figure-wrap')).toHaveAttribute('data-max', 'true');
   await expect(page).toHaveURL(/max=1/);
   const box = (await page.getByTestId('figure-wrap').boundingBox())!;
   expect(box.width).toBe(page.viewportSize()!.width);
-  await expectWideFigure(page, 'figure');
+  await expectWideFigure(page, page.getByTestId('figure-wrap'));
   await expect(page.getByTestId('figure-play')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('figure-play').click();
   await expect(page.getByTestId('figure-play')).toHaveAttribute('aria-pressed', 'false');
@@ -112,24 +108,6 @@ test('an entry says what it cannot tell apart, links to its source and drives it
   await expect(page.getByTestId('figure-wrap')).toHaveAttribute('data-max', 'false');
   await page.getByTestId('term-related').first().click();
   await expect(page.getByTestId('term-detail')).toHaveAttribute('data-term', 'score');
-});
-
-test('a figure plays by itself, stops off screen, and stands still for reduced motion', async ({
-  page,
-}) => {
-  await page.goto(`${APP}#/slovnik?term=roll`);
-  await page.getByTestId('figure').scrollIntoViewIfNeeded();
-  const play = page.getByTestId('figure-play');
-  if (await play.getAttribute('aria-pressed') === 'false') await play.click();
-  await expect(play).toHaveAttribute('aria-pressed', 'true');
-  await page.getByTestId('figure').evaluate((e) => {
-    e.style.marginTop = '4000px';
-    window.scrollTo(0, 0);
-  });
-  await expect(play).toHaveAttribute('aria-pressed', 'false');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.reload();
-  await expect(play).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('the rank comes from the person\'s graded punches, never from the demo', async ({ page }) => {

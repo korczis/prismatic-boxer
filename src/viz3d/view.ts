@@ -21,6 +21,10 @@ import { HIT_MS, Stage } from './stage';
  * gallery, the laboratory and the training panel all mount.
  */
 
+/** What a page that brings its own clip needs, in the one chunk that holds three.js. */
+export { clipOf, motionTrack } from './clip';
+export { shared } from './renderer';
+
 /** The scene's background: an x-ray lightbox in both themes. */
 export const BACKGROUND = '#0b1120';
 /** How often the view's data attributes and listeners hear of time and state (ms). */
@@ -72,6 +76,10 @@ export interface ViewOptions {
   /** A live view: no clip, frames come through push(). */
   live?: boolean;
   massKg?: number;
+  /** What plays, built by the page itself, in place of the spec's own data. */
+  track?: Track;
+  /** false: the page has its own buttons; turning and the keyboard stay. */
+  bar?: boolean;
   /** A live source is the synthetic athlete, not a person. */
   synthetic?: boolean;
   fetchJson?: (url: string) => Promise<unknown>;
@@ -194,7 +202,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   try {
     track = opts.live ? new Track({ live: true, name: 'live', massKg: opts.massKg,
       synthetic: opts.synthetic })
-      : await clipOf(spec, { fetchJson: opts.fetchJson, massKg: opts.massKg });
+      : opts.track ?? await clipOf(spec, { fetchJson: opts.fetchJson, massKg: opts.massKg });
   } catch (e) {
     failure = `Data se nepodařilo načíst: ${messageOf(e)}`;
     track = new Track({ name: 'empty' });
@@ -326,7 +334,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
   // Live views have no timeline.
   scrub.hidden = clock.hidden = playBtn.hidden = !!opts.live;
   // A picture without controls has none in the page either: it may stand inside a link.
-  if (controlsKind !== 'none') root.append(bar);
+  if (controlsKind !== 'none' && opts.bar !== false) root.append(bar);
   if (controlsKind !== 'none') {
     root.tabIndex = 0;
     root.setAttribute('role', 'group');
