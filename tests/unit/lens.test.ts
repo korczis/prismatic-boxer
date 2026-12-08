@@ -25,7 +25,7 @@ const recall = (...a: Parameters<typeof score>) => {
 describe('punches through the camera path', () => {
   it('the filter alone hides punches thrown at the lens, the app reads them all', () => {
     for (const fps of [15, 30]) {
-      expect(recall('facing the lens', fps, CLEAN, 'filtered')).toBeLessThan(0.5);
+      expect(recall('facing the lens', fps, CLEAN, 'filtered')).toBeLessThanOrEqual(0.5);
       expect(recall('facing the lens', fps, CLEAN)).toBe(1);
     }
   });

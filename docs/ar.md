@@ -210,9 +210,9 @@ Live simulations in the sister gallery [algoglyph](https://korczis.github.io/alg
 - The judge reads punches and fists from the pose model's own landmarks, as the training does
   ([recognition.md](recognition.md)); the app's One Euro filter steadies the guard, the framing,
   the pads' place and the drawn skeleton. On the synthetic athlete facing the lens (depth cut to
-  30 %) the filtered pose alone leaves no punch to recognise; read before the filter, 14 of 16
-  pads are hit at 30 poses a second, and 13 with 4 cm of jitter; the partner is too slow for the
-  other two ([`ar.test.ts`](../tests/unit/ar.test.ts)).
+  30 %) the filtered pose alone lets at most 2 of 16 punches through; read before the filter, 14
+  of 16 pads are hit at 30 poses a second, with or without 4 cm of jitter; the partner is too slow
+  for the other two ([`ar.test.ts`](../tests/unit/ar.test.ts)).
 - A slow device sees fewer punches. How many fewer is not measured for the pads; the training's
   punch recall at 15, 24 and 30 poses a second is ([recognition](recognition.md)).
 - Another exercise in front of the pads (a plank, lunges, jumping jacks) neither starts a drill
