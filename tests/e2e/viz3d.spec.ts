@@ -539,6 +539,24 @@ test('a technique replaces the sequence, and starts at its start', async ({ page
   await expect(page).not.toHaveURL(/sequence=|[?&]t=/);
 });
 
+test('the laboratory counts with the body mass of the settings', async ({ page }) => {
+  // The picture's name says the strongest hit; the arm's force grows with the body's mass.
+  const force = async () => {
+    const canvas = page.getByTestId('lab-stage').getByTestId('skeleton-canvas');
+    await expect(canvas).toHaveAttribute('aria-label', /odhadem \d+ N/, { timeout: 20_000 });
+    return Number(/odhadem (\d+) N/.exec((await canvas.getAttribute('aria-label'))!)![1]);
+  };
+  await page.goto(`${APP}#/laborator?technique=hook`);
+  const usual = await force();
+  await page.goto(`${APP}#/nastaveni`);
+  await page.getByTestId('f-bodyMass').fill('150');
+  await page.getByTestId('save-settings').click();
+  await expect(page.getByTestId('toast')).toContainText('Nastavení uloženo');
+  await page.goto(`${APP}#/laborator?technique=hook`);
+  // Twice the usual 75 kg; both numbers are rounded to whole newtons.
+  expect(Math.abs(await force() - 2 * usual)).toBeLessThanOrEqual(2);
+});
+
 test('time out of sight is not playback', async ({ page }) => {
   const list = 'jab,cross,hook,uppercut,jab,cross,hook,uppercut';
   await page.goto(`${APP}#/laborator?sequence=${list}&loop=0`);
