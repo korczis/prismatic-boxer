@@ -71,6 +71,10 @@
       "cs": "Verze {version}: co je nového",
       "en": "Version {version}: what is new"
     },
+    "kind.breaking": {
+      "cs": "Zásadní změny",
+      "en": "Breaking changes"
+    },
     "kind.feat": {
       "cs": "Novinky",
       "en": "Features"

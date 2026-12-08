@@ -27,6 +27,7 @@ export function linkRefs(text: string): string {
 }
 
 const KIND_TONE: Record<Kind, string> = {
+  breaking: 'bg-orange-100 text-orange-900 dark:bg-orange-900 dark:text-orange-300',
   feat: 'bg-primary-100 text-primary-900 dark:bg-primary-900 dark:text-primary-300',
   fix: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
   perf: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300',
@@ -92,6 +93,8 @@ export function renderChangelog(root: HTMLElement, route: Route): () => void {
   const pill = (k: Kind | null) => {
     const on = k === kind;
     const n = RELEASES.reduce((s, r) => s + r.changes.filter((c) => !k || c.kind === k).length, 0);
+    // A kind no release has yet (no breaking change so far) is no filter worth a pill.
+    if (!n && !on) return '';
     const params = new URLSearchParams(p);
     if (k) params.set('kind', k); else params.delete('kind');
     const qs = params.toString();

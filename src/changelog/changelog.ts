@@ -6,6 +6,8 @@ import RAW from '../../CHANGELOG.md?raw';
 
 /** The kind of a change, from its section heading: the conventional commit types it groups. */
 export const KINDS = {
+  // A change marked `!` or `BREAKING CHANGE:` is listed here first, and again under its type.
+  'Breaking changes': 'breaking',
   Features: 'feat',
   Fixes: 'fix',
   Performance: 'perf',

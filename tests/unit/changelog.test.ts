@@ -35,6 +35,13 @@ describe('the changelog as data', () => {
     ] });
   });
 
+  it('reads the breaking changes the release script lists first', () => {
+    const [r] = parseChangelog(['## v2.0.0 — 2026-12-09', '', '### Breaking changes', '',
+      '- **store** drop the v0 journal', '', '### Features', '', '- **store** drop the v0 journal']
+      .join('\n'));
+    expect(r.changes.map((c) => c.kind)).toEqual(['breaking', 'feat']);
+  });
+
   it('refuses a section it cannot name, so a new kind is never dropped silently', () => {
     expect(() => parseChangelog('## v1.0.0 — 2026-12-09\n### Surprises\n- x'))
       .toThrow(/unknown section "Surprises"/);

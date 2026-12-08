@@ -42,6 +42,7 @@ export type MessageKey =
   | 'changelog.empty'
   | 'changelog.notes'
   | 'changelog.badge'
+  | 'changelog.kind.breaking'
   | 'changelog.kind.feat'
   | 'changelog.kind.fix'
   | 'changelog.kind.perf'
