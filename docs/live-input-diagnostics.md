@@ -9,18 +9,18 @@ movement count; step back or move the camera until those joints are visible. A m
 high-confidence point outside the picture, so the guide distinguishes confidence from whether a
 joint is actually in frame.
 
-The camera requests 640 × 480 at up to 30 fps. This reduces the amount of image data sent into the
-on-device pose model while keeping enough detail for arm landmarks. The browser may negotiate a
-different size or frame rate; the diagnostics show the rate the camera path is actually delivering.
+The camera requests 640 × 360 at up to 30 fps, preserving the 16:9 preview while reducing the
+amount of image data sent into the on-device pose model. The browser may negotiate a different
+size or frame rate; the diagnostics show the rate the camera path is actually delivering.
 
 ## Compare raw and smoothed poses
 
 In training, open **Biomechanika** and turn on **Surová jistota**. The lime biomechanical skeleton
-continues to show the pose after smoothing. Cyan raw landmark rings show detector output before
-smoothing; their opacity follows MediaPipe's per-landmark `visibility` value, and amber marks a
-point below the 0.5 framing threshold. The small panel reports pose fps, the last model inference
-time in milliseconds and the active GPU or CPU delegate. Use it with **Veličiny** for per-frame
-joint, speed and energy metrics.
+continues to show the smoothed pose. Cyan raw bones and landmark rings show detector output before
+smoothing; each edge uses the lower visibility of its endpoints, and each point uses its own
+MediaPipe `visibility` as alpha. The legend marks cyan at 50% visibility and above, amber below
+50%. The panel reports pose fps, last model inference time and the active GPU or CPU delegate. Use
+it with **Veličiny** for per-frame joint, speed and energy metrics.
 
 The raw overlay is for diagnosis, not a second count. Punch and circle counts still use the normal
 filtered training pipeline. The camera frame stays on-device; the debugging toggle does not

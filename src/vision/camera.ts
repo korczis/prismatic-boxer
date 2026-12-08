@@ -35,7 +35,7 @@ export const MAX_FRAME_FAILURES = 10;
 
 /** A moderate camera input size keeps inference responsive while preserving hand landmarks. */
 export const CAMERA_WIDTH = 640;
-export const CAMERA_HEIGHT = 480;
+export const CAMERA_HEIGHT = 360;
 export const CAMERA_FPS = 30;
 
 /** A frame later than this against the stream's clock (ms) means the stream's clock moved. */

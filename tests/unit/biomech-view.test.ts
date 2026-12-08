@@ -349,11 +349,13 @@ describe('HUD layers', () => {
   function surface() {
     const texts: string[] = [];
     const dashes: number[][] = [];
+    const strokeAlphas: number[] = [];
     const ctx = new Proxy({} as Record<string, unknown>, {
       get: (t, k: string) => {
         if (k === 'measureText') return (s: string) => ({ width: s.length * 7 });
         if (k === 'fillText') return (s: string) => texts.push(s);
         if (k === 'setLineDash') return (d: number[]) => dashes.push(d);
+        if (k === 'stroke') return () => strokeAlphas.push(Number(t.globalAlpha ?? 1));
         return k in t ? t[k] : () => ({});
       },
       set: (t, k: string, v) => {
@@ -362,7 +364,7 @@ describe('HUD layers', () => {
       },
     }) as unknown as CanvasRenderingContext2D;
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) });
-    return { ctx, texts, dashes };
+    return { ctx, texts, dashes, strokeAlphas };
   }
   const view: HudView = {
     width: 800, height: 600, dpr: 1, fit: FULL, guide: false, mirror: false, reducedMotion: false,
@@ -409,8 +411,14 @@ describe('HUD layers', () => {
     expect(plain.hud.drawn).not.toContain('raw-confidence');
     const debug = draw(f, { ...view, raw: f, debug: true, fps: 24, detectMs: 42, delegate: 'GPU' });
     expect(debug.hud.drawn).toContain('raw-confidence');
-    expect(debug.texts).toContain('RAW · průhlednost = jistota');
+    expect(debug.texts).toContain('RAW + vyhlazená kostra · kosti i body');
+    expect(debug.texts).toContain('α = jistota · tyrkys ≥50 % · jantar <50 %');
     expect(debug.texts).toContain('24 fps · model 42 ms · GPU');
+
+    const raw = structuredClone(f);
+    raw.image[13].visibility = 0.37;
+    const blended = draw(f, { ...view, raw, debug: true });
+    expect(blended.strokeAlphas).toContain(0.37);
   });
 });
 

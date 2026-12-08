@@ -3,7 +3,7 @@ import { at, OUT, S, SEEN } from '../kernel/biomech';
 import type { Coach } from '../analysis/coach';
 import { project } from '../vision/draw';
 import type { Fit } from '../vision/fit';
-import type { Exercise, PoseFrame } from '../vision/types';
+import { BONES, type Exercise, type PoseFrame } from '../vision/types';
 import { drawMarks, gaugeBox, type Badge } from './exercise/draw';
 import { exerciseMarks } from './exercise/index';
 import type { Mark } from './exercise/marks';
@@ -182,18 +182,37 @@ export const LAYERS: readonly Layer[] = [
     draw(_h, c) {
       const { raw, ctx, view, s } = c;
       if (!view.debug || !raw) return;
-      ctx.lineWidth = 1.5 * s;
-      for (let i = 0; i < raw.image.length; i++) {
-        const point = raw.image[i];
-        if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+      const points = raw.image.map((point) => {
+        if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
         const confidence = Math.max(0, Math.min(1, point.visibility ?? 0));
+        return { ...project(point, { width: view.width, height: view.height,
+          mirror: view.mirror, fit: view.fit }), confidence };
+      });
+      ctx.lineWidth = 2 * s;
+      ctx.lineCap = 'round';
+      for (const [a, b] of BONES) {
+        const p = points[a];
+        const q = points[b];
+        if (!p || !q) continue;
+        const confidence = Math.min(p.confidence, q.confidence);
         if (confidence < 0.05) continue;
-        const p = project(point, { width: view.width, height: view.height,
-          mirror: view.mirror, fit: view.fit });
         ctx.globalAlpha = confidence;
         ctx.strokeStyle = confidence >= 0.5 ? HUD_COLORS.cool : HUD_COLORS.warn;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, (2 + confidence * 3) * s, 0, Math.PI * 2);
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(q.x, q.y);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 1.5 * s;
+      for (let i = 0; i < points.length; i++) {
+        const point = points[i];
+        if (!point) continue;
+        const confidence = point.confidence;
+        if (confidence < 0.05) continue;
+        ctx.globalAlpha = confidence;
+        ctx.strokeStyle = confidence >= 0.5 ? HUD_COLORS.cool : HUD_COLORS.warn;
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, (2 + confidence * 3) * s, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
@@ -202,7 +221,8 @@ export const LAYERS: readonly Layer[] = [
         ? 'model —' : `model ${Math.round(view.detectMs)} ms`;
       const delegate = view.delegate ? ` · ${view.delegate}` : '';
       pill(c, view.width - 8 * s, 8 * s,
-        [`RAW · průhlednost = jistota`, `${rate} · ${latency}${delegate}`], false, true);
+        ['RAW + vyhlazená kostra · kosti i body', 'α = jistota · tyrkys ≥50 % · jantar <50 %',
+          `${rate} · ${latency}${delegate}`], false, true);
     },
   },
   {
