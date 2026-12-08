@@ -23,3 +23,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-07"
+started_at: 2026-12-08T08:18:56Z
+started_event: sha256:a9d532bd77e84b8d440c24c4d207ae000eae541724fd081fadb7c22b7d2afbab
+updated_at: 2026-12-08T08:18:58Z
+completed_at: 2026-12-08T08:18:58Z
+completed_event: sha256:165496ddcd3a50b5d4098fe48af65d5d09dd031ddc01ab20a32b695557b8ffaf
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "Pages run 47993881630"
+    result: "CI with tests/e2e/local-only.spec.ts and the production check passed; production serves aedbed1"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/47993881630"
+    commit: aedbed1f929a7fb219e5bccabc48d40944c23287
+    recorded_at: 2026-12-08T08:18:57Z

@@ -99,6 +99,17 @@
   position: fixed;
   inset: 0.5rem;
   z-index: 60;
+  overflow: auto;
+}
+/* Its chart takes the height the text leaves; a frame hidden meanwhile stays hidden. */
+.viz-max:has(> [data-chart]):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+}
+.viz-max > [data-chart] {
+  flex: 1 0 12rem;
+  height: auto;
 }
 
 .hold-fill {
