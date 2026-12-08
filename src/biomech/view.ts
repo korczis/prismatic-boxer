@@ -1,4 +1,5 @@
 import type { Coach } from '../analysis/coach';
+import { arm } from '../analysis/body';
 import type { Kernel } from '../kernel';
 import { at, createTsBiomech, S, type Biomech } from '../kernel/biomech';
 import { drawPose } from '../vision/draw';
@@ -38,6 +39,10 @@ export interface FrameInfo {
   /** Source rate and delegate: meaningful only on the camera input. */
   fps?: number;
   delegate?: string | null;
+  /** Negotiated camera frame dimensions (may differ from the requested ideal). */
+  videoWidth?: number;
+  videoHeight?: number;
+  captureFps?: number;
   /** The detector output before the One Euro filter, to compare against the displayed pose. */
   raw?: PoseFrame | null;
   debug?: boolean;
@@ -128,6 +133,7 @@ export function mountBiomech(o: ViewOptions): BiomechView {
   let hint = new Hint();
   let tel = rec.snapshot();
   let latestInfo: FrameInfo | null = null;
+  let latestPose: PoseFrame | null = null;
   let refreshed = -Infinity;
   let jumps = 0;
   let jumpAt = -Infinity;
@@ -222,7 +228,15 @@ export function mountBiomech(o: ViewOptions): BiomechView {
     d.debug = String(debug);
     d.inputFps = latestInfo?.fps === undefined ? '' : String(latestInfo.fps);
     d.detectMs = latestInfo?.detectMs == null ? '' : latestInfo.detectMs.toFixed(1);
+    d.detectP95 = tel.detect.p95.toFixed(1);
     d.delegate = latestInfo?.delegate ?? '';
+    d.videoSize = latestInfo?.videoWidth && latestInfo.videoHeight
+      ? `${latestInfo.videoWidth}x${latestInfo.videoHeight}` : '';
+    d.captureFps = latestInfo?.captureFps ? String(latestInfo.captureFps) : '';
+    const gatePose = latestInfo?.raw ?? latestPose;
+    d.worldGateSource = latestInfo?.raw ? 'raw' : gatePose ? 'filtered' : '';
+    d.worldLeftGate = gatePose ? String(arm(gatePose, 'left').visibility >= 0.5) : '';
+    d.worldRightGate = gatePose ? String(arm(gatePose, 'right').visibility >= 0.5) : '';
     // What the exercise layer concluded, for the page's tests: the exercise, the gauge's tone
     // and status, where the gauge sits, and the tones of the marks on the body.
     const gauge = hud.marks.find((m) => m.kind === 'gauge');
@@ -249,7 +263,9 @@ export function mountBiomech(o: ViewOptions): BiomechView {
       hud.draw(ctx, frame, bio.out, tel, {
         width, height, dpr, mirror, fit, guide, badge, count, reducedMotion: still.matches,
         massKg: bio.out[at(S.MASS)], coach: info.coach, raw: info.raw, debug: info.debug ?? debug,
+        gatePose: info.raw ?? frame, gateSource: info.raw ? 'raw' : 'filtered',
         fps: info.fps, detectMs: info.detectMs, delegate: info.delegate,
+        videoWidth: info.videoWidth, videoHeight: info.videoHeight, captureFps: info.captureFps,
       }, info.t);
     } else {
       hud.drawn = [];
@@ -266,6 +282,7 @@ export function mountBiomech(o: ViewOptions): BiomechView {
     timed: rec.timed.bind(rec),
     frame(frame, info) {
       latestInfo = info;
+      latestPose = frame;
       if (info.detectMs !== null) rec.time('detect', info.detectMs);
       rec.observe(frame, info.coach);
       const b = bio;

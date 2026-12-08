@@ -109,6 +109,20 @@ export class CameraSource implements FrameSource {
   private stamps: number[] = [];
   private onFrame!: FrameCallback;
 
+  /** Actual negotiated capture dimensions; zero until the browser has a camera frame. */
+  get videoWidth(): number {
+    return this.video.videoWidth;
+  }
+
+  get videoHeight(): number {
+    return this.video.videoHeight;
+  }
+
+  /** Negotiated camera frame rate, when the browser exposes it (never the inferred pose rate). */
+  get videoFrameRate(): number | undefined {
+    return this.stream?.getVideoTracks()[0]?.getSettings().frameRate;
+  }
+
   constructor(private readonly opts: CameraOptions) {
     this.video = opts.video as VideoWithFrames;
   }

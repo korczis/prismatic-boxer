@@ -1,6 +1,8 @@
 import { ANGLES } from '../kernel';
 import { at, OUT, S, SEEN } from '../kernel/biomech';
 import type { Coach } from '../analysis/coach';
+import { arm } from '../analysis/body';
+import { visibility } from '../analysis/geometry';
 import { project } from '../vision/draw';
 import type { Fit } from '../vision/fit';
 import { BONES, type Exercise, type PoseFrame } from '../vision/types';
@@ -48,10 +50,16 @@ export interface HudView {
   coach?: Coach | null;
   /** Unfiltered detector output, shown only in the user-enabled debug blend. */
   raw?: PoseFrame | null;
+  /** Pose used for the analyser's exact world-space hand visibility gate. */
+  gatePose?: PoseFrame | null;
+  gateSource?: 'raw' | 'filtered';
   debug?: boolean;
   fps?: number;
   detectMs?: number | null;
   delegate?: string | null;
+  videoWidth?: number;
+  videoHeight?: number;
+  captureFps?: number;
 }
 
 /** Everything a layer reads on one frame. */
@@ -184,7 +192,7 @@ export const LAYERS: readonly Layer[] = [
       if (!view.debug || !raw) return;
       const points = raw.image.map((point) => {
         if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
-        const confidence = Math.max(0, Math.min(1, point.visibility ?? 0));
+        const confidence = visibility(point);
         return { ...project(point, { width: view.width, height: view.height,
           mirror: view.mirror, fit: view.fit }), confidence };
       });
@@ -220,9 +228,25 @@ export const LAYERS: readonly Layer[] = [
       const latency = view.detectMs === null || view.detectMs === undefined
         ? 'model —' : `model ${Math.round(view.detectMs)} ms`;
       const delegate = view.delegate ? ` · ${view.delegate}` : '';
+      const dimensions = view.videoWidth && view.videoHeight
+        ? `${view.videoWidth}×${view.videoHeight}` : 'rozměry čekají';
+      const captureRate = view.captureFps && view.captureFps > 0
+        ? ` @${Math.round(view.captureFps)} fps` : '';
+      const gatePose = view.gatePose ?? raw;
+      const side = (name: string, sideName: 'left' | 'right') => {
+        if (!gatePose) return `WORLD ${name} neznámé`;
+        const limb = arm(gatePose, sideName);
+        const scores = [limb.shoulder, limb.elbow, limb.wrist].map(visibility);
+        const open = limb.visibility >= 0.5;
+        const source = view.gateSource === 'filtered' ? 'FIL' : 'RAW';
+        return `${source} ${name} SH/LO/ZA ${scores.map((v) => Math.round(v * 100)).join('/')}`
+          + ` ${open ? 'OK' : 'BLOK'}`;
+      };
       pill(c, view.width - 8 * s, 8 * s,
         ['RAW + vyhlazená kostra · kosti i body', 'α = jistota · tyrkys ≥50 % · jantar <50 %',
-          `${rate} · ${latency}${delegate}`], false, true);
+          `${dimensions} · pose ${rate} · ${latency}${delegate}`,
+          `capture${captureRate} · inference p95 ${Math.round(c.tel.detect.p95)} ms`,
+          `${side('L', 'left')} · ${side('P', 'right')}`], false, true);
     },
   },
   {

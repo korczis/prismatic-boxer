@@ -71,10 +71,15 @@ interface RigOptions {
 function rig(opts: RigOptions) {
   const stopped: string[] = [];
   const callbacks: Array<() => void> = [];
-  const track = Object.assign(new EventTarget(), { stop: () => stopped.push('track') });
-  const stream = { getTracks: () => [track] } as unknown as MediaStream;
+  const track = Object.assign(new EventTarget(), {
+    stop: () => stopped.push('track'),
+    getSettings: () => ({ width: 640, height: 360, frameRate: 30 }),
+  });
+  const stream = { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream;
   const video = {
     readyState: opts.readyState ?? 4,
+    videoWidth: 640,
+    videoHeight: 360,
     srcObject: null as unknown,
     muted: false,
     playsInline: false,
@@ -166,6 +171,7 @@ describe('camera source', () => {
     });
     expect(r.video.srcObject).not.toBeNull();
     expect(r.video.muted && r.video.playsInline).toBe(true);
+    expect([cam.videoWidth, cam.videoHeight, cam.videoFrameRate]).toEqual([640, 360, 30]);
     expect(cam.delegate).toBe('CPU');
     await cam.start(() => {});
     expect(r.media.getUserMedia).toHaveBeenCalledTimes(1);

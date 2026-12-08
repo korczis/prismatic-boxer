@@ -19,6 +19,7 @@ import {
 import * as K from '../../src/kernel/biomech';
 import { drawPose } from '../../src/vision/draw';
 import { coverFit, FULL, place } from '../../src/vision/fit';
+import { LM } from '../../src/vision/types';
 
 const BOXING = { ...EMPTY, boxing: 1 };
 const TOKENS = {
@@ -370,12 +371,12 @@ describe('HUD layers', () => {
     width: 800, height: 600, dpr: 1, fit: FULL, guide: false, mirror: false, reducedMotion: false,
     massKg: 75,
   };
-  const draw = (f: ReturnType<typeof pose>, v = view) => {
+  const draw = (f: ReturnType<typeof pose>, v = view, tel = EMPTY) => {
     const s = surface();
     const hud = new Hud();
     const b = createTsBiomech();
-    if (f) hud.draw(s.ctx, f, b.step(f), EMPTY, v, 0);
-    else hud.draw(s.ctx, null, b.out, EMPTY, v, 0);
+    if (f) hud.draw(s.ctx, f, b.step(f), tel, v, 0);
+    else hud.draw(s.ctx, null, b.out, tel, v, 0);
     return { ...s, hud };
   };
 
@@ -407,13 +408,24 @@ describe('HUD layers', () => {
 
   it('blends raw detector confidence over the smoothed pose only when debug is enabled', () => {
     const f = structuredClone(pose('shadowbox', 100)!);
+    f.world[LM.lShoulder].visibility = 0.9;
+    f.world[LM.lElbow].visibility = 0.4;
+    f.world[LM.lWrist].visibility = 0.8;
+    f.world[LM.rShoulder].visibility = 0.8;
+    f.world[LM.rElbow].visibility = 0.7;
+    f.world[LM.rWrist].visibility = 0.6;
     const plain = draw(f);
     expect(plain.hud.drawn).not.toContain('raw-confidence');
-    const debug = draw(f, { ...view, raw: f, debug: true, fps: 24, detectMs: 42, delegate: 'GPU' });
+    const timings = new Recorder();
+    timings.time('detect', 42);
+    const debug = draw(f, { ...view, raw: f, debug: true, fps: 24, detectMs: 42,
+      delegate: 'GPU', videoWidth: 640, videoHeight: 360, captureFps: 30 }, timings.snapshot());
     expect(debug.hud.drawn).toContain('raw-confidence');
     expect(debug.texts).toContain('RAW + vyhlazená kostra · kosti i body');
     expect(debug.texts).toContain('α = jistota · tyrkys ≥50 % · jantar <50 %');
-    expect(debug.texts).toContain('24 fps · model 42 ms · GPU');
+    expect(debug.texts).toContain('640×360 · pose 24 fps · model 42 ms · GPU');
+    expect(debug.texts).toContain('capture @30 fps · inference p95 42 ms');
+    expect(debug.texts).toContain('RAW L SH/LO/ZA 90/40/80 BLOK · RAW P SH/LO/ZA 80/70/60 OK');
 
     const raw = structuredClone(f);
     raw.image[13].visibility = 0.37;

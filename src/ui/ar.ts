@@ -301,6 +301,12 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     biomech.frame(frame, { t: ft, began, mirror, fit: fit(), guide: false,
       badge: framing.badge, count: null,
       detectMs: srcKind === 'camera' ? (source as CameraSource).detectMs : null, coach: null,
+      fps: srcKind === 'camera' ? (source as CameraSource).fps : undefined,
+      delegate: srcKind === 'camera' ? (source as CameraSource).delegate : null,
+      videoWidth: srcKind === 'camera' ? (source as CameraSource).videoWidth : undefined,
+      videoHeight: srcKind === 'camera' ? (source as CameraSource).videoHeight : undefined,
+      captureFps: srcKind === 'camera' ? (source as CameraSource).videoFrameRate : undefined,
+      raw,
       explain: false });
     if (ctx) {
       const view = { width: canvas.width, height: canvas.height, mirror, fit: fit(),

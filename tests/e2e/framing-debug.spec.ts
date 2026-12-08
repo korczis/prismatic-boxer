@@ -21,9 +21,18 @@ test('explains missing hand landmarks and exposes raw confidence and detector pe
   await expect(canvas).toHaveAttribute('data-layers', /raw-confidence/);
   await expect(canvas).toHaveAttribute('data-input-fps', /\d+/);
   await expect(canvas).toHaveAttribute('data-detect-ms', /\d/);
+  await expect(canvas).toHaveAttribute('data-detect-p95', /\d+\.\d/);
   await expect(canvas).toHaveAttribute('data-delegate', /GPU|CPU/);
-  await expect(page.getByTestId('framing-joints').locator('[data-joint="wrists"]'))
-    .toHaveAttribute('data-confidence', /\d\.\d+/);
+  await expect(canvas).toHaveAttribute('data-video-size', /\d+x\d+/);
+  await expect(canvas).toHaveAttribute('data-capture-fps', /\d+/);
+  await expect(canvas).toHaveAttribute('data-world-left-gate', /true|false/);
+  await expect(canvas).toHaveAttribute('data-world-right-gate', /true|false/);
+  await expect(canvas).toHaveAttribute('data-world-gate-source', /raw|filtered/);
+  const wrists = page.getByTestId('framing-joints').locator('[data-joint="wrists"]');
+  await expect(wrists).toHaveAttribute('data-seen', /[0-2]/);
+  // The fixture can show no wrist landmarks at all. In that case the truthful
+  // diagnostic is “bez dat”, not a fabricated numeric confidence.
+  await expect(wrists).toHaveAttribute('title', /Jistota modelu: (bez dat|\d\.\d+)/);
 
   const toggle = page.getByTestId('raw-pose-toggle');
   await expect(toggle).toBeChecked();
