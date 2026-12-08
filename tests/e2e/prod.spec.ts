@@ -109,6 +109,18 @@ test('the social card, the figures and the project page are served', async ({ pa
   await expect(page.getByTestId('knowledge-recognition-tuned-on-a-model')).toBeVisible();
 });
 
+test('a share page carries its own preview and opens the app at its route',
+  async ({ page, request }) => {
+    const html = await (await request.get('./s/k/technique/jab/')).text();
+    const image = /<meta property="og:image" content="([^"]+)"/.exec(html)![1];
+    expect(image).toMatch(/\/s\/k\/technique\/jab\/og\.png$/);
+    const png = Buffer.from(await (await request.get(image)).body());
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    await page.goto('./s/k/technique/jab/');
+    await expect(page).toHaveURL(/app\/#\/k\/technique\/jab$/);
+    await expect(page.getByTestId('entity-title')).toBeVisible();
+  });
+
 test('the living background runs on production, and what it costs', async ({ page }, info) => {
   test.setTimeout(90_000);
   const cdp = await page.context().newCDPSession(page);

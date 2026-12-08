@@ -455,6 +455,60 @@ generated), and Open Graph and Twitter cards. The rendered tags, as the build wr
 
 [`scripts/gates/head.mjs`](scripts/gates/head.mjs) refuses a build whose head lacks any of them,
 a social card that is not a 1200 × 630 PNG, an icon or manifest entry that does not exist.
+The app's own head (`app/`) gets the same Open Graph and Twitter tags at build time
+([`src/ui/share.ts`](src/ui/share.ts) `appHead`).
+
+### Every page has its own link preview
+
+A link crawler ignores everything after `#`, so every address of the app (`app/#/k/exercise/squats`)
+would show the site's one card. Each route of the app, each index of the registry and each
+entity page therefore has a share page at a real path, `s/<route>/` in Czech and `en/s/<route>/`
+in English, written after `vite build` by [`scripts/share.mjs`](scripts/share.mjs) from the
+route table and the entity registry: its own title, description, canonical address, Open
+Graph and Twitter tags, `og:locale` with its alternate, `hreflang` cs, en and x-default,
+JSON-LD where a schema.org type fits (`ExercisePlan`, `DefinedTerm`, `DefinedTermSet`,
+`WebPage`), and a preview image. A browser is sent on to the app at the route at once; a
+crawler runs no script and reads the tags. The image is the page's own: the synthetic athlete
+drawn by the app's own `figureSvg` (its technique, the motion its metric is measured on with
+the joints it reads ringed, or the figure of the row it relates to), its name, group and one
+fact ([`scripts/share/card.mjs`](scripts/share/card.mjs)). Chromium rasterises each SVG, and
+[`scripts/share/png.mjs`](scripts/share/png.mjs) writes it again as an indexed PNG stamped with
+the sha256 of its SVG, so the same registry gives the same bytes and a stale image is visible.
+
+<!-- boxer:derived:begin share -->
+**435 share pages in each of 2 languages** (cs, en): 870 pages and 870 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
+
+| Pages | Per language | Example |
+| --- | --- | --- |
+| App routes (`src/ui/routes.ts`) | 14 | [s/trenink/](https://korczis.github.io/prismatic-boxer/s/trenink/) |
+| Cviky (`exercise`) | 7 + index | [s/k/exercise/armCircles/](https://korczis.github.io/prismatic-boxer/s/k/exercise/armCircles/) |
+| Techniky (`technique`) | 21 + index | [s/k/technique/jab/](https://korczis.github.io/prismatic-boxer/s/k/technique/jab/) |
+| Obrana (`defence`) | 5 + index | [s/k/defence/slip/](https://korczis.github.io/prismatic-boxer/s/k/defence/slip/) |
+| Kombinace (`combo`) | 7 + index | [s/k/combo/1-2/](https://korczis.github.io/prismatic-boxer/s/k/combo/1-2/) |
+| Postoje (`stance`) | 2 + index | [s/k/stance/orthodox/](https://korczis.github.io/prismatic-boxer/s/k/stance/orthodox/) |
+| Chyby (`fault`) | 16 + index | [s/k/fault/bentArms/](https://korczis.github.io/prismatic-boxer/s/k/fault/bentArms/) |
+| Veličiny (`metric`) | 89 + index | [s/k/metric/wristSpeed/](https://korczis.github.io/prismatic-boxer/s/k/metric/wristSpeed/) |
+| Měření (`measure`) | 9 + index | [s/k/measure/score/](https://korczis.github.io/prismatic-boxer/s/k/measure/score/) |
+| Známky (`grade`) | 5 + index | [s/k/grade/grade-1/](https://korczis.github.io/prismatic-boxer/s/k/grade/grade-1/) |
+| Hodnosti (`rank`) | 5 + index | [s/k/rank/rank-novacek/](https://korczis.github.io/prismatic-boxer/s/k/rank/rank-novacek/) |
+| Pojmy (`term`) | 20 + index | [s/k/term/rep/](https://korczis.github.io/prismatic-boxer/s/k/term/rep/) |
+| Plány (`plan`) | 13 + index | [s/k/plan/zacatecnik/](https://korczis.github.io/prismatic-boxer/s/k/plan/zacatecnik/) |
+| Dny plánů (`planDay`) | 50 + index | [s/k/planDay/zacatecnik-1/](https://korczis.github.io/prismatic-boxer/s/k/planDay/zacatecnik-1/) |
+| Klouby (`joint`) | 7 + index | [s/k/joint/head/](https://korczis.github.io/prismatic-boxer/s/k/joint/head/) |
+| Segmenty těla (`segment`) | 14 + index | [s/k/segment/head/](https://korczis.github.io/prismatic-boxer/s/k/segment/head/) |
+| Prahy a konstanty (`constant`) | 135 + index | [s/k/constant/ARM_TO_SHOULDERS/](https://korczis.github.io/prismatic-boxer/s/k/constant/ARM_TO_SHOULDERS/) |
+
+English text the registry does not have yet, said in Czech on the English pages: `route.label` ×14, `route.blurb` ×14, `kind.title` ×421, `kind.intro` ×16, `kind.one` ×405, `entity.title` ×243, `entity.summary` ×405, `entity.facet` ×405, `entity.fact` ×405.
+
+<img src="docs/img/share-exercise-armCircles.svg" alt="The preview card of s/k/exercise/armCircles/" width="49%">
+<img src="docs/img/share-technique-jab.svg" alt="The preview card of s/k/technique/jab/" width="49%">
+<!-- boxer:derived:end share -->
+
+`node scripts/gates/head.mjs` refuses a build in which a page the sitemap lists is missing or a
+page is not listed, a tag, the page's own address, its language or its JSON-LD is wrong, or its
+image is missing, not 1200 × 630, or drawn from another SVG; `--self-test` proves each of those
+nine refusals on a real page of the build. [`scripts/gates/claims.mjs`](scripts/gates/claims.mjs)
+reads every share page and card for claims without a sample.
 
 ### Figures
 
@@ -604,6 +658,7 @@ rests on:
 | [Glossary](.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade, rank and training term, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Living background](.ai/repo/features/ambient-background.md) | Živé pozadí - a blurred p5 field behind every page that moves with the demo athlete, makes way for training and 3D, and takes the hue of the page's kind. | — | `stable` |
 | [AR pads](.ai/repo/features/ar-targets.md) | AR lapy - virtual pads placed from your own shoulders, hit only by punches the camera recognises, scored live and saved as one training. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `draft` |
+| [Link previews](.ai/repo/features/share-previews.md) | Sdílení - each route, index and entity page has a share page with its own tags and its own preview card of the synthetic athlete, in Czech and English. | — | `stable` |
 <!-- boxer:derived:end features -->
 
 ## Decisions
