@@ -116,8 +116,8 @@ export const CARD = PANEL;
  * A clickable card: put it on the `<a href>` or `<button>` itself with `data-card`, nothing
  * interactive inside. Hover lifts it, pressing darkens it, keyboard focus rings it.
  */
-export const CARD_LINK = `${PANEL} shadow-sm transition-shadow hover:border-primary-400 `
-  + 'hover:shadow-md focus-visible:ring-4 focus-visible:ring-primary-300 focus-visible:outline-none '
+export const CARD_LINK = `${PANEL} shadow-sm transition-shadow `
+  + 'motion-reduce:transition-none hover:border-primary-400 hover:shadow-md focus-visible:ring-4 focus-visible:ring-primary-300 focus-visible:outline-none '
   + 'active:bg-gray-100 dark:hover:border-primary-400 dark:focus-visible:ring-primary-800 '
   + 'dark:active:bg-gray-700';
 

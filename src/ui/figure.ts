@@ -1,4 +1,4 @@
-import { pose, type Motion } from '../demo/synth';
+import { pose, travelAt, type Motion } from '../demo/synth';
 import { BONES, LM, type PoseFrame } from '../vision/types';
 
 /**
@@ -12,6 +12,8 @@ export interface FigureSpec {
   from: number;
   to: number;
   hand: 'left' | 'right' | null;
+  /** Footwork: the foot whose path is drawn (the hand's otherwise, or the nose). */
+  foot?: 'left' | 'right';
 }
 
 /** View of the figures: turned about the vertical, then tilted down (degrees). */
@@ -34,10 +36,13 @@ type P2 = [number, number];
 const bonesOf = (spec: FigureSpec) =>
   (spec.hand ? BONES.filter(([a, b]) => Math.max(a, b) < LM.lKnee) : BONES);
 
-function project(f: PoseFrame): P2[] {
+function project(f: PoseFrame, motion: Motion): P2[] {
   const y = (FIGURE_YAW * Math.PI) / 180;
   const p = (FIGURE_PITCH * Math.PI) / 180;
-  return f.world.map((l) => {
+  // Footwork carries the body through the room, which the hip-centred world landmarks never show.
+  const go = travelAt(motion, f.t);
+  return f.world.map((w) => {
+    const l = { x: w.x + go.x, y: w.y, z: w.z + go.z };
     const x1 = l.x * Math.cos(y) + l.z * Math.sin(y);
     const z1 = -l.x * Math.sin(y) + l.z * Math.cos(y);
     // The image's y carries a roll's dip that the hip-centred world cannot show.
@@ -95,13 +100,16 @@ export function figureSvg(spec: FigureSpec, o: FigureOptions = {}): string {
   const t = spec.from + (spec.to - spec.from) * at;
   const now = pose(spec.motion, t, t)!;
   const trailFrames = figureFrames(spec, 24);
-  const projected = [...frames, ...trailFrames, now].map(project);
+  const project1 = (fr: PoseFrame) => project(fr, spec.motion);
+  const projected = [...frames, ...trailFrames, now].map(project1);
   const f = fit(projected, bones, w, h);
-  const ghosts = frames.map(project).map((ps) => skeleton(ps.map(f), bones, 'fig-ghost')).join('');
-  const tip = spec.hand === 'left' ? LM.lWrist : spec.hand === 'right' ? LM.rWrist : LM.nose;
-  const path = trailFrames.map(project).map((ps) => f(ps[tip]));
+  const ghosts = frames.map(project1).map((ps) => skeleton(ps.map(f), bones, 'fig-ghost'))
+    .join('');
+  const tip = spec.foot === 'left' ? LM.lAnkle : spec.foot === 'right' ? LM.rAnkle
+    : spec.hand === 'left' ? LM.lWrist : spec.hand === 'right' ? LM.rWrist : LM.nose;
+  const path = trailFrames.map(project1).map((ps) => f(ps[tip]));
   const trail = `<polyline class="fig-trail" points="${path.map((p) => p.join(',')).join(' ')}"/>`;
-  const solid = skeleton(project(now).map(f), bones, 'fig-pose');
+  const solid = skeleton(project1(now).map(f), bones, 'fig-pose');
   const title = o.title ? `<title>${o.title.replace(/[<&]/g, '')}</title>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" `
     + `height="${h}" role="img" data-at="${r1(at)}">${title}<style>`

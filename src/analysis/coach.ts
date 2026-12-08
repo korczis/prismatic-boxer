@@ -10,6 +10,8 @@ import { techniqueOf, type PunchKind, type Stance } from './techniques';
 export const DETECT_HOLD = 800;
 /** How long after a squat the squats stay recognised (ms): longer than one slow rep. */
 export const SQUAT_HOLD = 3500;
+/** How close (ms) two squats must be to open a session: one alone is a bend to the floor. */
+export const SQUAT_PAIR = 10000;
 /** How long without the exercise ends an automatic session (ms). */
 export const END_IDLE = 6000;
 
@@ -35,7 +37,8 @@ export type CoachEvent =
   | { type: 'start'; t: number; exercise: Exercise }
   | { type: 'action'; t: number; exercise: Exercise; label: string; technique?: string }
   | { type: 'fault'; t: number; exercise: Exercise; fault: Fault }
-  /** A defensive move or a combination: recognised, never counted as a punch. */
+  /** A defensive move, a footwork move or a combination: recognised, never counted as a
+   *  punch. */
   | { type: 'technique'; t: number; exercise: Exercise; label: string }
   /** A punch's technique score, once its fist is back in guard. */
   | { type: 'grade'; t: number; exercise: Exercise; kind: PunchKind; score: number }
@@ -82,7 +85,10 @@ export class Coach {
   private detected: Exercise | null = null;
   private lastPunch = -Infinity;
   private lastCircle = -Infinity;
+  /** The last squat that belongs to a set, the last one at all, and the counts before a set. */
   private lastSquat = -Infinity;
+  private anySquat = -Infinity;
+  private squatBase: Counts | null = null;
   private session: {
     exercise: Exercise;
     startT: number;
@@ -131,8 +137,14 @@ export class Coach {
     for (const { exercise, e } of raw) {
       if (e.type === 'punch') this.lastPunch = e.t;
       if (e.type === 'circle') this.lastCircle = e.t;
-      if (exercise === 'squats' && e.type === 'rep') this.lastSquat = e.t;
+      if (exercise === 'squats' && e.type === 'rep') {
+        const inSet = this.session?.exercise === 'squats' || e.t - this.anySquat <= SQUAT_PAIR;
+        if (inSet) this.lastSquat = e.t;
+        this.anySquat = e.t;
+      }
     }
+    // A lone squat is forgotten; the first of a set waits here for the second.
+    if (t - this.anySquat > SQUAT_PAIR) this.squatBase = this.counts('squats');
 
     const evidence = isHere ? this.evidence(f, t) : null;
     if (!this.candidate || this.candidate.exercise !== evidence) {
@@ -146,15 +158,17 @@ export class Coach {
     if (this.candidate.exercise !== this.detected && t - this.candidate.since >= DETECT_HOLD) {
       this.detected = this.candidate.exercise;
       events.push({ type: 'detected', t, exercise: this.detected });
-      if (!this.fixed && this.detected) {
+      if (!this.fixed && this.detected && !this.resumed()) {
         if (this.session) {
           this.session.lastT = this.session.lastAction ?? this.session.lastT;
           events.push(this.close());
         }
         const exercise = this.detected;
         const { since, base } = this.candidate;
-        const b = base[exercise];
+        const b = exercise === 'squats' && this.squatBase ? this.squatBase : base[exercise];
         this.session = { exercise, startT: since, lastT: t, lastAction: null, base: b };
+        // What was done until now belongs to this session or the last one, never to the next.
+        this.candidate.base = this.allCounts();
         events.push({ type: 'start', t, exercise });
       }
     }
@@ -171,8 +185,8 @@ export class Coach {
         events.push({ type: 'fault', t: e.t, exercise, fault: e.fault });
         continue;
       }
-      if (e.type === 'defence' || e.type === 'combo') {
-        const label = e.type === 'defence' ? e.defence : e.combo;
+      if (e.type === 'defence' || e.type === 'combo' || e.type === 'footwork') {
+        const label = e.type === 'defence' ? e.defence : e.type === 'combo' ? e.combo : e.move;
         events.push({ type: 'technique', t: e.t, exercise, label });
         continue;
       }
@@ -189,7 +203,8 @@ export class Coach {
     }
     const ongoing = this.fixed || this.detected === this.session?.exercise;
     if (this.session && ongoing) this.session.lastT = t;
-    if (!this.fixed && this.session && t - this.session.lastT >= END_IDLE) {
+    const idle = this.session && t - this.session.lastT >= END_IDLE;
+    if (!this.fixed && this.session && idle && !this.resumed()) {
       this.session.lastT = this.session.lastAction ?? this.session.lastT;
       events.push(this.close());
     }
@@ -203,10 +218,24 @@ export class Coach {
     return [this.close()];
   }
 
+  /**
+   * Whether the open session's exercise is back after a pause, proved by new reps, circles or
+   * punches. They continue the session: closing it would count them here and in the next one.
+   */
+  private resumed(): boolean {
+    const e = this.session?.exercise;
+    return !!e && this.candidate?.exercise === e
+      && this.counts(e).count > this.candidate.base[e].count;
+  }
+
   private close(): CoachEvent {
     const s = this.session!;
     this.session = null;
     const now = this.counts(s.exercise);
+    // Counted once: the same exercise again starts from here.
+    if (this.candidate) this.candidate.base[s.exercise] = this.counts(s.exercise);
+    // After a set, the next one again needs two squats.
+    if (s.exercise === 'squats') this.lastSquat = this.anySquat = -Infinity;
     const faults: Partial<Record<Fault, number>> = {};
     for (const [k, v] of Object.entries(now.faults) as Array<[Fault, number]>) {
       const d = v - (s.base.faults[k] ?? 0);
@@ -268,7 +297,7 @@ export class Coach {
       count: s.punches,
       detail: {
         ...s.byKind, left: s.byHand.left, right: s.byHand.right, ...s.byRole, ...s.defences,
-        ...s.combos, formPoints: s.formPoints, graded: s.graded,
+        ...s.footwork, ...s.combos, formPoints: s.formPoints, graded: s.graded,
       },
       faults: s.faults,
     };

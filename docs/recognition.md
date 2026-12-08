@@ -59,6 +59,15 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
   about parallel to the floor) is a full squat, counted when the person stands up again.
 - A descent that passed `SQUAT_SHALLOW` but not `SQUAT_DOWN` is a **shallow squat**. It is not
   counted; it adds a partial and the fault.
+- **Both knees bend.** When the other leg is seen at `OTHER_LEG_VISIBILITY` or better and stays
+  straight for more than half of the bend, it is a step, a run or a stretch. A leg seen worse than
+  that has no say.
+- **The hips go down and come up again** in the picture, by `SQUAT_DROP` of the torso's height
+  (half of it for a shallow squat). Legs stretched on a chair move no hips.
+- **In one go.** A bend longer than `SQUAT_MAX_MS` is sitting. Legs out of sight, or a plank, for
+  more than `SQUAT_GAP` start the analyser over, so getting up after push-ups is no squat.
+- What these rules cannot tell apart from a squat: sitting down and standing up within
+  `SQUAT_MAX_MS`, and a deep bend to the floor facing the camera.
 
 ## Arm circles (`armCircles.ts`)
 
@@ -148,9 +157,21 @@ cannot be told apart from, and the drill that shows it. The analyser, the app an
   `BODY_DRIVE` forward. *Cannot tell apart:* arms folded quickly over the belly from the guard.
 - **Overhand**: a straight punch whose fist climbed `OVERHAND_RISE` above the shoulder first.
   *Cannot tell apart:* an overarm throw.
+- **Straight to the body** (body jab 1, body cross 2): a straight punch whose fist ends between
+  `BODY_STRAIGHT_DROP` and `STRAIGHT_LEVEL` below the shoulder at full reach; lower than
+  `STRAIGHT_LEVEL` it is the hands dropping, not a punch. Experimental: head and body are told
+  apart only by the fist's height against the shoulder, so bending at the waist instead of the
+  knees, or a camera placed high or low, can swap them.
+- **Numbers**: the body hook counts as 3 or 4 and the body uppercut as 5 or 6 by role, as a coach
+  calls them ("1-2-3 to the body"); the overhand has no number.
 - **Combinations**: punches at most `COMBO_GAP` apart are one run, named by the longest known
-  combination it opens with. *Cannot tell apart:* two single punches thrown quickly; a missed
-  punch changes the name.
+  combination it opens with (1-2, 1-1-2, 1-2-3, 1-2-3-2, 1-6-3-2). A footwork move whose feet
+  set off within `COMBO_GAP` of the last punch joins the run, and while those feet are still
+  moving the run stays open, so 1-2 followed by a lead-foot pivot is **1-2-pivot** and a jab
+  followed by a step back is **1-back**. Footwork between two punches is left out of the name:
+  jab, step in, cross is still a 1-2. *Cannot tell apart:* two single punches thrown quickly;
+  a missed punch changes the name; without the feet in view the footwork is missing and the run
+  is named by its punches only.
 - **Facing the lens** (a laptop on a desk): the punch runs along the camera's axis, where the pose
   model sees worst. Straight punches still straighten the arm, so they count. If the arm's
   apparent length falls under `FORESHORTENED` of its length in guard, the punch is neither graded
@@ -177,6 +198,54 @@ Read only in guard, from which shoulder and hand are nearer the camera (`STANCE_
 on depth, so it is experimental. While it is unknown the left hand counts as the lead, which swaps
 jab and cross for a left-hander.
 
+## Footwork and pivots (`footwork.ts`)
+
+Read only while both hips and both feet are in view (visibility at least `FOOT_VISIBILITY`): a
+camera at a desk never sees the feet, so it reads no footwork. A gap of at most `FOOT_GAP` is
+held over, so one frame of a hidden ankle does not lose a step. A foot is the mean of its ankle,
+heel and toe (foot index) in the image. Every distance is in the person's own **torso lengths**
+in the picture (shoulder midpoint to hip midpoint), which, unlike the shoulder width, does not
+shrink when the body turns, and does not depend on the distance to the camera. Distances across
+the picture are scaled by its aspect, so a step measures the same on a wide and a tall camera.
+
+- **A stretch of footwork** opens when a foot leaves where it rested by `FOOT_MOVE`, and closes
+  when neither foot moved more than `FOOT_STILL` in the last `FOOT_SETTLE`; the move is named
+  then. Feet that keep moving longer than `FOOTWORK_WINDOW` are walking about: nothing is read.
+  While the feet stand still the rest position follows them; once a foot stirs it holds, so a
+  slow step is measured from where it began.
+- **Pivot** (lead-foot pivot, rear-foot pivot): one foot stays within `PLANT_STILL`, the other
+  moves, and both the hips and the shoulders turn at least `PIVOT_TURN` the same way (world
+  depth, as `shoulderYaw` in `stance.ts`). The turn is on
+  the ball of the foot, so the planted foot is judged by its stillest point while its heel
+  swings. The planted foot is the lead one by the recognised
+  stance (the left one while it is unknown). A lead-foot pivot that sets off within
+  `CHECK_HOOK_GAP` of a lead hook is a **check hook** (`shadowbox.ts`). Experimental: depth is
+  the pose model's weakest axis.
+- **Switch stance**: both feet move, the body does not travel, and the shoulder line turns from
+  at least `SWITCH_YAW` on one side to as far on the other; the stance reader then follows.
+  Experimental, for the same reason. Not two steps: the feet go opposite ways and the body stays,
+  which also tells it from a pendulum step with a punch.
+- **Steps**: both feet move and the body travels. Sideways, the feet's midpoint (measured from
+  the picture's centre, in torso lengths) moves at least `STEP_SHIFT`: **side step left or
+  right**, in the person's own directions; the foot nearer the way they go should set off first
+  and the event names the one that did. Towards or away from the camera, the body grows or
+  shrinks in the picture by at least `STEP_SCALE` and the feet move down or up in it: **step
+  forward** or **step back** (experimental: a lean changes the torso's length in the picture
+  too, which is why both feet must move). Both at once: **angle step**. A side step during which
+  the hips turn at least `CIRCLE_TURN`: **circling**.
+- **Shuffle**: the feet set off at most `SHUFFLE_LAG` apart and the body travels. **Pendulum
+  step**: the same timing, but the body ends where it started. Experimental: at 30 pictures a
+  second `SHUFFLE_LAG` is three frames.
+- **Not a slip**: a head movement during which the hips travel `STEP_HIPS` shoulder widths
+  sideways, or turn `HIPS_TURN`, is the body stepping or pivoting, and a hand sweeping across the
+  face while the hips turn `HIPS_TURN` is the guard turning with the body, not a parry
+  (`defence.ts`).
+- Footwork is never graded: it has no technique score, only counts and combinations.
+- **Live timeline** (`src/ui/footwork-timeline.ts`): while training, every step and pivot of the
+  last `TIMELINE_SPAN` appears on a two-row chart (steps, pivots), now at the right edge, with the
+  latest `TIMELINE_CHIPS` moves listed under it as links to their guides. The chart stays hidden
+  until the feet make a first move, so a desk camera shows nothing.
+
 ## Grading (`grading.ts`)
 
 - Each punch scores 0 to 100 once its fist is home: the weighted parts are in `SCORE_PARTS`, the
@@ -196,16 +265,17 @@ Every analyser sees every frame. Evidence is taken from the first rule that matc
 1. Torso tilt at least `PLANK_TILT`: push-ups.
 2. Arms still turning at `CIRCLING_SPEED`, with a whole circle in the last 2 s: arm circles.
    Punches swing the arms fast too, but never through a full turn.
-3. A squat counted in the last `SQUAT_HOLD`: squats. A squat is slow, so the hold is longer
-   than one rep.
+3. A squat of a set in the last `SQUAT_HOLD`: squats. A set begins with two squats within
+   `SQUAT_PAIR`, and the first one counts too; one alone is a bend to the floor and is not saved.
 4. A punch in the last 2.5 s, or the guard up: shadowboxing.
 5. Otherwise nothing.
 
-Evidence must hold for `DETECT_HOLD` before it counts as detected. In automatic mode, a
-detection opens a session. Counts are measured from where the previous stretch began, so the
-reps that proved the exercise are not lost. The session closes when a different exercise is
-detected, or after `END_IDLE` without it, and it ends at its last counted action. In fixed mode
-(a routine step), the caller opens and closes the session.
+Evidence must hold for `DETECT_HOLD` before it counts as detected. In automatic mode, a detection
+opens a session. Counts are measured from where the previous stretch began, so the reps that proved
+the exercise are not lost, and no action counts in two sessions: new reps, circles or punches after
+a pause shorter than `END_IDLE` continue the open session. The session closes when a different
+exercise is detected, or after `END_IDLE` without it, and it ends at its last counted action. In
+fixed mode (a routine step), the caller opens and closes the session.
 
 ## How the rules are tested
 
@@ -214,9 +284,12 @@ clean motions, and variants with each fault (sagging hips, shallow reps, bent ar
 guard), plus hand-edited poses (piked hips, small circles, a bent straight punch, a person
 facing away). The expected counts are written into the tests.
 
-Every boxing technique has a drill with a known list of moves. The analyser must read exactly that
-list, also with the hips out of view, and read nothing in arm circles, push-ups or the same head
-movements with the hands down. A replay at 15, 24 and 30 fps measures punch recall, and refuses a
+Every boxing technique has a drill with a known list of moves, footwork and pivots included (the
+synthetic athlete then stands in a room in front of a pinhole camera, `CAMERA_DISTANCE` away, so
+steps grow, shrink and move the body in the picture). The analyser must read exactly that
+list; the drills that keep the feet still read the same with the hips out of view, and nothing
+is read in arm circles, push-ups or the same head movements with the hands down. With the feet
+out of view no footwork is read at all. A replay at 15, 24 and 30 fps measures punch recall, and refuses a
 frame rate that is scored with a recall below 90 %. All of this is the synthetic athlete;
 accuracy on people is not measured.
 
@@ -239,6 +312,36 @@ report. [`validateGuides`](../src/guides/catalogue.ts) refuses an unknown exerci
 constant, in the unit suite and in `scripts/readme.mjs`, which also draws the figures in
 `public/guides/` from the demo athlete.
 
+### Technique guides (`src/guides/techniques.ts`)
+
+Every row of `TECHNIQUES` (each punch, defence, footwork move, pivot, stance and every entry of
+`COMBOS`) has a guide at `#/navody?t=<id>`, built by `buildGuide` as structured sections that any
+page can read (`TECHNIQUE_GUIDES`, `guideOf`):
+
+- **derived from the table**: the name, the boxing number, the hand or foot in the orthodox and
+  the southpaw stance, the signal, the reliability flag, the limits and the constants, the
+  combinations a technique opens (or, for a combination, its punches in order, each linked to its
+  own guide), and the synthetic drill that shows it (`motion`: drill, window, hand, foot, and
+  whether the feet travel; the 3D skeleton reads the same fields from `data-skeleton`,
+  `data-from`, `data-to`, `data-hand` and `data-foot` on the figure);
+- **written once in `src/guides/coaching.ts`**: what it is for, step-by-step mechanics by part of
+  the body (stance, feet, hips, shoulders, arm, head, return), the kinetic chain, faults with
+  their fixes, drills, variants (each `see` leads to the guide of the technique it is) and what it
+  answers;
+- **a progression ladder** of three levels: a graded punch climbs by the technique score of
+  `grading.ts` (grade 3, then grade 2 with the fist back within `RETURN_SLOW`, then grade 1 with
+  `ROTATION_FULL` of shoulder turn, `SPEED_FAST` of fist speed and a return within
+  `RETURN_FAST`); a combination by `COMBO_GAP` between its punches; footwork, pivots and defences
+  by joining a combination within `COMBO_GAP`.
+
+Numbers are `{CONSTANT}` placeholders, as in the exercise guides. `validateTechniqueGuides`
+refuses a row without coaching, coaching of no row, a variant leading nowhere, a quoted
+or listed constant that is no threshold; a new row therefore needs its coaching before the unit suite
+passes, and gets its guide, its card in `#/navody` and its library link without other code. Each
+guide's demo button runs its drill alone (`programmeOf` in `src/demo/synth.ts` loops a drill
+named in the address). The library sends a technique to its guide; the glossary entry links to
+it.
+
 ## Constants
 
 <!-- boxer:derived:begin constants -->
@@ -255,19 +358,36 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 | `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
 | `DETECT_HOLD` | `800` | [`analysis/coach.ts:10`](../src/analysis/coach.ts#L10) |
 | `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:12`](../src/analysis/coach.ts#L12) |
-| `END_IDLE` | `6000` | [`analysis/coach.ts:14`](../src/analysis/coach.ts#L14) |
-| `SLIP_SHIFT` | `0.3` | [`analysis/defence.ts:7`](../src/analysis/defence.ts#L7) |
-| `ROLL_DIP` | `0.5` | [`analysis/defence.ts:9`](../src/analysis/defence.ts#L9) |
-| `ROLL_SHIFT` | `0.4` | [`analysis/defence.ts:11`](../src/analysis/defence.ts#L11) |
-| `DEFENCE_WINDOW` | `1200` | [`analysis/defence.ts:13`](../src/analysis/defence.ts#L13) |
-| `DEFENCE_GUARD` | `0.5` | [`analysis/defence.ts:15`](../src/analysis/defence.ts#L15) |
-| `BLOCK_RISE` | `0.05` | [`analysis/defence.ts:18`](../src/analysis/defence.ts#L18) |
-| `BLOCK_REACH` | `0.3` | [`analysis/defence.ts:19`](../src/analysis/defence.ts#L19) |
-| `BLOCK_ELBOW` | `110` | [`analysis/defence.ts:20`](../src/analysis/defence.ts#L20) |
-| `BLOCK_HOLD` | `250` | [`analysis/defence.ts:21`](../src/analysis/defence.ts#L21) |
-| `PARRY_CROSS` | `0.05` | [`analysis/defence.ts:24`](../src/analysis/defence.ts#L24) |
-| `PARRY_SWEEP` | `0.15` | [`analysis/defence.ts:25`](../src/analysis/defence.ts#L25) |
-| `PARRY_WINDOW` | `300` | [`analysis/defence.ts:26`](../src/analysis/defence.ts#L26) |
+| `SQUAT_PAIR` | `10000` | [`analysis/coach.ts:14`](../src/analysis/coach.ts#L14) |
+| `END_IDLE` | `6000` | [`analysis/coach.ts:16`](../src/analysis/coach.ts#L16) |
+| `SLIP_SHIFT` | `0.3` | [`analysis/defence.ts:9`](../src/analysis/defence.ts#L9) |
+| `ROLL_DIP` | `0.5` | [`analysis/defence.ts:11`](../src/analysis/defence.ts#L11) |
+| `ROLL_SHIFT` | `0.4` | [`analysis/defence.ts:13`](../src/analysis/defence.ts#L13) |
+| `DEFENCE_WINDOW` | `1200` | [`analysis/defence.ts:15`](../src/analysis/defence.ts#L15) |
+| `DEFENCE_GUARD` | `0.5` | [`analysis/defence.ts:17`](../src/analysis/defence.ts#L17) |
+| `STEP_HIPS` | `0.25` | [`analysis/defence.ts:20`](../src/analysis/defence.ts#L20) |
+| `HIPS_TURN` | `15` | [`analysis/defence.ts:23`](../src/analysis/defence.ts#L23) |
+| `BLOCK_RISE` | `0.05` | [`analysis/defence.ts:26`](../src/analysis/defence.ts#L26) |
+| `BLOCK_REACH` | `0.3` | [`analysis/defence.ts:27`](../src/analysis/defence.ts#L27) |
+| `BLOCK_ELBOW` | `110` | [`analysis/defence.ts:28`](../src/analysis/defence.ts#L28) |
+| `BLOCK_HOLD` | `250` | [`analysis/defence.ts:29`](../src/analysis/defence.ts#L29) |
+| `PARRY_CROSS` | `0.05` | [`analysis/defence.ts:32`](../src/analysis/defence.ts#L32) |
+| `PARRY_SWEEP` | `0.15` | [`analysis/defence.ts:33`](../src/analysis/defence.ts#L33) |
+| `PARRY_WINDOW` | `300` | [`analysis/defence.ts:34`](../src/analysis/defence.ts#L34) |
+| `FOOT_MOVE` | `0.1` | [`analysis/footwork.ts:15`](../src/analysis/footwork.ts#L15) |
+| `FOOT_STILL` | `0.05` | [`analysis/footwork.ts:17`](../src/analysis/footwork.ts#L17) |
+| `FOOT_SETTLE` | `300` | [`analysis/footwork.ts:18`](../src/analysis/footwork.ts#L18) |
+| `FOOTWORK_WINDOW` | `2000` | [`analysis/footwork.ts:20`](../src/analysis/footwork.ts#L20) |
+| `PLANT_STILL` | `0.08` | [`analysis/footwork.ts:23`](../src/analysis/footwork.ts#L23) |
+| `STEP_SHIFT` | `0.25` | [`analysis/footwork.ts:25`](../src/analysis/footwork.ts#L25) |
+| `STEP_SCALE` | `0.05` | [`analysis/footwork.ts:28`](../src/analysis/footwork.ts#L28) |
+| `SHUFFLE_LAG` | `100` | [`analysis/footwork.ts:30`](../src/analysis/footwork.ts#L30) |
+| `PIVOT_TURN` | `30` | [`analysis/footwork.ts:32`](../src/analysis/footwork.ts#L32) |
+| `CIRCLE_TURN` | `12` | [`analysis/footwork.ts:34`](../src/analysis/footwork.ts#L34) |
+| `SWITCH_YAW` | `8` | [`analysis/footwork.ts:37`](../src/analysis/footwork.ts#L37) |
+| `CHECK_HOOK_GAP` | `600` | [`analysis/footwork.ts:39`](../src/analysis/footwork.ts#L39) |
+| `FOOT_VISIBILITY` | `0.5` | [`analysis/footwork.ts:41`](../src/analysis/footwork.ts#L41) |
+| `FOOT_GAP` | `150` | [`analysis/footwork.ts:44`](../src/analysis/footwork.ts#L44) |
 | `EXTENSION_MIN` | `120` | [`analysis/grading.ts:10`](../src/analysis/grading.ts#L10) |
 | `EXTENSION_FULL` | `165` | [`analysis/grading.ts:11`](../src/analysis/grading.ts#L11) |
 | `BENT_BEST_MIN` | `70` | [`analysis/grading.ts:13`](../src/analysis/grading.ts#L13) |
@@ -290,28 +410,34 @@ constant, in the unit suite and in `scripts/readme.mjs`, which also draws the fi
 | `SCORE_MAX_LATENCY` | `100` | [`analysis/quality.ts:10`](../src/analysis/quality.ts#L10) |
 | `SIGNAL_FRAMES` | `60` | [`analysis/quality.ts:12`](../src/analysis/quality.ts#L12) |
 | `SIGNAL_WARMUP` | `15` | [`analysis/quality.ts:13`](../src/analysis/quality.ts#L13) |
-| `RETRACTED` | `0.6` | [`analysis/shadowbox.ts:47`](../src/analysis/shadowbox.ts#L47) |
-| `EXTENDED` | `0.85` | [`analysis/shadowbox.ts:48`](../src/analysis/shadowbox.ts#L48) |
-| `STRAIGHT_ELBOW` | `150` | [`analysis/shadowbox.ts:50`](../src/analysis/shadowbox.ts#L50) |
-| `SWING` | `0.25` | [`analysis/shadowbox.ts:52`](../src/analysis/shadowbox.ts#L52) |
-| `PUNCH_WINDOW` | `350` | [`analysis/shadowbox.ts:53`](../src/analysis/shadowbox.ts#L53) |
-| `REFRACTORY` | `300` | [`analysis/shadowbox.ts:55`](../src/analysis/shadowbox.ts#L55) |
-| `GUARD_GRACE` | `1500` | [`analysis/shadowbox.ts:57`](../src/analysis/shadowbox.ts#L57) |
-| `GUARD_REACH` | `0.45` | [`analysis/shadowbox.ts:59`](../src/analysis/shadowbox.ts#L59) |
-| `UPPERCUT_TOP` | `0.16` | [`analysis/shadowbox.ts:61`](../src/analysis/shadowbox.ts#L61) |
-| `BODY_TOP` | `0.15` | [`analysis/shadowbox.ts:63`](../src/analysis/shadowbox.ts#L63) |
-| `BODY_LOW` | `0.45` | [`analysis/shadowbox.ts:64`](../src/analysis/shadowbox.ts#L64) |
-| `BODY_RISE` | `0.15` | [`analysis/shadowbox.ts:66`](../src/analysis/shadowbox.ts#L66) |
-| `BODY_DRIVE` | `0.2` | [`analysis/shadowbox.ts:67`](../src/analysis/shadowbox.ts#L67) |
-| `OVERHAND_RISE` | `0.22` | [`analysis/shadowbox.ts:69`](../src/analysis/shadowbox.ts#L69) |
-| `HOME_SPEED` | `1` | [`analysis/shadowbox.ts:71`](../src/analysis/shadowbox.ts#L71) |
-| `COMBO_GAP` | `800` | [`analysis/shadowbox.ts:73`](../src/analysis/shadowbox.ts#L73) |
-| `FORESHORTENED` | `0.7` | [`analysis/shadowbox.ts:79`](../src/analysis/shadowbox.ts#L79) |
-| `FROM_GUARD` | `700` | [`analysis/shadowbox.ts:85`](../src/analysis/shadowbox.ts#L85) |
+| `RETRACTED` | `0.6` | [`analysis/shadowbox.ts:52`](../src/analysis/shadowbox.ts#L52) |
+| `EXTENDED` | `0.85` | [`analysis/shadowbox.ts:53`](../src/analysis/shadowbox.ts#L53) |
+| `STRAIGHT_LEVEL` | `0.25` | [`analysis/shadowbox.ts:56`](../src/analysis/shadowbox.ts#L56) |
+| `BODY_STRAIGHT_DROP` | `0.15` | [`analysis/shadowbox.ts:58`](../src/analysis/shadowbox.ts#L58) |
+| `STRAIGHT_ELBOW` | `150` | [`analysis/shadowbox.ts:60`](../src/analysis/shadowbox.ts#L60) |
+| `SWING` | `0.25` | [`analysis/shadowbox.ts:62`](../src/analysis/shadowbox.ts#L62) |
+| `PUNCH_WINDOW` | `350` | [`analysis/shadowbox.ts:63`](../src/analysis/shadowbox.ts#L63) |
+| `REFRACTORY` | `300` | [`analysis/shadowbox.ts:65`](../src/analysis/shadowbox.ts#L65) |
+| `GUARD_GRACE` | `1500` | [`analysis/shadowbox.ts:67`](../src/analysis/shadowbox.ts#L67) |
+| `GUARD_REACH` | `0.45` | [`analysis/shadowbox.ts:69`](../src/analysis/shadowbox.ts#L69) |
+| `UPPERCUT_TOP` | `0.16` | [`analysis/shadowbox.ts:71`](../src/analysis/shadowbox.ts#L71) |
+| `BODY_TOP` | `0.15` | [`analysis/shadowbox.ts:73`](../src/analysis/shadowbox.ts#L73) |
+| `BODY_LOW` | `0.45` | [`analysis/shadowbox.ts:74`](../src/analysis/shadowbox.ts#L74) |
+| `BODY_RISE` | `0.15` | [`analysis/shadowbox.ts:76`](../src/analysis/shadowbox.ts#L76) |
+| `BODY_DRIVE` | `0.2` | [`analysis/shadowbox.ts:77`](../src/analysis/shadowbox.ts#L77) |
+| `OVERHAND_RISE` | `0.22` | [`analysis/shadowbox.ts:79`](../src/analysis/shadowbox.ts#L79) |
+| `HOME_SPEED` | `1` | [`analysis/shadowbox.ts:81`](../src/analysis/shadowbox.ts#L81) |
+| `COMBO_GAP` | `800` | [`analysis/shadowbox.ts:83`](../src/analysis/shadowbox.ts#L83) |
+| `FORESHORTENED` | `0.7` | [`analysis/shadowbox.ts:89`](../src/analysis/shadowbox.ts#L89) |
+| `FROM_GUARD` | `700` | [`analysis/shadowbox.ts:95`](../src/analysis/shadowbox.ts#L95) |
 | `SQUAT_UP` | `160` | [`analysis/squats.ts:23`](../src/analysis/squats.ts#L23) |
 | `SQUAT_DOWN` | `100` | [`analysis/squats.ts:24`](../src/analysis/squats.ts#L24) |
 | `SQUAT_SHALLOW` | `135` | [`analysis/squats.ts:26`](../src/analysis/squats.ts#L26) |
 | `LEG_VISIBILITY` | `0.5` | [`analysis/squats.ts:28`](../src/analysis/squats.ts#L28) |
+| `OTHER_LEG_VISIBILITY` | `0.7` | [`analysis/squats.ts:30`](../src/analysis/squats.ts#L30) |
+| `SQUAT_DROP` | `0.2` | [`analysis/squats.ts:33`](../src/analysis/squats.ts#L33) |
+| `SQUAT_MAX_MS` | `8000` | [`analysis/squats.ts:35`](../src/analysis/squats.ts#L35) |
+| `SQUAT_GAP` | `1000` | [`analysis/squats.ts:37`](../src/analysis/squats.ts#L37) |
 | `STANCE_MARGIN` | `0.08` | [`analysis/stance.ts:9`](../src/analysis/stance.ts#L9) |
 | `STANCE_SMOOTH` | `0.05` | [`analysis/stance.ts:11`](../src/analysis/stance.ts#L11) |
 | `SEEN_VISIBILITY` | `0.5` | [`vision/framing.ts:10`](../src/vision/framing.ts#L10) |

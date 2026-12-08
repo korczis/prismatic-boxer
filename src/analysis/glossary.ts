@@ -3,6 +3,7 @@ import { GRADES, RANKS, RANK_RECENT, SCORE_PARTS } from './grading';
 import { PUSHUP_DOWN, PUSHUP_UP } from './pushups';
 import { SCORE_MAX_LATENCY, SCORE_MIN_FPS } from './quality';
 import { TECHNIQUES, type Reliability, type Technique } from './techniques';
+import { LM } from '../vision/types';
 
 /**
  * The glossary: one entry per technique, fault, metric, grade and rank, built from the tables
@@ -49,6 +50,7 @@ const DOC = {
   shadowbox: `${REC}#shadowboxing-shadowboxts`,
   techniques: `${REC}#boxing-techniques-techniquests`,
   defence: `${REC}#defence-defencets`,
+  footwork: `${REC}#footwork-and-pivots-footworkts`,
   stance: `${REC}#stance-stancets`,
   grading: `${REC}#grading-gradingts`,
   pushups: `${REC}#push-ups-pushupsts`,
@@ -84,6 +86,8 @@ export const FAULTS: ReadonlyArray<{ id: Fault; name: string; text: string; sour
       + 'hranicí propnutí.',
     source: 'src/analysis/shadowbox.ts', constants: ['STRAIGHT_ELBOW'], doc: DOC.shadowbox },
 ];
+
+const FEET = (t: Technique) => t.group === 'footwork' || t.group === 'pivot';
 
 const ROUTINE = 'docs/routine.md';
 
@@ -133,7 +137,8 @@ export const TERMS: readonly GlossaryEntry[] = [
     docs: [`${REC}#which-exercise-coachts`], related: ['landmark', 'journal'] },
   { id: 'landmark', group: 'term', name: 'Bod těla', en: 'landmark',
     text: 'Jeden z 33 bodů, které model MediaPipe Pose najde na těle: nos, ramena, lokty, '
-      + 'zápěstí, boky, kolena, kotníky a další. Analyzátory čtou 13 z nich.',
+      + 'zápěstí, boky, kolena, kotníky, paty, špičky a další. Analyzátory čtou '
+      + `${Object.keys(LM).length} z nich.`,
     constants: [], source: 'src/vision/types.ts', docs: [`${REC}#presence-bodyts`],
     related: ['visibility', 'framing', 'oneEuro'] },
   { id: 'visibility', group: 'term', name: 'Viditelnost', en: 'visibility',
@@ -177,18 +182,25 @@ export const TERMS: readonly GlossaryEntry[] = [
 
 const sourceOf = (t: Technique): string => (t.group === 'defence'
   ? 'src/analysis/defence.ts'
-  : t.group === 'stance' ? 'src/analysis/stance.ts' : 'src/analysis/shadowbox.ts');
+  : t.group === 'stance' ? 'src/analysis/stance.ts'
+    : FEET(t) ? 'src/analysis/footwork.ts' : 'src/analysis/shadowbox.ts');
 
 const docOf = (t: Technique): string => (t.group === 'defence'
-  ? DOC.defence : t.group === 'stance' ? DOC.stance : DOC.techniques);
+  ? DOC.defence : t.group === 'stance' ? DOC.stance : FEET(t) ? DOC.footwork : DOC.techniques);
 
 const relatedOf = (t: Technique): string[] => {
   if (t.seq) {
-    return [...new Set(t.seq.map((n) => TECHNIQUES.find((x) => Object.values(x.numbers ?? {})
-      .includes(n))!.id))];
+    // A number is the first technique that carries it (1 is the jab); footwork is its own entry.
+    return [...new Set(t.seq.map((n) => (typeof n === 'string' ? n : TECHNIQUES
+      .find((x) => Object.values(x.numbers ?? {}).includes(n))!.id)))];
   }
-  if (t.group === 'punch') return ['score', ...(t.kind === 'straight' ? ['bentPunch'] : [])];
+  if (t.group === 'punch') {
+    return ['score', ...(t.kind === 'straight' || t.kind === 'bodyStraight' ? ['bentPunch'] : [])];
+  }
   if (t.group === 'stance') return TECHNIQUES.filter((x) => x.numbers).map((x) => x.id);
+  if (t.footwork === 'switchStance') return ['orthodox', 'southpaw'];
+  if (t.footwork === 'checkHook') return ['hook', 'leadPivot'];
+  if (FEET(t)) return TECHNIQUES.filter((x) => x.seq?.includes(t.footwork!)).map((x) => x.id);
   return ['guardDown'];
 };
 

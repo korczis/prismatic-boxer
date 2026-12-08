@@ -24,6 +24,10 @@ export const ROUTES = [
     blurb: 'Deník tréninků: kalendář, zápisy jednotlivých dnů a záloha deníku do souboru.',
   },
   {
+    path: '/analyza', label: 'Analýzy', icon: 'chart', tab: false, group: 0,
+    blurb: 'Tvůj deník v grafech: trendy, údery, známky techniky, chyby a osobní rekordy.',
+  },
+  {
     path: '/knihovna', label: 'Knihovna', icon: 'library', tab: false, group: 1,
     blurb: 'Všechny cviky a boxerské techniky na jednom místě.',
   },
@@ -36,7 +40,7 @@ export const ROUTES = [
     blurb: 'Pojmy tréninku a měření, každý s vysvětlením a odkazy.',
   },
   {
-    path: '/analyzator', label: 'Analyzátor', icon: 'chart', tab: false, group: 1,
+    path: '/analyzator', label: 'Analyzátor', icon: 'target', tab: false, group: 1,
     blurb: 'Přehraj si cvik skutečným analyzátorem a sleduj, jak jeho prahy mění výsledek.',
   },
   {
