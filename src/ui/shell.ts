@@ -1,10 +1,11 @@
 /**
- * Flowbite's drawer marks the sidebar aria-hidden whenever the drawer is closed. From md up the
+ * Flowbite's drawer marks the sidebar aria-hidden whenever the drawer is closed. From lg up the
  * same sidebar is on screen, so screen readers lost the navigation there; on a phone its links
  * stayed in the tab order while off screen. The sidebar is hidden exactly when it cannot be seen.
- * `pinned` is the width from which the page keeps it open (the app: Tailwind's md).
+ * `pinned` is the width from which the page keeps it open (the app: Tailwind's lg, as in
+ * Flowbite Pro's application shell).
  */
-export function keepSidebarHonest(sidebar: HTMLElement, pinned = 768): void {
+export function keepSidebarHonest(sidebar: HTMLElement, pinned = 1024): void {
   const wide = window.matchMedia(`(min-width: ${pinned}px)`);
   const sync = () => {
     const hidden = !wide.matches && sidebar.getAttribute('aria-modal') !== 'true';
@@ -98,7 +99,7 @@ export function closeDrawersWith(main: HTMLElement): void {
   document.addEventListener('click', (e) => {
     if ((e.target as Element).closest('[data-nav] [aria-current="page"]')) closeDrawers(main);
   });
-  window.matchMedia('(min-width: 768px)').addEventListener('change', () => closeDrawers(main));
+  window.matchMedia('(min-width: 1024px)').addEventListener('change', () => closeDrawers(main));
 }
 
 /** The skip link moves focus itself: following #main would be a route and leave the page. */

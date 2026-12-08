@@ -153,6 +153,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 | [`project.programme-careful`](../.ai/repo/rules/project/programme-careful.v1.md) | A programme for a body in recovery is careful, honest and data, in both languages | blocking | project |
 | [`project.readme-derived`](../.ai/repo/rules/project/readme-derived.v1.md) | README and docs figures are rendered from the repository and never stale | blocking | project |
 | [`project.semver-enforced`](../.ai/repo/rules/project/semver-enforced.v1.md) | The version follows Semantic Versioning and the conventional commits since the last tag | blocking | project |
+| [`project.sidebar-derived`](../.ai/repo/rules/project/sidebar-derived.v1.md) | The sidebar is one Flowbite Pro shell component drawn from the route table | blocking | project |
 | [`project.themes-as-data`](../.ai/repo/rules/project/themes-as-data.v1.md) | A theme is one entry of the registry, and every surface reads it from there | blocking | project |
 | [`project.user-data-stays-local`](../.ai/repo/rules/project/user-data-stays-local.v1.md) | Camera frames, landmarks and the journal never leave the device | blocking | project |
 | [`project.verify-commands`](../.ai/repo/rules/project/verify-commands.v1.md) | A task finishes on the same chain CI runs | advisory | project |

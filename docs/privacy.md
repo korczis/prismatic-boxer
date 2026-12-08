@@ -88,6 +88,7 @@ What BoxER keeps about you is in `localStorage`, under these keys:
 | `color-theme` | The theme (dark, light, Růžová or the system's), once the person chose one or opened a link that names one (the link's parameter is then taken out of the address); delete-all removes it with the boxer.* keys | [`theme/themes.ts:126`](../src/theme/themes.ts#L126) |
 | `boxer.draft.ui.v1` | The training view of a draft (mode, exercise, camera or demo), so it reopens as it was | [`ui/adapters.ts:56`](../src/ui/adapters.ts#L56) |
 | `boxer.sound.v1` | Sound on or off, and spoken corrections on or off | [`ui/adapters.ts:119`](../src/ui/adapters.ts#L119) |
+| `boxer.sidebar.folded.v1` | The sidebar's subgroups the person folded (their ids, nothing else) | [`ui/sidebar.ts:59`](../src/ui/sidebar.ts#L59) |
 | `boxer.draft.v1` | The training in progress, so a reload resumes it | [`workout/draft.ts:11`](../src/workout/draft.ts#L11) |
 <!-- boxer:derived:end storage -->
 

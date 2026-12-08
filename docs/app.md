@@ -148,6 +148,10 @@ Below `SCORE_MIN_FPS` (24 poses a second), or above `SCORE_MAX_LATENCY` (100 ms 
 - **Mobile first**: no horizontal scroll at any width the gate measures, and the controls used
   while training take a gloved thumb (at least 48 CSS px;
   [`project.mobile-first`](../.ai/repo/rules/project/mobile-first.v1.md)).
+- **One navigation component**: the sidebar and the phone's sheet Víc are drawn from the route
+  table by `src/ui/sidebar.ts`, each group a heading and a list, each place one item with its icon
+  and the badge its data gives, a subgroup one collapsible item; a drawer under `lg`, pinned from
+  `lg` ([`project.sidebar-derived`](../.ai/repo/rules/project/sidebar-derived.v1.md)).
 - **Tested in a real browser**: every view has an end-to-end spec in
   [`tests/e2e/`](../tests/e2e/) and is checked with axe ([testing](testing.md)).
 

@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/i18n.schema.json",
   "namespace": "shell",
-  "description": "The app's shell: app/index.html (as {{t:shell.*}} placeholders), the toasts and the theme button of src/ui/stores.ts and src/main.ts, the breadcrumb's root (src/ui/dom.ts) and the version line (src/ui/version.ts).",
+  "description": "The app's shell: app/index.html (as {{t:shell.*}} placeholders), the toasts and the theme button of src/ui/stores.ts and src/main.ts, the breadcrumb's root (src/ui/dom.ts) the version line (src/ui/version.ts), and the sidebar's group headings, subgroups and badges (src/ui/sidebar.ts).",
   "messages": {
     "title": {
       "cs": "Prismatic BoxER: tréninkový deník s kamerou",
@@ -125,6 +125,16 @@
       "en": "Prismatic BoxER",
       "same": true,
       "note": "The product's name, never translated."
+    },
+    "group.training": { "cs": "Trénink", "en": "Training" },
+    "group.knowledge": { "cs": "Znalosti", "en": "Knowledge" },
+    "group.app": { "cs": "Aplikace", "en": "App" },
+    "sub.journal": { "cs": "Deník", "en": "Journal" },
+    "sub.lab": { "cs": "Laboratoř", "en": "Laboratory" },
+    "badgeNew": { "cs": "nové", "en": "new" },
+    "badgeCount": {
+      "cs": "{n, plural, one {# položka} few {# položky} other {# položek}}",
+      "en": "{n, plural, one {# item} other {# items}}"
     }
   }
 }

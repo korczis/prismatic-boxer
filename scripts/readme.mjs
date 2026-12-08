@@ -128,6 +128,7 @@ export const KEYS = {
   AMBIENT_KEY: 'The living background: on or off, and its intensity',
   LANG_KEY: 'The language chosen with the switcher (cs or en); the site\'s bare root address '
     + 'follows it (ADR 0014)',
+  FOLDED_KEY: 'The sidebar\'s subgroups the person folded (their ids, nothing else)',
 };
 
 /** Exported numeric constants of the analysers, with the line that defines each. */
