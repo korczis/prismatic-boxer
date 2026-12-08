@@ -162,7 +162,7 @@
   },
   "DETECT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 14,
+    "line": 15,
     "doc": "How long evidence for an exercise must hold before it counts as detected (ms).",
     "unit": "ms"
   },
@@ -174,7 +174,7 @@
   },
   "END_IDLE": {
     "path": "src/analysis/coach.ts",
-    "line": 20,
+    "line": 21,
     "doc": "How long without the exercise ends an automatic session (ms).",
     "unit": "ms"
   },
@@ -273,6 +273,59 @@
     "doc": "A hand is up in guard within this distance (m) of its shoulder, at the chin or higher.",
     "unit": "m"
   },
+  "HIGH_KNEE_DOWN": {
+    "path": "src/analysis/highKnees.ts",
+    "line": 36,
+    "doc": "Thigh lift at or below which the leg is down again.",
+    "unit": "degrees"
+  },
+  "HIGH_KNEE_FOOT": {
+    "path": "src/analysis/highKnees.ts",
+    "line": 40,
+    "doc": "How far the raised foot must be off the floor, as a share of the shin: a lunge's stays on it.",
+    "unit": "share"
+  },
+  "HIGH_KNEE_HALF": {
+    "path": "src/analysis/highKnees.ts",
+    "line": 34,
+    "doc": "Thigh lift past which a high knee was attempted; walking and footwork stay under it.",
+    "unit": "degrees"
+  },
+  "HIGH_KNEE_LEAN": {
+    "path": "src/analysis/highKnees.ts",
+    "line": 44,
+    "doc": "Lean of the torso away from the raised knee (degrees) above which the athlete leans back.",
+    "unit": "degrees"
+  },
+  "HIGH_KNEE_PAIR": {
+    "path": "src/analysis/highKnees.ts",
+    "line": 42,
+    "doc": "The longest time (ms) between one knee coming down and the other: slower is a step or a kick.",
+    "unit": "ms"
+  },
+  "HIGH_KNEE_SIDE_ON": {
+    "path": "src/analysis/highKnees.ts",
+    "line": 47,
+    "doc": "How much of the raised thigh's way forward must lie across the picture for the lean to be judged: face on it would be read from depth, which the pose model guesses worst.",
+    "unit": "share"
+  },
+  "HIGH_KNEE_SUPPORT": {
+    "path": "src/analysis/highKnees.ts",
+    "line": 38,
+    "doc": "Knee angle the other leg keeps while it carries the body: in a lunge or a squat it bends.",
+    "unit": "degrees"
+  },
+  "HIGH_KNEE_TUNING": {
+    "path": "src/analysis/highKnees.ts",
+    "line": 50,
+    "doc": "The high-knee analyser's thresholds: the constants above, or a laboratory's own values."
+  },
+  "HIGH_KNEE_UP": {
+    "path": "src/analysis/highKnees.ts",
+    "line": 32,
+    "doc": "Thigh lift at or above which the knee is high: nearly level with the hip.",
+    "unit": "degrees"
+  },
   "HIPS_TURN": {
     "path": "src/analysis/defence.ts",
     "line": 23,
@@ -328,25 +381,25 @@
   },
   "JITTER_FRAMES": {
     "path": "src/analysis/gate.ts",
-    "line": 44,
+    "line": 46,
     "doc": "The stretch (ms) jitter is judged over, and the fewest pictures in it: a slower camera sees the model's own error change with the pose, not jitter.",
     "unit": "frames"
   },
   "JITTER_MAX": {
     "path": "src/analysis/gate.ts",
-    "line": 37,
+    "line": 39,
     "doc": "Jitter (m) from which a joint is unsteady and its exercise is no longer corrected: how far the length of its bones, which no movement changes, jumps from one picture to the next (median).",
     "unit": "m"
   },
   "JITTER_MS": {
     "path": "src/analysis/gate.ts",
-    "line": 43,
+    "line": 45,
     "doc": "The stretch (ms) jitter is judged over, and the fewest pictures in it: a slower camera sees the model's own error change with the pose, not jitter.",
     "unit": "ms"
   },
   "JITTER_PUNCH": {
     "path": "src/analysis/gate.ts",
-    "line": 40,
+    "line": 42,
     "doc": "Jitter (m) from which punches are no longer counted: there the analyser invents them. Every other exercise only loses reps to jitter, slowly, and pausing would lose the rest too.",
     "unit": "m"
   },
@@ -483,7 +536,7 @@
   },
   "PAUSE_SHOWN": {
     "path": "src/analysis/gate.ts",
-    "line": 46,
+    "line": 48,
     "doc": "How long (ms) a pause lasts before the person is told, and the least time between prompts.",
     "unit": "ms"
   },
@@ -560,7 +613,7 @@
   },
   "PROMPT_EVERY": {
     "path": "src/analysis/gate.ts",
-    "line": 47,
+    "line": 49,
     "doc": "How long (ms) a pause lasts before the person is told, and the least time between prompts.",
     "unit": "ms"
   },
@@ -584,7 +637,7 @@
   },
   "PUSHUP_REST": {
     "path": "src/analysis/coach.ts",
-    "line": 22,
+    "line": 23,
     "doc": "How long (ms) after a push-up a rest at the top, on straight arms, still belongs to the set.",
     "unit": "ms"
   },
@@ -613,19 +666,19 @@
   },
   "RATE_BREAK": {
     "path": "src/analysis/gate.ts",
-    "line": 31,
+    "line": 33,
     "doc": "A pause between two frames (ms) that is a break, no rate: the model starting, a hidden tab.",
     "unit": "ms"
   },
   "RATE_INTERVALS": {
     "path": "src/analysis/gate.ts",
-    "line": 29,
+    "line": 31,
     "doc": "The stretch (ms) the pose rate is averaged over, and the fewest intervals in it.",
     "unit": "frames"
   },
   "RATE_MS": {
     "path": "src/analysis/gate.ts",
-    "line": 28,
+    "line": 30,
     "doc": "The stretch (ms) the pose rate is averaged over, and the fewest intervals in it.",
     "unit": "ms"
   },
@@ -649,13 +702,13 @@
   },
   "REP_RECENT": {
     "path": "src/analysis/coach.ts",
-    "line": 24,
-    "doc": "How recent (ms) a lunge or a jumping jack must be to keep its exercise detected.",
+    "line": 25,
+    "doc": "How recent (ms) a lunge, a jumping jack or a high knee must be to keep its exercise detected.",
     "unit": "ms"
   },
   "RESUME_MS": {
     "path": "src/analysis/gate.ts",
-    "line": 34,
+    "line": 36,
     "doc": "How long (ms) the input must be good again before counting goes on. Reps finished meanwhile wait, and count once it has.",
     "unit": "ms"
   },
@@ -780,7 +833,7 @@
   },
   "SQUAT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 16,
+    "line": 17,
     "doc": "How long after a squat the squats stay recognised (ms): longer than one slow rep.",
     "unit": "ms"
   },
@@ -792,7 +845,7 @@
   },
   "SQUAT_PAIR": {
     "path": "src/analysis/coach.ts",
-    "line": 18,
+    "line": 19,
     "doc": "How close (ms) two squats must be to open a session: one alone is a bend to the floor.",
     "unit": "ms"
   },
@@ -869,7 +922,7 @@
   },
   "TUNING": {
     "path": "src/analysis/coach.ts",
-    "line": 65,
+    "line": 67,
     "doc": "Every analyser's tunable thresholds by their constant's name, as in the source: the defaults are the constants, and a laboratory may change any of them for one coach."
   },
   "TURN_BACK": {

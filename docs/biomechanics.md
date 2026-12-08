@@ -325,6 +325,7 @@ end-to-end suite.
 | `squats` | Koleno (°) | `SQUAT_DOWN` 100, `SQUAT_SHALLOW` 135, `SQUAT_UP` 160 | Dřepy: oblouk úhlu kolena v pásmu, kam ho analyzátor řadí, a vodorovná čára hloubky kolenem, kam má dojít bok; zelená, když koleno dosáhne hloubky. |
 | `lunges` | Přední koleno (°) | `LUNGE_DOWN` 105, `LUNGE_SHALLOW` 135, `LUNGE_UP` 160 | Výpady: oblouk úhlu kolena u obou nohou; přední noha v pásmu, kam ji analyzátor řadí (hluboko, mělce, propnuto), zadní šedě; ukazatel čte přední koleno. |
 | `jumpingJacks` | Paže (°) | `JACK_ARMS_DOWN` 50, `JACK_ARMS_HALF` 90, `JACK_ARMS_UP` 140 | Panáky: čáry paží od ramene k zápěstí a čára mezi kotníky; zelené, když ruce jdou nad hlavu a nohy dost od sebe; ukazatel čte výšku paží. |
+| `highKnees` | Zdvih stehna (°) | `HIGH_KNEE_DOWN` 35, `HIGH_KNEE_HALF` 50, `HIGH_KNEE_UP` 75 | Vysoká kolena: čára obou stehen, zelená, když je koleno dost vysoko; přerušovaná čára ve výšce boků je cíl; ukazatel čte zdvih vyššího stehna. |
 | `plank` | Linie těla (°) | `PLANK_LINE` 160 | Plank: linie ramena–kotníky s bokem; zelená, dokud tělo drží v rovině a čas běží, žlutá, když je rovné, ale leží nebo se opírá o kolena, červená, když se prolomí nebo zvedne; ukazatel čte úhel linie. |
 <!-- boxer:derived:end overlays -->
 

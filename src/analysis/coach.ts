@@ -2,6 +2,7 @@ import { EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
 import { ArmCircleAnalyzer, CIRCLE_TUNING, type ArmCircleEvent } from './armCircles';
 import { present, torsoTilt } from './body';
 import { extraCues, Ledger, QualityGate, type Pause } from './gate';
+import { HIGH_KNEE_TUNING, HighKneeAnalyzer, type HighKneeEvent } from './highKnees';
 import { JACK_TUNING, JumpingJackAnalyzer, type JackEvent } from './jumpingJacks';
 import { LUNGE_TUNING, LungeAnalyzer, type LungeEvent } from './lunges';
 import { PLANK_TUNING, PlankAnalyzer, type PlankEvent } from './plank';
@@ -20,7 +21,7 @@ export const SQUAT_PAIR = 10000;
 export const END_IDLE = 6000;
 /** How long (ms) after a push-up a rest at the top, on straight arms, still belongs to the set. */
 export const PUSHUP_REST = 6000;
-/** How recent (ms) a lunge or a jumping jack must be to keep its exercise detected. */
+/** How recent (ms) a lunge, a jumping jack or a high knee must be to keep its exercise detected. */
 export const REP_RECENT = 3000;
 
 export type Fault =
@@ -30,6 +31,7 @@ export type Fault =
   | 'shallowSquat'
   | 'lungeShallow' | 'kneeForward' | 'kneeValgus' | 'torsoLean'
   | 'armsLow' | 'feetNarrow'
+  | 'kneesLow' | 'leanBack'
   | 'plankSag' | 'plankPike';
 
 export interface SessionSummary {
@@ -64,7 +66,7 @@ export type CoachEvent =
  */
 export const TUNING = {
   ...PUSHUP_TUNING, ...CIRCLE_TUNING, ...SHADOWBOX_TUNING, ...SQUAT_TUNING,
-  ...LUNGE_TUNING, ...JACK_TUNING, ...PLANK_TUNING,
+  ...LUNGE_TUNING, ...JACK_TUNING, ...HIGH_KNEE_TUNING, ...PLANK_TUNING,
 };
 export type Tuning = typeof TUNING;
 export type TunableName = keyof Tuning;
@@ -88,7 +90,7 @@ const tally = (c: Counts): Tally & { count: number } => ({ ...c.detail, count: c
 interface Added {
   exercise: Exercise;
   e: PushupEvent | ArmCircleEvent | ShadowboxEvent | SquatEvent | LungeEvent | JackEvent
-    | PlankEvent;
+    | HighKneeEvent | PlankEvent;
 }
 
 /**
@@ -103,6 +105,7 @@ export class Coach {
   readonly squats: SquatAnalyzer;
   readonly lunges: LungeAnalyzer;
   readonly jumpingJacks: JumpingJackAnalyzer;
+  readonly highKnees: HighKneeAnalyzer;
   readonly plank: PlankAnalyzer;
   private seen = false;
   private candidate: {
@@ -118,6 +121,7 @@ export class Coach {
   private lastSquat = -Infinity;
   private lastLunge = -Infinity;
   private lastJack = -Infinity;
+  private lastKnee = -Infinity;
   private anySquat = -Infinity;
   private squatBase: Counts | null = null;
   private session: {
@@ -154,6 +158,7 @@ export class Coach {
     this.squats = new SquatAnalyzer(pick(SQUAT_TUNING, tuning));
     this.lunges = new LungeAnalyzer(pick(LUNGE_TUNING, tuning));
     this.jumpingJacks = new JumpingJackAnalyzer(pick(JACK_TUNING, tuning));
+    this.highKnees = new HighKneeAnalyzer(pick(HIGH_KNEE_TUNING, tuning));
     this.plank = new PlankAnalyzer(pick(PLANK_TUNING, tuning));
   }
 
@@ -204,11 +209,12 @@ export class Coach {
         this.anySquat = e.t;
       }
       if (exercise === 'pushups') this.lastPushup = e.t;
-      // Only a whole lunge or jack opens a session: steps and raised arms look like unfinished
+      // Only a whole lunge, jack or high knee opens a session: steps and raised arms look like unfinished
       // ones. In a session, an unfinished one is the exercise done badly, and keeps it open.
       const opens = (x: Exercise) => exercise === x && (e.type === 'rep' || this.detected === x);
       if (opens('lunges')) this.lastLunge = e.t;
       if (opens('jumpingJacks')) this.lastJack = e.t;
+      if (opens('highKnees')) this.lastKnee = e.t;
     }
     // A lone squat is forgotten; the first of a set waits here for the second.
     if (t - this.anySquat > SQUAT_PAIR) this.squatBase = this.counts('squats');
@@ -306,6 +312,7 @@ export class Coach {
       squats: () => this.squats.update(f),
       lunges: () => this.lunges.update(f),
       jumpingJacks: () => this.jumpingJacks.update(f),
+      highKnees: () => this.highKnees.update(f),
       // A hold is time, not a rep under way: it stops with the input.
       plank: () => this.plank.update(
         verdicts.plank.reps === 'open' || verdicts.plank.first ? f : null),
@@ -404,11 +411,12 @@ export class Coach {
 
   private evidence(f: PoseFrame, t: number): Exercise | null {
     if (torsoTilt(f) >= PLANK_TILT) return this.lying(t);
-    // The legs first: a lunge or a jack moves the arms too, never the other way round. A slow
+    // The legs first: lunges, jacks and high knees move the arms too, never the other way round. A slow
     // lunge still at its bottom keeps the lunges recognised, and never starts them.
     const lunging = this.detected === 'lunges' && this.lunges.snapshot().phase === 'down';
     if (t - this.lastLunge <= REP_RECENT || lunging) return 'lunges';
     if (t - this.lastJack <= REP_RECENT) return 'jumpingJacks';
+    if (t - this.lastKnee <= REP_RECENT) return 'highKnees';
     // Punches swing the arms fast too; only whole circles, still turning, are arm circles.
     const turning = Math.abs(this.armCircles.snapshot().speed)
       >= this.armCircles.tuning.CIRCLING_SPEED;
@@ -427,6 +435,7 @@ export class Coach {
       squats: this.counts('squats'),
       lunges: this.counts('lunges'),
       jumpingJacks: this.counts('jumpingJacks'),
+      highKnees: this.counts('highKnees'),
       plank: this.counts('plank'),
     };
   }
@@ -453,8 +462,8 @@ export class Coach {
       const detail = { forward: s.forward, backward: s.backward };
       return { count: s.forward + s.backward, detail, faults: s.faults };
     }
-    if (exercise === 'lunges') {
-      const s = this.lunges.snapshot();
+    if (exercise === 'lunges' || exercise === 'highKnees') {
+      const s = this[exercise].snapshot();
       const detail = { left: s.left, right: s.right, partials: s.partials };
       return { count: s.reps, detail, faults: s.faults };
     }

@@ -58,6 +58,12 @@ export const TUNABLES: Record<Exercise, readonly Tunable[]> = {
     knob('JACK_FEET_OPEN', 'Roznožení: kotníky aspoň', 1, 4, 0.1),
     knob('JACK_FEET_CLOSED', 'Nohy u sebe: kotníky nejvýš', 0.5, 3, 0.1),
   ],
+  highKnees: [
+    knob('HIGH_KNEE_UP', 'Koleno nahoře: zdvih stehna nad', 50, 100, 5),
+    knob('HIGH_KNEE_HALF', 'Pokus o koleno: zdvih nad', 40, 80, 5),
+    knob('HIGH_KNEE_DOWN', 'Noha dole: zdvih pod', 10, 45, 5),
+    knob('HIGH_KNEE_SUPPORT', 'Stojná noha: koleno nad', 100, 175, 5),
+  ],
   plank: [
     knob('PLANK_LINE', 'Rovné tělo: linie nad', 130, 180, 1),
     knob('PLANK_GRACE', 'Chyba: linie zlomená déle než', 0, 3000, 100),
@@ -72,6 +78,7 @@ export const ORDERS: readonly (readonly TunableName[])[] = [
   ['LUNGE_DOWN', 'LUNGE_SHALLOW', 'LUNGE_UP'],
   ['JACK_ARMS_DOWN', 'JACK_ARMS_HALF', 'JACK_ARMS_UP'],
   ['JACK_FEET_CLOSED', 'JACK_FEET_OPEN'],
+  ['HIGH_KNEE_DOWN', 'HIGH_KNEE_HALF', 'HIGH_KNEE_UP'],
 ];
 
 /** One move of a knob per exercise that visibly changes its run: the page's example to try. */
@@ -82,6 +89,7 @@ export const EXPERIMENTS: Record<Exercise, { name: TunableName; value: number }>
   squats: { name: 'SQUAT_DOWN', value: 70 },
   lunges: { name: 'LUNGE_DOWN', value: 60 },
   jumpingJacks: { name: 'JACK_ARMS_UP', value: 175 },
+  highKnees: { name: 'HIGH_KNEE_UP', value: 60 },
   plank: { name: 'PLANK_LINE', value: 130 },
 };
 

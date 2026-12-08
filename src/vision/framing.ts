@@ -61,6 +61,7 @@ export const NEEDS: Record<Exercise, readonly Need[]> = {
   lunges: [['shoulders', 1, 1], ['hips', 2, 2], ['knees', 2, 2], ['ankles', 2, 2]],
   jumpingJacks: [['shoulders', 2, 1], ['elbows', 2, 1], ['wrists', 2, 1], ['hips', 2, 2],
     ['ankles', 2, 2]],
+  highKnees: [['shoulders', 1, 1], ['hips', 2, 2], ['knees', 2, 2], ['ankles', 2, 2]],
   plank: [['shoulders', 1, 1], ['elbows', 1, 1], ['wrists', 1, 1], ['hips', 1, 1],
     ['ankles', 1, 1]],
 };

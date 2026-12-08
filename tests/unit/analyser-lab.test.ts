@@ -82,6 +82,9 @@ describe('a laboratory run', () => {
     const jacks = runLab('jumpingJacks');
     expect(jacks.count).toBe(8);
     expect(jacks.faults).toEqual({ armsLow: 4, feetNarrow: 4 });
+    const knees = runLab('highKnees');
+    expect(knees.count).toBe(24);
+    expect(knees.faults).toEqual({ kneesLow: 8, leanBack: 8 });
     expect(runLab('plank').faults).toEqual({ plankSag: 2, plankPike: 2 });
   });
 
@@ -92,6 +95,7 @@ describe('a laboratory run', () => {
     expect(runLab('pushups', { PUSHUP_DOWN: 120 }).count).toBe(10);
     expect(runLab('lunges', { LUNGE_SPLIT: 2.5 }).count).toBe(0);
     expect(runLab('jumpingJacks', { JACK_ARMS_UP: 100 }).count).toBeGreaterThan(8);
+    expect(runLab('highKnees', { HIGH_KNEE_UP: 60 }).count).toBe(32);
     expect(runLab('plank', { PLANK_LINE: 130 }).count).toBeGreaterThan(runLab('plank').count);
   });
 

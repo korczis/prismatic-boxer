@@ -13,6 +13,7 @@ export const EXERCISE_NAME: Record<Exercise, string> = {
   squats: 'Dřepy',
   lunges: 'Výpady',
   jumpingJacks: 'Panáky',
+  highKnees: 'Vysoká kolena',
   plank: 'Plank',
 };
 
@@ -24,6 +25,7 @@ export const COUNT_WORDS: Record<Exercise, readonly [string, string, string]> = 
   squats: ['dřep', 'dřepy', 'dřepů'],
   lunges: ['výpad', 'výpady', 'výpadů'],
   jumpingJacks: ['panák', 'panáky', 'panáků'],
+  highKnees: ['koleno', 'kolena', 'kolen'],
   /** A plank counts the seconds it was held with the body in line. */
   plank: ['sekunda', 'sekundy', 'sekund'],
 };
@@ -41,6 +43,7 @@ export const EXERCISE_TAG: Record<Exercise, string> = {
   squats: 'Nohy',
   lunges: 'Nohy',
   jumpingJacks: 'Kondice',
+  highKnees: 'Kondice',
   plank: 'Střed těla',
 };
 
@@ -60,6 +63,8 @@ export const FAULT_TEXT: Record<Fault, string> = {
   torsoLean: 'Trup zpříma',
   armsLow: 'Ruce až nad hlavu',
   feetNarrow: 'Nohy víc od sebe',
+  kneesLow: 'Kolena výš — až k pasu',
+  leanBack: 'Nezaklánět — ramena nad boky',
   plankSag: 'Boky nahoru — zpevni břicho',
   plankPike: 'Boky dolů — tělo v jedné linii',
 };

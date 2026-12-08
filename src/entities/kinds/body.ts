@@ -202,7 +202,7 @@ const fileName = (p: string) => p.replace(/^src\//, '');
 
 /** What the thresholds of a file that is no exercise's analyser are for. */
 const FILE_ROLE: Record<string, string> = {
-  'src/analysis/body.ts': 'Počítají s ním analyzátory výpadů, panáků a planku',
+  'src/analysis/body.ts': 'Počítají s ním analyzátory výpadů, panáků, vysokých kolen a planku',
   'src/analysis/coach.ts': 'Podle něj trenér pozná, který cvik právě děláš a kdy skončil',
   'src/analysis/defence.ts': 'Patří k rozpoznání obrany',
   'src/analysis/footwork.ts': 'Patří k rozpoznání práce nohou',

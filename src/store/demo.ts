@@ -106,7 +106,7 @@ export function scaleBlock(t: Template, k: number, form: number, sets: number): 
     biomech[key] = Math.round(v * (0.9 + 0.2 * form) * 1000) / 1000;
   }
   // As the camera's records are (src/ui/adapters.ts): sets to a target are counted, not timed;
-  // timed sets of lunges and jumping jacks are both.
+  // timed sets of lunges, jumping jacks and high knees are both.
   const restS = DEFAULT_SETTINGS[t.exercise as keyof ExerciseSettings]?.restS ?? 0;
   return {
     exercise: t.exercise,

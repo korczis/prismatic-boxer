@@ -17,6 +17,7 @@ export interface ExerciseSettings {
   squats: { sets: number[]; restS: number };
   lunges: TimedSets;
   jumpingJacks: TimedSets;
+  highKnees: TimedSets;
   /** Each set is one hold; the camera counts only the seconds held with the body in line. */
   plank: TimedSets;
 }
@@ -28,16 +29,17 @@ export const DEFAULT_SETTINGS: ExerciseSettings = {
   squats: { sets: [15, 12], restS: 60 },
   lunges: { sets: 3, workS: 45, restS: 30 },
   jumpingJacks: { sets: 3, workS: 40, restS: 20 },
+  highKnees: { sets: 3, workS: 30, restS: 30 },
   plank: { sets: 3, workS: 30, restS: 30 },
 };
 
 /**
  * Exercises whose camera count goes into a block's reps: sets to a target (countsReps in
- * vision/types.ts) and timed sets of lunges and jumping jacks;
+ * vision/types.ts) and timed sets of lunges, jumping jacks and high knees;
  * the others count circles, punches or held seconds, kept in the block's detail.
  */
 export const COUNTS_REPS: readonly Exercise[] = ['pushups', 'squats', 'lunges',
-  'jumpingJacks'];
+  'jumpingJacks', 'highKnees'];
 
 /** Settings saved before an exercise existed, completed with its defaults. */
 export const withDefaults = (s: Partial<ExerciseSettings> | undefined): ExerciseSettings =>

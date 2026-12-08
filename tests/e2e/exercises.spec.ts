@@ -7,7 +7,7 @@ import { expect, test } from './fixtures';
 
 const APP = 'app/';
 
-// Lunges, jumping jacks and the plank, end to end on the demo athlete: recognised by
+// Lunges, jumping jacks, high knees and the plank, end to end on the demo athlete: recognised by
 // themselves, counted, charted live, saved, explained in their guides, planned and set up.
 // Both the desktop and the mobile project run every test; the last block adds 320 px.
 
@@ -22,6 +22,8 @@ const count = async (page: Page) =>
 const DEMOS = [
   { demo: 'lunges', exercise: 'lunges', name: 'Výpady', saved: /Výpady\s+\d+ výpad/ },
   { demo: 'jacks', exercise: 'jumpingJacks', name: 'Panáky', saved: /Panáky\s+\d+ panák/ },
+  { demo: 'highKnees', exercise: 'highKnees', name: 'Vysoká kolena',
+    saved: /Vysoká kolena\s+\d+ kole?n/ },
   { demo: 'plank', exercise: 'plank', name: 'Plank', saved: /Plank\s+\d+ sekund/ },
 ] as const;
 
@@ -117,6 +119,7 @@ test('the guide list shows every exercise of the table as a whole-card link', as
 const GUIDE_FAULTS = {
   lunges: ['lungeShallow', 'kneeForward', 'kneeValgus', 'torsoLean'],
   jumpingJacks: ['armsLow', 'feetNarrow'],
+  highKnees: ['kneesLow', 'leanBack'],
   plank: ['plankSag', 'plankPike'],
 } as const;
 
@@ -163,12 +166,14 @@ test('the timed sets of the new exercises are set up and validated', async ({ pa
   await page.goto(`${APP}#/nastaveni`);
   await page.getByTestId('f-luSets').fill('4');
   await page.getByTestId('f-jjWork').fill('50');
+  await page.getByTestId('f-hkWork').fill('25');
   await page.getByTestId('f-plRest').fill('45');
   await page.getByTestId('save-settings').click();
   await expect(page.getByTestId('toast')).toContainText('Nastavení uloženo');
   await page.reload();
   await expect(page.getByTestId('f-luSets')).toHaveValue('4');
   await expect(page.getByTestId('f-jjWork')).toHaveValue('50');
+  await expect(page.getByTestId('f-hkWork')).toHaveValue('25');
   await expect(page.getByTestId('f-plRest')).toHaveValue('45');
   await page.getByTestId('f-luSets').fill('0');
   await page.getByTestId('save-settings').click();
@@ -177,7 +182,7 @@ test('the timed sets of the new exercises are set up and validated', async ({ pa
 
 test('the analyses show each new exercise: its trend and its bests', async ({ page }) => {
   for (const [ex, metric] of [['lunges', 'volume'], ['jumpingJacks', 'tempo'],
-    ['plank', 'work']] as const) {
+    ['highKnees', 'tempo'], ['plank', 'work']] as const) {
     await page.goto(`${APP}#/analyza?demo=1&ex=${ex}&metric=${metric}`);
     await expect(page.getByTestId('filter-ex')).toHaveValue(ex);
     await expect(page.getByTestId('chart-trend')).toBeVisible();

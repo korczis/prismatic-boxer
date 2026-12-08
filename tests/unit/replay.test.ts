@@ -147,6 +147,7 @@ describe('replay harness (R02)', () => {
       squats: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
       lunges: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
       jumpingJacks: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
+      highKnees: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
       plank: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
     });
     expect(r.falseStarts).toBe(0);
@@ -198,7 +199,7 @@ describe('replay harness (R02)', () => {
   });
 });
 
-describe('replay harness: lunges, jumping jacks and plank', () => {
+describe('replay harness: lunges, jumping jacks, high knees and plank', () => {
   it('scores the body trace: every lunge and jack, nine of ten plank seconds, no false start', () => {
     const r = score(readTrace(JSON.parse(read('body.trace.json'))));
     expect(r.byExercise.lunges).toMatchObject({ labelled: 4, counted: 4, recall: 1 });
@@ -207,5 +208,12 @@ describe('replay harness: lunges, jumping jacks and plank', () => {
     expect(r.byExercise.plank).toMatchObject({ labelled: 10, counted: 9, precision: 1 });
     expect(r.falseStarts).toBe(0);
     expect(r.sessions.map((s) => s.exercise)).toEqual(['lunges', 'jumpingJacks', 'plank']);
+  });
+
+  it('scores the knees trace: every high knee, arms still or pumping, and no false start', () => {
+    const r = score(readTrace(JSON.parse(read('knees.trace.json'))));
+    expect(r.byExercise.highKnees).toMatchObject({ labelled: 32, counted: 32, recall: 1 });
+    expect(r.falseStarts).toBe(0);
+    expect(r.sessions.map((s) => s.exercise)).toEqual(['highKnees', 'highKnees']);
   });
 });

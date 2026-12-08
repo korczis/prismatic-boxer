@@ -14,7 +14,7 @@ a real browser after every deploy.
 | File | Groups |
 | --- | --- |
 | [`tests/unit/analyser-lab.test.ts`](../tests/unit/analyser-lab.test.ts) | the knobs · a coach tuned for a laboratory · a laboratory run · the laboratory chart · the demo of an exercise |
-| [`tests/unit/analyses.test.ts`](../tests/unit/analyses.test.ts) | analyses: rows of the journal · analyses: the measures · analyses: aggregates · analyses: inferred insights · analyses: generic over the catalogue · analyses: lunges, jumping jacks and the plank · analyses: state in the address · demo journal: the synthetic athlete · replay hook for the 3D skeleton · journal: biomechanics readings |
+| [`tests/unit/analyses.test.ts`](../tests/unit/analyses.test.ts) | analyses: rows of the journal · analyses: the measures · analyses: aggregates · analyses: inferred insights · analyses: generic over the catalogue · analyses: lunges, jumping jacks, high knees and the plank · analyses: state in the address · demo journal: the synthetic athlete · replay hook for the 3D skeleton · journal: biomechanics readings |
 | [`tests/unit/analysis.test.ts`](../tests/unit/analysis.test.ts) | geometry · body · push-ups · arm circles · shadowboxing |
 | [`tests/unit/ar.test.ts`](../tests/unit/ar.test.ts) | pads (data from TECHNIQUES and COMBOS) · hit judge · sparring partner · journal record · overlay · WebXR · the page's guide |
 | [`tests/unit/biomech-view.test.ts`](../tests/unit/biomech-view.test.ts) | metric table · why nothing is counted · arm circles as the real pose model reads them · telemetry · live chart series · skeleton · overlay over a cropped picture · overlay preferences · HUD layers · biomechanics with the hips or the reach out of sight |
@@ -32,6 +32,7 @@ a real browser after every deploy.
 | [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · mobile-first gate (styles) · the full Flowbite Pro verifier · head gate · gate command lines · claims gate (plan issue I014) · gate plumbing |
 | [`tests/unit/grading.test.ts`](../tests/unit/grading.test.ts) | technique score · rank · glossary |
 | [`tests/unit/guides.test.ts`](../tests/unit/guides.test.ts) | the guides |
+| [`tests/unit/high-knees.test.ts`](../tests/unit/high-knees.test.ts) | high knees |
 | [`tests/unit/kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) | kernel (Rust compiled to WebAssembly) |
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
 | [`tests/unit/landing-honest.test.ts`](../tests/unit/landing-honest.test.ts) | the evidence the page states · the address keeps the interactive models · the virtual camera · the honest landing markup |
@@ -47,7 +48,7 @@ a real browser after every deploy.
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/release.test.ts`](../tests/unit/release.test.ts) | semantic versions · what a range ships · the semver gate · the CHANGELOG generator · the release train · the version in the UI |
-| [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) · replay harness: lunges, jumping jacks and plank |
+| [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) · replay harness: lunges, jumping jacks, high knees and plank |
 | [`tests/unit/routes.test.ts`](../tests/unit/routes.test.ts) | route table |
 | [`tests/unit/squats.test.ts`](../tests/unit/squats.test.ts) | squats · a squat is both legs, the hips going down, and more than one of them |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |

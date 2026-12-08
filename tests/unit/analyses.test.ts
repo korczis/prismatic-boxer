@@ -293,10 +293,10 @@ describe('analyses: generic over the catalogue', () => {
   });
 });
 
-describe('analyses: lunges, jumping jacks and the plank', () => {
+describe('analyses: lunges, jumping jacks, high knees and the plank', () => {
   it('records them as the camera does: reps with their time, and the plank by its held time', () => {
     const good = (ex: string) => templates().find((x) => x.exercise === ex && !x.fault)!;
-    for (const ex of ['lunges', 'jumpingJacks']) {
+    for (const ex of ['lunges', 'jumpingJacks', 'highKnees']) {
       const b = scaleBlock(good(ex), 1, 1, 2);
       expect(b.reps, ex).toBe(good(ex).summary.count * 2);
       expect(b.workMs, ex).toBe(good(ex).summary.durationMs * 2);

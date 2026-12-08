@@ -62,6 +62,7 @@ const DOC = {
   squats: `${REC}#squats-squatsts`,
   lunges: `${REC}#lunges-lungests`,
   jacks: `${REC}#jumping-jacks-jumpingjacksts`,
+  knees: `${REC}#high-knees-highkneests`,
   plank: `${REC}#plank-plankts`,
 } as const;
 
@@ -113,6 +114,14 @@ export const FAULTS: ReadonlyArray<{ id: Fault; name: string; text: string; sour
       + 'nerozjela do stran dost daleko: nepočítá se.',
     source: 'src/analysis/jumpingJacks.ts', constants: ['JACK_FEET_OPEN', 'JACK_FEET_CLOSED'],
     doc: DOC.jacks },
+  { id: 'kneesLow', name: 'Nízká kolena', text: 'Nohy se střídají, ale stehno se nezvedne skoro '
+      + 'do výšky boků: koleno se nepočítá.',
+    source: 'src/analysis/highKnees.ts', constants: ['HIGH_KNEE_UP', 'HIGH_KNEE_HALF'],
+    doc: DOC.knees },
+  { id: 'leanBack', name: 'Záklon při vysokých kolenech', text: 'Trup se při zvednutém koleni '
+      + 'zaklání, místo aby nohu zvedl střed těla. Posuzuje se jen z boku.',
+    source: 'src/analysis/highKnees.ts', constants: ['HIGH_KNEE_LEAN', 'HIGH_KNEE_SIDE_ON'],
+    doc: DOC.knees },
   { id: 'plankSag', name: 'Propadlé boky v planku', text: 'Boky klesly pod linii ramena–kotníky '
       + 'na déle, než je tolerance; výdrž se mezitím nepočítá.',
     source: 'src/analysis/plank.ts', constants: ['PLANK_LINE', 'PLANK_GRACE'], doc: DOC.plank },

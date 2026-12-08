@@ -110,9 +110,10 @@ describe('high knees', () => {
     }
   });
 
-  it('counts nothing in the recorded traces', () => {
+  it('counts nothing in the recorded traces of other exercises', () => {
     const dir = new URL('../fixtures/traces/', import.meta.url);
-    for (const f of readdirSync(dir).filter((x) => x.endsWith('.trace.json'))) {
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.trace.json')
+      && x !== 'knees.trace.json')) {
       const a = new HighKneeAnalyzer();
       for (const row of readTrace(JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).frames) {
         a.update(decodeFrame(row));
@@ -139,6 +140,20 @@ describe('high knees', () => {
           .toEqual([m, fps, 0, 0, 0, 0, 0, 0, 0, 0]);
       }
     }
+  });
+
+  it('are recognised by the coach, saved per leg, and not opened by low knees alone', () => {
+    const session = (m: Motion) => {
+      const c = new Coach();
+      const events = [];
+      for (let t = 0; t < 18_000; t += 1000 / 30) {
+        events.push(...c.update(t < 8000 ? pose(m, t, t) : pose('idle', t, t), t));
+      }
+      return events.flatMap((e) => (e.type === 'end' ? [e.summary] : []));
+    };
+    expect(session('highKnees')).toMatchObject([{ exercise: 'highKnees', count: 16,
+      detail: { left: 8, right: 8, partials: 0 }, faults: {} }]);
+    expect(session('highKneesLow')).toEqual([]);
   });
 
   it.each([0.01, 0.03])('holds with %d m of noise on every joint', (sigma) => {

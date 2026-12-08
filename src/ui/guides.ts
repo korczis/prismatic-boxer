@@ -17,7 +17,7 @@ import { FIGURE_AT } from './figure';
 /** The demo programme that shows each exercise without a camera (src/demo/synth.ts). */
 const DEMO: Record<Exercise, string> = { armCircles: 'circles', pushups: 'pushups',
   shadowbox: 'shadowbox', squats: 'squats', lunges: 'lunges', jumpingJacks: 'jacks',
-  plank: 'plank' };
+  highKnees: 'highKnees', plank: 'plank' };
 
 const figureUrl = (name: string) => `${import.meta.env.BASE_URL}guides/${name}.svg`;
 

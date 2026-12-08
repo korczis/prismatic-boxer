@@ -535,9 +535,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       paint();
       return;
     }
-    // Lunges and jumping jacks are reps of a timed set: the camera counts them into the set.
+    // Lunges, jumping jacks and high knees are reps of a timed set: the camera counts them into the set.
     if (COUNTS_REPS.includes(ex)) runner.addRep(1);
-    // A lunge says its front leg; a jack is a plain rep, already in the set's count.
+    // A lunge and a high knee say their leg; a jack is a plain rep, already in the set's count.
     if (label !== 'rep') bump(detail, ex, label);
     if (ex === 'plank') {
       const run = Math.floor(coach!.plank.snapshot().runMs / 1000);

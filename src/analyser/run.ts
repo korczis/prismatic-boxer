@@ -36,6 +36,8 @@ export const LAB_PROGRAMMES: Record<Exercise, readonly LabSegment[]> = {
     seg('lungesLean', 4800, 'torsoLean')],
   jumpingJacks: [seg('idle', 1000), seg('jacks', 8000), seg('jacksLowArms', 4000, 'armsLow'),
     seg('jacksNarrow', 4000, 'feetNarrow')],
+  highKnees: [seg('idle', 1000), seg('highKnees', 8000), seg('highKneesLow', 4000, 'kneesLow'),
+    seg('highKneesLean', 4000, 'leanBack')],
   plank: [seg('idle', 1000), seg('plank', 8000), seg('plankSag', 8000, 'plankSag'),
     seg('plankPike', 8000, 'plankPike')],
 };

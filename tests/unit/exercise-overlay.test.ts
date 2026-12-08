@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Coach } from '../../src/analysis/coach';
 import { CIRCLE_RADIUS } from '../../src/analysis/armCircles';
+import { HIGH_KNEE_UP } from '../../src/analysis/highKnees';
 import { JACK_ARMS_UP } from '../../src/analysis/jumpingJacks';
 import { LUNGE_DOWN } from '../../src/analysis/lunges';
 import { PLANK_LINE } from '../../src/analysis/plank';
@@ -14,7 +15,9 @@ import {
   betterSide, depthTone, jointArc, type ExerciseInput, type Mark,
 } from '../../src/biomech/exercise/marks';
 import { reachShare } from '../../src/biomech/exercise/shadowbox';
-import { JACK_MS, LUNGE_MS, pose, PUSHUP_MS, SQUAT_MS, type Motion } from '../../src/demo/synth';
+import {
+  HIGH_KNEES_MS, JACK_MS, LUNGE_MS, pose, PUSHUP_MS, SQUAT_MS, type Motion,
+} from '../../src/demo/synth';
 import { EXERCISES, LM, type Exercise, type PoseFrame } from '../../src/vision/types';
 import { upperBody } from './helpers';
 
@@ -144,6 +147,31 @@ describe('the exercise overlay', () => {
     const desk = exerciseMarks(run('jacks', 3000, 'jumpingJacks', (f) => upperBody([f])[0]!)
       .input).marks;
     expect(tones(desk, 'line')).toHaveLength(2);
+  });
+
+  it('shows the thighs of high knees against the height of the hips', () => {
+    const at = (m: Motion, ms: number) => exerciseMarks(run(m, ms, 'highKnees').input);
+    const left = at('highKnees', 4 * HIGH_KNEES_MS + HIGH_KNEES_MS / 4);
+    expect(left.exercise).toBe('highKnees');
+    expect(gauge(left.marks).value).toBeGreaterThanOrEqual(HIGH_KNEE_UP);
+    expect(gauge(left.marks).status).toMatch(/^8 · \d+\/min · levá nahoře$/);
+    expect(gauge(left.marks).ticks.map((t) => t.name)).toEqual(['HIGH_KNEE_DOWN',
+      'HIGH_KNEE_HALF', 'HIGH_KNEE_UP']);
+    // The line at hip height, then the raised left thigh and the standing right one.
+    expect(tones(left.marks, 'line')).toEqual(['ok', 'ok', 'info']);
+    expect(tones(left.marks, 'label')).toEqual(['ok']);
+    const right = at('highKnees', 4 * HIGH_KNEES_MS + (3 * HIGH_KNEES_MS) / 4).marks;
+    expect(tones(right, 'line')).toEqual(['ok', 'info', 'ok']);
+    expect(gauge(right).status).toContain('pravá nahoře');
+    const low = at('highKneesLow', HIGH_KNEES_MS / 4).marks;
+    expect(tones(low, 'line')).toEqual(['muted', 'warn', 'info']);
+    const standing = at('idle', 1000).marks;
+    expect(tones(standing, 'label')).toEqual([]);
+    expect(gauge(standing).status).toBe('0');
+    const desk = exerciseMarks(run('highKnees', 3000, 'highKnees', (f) => upperBody([f])[0]!)
+      .input).marks;
+    expect(desk.filter((m) => m.kind !== 'gauge')).toEqual([]);
+    expect(gauge(desk)).toMatchObject({ value: null, tone: 'muted' });
   });
 
   it('keeps the plank line green while it holds and turns it red when the hips drop', () => {

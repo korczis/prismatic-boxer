@@ -26,6 +26,7 @@ const MOVES: Record<Exercise, readonly [good: Motion, bad: Motion]> = {
   squats: ['squats', 'squatsShallow'],
   lunges: ['lunges', 'lungesLean'],
   jumpingJacks: ['jacks', 'jacksLowArms'],
+  highKnees: ['highKnees', 'highKneesLean'],
   plank: ['plank', 'plankSag'],
 };
 

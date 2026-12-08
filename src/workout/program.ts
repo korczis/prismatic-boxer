@@ -59,7 +59,7 @@ function phasesOf(exercise: Exercise, s: ExerciseSettings): Draft[] {
       out.push({ exercise, kind: 'work', durationS: b.roundS, set, measured: true });
     }
   } else {
-    // Timed sets: lunges, jumping jacks, plank holds.
+    // Timed sets: lunges, jumping jacks, high knees, plank holds.
     const x = s[exercise];
     for (let set = 1; set <= x.sets; set++) {
       if (set > 1) rest(set - 1, x.restS);

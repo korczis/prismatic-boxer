@@ -17,7 +17,8 @@ import { toast, type theme as themeStore } from './stores';
 const CUES = Object.keys(CUE_PATTERNS) as Cue[];
 
 /** The exercises of timed sets and the prefix of their form fields. */
-const TIMED = [['lunges', 'lu'], ['jumpingJacks', 'jj'], ['plank', 'pl']] as const;
+const TIMED = [['lunges', 'lu'], ['jumpingJacks', 'jj'], ['highKnees', 'hk'],
+  ['plank', 'pl']] as const;
 
 /** Reads the form back into settings; returns the first problem in Czech, if any. */
 export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettings;

@@ -161,6 +161,7 @@ not timed:
 | **Boxerská kola** (`boxerska-kola`) | `advanced` | 4 | whole body, in a room | 12 min work, 3.5 min rest, 22 push-ups | 21 min work, 7.5 min rest, 37 push-ups |
 | **Celé tělo** (`cele-telo`) | `beginner` | 3 | whole body, in a room | 2.7 min work, 1.3 min rest | 5.8 min work, 3.7 min rest, 16 push-ups |
 | **Silné nohy** (`silne-nohy`) | `intermediate` | 4 | whole body, in a room | 2.7 min work, 2.3 min rest, 20 squats | 5.8 min work, 5.7 min rest, 52 squats |
+| **Rychlé nohy** (`rychle-nohy`) | `intermediate` | 4 | whole body, in a room | 5 min work, 2.4 min rest | 11.3 min work, 4.3 min rest |
 | **Pevný střed** (`pevny-stred`) | `beginner` | 5 | whole body, in a room | 1.7 min work, 0.7 min rest | 3.3 min work, 2.5 min rest, 12 push-ups |
 | **Boxer od hlavy k patě** (`boxer-od-hlavy-k-pate`) | `advanced` | 4 | whole body, in a room | 8.5 min work, 4.8 min rest, 20 push-ups, 27 squats | 18 min work, 7.2 min rest, 27 push-ups, 30 squats |
 <!-- boxer:derived:end plans -->

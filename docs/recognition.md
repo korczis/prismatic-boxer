@@ -389,6 +389,7 @@ replays the corpus and fails when a limit no longer follows from it
 | Squats | 8 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 100 / 0 / 0 | 100 / 100 / 0 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
 | Lunges | 8 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 50 / 20 / 0 | 100 / 100 / 80 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
 | Jumping jacks | 8 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 100 / 53 / 33 | 100 / 100 / 57 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| High knees | 8 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 74 / 36 / 19 | 100 / 100 / 51 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
 | Plank (s held) | 2 fps | 2 fps | 0 / 0 / 0 | 0 / 0 / 0 | 94 / 90 / 87 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 |
 <!-- boxer:derived:end rates -->
 
@@ -465,6 +466,27 @@ and ankles seen; lost for longer than `POSE_GAP`, the jack in progress is forgot
 - People box and circle their arms with the feet apart too. Their feet do not open and close with
   the arms, so `JACK_MAX_MS` runs out and nothing is counted.
 
+## High knees (`highKnees.ts`)
+
+Camera face on, at an angle or side on, whole body in view. The torso must be upright and both legs
+seen, hip to ankle; lost for longer than `POSE_GAP`, the lifts in progress are forgotten.
+
+- **Thigh lift** is the angle between the hip-knee line and straight down: 0 hanging, 90 level with
+  the hip. A knee is high at `HIGH_KNEE_UP` or more and down again at `HIGH_KNEE_DOWN` or less.
+- The legs must take turns, one knee coming down within `HIGH_KNEE_PAIR` of the other. The first
+  knee waits for the other leg's and is counted with it, so one kick, one step over something or a
+  knee held up counts nothing.
+- A lift is judged only while the other leg stands (its knee at `HIGH_KNEE_SUPPORT` or straighter)
+  and the raised foot is off the floor by at least `HIGH_KNEE_FOOT` of the shin. A lunge, a squat
+  and a jumping jack fail that.
+- **Knees low**: an alternating lift that passed `HIGH_KNEE_HALF` and stayed under `HIGH_KNEE_UP`
+  is a partial, not counted. Like an incomplete jack, it never opens a session.
+- **Leaning back**: the torso tilted away from the raised knee by `HIGH_KNEE_LEAN` or more. It is
+  judged only where at least `HIGH_KNEE_SIDE_ON` of the thigh's way forward lies across the
+  picture: face on it would be read from depth, which the pose model guesses worst.
+- The tempo is knees per minute over the last nine.
+- The thresholds are tuned on the kinematic athlete, not on recorded people.
+
 ## Plank (`plank.ts`)
 
 Camera side on. A plank is a hold, so the count is **seconds held with the body in line**, not
@@ -501,13 +523,14 @@ Every analyser sees every frame. Evidence is taken from the first rule that matc
 2. A whole lunge in the last `REP_RECENT`: lunges. Once recognised, a shallow one or a lunge at
    its bottom keeps them.
 3. A whole jumping jack in the last `REP_RECENT`: jumping jacks; an incomplete one keeps them.
-   The legs come before the arms: a lunge or a jack moves the arms too, never the other way.
-4. Arms still turning at `CIRCLING_SPEED`, with a whole circle in the last 2 s: arm circles.
+4. A pair of high knees in the last `REP_RECENT`: high knees; a low one keeps them.
+   The legs come before the arms: these three move the arms too, never the other way.
+5. Arms still turning at `CIRCLING_SPEED`, with a whole circle in the last 2 s: arm circles.
    Punches swing the arms fast too, but never through a full turn.
-5. A squat of a set in the last `SQUAT_HOLD`: squats. A set begins with two squats within
+6. A squat of a set in the last `SQUAT_HOLD`: squats. A set begins with two squats within
    `SQUAT_PAIR`, and the first one counts too; one alone is a bend to the floor and is not saved.
-6. A punch in the last 2.5 s, or the guard up: shadowboxing.
-7. Otherwise nothing.
+7. A punch in the last 2.5 s, or the guard up: shadowboxing.
+8. Otherwise nothing.
 
 Evidence must hold for `DETECT_HOLD` before it counts as detected. In automatic mode, a detection
 opens a session. Counts are measured from where the previous stretch began, so the reps that proved
@@ -524,12 +547,12 @@ clean motions, and variants with each fault (sagging hips, shallow reps, bent ar
 guard), plus hand-edited poses (piked hips, small circles, a bent straight punch, a person
 facing away). The expected counts are written into the tests.
 
-Lunges, jumping jacks and planks have their own motions: clean, and one per fault (a shallow
+Lunges, jumping jacks, high knees and planks have their own motions: clean, and one per fault (a shallow
 lunge, a short step that pushes the knee forward, a caving knee, a leaning torso; jacks with low
-arms or narrow feet; a hold that sags or pikes for half of every cycle). The confusion pairs are
+arms or narrow feet; knees that stay low or a torso that leans back; a hold that sags or pikes for half of every cycle). The confusion pairs are
 tested both ways through the coach: a plank held on straight arms is not push-ups and push-ups
 are not a plank, jumping jacks are not arm circles or shadowboxing and arm circles are not jacks,
-lunges are not jacks, and none of the older programmes opens a session of a new exercise.
+lunges are not jacks, high knees are none of the others, and none of the older programmes opens a session of a new exercise.
 
 Every boxing technique has a drill with a known list of moves, footwork and pivots included (the
 synthetic athlete then stands in a room in front of a pinhole camera, `CAMERA_DISTANCE` away, so
@@ -604,12 +627,12 @@ it.
 | `BRIDGE_TURN` | `2.5` | [`analysis/armCircles.ts:67`](../src/analysis/armCircles.ts#L67) |
 | `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
 | `POSE_GAP` | `500` | [`analysis/body.ts:34`](../src/analysis/body.ts#L34) |
-| `DETECT_HOLD` | `800` | [`analysis/coach.ts:14`](../src/analysis/coach.ts#L14) |
-| `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:16`](../src/analysis/coach.ts#L16) |
-| `SQUAT_PAIR` | `10000` | [`analysis/coach.ts:18`](../src/analysis/coach.ts#L18) |
-| `END_IDLE` | `6000` | [`analysis/coach.ts:20`](../src/analysis/coach.ts#L20) |
-| `PUSHUP_REST` | `6000` | [`analysis/coach.ts:22`](../src/analysis/coach.ts#L22) |
-| `REP_RECENT` | `3000` | [`analysis/coach.ts:24`](../src/analysis/coach.ts#L24) |
+| `DETECT_HOLD` | `800` | [`analysis/coach.ts:15`](../src/analysis/coach.ts#L15) |
+| `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:17`](../src/analysis/coach.ts#L17) |
+| `SQUAT_PAIR` | `10000` | [`analysis/coach.ts:19`](../src/analysis/coach.ts#L19) |
+| `END_IDLE` | `6000` | [`analysis/coach.ts:21`](../src/analysis/coach.ts#L21) |
+| `PUSHUP_REST` | `6000` | [`analysis/coach.ts:23`](../src/analysis/coach.ts#L23) |
+| `REP_RECENT` | `3000` | [`analysis/coach.ts:25`](../src/analysis/coach.ts#L25) |
 | `SLIP_SHIFT` | `0.3` | [`analysis/defence.ts:9`](../src/analysis/defence.ts#L9) |
 | `ROLL_DIP` | `0.5` | [`analysis/defence.ts:11`](../src/analysis/defence.ts#L11) |
 | `ROLL_SHIFT` | `0.4` | [`analysis/defence.ts:13`](../src/analysis/defence.ts#L13) |
@@ -638,16 +661,16 @@ it.
 | `CHECK_HOOK_GAP` | `600` | [`analysis/footwork.ts:39`](../src/analysis/footwork.ts#L39) |
 | `FOOT_VISIBILITY` | `0.5` | [`analysis/footwork.ts:41`](../src/analysis/footwork.ts#L41) |
 | `FOOT_GAP` | `150` | [`analysis/footwork.ts:44`](../src/analysis/footwork.ts#L44) |
-| `RATE_MS` | `2000` | [`analysis/gate.ts:28`](../src/analysis/gate.ts#L28) |
-| `RATE_INTERVALS` | `4` | [`analysis/gate.ts:29`](../src/analysis/gate.ts#L29) |
-| `RATE_BREAK` | `2000` | [`analysis/gate.ts:31`](../src/analysis/gate.ts#L31) |
-| `RESUME_MS` | `1000` | [`analysis/gate.ts:34`](../src/analysis/gate.ts#L34) |
-| `JITTER_MAX` | `0.05` | [`analysis/gate.ts:37`](../src/analysis/gate.ts#L37) |
-| `JITTER_PUNCH` | `0.1` | [`analysis/gate.ts:40`](../src/analysis/gate.ts#L40) |
-| `JITTER_MS` | `3000` | [`analysis/gate.ts:43`](../src/analysis/gate.ts#L43) |
-| `JITTER_FRAMES` | `30` | [`analysis/gate.ts:44`](../src/analysis/gate.ts#L44) |
-| `PAUSE_SHOWN` | `1000` | [`analysis/gate.ts:46`](../src/analysis/gate.ts#L46) |
-| `PROMPT_EVERY` | `10000` | [`analysis/gate.ts:47`](../src/analysis/gate.ts#L47) |
+| `RATE_MS` | `2000` | [`analysis/gate.ts:30`](../src/analysis/gate.ts#L30) |
+| `RATE_INTERVALS` | `4` | [`analysis/gate.ts:31`](../src/analysis/gate.ts#L31) |
+| `RATE_BREAK` | `2000` | [`analysis/gate.ts:33`](../src/analysis/gate.ts#L33) |
+| `RESUME_MS` | `1000` | [`analysis/gate.ts:36`](../src/analysis/gate.ts#L36) |
+| `JITTER_MAX` | `0.05` | [`analysis/gate.ts:39`](../src/analysis/gate.ts#L39) |
+| `JITTER_PUNCH` | `0.1` | [`analysis/gate.ts:42`](../src/analysis/gate.ts#L42) |
+| `JITTER_MS` | `3000` | [`analysis/gate.ts:45`](../src/analysis/gate.ts#L45) |
+| `JITTER_FRAMES` | `30` | [`analysis/gate.ts:46`](../src/analysis/gate.ts#L46) |
+| `PAUSE_SHOWN` | `1000` | [`analysis/gate.ts:48`](../src/analysis/gate.ts#L48) |
+| `PROMPT_EVERY` | `10000` | [`analysis/gate.ts:49`](../src/analysis/gate.ts#L49) |
 | `EXTENSION_MIN` | `120` | [`analysis/grading.ts:10`](../src/analysis/grading.ts#L10) |
 | `EXTENSION_FULL` | `165` | [`analysis/grading.ts:11`](../src/analysis/grading.ts#L11) |
 | `BENT_BEST_MIN` | `70` | [`analysis/grading.ts:13`](../src/analysis/grading.ts#L13) |
@@ -660,6 +683,14 @@ it.
 | `SPEED_SLOW` | `1.5` | [`analysis/grading.ts:24`](../src/analysis/grading.ts#L24) |
 | `SPEED_FAST` | `4` | [`analysis/grading.ts:25`](../src/analysis/grading.ts#L25) |
 | `RANK_RECENT` | `5` | [`analysis/grading.ts:140`](../src/analysis/grading.ts#L140) |
+| `HIGH_KNEE_UP` | `75` | [`analysis/highKnees.ts:32`](../src/analysis/highKnees.ts#L32) |
+| `HIGH_KNEE_HALF` | `50` | [`analysis/highKnees.ts:34`](../src/analysis/highKnees.ts#L34) |
+| `HIGH_KNEE_DOWN` | `35` | [`analysis/highKnees.ts:36`](../src/analysis/highKnees.ts#L36) |
+| `HIGH_KNEE_SUPPORT` | `140` | [`analysis/highKnees.ts:38`](../src/analysis/highKnees.ts#L38) |
+| `HIGH_KNEE_FOOT` | `0.4` | [`analysis/highKnees.ts:40`](../src/analysis/highKnees.ts#L40) |
+| `HIGH_KNEE_PAIR` | `1200` | [`analysis/highKnees.ts:42`](../src/analysis/highKnees.ts#L42) |
+| `HIGH_KNEE_LEAN` | `20` | [`analysis/highKnees.ts:44`](../src/analysis/highKnees.ts#L44) |
+| `HIGH_KNEE_SIDE_ON` | `0.6` | [`analysis/highKnees.ts:47`](../src/analysis/highKnees.ts#L47) |
 | `JACK_ARMS_UP` | `140` | [`analysis/jumpingJacks.ts:28`](../src/analysis/jumpingJacks.ts#L28) |
 | `JACK_ARMS_DOWN` | `50` | [`analysis/jumpingJacks.ts:30`](../src/analysis/jumpingJacks.ts#L30) |
 | `JACK_ARMS_HALF` | `90` | [`analysis/jumpingJacks.ts:32`](../src/analysis/jumpingJacks.ts#L32) |

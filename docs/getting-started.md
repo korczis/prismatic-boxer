@@ -32,6 +32,7 @@ Where to put the phone, read from the guides the app shows ([`GUIDES`](../src/gu
 | Squats | the whole body | front-on | [`#/navody?ex=squats`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=squats) |
 | Lunges | the whole body | side-on | [`#/navody?ex=lunges`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=lunges) |
 | Jumping jacks | the whole body | front-on | [`#/navody?ex=jumpingJacks`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=jumpingJacks) |
+| High knees | the whole body | front-on | [`#/navody?ex=highKnees`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=highKnees) |
 | Plank (s held) | the whole body | side-on | [`#/navody?ex=plank`](https://korczis.github.io/prismatic-boxer/app/#/navody?ex=plank) |
 <!-- boxer:derived:end camera -->
 

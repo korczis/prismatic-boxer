@@ -39,11 +39,19 @@ export function demoTrace(programme: Segment[] = DEMO, fps = DEMO_FPS, name = 'd
  * Every committed synthetic recording, by trace name (tests/fixtures/traces/<name>.trace.json).
  * The squats trace (I022): full squats, a rest, shallow squats that must not count, and push-ups
  * after them that must not be read as squats. The body trace (I027): lunges, jumping jacks and a
- * plank with pauses.
+ * plank with pauses. The knees trace: high knees with the arms held still, then pumping.
  */
 export const RECORDINGS: Record<string, Segment[]> = {
   demo: DEMO,
   body: PROGRAMMES.body,
+  knees: [
+    { motion: 'idle', ms: 2000 },
+    { motion: 'highKnees', ms: 8000 },
+    // Longer than a session lasts without the exercise: the pumping arms open their own.
+    { motion: 'idle', ms: 10000 },
+    { motion: 'highKneesRun', ms: 8000 },
+    { motion: 'idle', ms: 8000 },
+  ],
   squats: [
     { motion: 'idle', ms: 1000 },
     { motion: 'squats', ms: 15000 },

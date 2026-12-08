@@ -331,7 +331,7 @@ describe('timed sets of the new exercises', () => {
     now = 30_000;
     r.tick();
     expect(r.blocks()[0]).toMatchObject({ exercise: 'lunges', sets: 1, reps: 3 });
-    expect(COUNTS_REPS).toEqual(['pushups', 'squats', 'lunges', 'jumpingJacks']);
+    expect(COUNTS_REPS).toEqual(['pushups', 'squats', 'lunges', 'jumpingJacks', 'highKnees']);
     const plank = new Runner(buildProgram({ exercise: 'plank', settings }, { countdownS: 0 }),
       { now: () => 0 });
     expect(plank.blocks()[0]).toMatchObject({ exercise: 'plank', reps: null });

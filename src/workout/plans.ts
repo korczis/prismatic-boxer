@@ -63,7 +63,7 @@ function stepErrors(s: Record<string, unknown>, where: string): string[] {
       ...(['roundS', 'restS'] as const).filter((k) => !seconds(s[k])).map(bad),
     ];
   }
-  // Timed sets: lunges, jumping jacks, plank holds.
+  // Timed sets: lunges, jumping jacks, high knees, plank holds.
   return [
     ...(posInt(s.sets, 20) ? [] : [bad('sets')]),
     ...(['workS', 'restS'] as const).filter((k) => !seconds(s[k])).map(bad),

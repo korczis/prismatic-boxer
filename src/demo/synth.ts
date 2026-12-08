@@ -143,6 +143,10 @@ export function truthCount(motion: Motion, ms: number,
   if (motion.startsWith('jacks')) {
     return { exercise: 'jumpingJacks', count: motion === 'jacks' ? done(JACK_MS, [JACK_MS]) : 0 };
   }
+  if (motion.startsWith('highKnees')) {
+    const n = motion === 'highKneesLow' ? 0 : done(HIGH_KNEES_MS, [HIGH_KNEES_MS / 2, HIGH_KNEES_MS]);
+    return { exercise: 'highKnees', count: n };
+  }
   if (motion.startsWith('plank')) {
     // A plank counts the whole seconds held in line: all of it, or the second half of each cycle.
     const broken = motion === 'plankSag' || motion === 'plankPike';
@@ -203,6 +207,7 @@ export const PROGRAMMES: Record<string, Segment[]> = {
   squats: [{ motion: 'idle', ms: 1000 }, { motion: 'squats', ms: 20000 }],
   lunges: [{ motion: 'idle', ms: 1000 }, { motion: 'lunges', ms: 19200 }],
   jacks: [{ motion: 'idle', ms: 1000 }, { motion: 'jacks', ms: 20000 }],
+  highKnees: [{ motion: 'idle', ms: 1000 }, { motion: 'highKnees', ms: 20000 }],
   plank: [{ motion: 'idle', ms: 1000 }, { motion: 'plank', ms: 20000 }],
   /** Lunges, jumping jacks and a plank with pauses: the replay harness's second trace. */
   body: [

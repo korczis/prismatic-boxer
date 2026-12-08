@@ -5,6 +5,10 @@ import {
   Coach, DETECT_HOLD, END_IDLE, PUSHUP_REST, REP_RECENT, SQUAT_HOLD, type Fault,
 } from '../analysis/coach';
 import {
+  HIGH_KNEE_DOWN, HIGH_KNEE_FOOT, HIGH_KNEE_HALF, HIGH_KNEE_LEAN, HIGH_KNEE_PAIR,
+  HIGH_KNEE_SIDE_ON, HIGH_KNEE_SUPPORT, HIGH_KNEE_UP,
+} from '../analysis/highKnees';
+import {
   JACK_ARMS_DOWN, JACK_ARMS_HALF, JACK_ARMS_UP, JACK_FEET_CLOSED, JACK_FEET_OPEN,
   JACK_MAX_MS,
 } from '../analysis/jumpingJacks';
@@ -94,6 +98,14 @@ export const THRESHOLDS: Record<string, { value: number; unit: Unit }> = {
   JACK_ARMS_HALF: { value: JACK_ARMS_HALF, unit: 'deg' },
   JACK_FEET_OPEN: { value: JACK_FEET_OPEN, unit: 'hips' },
   JACK_FEET_CLOSED: { value: JACK_FEET_CLOSED, unit: 'hips' },
+  HIGH_KNEE_UP: { value: HIGH_KNEE_UP, unit: 'deg' },
+  HIGH_KNEE_HALF: { value: HIGH_KNEE_HALF, unit: 'deg' },
+  HIGH_KNEE_DOWN: { value: HIGH_KNEE_DOWN, unit: 'deg' },
+  HIGH_KNEE_SUPPORT: { value: HIGH_KNEE_SUPPORT, unit: 'deg' },
+  HIGH_KNEE_FOOT: { value: HIGH_KNEE_FOOT, unit: 'share' },
+  HIGH_KNEE_PAIR: { value: HIGH_KNEE_PAIR, unit: 'ms' },
+  HIGH_KNEE_LEAN: { value: HIGH_KNEE_LEAN, unit: 'deg' },
+  HIGH_KNEE_SIDE_ON: { value: HIGH_KNEE_SIDE_ON, unit: 'share' },
   PLANK_LINE: { value: PLANK_LINE, unit: 'deg' },
   PLANK_GRACE: { value: PLANK_GRACE, unit: 'ms' },
   LUNGE_MAX_MS: { value: LUNGE_MAX_MS, unit: 'ms' },
@@ -538,6 +550,70 @@ export const GUIDES: Record<Exercise, ExerciseGuide> = {
       'Postav se doprostřed obrazu, čelem ke kameře.',
     ],
   },
+  highKnees: {
+    exercise: 'highKnees',
+    camera: {
+      body: 'full',
+      facing: 'front',
+      place: 'Telefon dva až tři metry před sebe, ve výšce pasu, na výšku. V záběru celé tělo od '
+        + 'ramen po kotníky, i když stojíš na jedné noze.',
+    },
+    motion: 'highKnees',
+    view: [35, 6],
+    shots: [
+      { name: 'camera', motion: 'highKnees', t: 250, zoom: 1.0,
+        title: 'Zepředu: obě kolena i kotníky v záběru' },
+    ],
+    purpose: 'Vysoká kolena jsou běh na místě s koleny u pasu. Rychle zvednou tep a učí nohy '
+      + 'střídat se lehce a v rytmu, což boxer potřebuje v každém kole.',
+    muscles: [
+      'Ohýbače kyčle: zvedají stehno.',
+      'Přední strana stehen a hýždě stojné nohy: nesou tělo.',
+      'Lýtka a kotníky: odraz a měkký dopad.',
+      'Střed těla: drží trup zpříma. Srdce a plíce: vytrvalost.',
+    ],
+    form: [
+      'Stoj zpříma, chodidla na šířku boků, pohled vpřed.',
+      'Zvedni koleno skoro do výšky boků: stehno aspoň {HIGH_KNEE_UP} od svislice.',
+      'Stojná noha zůstává skoro propnutá, koleno nad {HIGH_KNEE_SUPPORT}.',
+      'Polož nohu a hned zvedni druhou: mezi koleny nejvýš {HIGH_KNEE_PAIR}.',
+      'Dopadej měkce na přední část chodidla, trup nezaklánej, ruce pracují jako při běhu.',
+    ],
+    recognition: [
+      'Měří se zdvih stehna od svislice: 0° noha visí dolů, 90° stehno je vodorovně. Koleno se '
+        + 'počítá, když zdvih dojde na {HIGH_KNEE_UP} a noha se vrátí pod {HIGH_KNEE_DOWN}.',
+      'Nohy se musí střídat. První koleno čeká na druhé a započítá se s ním, takže jeden kop '
+        + 'ani překročení překážky nic nepřidá.',
+      'Zdvih platí, jen když druhá noha stojí (koleno nad {HIGH_KNEE_SUPPORT}) a zvednuté '
+        + 'chodidlo je nad zemí aspoň o {HIGH_KNEE_FOOT} délky bérce. Tím se liší od výpadu '
+        + 'a dřepu.',
+      'Střídavý zdvih mezi {HIGH_KNEE_HALF} a {HIGH_KNEE_UP} je nízké koleno: nepočítá se '
+        + 'a aplikace to řekne.',
+      'Tempo (kolena za minutu) se počítá z posledních devíti kolen.',
+      'Cvik zůstává poznaný, dokud poslední koleno není starší než {REP_RECENT}.',
+    ],
+    reliability: [
+      'Počítání i výška kolen fungují zepředu, šikmo i z boku. Záklon se posuzuje, jen když '
+        + 'koleno míří aspoň z {HIGH_KNEE_SIDE_ON} napříč obrazem, tedy z boku nebo šikmo.',
+      'Při rychlém tempu a pomalém telefonu může koleno proklouznout mezi snímky. Zpomal, nebo '
+        + 'přisvětli místnost.',
+      'Hranice jsou laděné na modelové postavě, zatím ne na nahrávkách lidí.',
+    ],
+    variations: [
+      'Lehčí: pochod na místě bez výskoku, kolena stejně vysoko.',
+      'Těžší: rychlejší tempo nebo delší série.',
+      'Pro box: ruce v krytu a lokty u těla, jako mezi údery.',
+    ],
+    safety: [
+      'Cvič v obuvi nebo na podložce, ne naboso na dlažbě.',
+      'Při bolesti kolen, kyčlí nebo kotníků přejdi na pochod bez výskoku.',
+      'Když ztrácíš rovnováhu, zpomal, nebo se jednou rukou přidrž opory.',
+    ],
+    ar: [
+      'Rámeček hlídá, jestli jsou v obraze obě kolena i kotníky. Když chybí, ustup dál.',
+      'Přerušovaná čára je výška boků: stehno zezelená, když je koleno dost vysoko.',
+    ],
+  },
   plank: {
     exercise: 'plank',
     camera: {
@@ -694,6 +770,19 @@ export const FAULT_GUIDES: Record<Fault, FaultGuide> = {
     fix: 'Skoč víc do stran, chodidla aspoň na šířku ramen.',
     motion: 'jacksNarrow',
     joints: ['lHip', 'lAnkle', 'rAnkle'],
+  },
+  kneesLow: {
+    why: 'Nohy se střídaly, ale stehno se zvedlo jen nad {HIGH_KNEE_HALF}, ne na {HIGH_KNEE_UP}: '
+      + 'koleno se nepočítá.',
+    fix: 'Zvedni koleno až k pasu. Pomůže držet dlaně ve výšce boků a dotýkat se jich koleny.',
+    motion: 'highKneesLow',
+    joints: ['lHip', 'lKnee'],
+  },
+  leanBack: {
+    why: 'Trup se při zvednutém koleni zaklonil o {HIGH_KNEE_LEAN} nebo víc.',
+    fix: 'Zpevni břicho, ramena drž nad boky; raději zpomal, než se zaklánět.',
+    motion: 'highKneesLean',
+    joints: ['lShoulder', 'lHip'],
   },
   plankSag: {
     why: 'Linie rameno–bok–kotník byla pod {PLANK_LINE} déle než {PLANK_GRACE} a boky visely '

@@ -429,6 +429,47 @@
       ]
     },
     {
+      "id": "rychle-nohy",
+      "name": "Rychlé nohy",
+      "level": "intermediate",
+      "summary": "Čtyři krátké tréninky pro lehké a rychlé nohy: vysoká kolena v intervalech a hned po nich kola, ve kterých nohy nesmí ztěžknout.",
+      "confirmBetween": true,
+      "days": [
+        {
+          "focus": "Výška před rychlostí: každé koleno až k pasu, i kdyby pomalu.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 2, "workS": 30, "restS": 20 },
+            { "exercise": "highKnees", "sets": 3, "workS": 20, "restS": 40 },
+            { "exercise": "shadowbox", "rounds": 2, "roundS": 90, "restS": 45 }
+          ]
+        },
+        {
+          "focus": "Měkký dopad na přední část chodidla: čím tišší kroky, tím lépe.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 2, "workS": 30, "restS": 20 },
+            { "exercise": "highKnees", "sets": 4, "workS": 20, "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 2, "roundS": 120, "restS": 45 }
+          ]
+        },
+        {
+          "focus": "Trup zpříma i v poslední sérii: když se zakláníš, zpomal.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 2, "workS": 40, "restS": 20 },
+            { "exercise": "highKnees", "sets": 4, "workS": 30, "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 3, "roundS": 120, "restS": 45 }
+          ]
+        },
+        {
+          "focus": "Stejné tempo kolen od první série do páté, pak tři kola na lehkých nohách.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 2, "workS": 40, "restS": 20 },
+            { "exercise": "highKnees", "sets": 5, "workS": 30, "restS": 30 },
+            { "exercise": "shadowbox", "rounds": 3, "roundS": 150, "restS": 60 }
+          ]
+        }
+      ]
+    },
+    {
       "id": "pevny-stred",
       "name": "Pevný střed",
       "level": "beginner",

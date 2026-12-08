@@ -51,6 +51,7 @@ export type Exercise =
   | 'squats'
   | 'lunges'
   | 'jumpingJacks'
+  | 'highKnees'
   | 'plank';
 
 export const EXERCISES: readonly Exercise[] = [
@@ -60,6 +61,7 @@ export const EXERCISES: readonly Exercise[] = [
   'squats',
   'lunges',
   'jumpingJacks',
+  'highKnees',
   'plank',
 ];
 

@@ -1,5 +1,6 @@
 import { CIRCLING_SPEED } from '../analysis/armCircles';
 import type { Coach } from '../analysis/coach';
+import { HIGH_KNEE_DOWN, HIGH_KNEE_UP } from '../analysis/highKnees';
 import { JACK_ARMS_DOWN, JACK_ARMS_UP } from '../analysis/jumpingJacks';
 import { LUNGE_DOWN, LUNGE_UP } from '../analysis/lunges';
 import { PLANK_LINE } from '../analysis/plank';
@@ -87,6 +88,15 @@ export const LIVE: Record<Exercise, LiveSpec> = {
       { name: 'Tempo', unit: '/min', read: (c) => c.jumpingJacks.snapshot().perMinute },
     ],
     thresholds: [{ name: 'nahoře', value: JACK_ARMS_UP }, { name: 'dole', value: JACK_ARMS_DOWN }],
+  },
+  highKnees: {
+    text: 'Zdvih levého a pravého stehna (0° noha dole, 90° stehno vodorovně). Koleno se počítá, '
+      + 'když stehno projde nad horní čáru a zpět pod spodní a nohy se střídají.',
+    lines: [
+      { name: 'Levé stehno', unit: '°', read: (c) => c.highKnees.snapshot().lift.left },
+      { name: 'Pravé stehno', unit: '°', read: (c) => c.highKnees.snapshot().lift.right },
+    ],
+    thresholds: [{ name: 'nahoře', value: HIGH_KNEE_UP }, { name: 'dole', value: HIGH_KNEE_DOWN }],
   },
   plank: {
     text: 'Linie rameno–bok–kotník ve stupních a sekundy výdrže. Čas roste, jen dokud je linie '
