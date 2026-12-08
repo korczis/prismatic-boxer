@@ -1,12 +1,20 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect } from './fixtures';
+import { axeOn } from './axe';
+import { expect, test } from './fixtures';
 
 /** The two widths every new view is checked at: a small phone and a wide desktop. */
 export const WIDTHS = [
   { name: 'phone 360', width: 360, height: 740 },
   { name: 'desktop 1440', width: 1440, height: 900 },
 ] as const;
+
+/**
+ * A test that sets its own width runs once, on the device that has it: a phone's width in the
+ * mobile project (touch, a phone's pixels), a wide one in the desktop project.
+ */
+export function onItsDevice(isMobile: boolean, width: number): void {
+  test.skip(isMobile !== width < 768, 'this width runs in the other project');
+}
 
 /** Controls a thumb must hit: buttons, button-like links and the shell's glove targets. */
 const CONTROLS = '#app button:visible, #app a[role="button"]:visible, #app .glove:visible';
@@ -28,7 +36,7 @@ export async function expectUsable(page: Page, min = 44): Promise<void> {
   expect(small, `controls under ${min} px`).toEqual([]);
   for (const dark of [false, true]) {
     await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark);
-    const axe = await new AxeBuilder({ page }).include('#main')
+    const axe = await (await axeOn(page)).include('#main')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(axe.violations.map((v) => `${dark ? 'dark' : 'light'} ${v.id}: ${v.nodes
       .map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);

@@ -6,9 +6,9 @@ import { Coach, type Fault, type Tuning } from '../analysis/coach';
 import { FAULTS } from '../analysis/glossary';
 import { OVERLAYS } from '../biomech/exercise';
 import type { Mark, Tone } from '../biomech/exercise/marks';
-import { programmeAt, type Motion, type Segment } from '../demo/synth';
+import { programmeAt, PROGRAMMES, type Motion, type Segment } from '../demo/synth';
 import { EXERCISE_NAME } from '../ui/labels';
-import { LM, type Exercise, type PoseFrame } from '../vision/types';
+import { EXERCISES, LM, type Exercise, type PoseFrame } from '../vision/types';
 
 /** The size of the picture the marks are measured in; the page scales it to its box. */
 export const LAB_SIZE = { width: 640, height: 480 } as const;
@@ -39,6 +39,14 @@ export const LAB_PROGRAMMES: Record<Exercise, readonly LabSegment[]> = {
   plank: [seg('idle', 1000), seg('plank', 8000), seg('plankSag', 8000, 'plankSag'),
     seg('plankPike', 8000, 'plankPike')],
 };
+
+/** The demo programme that shows the exercise done well: the one playing the same motion. */
+export const demoOfExercise = (ex: Exercise): string => Object.keys(PROGRAMMES).find((name) =>
+  PROGRAMMES[name].length === 2 && PROGRAMMES[name][1].motion === LAB_PROGRAMMES[ex][1].motion)!;
+
+/** The exercise a demo programme shows; any other name is boxing, as the 3D laboratory plays it. */
+export const exerciseOfDemo = (name: string): Exercise =>
+  EXERCISES.find((ex) => demoOfExercise(ex) === name) ?? 'shadowbox';
 
 /** The name of a fault, as the glossary has it. */
 export const faultName = (f: Fault): string => FAULTS.find((x) => x.id === f)!.name;

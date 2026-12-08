@@ -31,7 +31,7 @@ export interface FrameInfo {
   guide: boolean;
   /** The framing badge's edges in the picture (CSS px); null when none is shown. */
   badge: Badge | null;
-  /** What the journal has so far of this session, set or round; null outside of work. */
+  /** What the journal has so far of this session, set or all rounds; null outside of work. */
   count: number | null;
   /** The pose model's time on this frame (ms); null for the demo athlete. */
   detectMs: number | null;

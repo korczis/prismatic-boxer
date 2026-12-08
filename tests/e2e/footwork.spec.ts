@@ -1,4 +1,4 @@
-import { expectUsable } from './a11y';
+import { expectUsable, onItsDevice } from './a11y';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
@@ -11,7 +11,10 @@ const MOVES = ['stepForward', 'stepBack', 'stepLeft', 'stepRight', 'leadPivot', 
 // The demo athlete steps, pivots and switches through the training view on a fake clock: the
 // live technique line names every move from the feet, and the saved record counts them.
 for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 }]) {
-  test(`the training view names the demo athlete's footwork at ${viewport.width} px`, async ({ page }) => {
+  test(`the training view names the demo athlete's footwork at ${viewport.width} px`, async ({
+    page, isMobile,
+  }) => {
+    onItsDevice(isMobile, viewport.width);
     test.slow();
     await page.setViewportSize(viewport);
     await page.clock.install();

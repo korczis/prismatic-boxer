@@ -1,4 +1,4 @@
-import { expectUsable, expectWideFigure, WIDTHS } from './a11y';
+import { expectUsable, expectWideFigure, onItsDevice, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
@@ -21,7 +21,10 @@ for (const w of WIDTHS) {
   test.describe(`at ${w.name}`, () => {
     test.use({ viewport: { width: w.width, height: w.height } });
 
-    test('the glossary list, an entry, the rank and the graded entry are usable', async ({ page }) => {
+    test('the glossary list, an entry, the rank and the graded entry are usable', async ({
+      page, isMobile,
+    }) => {
+      onItsDevice(isMobile, w.width);
       await page.addInitScript((j) => localStorage.setItem('boxer.journal.v1', j),
         seed('camera', 300, 78));
       for (const [url, id] of [
@@ -43,7 +46,8 @@ for (const w of WIDTHS) {
       }
     });
 
-    test('the live technique line is usable', async ({ page }) => {
+    test('the live technique line is usable', async ({ page, isMobile }) => {
+      onItsDevice(isMobile, w.width);
       await page.goto(DEMO);
       await expect(page.getByTestId('last-punch')).toBeVisible();
       await expect(page.getByTestId('stance')).toBeVisible();

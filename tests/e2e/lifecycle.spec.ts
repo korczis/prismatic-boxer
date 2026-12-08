@@ -184,6 +184,50 @@ test('leaving automatic mode mid-set saves the set (review 12)', async ({ page }
   await expect.poll(async () => (await sessions(page)).length).toBe(1);
 });
 
+test('a reload in automatic mode saves the set in progress', async ({ page }) => {
+  await freeze(page);
+  await page.goto(`${APP}#/trenink?mode=auto&src=demo&demo=pushups`);
+  await page.clock.runFor(9 * S);
+  const big = page.getByTestId('rep-count');
+  await expect.poll(async () => Number(await big.getAttribute('data-count'))).toBeGreaterThan(0);
+  const n = Number(await big.getAttribute('data-count'));
+  await page.reload();
+  await expect.poll(async () => (await sessions(page)).map((s) => s.totals.reps)).toEqual([n]);
+});
+
+test('sessions the journal refuses share one toast, and one tap saves them all', async ({
+  page,
+}) => {
+  await freeze(page);
+  await page.goto(`${APP}#/trenink?mode=auto&demo=pushups`);
+  // The storage stays full until the test frees it.
+  await page.evaluate(() => {
+    const { setItem } = Storage.prototype;
+    const w = window as unknown as { free: () => void };
+    w.free = () => { Storage.prototype.setItem = setItem; };
+    Storage.prototype.setItem = function full(k: string, v: string) {
+      if (k === 'boxer.journal.v1') throw new Error('full');
+      setItem.call(this, k, v);
+    };
+  });
+  const toasts = page.getByTestId('toast').filter({ hasText: 'Zápis do deníku se nepodařil' });
+  for (let i = 0; i < 2; i++) {
+    await page.getByTestId('stage-demo').click();
+    await page.clock.runFor(9 * S);
+    await page.getByTestId('stop').click();
+    await expect(toasts).toHaveCount(1);
+  }
+  await expect(toasts).toContainText(/Kliky.*Kliky/);
+  // Still full: the offer stays.
+  await toasts.getByTestId('toast-action').click();
+  await expect(toasts).toHaveCount(1);
+  expect(await sessions(page)).toHaveLength(0);
+  await page.evaluate(() => (window as unknown as { free: () => void }).free());
+  await toasts.getByTestId('toast-action').click();
+  await expect(toasts).toHaveCount(0);
+  expect(await sessions(page)).toHaveLength(2);
+});
+
 test('a malformed day in the address shows the history, not a blank page (review 13a)', async ({
   page,
 }) => {
