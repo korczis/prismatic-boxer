@@ -631,7 +631,6 @@ it.
 | `LUNGE_DOWN` | `105` | [`analysis/lunges.ts:34`](../src/analysis/lunges.ts#L34) |
 | `LUNGE_SHALLOW` | `135` | [`analysis/lunges.ts:36`](../src/analysis/lunges.ts#L36) |
 | `LUNGE_KNEE_DROP` | `0.5` | [`analysis/lunges.ts:38`](../src/analysis/lunges.ts#L38) |
-| `LUNGE_SPLIT` | `0.7` | [`analysis/lunges.ts:44`](../src/analysis/lunges.ts#L44) |
 | `LUNGE_KNEE_AHEAD` | `0.3` | [`analysis/lunges.ts:46`](../src/analysis/lunges.ts#L46) |
 | `LUNGE_VALGUS` | `0.15` | [`analysis/lunges.ts:48`](../src/analysis/lunges.ts#L48) |
 | `LUNGE_LEAN` | `25` | [`analysis/lunges.ts:50`](../src/analysis/lunges.ts#L50) |

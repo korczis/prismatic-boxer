@@ -1,4 +1,4 @@
-import { threshold } from '../content';
+import { thresholds } from '../content';
 import { LM, type Landmark, type PoseFrame } from '../vision/types';
 import { footSplit, POSE_GAP, present, torsoTilt, type Side } from './body';
 import {
@@ -41,7 +41,7 @@ export const LUNGE_KNEE_DROP = 0.5;
  * split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level.
  * A threshold file (content/thresholds/LUNGE_SPLIT.json), read by the squat script too.
  */
-export const LUNGE_SPLIT = threshold('LUNGE_SPLIT');
+export const { LUNGE_SPLIT } = thresholds(['LUNGE_SPLIT'] as const);
 /** How far the front knee may travel ahead of its ankle, as a share of the shin. */
 export const LUNGE_KNEE_AHEAD = 0.3;
 /** How far the front knee may cave inside the hip-ankle line, as a share of the thigh. */
