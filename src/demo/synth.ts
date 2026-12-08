@@ -1,5 +1,11 @@
 import { add, dot, norm, scale, sub, unit, type Vec } from '../analysis/geometry';
 import { LANDMARK_COUNT, LM, type Exercise, type Landmark, type PoseFrame } from '../vision/types';
+import {
+  DEFAULT_PUSHUP_DEFINITION, DEFAULT_PUSHUP_DEFINITIONS, MAX_PUSHUP_BOTTOM_HEIGHT_M,
+  resolvePushupDefinition, type PushupDefinition, type PushupDefinitions,
+} from './pushup-definition';
+
+export { DEFAULT_PUSHUP_DEFINITION } from './pushup-definition';
 
 /**
  * A kinematic athlete: poses computed from joint angles over time, in the same shape the pose
@@ -78,10 +84,14 @@ export type Drill =
 export interface Segment {
   motion: Motion;
   ms: number;
+  /** Stable definition id for a configurable motion; omitted segments use that motion's default. */
+  definitionId?: string;
 }
 
 /** One push-up, top to top (ms). */
-export const PUSHUP_MS = 2000;
+export const PUSHUP_MS = DEFAULT_PUSHUP_DEFINITION.cycleMs;
+/** Fixed shallow negative used to verify that an incomplete push-up is never a full repetition. */
+export const PUSHUP_SHALLOW_BOTTOM_HEIGHT_M = MAX_PUSHUP_BOTTOM_HEIGHT_M;
 /** One squat, standing to standing (ms). */
 export const SQUAT_MS = 2500;
 /** One arm circle (ms). */
@@ -102,7 +112,8 @@ export const PLANK_CYCLE_MS = 4000;
  * What a person labelling `ms` of a motion would count: the reps and circles it completes, and
  * the punches it throws. It is the truth of the demo athlete's trace labels (src/replay/demo.ts).
  */
-export function truthCount(motion: Motion, ms: number): { exercise: Exercise | null;
+export function truthCount(motion: Motion, ms: number,
+  definition: PushupDefinition = DEFAULT_PUSHUP_DEFINITION): { exercise: Exercise | null;
   count: number } {
   const done = (period: number, ends: number[]) => {
     let n = 0;
@@ -111,7 +122,7 @@ export function truthCount(motion: Motion, ms: number): { exercise: Exercise | n
   };
   if (motion === 'idle' || motion === 'absent') return { exercise: null, count: 0 };
   if (motion.startsWith('pushups')) {
-    return { exercise: 'pushups', count: done(PUSHUP_MS, [PUSHUP_MS]) };
+    return { exercise: 'pushups', count: done(definition.cycleMs, [definition.cycleMs]) };
   }
   if (motion.startsWith('circles')) {
     return { exercise: 'armCircles', count: done(CIRCLE_MS, [CIRCLE_MS]) };
@@ -153,7 +164,7 @@ const REACH = UPPER + FORE;
 /** The demo programme: each exercise once, with pauses the coach should notice. */
 export const DEMO: Segment[] = [
   { motion: 'idle', ms: 2000 },
-  { motion: 'pushups', ms: 12000 },
+  { motion: 'pushups', ms: 12000, definitionId: DEFAULT_PUSHUP_DEFINITION.id },
   { motion: 'idle', ms: 7000 },
   { motion: 'circlesForward', ms: 8500 },
   { motion: 'circlesBackward', ms: 8500 },
@@ -179,7 +190,8 @@ export const PROGRAMMES: Record<string, Segment[]> = {
     { motion: 'pendulums', ms: 3000 }, { motion: 'angles', ms: 6000 },
     { motion: 'circling', ms: 6000 }, { motion: 'combosFootwork', ms: 8000 },
   ],
-  pushups: [{ motion: 'idle', ms: 1000 }, { motion: 'pushups', ms: 20000 }],
+  pushups: [{ motion: 'idle', ms: 1000 },
+    { motion: 'pushups', ms: 20000, definitionId: DEFAULT_PUSHUP_DEFINITION.id }],
   circles: [{ motion: 'idle', ms: 1000 }, { motion: 'circlesForward', ms: 20000 }],
   shadowbox: [{ motion: 'idle', ms: 1000 }, { motion: 'shadowbox', ms: 20000 }],
   squats: [{ motion: 'idle', ms: 1000 }, { motion: 'squats', ms: 20000 }],
@@ -227,18 +239,25 @@ export function programmeOf(name: string): Segment[] {
 export const programmeLength = (p: Segment[]): number => p.reduce((s, x) => s + x.ms, 0);
 
 /** The pose at time t (ms) of a looping programme. */
-export function programmeAt(p: Segment[], t: number): PoseFrame | null {
+export function programmeAt(p: Segment[], t: number,
+  definitions: PushupDefinitions = DEFAULT_PUSHUP_DEFINITIONS): PoseFrame | null {
   const local = t % programmeLength(p);
   let end = 0;
   const seg = p.find((x) => (end += x.ms) > local)!;
-  return pose(seg.motion, local - (end - seg.ms), t);
+  if (seg.definitionId && !seg.motion.startsWith('pushups')) {
+    throw new Error(`Motion ${seg.motion} cannot use push-up definition id "${seg.definitionId}"`);
+  }
+  const definition = seg.definitionId
+    ? resolvePushupDefinition(seg.definitionId, definitions) : DEFAULT_PUSHUP_DEFINITION;
+  return pose(seg.motion, local - (end - seg.ms), t, definition);
 }
 
 /** The pose of one motion at its local time `local`, stamped with `t`. */
-export function pose(motion: Motion, local: number, t: number = local): PoseFrame | null {
+export function pose(motion: Motion, local: number, t: number = local,
+  definition: PushupDefinition = DEFAULT_PUSHUP_DEFINITION): PoseFrame | null {
   if (motion === 'absent') return null;
   if (motion in DRILLS) return frame(drillPose(DRILLS[motion as Drill], local), t);
-  const j = motion.startsWith('pushups') ? plank(motion, local)
+  const j = motion.startsWith('pushups') ? plank(motion, local, definition)
     : motion.startsWith('squats') ? squat(motion, local)
       : motion.startsWith('lunges') ? lunge(motion, local)
         : motion.startsWith('jacks') ? jack(motion, local)
@@ -385,11 +404,12 @@ function squat(motion: Motion, t: number): Joints {
   return j;
 }
 
-function plank(motion: Motion, t: number): Joints {
+function plank(motion: Motion, t: number,
+  definition: PushupDefinition = DEFAULT_PUSHUP_DEFINITION): Joints {
   const floor = 0.3;
   const up = 0.545;
-  const down = motion === 'pushupsShallow' ? 0.45 : 0.2;
-  const h = down + (up - down) * (0.5 + 0.5 * Math.cos((2 * Math.PI * t) / PUSHUP_MS));
+  const down = motion === 'pushupsShallow' ? 0.45 : definition.bottomHeightM;
+  const h = down + (up - down) * (0.5 + 0.5 * Math.cos((2 * Math.PI * t) / definition.cycleMs));
   const sag = motion === 'pushupsSag' ? 0.16 : 0;
   const j: Joints = { vis: {} };
   for (const side of [1, -1] as const) {
