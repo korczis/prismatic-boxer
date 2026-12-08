@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { onItsDevice } from './a11y';
+import { onItsDevice, withoutLayer } from './a11y';
 import { axeOn } from './axe';
 import { expect, test } from './fixtures';
 
@@ -223,7 +223,8 @@ for (const width of [360, 1440]) {
       }
       for (const dark of [true, false]) {
         await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark);
-        const axe = await (await axeOn(page)).include('[data-bind="biomech"]').analyze();
+        const axe = await withoutLayer(page, async () =>
+          (await axeOn(page)).include('[data-bind="biomech"]').analyze());
         expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 160)} `
           + `${v.nodes[0].failureSummary}`)).toEqual([]);
       }
@@ -233,17 +234,24 @@ for (const width of [360, 1440]) {
 
 test('a frame is drawn well inside 60 fps', async ({ page }) => {
   const canvas = page.getByTestId('overlay');
-  const measure = async (hud: 0 | 1) => {
+  const measure = async (hud: 0 | 1, more = '') => {
     await page.goto('app/#/');
-    await page.goto(train(`&demo=shadowbox&panel=none&hud=${hud}`));
+    await page.goto(train(`&demo=shadowbox&panel=none&hud=${hud}${more}`));
     await expect(canvas).toHaveAttribute('data-kernel', 'wasm');
     await page.waitForTimeout(3000);
     return Number(await canvas.getAttribute('data-frame-ms'));
   };
   const plain = await measure(0);
   const hud = await measure(1);
-  console.info(`frame p95 (kernel, analysers, overlay): skeleton ${plain} ms, HUD ${hud} ms`);
+  // The live 3D skeleton's own drawing is measured apart: a runner without a GPU draws it in
+  // software.
+  const live = await measure(1, '&3d=1');
+  const draw = await page.getByTestId('live-3d').getByTestId('skeleton')
+    .getAttribute('data-frame-ms');
+  console.info(`frame p95 (kernel, analysers, overlay): skeleton ${plain} ms, HUD ${hud} ms, `
+    + `HUD with the live 3D skeleton ${live} ms and its drawing ${draw} ms`);
   expect(hud).toBeLessThan(1000 / 60);
+  expect(live).toBeLessThan(1000 / 60);
 });
 
 test('the live charts leave the main thread mostly idle', async ({ page }) => {

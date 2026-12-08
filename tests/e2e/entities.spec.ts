@@ -171,9 +171,11 @@ test('the figure plays, scrubs and fills the screen; sections fold into the addr
     await page.getByTestId('figure-max').click();
     await expect(page.getByTestId('entity-figure')).toHaveAttribute('data-max', 'true');
     await expect(page).toHaveURL(/max=figure/);
-    await expectWideFigure(page, 'skeleton-slot');
+    await expectWideFigure(page, figure);
     await page.getByTestId('figure-max').click();
     await expect(page.getByTestId('entity-figure')).toHaveAttribute('data-max', 'false');
+    await page.getByTestId('figure-play').click();
+    await expect(page).toHaveURL(/t=[01]\.\d\d/);
     const limits = page.locator('[data-testid="entity-section"][data-section="limits"]');
     await limits.locator('summary').click();
     await expect(page).toHaveURL(/open=signal%2Climits|open=signal,limits/);

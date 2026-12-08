@@ -1,17 +1,17 @@
 import { esc, icon } from './dom';
 
 /**
- * A chart's frame ([data-frame]) that fills the viewport and comes back: one button, one Escape,
- * the same on every page. The chart inside grows with its box (ecInit watches its size).
+ * The frame of a chart or a moving figure ([data-frame]) that fills the viewport and comes back: one button, one Escape,
+ * the same on every page. The chart inside ([data-chart]) grows with its box (ecInit watches its size).
  */
 
-const MAX = 'viz-max';
+export const MAX = 'viz-max';
 
 /** The frame's button; `on` when the frame is redrawn while it fills the viewport. */
-export const maxButton = (id: string, title = '', on = false): string => `<button type="button"
+export const maxButton = (id: string, title = '', on = false, what = 'graf'): string => `<button type="button"
   class="glove inline-flex shrink-0 items-center justify-center rounded-lg text-gray-500
   hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700" data-viz-max aria-pressed="${on}"
-  aria-label="${esc(`Zvětšit graf ${title}`.trim())} (Esc vrátí)" data-testid="max-${esc(id)}">${
+  aria-label="${esc(`Zvětšit ${what} ${title}`.trim())} (Esc vrátí)" data-testid="max-${esc(id)}">${
     icon('expand', 'h-5 w-5')}</button>`;
 
 function setMax(frame: HTMLElement, on: boolean) {
@@ -21,12 +21,15 @@ function setMax(frame: HTMLElement, on: boolean) {
   button.focus();
 }
 
-/** Wires every frame under `root`, those drawn later too. Returns the way to unwire them. */
-export function maximisable(root: HTMLElement): () => void {
+/** Wires every frame under `root` (or `root` itself), those drawn later too; `changed` hears of
+ *  each change. Returns the way to unwire them. */
+export function maximisable(root: HTMLElement, changed?: (on: boolean) => void): () => void {
   const onClick = (ev: Event) => {
     const frame = (ev.target as Element).closest('[data-viz-max]')
       ?.closest<HTMLElement>('[data-frame]');
-    if (frame) setMax(frame, !frame.classList.contains(MAX));
+    if (!frame) return;
+    setMax(frame, !frame.classList.contains(MAX));
+    changed?.(frame.classList.contains(MAX));
   };
   // Before the page's own Escape: a chart over a maximised stage closes first, alone.
   const onKey = (ev: KeyboardEvent) => {
@@ -35,6 +38,7 @@ export function maximisable(root: HTMLElement): () => void {
     if (!button) return;
     ev.stopPropagation();
     setMax(button.closest<HTMLElement>('[data-frame]')!, false);
+    changed?.(false);
   };
   root.addEventListener('click', onClick);
   document.addEventListener('keydown', onKey, true);

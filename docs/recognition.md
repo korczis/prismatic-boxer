@@ -617,6 +617,17 @@ it.
 <!-- boxer:derived:begin constants -->
 | Constant | Value | Defined at |
 | --- | --- | --- |
+| `FOREARM_HOLD` | `500` | [`content/thresholds/FOREARM_HOLD.json:4`](../content/thresholds/FOREARM_HOLD.json#L4) |
+| `KERNEL_RETRY` | `2000` | [`content/thresholds/KERNEL_RETRY.json:4`](../content/thresholds/KERNEL_RETRY.json#L4) |
+| `KERNEL_RETRY_MAX` | `60000` | [`content/thresholds/KERNEL_RETRY_MAX.json:4`](../content/thresholds/KERNEL_RETRY_MAX.json#L4) |
+| `KERNEL_STALL` | `15000` | [`content/thresholds/KERNEL_STALL.json:4`](../content/thresholds/KERNEL_STALL.json#L4) |
+| `LINE_VISIBILITY` | `0.5` | [`content/thresholds/LINE_VISIBILITY.json:4`](../content/thresholds/LINE_VISIBILITY.json#L4) |
+| `PLANK_TILT` | `55` | [`content/thresholds/PLANK_TILT.json:4`](../content/thresholds/PLANK_TILT.json#L4) |
+| `PUSHUP_DOWN` | `100` | [`content/thresholds/PUSHUP_DOWN.json:4`](../content/thresholds/PUSHUP_DOWN.json#L4) |
+| `PUSHUP_LINE` | `165` | [`content/thresholds/PUSHUP_LINE.json:4`](../content/thresholds/PUSHUP_LINE.json#L4) |
+| `PUSHUP_SHALLOW` | `130` | [`content/thresholds/PUSHUP_SHALLOW.json:4`](../content/thresholds/PUSHUP_SHALLOW.json#L4) |
+| `PUSHUP_SMOOTHING` | `0.5` | [`content/thresholds/PUSHUP_SMOOTHING.json:4`](../content/thresholds/PUSHUP_SMOOTHING.json#L4) |
+| `PUSHUP_UP` | `150` | [`content/thresholds/PUSHUP_UP.json:4`](../content/thresholds/PUSHUP_UP.json#L4) |
 | `ARMS_STRAIGHT` | `145` | [`analysis/armCircles.ts:25`](../src/analysis/armCircles.ts#L25) |
 | `CIRCLE_RADIUS` | `0.6` | [`analysis/armCircles.ts:27`](../src/analysis/armCircles.ts#L27) |
 | `UPRIGHT_TILT` | `35` | [`analysis/armCircles.ts:29`](../src/analysis/armCircles.ts#L29) |
@@ -715,13 +726,6 @@ it.
 | `PLANK_STILL_RANGE` | `15` | [`analysis/plank.ts:40`](../src/analysis/plank.ts#L40) |
 | `PLANK_PROOF` | `1000` | [`analysis/plank.ts:42`](../src/analysis/plank.ts#L42) |
 | `PLANK_KNEES` | `170` | [`analysis/plank.ts:44`](../src/analysis/plank.ts#L44) |
-| `PUSHUP_UP` | `150` | [`analysis/pushups.ts:22`](../src/analysis/pushups.ts#L22) |
-| `PUSHUP_DOWN` | `100` | [`analysis/pushups.ts:23`](../src/analysis/pushups.ts#L23) |
-| `PUSHUP_SHALLOW` | `130` | [`analysis/pushups.ts:25`](../src/analysis/pushups.ts#L25) |
-| `PUSHUP_LINE` | `165` | [`analysis/pushups.ts:27`](../src/analysis/pushups.ts#L27) |
-| `LINE_VISIBILITY` | `0.5` | [`analysis/pushups.ts:29`](../src/analysis/pushups.ts#L29) |
-| `PLANK_TILT` | `55` | [`analysis/pushups.ts:31`](../src/analysis/pushups.ts#L31) |
-| `FOREARM_HOLD` | `500` | [`analysis/pushups.ts:33`](../src/analysis/pushups.ts#L33) |
 | `SCORE_MIN_FPS` | `24` | [`analysis/quality.ts:8`](../src/analysis/quality.ts#L8) |
 | `SCORE_MAX_LATENCY` | `100` | [`analysis/quality.ts:10`](../src/analysis/quality.ts#L10) |
 | `SIGNAL_FRAMES` | `60` | [`analysis/quality.ts:12`](../src/analysis/quality.ts#L12) |

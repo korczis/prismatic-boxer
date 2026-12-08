@@ -24,8 +24,12 @@ tags: [biomechanics, 3d, three.js, embed]
   mouse, touch and keyboard, maximise and back by a button or Escape), the layers explained, a live chart of the
   clip that seeks the skeleton when clicked, the values of the shown layers in a table, and its
   whole state in the address. `?src=demo` shows the demo athlete live.
-- Every technique's guide (`#/navody?t=`) and entity page (`#/k/technique/<id>`) show it in a card
-  that loads when it comes near the screen. Footwork carries the body through the room.
+- Every page that explains a movement shows it: the guides of techniques and exercises with their
+  faults (`#/navody`), the entity pages (`#/k`) and the glossary (`#/slovnik`), with one slider,
+  pause, full screen and the moment in the address. It loads when it comes near the screen;
+  without WebGL the 2D figure stays (`src/viz3d/panel.ts`, `tests/e2e/viz3d.spec.ts`). Footwork carries the body through the room.
+- The training view shows the body live in 3D under the picture (`?3d=1`, a button over the
+  picture), off by default; its values are marked as estimates (`src/viz3d/live.ts`).
 - `<boxer-skeleton>`, `mountSkeleton()` and `embed/?technique=…`: the same view on any page.
   Hits come with a flash, a shockwave, a force arrow and the target pad; a hit is a punch
   the kernel counted, and its force is the kernel's estimate.

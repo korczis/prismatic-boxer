@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "KERNEL_RETRY_MAX",
+  "value": 60000,
+  "unit": "ms",
+  "doc": "The longest wait between two tries to download the kernel, and for a download that brings nothing."
+}

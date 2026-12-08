@@ -19,7 +19,8 @@ tags: [guides, framing, overlay]
 ## What it does
 
 `src/guides/catalogue.ts` is validated against the analysers; `src/vision/framing.ts` judges each
-picture and `src/ui/framing.ts` draws the answer (`tests/e2e/framing.spec.ts`).
+picture and `src/ui/framing.ts` draws the answer (`tests/e2e/framing.spec.ts`). The form and each
+fault the demo athlete can show move in 3D (`src/viz3d/panel.ts`).
 
 `src/guides/techniques.ts` builds a guide for every row of `TECHNIQUES` and every combination
 (`#/navody?t=<id>`): what it is, both stances, step-by-step mechanics, the kinetic chain, faults

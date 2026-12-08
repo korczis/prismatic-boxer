@@ -12,7 +12,9 @@ import {
 } from './labels';
 import { href, type Route } from './router';
 import { guideHref, renderTechniqueGuide, techniqueIndex } from './technique-guides';
-import { FIGURE_AT } from './figure';
+import { cycleOf } from './figure';
+import { INSET, momentOf, mountPanel, panelHtml, type Panel, type PanelHandle }
+  from '../viz3d/panel';
 
 /** The demo programme that shows each exercise without a camera (src/demo/synth.ts). */
 const DEMO: Record<Exercise, string> = { armCircles: 'circles', pushups: 'pushups',
@@ -69,7 +71,26 @@ function section(title: string, body: string, id: string): string {
     </h2>${body}</section>`;
 }
 
-function faultCard(f: Fault): string {
+/** A moving figure of an exercise's guide, seen from the guide's angle: good form, or a fault. */
+const guidePanel = (ex: Exercise, f?: Fault): Panel => ({
+  figure: { motion: f ? FAULT_GUIDES[f].motion! : GUIDES[ex].motion, from: 0, to: cycleOf(ex),
+    hand: null, view: GUIDES[ex].view },
+  title: f ? `Chyba: ${FAULT_TEXT[f]}` : `${EXERCISE_NAME[ex]}: správně`,
+  at: f ? `at-${f}` : 'at', max: ['max', f ?? 'form'],
+  id: f ? `fault-figure-${f}` : 'guide-form-figure', slider: `figure-at-${f ?? 'form'}`,
+  note: `${esc(f ? `Chyba: ${FAULT_TEXT[f]}` : `${EXERCISE_NAME[ex]}: správně`)}.`, brief: !!f,
+  frame: INSET,
+});
+
+/** The figures of an exercise's guide: the form, then every fault the demo can show. */
+const guidePanels = (ex: Exercise): Panel[] => [guidePanel(ex),
+  ...faultsOf(ex).filter((f) => FAULT_GUIDES[f].motion).map((f) => guidePanel(ex, f))];
+
+function drawPanel(p: Panel, params: URLSearchParams): string {
+  return panelHtml(p, momentOf(params, p.at), params.get(p.max[0]) === p.max[1]);
+}
+
+function faultCard(ex: Exercise, f: Fault, params: URLSearchParams): string {
   const g = FAULT_GUIDES[f];
   return `<article class="flex flex-col gap-2 rounded-lg border border-gray-200 p-4
       dark:border-gray-700" data-testid="fault-${f}">
@@ -79,8 +100,8 @@ function faultCard(f: Fault): string {
       ${richText(g.why)}</p>
     <p class="text-sm text-gray-700 dark:text-gray-300"><span class="font-semibold">Jak to
       opravit:</span> ${richText(g.fix)}</p>
-    ${g.motion ? `<div class="sm:max-w-xs">${figure(`fault-${f}`, `Chyba: ${FAULT_TEXT[f]}`,
-      `fault-figure-${f}`)}</div>` : ''}
+    ${g.motion ? `<div class="sm:max-w-xs">${drawPanel(guidePanel(ex, f),
+      params)}</div>` : ''}
   </article>`;
 }
 
@@ -123,7 +144,8 @@ function writeUp(g: ExerciseGuide): string {
     </div>`, 'details') : '');
 }
 
-function renderGuide(root: HTMLElement, g: ExerciseGuide): void {
+function renderGuide(root: HTMLElement, g: ExerciseGuide,
+  params: URLSearchParams): PanelHandle[] {
   const ex = g.exercise;
   const name = EXERCISE_NAME[ex];
   const needs = needsOf(ex).map((j) => `<span class="rounded-md bg-gray-100 px-2.5 py-0.5
@@ -145,11 +167,11 @@ function renderGuide(root: HTMLElement, g: ExerciseGuide): void {
           .join('')}</div>`,
         'camera')}
       ${section('Správná technika', `
-        <div class="mb-3 sm:max-w-sm">${figure(ex, `${name}: správně`, 'guide-form-figure')}
+        <div class="mb-3 sm:max-w-sm">${drawPanel(guidePanel(ex), params)}
         </div>${list(g.form, true)}`, 'form')}
       ${section('Co aplikace hlídá', list(g.recognition), 'recognition')}
       ${section('Chyby a jak je opravit', `<div class="grid grid-cols-1 gap-3">
-        ${faultsOf(ex).map(faultCard).join('')}</div>`, 'faults')}
+        ${faultsOf(ex).map((f) => faultCard(ex, f, params)).join('')}</div>`, 'faults')}
       ${section('Tipy pro překryv v obraze', list(g.ar), 'ar')}
       <section class="${CARD} flex flex-col gap-3" data-testid="guide-try">
         <h2 class="text-xl font-bold text-gray-900 dark:text-white">Vyzkoušej si to</h2>
@@ -163,6 +185,7 @@ function renderGuide(root: HTMLElement, g: ExerciseGuide): void {
           'mr-2 h-5 w-5')}Techniky a chyby ve slovníku</a>
       </section>
     </div>`;
+  return guidePanels(ex).map((p) => mountPanel(root, p, params));
 }
 
 function renderIndex(root: HTMLElement): void {
@@ -209,11 +232,12 @@ function renderIndex(root: HTMLElement): void {
     ${techniqueIndex()}`;
 }
 
-function renderTechnique(root: HTMLElement, g: TechniqueGuide, at: number): void {
+function renderTechnique(root: HTMLElement, g: TechniqueGuide,
+  params: URLSearchParams): PanelHandle {
   root.innerHTML = `${pageHeader(`Návod: ${g.name}`, [['Návody', '#/navody'], [g.name,
     guideHref(g.id)]])}
     ${tabs('technique')}`;
-  renderTechniqueGuide(root, g, at);
+  return renderTechniqueGuide(root, g, params);
 }
 
 /** What each piece of advice means for the person in front of the camera. */
@@ -228,14 +252,15 @@ const ADVICE_HELP: Record<keyof typeof ADVICE_TEXT, string> = {
 
 /**
  * #/navody lists the guides; #/navody?ex=<exercise> shows an exercise's, #/navody?t=<id> a
- * technique's (at=<0..1> the moment its figure shows).
+ * technique's (at=<0..1> the moment its figure shows, max=<figure> the one that fills the
+ * screen).
  */
 export function renderGuides(root: HTMLElement, route: Route): () => void {
   const ex = route.params.get('ex') as Exercise | null;
   const technique = guideOf(route.params.get('t') ?? '');
-  const at = Math.min(1, Math.max(0, Number(route.params.get('at') ?? FIGURE_AT) || 0));
-  if (technique) renderTechnique(root, technique, at);
-  else if (ex && EXERCISES.includes(ex)) renderGuide(root, GUIDES[ex]);
+  let figures: PanelHandle[] = [];
+  if (technique) figures = [renderTechnique(root, technique, route.params)];
+  else if (ex && EXERCISES.includes(ex)) figures = renderGuide(root, GUIDES[ex], route.params);
   else renderIndex(root);
-  return () => undefined;
+  return () => figures.forEach((f) => f.dispose());
 }

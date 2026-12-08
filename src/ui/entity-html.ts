@@ -8,8 +8,7 @@ import type {
 } from '../entities/types';
 import { sourceUrl } from '../landing/story';
 import { BTN, CARD, CARD_LINK as CARD_BASE, esc, icon, INPUT } from './dom';
-import { figureSlotClass, figureSvg } from './figure';
-import { skeletonCard } from '../viz3d/panel';
+import { panelHtml, type Panel } from '../viz3d/panel';
 import { plural } from './format';
 
 /**
@@ -152,7 +151,7 @@ export function relGroups(w: World, rels: Array<Rel & { from?: { kind: string; i
   }).join('');
 }
 
-/** A figure's or a chart's frame: a card, or the whole screen. */
+/** A chart's frame: a card, or the whole screen. */
 export const frameClass = (max: boolean): string => (max
   ? 'fixed inset-0 z-[80] flex flex-col overflow-auto bg-white p-4 dark:bg-gray-900' : CARD);
 
@@ -161,8 +160,7 @@ export const chartBoxClass = (max: boolean): string =>
   `mt-3 w-full ${max ? 'min-h-80 flex-1' : 'h-64'}`;
 
 /** What the full-screen button says and shows. */
-export const maxLabel = (max: boolean, what: 'figure' | 'chart'): string => (max
-  ? 'Zmenšit (Esc)' : what === 'figure' ? 'Na celou obrazovku' : 'Graf na celou obrazovku');
+export const maxLabel = (max: boolean): string => (max ? 'Zmenšit (Esc)' : 'Graf na celou obrazovku');
 export const maxIcon = (max: boolean): string => icon(max ? 'close' : 'expand', 'h-6 w-6');
 
 /** A side button: pressed, or one of the group. */
@@ -179,36 +177,20 @@ export const chosenMetric = (c: ChartSpec & { type: 'demo' }, s: PageState): str
 export const chosenSide = (c: ChartSpec & { type: 'demo' }, s: PageState): number =>
   s.side ?? c.side;
 
-/** The 2D figure of the synthetic athlete, with the motion it draws as data. */
-export function figureHtml(e: Entity, s: PageState): string {
-  const hook = e.hook!;
-  const max = s.max === 'figure';
-  return `<figure class="${frameClass(max)}" data-testid="entity-figure" data-max="${max}">
-    <div data-skeleton-slot="${esc(hook.key)}" data-motion="${esc(e.figure!.motion)}"
-      data-from="${e.figure!.from}" data-to="${e.figure!.to}" data-hand="${e.figure!.hand ?? ''}"
-      data-joints="${(hook.joints ?? []).join(',')}" data-testid="skeleton-slot"
-      class="${figureSlotClass(max)}" data-bind="figure">${figureSvg(e.figure!,
-        { at: s.at, title: e.title })}</div>
-    <figcaption class="mt-2 text-sm break-words text-gray-600 dark:text-gray-400">${
-      e.figureNote ? `<strong class="block font-semibold text-gray-900 dark:text-white"
-      data-testid="figure-note">${esc(e.figureNote)}</strong>` : ''}Syntetický sportovec, pohyb
-      <code>${esc(e.figure!.motion)}</code>: šedě celý pohyb, zeleně dráha ${e.figure!.hand
-      ? 'zápěstí' : 'hlavy'}, plně okamžik z posuvníku. Pohyb počítá stejný model těla jako
-      ukázka v tréninku.</figcaption>
-    <div class="mt-2 flex items-center gap-2">
-      <button type="button" data-action="figure-play" data-testid="figure-play"
-        aria-pressed="false" class="${BTN.secondary} px-3" aria-label="Přehrát pohyb"
-        >${icon('play', 'h-6 w-6')}</button>
-      <label for="entity-at" class="sr-only">Okamžik pohybu</label>
-      <input id="entity-at" type="range" min="0" max="100" step="1" value="${Math.round(
-        s.at * 100)}" data-testid="figure-at" class="h-11 w-full cursor-pointer
-        accent-primary-400" />
-      <button type="button" data-action="figure-max" data-testid="figure-max"
-        aria-pressed="${max}" class="${BTN.secondary} px-3" aria-label="${
-        maxLabel(max, 'figure')}">${maxIcon(max)}</button>
-    </div>
-  </figure>`;
-}
+/** The moving figure of a row: the 3D skeleton, its motion as data. */
+export const figureOf = (e: Entity & Required<Pick<Entity, 'figure' | 'hook'>>): Panel => ({
+  figure: e.figure, title: e.title, technique: e.hook.technique, at: 't', max: ['max', 'figure'],
+  id: 'entity-figure', slot: 'skeleton-slot', slider: 'entity-at',
+  attrs: `data-skeleton-slot="${esc(e.hook.key)}" data-motion="${esc(e.figure.motion)}"
+    data-from="${e.figure.from}" data-to="${e.figure.to}" data-hand="${e.figure.hand ?? ''}"
+    data-joints="${(e.hook.joints ?? []).join(',')}"`,
+  note: e.figureNote ? `<strong class="block font-semibold text-gray-900 dark:text-white"
+    data-testid="figure-note">${esc(e.figureNote)}</strong>` : '',
+});
+
+/** Whether a row has a moving figure. */
+export const hasFigure = (e: Entity): e is Entity & Required<Pick<Entity, 'figure' | 'hook'>> =>
+  !!e.figure && !!e.hook;
 
 /** What a chart shows, how it is measured and its limits, for the text under it. */
 export function chartText(c: ChartSpec, chosen: string | null): string {
@@ -256,7 +238,7 @@ export function chartHtml(c: ChartSpec, i: number, s: PageState): string {
       >${chartText(c, chosen)}</p>
     <div class="mt-3 flex flex-wrap items-center gap-2">${controls}
       <button type="button" data-action="chart-max" data-testid="chart-max" aria-pressed="${max}"
-        class="${BTN.secondary} px-3" aria-label="${maxLabel(max, 'chart')}"
+        class="${BTN.secondary} px-3" aria-label="${maxLabel(max)}"
         >${maxIcon(max)}</button>
     </div>
     <div class="${chartBoxClass(max)}" data-chart="entity-${c.type}"
@@ -350,8 +332,7 @@ export function pageHtml(w: World, e: Entity, s: PageState): string {
     ${e.hook && !e.figure ? `<div hidden data-skeleton-slot="${esc(e.hook.key)}"
       data-joints="${(e.hook.joints ?? []).join(',')}" data-testid="skeleton-slot"></div>` : ''}
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      ${e.figure ? figureHtml(e, s) : ''}
-      ${e.hook?.technique ? skeletonCard({ id: e.hook.technique }) : ''}
+      ${hasFigure(e) ? panelHtml(figureOf(e), s.at, s.max === 'figure') : ''}
       ${e.charts.map((c, i) => chartHtml(c, i, s)).join('')}
     </div>
     ${e.sections.map((x, i) => sectionHtml(x, open(x.id, i))).join('')}

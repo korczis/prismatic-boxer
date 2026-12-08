@@ -67,6 +67,9 @@ test.describe('a person at a desk, framed well, circling the arms', () => {
   }) => {
     test.setTimeout(120_000);
     await startCamera(page, '&record=1');
+    // The living background leaves the device to the pose model: no canvas, no layer.
+    await expect(page.locator('#ambient canvas')).toHaveCount(0);
+    await expect(page.getByTestId('ambient')).toBeHidden();
     try {
       await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true', {
         timeout: 20_000,

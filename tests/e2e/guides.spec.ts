@@ -42,7 +42,7 @@ test('a guide quotes the analysers\' own thresholds and links each to its line',
     await expect(page.getByTestId(`fault-${f}`)).toBeVisible();
   }
   await expect(page.getByTestId('fault-hipsSag')).toContainText('Propadlá záda');
-  await expect(page.getByTestId('fault-figure-hipsSag').locator('img')).toBeVisible();
+  await expect(page.getByTestId('fault-figure-hipsSag').getByTestId('figure')).toBeVisible();
   await expect(page.getByTestId('guide-need')).toHaveText(
     ['Ramena', 'Lokty', 'Zápěstí', 'Boky', 'Kotníky']);
   await expect(page.getByTestId('guide-body')).toContainText('Celé tělo, bokem ke kameře');

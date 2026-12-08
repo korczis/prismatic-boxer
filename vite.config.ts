@@ -41,6 +41,8 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
+    // The exercise scripts run only in the kernel: fetched from CI where none was built.
+    globalSetup: 'tests/unit/global-setup.ts',
     // Many tests replay whole trainings; a shared runner with coverage on takes several times
     // longer over one than a laptop.
     testTimeout: 20_000,

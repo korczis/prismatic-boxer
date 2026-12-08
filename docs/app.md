@@ -68,7 +68,7 @@ opens the kind's own index; `#/k` lists every kind.
 | **Dny plánů** | [`planDay`](entities.md) | 54 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Klouby** | [`joint`](entities.md) | 7 | [`src/vision/framing.ts`](../src/vision/framing.ts) |
 | **Segmenty těla** | [`segment`](entities.md) | 14 | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) |
-| **Prahy a konstanty** | [`constant`](entities.md) | 149 | [`src/guides/sources.json`](../src/guides/sources.json) |
+| **Prahy a konstanty** | [`constant`](entities.md) | 153 | [`src/guides/sources.json`](../src/guides/sources.json) |
 <!-- boxer:derived:end library -->
 
 The search matches every word of the query in any order, with case and accents ignored (`hak`
@@ -92,8 +92,12 @@ What the app does at the edges, each with the code or test that holds it:
   ([`framing.spec.ts`](../tests/e2e/framing.spec.ts)).
 - **No GPU.** The pose model starts on the GPU and falls back to the CPU
   ([`detectorFrom`](../src/vision/pose.ts)); it is slower, which the signal check below notices.
-- **No WebAssembly kernel.** The TypeScript twin computes the same numbers
-  ([`bestKernel`](../src/kernel/index.ts), [the pose kernel](wasm.md)).
+- **The push-up script does not load or fails.** Push-ups are not counted; every view says so and
+  offers a reload. The other exercises, the timer and the manual count go on. A download that
+  fails or stalls is tried again by itself, and the message goes once it succeeds; while the
+  script loads, the training view says so
+  ([`kernel-failed.spec.ts`](../tests/e2e/kernel-failed.spec.ts),
+  [the exercise scripts](wasm.md#the-exercise-scripts)).
 - **A slow device or a starved camera.** Punches are still counted, but no technique score, grade
   or rank progress is given while the signal is too poor
   ([`quality.ts`](../src/analysis/quality.ts)):
@@ -102,11 +106,6 @@ What the app does at the edges, each with the code or test that holds it:
 Below `SCORE_MIN_FPS` (24 poses a second), or above `SCORE_MAX_LATENCY` (100 ms at the 95th percentile of pose latency), judged over the last `SIGNAL_FRAMES` (60) frames once `SIGNAL_WARMUP` (15) have arrived, a punch counts and gets no score.
 <!-- boxer:derived:end signal -->
 
-- **Unreliable input.** While a joint the count reads is out of sight, or the camera is too slow for
-  the exercise, nothing is counted or corrected; the training view says why for as long as it lasts,
-  and a spoken prompt says what to do ([the quality gate](recognition.md#the-quality-gate-gatets)).
-  Where only the advice would be wrong (push-ups without the feet in view, jumping joints), counting
-  goes on and the view says what is not judged.
 - **No data yet.** The overview and the history say that there is no training yet instead of
   drawing empty charts; the journal starts empty and nothing is sent anywhere to fill it.
 - **Reduced motion.** Under `prefers-reduced-motion` the charts do not animate, the overlay's

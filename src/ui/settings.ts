@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { ambientSettings, bindAmbientSettings } from '../ambient/settings';
 import { CUE_PATTERNS, localCzechVoice } from '../device/audio';
 import { boxerKeys, deleteAll, traffic } from '../privacy/local';
 import { loadPrefs, savePrefs, validMass } from '../biomech/prefs';
@@ -223,6 +224,7 @@ function renderForm(root: HTMLElement, redraw: () => void): () => void {
               >${l}</option>`).join('')}
           </select>
         </section>
+        ${ambientSettings()}
         <section class="${CARD}" data-testid="privacy-card">
           <h2 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Soukromí</h2>
           <p class="text-sm text-gray-900 dark:text-white" data-bind="sent"></p>
@@ -322,7 +324,9 @@ function renderForm(root: HTMLElement, redraw: () => void): () => void {
       el.dataset.played = String(Number(el.dataset.played ?? '0') + 1);
     },
   });
+  const offAmbient = bindAmbientSettings(root);
   return () => {
+    offAmbient();
     unbind();
     speech?.removeEventListener?.('voiceschanged', showVoice);
     form.removeEventListener('submit', onSubmit);

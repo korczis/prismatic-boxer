@@ -3,8 +3,9 @@
  * page of the build (the app, the landing, under the hood, and any page a later change adds)
  * with every chunk, stylesheet and asset it loads, dynamic imports included (the history's
  * charts, the MediaPipe library), plus every file of public/ but the few no page ever asks for.
- * The chunk with three.js is stored like the camera's files: when wanted. Paths are relative to
- * the site's base, so one list serves under / (the e2e build) and under /prismatic-boxer/ (Pages).
+ * The chunks with three.js and with the living background's sketch are stored like the camera's
+ * files: when wanted. Paths are relative to the site's base, so one list serves under / (the e2e
+ * build) and under /prismatic-boxer/ (Pages).
  */
 
 /** A file of the build: its path and the sha256 (hex) of its bytes. */
@@ -28,11 +29,13 @@ export interface SwManifest {
 
 /**
  * Files of public/ no page loads, never stored: the ES-module twin of the MediaPipe runtime
- * (FilesetResolver loads the classic one; the twin is another 15 MB) and the files only crawlers
- * read.
+ * (FilesetResolver loads the classic one; the twin is another 15 MB), the files only crawlers
+ * read, and the note of which sources the kernel was built from. The kernel itself is stored on
+ * install: the exercise scripts are inside it, so push-ups count offline (ADR 0012).
  */
 export const PUBLIC_SKIP: readonly RegExp[] = [
   /^mediapipe\/wasm\/vision_wasm_module_internal\./,
+  /^wasm\/source\.txt$/,
   /^(?:robots\.txt|sitemap\.xml|humans\.txt)$/,
   /(?:^|\/)\.[^/]+$/,
 ];
@@ -40,9 +43,10 @@ export const PUBLIC_SKIP: readonly RegExp[] = [
 /** The pose model and its runtime: only the camera needs them. */
 export const LAZY = /^(?:mediapipe|models)\//;
 
-/** A chunk with one of these modules is big and only some visitors open what needs it (the 3D
- *  skeleton): it waits with the LAZY files. */
-export const LAZY_MODULES = /\/node_modules\/three\//;
+/** A chunk with one of these modules waits with the LAZY files: three.js is big and only some
+ *  visitors open the 3D skeleton; the background's sketch is decoration, and offline without it
+ *  the page shows a gradient. */
+export const LAZY_MODULES = /\/node_modules\/three\/|\/src\/ambient\/sketch\.ts$/;
 
 /** What the camera loads besides the app; with both stored it starts offline. */
 export const CAMERA_FILES = [
