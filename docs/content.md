@@ -146,6 +146,18 @@ It reports through the kernel's host functions and keeps its windows with them:
 | `forget_before` | the oldest rows of a window dropped while their time is before a limit |
 <!-- boxer:derived:end host -->
 
+The four timing functions place an event between two frames rather than on the frame that saw
+it, and say how well. `cross_time(prev, cur, thr, dt)` interpolates linearly where a signal
+crossed a threshold between its last two samples, so an event back-dated to
+`t - cross_time(...)` loses the half interval of lag that frame-quantised timing carries on
+average. `peak3(a, b, c)` puts the extreme of three samples at the vertex of their parabola.
+Their companions `cross_sigma` and `peak3_sigma` give the standard uncertainty of each: the
+curvature, or the cubic part, the interpolation cannot see, never less than the interval over
+√12 (an instant known only to lie within one frame, GUM 4.3.7, since a frame is an exposure of
+unknown phase) and never more than one interval. The formulas and their sources are in
+[`crates/kernel/src/scripts.rs`](../crates/kernel/src/scripts.rs), proved there on lines,
+parabolas and cubics with known answers.
+
 It declares no variable and no function, and writes no number but 0 and 1.
 [`scripts/content.mjs`](../scripts/content.mjs) refuses the rest, in CI and in `yarn build`. What
 one costs per frame: [the exercise scripts](wasm.md#the-exercise-scripts). The
