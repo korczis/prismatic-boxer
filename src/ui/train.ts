@@ -27,7 +27,7 @@ import {
   countOf, countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT,
 } from './labels';
 import { go, href, setParams, type Route } from './router';
-import { toast } from './stores';
+import { dismissToast, toast } from './stores';
 import { liveExerciseChart } from './exerciseChart';
 import { footworkTimeline } from './footwork-timeline';
 import { setSummary } from './summary';
@@ -331,6 +331,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     stopSource();
     srcKind = 'none';
     setModel('error', 'Kamera neběží');
+    setPresence(null);
+    setDetected(null);
     bind('placeholder').hidden = false;
     showError(code);
     paint();
@@ -403,15 +405,31 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (saved) recap.auto(saved, e.summary.count);
   }
 
+  /** The sessions the journal refused, all on one toast: a phone has no room for a pile. */
+  let refused: Array<{ s: NewSession; what: string }> = [];
+  let refusedToast = 0;
+  function offerRefused(s: NewSession, what: string) {
+    refused.push({ s, what });
+    dismissToast(refusedToast);
+    refusedToast = toast(`Zápis do deníku se nepodařil: ${refused.map((x) => x.what).join(', ')}. `
+      + 'Nejspíš je plné úložiště prohlížeče.', {
+      action: 'Zkusit znovu',
+      run: () => {
+        const again = refused;
+        refused = [];
+        for (const x of again) writeAuto(x.s, x.what);
+      },
+      ms: 0,
+    });
+  }
+
   /** Writes a session to the journal; a refused write (full storage) stays on offer. */
   function writeAuto(s: NewSession, what: string): Session | null {
     let r;
     try {
       r = journal.save(s);
-    } catch (e) {
-      toast(`Zápis se nepodařil (${(e as Error).message}): ${what}`, {
-        action: 'Zkusit znovu', run: () => void writeAuto(s, what), ms: 0,
-      });
+    } catch {
+      offerRefused(s, what);
       return null;
     }
     if (r.status === 'conflict') return null;
@@ -960,13 +978,18 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   };
   document.addEventListener('keydown', onKey);
   window.addEventListener('resize', resize);
-  /** Saves the moment the page was last alive into the draft (closing the tab, leaving). */
-  function seen() {
+  /**
+   * The page is going away (closing the tab, a reload, another view): automatic mode's set in
+   * progress is saved, as stopping would, and a run's draft keeps the moment it was left, so a
+   * long absence is not counted as work.
+   */
+  function leaving() {
+    closeAuto();
     if (!runner || runner.done) return;
     runner.tick();
     persist();
   }
-  window.addEventListener('pagehide', seen);
+  window.addEventListener('pagehide', leaving);
   const timer = setInterval(tick, 250);
 
   // ---- start --------------------------------------------------------------------------------
@@ -1032,12 +1055,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   begin();
 
   return () => {
-    // Leaving in automatic mode closes the set in progress, as stopping would: it is saved.
-    closeAuto();
-    // The draft records the moment it was left, so a long absence is not counted as work.
-    seen();
+    leaving();
     disposed = true;
-    window.removeEventListener('pagehide', seen);
+    window.removeEventListener('pagehide', leaving);
     clearInterval(timer);
     if (endArmed) clearTimeout(endArmed);
     unbind();

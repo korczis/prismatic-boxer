@@ -354,7 +354,7 @@
       "name": "Celé tělo",
       "level": "beginner",
       "summary": "Nohy, střed těla a kondice bez vybavení: panáky na zahřátí, výpady na obě nohy a plank na závěr.",
-      "confirmBetween": false,
+      "confirmBetween": true,
       "days": [
         {
           "focus": "Seznámení: kratší série, ať najdeš správnou hloubku výpadu a místo, kde tě kamera vidí celého.",
@@ -433,7 +433,7 @@
       "name": "Pevný střed",
       "level": "beginner",
       "summary": "Pět krátkých tréninků pro střed těla: plank od dvaceti sekund k pětačtyřiceti a kliky, ve kterých tělo drží rovinu.",
-      "confirmBetween": false,
+      "confirmBetween": true,
       "days": [
         {
           "focus": "Najdi rovinu: ramena, boky a kotníky v jedné linii, i kdyby jen na chvíli.",
@@ -483,7 +483,7 @@
       "confirmBetween": true,
       "days": [
         {
-          "focus": "Tři kola a po nich nohy: drž kryt, i když tě nohy pálí.",
+          "focus": "Tři kola a po nich nohy: kryt drž až do konce posledního kola.",
           "steps": [
             { "exercise": "jumpingJacks", "sets": 2, "workS": 45, "restS": 20 },
             { "exercise": "shadowbox", "rounds": 3, "roundS": 120, "restS": 60 },

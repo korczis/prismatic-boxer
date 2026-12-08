@@ -226,7 +226,7 @@ export const TERMS: readonly GlossaryEntry[] = [
   { id: 'range', group: 'term', name: 'Rozsah pohybu', en: 'range of motion',
     text: 'Jak daleko se kloub v opakování ohne a zase natáhne. Aplikace počítá jen opakování, '
       + 'která dojdou až dolů; mělké ohlásí jako chybu.',
-    signal: `Dole aspoň: klik loket ${PUSHUP_DOWN}°, dřep koleno ${SQUAT_DOWN}°, výpad přední `
+    signal: `Dole nejvýš: klik loket ${PUSHUP_DOWN}°, dřep koleno ${SQUAT_DOWN}°, výpad přední `
       + `koleno ${LUNGE_DOWN}°.`,
     constants: ['PUSHUP_DOWN', 'SQUAT_DOWN', 'LUNGE_DOWN'], source: 'src/analysis/squats.ts',
     docs: [DOC.squats, DOC.lunges, DOC.pushups],

@@ -25,8 +25,8 @@ export function analyserExplanation(ex: Exercise): PageExplanation {
   return {
     id: 'analyser',
     intro: `${name}: záznam má ${seconds} s a předvede ${counted('fault', shown.length)} (${
-      names(shown)}). Prahů, které rozhodují, je ${knobs.length}: každý si tu můžeš `
-      + 'posunout a hned vidět, co by analyzátor napočítal.',
+      names(shown)}). Prahů, které tu můžeš posunout, je ${knobs.length}: `
+      + 'u každého hned uvidíš, co by analyzátor napočítal.',
     howTo: [
       'Nahoře vyber cvik a dej Přehrát, nebo posuň čas; rychlost změníš vedle hodin.',
       'Klepni na událost nebo do grafu: záznam skočí na ten okamžik a uvidíš, co překryv ukázal.',
@@ -56,7 +56,7 @@ export function analyserExplanation(ex: Exercise): PageExplanation {
     ],
     mistakes: [
       { mistake: 'Posunul jsem práh a výsledek je stejný.', fix: 'Pohyb v záznamu mezi starou a '
-        + 'novou hodnotou neprochází; posuň práh dál a sleduj křivku v grafu.' },
+        + 'novou hodnotou neprochází; posuň práh dál, nebo zkus příklad odtud.' },
       { mistake: 'Stránka hlásí, že prahy ztratily pořadí.', fix: 'Analyzátor pak některé fáze '
         + 'nerozliší; vrať poslední posun, nebo dej Výchozí.' },
       { mistake: 'Trénink po úpravě počítá stejně.', fix: 'Tak to má být: laboratoř trénink '

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expectUsable, expectWideFigure, WIDTHS } from './a11y';
+import { expectUsable, expectWideFigure, onItsDevice, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
 
 // The entity pages (#/k): one page of every kind, walked from the hub, at the desktop and the
@@ -339,7 +339,8 @@ for (const w of WIDTHS) {
   test.describe(`at ${w.name}`, () => {
     test.use({ viewport: { width: w.width, height: w.height } });
 
-    test('the hub, an index and pages of every shape are usable', async ({ page }) => {
+    test('the hub, an index and pages of every shape are usable', async ({ page, isMobile }) => {
+      onItsDevice(isMobile, w.width);
       test.setTimeout(120_000);
       await seed(page);
       await page.emulateMedia({ reducedMotion: 'reduce' });

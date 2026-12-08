@@ -81,7 +81,7 @@ a real browser after every deploy.
 | [`tests/e2e/landing-honest.spec.ts`](../tests/e2e/landing-honest.spec.ts) | <details><summary>its tests</summary>the page states the method and the sample, and no accuracy figure · the replay runs in the page and follows the camera noise · the plans, a glossary term and the replay numbers lead into the app · a technique card opens its exercise's page, its button still drives the simulator · ECharts stays unloaded until its charts come near the screen · the virtual camera drives the framing check, and its state is in the address · on the narrowest phone the advice leaves the picture visible · the virtual camera maximises, deep-links, and Escape restores it · under reduced motion the virtual camera holds one judged frame</details> |
 | [`tests/e2e/landing.spec.ts`](../tests/e2e/landing.spec.ts) | <details><summary>its tests</summary>the hero simulator draws the athlete and counts push-ups · the motion picker keeps its state in the address · the faults programme shows a diagnosis · technique cards show their diagrams and start the matching live motion · pause freezes the count, play resumes it · the simulator maximises, deep-links, and Escape restores it · reduced motion shows a still, drawn athlete · the vital signs hold the analyser thresholds and follow the theme · the vital-sign charts take their settled size once the layout has moved · the footer links the owner's projects BoxER is built on · every call to action leads into the app · it fits the screen and every control takes a thumb · the mobile menu opens</details> |
 | [`tests/e2e/library.spec.ts`](../tests/e2e/library.spec.ts) | <details><summary>its tests</summary>the library is usable · the overview leads to the library, and every card to its own page · one search covers every kind and lives in the address · an unknown kind in the address shows the whole library</details> |
-| [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | <details><summary>its tests</summary>a double tap on the camera leaves one camera running (review 2) · stopping while the model loads closes the camera it opened (review 1) · a frame that fails stops the camera and says so (review 4) · the screen wake lock is taken once and again only on return (review 5) · a draft left for hours comes back paused, without phantom work (review 3) · resuming a draft from another page continues it as what it was (review 10) · reloading the saved screen shows the record, not a new training (review 11) · leaving automatic mode mid-set saves the set (review 12) · a malformed day in the address shows the history, not a blank page (review 13a)</details> |
+| [`tests/e2e/lifecycle.spec.ts`](../tests/e2e/lifecycle.spec.ts) | <details><summary>its tests</summary>a double tap on the camera leaves one camera running (review 2) · stopping while the model loads closes the camera it opened (review 1) · a frame that fails stops the camera and says so (review 4) · the screen wake lock is taken once and again only on return (review 5) · a draft left for hours comes back paused, without phantom work (review 3) · resuming a draft from another page continues it as what it was (review 10) · reloading the saved screen shows the record, not a new training (review 11) · leaving automatic mode mid-set saves the set (review 12) · a reload in automatic mode saves the set in progress · sessions the journal refuses share one toast, and one tap saves them all · a malformed day in the address shows the history, not a blank page (review 13a)</details> |
 | [`tests/e2e/local-only.spec.ts`](../tests/e2e/local-only.spec.ts) | without the protection |
 | [`tests/e2e/mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts) | mobile first |
 | [`tests/e2e/offline.spec.ts`](../tests/e2e/offline.spec.ts) | <details><summary>its tests</summary>with the network cut, the installed app still serves a training session</details> |
@@ -260,11 +260,14 @@ need only the tree; each also runs on its own. Read from
 | [`semver.mjs`](../scripts/gates/semver.mjs) | The semver gate (rule project.semver-enforced, ADR 0013): the version the trunk declares and the tags it was released under follow Semantic Versioning and the conventional commits. | `yarn gates`, CI |
 <!-- boxer:derived:end gates -->
 
-The mobile-first gate has a browser half, [`mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts),
-which measures every page at the widths of [`mobile-first.ts`](../tests/e2e/mobile-first.ts) in
-both themes. The NDA scan's denylist lives outside the repository, so CI reports a missing list
-instead of refusing. The publication gate, `published.mjs`, runs at finish: it passes only when
-production serves the task's commit.
+The mobile-first gate has a browser half,
+[`mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts), which measures every page at the
+widths of [`mobile-first.ts`](../tests/e2e/mobile-first.ts) in both themes. It opens a page once
+per theme, at the narrowest width, and widens it; a running training is opened anew for each width.
+A test elsewhere that sets its own width runs once, a phone's width in the `mobile` project and a
+wide one in `desktop` (`onItsDevice` in [`a11y.ts`](../tests/e2e/a11y.ts)). The NDA scan's denylist
+lives outside the repository, so CI reports a missing list instead of refusing. The publication
+gate, `published.mjs`, runs at finish: it passes only when production serves the task's commit.
 
 ## The README is tested too
 

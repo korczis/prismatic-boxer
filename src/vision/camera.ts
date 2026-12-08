@@ -146,6 +146,18 @@ export class CameraSource implements FrameSource {
       closeModel();
       return;
     }
+    // Unplugged, or its permission taken back: no frame comes any more, so none can fail. It may
+    // happen before the first frame too, and play() may then never answer.
+    let away = false;
+    const lost = new Promise<void>((ok) => {
+      for (const track of stream.getTracks()) {
+        track.addEventListener('ended', () => {
+          away = true;
+          ok();
+          if (this.stream === stream) this.fail('lost', 'the camera went away');
+        });
+      }
+    });
     const loaded = await loading;
     if (!loaded.ok) {
       release();
@@ -160,7 +172,7 @@ export class CameraSource implements FrameSource {
     this.video.muted = true;
     this.video.playsInline = true;
     try {
-      await this.video.play();
+      await Promise.race([this.video.play(), lost]);
     } catch (e) {
       release();
       loaded.d.close();
@@ -172,17 +184,16 @@ export class CameraSource implements FrameSource {
       loaded.d.close();
       return;
     }
+    if (away) {
+      release();
+      loaded.d.close();
+      throw new FrameSourceError('lost', 'the camera went away before its first frame');
+    }
     this.stream = stream;
     this.detector = loaded.d;
     this.delegate = loaded.d.delegate;
     this.onFrame = onFrame;
     this.running = true;
-    // Unplugged, or its permission taken back: no frame comes any more, so none can fail.
-    for (const track of stream.getTracks()) {
-      track.addEventListener('ended', () => {
-        if (this.stream === stream) this.fail('lost', 'the camera went away');
-      });
-    }
     this.schedule();
   }
 

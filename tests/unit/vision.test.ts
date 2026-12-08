@@ -342,6 +342,33 @@ describe('camera source', () => {
     expect(errors).toEqual(['lost']);
   });
 
+  it('a camera that goes away before its first frame fails the start', async () => {
+    // While the model loads.
+    const r = rig({ vfc: true });
+    const errors: string[] = [];
+    const loading = r.make({
+      onError: (e) => errors.push(e.code),
+      loadDetector: async () => {
+        await new Promise((ok) => setTimeout(ok, 5));
+        r.track.dispatchEvent(new Event('ended'));
+        return { delegate: 'CPU', detect: () => null, close: () => r.stopped.push('late') };
+      },
+    });
+    await expect(loading.start(() => {})).rejects.toMatchObject({ code: 'lost' });
+    expect(r.stopped).toEqual(['track', 'late']);
+    expect(r.callbacks).toHaveLength(0);
+    // While the video starts, which then never answers.
+    const s = rig({ vfc: true });
+    s.video.play.mockImplementation(() => {
+      setTimeout(() => s.track.dispatchEvent(new Event('ended')));
+      return new Promise<void>(() => {});
+    });
+    await expect(s.make().start(() => {})).rejects.toMatchObject({ code: 'lost' });
+    expect(s.video.srcObject).toBeNull();
+    // The start itself says so: no second report.
+    expect(errors).toEqual([]);
+  });
+
   it('a frame that throws now and then is skipped, the count starts over', async () => {
     const r = rig({ vfc: true });
     const errors: string[] = [];
