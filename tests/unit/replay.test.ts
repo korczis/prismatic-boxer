@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pose, truthCount } from '../../src/demo/synth';
 import { createTsKernel } from '../../src/kernel/index';
+import { cameraTrace, runReplay } from '../../src/landing/evidence';
 import { demoTrace, RECORDINGS } from '../../src/replay/demo';
 import {
   baselineOf, RECALL_SLACK, regressions, replay, score, type Baseline,
@@ -10,6 +11,8 @@ import {
   decodeFrame, encodeFrame, readTrace, serialise, TRACE_FORMAT, TRACE_JOINTS, type Trace,
 } from '../../src/replay/trace';
 import { LM } from '../../src/vision/types';
+// @ts-expect-error -- plain ESM helper of the README generator, no type declarations
+import { demoReplayRegion } from '../../scripts/readme/pages.mjs';
 
 const DIR = new URL('../fixtures/traces/', import.meta.url);
 const read = (f: string) => readFileSync(new URL(f, DIR), 'utf8');
@@ -124,6 +127,15 @@ describe('replay harness (R02)', () => {
       expect(regressions(r, BASELINE[trace.name])).toEqual([]);
     });
   }
+
+  it('CI, the landing page and the README read the same recording (I019)', () => {
+    // The landing builds the recording itself, so no visitor downloads it: byte for byte CI's.
+    expect(serialise(cameraTrace(0))).toBe(read('demo.trace.json'));
+    // The README replays the committed file; its line is what the landing page shows.
+    const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
+    expect(readme).toContain(demoReplayRegion(runReplay(0)));
+    expect(demoReplayRegion(runReplay(0))).toContain('6 `pushups`');
+  });
 
   it('scores the demo athlete: every rep, circle and punch, and no false start', () => {
     const r = score(readTrace(JSON.parse(read('demo.trace.json'))));
