@@ -24,4 +24,6 @@ export interface ExerciseFile {
   phases: string[];
   gauges: string[];
   faults: string[];
+  /** The script's windows by name, each the names of its columns, the first its rows' time. */
+  windows?: Record<string, string[]>;
 }

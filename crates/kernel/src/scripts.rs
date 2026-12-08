@@ -8,21 +8,32 @@
 //! duration)`, `count_partial()`, `name_fault(fault)`, `show(gauge, value)` and
 //! `show_phase(phase)`; every name it passes must be one its interface declares.
 //!
+//! A script keeps rows between frames in the windows its interface declares, each a table of
+//! named columns: `keep(window, column, value, ...)` appends a row naming every column once,
+//! `rows`, `first`, `quantile` and `quantile_where` read, `forget` and `forget_before` drop. A
+//! window refuses a row past MAX_ROWS (it never drops one by itself), a value that is not a
+//! number, and a read of no row; sorting a window for a quantile is charged to the frame's
+//! operation budget.
+//!
 //! The sandbox: a raw engine (no standard library packages, no modules, no print, no time), an
 //! operation budget per frame, strict variables (a name not declared fails at compile time), and
 //! a WebAssembly module that imports nothing from its host, so no script reaches any I/O.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
-use rhai::{Engine, EvalAltResult, ImmutableString, Scope, AST, INT};
+use rhai::{Dynamic, Engine, EvalAltResult, ImmutableString, Position, Scope, AST, INT};
 
 use crate::content::DEFINITIONS;
 
 /// Operations one frame of one script may spend; a push-up frame spends about a hundred.
 pub const MAX_OPERATIONS: u64 = 10_000;
-pub const INPUT_CAP: usize = 16;
+pub const INPUT_CAP: usize = 32;
 pub const OUT_CAP: usize = 32;
 pub const MAX_GAUGES: usize = 8;
+/// The most windows one script declares, columns one window has, and rows it holds.
+pub const MAX_WINDOWS: usize = 4;
+pub const MAX_COLUMNS: usize = 8;
+pub const MAX_ROWS: usize = 1024;
 
 /// Output layout of one frame: the phase's index (-1 when not shown), one value per gauge (NaN
 /// when not shown), the number of events, then each event as (kind, a, b).
@@ -50,7 +61,11 @@ pub struct Definition {
     pub phases: &'static [&'static str],
     pub gauges: &'static [&'static str],
     pub faults: &'static [&'static str],
+    /// The windows by name, each the names of its columns; the first column is a row's time.
+    pub windows: &'static [(&'static str, &'static [&'static str])],
 }
+
+type Fail = Box<EvalAltResult>;
 
 /// Why a frame was not evaluated; the TypeScript side names the same codes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,6 +80,8 @@ pub enum StepError {
 /// What the host functions heard during one frame.
 struct Frame {
     def: usize,
+    id: &'static str,
+    windows: &'static [(&'static str, &'static [&'static str])],
     phase: f64,
     gauges: [f64; MAX_GAUGES],
     events: Vec<(f64, f64, f64)>,
@@ -72,11 +89,20 @@ struct Frame {
 
 impl Frame {
     const fn new() -> Self {
-        Self { def: 0, phase: -1.0, gauges: [f64::NAN; MAX_GAUGES], events: Vec::new() }
+        Self {
+            def: 0,
+            id: "",
+            windows: &[],
+            phase: -1.0,
+            gauges: [f64::NAN; MAX_GAUGES],
+            events: Vec::new(),
+        }
     }
 
     fn begin(&mut self, def: usize) {
         self.def = def;
+        self.id = DEFINITIONS[def].id;
+        self.windows = DEFINITIONS[def].windows;
         self.phase = -1.0;
         self.gauges = [f64::NAN; MAX_GAUGES];
         self.events.clear();
@@ -85,6 +111,166 @@ impl Frame {
 
 thread_local! {
     static FRAME: RefCell<Frame> = const { RefCell::new(Frame::new()) };
+    /// The rows of the instance being stepped, one row-major table per window, moved in for the
+    /// frame and back out after it.
+    static WINDOWS: RefCell<Vec<Vec<f64>>> = const { RefCell::new(Vec::new()) };
+    /// The engine's operations so far this frame, and those the window functions charged.
+    static OPS: Cell<u64> = const { Cell::new(0) };
+    static SPENT: Cell<u64> = const { Cell::new(0) };
+}
+
+/// Charges `n` operations to the frame: past MAX_OPERATIONS with the engine's own, the frame is
+/// over its budget.
+fn charge(n: u64) -> Result<(), Fail> {
+    let spent = SPENT.with(|s| {
+        s.set(s.get() + n);
+        s.get()
+    });
+    if OPS.with(Cell::get) + spent > MAX_OPERATIONS {
+        return Err(Box::new(EvalAltResult::ErrorTooManyOperations(Position::NONE)));
+    }
+    Ok(())
+}
+
+/// A window the current definition declares: its index and its columns.
+fn window(name: &str) -> Result<(usize, &'static [&'static str]), Fail> {
+    FRAME.with(|f| {
+        let f = f.borrow();
+        f.windows
+            .iter()
+            .position(|(n, _)| *n == name)
+            .map(|i| (i, f.windows[i].1))
+            .ok_or_else(|| format!("{}: window {name} is not declared", f.id).into())
+    })
+}
+
+/// The index of column `col` of window `name`.
+fn column(name: &str, cols: &[&str], col: &str) -> Result<usize, Fail> {
+    cols.iter()
+        .position(|c| *c == col)
+        .ok_or_else(|| format!("window {name} has no column {col}").into())
+}
+
+/// A number a script passes, whole or not.
+fn number(v: &Dynamic) -> Result<f64, Fail> {
+    if let Ok(x) = v.as_float() {
+        return Ok(x);
+    }
+    if let Ok(x) = v.as_int() {
+        return Ok(f64::from(x));
+    }
+    Err(format!("{} is not a number", v.type_name()).into())
+}
+
+/// `keep(window, column, value, ...)`: appends one row, every column named once.
+fn keep(name: &str, pairs: &[(ImmutableString, Dynamic)]) -> Result<(), Fail> {
+    let (w, cols) = window(name)?;
+    if pairs.len() != cols.len() {
+        return Err(format!("keep({name}) names {} of its {} columns", pairs.len(), cols.len())
+            .into());
+    }
+    let mut row = [f64::NAN; MAX_COLUMNS];
+    let mut seen = [false; MAX_COLUMNS];
+    for (col, v) in pairs {
+        let c = column(name, cols, col)?;
+        if seen[c] {
+            return Err(format!("keep({name}) names {col} twice").into());
+        }
+        seen[c] = true;
+        row[c] = number(v)?;
+        if row[c].is_nan() {
+            return Err(format!("keep({name}): {col} is not a number").into());
+        }
+    }
+    WINDOWS.with(|ws| {
+        let mut ws = ws.borrow_mut();
+        if ws[w].len() / cols.len() >= MAX_ROWS {
+            return Err(format!("window {name} is full: {MAX_ROWS} rows").into());
+        }
+        ws[w].extend_from_slice(&row[..cols.len()]);
+        Ok(())
+    })
+}
+
+/// Column `col` of every row of window `name` (of those whose column `by` is at most its limit),
+/// sorted; a window with no such row is refused.
+fn sorted(name: &str, col: &str, by: Option<(&str, f64)>) -> Result<Vec<f64>, Fail> {
+    let (w, cols) = window(name)?;
+    let c = column(name, cols, col)?;
+    let by = match by {
+        Some((b, limit)) => Some((column(name, cols, b)?, limit)),
+        None => None,
+    };
+    let mut xs: Vec<f64> = WINDOWS.with(|ws| {
+        ws.borrow()[w]
+            .chunks(cols.len())
+            .filter(|r| by.map_or(true, |(b, limit)| r[b] <= limit))
+            .map(|r| r[c])
+            .collect()
+    });
+    if xs.is_empty() {
+        return Err(format!("window {name} holds no row to take a quantile of").into());
+    }
+    let n = xs.len() as u64;
+    charge(n * u64::from(64 - n.leading_zeros()) + n)?;
+    xs.sort_by(f64::total_cmp);
+    Ok(xs)
+}
+
+/// The `q` quantile of sorted values: the value at (n - 1) q, rounded half up, as the TypeScript
+/// analysers take it (src/analysis/geometry.ts quantile).
+fn pick(xs: &[f64], q: &Dynamic) -> Result<f64, Fail> {
+    let q = number(q)?;
+    if !(0.0..=1.0).contains(&q) {
+        return Err(format!("the quantile {q} is not between 0 and 1").into());
+    }
+    Ok(xs[((xs.len() - 1) as f64 * q).round() as usize])
+}
+
+/// `first(window, column)`: the oldest row's value.
+fn first(name: &str, col: &str) -> Result<f64, Fail> {
+    let (w, cols) = window(name)?;
+    let c = column(name, cols, col)?;
+    WINDOWS.with(|ws| {
+        ws.borrow()[w]
+            .get(c)
+            .copied()
+            .ok_or_else(|| format!("window {name} holds no row").into())
+    })
+}
+
+/// `rows(window)`: how many rows it holds.
+fn rows(name: &str) -> Result<INT, Fail> {
+    let (w, cols) = window(name)?;
+    Ok(WINDOWS.with(|ws| (ws.borrow()[w].len() / cols.len()) as INT))
+}
+
+/// `forget(window)`: drops every row.
+fn forget(name: &str) -> Result<(), Fail> {
+    let (w, _) = window(name)?;
+    WINDOWS.with(|ws| ws.borrow_mut()[w].clear());
+    Ok(())
+}
+
+/// `forget_before(window, t)`: drops the oldest rows while their time (first column) is before
+/// `t`.
+fn forget_before(name: &str, t: &Dynamic) -> Result<(), Fail> {
+    let (w, cols) = window(name)?;
+    let t = number(t)?;
+    WINDOWS.with(|ws| {
+        let mut ws = ws.borrow_mut();
+        let old = ws[w].chunks(cols.len()).take_while(|r| r[0] < t).count();
+        ws[w].drain(..old * cols.len());
+        charge(old as u64 + 1)
+    })
+}
+
+/// Registers keep() for every number of columns a window may have.
+macro_rules! keeps {
+    ($e:ident; $(($($c:ident $v:ident),+)),+ $(,)?) => {$(
+        $e.register_fn("keep", |w: ImmutableString, $($c: ImmutableString, $v: Dynamic),+|
+            -> Result<(), Fail> { keep(&w, &[$(($c, $v)),+]) });
+    )+};
 }
 
 /// The index of `name` in one of the current definition's lists, or a script error.
@@ -140,6 +326,36 @@ pub fn engine() -> Engine {
         FRAME.with(|f| f.borrow_mut().phase = i as f64);
         Ok(())
     });
+    e.on_progress(|ops| {
+        OPS.with(|o| o.set(ops));
+        None
+    });
+    keeps!(e;
+        (c1 v1),
+        (c1 v1, c2 v2),
+        (c1 v1, c2 v2, c3 v3),
+        (c1 v1, c2 v2, c3 v3, c4 v4),
+        (c1 v1, c2 v2, c3 v3, c4 v4, c5 v5),
+        (c1 v1, c2 v2, c3 v3, c4 v4, c5 v5, c6 v6),
+        (c1 v1, c2 v2, c3 v3, c4 v4, c5 v5, c6 v6, c7 v7),
+        (c1 v1, c2 v2, c3 v3, c4 v4, c5 v5, c6 v6, c7 v7, c8 v8),
+    );
+    e.register_fn("rows", |w: ImmutableString| rows(&w));
+    e.register_fn("first", |w: ImmutableString, col: ImmutableString| first(&w, &col));
+    e.register_fn(
+        "quantile",
+        |w: ImmutableString, col: ImmutableString, q: Dynamic| -> Result<f64, Fail> {
+            pick(&sorted(&w, &col, None)?, &q)
+        },
+    );
+    e.register_fn(
+        "quantile_where",
+        |w: ImmutableString, col: ImmutableString, by: ImmutableString, limit: Dynamic,
+         q: Dynamic|
+         -> Result<f64, Fail> { pick(&sorted(&w, &col, Some((&by, number(&limit)?)))?, &q) },
+    );
+    e.register_fn("forget", |w: ImmutableString| forget(&w));
+    e.register_fn("forget_before", |w: ImmutableString, t: Dynamic| forget_before(&w, &t));
     e
 }
 
@@ -167,6 +383,8 @@ pub fn fresh_scope(d: &Definition, tuned: Option<&[f64]>) -> Scope<'static> {
 struct Instance {
     def: usize,
     scope: Scope<'static>,
+    /// One row-major table per window of the definition.
+    windows: Vec<Vec<f64>>,
 }
 
 /// Every script compiled, and the instances the analysers opened.
@@ -209,7 +427,8 @@ impl Host {
         if tuned.is_some_and(|t| t.len() != d.constants.len()) {
             return None;
         }
-        let inst = Instance { def, scope: fresh_scope(d, tuned) };
+        let windows = vec![Vec::new(); d.windows.len()];
+        let inst = Instance { def, scope: fresh_scope(d, tuned), windows };
         if let Some(h) = self.instances.iter().position(Option::is_none) {
             self.instances[h] = Some(inst);
             Some(h)
@@ -240,7 +459,12 @@ impl Host {
         }
         inst.scope.set_value("t", t);
         FRAME.with(|f| f.borrow_mut().begin(inst.def));
-        if let Err(e) = self.engine.run_ast_with_scope(&mut inst.scope, &self.asts[inst.def]) {
+        OPS.with(|o| o.set(0));
+        SPENT.with(|s| s.set(0));
+        WINDOWS.with(|ws| *ws.borrow_mut() = std::mem::take(&mut inst.windows));
+        let run = self.engine.run_ast_with_scope(&mut inst.scope, &self.asts[inst.def]);
+        inst.windows = WINDOWS.with(|ws| std::mem::take(&mut *ws.borrow_mut()));
+        if let Err(e) = run {
             self.error = format!("{}: {e}", d.id);
             return Err(match *e {
                 EvalAltResult::ErrorTooManyOperations(..) => StepError::Budget,
@@ -497,6 +721,60 @@ mod tests {
         assert!(outs[1][O_GAUGES].is_nan(), "nothing is shown of a body lying down");
     }
 
+    /// Signals of content/exercises/lunges.json: present, tilt, leftKnee, leftSeen, rightKnee,
+    /// rightSeen, frontLeft, drop, height, facing, split, ahead, valgus, lean; upright, both legs
+    /// well seen and bent `knee` degrees, the left leg in front of a split stance with the hips
+    /// and the rear knee low, facing the camera, the front knee `ahead` of its ankle.
+    fn lunge(knee: f64, ahead: f64, lean: f64) -> [f64; 14] {
+        [1.0, 5.0, knee, 0.9, knee, 0.9, 1.0, 0.2, 0.5, 1.0, 1.0, ahead, 0.0, lean]
+    }
+
+    /// Every event of a fresh lunge instance, frames 100 ms apart, and every output.
+    fn lunged(
+        host: &mut Host,
+        frames: &[[f64; 14]],
+    ) -> (Vec<(f64, f64, f64)>, Vec<[f64; OUT_CAP]>) {
+        let h = host.open(index("lunges"), None).unwrap();
+        let outs: Vec<_> = frames
+            .iter()
+            .enumerate()
+            .map(|(i, f)| {
+                let mut out = [0.0; OUT_CAP];
+                host.step(h, i as f64 * 100.0, f, &mut out)
+                    .unwrap_or_else(|e| panic!("{e:?}: {}", host.error));
+                out
+            })
+            .collect();
+        host.close(h);
+        (outs.iter().flat_map(|o| events_of(o, 3)).collect(), outs)
+    }
+
+    #[test]
+    fn a_lunge_counts_for_its_front_leg_and_its_bottom_is_judged() {
+        let mut host = Host::new().unwrap();
+        let deep = |ahead: f64, lean: f64| {
+            [170.0, 90.0, 90.0, 90.0, 170.0, 170.0].map(|k| lunge(k, ahead, lean))
+        };
+        // Standing, down for three frames (smoothed by the time that passed), up again.
+        let (all, outs) = lunged(&mut host, &deep(0.1, 5.0));
+        assert_eq!(all.len(), 1, "{all:?}");
+        let (kind, depth, duration) = all[0];
+        assert_eq!((kind, duration), (EVENT_REP, 400.0));
+        assert!((depth - 90.15625).abs() < 1e-9, "{depth}");
+        assert_eq!(outs[2][O_PHASE], 2.0, "down");
+        assert_eq!(outs[2][O_GAUGES + 2], 1.0, "the left leg is in front");
+        assert!(outs[4][O_GAUGES + 2].is_nan(), "standing, no leg is in front");
+        assert_eq!(outs[4][O_PHASE], 1.0, "up");
+        // The knee far ahead of the ankle and the torso leaning, all through the bottom.
+        let (bad, _) = lunged(&mut host, &deep(0.5, 30.0));
+        let faults: Vec<_> = bad.iter().filter(|e| e.0 == EVENT_FAULT).map(|e| e.1).collect();
+        assert_eq!(faults, vec![1.0, 3.0], "kneeForward, torsoLean");
+        // Down to 120 degrees only: a shallow lunge, not counted.
+        let shallow = [170.0, 120.0, 120.0, 120.0, 170.0, 170.0].map(|k| lunge(k, 0.1, 5.0));
+        let (part, _) = lunged(&mut host, &shallow);
+        assert_eq!(part, vec![(EVENT_PARTIAL, 0.0, 0.0), (EVENT_FAULT, 0.0, 0.0)]);
+    }
+
     #[test]
     fn a_full_push_up_counts_once_with_its_depth_and_duration() {
         let mut host = Host::new().unwrap();
@@ -631,6 +909,114 @@ mod tests {
         assert!(e.run("name_fault(\"shallow\");").is_ok());
         assert!(e.run("show(\"nothing\", 1.0);").is_err());
         assert!(e.run("show_phase(\"sideways\");").is_err());
+    }
+
+    /// A window of three columns, as an interface would declare it.
+    const BOTTOM: &[(&str, &[&str])] = &[("bottom", &["t", "knee", "lean"])];
+
+    /// An engine whose frame has the window `bottom`, empty, and nothing charged yet.
+    fn windowed() -> Engine {
+        let e = engine();
+        FRAME.with(|f| {
+            let mut f = f.borrow_mut();
+            f.begin(pushups());
+            f.windows = BOTTOM;
+        });
+        WINDOWS.with(|w| *w.borrow_mut() = vec![Vec::new()]);
+        OPS.with(|o| o.set(0));
+        SPENT.with(|s| s.set(0));
+        e
+    }
+
+    fn row(t: f64, knee: f64, lean: f64) -> Result<(), Fail> {
+        keep("bottom", &[("t".into(), t.into()), ("knee".into(), knee.into()),
+            ("lean".into(), lean.into())])
+    }
+
+    #[test]
+    fn a_window_keeps_rows_of_named_columns_and_reads_them() {
+        let e = windowed();
+        // Any order of the columns, whole numbers or not.
+        e.run(concat!(
+            r#"keep("bottom", "t", 0, "knee", 100.0, "lean", 5.0);"#,
+            r#"keep("bottom", "lean", 7.0, "t", 100, "knee", 90);"#,
+            r#"keep("bottom", "knee", 80.0, "t", 200.0, "lean", 9.0);"#,
+            r#"keep("bottom", "t", 300.0, "lean", 1.0, "knee", 80.0);"#,
+        ))
+        .unwrap();
+        assert_eq!(e.eval::<INT>(r#"rows("bottom")"#).unwrap(), 4);
+        assert_eq!(e.eval::<f64>(r#"first("bottom", "knee")"#).unwrap(), 100.0);
+        assert_eq!(e.eval::<f64>(r#"first("bottom", "lean")"#).unwrap(), 5.0);
+        // The value at (n - 1) q rounded half up: 80, 80, 90, 100 at 1.5 is 90.
+        assert_eq!(e.eval::<f64>(r#"quantile("bottom", "knee", 0.5)"#).unwrap(), 90.0);
+        assert_eq!(e.eval::<f64>(r#"quantile("bottom", "knee", 0)"#).unwrap(), 80.0);
+        assert_eq!(e.eval::<f64>(r#"quantile("bottom", "knee", 1)"#).unwrap(), 100.0);
+        // Of the rows whose knee is at most 80: the leans 9 and 1.
+        let deepest = r#"quantile_where("bottom", "lean", "knee", 80, 0.5)"#;
+        assert_eq!(e.eval::<f64>(deepest).unwrap(), 9.0);
+        assert_eq!(e.eval::<f64>(r#"quantile_where("bottom", "lean", "knee", 80.0, 0)"#)
+            .unwrap(), 1.0);
+        e.run(r#"forget_before("bottom", 150);"#).unwrap();
+        assert_eq!(e.eval::<INT>(r#"rows("bottom")"#).unwrap(), 2);
+        assert_eq!(e.eval::<f64>(r#"first("bottom", "t")"#).unwrap(), 200.0);
+        e.run(r#"forget_before("bottom", 0);"#).unwrap();
+        assert_eq!(e.eval::<INT>(r#"rows("bottom")"#).unwrap(), 2);
+        e.run(r#"forget("bottom");"#).unwrap();
+        assert_eq!(e.eval::<INT>(r#"rows("bottom")"#).unwrap(), 0);
+    }
+
+    #[test]
+    fn a_window_refuses_what_it_cannot_hold_or_read() {
+        let e = windowed();
+        // A row without every column, with an unknown one, or with one twice.
+        assert!(e.run(r#"keep("bottom", "t", 0, "knee", 1.0);"#).is_err());
+        assert!(e.run(r#"keep("bottom", "t", 0, "knee", 1.0, "hip", 2.0);"#).is_err());
+        assert!(e.run(r#"keep("bottom", "t", 0, "t", 1.0, "lean", 2.0);"#).is_err());
+        assert!(e.run(r#"keep("nowhere", "t", 0);"#).is_err());
+        // What is not a number.
+        assert!(row(0.0, f64::NAN, 1.0).is_err());
+        let text = keep("bottom", &[("t".into(), Dynamic::from("now")),
+            ("knee".into(), 1.0.into()), ("lean".into(), 1.0.into())]);
+        assert!(text.is_err());
+        // Nothing was kept, and an empty window gives no quantile and no first row.
+        assert_eq!(e.eval::<INT>(r#"rows("bottom")"#).unwrap(), 0);
+        assert!(e.eval::<f64>(r#"quantile("bottom", "knee", 0.5)"#).is_err());
+        assert!(e.eval::<f64>(r#"first("bottom", "knee")"#).is_err());
+        row(0.0, 90.0, 1.0).unwrap();
+        assert!(e.eval::<f64>(r#"quantile_where("bottom", "lean", "knee", 80, 0.5)"#).is_err());
+        assert!(e.eval::<f64>(r#"quantile("bottom", "knee", 2)"#).is_err());
+        assert!(e.eval::<f64>(r#"quantile("bottom", "hip", 0.5)"#).is_err());
+        // Full: the next row is refused, never one dropped to make room.
+        for i in 1..MAX_ROWS {
+            row(i as f64, 90.0, 1.0).unwrap();
+        }
+        assert!(row(0.0, 90.0, 1.0).is_err());
+        assert_eq!(e.eval::<f64>(r#"first("bottom", "t")"#).unwrap(), 0.0);
+    }
+
+    #[test]
+    fn sorting_a_window_is_charged_to_the_frame() {
+        let e = windowed();
+        for i in 0..MAX_ROWS {
+            row(i as f64, (i % 7) as f64, 1.0).unwrap();
+        }
+        // 1024 rows cost 1024 * 11 + 1024 operations to sort: past the budget of one frame.
+        let over = e.run(r#"quantile("bottom", "knee", 0.5);"#).unwrap_err();
+        assert!(matches!(*over, EvalAltResult::ErrorTooManyOperations(..)), "{over}");
+        SPENT.with(|s| s.set(0));
+        e.run(r#"forget_before("bottom", 512);"#).unwrap();
+        SPENT.with(|s| s.set(0));
+        assert_eq!(e.eval::<f64>(r#"quantile("bottom", "knee", 0.5)"#).unwrap(), 3.0);
+    }
+
+    #[test]
+    fn every_window_is_within_the_limits() {
+        for d in DEFINITIONS {
+            assert!(d.windows.len() <= MAX_WINDOWS, "{}", d.id);
+            for (name, cols) in d.windows {
+                assert!(!cols.is_empty() && cols.len() <= MAX_COLUMNS, "{}: {name}", d.id);
+            }
+        }
     }
 
     #[test]

@@ -40,17 +40,17 @@ const counted = (page: Page) => async () =>
   Number(await page.getByTestId('rep-count').getAttribute('data-count'));
 
 for (const [name, fail] of [['that did not load', missing], ['that fails', failing]] as const) {
-  test(`training with a script ${name}: the error is shown and lunges count`, async ({ page }) => {
+  test(`training with a script ${name}: the error is shown, a plank counts`, async ({ page }) => {
     const errors = pageErrors(page);
     await fail(page);
-    await page.goto('app/#/trenink?mode=auto&src=demo&demo=lunges&speed=3');
+    await page.goto('app/#/trenink?mode=auto&src=demo&demo=plank&speed=3');
     const alert = page.getByTestId('kernel-failed');
     await expect(alert).toContainText(KERNEL_FAILED.title);
     // The stage carries it too, for the full screen.
     await expect(page.getByTestId('stage-scripts')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-scripts', 'failed');
     await expect(page.getByTestId('detected-exercise'))
-      .toHaveAttribute('data-exercise', 'lunges', { timeout: 30_000 });
+      .toHaveAttribute('data-exercise', 'plank', { timeout: 30_000 });
     await expect.poll(counted(page), { timeout: 30_000 }).toBeGreaterThan(2);
     expect(errors).toEqual([]);
   });
@@ -111,10 +111,10 @@ test('one failed request, then success: push-ups count without a reload', async 
 test('the views that run the analysers open under the alert', async ({ page }) => {
   const errors = pageErrors(page);
   await missing(page);
-  await page.goto('app/#/analyzator?ex=lunges');
+  await page.goto('app/#/analyzator?ex=plank');
   await expect(page.getByTestId('kernel-failed')).toBeVisible();
   await expect(page.getByTestId('analyser-count')).not.toHaveText('0');
-  for (const ex of ['pushups', 'squats']) {
+  for (const ex of ['pushups', 'squats', 'lunges']) {
     await page.goto(`app/#/analyzator?ex=${ex}`);
     await expect(page.getByTestId('analyser-count')).toHaveText('0');
   }
@@ -203,10 +203,10 @@ test('with a script that fails, the landing gauge says so for scripted exercises
   await page.goto('?gauge=pushups');
   const card = await gauge(page);
   await expect(card.getByTestId('kernel-failed')).toBeVisible();
-  await page.getByTestId('gauge-lunges').click();
+  await page.getByTestId('gauge-plank').click();
   await expect(card.getByTestId('gauge-value')).toHaveText(/\d/);
   await expect(card.getByTestId('kernel-failed')).toHaveCount(0);
-  for (const ex of ['squats', 'pushups']) {
+  for (const ex of ['squats', 'pushups', 'lunges']) {
     await page.getByTestId(`gauge-${ex}`).click();
     await expect(card.getByTestId('kernel-failed')).toBeVisible();
   }

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "MEDIAN",
+  "value": 0.5,
+  "unit": "share",
+  "doc": "The middle of a window's values: half lie below it."
+}

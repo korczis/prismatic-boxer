@@ -4,6 +4,7 @@ import { PUSHUP_TUNING, PushupAnalyzer, PUSHUPS } from '../../src/analysis/pushu
 import { SQUAT_TUNING, SquatAnalyzer, SQUATS } from '../../src/analysis/squats';
 import { ARM_CIRCLES } from '../../src/analysis/armCircles';
 import { JUMPING_JACKS } from '../../src/analysis/jumpingJacks';
+import { LUNGES } from '../../src/analysis/lunges';
 import { threshold } from '../../src/content';
 import {
   failScripts, scriptFailure, scriptHost, scripts, scriptsReady,
@@ -33,7 +34,8 @@ describe('the script host', () => {
   });
 
   it('holds the squats and steps an instance (I042)', () => {
-    expect(scripts()!.ids).toEqual(['armCircles', 'jumpingJacks', 'pushups', 'squats']);
+    expect(scripts()!.ids)
+      .toEqual(['armCircles', 'jumpingJacks', 'lunges', 'pushups', 'squats']);
     const frame = scripts()!.open('squats').step(STAND, 0, SQUATS.gauges.length);
     expect(frame).toEqual({ phase: 1, gauges: [170], events: [] });
   });
@@ -43,6 +45,12 @@ describe('the script host', () => {
     const frame = scripts()!.open('armCircles')
       .step([1, 5, ...arms, ...arms], 0, ARM_CIRCLES.gauges.length);
     expect(frame).toEqual({ phase: 0, gauges: [0], events: [] });
+  });
+
+  it('holds the lunges and steps an instance (I044): standing, no leg in front', () => {
+    const frame = scripts()!.open('lunges')
+      .step([1, 5, 170, 0.9, 170, 0.9, 1, 0.2, 0.5, 1, 1, 0.1, 0, 5], 0, LUNGES.gauges.length);
+    expect(frame).toEqual({ phase: 1, gauges: [170, 170, Number.NaN], events: [] });
   });
 
   it('holds the jumping jacks and steps an instance (I045): closed, the next jack starts', () => {
@@ -55,7 +63,7 @@ describe('the script host', () => {
     expect(() => scripts()!.open('nope')).toThrow('no script nope');
     expect(() => scripts()!.open('pushups', [1])).toThrow('1 is not its number of thresholds');
     const s = scripts()!.open('pushups');
-    expect(() => s.step(new Array(17).fill(0), 0, 2)).toThrow('more than 16 inputs');
+    expect(() => s.step(new Array(33).fill(0), 0, 2)).toThrow('more than 32 inputs');
     expect(() => s.step([1], 0, 2)).toThrow('too few signals');
   });
 
@@ -142,7 +150,7 @@ async function onPage(kernel: (url: string, init: { signal: AbortSignal }) => Pr
 const KERNEL = readFileSync('public/wasm/boxer_kernel.wasm');
 
 /** Runs the coach over a programme of the synthetic athlete; what it counted, per exercise. */
-async function counted(name: 'pushups' | 'squats' | 'lunges') {
+async function counted(name: 'pushups' | 'squats' | 'lunges' | 'plank') {
   const { Coach } = await import('../../src/analysis/coach');
   const { PROGRAMMES, programmeAt, programmeLength } = await import('../../src/demo/synth');
   const coach = new Coach();
@@ -154,16 +162,17 @@ async function counted(name: 'pushups' | 'squats' | 'lunges') {
 /** The exports of a kernel whose scripts fail on every frame. */
 const broken = () => {
   const memory = new WebAssembly.Memory({ initial: 1 });
-  new Uint8Array(memory.buffer).set(new TextEncoder().encode('pushupssquatsarmCirclesjumpingJacks'), 64);
+  const ids = 'pushupssquatsarmCirclesjumpingJackslunges';
+  new Uint8Array(memory.buffer).set(new TextEncoder().encode(ids), 64);
   return { exports: {
     memory,
     kernel_script_init: () => 0,
     kernel_script_error_ptr: () => 64,
     kernel_script_error_len: () => 7,
     kernel_script_caps: () => 16 << 8 | 32,
-    kernel_script_count: () => 4,
-    kernel_script_id_ptr: (i: number) => [64, 71, 77, 87][i],
-    kernel_script_id_len: (i: number) => [7, 6, 10, 12][i],
+    kernel_script_count: () => 5,
+    kernel_script_id_ptr: (i: number) => [64, 71, 77, 87, 99][i],
+    kernel_script_id_len: (i: number) => [7, 6, 10, 12, 6][i],
     kernel_script_input_ptr: () => 128,
     kernel_script_open: () => 0,
     kernel_script_step: () => -2,
@@ -171,13 +180,14 @@ const broken = () => {
 };
 
 describe('on a page', () => {
-  it('nothing waits for the kernel: lunges count while it loads, nothing has failed', async () => {
+  it('nothing waits for the kernel: a plank counts while it loads, nothing fails', async () => {
     const page = await onPage(() => new Promise(() => undefined));
     expect(page.root.dataset.scripts).toBe('loading');
     expect(page.fetched).toHaveBeenCalledWith(expect.stringMatching(/wasm\/boxer_kernel\.wasm$/),
       expect.objectContaining({ signal: expect.any(AbortSignal) }));
     expect(page.scripts()).toBeNull();
-    expect(await counted('lunges')).toBeGreaterThan(0);
+    expect(await counted('plank')).toBeGreaterThan(0);
+    expect(await counted('lunges')).toBe(0);
     expect(await counted('pushups')).toBe(0);
     expect(await counted('squats')).toBe(0);
     expect(page.scriptFailure()).toBeNull();
@@ -208,7 +218,8 @@ describe('on a page', () => {
     expect(tell).toHaveBeenCalledTimes(2);
     expect(late).toHaveBeenCalledTimes(2);
     expect(page.scriptFailure()).toBe('again');
-    expect(await counted('lunges')).toBeGreaterThan(0);
+    expect(await counted('plank')).toBeGreaterThan(0);
+    expect(await counted('lunges')).toBe(0);
     expect(await counted('pushups')).toBe(0);
     expect(await counted('squats')).toBe(0);
   });
@@ -218,15 +229,16 @@ describe('on a page', () => {
     const page = await onPage(async () => new Response(KERNEL));
     await page.scriptsReady;
     expect(page.root.dataset.scripts).toBe('ready');
-    expect(await counted('lunges')).toBeGreaterThan(0);
+    expect(await counted('plank')).toBeGreaterThan(0);
+    expect(await counted('lunges')).toBe(0);
     expect(page.root.dataset.scripts).toBe('failed');
-    // The coach runs the push-ups, the arm circles, the squats, then the jumping jacks: the last
-    // failure is what the page shows.
+    // The coach runs the push-ups, the arm circles, the squats, the lunges, then the jumping
+    // jacks: the last failure is what the page shows.
     expect(page.scriptFailure()).toBe('jumpingJacks: over its operation budget (pushups)');
     expect(page.logged.mock.calls.map(([m]) => String(m).split(':')[1].trim()))
-      .toEqual(['pushups', 'armCircles', 'squats', 'jumpingJacks']);
+      .toEqual(['pushups', 'armCircles', 'squats', 'lunges', 'jumpingJacks']);
     // Once per analyser, not once per frame.
-    expect(page.logged).toHaveBeenCalledTimes(4);
+    expect(page.logged).toHaveBeenCalledTimes(5);
   });
 
   it('a kernel that is here and does not compile is not downloaded again', async () => {

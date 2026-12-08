@@ -1,0 +1,90 @@
+{
+  "$schema": "../schema/exercise.schema.json",
+  "id": "lunges",
+  "doc": "Lunges, counted from the smoothed knee angles: standing, both knees are straight; a lunge bends the front knee to about a right angle and lowers the rear knee towards the floor, in a split stance with the hips lowered, and counts when both legs straighten again, for the side of its front leg. The knee's travel past the ankle, its caving in (judged facing the camera only) and the torso's lean are the median over the deeper half of the bottom, so one noisy picture names no fault.",
+  "constants": [
+    "PLANK_TILT",
+    "POSE_GAP",
+    "LEG_VISIBILITY",
+    "LUNGE_SMOOTHING",
+    "SMOOTHING_FRAME_MS",
+    "LUNGE_UP",
+    "LUNGE_DOWN",
+    "LUNGE_SHALLOW",
+    "LUNGE_KNEE_DROP",
+    "LUNGE_SPLIT",
+    "LUNGE_HIPS",
+    "LUNGE_LOW_MS",
+    "LUNGE_MAX_MS",
+    "LUNGE_FACING",
+    "LUNGE_KNEE_AHEAD",
+    "LUNGE_VALGUS",
+    "LUNGE_LEAN",
+    "MEDIAN"
+  ],
+  "signals": [
+    "present",
+    "tilt",
+    "leftKnee",
+    "leftSeen",
+    "rightKnee",
+    "rightSeen",
+    "frontLeft",
+    "drop",
+    "height",
+    "facing",
+    "split",
+    "ahead",
+    "valgus",
+    "lean"
+  ],
+  "state": {
+    "phase": "unknown",
+    "seen": false,
+    "lastT": 0,
+    "dt": 0,
+    "primed": false,
+    "kneeT": 0,
+    "gap": 0,
+    "kL": 0,
+    "kR": 0,
+    "straight": false,
+    "begin": false,
+    "frontKnee": 0,
+    "seenMin": false,
+    "minFront": 0,
+    "low": false,
+    "lowMs": 0,
+    "down": false,
+    "caved": 0,
+    "deep": 0,
+    "repStart": 0,
+    "hasFront": false,
+    "frontIsLeft": false
+  },
+  "phases": [
+    "unknown",
+    "up",
+    "down"
+  ],
+  "gauges": [
+    "kneeLeft",
+    "kneeRight",
+    "front"
+  ],
+  "faults": [
+    "lungeShallow",
+    "kneeForward",
+    "kneeValgus",
+    "torsoLean"
+  ],
+  "windows": {
+    "bottom": [
+      "t",
+      "knee",
+      "ahead",
+      "valgus",
+      "lean"
+    ]
+  }
+}

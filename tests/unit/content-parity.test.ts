@@ -2,22 +2,22 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ArmCircleAnalyzer } from '../../src/analysis/armCircles';
 import { JumpingJackAnalyzer } from '../../src/analysis/jumpingJacks';
+import { LungeAnalyzer } from '../../src/analysis/lunges';
 import { PlankAnalyzer } from '../../src/analysis/plank';
 import { PushupAnalyzer } from '../../src/analysis/pushups';
 import { SquatAnalyzer } from '../../src/analysis/squats';
 import type { PoseFrame } from '../../src/vision/types';
 import {
-  armCircleCorpus, corpus, jackCorpus, matrix, outcome, plankCorpus, PUSHUP_GAUGES, RATES,
-  squatCorpus,
-  type CorpusAnalyser, type Outcome,
+  armCircleCorpus, corpus, jackCorpus, lungeCorpus, matrix, outcome, plankCorpus, PUSHUP_GAUGES,
+  RATES, squatCorpus, type CorpusAnalyser, type Outcome,
 } from './content-corpus';
 
 // The golden outcomes of each definition were written by its TypeScript analyser as it stood
 // before the definition moved to content/ (ADR 0012): push-ups at 3c2ea1b, with the forearm rule
 // of the plank (I037); squats at the commit that wrote tests/fixtures/content/squats*.json
-// (I042); arm circles, jumping jacks and the plank at the commits that wrote
-// tests/fixtures/content/<id>*.json (I043, I045, I046). The test holds every later analyser to
-// them, frame by frame (the digest and the gauge sums cover every frame). BOXER_GOLDEN=write
+// (I042); arm circles, jumping jacks, lunges and the plank at the commits that wrote
+// tests/fixtures/content/<id>*.json (I043, I045, I044, I046). The test holds every later analyser
+// to them, frame by frame (the digest and the gauge sums cover every frame). BOXER_GOLDEN=write
 // rewrites every file, BOXER_GOLDEN=write:<id> those of one definition, which is only right when
 // a change of behaviour is intended and reviewed.
 
@@ -38,6 +38,15 @@ interface Definition {
 
 const REPS = ['reps', 'partials'] as const;
 
+/** A lunge analyser whose two knee angles are gauges of their own, as the script shows them. */
+const kneesFlat = (a: LungeAnalyzer): CorpusAnalyser => ({
+  update: (f) => a.update(f),
+  snapshot: () => {
+    const { kneeAngles, ...rest } = a.snapshot();
+    return { ...rest, kneeLeft: kneeAngles.left, kneeRight: kneeAngles.right };
+  },
+});
+
 const DEFINITIONS: readonly Definition[] = [
   { id: 'pushups', make: () => new PushupAnalyzer(), corpus, gauges: PUSHUP_GAUGES,
     counts: REPS, faults: ['hipsSag', 'hipsPike'] },
@@ -47,6 +56,9 @@ const DEFINITIONS: readonly Definition[] = [
     gauges: ['speed'], counts: ['forward', 'backward'], faults: ['bentArms', 'smallCircles'] },
   { id: 'jumpingJacks', make: () => new JumpingJackAnalyzer(), corpus: jackCorpus,
     gauges: ['arms', 'feet'], counts: REPS, faults: ['armsLow', 'feetNarrow'] },
+  { id: 'lunges', make: () => kneesFlat(new LungeAnalyzer()), corpus: lungeCorpus,
+    gauges: ['kneeLeft', 'kneeRight'], counts: ['reps', 'partials', 'left', 'right'],
+    faults: ['lungeShallow', 'kneeForward', 'kneeValgus', 'torsoLean'] },
   { id: 'plank', make: () => new PlankAnalyzer(), corpus: plankCorpus, gauges: ['bodyLine'],
     counts: ['heldMs'], faults: ['plankSag', 'plankPike'] },
 ];
