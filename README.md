@@ -507,6 +507,11 @@ Running the suites in a worktree, beside another checkout, or against production
 - **Replayed traces.** Recorded landmark traces run through the coach and are scored against
   the counts a person labelled; recall may not fall below the committed baseline
   ([docs/replay.md](docs/replay.md)).
+
+<!-- boxer:derived:begin demo-replay -->
+The demo athlete's recording, read as the app reads a steady camera (with its filter): 16 of 16 `armCircles`, 6 of 6 `pushups`, 20 of 20 `shadowbox`; false starts: 0. It is synthetic, so it says nothing about people. The landing page replays the same recording.
+<!-- boxer:derived:end demo-replay -->
+
 - **New code is tested.** [`scripts/coverage.mjs`](scripts/coverage.mjs) refuses any changed line
   under `src/` that no suite ran ([`project.new-code-tested`](.ai/repo/rules/project/new-code-tested.v1.md)).
 - **This page is derived.** Every figure and table is regenerated from the repository; CI refuses
