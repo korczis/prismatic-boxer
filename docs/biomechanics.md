@@ -334,12 +334,13 @@ Every threshold on a gauge is also a knob. The app's `#/analyzator` view replays
 athlete doing one exercise well and then with each fault it can show, through a coach fixed on
 that exercise, and draws every frame with the same overlay the training draws
 (`src/analyser/run.ts`). Each analyser takes its thresholds as a parameter whose defaults are its
-own constants (`PUSHUP_TUNING`, `SQUAT_TUNING`, `CIRCLE_TUNING`, `SHADOWBOX_TUNING`, gathered as
-`TUNING` in `src/analysis/coach.ts`), so moving a slider recounts the whole run at once and the
+own constants (`PUSHUP_TUNING`, `SQUAT_TUNING`, `CIRCLE_TUNING`, `SHADOWBOX_TUNING`,
+`LUNGE_TUNING`, `JACK_TUNING`, `PLANK_TUNING`, gathered as `TUNING` in `src/analysis/coach.ts`), so moving a slider recounts the whole run at once and the
 gauge's ticks move with it. The page compares the count and every fault with the analyser as
 the code has it, marks each count and fault on an ECharts curve of the gauge's signal over the
-programme's parts, warns when a tuning breaks the order the analyser relies on (deep below
-shallow below up, retracted below extended), and keeps the exercise, the moment and every moved
+programme's parts, warns when a tuning breaks an order the analyser relies on (`ORDERS` in
+`src/analyser/tunables.ts`: deep below shallow below up for push-ups, squats and lunges; arms down
+below half below up and feet closed below open for jumping jacks; retracted below extended), and keeps the exercise, the moment and every moved
 knob in its address, so a tuned run is a link. Below the laboratory the page explains itself for
 the chosen exercise (`src/ui/analyser-explain.ts`): its thresholds with their defaults and ranges,
 its limits, and one example tuning from `EXPERIMENTS` that a unit test proves changes the run. The page and the
@@ -362,9 +363,10 @@ onFrame((frame) => charts.push(frame.t, bio.step(frame)));
 ## Turning it on and off
 
 The overlay is on by default in the training view. `?hud=0` in the address, or the switch in the
-view, turns it off, and the choice is kept in the `boxer.hud.v1` preference with the body mass.
-The live charts and the developer panel never open by themselves: drawing them competes with the
-pose model for the main thread. `?panel=<id>` opens one
+view, turns it off, and the choice is kept in the `boxer.hud.v1` preference with the open panel
+and the body mass. The live charts and the developer panel open only when asked, because drawing
+them competes with the pose model for the main thread: `?panel=charts|metrics|help` in the
+address, or the panel last chosen in this browser
 ([`src/biomech/view.ts`](../src/biomech/view.ts)).
 
 ## In 3D

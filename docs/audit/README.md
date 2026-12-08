@@ -4,7 +4,7 @@ The entry point of the reliability audit: where it started, what it corrected, a
 cannot claim. The findings, their evidence and their acceptance criteria are in the pages linked
 below; every source reference there was checked against `main` at
 [`093c6ef`](https://github.com/korczis/prismatic-boxer/commit/093c6effa256ebb983137fe6da62662c16b97bfe)
-with this branch's corrections applied.
+with the corrections of PR #14 applied.
 
 ## Initial state
 
@@ -17,7 +17,7 @@ with this branch's corrections applied.
 - No human-labelled pose/video fixture or subject-disjoint recognition result exists. Real-world
   accuracy is **not available**.
 
-## Corrections on this branch
+## Corrections merged in PR #14
 
 - **Push-ups across a tracking loss** ([R-02](risk-register.md#r-02--push-up-phase-crosses-unobserved-or-non-plank-intervals)):
   `PushupAnalyzer` abandons the repetition in progress when the pose is missing, no longer
@@ -40,8 +40,8 @@ WebAssembly kernel and the browser suite run in CI.
   count cannot abstain.
 - Pose quality reaches the presence badge as one boolean; the biomechanics hints and the framing
   guide say more, the badge does not.
-- The biomechanics kernel (Rust and its TypeScript twin) still reads a non-finite confidence as 1;
-  it feeds displays and metrics, not counting (see R-01).
+- The biomechanics kernel and its TypeScript twin read a missing or non-finite confidence as 0
+  since #19 (see R-01).
 
 ## See also
 

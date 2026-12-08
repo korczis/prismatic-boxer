@@ -10,7 +10,7 @@ status: stable
 weight: 25
 domain: project
 rules: [project.semver-enforced, project.production-verified, project.new-code-tested]
-docs: [README.md, CONTRIBUTING.md, docs/testing.md]
+docs: [README.md, docs/testing.md]
 adrs: [adr-0013]
 related: [landing, readme-figures]
 tags: [release, semver, changelog, ci, version]

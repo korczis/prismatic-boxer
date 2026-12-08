@@ -178,7 +178,9 @@ test('the landing gauge of push-ups waits for a late kernel, says it failed, the
     await late;
     await route.fulfill({ status: 404 });
   });
-  await page.goto('?gauge=pushups');
+  // Not waiting for the scripts to settle (tests/e2e/fixtures.ts): while the kernel is held, they
+  // settle only when the download gives up (KERNEL_STALL), and the loading is over by then.
+  await page.goto('?gauge=pushups', { waitUntil: 'commit' });
   const card = await gauge(page);
   await expect(card.getByTestId('gauge-loading')).toHaveText(KERNEL_FAILED.loading);
   await expect(card.getByTestId('gauge-value')).toHaveCount(0);
