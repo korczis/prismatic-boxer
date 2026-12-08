@@ -126,6 +126,14 @@ export const REGISTRY = [
     params: ['ex', 'from', 'to', 'bio', 'drill'],
   },
   {
+    id: 'footwork',
+    page: '/trenink',
+    kind: 'scatter',
+    hierarchy: 'time → group (steps, pivots) → move',
+    drill: 'the chips under it open each move\'s guide (#/navody?t=)',
+    params: [],
+  },
+  {
     id: 'entity-demo',
     page: '/k',
     kind: 'line',

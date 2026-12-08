@@ -38,7 +38,8 @@ export const isConstant = (name: string): boolean =>
 /** The generator's units in Czech. */
 const UNIT_TEXT: Record<string, string> = {
   degrees: '°', radians: 'rad', fps: 'snímků za sekundu', frames: 'snímků', sessions: 'tréninků',
-  'shoulder widths': 'šířky ramen', 'heights of the neck': 'výšky krku', share: 'podíl',
+  'shoulder widths': 'šířky ramen', 'heights of the neck': 'výšky krku',
+  'torso lengths': 'délky trupu', share: 'podíl',
 };
 
 /** A constant's unit in Czech: the guides' own, else the one derived from its source line. */

@@ -36,7 +36,7 @@ describe('trace format', () => {
       'an unknown confidence is recorded as unseen (#19)').toEqual([0, 0]);
     expect(encodeFrame(null, 33.4)).toEqual([33]);
     expect(decodeFrame([33])).toBeNull();
-    expect(() => decodeFrame([1, 2, 3])).toThrow(/1 or 92 values, not 3/);
+    expect(() => decodeFrame([1, 2, 3])).toThrow(/1 or 120 values, not 3/);
   });
 
   it('refuses a trace of another format or another set of joints', () => {
@@ -45,6 +45,21 @@ describe('trace format', () => {
     expect(() => readTrace({ ...t, format: 'x' })).toThrow(`not a ${TRACE_FORMAT} trace`);
     expect(() => readTrace(null)).toThrow(/not a/);
     expect(() => readTrace({ ...t, joints: [0, 11] })).toThrow(/keeps joints 0,11/);
+  });
+
+  it('replays a trace recorded before the feet were kept, with the feet unseen', () => {
+    const t = demoTrace([{ motion: 'idle', ms: 100 }, { motion: 'absent', ms: 100 }]);
+    const kept = TRACE_JOINTS.indexOf(LM.rAnkle) + 1;
+    const per = (t.frames[0].length - 1) / TRACE_JOINTS.length;
+    const old = { ...t, joints: t.joints.slice(0, kept),
+      frames: t.frames.map((r) => r.slice(0, 1 + kept * per)) };
+    const back = readTrace(old);
+    expect(back.joints).toEqual(TRACE_JOINTS);
+    expect(back.frames.at(-1), 'nobody in view stays nobody').toEqual(t.frames.at(-1));
+    const f = decodeFrame(back.frames[0])!;
+    expect(f.world[LM.rAnkle]).toEqual(decodeFrame(t.frames[0])!.world[LM.rAnkle]);
+    expect([LM.lHeel, LM.rHeel, LM.lFootIndex, LM.rFootIndex].map((j) => f.image[j].visibility))
+      .toEqual([0, 0, 0, 0]);
   });
 
   it('serialises one frame per line and parses back to the same trace', () => {

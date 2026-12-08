@@ -185,24 +185,28 @@ describe('live diagnosis', () => {
   });
 
   it('keeps the skeleton off the portrait\'s face in every motion, desktop and phone', () => {
-    // The hero canvas measured at 1280 px (566 × 425) and at 390 px (330 × 248).
-    for (const [width, height] of [[566, 425], [330, 248]]) {
-      for (const m of MOTIONS) {
-        const programme = programmeOf(m.id);
-        const f = framing(programme);
-        for (let t = 0; t < programmeLength(programme); t += 50) {
-          const frame = programmeAt(programme, t)!;
-          for (const i of new Set(BONES.flat())) {
+    const joints = [...new Set(BONES.flat())];
+    // One assertion over the misplaced joints: one per joint and frame took most of the time.
+    const wrong: string[] = [];
+    for (const m of MOTIONS) {
+      const programme = programmeOf(m.id);
+      const f = framing(programme);
+      for (let t = 0; t < programmeLength(programme); t += 50) {
+        const frame = programmeAt(programme, t)!;
+        // The hero canvas measured at 1280 px (566 × 425) and at 390 px (330 × 248).
+        for (const [width, height] of [[566, 425], [330, 248]]) {
+          for (const i of joints) {
             const q = place(frame.image[i], f, width, height);
             const inFace = q.x > FACE.x0 * width && q.x < FACE.x1 * width
               && q.y > FACE.y0 * height && q.y < FACE.y1 * height;
-            expect(inFace, `${m.id} joint ${i} at ${t} ms`).toBe(false);
-            expect(q.x).toBeGreaterThanOrEqual(0);
-            expect(q.y).toBeLessThanOrEqual(height);
+            if (inFace || !(q.x >= 0 && q.y <= height)) {
+              wrong.push(`${m.id} joint ${i} at ${t} ms, ${width} px`);
+            }
           }
         }
       }
     }
+    expect(wrong).toEqual([]);
   });
 });
 
