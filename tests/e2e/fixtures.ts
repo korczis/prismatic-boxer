@@ -25,7 +25,9 @@ const collect = process.env.COVERAGE === '1';
 /**
  * V8 drops the counts of a document's scripts once the page navigates away from it, so the
  * coverage is taken (and restarted) before every goto and reload; a spec that navigates by a
- * click calls flushCoverage() first.
+ * click calls flushCoverage() first. A goto that changes only the hash keeps the document, and
+ * after the restart V8 no longer tells the branches of its functions apart: a branch first taken
+ * then counts as never run, so its test opens the page directly.
  */
 export const test = base.extend<{ flushCoverage: () => Promise<void> }>({
   flushCoverage: [

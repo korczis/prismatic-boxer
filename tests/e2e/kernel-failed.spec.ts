@@ -107,9 +107,7 @@ test('one failed request, then success: push-ups count without a reload', async 
   expect(loads).toBe(1);
 });
 
-test('the views that run the analysers open under the alert, and again without it', async ({
-  page,
-}) => {
+test('the views that run the analysers open under the alert', async ({ page }) => {
   const errors = pageErrors(page);
   await missing(page);
   await page.goto('app/#/analyzator?ex=squats');
@@ -122,7 +120,14 @@ test('the views that run the analysers open under the alert, and again without i
     await expect(page.locator('#app h1').first()).toBeVisible();
     await expect(page.getByTestId('kernel-failed')).toBeVisible();
   }
+  expect(errors).toEqual([]);
+});
+
+test('an analyser opened without the kernel draws again once it is here', async ({ page }) => {
+  const errors = pageErrors(page);
+  await missing(page);
   await page.goto('app/#/analyzator?ex=pushups');
+  await expect(page.getByTestId('kernel-failed')).toBeVisible();
   await expect(page.getByTestId('analyser-count')).toHaveText('0');
   await back(page);
   await expect(page.getByTestId('analyser-count')).not.toHaveText('0', { timeout: 30_000 });

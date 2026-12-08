@@ -62,9 +62,9 @@ opens the kind's own index; `#/k` lists every kind.
 | **Měření** | [`measure`](entities.md) | 9 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Známky** | [`grade`](entities.md) | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Hodnosti** | [`rank`](entities.md) | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Pojmy** | [`term`](entities.md) | 15 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Plány** | [`plan`](entities.md) | 10 | [`src/workout/plans.json`](../src/workout/plans.json) |
-| **Dny plánů** | [`planDay`](entities.md) | 37 | [`src/workout/plans.json`](../src/workout/plans.json) |
+| **Pojmy** | [`term`](entities.md) | 20 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Plány** | [`plan`](entities.md) | 13 | [`src/workout/plans.json`](../src/workout/plans.json) |
+| **Dny plánů** | [`planDay`](entities.md) | 50 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Klouby** | [`joint`](entities.md) | 7 | [`src/vision/framing.ts`](../src/vision/framing.ts) |
 | **Segmenty těla** | [`segment`](entities.md) | 14 | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) |
 | **Prahy a konstanty** | [`constant`](entities.md) | 135 | [`src/guides/sources.json`](../src/guides/sources.json) |
@@ -85,6 +85,10 @@ What the app does at the edges, each with the code or test that holds it:
 - **No camera, or the camera refused.** The refusal is explained in Czech and the demo athlete
   takes over, so the training view still shows recognition at work
   ([`camera.spec.ts`](../tests/e2e/camera.spec.ts)).
+- **The camera goes away during a training.** Unplugged, or its permission taken back, it stops
+  with a Czech explanation and a retry, and automatic mode saves what it counted. A save the
+  browser refuses (full storage) stays on offer until it succeeds or is closed
+  ([`framing.spec.ts`](../tests/e2e/framing.spec.ts)).
 - **No GPU.** The pose model starts on the GPU and falls back to the CPU
   ([`detectorFrom`](../src/vision/pose.ts)); it is slower, which the signal check below notices.
 - **The push-up script does not load or fails.** Push-ups are not counted; every view says so and

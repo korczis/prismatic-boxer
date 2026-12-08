@@ -74,6 +74,17 @@ export const ORDERS: readonly (readonly TunableName[])[] = [
   ['JACK_FEET_CLOSED', 'JACK_FEET_OPEN'],
 ];
 
+/** One move of a knob per exercise that visibly changes its run: the page's example to try. */
+export const EXPERIMENTS: Record<Exercise, { name: TunableName; value: number }> = {
+  pushups: { name: 'PUSHUP_DOWN', value: 125 },
+  armCircles: { name: 'ARMS_STRAIGHT', value: 180 },
+  shadowbox: { name: 'EXTENDED', value: 1 },
+  squats: { name: 'SQUAT_DOWN', value: 70 },
+  lunges: { name: 'LUNGE_DOWN', value: 60 },
+  jumpingJacks: { name: 'JACK_ARMS_UP', value: 175 },
+  plank: { name: 'PLANK_LINE', value: 130 },
+};
+
 const snap = (t: Tunable, v: number): number => {
   const k = Math.round((v - t.min) / t.step);
   return Math.min(t.max, Math.max(t.min, Number((t.min + k * t.step).toFixed(6))));

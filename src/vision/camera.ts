@@ -1,5 +1,7 @@
 import { createPoseDetector, type Delegate, type PoseDetector } from './pose';
-import { FrameSourceError, type FrameCallback, type FrameSource } from './source';
+import {
+  FrameSourceError, type FrameCallback, type FrameSource, type FrameSourceErrorCode,
+} from './source';
 import type { PoseFrame } from './types';
 
 /** What requestVideoFrameCallback says about a frame: its place in the stream (s). */
@@ -21,7 +23,7 @@ export interface CameraOptions {
   loadDetector?: (assetBase: string) => Promise<PoseDetector>;
   /** Applied to every detected pose before it is handed on (the WASM One Euro filter). */
   smooth?: (frame: PoseFrame) => PoseFrame;
-  /** Told when the running camera fails (a frame threw); the camera has stopped by then. */
+  /** Told when the running camera fails (frames threw, or it went away); it has stopped by then. */
   onError?: (error: FrameSourceError) => void;
   now?: () => number;
   raf?: (cb: () => void) => number;
@@ -144,6 +146,18 @@ export class CameraSource implements FrameSource {
       closeModel();
       return;
     }
+    // Unplugged, or its permission taken back: no frame comes any more, so none can fail. It may
+    // happen before the first frame too, and play() may then never answer.
+    let away = false;
+    const lost = new Promise<void>((ok) => {
+      for (const track of stream.getTracks()) {
+        track.addEventListener('ended', () => {
+          away = true;
+          ok();
+          if (this.stream === stream) this.fail('lost', 'the camera went away');
+        });
+      }
+    });
     const loaded = await loading;
     if (!loaded.ok) {
       release();
@@ -158,7 +172,7 @@ export class CameraSource implements FrameSource {
     this.video.muted = true;
     this.video.playsInline = true;
     try {
-      await this.video.play();
+      await Promise.race([this.video.play(), lost]);
     } catch (e) {
       release();
       loaded.d.close();
@@ -169,6 +183,11 @@ export class CameraSource implements FrameSource {
       release();
       loaded.d.close();
       return;
+    }
+    if (away) {
+      release();
+      loaded.d.close();
+      throw new FrameSourceError('lost', 'the camera went away before its first frame');
     }
     this.stream = stream;
     this.detector = loaded.d;
@@ -194,6 +213,11 @@ export class CameraSource implements FrameSource {
     this.stamps = [];
     this.fps = 0;
     this.shown = 0;
+  }
+
+  private fail(code: FrameSourceErrorCode, message: string): void {
+    this.stop();
+    this.opts.onError?.(new FrameSourceError(code, message));
   }
 
   private schedule(): void {
@@ -232,8 +256,7 @@ export class CameraSource implements FrameSource {
         // One frame that throws is skipped (a busy GPU can drop one); a run of them stops the
         // camera cleanly and says so, instead of a loop that silently dies with the camera on.
         if (++this.failures >= MAX_FRAME_FAILURES) {
-          this.stop();
-          this.opts.onError?.(new FrameSourceError('model-failed', `frames failed: ${String(e)}`));
+          this.fail('model-failed', `frames failed: ${String(e)}`);
           return;
         }
       } finally {

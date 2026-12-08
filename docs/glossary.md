@@ -45,7 +45,7 @@ How reliable any of it is: every entry is tested on the synthetic athlete
 | Score and its parts | **Měření** | [Technické skóre](#score) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Údery za minutu](#ppm) · [Čas v gardě](#guardShare) · [Výdrž v planku](#heldS) | 2 |
 | Grades | **Známky** | [Známka 1: výborně](#grade-1) · [Známka 2: chvalitebně](#grade-2) · [Známka 3: dobře](#grade-3) · [Známka 4: dostatečně](#grade-4) · [Známka 5: nedostatečně](#grade-5) | 0 |
 | Ranks | **Hodnosti** | [Nováček](#rank-novacek) · [Učeň](#rank-ucen) · [Amatér](#rank-amater) · [Borec](#rank-borec) · [Mistr techniky](#rank-mistr) | 0 |
-| Words of training and measuring | **Pojmy** | [Opakování](#rep) · [Kruh](#circle) · [Série](#set) · [Kolo](#round) · [Pauza](#rest) · [Garda](#guard) · [Rozpoznání cviku](#recognition) · [Bod těla](#landmark) · [Viditelnost](#visibility) · [Záběr](#framing) · [Snímková frekvence](#fps) · [Odezva](#latency) · [Filtr One Euro](#oneEuro) · [Progrese](#progression) · [Deník](#journal) | 0 |
+| Words of training and measuring | **Pojmy** | [Opakování](#rep) · [Kruh](#circle) · [Série](#set) · [Kolo](#round) · [Pauza](#rest) · [Garda](#guard) · [Rozpoznání cviku](#recognition) · [Bod těla](#landmark) · [Viditelnost](#visibility) · [Záběr](#framing) · [Snímková frekvence](#fps) · [Odezva](#latency) · [Filtr One Euro](#oneEuro) · [Progrese](#progression) · [Rozcvička](#warmup) · [Interval](#interval) · [Výdrž](#hold) · [Rozsah pohybu](#range) · [Odlehčený den](#deload) · [Deník](#journal) | 0 |
 <!-- boxer:derived:end index -->
 
 <!-- boxer:derived:begin entries -->
@@ -804,6 +804,40 @@ Vyhlazení polohy bodů: když se bod hýbe pomalu, filtr potlačí chvění; kd
 Plán roste den po dni: víc práce, víc kliků nebo kratší pauzy. Odlehčený den mezi těžšími je součást progrese, ne krok zpátky.
 
 [`src/workout/plans.ts`](../src/workout/plans.ts) · [training-plans](routine.md#training-plans) · [Série](#set) · [Kolo](#round) · [Pauza](#rest)
+
+### <a id="warmup"></a>Rozcvička (warm-up)
+
+Lehký pohyb před hlavní prací: kruhy rukama nebo panáky. Rozhýbe ramena a kotníky a ukáže, jestli tě kamera vidí celého. Plány jí začínají.
+
+[`src/workout/plans.ts`](../src/workout/plans.ts) · [training-plans](routine.md#training-plans) · [Kruh](#circle) · [Záběr](#framing) · [Kolo](#round)
+
+### <a id="interval"></a>Interval (interval)
+
+Úsek práce a úsek pauzy, které se střídají podle hodin, třeba 40 s práce a 20 s pauzy. Čím kratší pauza proti práci, tím těžší trénink při stejném počtu kol.
+
+[`src/workout/program.ts`](../src/workout/program.ts) · [phases](routine.md#phases) · [Kolo](#round) · [Pauza](#rest) · [Progrese](#progression)
+
+### <a id="hold"></a>Výdrž (isometric hold)
+
+Práce bez pohybu: svaly drží polohu, třeba plank. Nepočítají se opakování, ale sekundy, a jen ty, kdy je tělo rovné.
+
+**Jak se pozná:** Linie ramena–boky–kotníky nad 160°.
+
+[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L35) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike) · [Série](#set)
+
+### <a id="range"></a>Rozsah pohybu (range of motion)
+
+Jak daleko se kloub v opakování ohne a zase natáhne. Aplikace počítá jen opakování, která dojdou až dolů; mělké ohlásí jako chybu.
+
+**Jak se pozná:** Dole nejvýš: klik loket 100°, dřep koleno 100°, výpad přední koleno 105°.
+
+[`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4), [`SQUAT_DOWN` = 100](../src/analysis/squats.ts#L25), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L33) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts) · [lunges-lungests](recognition.md#lunges-lungests) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Opakování](#rep) · [Mělký klik](#shallow) · [Mělký dřep](#shallowSquat) · [Mělký výpad](#lungeShallow)
+
+### <a id="deload"></a>Odlehčený den (deload)
+
+Den s menším objemem mezi těžšími. Tělo se přizpůsobuje při odpočinku, ne při práci; cvič čistě a nic nedoháněj.
+
+[`src/workout/plans.ts`](../src/workout/plans.ts) · [training-plans](routine.md#training-plans) · [Progrese](#progression) · [Pauza](#rest)
 
 ### <a id="journal"></a>Deník (journal)
 
