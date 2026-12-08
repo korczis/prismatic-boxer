@@ -36,6 +36,8 @@ journal trusts. Nothing leaves the device.
    | `src` | `demo` starts the sparring partner at once; `camera` with `go=1` the camera | |
    | `pad`, `round` | the pad or combination whose detail is open | |
    | `max` | `1`: the picture fills the screen (Escape returns it) | |
+   | `speed` | the demo partner's playback speed (`1` is real time) | |
+   | `hud`, `panel` | the biomechanics overlay off (`hud=0`) and its open panel, as in the training view | |
 
 3. The drill waits for the person: the framing must be right and the guard held for
    `GUARD_HOLD` ms, then a countdown of `LEAD_IN` ms beeps every second. The pads come on the
@@ -177,7 +179,7 @@ clock.
 The end of a drill saves one record ([`sessionFromPads`](../src/ar/record.ts)): a shadowboxing
 block with the punch kinds the analyser counted and `padTargets`, `padHits`, `padMisses`,
 `padReactionMs`, `padAccuracy` in its detail. Its id is the drill's run id, so saving again
-is a duplicate, never a second record ([ADR 0002](../.ai/repo/adrs/)). A failed write keeps the
+is a duplicate, never a second record ([ADR 0002](../.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md)). A failed write keeps the
 result on the page with a retry; the toast can take the record back. If the camera fails during a
 drill, what was played is saved.
 
@@ -208,10 +210,11 @@ Live simulations in the sister gallery [algoglyph](https://korczis.github.io/alg
 - The judge reads punches and fists from the pose model's own landmarks, as the training does
   ([recognition.md](recognition.md)); the app's One Euro filter steadies the guard, the framing,
   the pads' place and the drawn skeleton. On the synthetic athlete facing the lens (depth cut to
-  30 %) the filtered pose alone leaves no punch to recognise; read before the filter, 35 of 40
-  pads are hit at 30 poses a second, and 33 with 4 cm of jitter.
-- A slow device sees fewer punches: facing the lens, 22 of 40 pads are hit at 15 poses a second
-  and 17 at 10. Turned to a boxing stance, 10 a second still hit 35.
+  30 %) the filtered pose alone leaves no punch to recognise; read before the filter, 14 of 16
+  pads are hit at 30 poses a second, and 13 with 4 cm of jitter; the partner is too slow for the
+  other two ([`ar.test.ts`](../tests/unit/ar.test.ts)).
+- A slow device sees fewer punches. How many fewer is not measured for the pads; the training's
+  punch recall at 15, 24 and 30 poses a second is ([recognition](recognition.md)).
 - Another exercise in front of the pads (a plank, lunges, jumping jacks) neither starts a drill
   nor hits a pad. Dropping the guard to begin one may count as one punch beside the pads.
 - Pad positions are measured on the demo athlete. The tests also judge it as a southpaw, squarely

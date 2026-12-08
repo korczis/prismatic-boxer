@@ -6,8 +6,9 @@
 The camera sees a body; the analysers turn it into counts and complaints. Each one reads a few
 of the pose model's landmarks, keeps a small state machine, and names a fault only when a rule
 below says so. Constant names refer to exports of the named file under
-[`src/analysis/`](../src/analysis); their values live only there and are listed, with the line
-that defines them, at the end of this page.
+[`src/analysis/`](../src/analysis) unless another file is named with them; their values live only
+there, and those of `src/analysis/` are listed, with the line that defines them, at the end of
+this page.
 
 ![Which landmarks each analyser reads](img/body-map.svg)
 
@@ -21,7 +22,9 @@ that defines them, at the end of this page.
 
 Coordinates come from MediaPipe Pose Landmarker. *Image* landmarks are normalised to the frame,
 with y pointing down. *World* landmarks are in metres around the hips, oriented to the camera.
-Angles are measured in world coordinates; up and down are judged in the image.
+Angles are measured in world coordinates, and so are heights given in metres (punches, guard,
+lunges, jumping jacks, plank support). The torso tilt, the squat's hip drop, the side of a
+sagging line, head movements and footwork are judged in the image.
 
 The camera's landmarks tremble, so the pose kernel's [One Euro filter](wasm.md#the-filter) runs
 before the analysers, with one exception: **punches are read from the pose before the filter**
@@ -41,6 +44,8 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
 ## Push-ups (`pushups.ts`)
 
 - Analysed only while the torso tilt is at least `PLANK_TILT`.
+- The better-seen arm (shoulder, elbow, wrist) must be seen at `LINE_VISIBILITY` or better: a
+  guessed arm drops the rep in progress, and counting restarts from locked-out arms.
 - The elbow angle of the better-seen arm, smoothed, drives a state machine. The arms count as
   locked out at `PUSHUP_UP` or more. A descent to `PUSHUP_DOWN` or less is a full-depth rep,
   and it counts when the arms lock out again.
@@ -116,7 +121,7 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
 - Faults are judged per circle, from the frames turning at `CIRCLING_SPEED` or faster in the
   plane turning fastest. When most of them have an elbow angle below `ARMS_STRAIGHT`, the fault
   is **bent arms**. When most have an in-plane reach below `CIRCLE_RADIUS` of the arm's length,
-  it is **small circles**.
+  it is **small circles**. A circle names at most one fault: bent arms before small circles.
 - The pace is circles per minute over the last few circles.
 - Arms slower than `CIRCLE_REST` forget the circle in progress, so the loops of separate punches
   never add up to one.
@@ -146,7 +151,8 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
   its reach shrinking by `FOLDING`: seen from the side, that sweeps in like a hook.
 - After a punch, the same hand waits `REFRACTORY` before another one can count.
 - **Guard**: judged only between punches, with both hands home and no punch in the last 300 ms.
-  The guard is up when both wrists are near chin height and close to their shoulders. A guard
+  The guard is up when both wrists are at chin height or higher and within `GUARD_REACH` of
+  their shoulders; while the nose, a wrist or a shoulder is unseen, the guard is not judged. A guard
   down for `GUARD_GRACE` is one **guard down** fault per lapse. The guard share is the time
   with the guard up divided by the time between punches.
 
@@ -162,8 +168,9 @@ the stance, the defence, the feet, a punch's grade and every other exercise afte
 skeleton and the biomechanics stay filtered. The landing page's laboratory and the replay harness
 with a kernel ([`replay`](../src/replay/score.ts)) take the same path.
 
-[`src/replay/lens.ts`](../src/replay/lens.ts) measures it on the synthetic athlete. Each cell reads
-the filtered pose alone → as the app reads it, both with today's rules: the share of punches recognised, or of defence and
+[`src/replay/lens.ts`](../src/replay/lens.ts) measures it on the synthetic athlete. Each cell compares
+the filtered pose alone with the app's two-pose reading (left and right of the arrow), both with
+today's rules: the share of punches recognised, or of defence and
 footwork moves, then the punches a minute that nobody threw. Noise is Gaussian, given as its
 standard deviation on every axis and drawn anew for every frame.
 
@@ -282,10 +289,11 @@ All experimental: nobody throws at you, so only your own movement is read.
   over within `DEFENCE_WINDOW`. A slip moves `SLIP_SHIFT` sideways and returns. A roll dips
   `ROLL_DIP` and travels `ROLL_SHIFT` sideways; a duck dips without travelling. *Cannot tell
   apart:* leaning to look, squatting with the hands at the chin, a moving camera.
-- **Block**: a bent arm's wrist above the nose, close to it, held for `BLOCK_HOLD`. *Cannot tell
+- **Block**: a wrist `BLOCK_RISE` above the nose and within `BLOCK_REACH` of it, on an elbow bent
+  under `BLOCK_ELBOW`, held for `BLOCK_HOLD`. *Cannot tell
   apart:* hands resting on the head.
-- **Parry**: a guard hand sweeping `PARRY_SWEEP` across the face and past the midline within
-  `PARRY_WINDOW`. *Cannot tell apart:* wiping sweat off the face.
+- **Parry**: a guard hand sweeping `PARRY_SWEEP` across the face and `PARRY_CROSS` past the midline
+  within `PARRY_WINDOW`. *Cannot tell apart:* wiping sweat off the face.
 
 ## Stance (`stance.ts`)
 
@@ -295,10 +303,10 @@ jab and cross for a left-hander.
 
 ## Footwork and pivots (`footwork.ts`)
 
-Read only while both hips and both feet are in view (visibility at least `FOOT_VISIBILITY`): a
+Read only while both hips and both ankles are in view (visibility at least `FOOT_VISIBILITY`): a
 camera at a desk never sees the feet, so it reads no footwork. A gap of at most `FOOT_GAP` is
 held over, so one frame of a hidden ankle does not lose a step. A foot is the mean of its ankle,
-heel and toe (foot index) in the image. Every distance is in the person's own **torso lengths**
+heel and toe (foot index), those seen, in the image. Every distance is in the person's own **torso lengths**
 in the picture (shoulder midpoint to hip midpoint), which, unlike the shoulder width, does not
 shrink when the body turns, and does not depend on the distance to the camera. Distances across
 the picture are scaled by its aspect, so a step measures the same on a wide and a tall camera.
@@ -338,12 +346,13 @@ the picture are scaled by its aspect, so a step measures the same on a wide and 
 - Footwork is never graded: it has no technique score, only counts and combinations.
 - **Live timeline** (`src/ui/footwork-timeline.ts`): while training, every step and pivot of the
   last `TIMELINE_SPAN` appears on a two-row chart (steps, pivots), now at the right edge, with the
-  latest `TIMELINE_CHIPS` moves listed under it as links to their guides. The chart stays hidden
-  until the feet make a first move, so a desk camera shows nothing.
+  latest `TIMELINE_CHIPS` moves listed under it as links to their guides. The chart is hidden while
+  no move falls in the last `TIMELINE_SPAN`, so a desk camera shows nothing.
 
 ## Grading (`grading.ts`)
 
-- Each punch scores 0 to 100 once its fist is home: the weighted parts are in `SCORE_PARTS`, the
+- Each punch scores 0 to 100 once its fist is home, or `RETURN_SLOW` after the punch if it never
+  comes back (its return then scores nothing): the weighted parts are in `SCORE_PARTS`, the
   school grades in `GRADES`, the ranks in `RANKS`, all listed in the [glossary](glossary.md).
 - **The signal decides first** (`quality.ts`): below `SCORE_MIN_FPS` poses per second, or above
   `SCORE_MAX_LATENCY` ms of 95th percentile latency, punches count and no score is given or
@@ -393,7 +402,7 @@ standing. A far leg that is never seen well enough counts nothing, neither a lun
 
 ## Jumping jacks (`jumpingJacks.ts`)
 
-Camera face on, whole body in view, arms up included. The torso must be upright and both hips
+Camera face on, whole body in view, arms up included. The torso must be upright (tilt below `PLANK_TILT`) and both hips
 and ankles seen; lost for longer than `POSE_GAP`, the jack in progress is forgotten.
 
 - **Arm elevation** is the angle between the shoulder-wrist line and straight down: 0 hanging,
@@ -431,7 +440,8 @@ reps.
   between frames longer than `POSE_GAP` credits nothing and ends the hold.
 - A line broken for longer than `PLANK_GRACE` is a fault, named once per break: **plank sag**
   (hips below the line) or **plank pike** (hips above). The hold time stops meanwhile and
-  continues once the line holds again; the longest unbroken hold is kept as `bestS`, per session.
+  continues once the line holds again; the coach keeps the longest unbroken hold of a
+  session as `bestS` ([`coach.ts`](../src/analysis/coach.ts)).
   A break shorter than `PLANK_GRACE` does not end a hold.
 - A break is a fault only after the line has held: getting into a plank and out of it over the
   knees names nothing.
@@ -489,9 +499,10 @@ out of view no footwork is read at all. A replay at 15, 24 and 30 fps measures p
 frame rate that is scored with a recall below 90 %. All of this is the synthetic athlete;
 accuracy on people is not measured.
 
-Recorded landmark traces are replayed through the coach and scored against the counts a person
-labelled, and CI holds recall to a committed baseline: [the replay harness](replay.md). Today its
-only trace is the demo athlete; the pilot's recordings join it.
+Recorded landmark traces are replayed through the coach and scored against labelled counts, and
+CI holds recall to a committed baseline: [the replay harness](replay.md). Today its traces
+(`demo`, `body`, `squats`) are all the synthetic athlete, labelled by its own programme; the
+pilot's recordings join them.
 
 ## Framing (`src/vision/framing.ts`)
 
@@ -693,7 +704,8 @@ Live simulations in the sister gallery [algoglyph](https://korczis.github.io/alg
 
 ## See also
 
-- [Glossary](glossary.md): every technique, fault, metric, grade and rank, with its figure.
+- [Glossary](glossary.md): every technique (with its figure), fault, score part, grade, rank and
+  term.
 - [Biomechanics](biomechanics.md): speeds, angles and energy from the kernel, including its own
   punch detection for the speed readout.
 - [The routine and its accounting](routine.md): what happens after an exercise is recognised.

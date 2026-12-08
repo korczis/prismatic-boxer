@@ -9,7 +9,8 @@ storage. The site is static: GitHub Pages serves files and receives nothing back
 ## What runs where
 
 - **Camera frames** go from `getUserMedia` straight into MediaPipe Pose Landmarker running in
-  WebAssembly (GPU when available). The model file and the runtime are served from this site.
+  WebAssembly (GPU when available). The model file and the runtime are served from this site, loaded when the camera starts and then
+  kept by the service worker.
 - **Landmarks** are read by the analysers in memory and dropped with the frame. The one
   exception is opt-in: `?record=1` in the address keeps the poses (landmarks only, never a
   picture) on `window.boxerFrames` in that tab, for replaying a training through the analysers;
@@ -24,20 +25,23 @@ storage. The site is static: GitHub Pages serves files and receives nothing back
 
 ## The network, file by file
 
-A visit loads files and then talks to nobody:
+A visit loads files from this site and talks to nobody else:
 
-1. The page itself, its scripts and styles, from GitHub Pages
+1. The page itself, its scripts and styles and the app manifest, from GitHub Pages
    (`korczis.github.io/prismatic-boxer/`).
-2. When the camera or the demo starts, the pose model and its runtime, from the same site:
+2. The service worker ([`sw.js`](../src/pwa/sw.ts)), which downloads the rest of this build's
+   pages and files in the background so that the app works offline.
+3. When the camera starts (not the demo, which needs no model), the pose model and its runtime,
+   from the same site. The service worker stores them then, or at once when the app is installed:
 
 <!-- boxer:derived:begin assets -->
 The pose model is `pose_landmarker_full.task`. The build downloads it from <https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task> and refuses it unless its SHA-256 is `5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1`; the site then serves it as `models/pose_landmarker_full.task`, and the browser loads it from there, together with the MediaPipe WebAssembly runtime copied from the pinned `@mediapipe/tasks-vision` package.
 <!-- boxer:derived:end assets -->
 
-3. The kernel, `wasm/boxer_kernel.wasm`, from the same site.
+4. The kernel, `wasm/boxer_kernel.wasm`, from the same site.
 
-That is all. No request carries anything about you: they are requests for files, the same for
-everyone.
+That is all. No request carries anything about you: they are requests for files of this site,
+the same for everyone.
 
 ### The usage report of MediaPipe
 
@@ -70,7 +74,7 @@ A promise in a README is worth what checks it. These do, on every change:
 
 ## What is stored, and where
 
-Everything persistent is in `localStorage`, under these keys:
+What BoxER keeps about you is in `localStorage`, under these keys:
 
 <!-- boxer:derived:begin storage -->
 | Key | Holds | Defined at |
@@ -85,10 +89,16 @@ Everything persistent is in `localStorage`, under these keys:
 | `boxer.draft.v1` | The training in progress, so a reload resumes it | [`workout/draft.ts:11`](../src/workout/draft.ts#L11) |
 <!-- boxer:derived:end storage -->
 
+Besides them, the service worker keeps this site's own files in the browser's Cache Storage
+(`boxer-<version>`, `boxer.clients`), the tab keeps the time of its last recovery reload in
+`sessionStorage` (`boxer.reloaded`), and the tests switch the worker on for a local preview with
+`boxer.sw` ([`register.ts`](../src/pwa/register.ts)). None of them holds anything about you.
+
 Export and import are JSON files you download and choose yourself. **Settings → Soukromí →
 Smazat všechna data** deletes every `boxer.*` key after a second confirming tap
-([`deleteAll`](../src/privacy/local.ts)). The theme and the empty p5.js table stay, as does a
-backup you downloaded; clearing the site's data in the browser removes those two keys as well.
+([`deleteAll`](../src/privacy/local.ts)). The theme, the empty p5.js table and the service
+worker's copy of this site's files stay, as does a backup you downloaded; clearing the site's
+data in the browser removes them as well.
 
 The body mass is optional. It is set in Settings, kept only under `boxer.hud.v1`, and used
 only for the estimates with a mass in them ([biomechanics](biomechanics.md)).
@@ -167,8 +177,10 @@ counts by kind under `detail` and `faults` of a block.
   correction; Settings say which. Whether that mark is right is up to the browser.
 - **What a page policy cannot stop.** It does not cover WebRTC, following a link, `window.open`,
   or a worker loaded from a file of this site, and it does not stop a script injected into the
-  page. BoxER's own code uses no WebRTC, `window.open` or worker; its links to other sites open
-  only when you follow them.
+  page. BoxER's own code uses no WebRTC or `window.open`, and its links to other sites open only
+  when you follow them. Its one worker is the service worker, which the page policy does not
+  reach: it keeps the promise itself, answering every request for another origin with an error
+  ([`sw.ts`](../src/pwa/sw.ts), held by [`pwa.test.ts`](../tests/unit/pwa.test.ts)).
 - **Browser extensions** can read and send whatever a page shows.
 - **Anyone at this browser.** `localStorage` is readable by whoever uses this browser profile, and
   a private window forgets the journal when it closes. There is no password and no encryption.
@@ -194,7 +206,9 @@ What the tests and the policy show, and no more (roadmap R07):
   training with `?record=1` keeping every pose, and a camera session that runs past MediaPipe's
   first report and closes the model, in Chromium at desktop and phone size. Each must be this
   site's own, and the policy must have had nothing to block. A control runs the same camera
-  session without the protection and must catch the report.
+  session without the protection and must catch the report. The audit runs without the service
+  worker, which is not registered on a local preview; its refusal of other origins is held by
+  a unit test instead.
 - **The requests, on screen.** Settings show how many files the page has loaded since it was
   opened and how many came from anywhere but this site, from the browser's own resource timing.
   That list holds no WebSocket, WebRTC or speech, so it is a view, not the proof.

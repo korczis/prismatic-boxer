@@ -10,8 +10,9 @@
  * too. `data:` and `blob:` are memory of this page, not places.
  *
  * It does not stop WebRTC, a navigation, a new window, or a worker loaded from a file of this site
- * (a policy in a meta element does not reach it). BoxER uses no WebRTC, new window or worker;
- * scripts/gates/local-only.mjs refuses them in src/. Nor does it stop injected script: the theme
+ * (a policy in a meta element does not reach it). BoxER uses no WebRTC or new window, and
+ * scripts/gates/local-only.mjs refuses them in src/; its one worker is the service worker, which
+ * answers every request for another origin with an error itself (src/pwa/sw.ts). Nor does it stop injected script: the theme
  * script in each page's head needs `'unsafe-inline'` and Alpine's expressions `'unsafe-eval'`.
  */
 export const CSP = [
