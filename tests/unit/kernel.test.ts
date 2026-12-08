@@ -166,7 +166,7 @@ describe('kernel (TypeScript reference)', () => {
       for (let t = 0; t < programmeLength(programme); t += 1000 / 30) {
         const raw = programmeAt(programme, t);
         const f = raw && k ? k.smooth(jitter(raw, t)) : raw;
-        for (const e of c.update(f, t)) {
+        for (const e of c.update(f, t, f && raw ? jitter(raw, t) : raw)) {
           if (e.type === 'end') ends.push([e.summary.exercise, e.summary.count]);
         }
       }
@@ -254,11 +254,17 @@ describe('camera smoothing stage', () => {
       cancelRaf: () => {},
       smooth,
     });
+    const seen = [...frames];
     const got: Array<PoseFrame | null> = [];
-    await cam.start((f) => got.push(f));
+    const raw: Array<PoseFrame | null | undefined> = [];
+    await cam.start((f, _video, _t, before) => {
+      got.push(f);
+      raw.push(before);
+    });
     for (let i = 0; i < 3; i++) callbacks.shift()?.();
     cam.stop();
     expect(smooth).toHaveBeenCalledTimes(2);
     expect(got.map((f) => f?.t ?? null)).toEqual([-1, null, -1]);
+    expect(raw, 'the pose before the filter comes along, for the punches (#53)').toEqual(seen);
   });
 });

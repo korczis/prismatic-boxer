@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pose, truthCount } from '../../src/demo/synth';
+import { createTsKernel } from '../../src/kernel/index';
 import { demoTrace, RECORDINGS } from '../../src/replay/demo';
 import {
   baselineOf, RECALL_SLACK, regressions, replay, score, type Baseline,
@@ -110,6 +111,11 @@ describe('replay harness (R02)', () => {
       const runs = [replay(trace), replay(trace), replay(trace)];
       expect(runs[1]).toEqual(runs[0]);
       expect(runs[2]).toEqual(runs[0]);
+    });
+
+    it(`${file}: holds the baseline through the camera's filter, as the app reads it (#53)`, () => {
+      const r = score(trace, replay(trace, createTsKernel()));
+      expect(regressions(r, BASELINE[trace.name])).toEqual([]);
     });
 
     it(`${file}: holds the committed baseline`, () => {

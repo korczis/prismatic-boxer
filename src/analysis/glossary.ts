@@ -165,7 +165,8 @@ export const TERMS: readonly GlossaryEntry[] = [
     docs: [DOC.grading], related: ['fps', 'score'] },
   { id: 'oneEuro', group: 'term', name: 'Filtr One Euro', en: 'One Euro filter',
     text: 'Vyhlazení polohy bodů: když se bod hýbe pomalu, filtr potlačí chvění; když rychle, '
-      + 'pustí pohyb skoro bez zpoždění. Běží v jádře psaném v Rustu.',
+      + 'pustí pohyb skoro bez zpoždění. Běží v jádře psaném v Rustu. Údery se čtou ještě před '
+      + 'filtrem, protože úder přímo do kamery by zploštil.',
     constants: [], source: 'src/kernel/index.ts', docs: ['docs/wasm.md#the-filter'],
     related: ['landmark', 'latency'] },
   { id: 'progression', group: 'term', name: 'Progrese', en: 'progression',

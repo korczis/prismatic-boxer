@@ -203,6 +203,26 @@ export function signalRegion(q) {
     + `\`SIGNAL_WARMUP\` (${q.SIGNAL_WARMUP}) have arrived, a punch counts and gets no score.`;
 }
 
+/** Frame rate and noise (cm, white) of each column of the lens table. */
+export const LENS_COLUMNS = [[15, 0], [30, 0], [15, 1], [30, 1], [30, 2]];
+
+/** Punches with the filter alone and as the app reads them (src/replay/lens.ts), one row per
+ *  kind of motion: what was recognised, and the punches a minute that nobody threw. */
+export function lensRegion({ LENS_ROWS, lensScore, lensSum, noisy }, columns = LENS_COLUMNS) {
+  const percent = (n, of) => `${Math.round((100 * n) / of)} %`;
+  const perMinute = (s) => Math.round((60 * s.falsePunches) / s.seconds);
+  const cell = (row, fps, cm) => {
+    const [before, app] = ['filtered', 'app'].map((path) => lensSum(row.motions.map((motion) =>
+      lensScore(row, motion, fps, noisy({ cm, lasts: 0 }, 1), path))));
+    const of = app.punches ? ['read', 'punches'] : ['readMoves', 'moves'];
+    const read = app[of[1]]
+      ? `${percent(before[of[0]], before[of[1]])} → ${percent(app[of[0]], app[of[1]])}, ` : '';
+    return `${read}false ${perMinute(before)} → ${perMinute(app)}`;
+  };
+  return table(['Motion', ...columns.map(([fps, cm]) => `${fps} fps, ${cm} cm`)],
+    LENS_ROWS.map((row) => [row.name, ...columns.map(([fps, cm]) => cell(row, fps, cm))]));
+}
+
 /** One journal record as the browser stores it, from the control routine run by the engine. */
 export function recordRegion(record, hash) {
   return ['```json', JSON.stringify({ ...record, hash }, null, 2), '```'].join('\n');

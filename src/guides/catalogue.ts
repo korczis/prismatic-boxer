@@ -13,9 +13,9 @@ import {
 } from '../analysis/footwork';
 import { RETURN_FAST, RETURN_SLOW, ROTATION_FULL, SPEED_FAST } from '../analysis/grading';
 import {
-  BODY_DRIVE, BODY_LOW, BODY_RISE, BODY_STRAIGHT_DROP, BODY_TOP, COMBO_GAP, EXTENDED,
+  BODY_DRIVE, BODY_LOW, BODY_RISE, BODY_STRAIGHT_DROP, BODY_TOP, BOTH_RISE, COMBO_GAP, EXTENDED,
   GUARD_GRACE, GUARD_REACH, OVERHAND_RISE, PUNCH_WINDOW, REFRACTORY, RETRACTED, STRAIGHT_ELBOW,
-  STRAIGHT_LEVEL, SWING, UPPERCUT_TOP,
+  STRAIGHT_LEVEL, SWING, UPPERCUT_TOP, FOLDING, REACH_GROWTH,
 } from '../analysis/shadowbox';
 import { LEG_VISIBILITY, SQUAT_DOWN, SQUAT_SHALLOW, SQUAT_UP } from '../analysis/squats';
 import { STANCE_MARGIN, STANCE_SMOOTH } from '../analysis/stance';
@@ -70,6 +70,9 @@ export const THRESHOLDS: Record<string, { value: number; unit: Unit }> = {
   COMBO_GAP: { value: COMBO_GAP, unit: 'ms' },
   REFRACTORY: { value: REFRACTORY, unit: 'ms' },
   UPPERCUT_TOP: { value: UPPERCUT_TOP, unit: 'm' },
+  BOTH_RISE: { value: BOTH_RISE, unit: 'm' },
+  FOLDING: { value: FOLDING, unit: 'share' },
+  REACH_GROWTH: { value: REACH_GROWTH, unit: 'share' },
   BODY_TOP: { value: BODY_TOP, unit: 'm' },
   BODY_LOW: { value: BODY_LOW, unit: 'm' },
   BODY_RISE: { value: BODY_RISE, unit: 'm' },

@@ -1,7 +1,7 @@
 import { ShadowboxAnalyzer } from '../analysis/shadowbox';
 import { drillMoves, DRILLS, pose, type Drill, type Motion, type Move } from '../demo/synth';
 import { createTsKernel } from '../kernel/index';
-import { LANDMARK_COUNT, type Landmark, type PoseFrame } from '../vision/types';
+import { LANDMARK_COUNT, LM, type Landmark, type PoseFrame } from '../vision/types';
 
 /** Landmark noise: its standard deviation (cm) on every axis, and for how long (ms) an error
  *  lasts; 0 draws every frame anew (white noise). */
@@ -24,6 +24,49 @@ export const LENS_MS = 12000;
 /** A moment (ms) of every boxing drill of three seconds in which the athlete stands in guard. */
 const REST_AT = 2600;
 
+/** Poses of a moment (ms) that the pose model might return, with its error already in them. */
+export type Shake = (f: PoseFrame) => PoseFrame;
+
+/** Half a step of the walk (ms), and how far (degrees) the arms swing with it. */
+const WALK_MS = 550;
+const JOG_MS = 350;
+const ARM_SWING = 30;
+
+/**
+ * Walking on the spot towards the camera, or jogging with the elbows bent at a right angle: the
+ * arms swing from the shoulders against the legs. Nobody throws a punch in it.
+ */
+export function walk(t: number, jog: boolean): PoseFrame {
+  const f = pose('idle', t, t)!;
+  const beat = Math.sin((Math.PI * t) / (jog ? JOG_MS : WALK_MS));
+  const put = (joint: number, from: number, length: number, angle: number) => {
+    const a = (angle * Math.PI) / 180;
+    const [w, i] = [f.world[from], f.image[from]];
+    const [dy, dz] = [Math.cos(a) * length, -Math.sin(a) * length];
+    f.world[joint] = { ...f.world[joint], x: w.x, y: w.y + dy, z: w.z + dz };
+    f.image[joint] = { ...f.image[joint], x: i.x, y: i.y + dy * IMAGE_SCALE, z: w.z + dz };
+  };
+  for (const [side, shoulder, elbow, wrist, hip, knee, ankle] of [
+    [1, LM.lShoulder, LM.lElbow, LM.lWrist, LM.lHip, LM.lKnee, LM.lAnkle],
+    [-1, LM.rShoulder, LM.rElbow, LM.rWrist, LM.rHip, LM.rKnee, LM.rAnkle],
+  ]) {
+    const arm = side * beat * ARM_SWING;
+    put(elbow, shoulder, 0.28, arm);
+    put(wrist, elbow, 0.26, arm + (jog ? 90 : 15));
+    const lift = Math.max(0, -side * beat) * 40;
+    put(knee, hip, 0.45, lift);
+    put(ankle, knee, 0.43, -lift / 2);
+  }
+  return f;
+}
+
+/** The same body seen from its left side, with the share of the depth the pose model returns. */
+export function sideOn(f: PoseFrame, depth = 1): PoseFrame {
+  const world = f.world.map((l) => ({ ...l, x: l.z, z: -l.x * depth }));
+  return { t: f.t, world,
+    image: f.image.map((l, i) => ({ ...l, x: 0.5 + world[i].x * IMAGE_SCALE, z: world[i].z })) };
+}
+
 const PUNCH = /^(jab|cross|overhand|body\w+)$|(Hook|Uppercut)$/;
 export const isPunch = (m: Move): boolean => PUNCH.test(m);
 
@@ -39,7 +82,7 @@ function random(seed: number): () => number {
 }
 
 /** Adds Gaussian noise to the poses it is given, in order; the same seed gives the same noise. */
-export function noisy({ cm, lasts }: Noise, seed: number): (f: PoseFrame) => PoseFrame {
+export function noisy({ cm, lasts }: Noise, seed: number): Shake {
   const next = random(seed);
   const gauss = () => Math.sqrt(-2 * Math.log(1 - next())) * Math.cos(2 * Math.PI * next());
   const error = new Float64Array(LANDMARK_COUNT * 3);
@@ -70,12 +113,23 @@ export interface LensScore {
   falseMoves: number;
 }
 
-/**
- * The synthetic athlete through the camera's path into the shadowbox analyser, scored against the
- * drill: `rest` holds the drill's guard still, and a motion that is no drill holds no punch.
- */
+/** A row of the lens table: motions scored together, drills against their moves, the rest against
+ *  no punch at all. */
+export interface LensRow {
+  name: string;
+  motions: Array<Motion | 'walk' | 'jog'>;
+  view?: (f: PoseFrame) => PoseFrame;
+  /** Holds each drill's guard still: nothing is thrown. */
+  rest?: boolean;
+}
+
+const poseOf = (motion: LensRow['motions'][number], at: number, t: number): PoseFrame =>
+  (motion === 'walk' || motion === 'jog' ? walk(t, motion === 'jog') : pose(motion, at, t)!);
+
+/** One motion of a row through the camera's path into the shadowbox analyser, scored. */
 export function lensScore(
-  motion: Motion, fps: number, noise: Noise, path: Path, seed = 1, rest = false,
+  { view = (f) => f, rest = false }: Pick<LensRow, 'view' | 'rest'>,
+  motion: LensRow['motions'][number], fps: number, shake: Shake, path: Path,
 ): LensScore {
   const spec = motion in DRILLS ? DRILLS[motion as Drill] : null;
   const ms = spec ? spec.cycle * Math.ceil(LENS_MS / spec.cycle) : LENS_MS;
@@ -85,12 +139,11 @@ export function lensScore(
   const punches = due.filter((m) => m.punch).length;
   const out: LensScore = { seconds: ms / 1000, punches, read: 0, falsePunches: 0,
     moves: due.length - punches, readMoves: 0, falseMoves: 0 };
-  const shake = noisy(noise, seed);
   const kernel = createTsKernel();
   const analyser = new ShadowboxAnalyzer();
   for (let i = 0; (i * 1000) / fps < ms; i++) {
     const t = (i * 1000) / fps;
-    const seen = shake(pose(motion, rest ? REST_AT : t, t)!);
+    const seen = shake(view(poseOf(motion, rest ? REST_AT : t, t)));
     const calm = kernel.smooth(seen);
     for (const e of analyser.update(calm, path === 'app' ? seen : calm)) {
       if (e.type !== 'punch' && e.type !== 'defence' && e.type !== 'footwork') continue;
@@ -112,18 +165,27 @@ export function lensSum(scores: LensScore[]): LensScore {
     falseMoves: sum('falseMoves') };
 }
 
-const drills = Object.keys(DRILLS) as Drill[];
-/** What the lens table measures: a name, its motions, and whether they stand still in guard. */
-export const LENS_ROWS: ReadonlyArray<{ name: string; motions: Motion[]; rest?: boolean }> = [
+export const LENS_ROWS: readonly LensRow[] = [
   { name: 'facing the lens', motions: ['boxFrontal'] },
   { name: 'orthodox', motions: ['boxOrthodox'] },
   { name: 'southpaw', motions: ['boxSouthpaw'] },
+  { name: 'side on', motions: ['boxOrthodox'], view: (f) => sideOn(f) },
+  { name: 'side on, flat', motions: ['boxOrthodox'], view: (f) => sideOn(f, 0.3) },
   { name: 'body shots', motions: ['bodyShots', 'bodyStraights'] },
   { name: 'combinations', motions: ['combos', 'combosMore'] },
+  { name: 'same hand twice', motions: ['doubles'] },
   { name: 'slow, bent punches', motions: ['sloppy'] },
-  { name: 'defence', motions: ['slips', 'rolls', 'ducks', 'blocks', 'parries'] },
-  { name: 'footwork', motions: drills.filter((d) => DRILLS[d].feet) },
+  { name: 'slips, rolls, ducks', motions: ['slips', 'rolls', 'ducks'] },
+  { name: 'blocks', motions: ['blocks'] },
+  { name: 'parries', motions: ['parries'] },
+  { name: 'footwork', motions: ['steps', 'pivots', 'stepCombos'] },
   { name: 'guard at rest', motions: ['boxOrthodox', 'boxFrontal'], rest: true },
   { name: 'arm circles', motions: ['circlesForward', 'circlesBackward', 'circlesSide',
-    'circlesAlternate', 'circlesFlat'] },
+    'circlesAlternate', 'circlesBent', 'circlesFlat'] },
+  { name: 'squats', motions: ['squats', 'squatsShallow'] },
+  { name: 'push-ups', motions: ['pushups', 'pushupsSag', 'pushupsShallow'] },
+  { name: 'walking', motions: ['walk'] },
+  { name: 'walking, side on', motions: ['walk'], view: (f) => sideOn(f) },
+  { name: 'jogging', motions: ['jog'] },
+  { name: 'jogging, side on', motions: ['jog'], view: (f) => sideOn(f) },
 ];

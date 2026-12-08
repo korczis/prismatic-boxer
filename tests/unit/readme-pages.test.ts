@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
   headerSentence, libraryRegion,
-  plansRegion, projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups,
+  plansRegion, projectsRegion, recordRegion, replayRegion, signalRegion, lensRegion, suiteCell, testGroups,
   testTitles, typedCounts, VIEW_TEXT, viewsRegion,
   // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
 } from '../../scripts/readme/pages.mjs';
@@ -139,6 +139,30 @@ describe('the edge cases of docs/app.md', () => {
     })).toBe('Below `SCORE_MIN_FPS` (24 poses a second), or above `SCORE_MAX_LATENCY` (100 ms at '
       + 'the 95th percentile of pose latency), judged over the last `SIGNAL_FRAMES` (60) frames '
       + 'once `SIGNAL_WARMUP` (15) have arrived, a punch counts and gets no score.');
+  });
+});
+
+describe('the lens table of docs/recognition.md', () => {
+  it('gives recall and false punches a minute, the filter alone and as the app reads', () => {
+    const none = { seconds: 30, punches: 0, read: 0, falsePunches: 0, moves: 0, readMoves: 0,
+      falseMoves: 0 };
+    const scores: Record<string, object> = {
+      jab: { punches: 4 }, slip: { moves: 2, readMoves: 1 }, walk: {},
+    };
+    const text = lensRegion({
+      LENS_ROWS: Object.keys(scores).map((name) => ({ name, motions: [name] })),
+      noisy: ({ cm }: { cm: number }) => cm,
+      lensScore: (_row: unknown, motion: string, fps: number, cm: number, path: string) => ({
+        ...none, ...scores[motion], falsePunches: path === 'app' ? 0 : cm,
+        read: motion === 'jab' ? (path === 'app' ? 4 : fps / 30) : 0,
+      }),
+      lensSum: (s: object[]) => s[0],
+    }, [[30, 2]]);
+    expect(text.split('\n').slice(2)).toEqual([
+      '| jab | 25 % → 100 %, false 4 → 0 |',
+      '| slip | 50 % → 50 %, false 4 → 0 |',
+      '| walk | false 4 → 0 |',
+    ]);
   });
 });
 

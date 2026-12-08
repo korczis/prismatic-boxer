@@ -383,13 +383,14 @@ export const STORY = {
         + 'kolem boků. Běží ve WebAssembly v tvém prohlížeči; snímek nikam neodchází.',
       ],
       [
-        'Než body dojdou k trenérovi, projdou jádrem napsaným v Rustu a přeloženým do '
+        'Body cestou k trenérovi projdou jádrem napsaným v Rustu a přeloženým do '
         + `WebAssembly (`,
         { text: 'crates/kernel', path: 'crates/kernel/src/lib.rs' },
         `). Filtr One Euro uklidní třes kamery ve všech ${CHANNELS} souřadnicích a jádro `
         + `změří ${ANGLES.length} úhlů kloubů. Stejnou matematiku má i dvojče v TypeScriptu (`,
         { text: 'kernel/index.ts', path: 'src/kernel/index.ts' },
-        '), které slouží jako záloha a jako orákulum testů; podrobně v ',
+        '), které slouží jako záloha a jako orákulum testů. Jen údery čte trenér ještě před filtrem, '
+        + 'protože úder přímo do kamery by filtr zploštil; podrobně v ',
         { text: 'docs/wasm.md', path: 'docs/wasm.md' },
         '.',
       ],

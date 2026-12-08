@@ -56,7 +56,8 @@ export type Drill =
   | 'circling'
   | 'pivotsSouthpaw'
   | 'stepCombos'
-  | 'pendulumCross';
+  | 'pendulumCross'
+  | 'doubles';
 
 export interface Segment {
   motion: Motion;
@@ -517,6 +518,17 @@ export const DRILLS: Record<Drill, DrillSpec> = {
     moves: [
       { at: 0, move: 'bodyJab', dur: 350 },
       { at: 1200, move: 'bodyCross', dur: 350 },
+    ],
+  },
+  doubles: {
+    // The same hand twice in a row: a jab into a lead hook, and two rear uppercuts.
+    stance: 'orthodox',
+    cycle: 4000,
+    moves: [
+      { at: 0, move: 'jab', dur: 300 },
+      { at: 320, move: 'leadHook', dur: 450 },
+      { at: 2000, move: 'rearUppercut', dur: 400 },
+      { at: 2450, move: 'rearUppercut', dur: 400 },
     ],
   },
   combosMore: {

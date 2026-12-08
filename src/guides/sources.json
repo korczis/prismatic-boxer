@@ -37,15 +37,15 @@
   },
   "BODY_DRIVE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 77
+    "line": 80
   },
   "BODY_LOW": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 74
+    "line": 77
   },
   "BODY_RISE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 76
+    "line": 79
   },
   "BODY_STRAIGHT_DROP": {
     "path": "src/analysis/shadowbox.ts",
@@ -53,7 +53,11 @@
   },
   "BODY_TOP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 73
+    "line": 76
+  },
+  "BOTH_RISE": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 74
   },
   "BRIDGE_MS": {
     "path": "src/analysis/armCircles.ts",
@@ -93,7 +97,7 @@
   },
   "COMBO_GAP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 83
+    "line": 90
   },
   "DEFENCE_GUARD": {
     "path": "src/analysis/defence.ts",
@@ -127,6 +131,10 @@
     "path": "src/analysis/grading.ts",
     "line": 10
   },
+  "FOLDING": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 86
+  },
   "FOOT_GAP": {
     "path": "src/analysis/footwork.ts",
     "line": 44
@@ -153,11 +161,11 @@
   },
   "FORESHORTENED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 89
+    "line": 96
   },
   "FROM_GUARD": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 95
+    "line": 102
   },
   "GROUPS": {
     "path": "src/vision/framing.ts",
@@ -177,7 +185,7 @@
   },
   "HOME_SPEED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 81
+    "line": 88
   },
   "LEG_VISIBILITY": {
     "path": "src/analysis/squats.ts",
@@ -197,7 +205,7 @@
   },
   "OVERHAND_RISE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 79
+    "line": 82
   },
   "PARRY_CROSS": {
     "path": "src/analysis/defence.ts",
@@ -255,6 +263,10 @@
     "path": "src/analysis/grading.ts",
     "line": 140
   },
+  "REACH_GROWTH": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 84
+  },
   "REACH_SLACK": {
     "path": "src/vision/framing.ts",
     "line": 20
@@ -305,7 +317,7 @@
   },
   "SHADOWBOX_TUNING": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 141
+    "line": 149
   },
   "SHUFFLE_LAG": {
     "path": "src/analysis/footwork.ts",

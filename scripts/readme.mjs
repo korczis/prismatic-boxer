@@ -37,7 +37,7 @@ import { openLoader } from './readme/load.mjs';
 import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
   libraryRegion, plansRegion,
-  projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups, viewsRegion,
+  lensRegion, projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups, viewsRegion,
 } from './readme/pages.mjs';
 import { renderChartJs, renderMotions, renderSvgs } from './readme/raster.mjs';
 import {
@@ -193,7 +193,8 @@ export function journeyRegion({ m, kern, analysers }, b = '') {
       + `(\`minCutoff\` ${p.minCutoff} Hz, \`beta\` ${p.beta}, \`dCutoff\` ${p.dCutoff} Hz) and `
       + `measures ${m.kernel.ANGLES.length} joint angles. On a still pose it cuts frame-to-frame `
       + `jitter ${kern.factor}×. Its TypeScript twin ${file('src/kernel/index.ts')} is the `
-      + `fallback and the test oracle ([docs/wasm.md](${wasmDoc})).`,
+      + `fallback and the test oracle ([docs/wasm.md](${wasmDoc})). Punches are read from the pose `
+      + 'before the filter, which would flatten one thrown at the lens.',
     `4. **Analysers.** ${analysers.length} pure functions, one per exercise, read only the `
       + `landmarks they need (${joints}) and report counts and faults: `
       + analysers.map((a) => file(a.file)).join(', ') + '.',
@@ -384,6 +385,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         `[${a.title}](../${a.file})`,
         a.readNames.map((n) => `${jointLabel(n)} (${m.types.LM[n]})`).join(', '),
       ])),
+      lens: lensRegion(m.lens),
     },
     'docs/ml.md': {
       corpus: table(['Programme', 'Segments', 'Length', 'Frames', 'Rules count today'],
@@ -551,6 +553,7 @@ export async function build(root = ROOT) {
     out['src/guides/sources.json'] = `${JSON.stringify(sources, null, 2)}\n`;
     m.framing = await loader.load('/src/vision/framing.ts');
     m.guides = await loader.load('/src/guides/catalogue.ts');
+    m.lens = await loader.load('/src/replay/lens.ts');
     m.labels = await loader.load('/src/ui/labels.ts');
     m.ecosystem = await loader.load('/src/landing/ecosystem.ts');
     Object.assign(out, guideFigures(m, sources));

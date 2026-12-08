@@ -80,6 +80,10 @@ export const BODY_RISE = 0.15;
 export const BODY_DRIVE = 0.2;
 /** An overhand's fist climbs at least this high (m) above the shoulder before it lands. */
 export const OVERHAND_RISE = 0.22;
+/** A straight punch extends the reach (share of the arm) by this much after the filter too. */
+export const REACH_GROWTH = 0.24;
+/** An arm coming home from a punch folds its reach (share of the arm) by at least this much. */
+export const FOLDING = 0.15;
 /** A hand counts as home in guard below this wrist speed (m/s): passing the chin is not home. */
 export const HOME_SPEED = 1;
 /** Punches less than this apart (ms) are one run, read as a combination. */
@@ -122,7 +126,8 @@ interface Pending {
 interface HandState {
   retractedAt: number | null;
   last: number;
-  trail: Array<{ t: number; x: number; y: number; z: number; reach: number }>;
+  /** The last PUNCH_WINDOW of the wrist and the reach, and of the filtered pose's reach. */
+  trail: Array<{ t: number; x: number; y: number; z: number; reach: number; calm: number }>;
   /** The straightest the arm got during the current extension, judged when it turns back. */
   peak: {
     reach: number; elbow: number; level: boolean; looped: boolean; length: number; drop: number;
@@ -232,9 +237,10 @@ export class ShadowboxAnalyzer {
     const h = this.hands[side];
     const reach = dist(a.wrist, a.shoulder) / (a.length || 1);
     h.reach = reach;
-    h.trail.push({ t: f.t, x: a.wrist.x, y: a.wrist.y, z: a.wrist.z, reach });
-    while (h.trail.length && f.t - h.trail[0].t > PUNCH_WINDOW) h.trail.shift();
     const home = arm(calm, side);
+    const steady = dist(home.wrist, home.shoulder) / (home.length || 1);
+    h.trail.push({ t: f.t, x: a.wrist.x, y: a.wrist.y, z: a.wrist.z, reach, calm: steady });
+    while (h.trail.length && f.t - h.trail[0].t > PUNCH_WINDOW) h.trail.shift();
     const events = this.measure(calm, side, h, home.wrist, home.length);
     if (reach < this.tuning.RETRACTED) h.retractedAt = f.t;
     if (f.t - h.last < REFRACTORY || h.retractedAt === null) return events;
@@ -261,7 +267,10 @@ export class ShadowboxAnalyzer {
     if (h.peak) {
       const { elbow, level: thrown, looped, length, drop: low } = h.peak;
       h.peak = null;
-      if (!thrown) return events;
+      // The filter flattens a punch, yet its reach still grows; jitter around a guard does not.
+      const grown = Math.max(...h.trail.slice(-2).map((p) => p.calm))
+        - Math.min(...h.trail.map((p) => p.calm));
+      if (!thrown || grown < REACH_GROWTH) return events;
       const blind = h.track !== null && length < FORESHORTENED * h.track.length;
       if (blind) h.track = null;
       const kind = looped ? 'overhand' : low >= BODY_STRAIGHT_DROP ? 'bodyStraight' : 'straight';
@@ -294,7 +303,9 @@ export class ShadowboxAnalyzer {
     if (bent && rise >= SWING && top <= -UPPERCUT_TOP && !this.bothRise(f.t, side)) {
       return at('uppercut');
     }
-    if (bent && shoulderLevel && inward >= SWING) return at('hook');
+    // Seen from the side, a straight coming home sweeps in like a hook, with the arm folding.
+    const folding = returning && first.reach - reach >= FOLDING;
+    if (bent && shoulderLevel && inward >= SWING && !folding) return at('hook');
     if (h.track === null || f.t - h.track.t > FROM_GUARD) return events;
     const before = h.trail[Math.max(0, h.trail.length - 2)];
     const turned = Math.abs(a.wrist.x - cx) > Math.abs(before.x - cx);
