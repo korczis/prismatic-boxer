@@ -5,7 +5,7 @@ import { SQUAT_TUNING, SquatAnalyzer, SQUATS } from '../../src/analysis/squats';
 import { ARM_CIRCLES } from '../../src/analysis/armCircles';
 import { JUMPING_JACKS } from '../../src/analysis/jumpingJacks';
 import { LUNGES } from '../../src/analysis/lunges';
-import { PLANK } from '../../src/analysis/plank';
+import { PLANK as PLANK_DEFINITION } from '../../src/analysis/plank';
 import { threshold } from '../../src/content';
 import {
   failScripts, scriptFailure, scriptHost, scripts, scriptsReady,
@@ -62,7 +62,7 @@ describe('the script host', () => {
 
   it('holds the plank and steps an instance (I046): in line on the forearms, held from 0', () => {
     const frame = scripts()!.open('plank')
-      .step([1, 80, 0.9, 1, 90, 1, 1, 175, 1, 1, 175, 0.5, 0], 0, PLANK.gauges.length);
+      .step([1, 80, 0.9, 1, 90, 1, 1, 175, 1, 1, 175, 0.5, 0], 0, PLANK_DEFINITION.gauges.length);
     expect(frame).toEqual({ phase: 1, gauges: [175, 0, 0, 1, 0, 0, 0], events: [] });
   });
 
