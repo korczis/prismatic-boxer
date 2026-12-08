@@ -110,6 +110,24 @@ fn show(name: ImmutableString, value: f64) -> Result<(), Box<EvalAltResult>> {
     Ok(())
 }
 
+/// Arithmetic as the TypeScript analysers did it, so that a script says on every frame what its
+/// analyser said: without its `unchecked` feature (which would also drop the operation budget)
+/// Rhai compares floats within a relative epsilon, so `2500.0000000000005 > 2500` reads false,
+/// and it divides one whole number by another as whole numbers. Operators registered here are
+/// exact IEEE comparisons and a real division; turning the fast operators off lets them win.
+fn numbers_as_typescript(e: &mut Engine) {
+    e.set_fast_operators(false);
+    macro_rules! exact {
+        ($($op:tt)*) => {$(
+            e.register_fn(stringify!($op), |x: f64, y: f64| x $op y);
+            e.register_fn(stringify!($op), |x: f64, y: INT| x $op f64::from(y));
+            e.register_fn(stringify!($op), |x: INT, y: f64| f64::from(x) $op y);
+        )*};
+    }
+    exact!(== != > >= < <=);
+    e.register_fn("/", |x: INT, y: INT| f64::from(x) / f64::from(y));
+}
+
 /// A raw engine with the sandbox's limits and the five host functions.
 pub fn engine() -> Engine {
     let mut e = Engine::new_raw();
@@ -117,6 +135,7 @@ pub fn engine() -> Engine {
     e.set_max_variables(64);
     e.set_max_string_size(64);
     e.set_strict_variables(true);
+    numbers_as_typescript(&mut e);
     // A whole number is a number: `x = 0` holds an INT, and a script may pass it wherever a
     // number goes (Rhai does not convert the arguments of a host function by itself).
     e.register_fn("count_rep", rep);
@@ -588,5 +607,24 @@ mod tests {
             assert_eq!(f.events, vec![(EVENT_REP, 1.0, 0.5), (EVENT_REP, 0.5, 1.0),
                 (EVENT_REP, 0.0, 1.0)]);
         });
+    }
+
+    /// The jumping-jack analyser ended a jack 2500.0000000000005 ms after it began (frame 152 of
+    /// 30 fps, I045), and the arm-circle analyser judged a share of whole-number counts (I043).
+    #[test]
+    fn numbers_compare_and_divide_as_in_typescript() {
+        let e = engine();
+        let yes = |src: &str| e.eval::<bool>(src).unwrap_or_else(|err| panic!("{src}: {err}"));
+        assert!(yes("5066.666666666667 - 2566.6666666666665 > 2500"));
+        assert!(yes("5066.666666666667 - 2566.6666666666665 > 2500.0"));
+        assert!(yes("2500.0 < 5066.666666666667 - 2566.6666666666665"));
+        assert!(yes("2500 < 5066.666666666667 - 2566.6666666666665"));
+        assert!(!yes("0.1 + 0.2 == 0.3"));
+        assert!(yes("0.1 + 0.2 != 0.3"));
+        assert!(yes("1.0 >= 1 && 1 <= 1.0 && 1 == 1.0 && 2 != 1.0 && 1.0 >= 1.0 && 1.0 <= 1.0"));
+        assert!(yes("3 / 4 > 0.5"));
+        assert_eq!(e.eval::<f64>("3 / 4").unwrap(), 0.75);
+        assert_eq!(e.eval::<f64>("7.0 / 2").unwrap(), 3.5);
+        assert!(yes("1 < 2 && 2 > 1"));
     }
 }
