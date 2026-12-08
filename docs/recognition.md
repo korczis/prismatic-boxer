@@ -565,6 +565,12 @@ it.
 | `FOREARM_HOLD` | `500` | [`content/thresholds/FOREARM_HOLD.json:4`](../content/thresholds/FOREARM_HOLD.json#L4) |
 | `FORM_SHARE` | `0.5` | [`content/thresholds/FORM_SHARE.json:4`](../content/thresholds/FORM_SHARE.json#L4) |
 | `HALF_TURN` | `3.141592653589793` | [`content/thresholds/HALF_TURN.json:4`](../content/thresholds/HALF_TURN.json#L4) |
+| `JACK_ARMS_DOWN` | `50` | [`content/thresholds/JACK_ARMS_DOWN.json:4`](../content/thresholds/JACK_ARMS_DOWN.json#L4) |
+| `JACK_ARMS_HALF` | `90` | [`content/thresholds/JACK_ARMS_HALF.json:4`](../content/thresholds/JACK_ARMS_HALF.json#L4) |
+| `JACK_ARMS_UP` | `140` | [`content/thresholds/JACK_ARMS_UP.json:4`](../content/thresholds/JACK_ARMS_UP.json#L4) |
+| `JACK_FEET_CLOSED` | `1.5` | [`content/thresholds/JACK_FEET_CLOSED.json:4`](../content/thresholds/JACK_FEET_CLOSED.json#L4) |
+| `JACK_FEET_OPEN` | `2` | [`content/thresholds/JACK_FEET_OPEN.json:4`](../content/thresholds/JACK_FEET_OPEN.json#L4) |
+| `JACK_MAX_MS` | `2500` | [`content/thresholds/JACK_MAX_MS.json:4`](../content/thresholds/JACK_MAX_MS.json#L4) |
 | `KERNEL_RETRY` | `2000` | [`content/thresholds/KERNEL_RETRY.json:4`](../content/thresholds/KERNEL_RETRY.json#L4) |
 | `KERNEL_RETRY_MAX` | `60000` | [`content/thresholds/KERNEL_RETRY_MAX.json:4`](../content/thresholds/KERNEL_RETRY_MAX.json#L4) |
 | `KERNEL_STALL` | `15000` | [`content/thresholds/KERNEL_STALL.json:4`](../content/thresholds/KERNEL_STALL.json#L4) |
@@ -574,6 +580,7 @@ it.
 | `OTHER_LEG_VISIBILITY` | `0.7` | [`content/thresholds/OTHER_LEG_VISIBILITY.json:4`](../content/thresholds/OTHER_LEG_VISIBILITY.json#L4) |
 | `PLANE_REACH` | `0.25` | [`content/thresholds/PLANE_REACH.json:4`](../content/thresholds/PLANE_REACH.json#L4) |
 | `PLANK_TILT` | `55` | [`content/thresholds/PLANK_TILT.json:4`](../content/thresholds/PLANK_TILT.json#L4) |
+| `POSE_GAP` | `500` | [`content/thresholds/POSE_GAP.json:4`](../content/thresholds/POSE_GAP.json#L4) |
 | `PUSHUP_DOWN` | `100` | [`content/thresholds/PUSHUP_DOWN.json:4`](../content/thresholds/PUSHUP_DOWN.json#L4) |
 | `PUSHUP_LINE` | `165` | [`content/thresholds/PUSHUP_LINE.json:4`](../content/thresholds/PUSHUP_LINE.json#L4) |
 | `PUSHUP_SHALLOW` | `130` | [`content/thresholds/PUSHUP_SHALLOW.json:4`](../content/thresholds/PUSHUP_SHALLOW.json#L4) |
@@ -590,7 +597,7 @@ it.
 | `SQUAT_UP` | `160` | [`content/thresholds/SQUAT_UP.json:4`](../content/thresholds/SQUAT_UP.json#L4) |
 | `TURN_BACK` | `1.2` | [`content/thresholds/TURN_BACK.json:4`](../content/thresholds/TURN_BACK.json#L4) |
 | `UPRIGHT_TILT` | `35` | [`content/thresholds/UPRIGHT_TILT.json:4`](../content/thresholds/UPRIGHT_TILT.json#L4) |
-| `POSE_GAP` | `500` | [`analysis/body.ts:34`](../src/analysis/body.ts#L34) |
+| `POSE_GAP` | `500` | [`analysis/body.ts:35`](../src/analysis/body.ts#L35) |
 | `DETECT_HOLD` | `800` | [`analysis/coach.ts:13`](../src/analysis/coach.ts#L13) |
 | `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:15`](../src/analysis/coach.ts#L15) |
 | `SQUAT_PAIR` | `10000` | [`analysis/coach.ts:17`](../src/analysis/coach.ts#L17) |
@@ -637,12 +644,6 @@ it.
 | `SPEED_SLOW` | `1.5` | [`analysis/grading.ts:24`](../src/analysis/grading.ts#L24) |
 | `SPEED_FAST` | `4` | [`analysis/grading.ts:25`](../src/analysis/grading.ts#L25) |
 | `RANK_RECENT` | `5` | [`analysis/grading.ts:140`](../src/analysis/grading.ts#L140) |
-| `JACK_ARMS_UP` | `140` | [`analysis/jumpingJacks.ts:28`](../src/analysis/jumpingJacks.ts#L28) |
-| `JACK_ARMS_DOWN` | `50` | [`analysis/jumpingJacks.ts:30`](../src/analysis/jumpingJacks.ts#L30) |
-| `JACK_ARMS_HALF` | `90` | [`analysis/jumpingJacks.ts:32`](../src/analysis/jumpingJacks.ts#L32) |
-| `JACK_FEET_OPEN` | `2` | [`analysis/jumpingJacks.ts:34`](../src/analysis/jumpingJacks.ts#L34) |
-| `JACK_FEET_CLOSED` | `1.5` | [`analysis/jumpingJacks.ts:36`](../src/analysis/jumpingJacks.ts#L36) |
-| `JACK_MAX_MS` | `2500` | [`analysis/jumpingJacks.ts:40`](../src/analysis/jumpingJacks.ts#L40) |
 | `LUNGE_UP` | `160` | [`analysis/lunges.ts:32`](../src/analysis/lunges.ts#L32) |
 | `LUNGE_DOWN` | `105` | [`analysis/lunges.ts:34`](../src/analysis/lunges.ts#L34) |
 | `LUNGE_SHALLOW` | `135` | [`analysis/lunges.ts:36`](../src/analysis/lunges.ts#L36) |

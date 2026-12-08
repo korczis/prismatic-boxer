@@ -20,6 +20,7 @@ gives the same share as in TypeScript.
 | Exercise | Logic | Interface | Signals | Faults |
 | --- | --- | --- | --- | --- |
 | `armCircles` | [`content/exercises/armCircles.rhai`](../content/exercises/armCircles.rhai) | [`content/exercises/armCircles.json`](../content/exercises/armCircles.json) | `present`, `tilt`, `leftSeen`, `leftSagTheta`, `leftSagRadius`, `leftFroTheta`, `leftFroRadius`, `leftElbow`, `rightSeen`, `rightSagTheta`, `rightSagRadius`, `rightFroTheta`, `rightFroRadius`, `rightElbow` | `bentArms`, `smallCircles` |
+| `jumpingJacks` | [`content/exercises/jumpingJacks.rhai`](../content/exercises/jumpingJacks.rhai) | [`content/exercises/jumpingJacks.json`](../content/exercises/jumpingJacks.json) | `present`, `tilt`, `leftArm`, `leftSeen`, `rightArm`, `rightSeen`, `legsSeen`, `hips`, `across` | `armsLow`, `feetNarrow` |
 | `pushups` | [`content/exercises/pushups.rhai`](../content/exercises/pushups.rhai) | [`content/exercises/pushups.json`](../content/exercises/pushups.json) | `present`, `tilt`, `armVisibility`, `elbow`, `forearm`, `line`, `lineSign` | `shallow`, `hipsSag`, `hipsPike` |
 | `squats` | [`content/exercises/squats.rhai`](../content/exercises/squats.rhai) | [`content/exercises/squats.json`](../content/exercises/squats.json) | `present`, `tilt`, `knee`, `kneeSeen`, `otherKnee`, `otherSeen`, `hipY`, `torso`, `stride` | `shallowSquat` |
 <!-- boxer:derived:end exercises -->
@@ -30,7 +31,7 @@ gives the same share as in TypeScript.
 | Threshold | Value | Meaning | Scripts |
 | --- | --- | --- | --- |
 | [`ARMS_STRAIGHT`](../content/thresholds/ARMS_STRAIGHT.json#L4) | 145 deg | Elbow angle under which the arms count as bent while circling. | `armCircles` |
-| [`ARM_VISIBILITY`](../content/thresholds/ARM_VISIBILITY.json#L4) | 0.5 share | Confidence of an arm's worst joint (shoulder, elbow, wrist) under which the arm is not read. | `armCircles` |
+| [`ARM_VISIBILITY`](../content/thresholds/ARM_VISIBILITY.json#L4) | 0.5 share | Confidence of an arm's worst joint (shoulder, elbow, wrist) under which the arm is not read. | `armCircles`, `jumpingJacks` |
 | [`BRIDGE_MS`](../content/thresholds/BRIDGE_MS.json#L4) | 400 ms | How long an arm may be unreadable in a plane before its turn is no longer joined up: a wrist that crosses the chest passes close to its shoulder as the camera sees it. | `armCircles` |
 | [`BRIDGE_TURN`](../content/thresholds/BRIDGE_TURN.json#L4) | 2.5 rad | The largest turn joined up over such a stretch: near half a turn has no direction. | `armCircles` |
 | [`CIRCLE_RADIUS`](../content/thresholds/CIRCLE_RADIUS.json#L4) | 0.6 share | Wrist distance from the shoulder in the circling plane, as a share of arm length, under which a circle is small. | `armCircles` |
@@ -40,15 +41,22 @@ gives the same share as in TypeScript.
 | [`FOREARM_HOLD`](../content/thresholds/FOREARM_HOLD.json#L4) | 500 ms | How long the forearm may lie on the floor before it is a forearm plank, not a push-up. | `pushups` |
 | [`FORM_SHARE`](../content/thresholds/FORM_SHARE.json#L4) | 0.5 share | Share of a circle's circling pictures with bent arms (or a small circle) beyond which the circle is named for it. | `armCircles` |
 | [`HALF_TURN`](../content/thresholds/HALF_TURN.json#L4) | 3.141592653589793 rad | Half a turn, pi: angles wrap to within it, and two of them are one circle. | `armCircles` |
+| [`JACK_ARMS_DOWN`](../content/thresholds/JACK_ARMS_DOWN.json#L4) | 50 deg | Arm elevation from hanging down at or below which the arms are down again, by the sides: with the feet together, the jack is closed. | `jumpingJacks` |
+| [`JACK_ARMS_HALF`](../content/thresholds/JACK_ARMS_HALF.json#L4) | 90 deg | Arm elevation past which a jumping jack was attempted, even when the arms never got up: an incomplete jack names what was missing. | `jumpingJacks` |
+| [`JACK_ARMS_UP`](../content/thresholds/JACK_ARMS_UP.json#L4) | 140 deg | Arm elevation from hanging down at or above which the arms are up in a jumping jack: hands over the head. | `jumpingJacks` |
+| [`JACK_FEET_CLOSED`](../content/thresholds/JACK_FEET_CLOSED.json#L4) | 1.5 hips | Ankles apart across the body, in hip widths, at or below which the feet are together: with the arms down, the jack is closed. | `jumpingJacks` |
+| [`JACK_FEET_OPEN`](../content/thresholds/JACK_FEET_OPEN.json#L4) | 2 hips | Ankles apart across the body, in hip widths, at or above which the feet are out in a jumping jack. | `jumpingJacks` |
+| [`JACK_MAX_MS`](../content/thresholds/JACK_MAX_MS.json#L4) | 2500 ms | The longest jumping jack, closed to closed: arms and feet open and close together. Feet that stay apart for longer are a stance (boxing, arm circles), not a jack. | `jumpingJacks` |
 | [`KERNEL_RETRY`](../content/thresholds/KERNEL_RETRY.json#L4) | 2000 ms | The wait before a failed download of the kernel is tried again; it doubles with every try. | — |
 | [`KERNEL_RETRY_MAX`](../content/thresholds/KERNEL_RETRY_MAX.json#L4) | 60000 ms | The longest wait between two tries to download the kernel, and for a download that brings nothing. | — |
 | [`KERNEL_STALL`](../content/thresholds/KERNEL_STALL.json#L4) | 15000 ms | How long the download of the kernel with the exercise scripts may bring nothing before it is asked for again; every further try waits twice as long. | — |
-| [`LEG_VISIBILITY`](../content/thresholds/LEG_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which a leg is not judged at all: a camera at a desk sees no legs, and a guessed knee would count squats nobody did. | `squats` |
+| [`LEG_VISIBILITY`](../content/thresholds/LEG_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which a leg is not judged at all: a camera at a desk sees no legs, and a guessed knee would count squats nobody did. | `jumpingJacks`, `squats` |
 | [`LINE_VISIBILITY`](../content/thresholds/LINE_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which the body line is not judged and an arm does not drive a rep. | `pushups` |
 | [`LUNGE_SPLIT`](../content/thresholds/LUNGE_SPLIT.json#L4) | 0.7 share | How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level. | `squats` |
 | [`OTHER_LEG_VISIBILITY`](../content/thresholds/OTHER_LEG_VISIBILITY.json#L4) | 0.7 share | Confidence from which the other leg has a say too: below it, its knee is partly a guess. | `squats` |
 | [`PLANE_REACH`](../content/thresholds/PLANE_REACH.json#L4) | 0.25 share | In-plane reach of the wrist from its shoulder, as a share of arm length, under which the arm's angle in that plane is noise: the wrist sits near the plane's centre and a millimetre swings the angle by half a turn. | `armCircles` |
-| [`PLANK_TILT`](../content/thresholds/PLANK_TILT.json#L4) | 55 deg | Torso tilt from vertical from which the person counts as lying in a plank. | `pushups`, `squats` |
+| [`PLANK_TILT`](../content/thresholds/PLANK_TILT.json#L4) | 55 deg | Torso tilt from vertical from which the person counts as lying in a plank. | `jumpingJacks`, `pushups`, `squats` |
+| [`POSE_GAP`](../content/thresholds/POSE_GAP.json#L4) | 500 ms | How long a joint may drop out of view, or a frame be missing, before a movement in progress is forgotten: the model loses a far leg for a frame or two all the time. | `jumpingJacks` |
 | [`PUSHUP_DOWN`](../content/thresholds/PUSHUP_DOWN.json#L4) | 100 deg | Elbow angle below which a push-up is deep enough to count. | `pushups` |
 | [`PUSHUP_LINE`](../content/thresholds/PUSHUP_LINE.json#L4) | 165 deg | Shoulder-hip-ankle angle under which the body is no longer a straight plank: the hips sag or pike. | `pushups` |
 | [`PUSHUP_SHALLOW`](../content/thresholds/PUSHUP_SHALLOW.json#L4) | 130 deg | A descent that passed this elbow angle but not PUSHUP_DOWN is a shallow rep: not counted, and said so. | `pushups` |

@@ -311,7 +311,7 @@ describe('derivations', () => {
     expect(roleOf('BLOCK_HOLD')).toBe('Podle něj aplikace pozná: Kryt.');
     expect(roleOf('RETURN_FAST')).toBe('Stojí na něm heslo: Návrat do gardy.');
     expect(roleOf('HOME_SPEED')).toBe('Počítá s ním analyzátor cviku Shadowboxing.');
-    expect(roleOf('POSE_GAP')).toContain('výpadů, panáků a planku');
+    expect(roleOf('POSE_GAP')).toContain('Panáky');
     expect(constantText('JACK_FEET_OPEN')).toBe('2× šířka boků');
     expect(unitOf('JACK_FEET_OPEN')).toBe('šířky boků');
     expect(roleOf('LYING_TILT')).toContain('záběr kamery');
