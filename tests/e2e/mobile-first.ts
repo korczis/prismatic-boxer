@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { axeOn } from './axe';
 
 // What the mobile-first gate measures on a page (rule project.mobile-first), shared by the spec
 // that judges every page and the one that proves a bad build is refused.
@@ -64,7 +64,7 @@ async function layout(page: Page): Promise<string[]> {
 
 /** Everything wrong with the page as it stands: layout, then axe (any impact). */
 export async function findings(page: Page): Promise<string[]> {
-  const axe = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const axe = await (await axeOn(page)).withTags(TAGS).analyze();
   return [...new Set([
     ...await layout(page),
     ...axe.violations.flatMap((v) => v.nodes.map((n) =>
