@@ -240,6 +240,10 @@ for (const [name, src] of [['the demo', '&src=demo&demo=faults'], ['no camera', 
         // On the smallest phone the card may scroll inside the picture; elsewhere it fits.
         const fits = await card(page).evaluate((el) => el.scrollHeight <= el.clientHeight + 1);
         if (!fits && width > WIDTHS[0]) bad.push('the card scrolls');
+        // On a phone it covers the picture whole, so it cuts no framing advice in half.
+        const whole = await card(page).evaluate((el) =>
+          el.offsetHeight >= (el.offsetParent as HTMLElement).clientHeight - 1);
+        if (!whole && width < 640) bad.push('the card leaves a strip of the picture');
         if (bad.length) report[`${width} ${theme}`] = bad;
       }
     }

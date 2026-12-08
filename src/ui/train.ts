@@ -1201,9 +1201,9 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
             data-testid="stage-guide">Kam s kamerou: návod</a>
         </div>
         <div data-bind="summary" data-testid="set-summary" role="status" tabindex="0" hidden
-          aria-label="Souhrn série" class="absolute inset-x-0 bottom-0 max-h-full scroll-mt-32
-          overflow-y-auto border-t border-gray-200 bg-white px-4 py-1 sm:py-2
-          dark:border-gray-700 dark:bg-gray-800"></div>
+          aria-label="Souhrn série" class="absolute inset-x-0 bottom-0 max-h-full min-h-full
+          scroll-mt-32 overflow-y-auto sm:min-h-0 border-t border-gray-200 bg-white px-4 py-1
+          sm:py-2 dark:border-gray-700 dark:bg-gray-800"></div>
         <div data-bind="error" class="absolute inset-x-3 bottom-3"></div>
       </div>
       <div class="flex flex-col gap-4 p-4 sm:p-6 lg:col-span-2" data-bind="panel">
