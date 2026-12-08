@@ -6,8 +6,8 @@
 The camera sees a body; the analysers turn it into counts and complaints. Each one reads a few
 of the pose model's landmarks, keeps a small state machine, and names a fault only when a rule
 below says so. Constant names refer to exports of the named file under
-[`src/analysis/`](../src/analysis) unless another file is named with them; their values live only
-there, and those of `src/analysis/` are listed, with the line that defines them, at the end of
+[`src/analysis/`](../src/analysis) unless another file is named with them; their values live there,
+or for push-ups in [`content/thresholds/`](../content/thresholds), and all of them are listed, with the line that defines them, at the end of
 this page.
 
 ![Which landmarks each analyser reads](img/body-map.svg)
@@ -43,7 +43,13 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
 
 ## Push-ups (`pushups.ts`)
 
+The rules below are the script [`content/exercises/pushups.rhai`](../content/exercises/pushups.rhai),
+run by the kernel ([definitions](content.md)); `pushups.ts` reads the signals it needs from a
+frame and keeps the counts.
+
 - Analysed only while the torso tilt is at least `PLANK_TILT`.
+- The elbow angle is smoothed by `PUSHUP_SMOOTHING`; forearms on the floor for longer than
+  `FOREARM_HOLD` are a plank, not a rep.
 - The better-seen arm (shoulder, elbow, wrist) must be seen at `LINE_VISIBILITY` or better: a
   guessed arm drops the rep in progress, and counting restarts from locked-out arms.
 - The elbow angle of the better-seen arm, smoothed, drives a state machine. The arms count as

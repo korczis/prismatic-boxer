@@ -112,10 +112,11 @@ Below `SCORE_MIN_FPS` (24 poses a second), or above `SCORE_MAX_LATENCY` (100 ms 
 - **No data yet.** The overview and the history say that there is no training yet instead of
   drawing empty charts; the journal starts empty and nothing is sent anywhere to fill it.
 - **Reduced motion.** Under `prefers-reduced-motion` the charts do not animate, the overlay's
-  trails and eased meter are off, and the landing's carousel does not play by itself
-  ([biomechanics](biomechanics.md#the-overlay)).
+  trails and eased meter are off, the living background draws one blurred still, and the
+  landing's carousel does not play by itself ([biomechanics](biomechanics.md#the-overlay)).
 - **Offline.** The app installs (its install button, or the browser's own offer). A service
-  worker stores every page and file of the build, so the app opens and the demo runs without a
+  worker stores every page and file of the build (three.js and the background's sketch at their
+  first use), so the app opens and the demo runs without a
   connection; the camera works offline once the pose model and its runtime are stored, at the
   first camera start online or at once on installing. Offline, a notice says whether they are.
   A new version is offered and loads only when accepted ([`src/pwa/`](../src/pwa/register.ts),
