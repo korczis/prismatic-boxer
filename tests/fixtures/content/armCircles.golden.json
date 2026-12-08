@@ -1,0 +1,4785 @@
+{
+  "trace:body": {
+    "frames": 1548,
+    "digest": "af4cbe3514b5455417300b9b363f6a0e2cf29e7ca8f34324a60410a365224a78",
+    "events": [],
+    "final": {
+      "forward": 0,
+      "backward": 0,
+      "direction": null,
+      "rpm": null,
+      "speed": -0.03135899441480978,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        0.1926
+      ],
+      [
+        0.1127
+      ],
+      [
+        -1.5463
+      ],
+      [
+        0.0846
+      ],
+      [
+        -0.0864
+      ],
+      [
+        0.1443
+      ],
+      [
+        -0.0447
+      ],
+      [
+        0.1606
+      ],
+      [
+        -0.0608
+      ],
+      [
+        0.1166
+      ],
+      [
+        -0.0607
+      ],
+      [
+        1.1514
+      ],
+      [
+        0.0292
+      ],
+      [
+        -0.1086
+      ],
+      [
+        0.0149
+      ],
+      [
+        -0.0936
+      ],
+      [
+        -0.0282
+      ],
+      [
+        -0.0033
+      ],
+      [
+        48.0126
+      ],
+      [
+        0.5317
+      ],
+      [
+        0.0311
+      ],
+      [
+        -0.0565
+      ],
+      [
+        0.0127
+      ],
+      [
+        -0.0016
+      ],
+      [
+        -0.0336
+      ],
+      [
+        -0.0127
+      ],
+      [
+        -48.1172
+      ],
+      [
+        -0.4408
+      ],
+      [
+        0.0042
+      ],
+      [
+        0.0595
+      ],
+      [
+        0.0295
+      ],
+      [
+        -0.0329
+      ],
+      [
+        -0.0596
+      ],
+      [
+        0.2914
+      ],
+      [
+        0.8311
+      ],
+      [
+        0.8311
+      ],
+      [
+        0.8311
+      ],
+      [
+        0.8311
+      ],
+      [
+        0.8311
+      ],
+      [
+        0.8311
+      ],
+      [
+        0.8311
+      ],
+      [
+        0.8311
+      ],
+      [
+        0.8311
+      ],
+      [
+        0.6554
+      ],
+      [
+        0.0521
+      ],
+      [
+        0.0615
+      ],
+      [
+        0.0013
+      ],
+      [
+        0.0086
+      ],
+      [
+        -0.0424
+      ],
+      [
+        -0.0014
+      ],
+      [
+        0.1003
+      ],
+      [
+        -0.1271
+      ]
+    ]
+  },
+  "trace:demo": {
+    "frames": 2070,
+    "digest": "d793527e3aa235fc188d0253c0fe85b5f1ac6b28b482d9581d6a9f1f9cdde9e0",
+    "events": [
+      "circle@22000 forward",
+      "circle@23000 forward",
+      "circle@24000 forward",
+      "circle@25033 forward",
+      "circle@26000 forward",
+      "circle@27000 forward",
+      "circle@28000 forward",
+      "circle@29033 forward",
+      "circle@30733 backward",
+      "circle@31733 backward",
+      "circle@32733 backward",
+      "circle@33733 backward",
+      "circle@34733 backward",
+      "circle@35733 backward",
+      "circle@36733 backward",
+      "circle@37767 backward"
+    ],
+    "final": {
+      "forward": 8,
+      "backward": 8,
+      "direction": null,
+      "rpm": 59,
+      "speed": -0.015099718579991647,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        0.1926
+      ],
+      [
+        0.1127
+      ],
+      [
+        1.1308
+      ],
+      [
+        1.1308
+      ],
+      [
+        1.1308
+      ],
+      [
+        1.1308
+      ],
+      [
+        1.1308
+      ],
+      [
+        1.1308
+      ],
+      [
+        1.1308
+      ],
+      [
+        1.1308
+      ],
+      [
+        1.1308
+      ],
+      [
+        1.1308
+      ],
+      [
+        1.1308
+      ],
+      [
+        1.1308
+      ],
+      [
+        0.1528
+      ],
+      [
+        -0.0936
+      ],
+      [
+        -0.0282
+      ],
+      [
+        -0.0033
+      ],
+      [
+        0.0049
+      ],
+      [
+        0.0099
+      ],
+      [
+        -0.1926
+      ],
+      [
+        163.475
+      ],
+      [
+        188.5128
+      ],
+      [
+        188.55
+      ],
+      [
+        188.5085
+      ],
+      [
+        188.5957
+      ],
+      [
+        188.4834
+      ],
+      [
+        188.5696
+      ],
+      [
+        188.5568
+      ],
+      [
+        184.1872
+      ],
+      [
+        -186.1731
+      ],
+      [
+        -188.549
+      ],
+      [
+        -188.481
+      ],
+      [
+        -188.573
+      ],
+      [
+        -188.5402
+      ],
+      [
+        -188.536
+      ],
+      [
+        -188.5335
+      ],
+      [
+        -188.5315
+      ],
+      [
+        -99.8039
+      ],
+      [
+        0.0424
+      ],
+      [
+        -0.1351
+      ],
+      [
+        0.0044
+      ],
+      [
+        0.0158
+      ],
+      [
+        -0.1403
+      ],
+      [
+        0.0477
+      ],
+      [
+        -55.7346
+      ],
+      [
+        -34.3837
+      ],
+      [
+        8.7127
+      ],
+      [
+        -0.9599
+      ],
+      [
+        -30.0446
+      ],
+      [
+        8.4961
+      ],
+      [
+        -0.7887
+      ],
+      [
+        -30.2969
+      ],
+      [
+        8.3929
+      ],
+      [
+        -1.1217
+      ],
+      [
+        -30.0086
+      ],
+      [
+        8.6385
+      ],
+      [
+        -1.3231
+      ],
+      [
+        -29.6301
+      ],
+      [
+        74.4733
+      ],
+      [
+        0.0032
+      ],
+      [
+        -0.0716
+      ],
+      [
+        -0.0697
+      ],
+      [
+        0.1107
+      ],
+      [
+        -0.105
+      ],
+      [
+        0.0403
+      ],
+      [
+        0.0554
+      ],
+      [
+        -0.0042
+      ],
+      [
+        -0.0434
+      ]
+    ]
+  },
+  "trace:squats": {
+    "frames": 1605,
+    "digest": "bceb5f447f64f336014446dc24ac69e6693843f7bd550d5efd7da33bcca8645c",
+    "events": [],
+    "final": {
+      "forward": 0,
+      "backward": 0,
+      "direction": null,
+      "rpm": null,
+      "speed": 0.02830265270172947,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        0.1926
+      ],
+      [
+        27.183
+      ],
+      [
+        0.2779
+      ],
+      [
+        -0.0385
+      ],
+      [
+        0.0507
+      ],
+      [
+        -0.1851
+      ],
+      [
+        -0.087
+      ],
+      [
+        -0.0139
+      ],
+      [
+        -0.0254
+      ],
+      [
+        0.072
+      ],
+      [
+        -0.0607
+      ],
+      [
+        0.2533
+      ],
+      [
+        0.0541
+      ],
+      [
+        -0.2692
+      ],
+      [
+        0.2713
+      ],
+      [
+        0.1868
+      ],
+      [
+        -27.2346
+      ],
+      [
+        -0.0019
+      ],
+      [
+        0.0049
+      ],
+      [
+        0.0099
+      ],
+      [
+        -0.1926
+      ],
+      [
+        0.0865
+      ],
+      [
+        0.0872
+      ],
+      [
+        0.0439
+      ],
+      [
+        26.8822
+      ],
+      [
+        -0.128
+      ],
+      [
+        -0.0474
+      ],
+      [
+        0.1023
+      ],
+      [
+        0.0942
+      ],
+      [
+        0.0777
+      ],
+      [
+        0.1831
+      ],
+      [
+        -26.9711
+      ],
+      [
+        -0.4544
+      ],
+      [
+        -0.0546
+      ],
+      [
+        0.0249
+      ],
+      [
+        0.0903
+      ],
+      [
+        0.0315
+      ],
+      [
+        0.0887
+      ],
+      [
+        0.0303
+      ],
+      [
+        0.3108
+      ],
+      [
+        0.6622
+      ],
+      [
+        0.6622
+      ],
+      [
+        0.6622
+      ],
+      [
+        0.6622
+      ],
+      [
+        0.6622
+      ],
+      [
+        0.3409
+      ],
+      [
+        0.0018
+      ],
+      [
+        0.0086
+      ],
+      [
+        -0.0424
+      ],
+      [
+        -0.0014
+      ],
+      [
+        0.1003
+      ],
+      [
+        -0.081
+      ],
+      [
+        -0.0656
+      ],
+      [
+        0.0053
+      ]
+    ]
+  },
+  "programme:demo": {
+    "frames": 2070,
+    "digest": "240487fc60c8214ed9578666bb1282bc04a0985e3de380fd3c2da5121b2f4b83",
+    "events": [
+      "circle@22000 forward",
+      "circle@23000 forward",
+      "circle@24000 forward",
+      "circle@25033 forward",
+      "circle@26000 forward",
+      "circle@27000 forward",
+      "circle@28033 forward",
+      "circle@29033 forward",
+      "circle@30733 backward",
+      "circle@31733 backward",
+      "circle@32733 backward",
+      "circle@33767 backward",
+      "circle@34733 backward",
+      "circle@35733 backward",
+      "circle@36733 backward",
+      "circle@37767 backward"
+    ],
+    "final": {
+      "forward": 8,
+      "backward": 8,
+      "direction": null,
+      "rpm": 60,
+      "speed": -0.01733290606309057,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        0.285
+      ],
+      [
+        0.051
+      ],
+      [
+        1.1665
+      ],
+      [
+        1.1665
+      ],
+      [
+        1.1665
+      ],
+      [
+        1.1665
+      ],
+      [
+        1.1665
+      ],
+      [
+        1.1665
+      ],
+      [
+        1.1665
+      ],
+      [
+        1.1665
+      ],
+      [
+        1.1665
+      ],
+      [
+        1.1665
+      ],
+      [
+        1.1665
+      ],
+      [
+        1.1665
+      ],
+      [
+        0.1725
+      ],
+      [
+        -0.0426
+      ],
+      [
+        0.0374
+      ],
+      [
+        -0.0131
+      ],
+      [
+        0.0205
+      ],
+      [
+        -0.0153
+      ],
+      [
+        -0.2302
+      ],
+      [
+        163.438
+      ],
+      [
+        188.4786
+      ],
+      [
+        188.5264
+      ],
+      [
+        188.4505
+      ],
+      [
+        188.548
+      ],
+      [
+        188.4531
+      ],
+      [
+        188.5107
+      ],
+      [
+        188.5026
+      ],
+      [
+        183.0305
+      ],
+      [
+        -186.1636
+      ],
+      [
+        -188.5226
+      ],
+      [
+        -188.4386
+      ],
+      [
+        -188.5435
+      ],
+      [
+        -188.5062
+      ],
+      [
+        -188.482
+      ],
+      [
+        -188.5031
+      ],
+      [
+        -188.4758
+      ],
+      [
+        -98.8996
+      ],
+      [
+        0.0262
+      ],
+      [
+        -0.1416
+      ],
+      [
+        -0.0442
+      ],
+      [
+        -0.0148
+      ],
+      [
+        -0.1473
+      ],
+      [
+        0.069
+      ],
+      [
+        -55.122
+      ],
+      [
+        -29.9473
+      ],
+      [
+        8.7041
+      ],
+      [
+        -0.9619
+      ],
+      [
+        -30.0011
+      ],
+      [
+        8.042
+      ],
+      [
+        -1.1517
+      ],
+      [
+        -30.4094
+      ],
+      [
+        8.4993
+      ],
+      [
+        -1.0625
+      ],
+      [
+        -29.8475
+      ],
+      [
+        8.7039
+      ],
+      [
+        -1.2766
+      ],
+      [
+        -29.7796
+      ],
+      [
+        73.6094
+      ],
+      [
+        -0.0112
+      ],
+      [
+        0.0044
+      ],
+      [
+        0.0017
+      ],
+      [
+        0.1647
+      ],
+      [
+        -0.0321
+      ],
+      [
+        0.0492
+      ],
+      [
+        0.0367
+      ],
+      [
+        -0.0873
+      ],
+      [
+        -0.0461
+      ]
+    ]
+  },
+  "programme:circles": {
+    "frames": 631,
+    "digest": "10017a810af8d9f33d0c628d232faa6dccedd363661d58129497960c6829ef14",
+    "events": [
+      "circle@2000 forward",
+      "circle@3000 forward",
+      "circle@4033 forward",
+      "circle@5033 forward",
+      "circle@6000 forward",
+      "circle@7000 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@10000 forward",
+      "circle@11000 forward",
+      "circle@12000 forward",
+      "circle@13000 forward",
+      "circle@14033 forward",
+      "circle@15000 forward",
+      "circle@16000 forward",
+      "circle@17033 forward",
+      "circle@18033 forward",
+      "circle@19033 forward",
+      "circle@20000 forward"
+    ],
+    "final": {
+      "forward": 19,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.279987972147902,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        0.285
+      ],
+      [
+        163.0167
+      ],
+      [
+        188.4801
+      ],
+      [
+        188.4955
+      ],
+      [
+        188.4408
+      ],
+      [
+        188.5483
+      ],
+      [
+        188.472
+      ],
+      [
+        188.4486
+      ],
+      [
+        188.5557
+      ],
+      [
+        188.4938
+      ],
+      [
+        188.4914
+      ],
+      [
+        188.4736
+      ],
+      [
+        188.4901
+      ],
+      [
+        188.5103
+      ],
+      [
+        188.5017
+      ],
+      [
+        188.5266
+      ],
+      [
+        188.4856
+      ],
+      [
+        188.5227
+      ],
+      [
+        188.519
+      ],
+      [
+        188.4557
+      ],
+      [
+        188.4466
+      ],
+      [
+        6.28
+      ]
+    ]
+  },
+  "programme:shadowbox": {
+    "frames": 631,
+    "digest": "146ef1f7ad5278e9476353e5f409a85b336b83ce602909795b464bc941d379e0",
+    "events": [],
+    "final": {
+      "forward": 0,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": null,
+      "speed": 2.1871713775077994,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        0.285
+      ],
+      [
+        -55.3427
+      ],
+      [
+        -30.445
+      ],
+      [
+        8.7483
+      ],
+      [
+        -1.1309
+      ],
+      [
+        -30.7731
+      ],
+      [
+        8.6828
+      ],
+      [
+        -1.1611
+      ],
+      [
+        -29.9338
+      ],
+      [
+        8.9908
+      ],
+      [
+        -1.3488
+      ],
+      [
+        -29.4303
+      ],
+      [
+        8.6012
+      ],
+      [
+        -1.2995
+      ],
+      [
+        -30.6681
+      ],
+      [
+        8.7222
+      ],
+      [
+        -0.9937
+      ],
+      [
+        -31.0105
+      ],
+      [
+        8.8856
+      ],
+      [
+        -1.1067
+      ],
+      [
+        -30.3607
+      ],
+      [
+        2.1872
+      ]
+    ]
+  },
+  "programme:body": {
+    "frames": 1548,
+    "digest": "ba7ec340d34f2d783d595a41b39aa93ecce613213b204f60a92b6c726772b571",
+    "events": [],
+    "final": {
+      "forward": 0,
+      "backward": 0,
+      "direction": null,
+      "rpm": null,
+      "speed": 0.035282242184718454,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        0.285
+      ],
+      [
+        0.051
+      ],
+      [
+        -1.3745
+      ],
+      [
+        0.0183
+      ],
+      [
+        -0.0375
+      ],
+      [
+        0.0907
+      ],
+      [
+        -0.0279
+      ],
+      [
+        0.0605
+      ],
+      [
+        -0.0544
+      ],
+      [
+        0.1163
+      ],
+      [
+        -0.023
+      ],
+      [
+        1.4667
+      ],
+      [
+        0.0053
+      ],
+      [
+        -0.0703
+      ],
+      [
+        0.0071
+      ],
+      [
+        -0.0427
+      ],
+      [
+        0.0374
+      ],
+      [
+        -0.0131
+      ],
+      [
+        48.0963
+      ],
+      [
+        0.5371
+      ],
+      [
+        0.0163
+      ],
+      [
+        -0.0345
+      ],
+      [
+        -0.0112
+      ],
+      [
+        0.0074
+      ],
+      [
+        -0.0368
+      ],
+      [
+        -0.0316
+      ],
+      [
+        -48.1192
+      ],
+      [
+        -0.3533
+      ],
+      [
+        -0.0594
+      ],
+      [
+        0.0385
+      ],
+      [
+        0.0275
+      ],
+      [
+        -0.0239
+      ],
+      [
+        -0.0045
+      ],
+      [
+        0.3703
+      ],
+      [
+        0.7489
+      ],
+      [
+        0.7489
+      ],
+      [
+        0.7489
+      ],
+      [
+        0.7489
+      ],
+      [
+        0.7489
+      ],
+      [
+        0.7489
+      ],
+      [
+        0.7489
+      ],
+      [
+        0.7489
+      ],
+      [
+        0.7489
+      ],
+      [
+        0.5988
+      ],
+      [
+        0.0732
+      ],
+      [
+        0.0481
+      ],
+      [
+        -0.0234
+      ],
+      [
+        0.0501
+      ],
+      [
+        -0.0215
+      ],
+      [
+        0.0439
+      ],
+      [
+        0.1123
+      ],
+      [
+        -0.0468
+      ]
+    ]
+  },
+  "programme:circles@8fps": {
+    "frames": 168,
+    "digest": "b0b2e51abcb0956aca00b0ba571fecbfd536f9a000298ab897249baeabf1aab4",
+    "events": [
+      "circle@2000 forward",
+      "circle@3000 forward",
+      "circle@4125 forward",
+      "circle@5125 forward",
+      "circle@6000 forward",
+      "circle@7000 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@10000 forward",
+      "circle@11000 forward",
+      "circle@12000 forward",
+      "circle@13000 forward",
+      "circle@14125 forward",
+      "circle@15000 forward",
+      "circle@16000 forward",
+      "circle@17125 forward",
+      "circle@18125 forward",
+      "circle@19125 forward",
+      "circle@20000 forward"
+    ],
+    "final": {
+      "forward": 19,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.278620761196399,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        113.143
+      ],
+      [
+        188.451
+      ],
+      [
+        188.5009
+      ],
+      [
+        188.4942
+      ],
+      [
+        188.5003
+      ],
+      [
+        113.0678
+      ]
+    ]
+  },
+  "programme:circles@15fps": {
+    "frames": 315,
+    "digest": "046670e866c236dc9dd7a84d45e95847615fc1d023b1d08d17fe6f80189e9bfa",
+    "events": [
+      "circle@2000 forward",
+      "circle@3000 forward",
+      "circle@4067 forward",
+      "circle@5067 forward",
+      "circle@6000 forward",
+      "circle@7000 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@10000 forward",
+      "circle@11000 forward",
+      "circle@12000 forward",
+      "circle@13000 forward",
+      "circle@14067 forward",
+      "circle@15000 forward",
+      "circle@16000 forward",
+      "circle@17067 forward",
+      "circle@18067 forward",
+      "circle@19067 forward",
+      "circle@20000 forward"
+    ],
+    "final": {
+      "forward": 19,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.263442425409857,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        69.5273
+      ],
+      [
+        188.1485
+      ],
+      [
+        188.4918
+      ],
+      [
+        188.4879
+      ],
+      [
+        188.4863
+      ],
+      [
+        188.4945
+      ],
+      [
+        188.5059
+      ],
+      [
+        188.526
+      ],
+      [
+        188.4691
+      ],
+      [
+        188.4937
+      ],
+      [
+        94.2408
+      ]
+    ]
+  },
+  "motion:circlesForward": {
+    "frames": 601,
+    "digest": "007052146ae0c51305376ea108511e257888889639a7aefd9c7b3422521faaef",
+    "events": [
+      "circle@1000 forward",
+      "circle@2000 forward",
+      "circle@3000 forward",
+      "circle@4000 forward",
+      "circle@5033 forward",
+      "circle@6000 forward",
+      "circle@7000 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@10000 forward",
+      "circle@11000 forward",
+      "circle@12000 forward",
+      "circle@13000 forward",
+      "circle@14000 forward",
+      "circle@15000 forward",
+      "circle@16000 forward",
+      "circle@17033 forward",
+      "circle@18033 forward",
+      "circle@19033 forward",
+      "circle@20000 forward"
+    ],
+    "final": {
+      "forward": 20,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.2742090875725145,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        182.4753
+      ],
+      [
+        188.5609
+      ],
+      [
+        188.4846
+      ],
+      [
+        188.4955
+      ],
+      [
+        188.4408
+      ],
+      [
+        188.5483
+      ],
+      [
+        188.472
+      ],
+      [
+        188.4486
+      ],
+      [
+        188.5557
+      ],
+      [
+        188.4938
+      ],
+      [
+        188.4914
+      ],
+      [
+        188.4736
+      ],
+      [
+        188.4901
+      ],
+      [
+        188.5103
+      ],
+      [
+        188.5017
+      ],
+      [
+        188.5266
+      ],
+      [
+        188.4856
+      ],
+      [
+        188.5227
+      ],
+      [
+        188.519
+      ],
+      [
+        188.4557
+      ],
+      [
+        6.2742
+      ]
+    ]
+  },
+  "motion:circlesBackward": {
+    "frames": 601,
+    "digest": "75854292ced58d1500f17fda99173a2372d0b7c3661f67e862bcff28d697eb02",
+    "events": [
+      "circle@1033 backward",
+      "circle@2033 backward",
+      "circle@3033 backward",
+      "circle@4033 backward",
+      "circle@5000 backward",
+      "circle@6033 backward",
+      "circle@7033 backward",
+      "circle@8033 backward",
+      "circle@9033 backward",
+      "circle@10033 backward",
+      "circle@11033 backward",
+      "circle@12033 backward",
+      "circle@13033 backward",
+      "circle@14033 backward",
+      "circle@15033 backward",
+      "circle@16033 backward",
+      "circle@17000 backward",
+      "circle@18000 backward",
+      "circle@19000 backward"
+    ],
+    "final": {
+      "forward": 0,
+      "backward": 19,
+      "direction": "backward",
+      "rpm": 61,
+      "speed": -6.29526499045948,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        -181.9669
+      ],
+      [
+        -188.4406
+      ],
+      [
+        -188.4869
+      ],
+      [
+        -188.4644
+      ],
+      [
+        -188.5417
+      ],
+      [
+        -188.4782
+      ],
+      [
+        -188.5345
+      ],
+      [
+        -188.5184
+      ],
+      [
+        -188.4569
+      ],
+      [
+        -188.4921
+      ],
+      [
+        -188.49
+      ],
+      [
+        -188.4927
+      ],
+      [
+        -188.5553
+      ],
+      [
+        -188.4719
+      ],
+      [
+        -188.4555
+      ],
+      [
+        -188.5382
+      ],
+      [
+        -188.451
+      ],
+      [
+        -188.5147
+      ],
+      [
+        -188.4748
+      ],
+      [
+        -188.4853
+      ],
+      [
+        -6.2953
+      ]
+    ]
+  },
+  "motion:circlesBent": {
+    "frames": 601,
+    "digest": "48d30bc718b9252c8ffd711604d425654e51589cde3a07e7d65425f065532ce5",
+    "events": [
+      "circle@1000 forward",
+      "bentArms@1000",
+      "circle@2000 forward",
+      "bentArms@2000",
+      "circle@3000 forward",
+      "bentArms@3000",
+      "circle@4000 forward",
+      "bentArms@4000",
+      "circle@5033 forward",
+      "bentArms@5033",
+      "circle@6000 forward",
+      "bentArms@6000",
+      "circle@7000 forward",
+      "bentArms@7000",
+      "circle@8000 forward",
+      "bentArms@8000",
+      "circle@9000 forward",
+      "bentArms@9000",
+      "circle@10000 forward",
+      "bentArms@10000",
+      "circle@11000 forward",
+      "bentArms@11000",
+      "circle@12000 forward",
+      "bentArms@12000",
+      "circle@13000 forward",
+      "bentArms@13000",
+      "circle@14000 forward",
+      "bentArms@14000",
+      "circle@15000 forward",
+      "bentArms@15000",
+      "circle@16000 forward",
+      "bentArms@16000",
+      "circle@17033 forward",
+      "bentArms@17033",
+      "circle@18033 forward",
+      "bentArms@18033",
+      "circle@19033 forward",
+      "bentArms@19033",
+      "circle@20000 forward",
+      "bentArms@20000"
+    ],
+    "final": {
+      "forward": 20,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.2695009150047545,
+      "faults": {
+        "bentArms": 20,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        182.6142
+      ],
+      [
+        188.5952
+      ],
+      [
+        188.4788
+      ],
+      [
+        188.4955
+      ],
+      [
+        188.4119
+      ],
+      [
+        188.576
+      ],
+      [
+        188.4596
+      ],
+      [
+        188.424
+      ],
+      [
+        188.5873
+      ],
+      [
+        188.4928
+      ],
+      [
+        188.4891
+      ],
+      [
+        188.4619
+      ],
+      [
+        188.4874
+      ],
+      [
+        188.5182
+      ],
+      [
+        188.5048
+      ],
+      [
+        188.5431
+      ],
+      [
+        188.4803
+      ],
+      [
+        188.5369
+      ],
+      [
+        188.5314
+      ],
+      [
+        188.4346
+      ],
+      [
+        6.2695
+      ]
+    ]
+  },
+  "motion:circlesSide": {
+    "frames": 601,
+    "digest": "c46dccd1fa9e4d1c2bebf762eac75ae5acc768005294d7d335ca70f104f0b3af",
+    "events": [
+      "circle@1000 forward",
+      "circle@2000 forward",
+      "circle@3000 forward",
+      "circle@4000 forward",
+      "circle@5000 forward",
+      "circle@6033 forward",
+      "circle@7000 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@10000 forward",
+      "circle@11000 forward",
+      "circle@12000 forward",
+      "circle@13000 forward",
+      "circle@14000 forward",
+      "circle@15000 forward",
+      "circle@16033 forward",
+      "circle@17000 forward",
+      "circle@18000 forward",
+      "circle@19000 forward",
+      "circle@20000 forward"
+    ],
+    "final": {
+      "forward": 20,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 61,
+      "speed": 6.28087402745809,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        182.4113
+      ],
+      [
+        188.5065
+      ],
+      [
+        188.5259
+      ],
+      [
+        188.4488
+      ],
+      [
+        188.5166
+      ],
+      [
+        188.5195
+      ],
+      [
+        188.4693
+      ],
+      [
+        188.5047
+      ],
+      [
+        188.4947
+      ],
+      [
+        188.489
+      ],
+      [
+        188.4886
+      ],
+      [
+        188.4876
+      ],
+      [
+        188.5757
+      ],
+      [
+        188.4451
+      ],
+      [
+        188.4766
+      ],
+      [
+        188.549
+      ],
+      [
+        188.4704
+      ],
+      [
+        188.5404
+      ],
+      [
+        188.4692
+      ],
+      [
+        188.4736
+      ],
+      [
+        6.2809
+      ]
+    ]
+  },
+  "motion:circlesAlternate": {
+    "frames": 601,
+    "digest": "5c91f449f533e1c76b1936fdc73216364587d61b527bab5bbbd8b69a483c0d5e",
+    "events": [
+      "circle@1033 forward",
+      "circle@2033 forward",
+      "circle@3033 forward",
+      "circle@4033 forward",
+      "circle@5033 forward",
+      "circle@6000 forward",
+      "circle@7033 forward",
+      "circle@8033 forward",
+      "circle@9033 forward",
+      "circle@10033 forward",
+      "circle@11033 forward",
+      "circle@12033 forward",
+      "circle@13033 forward",
+      "circle@14033 forward",
+      "circle@15033 forward",
+      "circle@16033 forward",
+      "circle@17033 forward",
+      "circle@18033 forward",
+      "circle@19000 forward"
+    ],
+    "final": {
+      "forward": 19,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 61,
+      "speed": 6.26590699783441,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        181.8331
+      ],
+      [
+        188.4746
+      ],
+      [
+        188.4529
+      ],
+      [
+        188.5829
+      ],
+      [
+        188.4469
+      ],
+      [
+        188.5021
+      ],
+      [
+        188.4703
+      ],
+      [
+        188.5422
+      ],
+      [
+        188.4665
+      ],
+      [
+        188.5012
+      ],
+      [
+        188.5094
+      ],
+      [
+        188.5197
+      ],
+      [
+        188.4828
+      ],
+      [
+        188.5251
+      ],
+      [
+        188.4667
+      ],
+      [
+        188.4702
+      ],
+      [
+        188.4617
+      ],
+      [
+        188.5407
+      ],
+      [
+        188.5428
+      ],
+      [
+        188.4914
+      ],
+      [
+        6.2659
+      ]
+    ]
+  },
+  "motion:circlesFlat": {
+    "frames": 601,
+    "digest": "48d30bc718b9252c8ffd711604d425654e51589cde3a07e7d65425f065532ce5",
+    "events": [
+      "circle@1000 forward",
+      "bentArms@1000",
+      "circle@2000 forward",
+      "bentArms@2000",
+      "circle@3000 forward",
+      "bentArms@3000",
+      "circle@4000 forward",
+      "bentArms@4000",
+      "circle@5033 forward",
+      "bentArms@5033",
+      "circle@6000 forward",
+      "bentArms@6000",
+      "circle@7000 forward",
+      "bentArms@7000",
+      "circle@8000 forward",
+      "bentArms@8000",
+      "circle@9000 forward",
+      "bentArms@9000",
+      "circle@10000 forward",
+      "bentArms@10000",
+      "circle@11000 forward",
+      "bentArms@11000",
+      "circle@12000 forward",
+      "bentArms@12000",
+      "circle@13000 forward",
+      "bentArms@13000",
+      "circle@14000 forward",
+      "bentArms@14000",
+      "circle@15000 forward",
+      "bentArms@15000",
+      "circle@16000 forward",
+      "bentArms@16000",
+      "circle@17033 forward",
+      "bentArms@17033",
+      "circle@18033 forward",
+      "bentArms@18033",
+      "circle@19033 forward",
+      "bentArms@19033",
+      "circle@20000 forward",
+      "bentArms@20000"
+    ],
+    "final": {
+      "forward": 20,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 4.433839644197381,
+      "faults": {
+        "bentArms": 20,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        176.7239
+      ],
+      [
+        188.591
+      ],
+      [
+        188.4451
+      ],
+      [
+        188.5257
+      ],
+      [
+        188.4315
+      ],
+      [
+        188.5322
+      ],
+      [
+        188.4731
+      ],
+      [
+        188.4346
+      ],
+      [
+        188.5799
+      ],
+      [
+        188.479
+      ],
+      [
+        188.4682
+      ],
+      [
+        188.5305
+      ],
+      [
+        188.4597
+      ],
+      [
+        188.4868
+      ],
+      [
+        188.5453
+      ],
+      [
+        188.5041
+      ],
+      [
+        188.4987
+      ],
+      [
+        188.5197
+      ],
+      [
+        188.5316
+      ],
+      [
+        188.4347
+      ],
+      [
+        4.4338
+      ]
+    ]
+  },
+  "motion:shadowbox": {
+    "frames": 601,
+    "digest": "72dba64cc316e48964f4dc4cf0c0a66e298c0b971b492d3ca45be75cb810e3db",
+    "events": [],
+    "final": {
+      "forward": 0,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": null,
+      "speed": 2.1273506690834227,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        -17.5521
+      ],
+      [
+        -30.4812
+      ],
+      [
+        8.5314
+      ],
+      [
+        -1.0768
+      ],
+      [
+        -30.9185
+      ],
+      [
+        8.7279
+      ],
+      [
+        -0.799
+      ],
+      [
+        -30.5585
+      ],
+      [
+        8.4276
+      ],
+      [
+        -1.3462
+      ],
+      [
+        -34.6263
+      ],
+      [
+        8.7207
+      ],
+      [
+        -1.2343
+      ],
+      [
+        -29.9908
+      ],
+      [
+        8.7881
+      ],
+      [
+        -1.3914
+      ],
+      [
+        -34.119
+      ],
+      [
+        8.6471
+      ],
+      [
+        -1.1868
+      ],
+      [
+        -30.5267
+      ],
+      [
+        2.1274
+      ]
+    ]
+  },
+  "motion:shadowboxGuardDown": {
+    "frames": 601,
+    "digest": "e7f408cf6d4e8d672e8ca3791ba4507dd26c5106f733d31c17613b974041b55c",
+    "events": [],
+    "final": {
+      "forward": 0,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": null,
+      "speed": 2.1708715277754598,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        24.5749
+      ],
+      [
+        56.1268
+      ],
+      [
+        -14.1234
+      ],
+      [
+        1.8698
+      ],
+      [
+        56.2328
+      ],
+      [
+        -14.1085
+      ],
+      [
+        1.6519
+      ],
+      [
+        56.0344
+      ],
+      [
+        -14.0608
+      ],
+      [
+        1.8664
+      ],
+      [
+        56.0576
+      ],
+      [
+        -13.9725
+      ],
+      [
+        1.7539
+      ],
+      [
+        56.5145
+      ],
+      [
+        -14.0658
+      ],
+      [
+        1.7965
+      ],
+      [
+        55.8253
+      ],
+      [
+        -14.011
+      ],
+      [
+        1.7455
+      ],
+      [
+        56.227
+      ],
+      [
+        2.1709
+      ]
+    ]
+  },
+  "motion:jacks": {
+    "frames": 601,
+    "digest": "4ce13b1ce4cfdbd7c8d1440d31b1659bef2b4ed4085c89a74305c34b8695eb20",
+    "events": [],
+    "final": {
+      "forward": 0,
+      "backward": 0,
+      "direction": "backward",
+      "rpm": null,
+      "speed": -4.341205752680532,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        20.3518
+      ],
+      [
+        0.003
+      ],
+      [
+        0.0653
+      ],
+      [
+        -0.0327
+      ],
+      [
+        0.0361
+      ],
+      [
+        -0.0039
+      ],
+      [
+        -0.0416
+      ],
+      [
+        0.0309
+      ],
+      [
+        -0.0285
+      ],
+      [
+        0.0111
+      ],
+      [
+        -0.0008
+      ],
+      [
+        0.0023
+      ],
+      [
+        0.0479
+      ],
+      [
+        -0.043
+      ],
+      [
+        -0.0012
+      ],
+      [
+        0.0016
+      ],
+      [
+        0.0103
+      ],
+      [
+        0.0169
+      ],
+      [
+        -0.0602
+      ],
+      [
+        0.0272
+      ],
+      [
+        -4.3412
+      ]
+    ]
+  },
+  "motion:pushups": {
+    "frames": 601,
+    "digest": "f433742f8d3fb893e06e080817214678886b53b56c8b1310300427566e4fc35f",
+    "events": [],
+    "final": {
+      "forward": 0,
+      "backward": 0,
+      "direction": null,
+      "rpm": null,
+      "speed": 0,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ]
+    ]
+  },
+  "motion:idle": {
+    "frames": 601,
+    "digest": "f433742f8d3fb893e06e080817214678886b53b56c8b1310300427566e4fc35f",
+    "events": [],
+    "final": {
+      "forward": 0,
+      "backward": 0,
+      "direction": null,
+      "rpm": null,
+      "speed": -0.013080789464458384,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        0.285
+      ],
+      [
+        0.051
+      ],
+      [
+        0.0915
+      ],
+      [
+        -0.0333
+      ],
+      [
+        -0.0011
+      ],
+      [
+        -0.006
+      ],
+      [
+        -0.1398
+      ],
+      [
+        -0.0092
+      ],
+      [
+        0.042
+      ],
+      [
+        0.0376
+      ],
+      [
+        0.0251
+      ],
+      [
+        0.0489
+      ],
+      [
+        -0.0172
+      ],
+      [
+        -0.0703
+      ],
+      [
+        0.0071
+      ],
+      [
+        -0.0427
+      ],
+      [
+        0.0374
+      ],
+      [
+        -0.0131
+      ],
+      [
+        0.0205
+      ],
+      [
+        -0.0153
+      ],
+      [
+        -0.0131
+      ]
+    ]
+  },
+  "motion:circles:turnBack": {
+    "frames": 400,
+    "digest": "fe0733a519f54dd383944c6c47aca373fcf0cc7324695fc00c7392ca2bb629cc",
+    "events": [
+      "circle@1000 forward",
+      "circle@2000 forward",
+      "circle@3000 forward",
+      "circle@4000 forward",
+      "circle@5033 forward",
+      "circle@6000 forward",
+      "circle@7400 backward",
+      "circle@8367 backward",
+      "circle@9367 backward",
+      "circle@10367 backward",
+      "circle@11400 backward",
+      "circle@12367 backward"
+    ],
+    "final": {
+      "forward": 6,
+      "backward": 6,
+      "direction": "backward",
+      "rpm": 60,
+      "speed": -6.245876323142319,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        182.4753
+      ],
+      [
+        188.5609
+      ],
+      [
+        188.4846
+      ],
+      [
+        188.4955
+      ],
+      [
+        188.4408
+      ],
+      [
+        188.5483
+      ],
+      [
+        50.9494
+      ],
+      [
+        -189.2264
+      ],
+      [
+        -188.4571
+      ],
+      [
+        -188.4921
+      ],
+      [
+        -188.49
+      ],
+      [
+        -188.4927
+      ],
+      [
+        -188.5553
+      ],
+      [
+        -62.7679
+      ]
+    ]
+  },
+  "motion:circlesForward:yaw45": {
+    "frames": 601,
+    "digest": "007052146ae0c51305376ea108511e257888889639a7aefd9c7b3422521faaef",
+    "events": [
+      "circle@1000 forward",
+      "circle@2000 forward",
+      "circle@3000 forward",
+      "circle@4000 forward",
+      "circle@5033 forward",
+      "circle@6000 forward",
+      "circle@7000 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@10000 forward",
+      "circle@11000 forward",
+      "circle@12000 forward",
+      "circle@13000 forward",
+      "circle@14000 forward",
+      "circle@15000 forward",
+      "circle@16000 forward",
+      "circle@17033 forward",
+      "circle@18033 forward",
+      "circle@19033 forward",
+      "circle@20000 forward"
+    ],
+    "final": {
+      "forward": 20,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.2742090875725145,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        182.4753
+      ],
+      [
+        188.5609
+      ],
+      [
+        188.4846
+      ],
+      [
+        188.4955
+      ],
+      [
+        188.4408
+      ],
+      [
+        188.5483
+      ],
+      [
+        188.472
+      ],
+      [
+        188.4486
+      ],
+      [
+        188.5557
+      ],
+      [
+        188.4938
+      ],
+      [
+        188.4914
+      ],
+      [
+        188.4736
+      ],
+      [
+        188.4901
+      ],
+      [
+        188.5103
+      ],
+      [
+        188.5017
+      ],
+      [
+        188.5266
+      ],
+      [
+        188.4856
+      ],
+      [
+        188.5227
+      ],
+      [
+        188.519
+      ],
+      [
+        188.4557
+      ],
+      [
+        6.2742
+      ]
+    ]
+  },
+  "motion:circlesForward:yaw90": {
+    "frames": 601,
+    "digest": "007052146ae0c51305376ea108511e257888889639a7aefd9c7b3422521faaef",
+    "events": [
+      "circle@1000 forward",
+      "circle@2000 forward",
+      "circle@3000 forward",
+      "circle@4000 forward",
+      "circle@5033 forward",
+      "circle@6000 forward",
+      "circle@7000 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@10000 forward",
+      "circle@11000 forward",
+      "circle@12000 forward",
+      "circle@13000 forward",
+      "circle@14000 forward",
+      "circle@15000 forward",
+      "circle@16000 forward",
+      "circle@17033 forward",
+      "circle@18033 forward",
+      "circle@19033 forward",
+      "circle@20000 forward"
+    ],
+    "final": {
+      "forward": 20,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.274209087572514,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        182.4753
+      ],
+      [
+        188.5609
+      ],
+      [
+        188.4846
+      ],
+      [
+        188.4955
+      ],
+      [
+        188.4408
+      ],
+      [
+        188.5483
+      ],
+      [
+        188.472
+      ],
+      [
+        188.4486
+      ],
+      [
+        188.5557
+      ],
+      [
+        188.4938
+      ],
+      [
+        188.4914
+      ],
+      [
+        188.4736
+      ],
+      [
+        188.4901
+      ],
+      [
+        188.5103
+      ],
+      [
+        188.5017
+      ],
+      [
+        188.5266
+      ],
+      [
+        188.4856
+      ],
+      [
+        188.5227
+      ],
+      [
+        188.519
+      ],
+      [
+        188.4557
+      ],
+      [
+        6.2742
+      ]
+    ]
+  },
+  "motion:circlesSide:yaw90": {
+    "frames": 601,
+    "digest": "c46dccd1fa9e4d1c2bebf762eac75ae5acc768005294d7d335ca70f104f0b3af",
+    "events": [
+      "circle@1000 forward",
+      "circle@2000 forward",
+      "circle@3000 forward",
+      "circle@4000 forward",
+      "circle@5000 forward",
+      "circle@6033 forward",
+      "circle@7000 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@10000 forward",
+      "circle@11000 forward",
+      "circle@12000 forward",
+      "circle@13000 forward",
+      "circle@14000 forward",
+      "circle@15000 forward",
+      "circle@16033 forward",
+      "circle@17000 forward",
+      "circle@18000 forward",
+      "circle@19000 forward",
+      "circle@20000 forward"
+    ],
+    "final": {
+      "forward": 20,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 61,
+      "speed": 6.28087402745809,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        182.4113
+      ],
+      [
+        188.5065
+      ],
+      [
+        188.5259
+      ],
+      [
+        188.4488
+      ],
+      [
+        188.5166
+      ],
+      [
+        188.5195
+      ],
+      [
+        188.4693
+      ],
+      [
+        188.5047
+      ],
+      [
+        188.4947
+      ],
+      [
+        188.489
+      ],
+      [
+        188.4886
+      ],
+      [
+        188.4876
+      ],
+      [
+        188.5757
+      ],
+      [
+        188.4451
+      ],
+      [
+        188.4766
+      ],
+      [
+        188.549
+      ],
+      [
+        188.4704
+      ],
+      [
+        188.5404
+      ],
+      [
+        188.4692
+      ],
+      [
+        188.4736
+      ],
+      [
+        6.2809
+      ]
+    ]
+  },
+  "motion:circlesForward:leftArmHidden": {
+    "frames": 601,
+    "digest": "f59e4917ebd04746c7025c833f1004e8b86777ab2711722fa07b712a72b54cdf",
+    "events": [
+      "circle@1000 forward",
+      "circle@2000 forward",
+      "circle@3000 forward",
+      "circle@4000 forward",
+      "circle@5000 forward",
+      "circle@6033 forward",
+      "circle@7000 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@10000 forward",
+      "circle@11000 forward",
+      "circle@12000 forward",
+      "circle@13000 forward",
+      "circle@14000 forward",
+      "circle@15000 forward",
+      "circle@16000 forward",
+      "circle@17000 forward",
+      "circle@18000 forward",
+      "circle@19033 forward",
+      "circle@20000 forward"
+    ],
+    "final": {
+      "forward": 20,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.291466293395793,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        182.8556
+      ],
+      [
+        188.5817
+      ],
+      [
+        188.5273
+      ],
+      [
+        188.4083
+      ],
+      [
+        188.4892
+      ],
+      [
+        188.5419
+      ],
+      [
+        188.4971
+      ],
+      [
+        188.4022
+      ],
+      [
+        188.5847
+      ],
+      [
+        188.4879
+      ],
+      [
+        188.4777
+      ],
+      [
+        188.4492
+      ],
+      [
+        188.5031
+      ],
+      [
+        188.4808
+      ],
+      [
+        188.5304
+      ],
+      [
+        188.5521
+      ],
+      [
+        188.5194
+      ],
+      [
+        188.4774
+      ],
+      [
+        188.472
+      ],
+      [
+        188.4596
+      ],
+      [
+        6.2915
+      ]
+    ]
+  },
+  "motion:circlesForward:armsOccluded": {
+    "frames": 601,
+    "digest": "a1248956bf12774f106b39ba8d31d7985fcf8cddfc8677325c0d04e371e124aa",
+    "events": [
+      "circle@1000 forward",
+      "circle@3000 forward",
+      "circle@4000 forward",
+      "circle@5033 forward",
+      "circle@7000 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@11000 forward",
+      "circle@12000 forward",
+      "circle@14300 forward",
+      "circle@15000 forward",
+      "circle@16000 forward",
+      "circle@18200 forward",
+      "circle@19033 forward",
+      "circle@20000 forward"
+    ],
+    "final": {
+      "forward": 15,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 48,
+      "speed": 6.274208869175659,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        182.4753
+      ],
+      [
+        188.3887
+      ],
+      [
+        183.636
+      ],
+      [
+        188.3398
+      ],
+      [
+        188.4408
+      ],
+      [
+        188.2282
+      ],
+      [
+        183.6822
+      ],
+      [
+        188.3652
+      ],
+      [
+        188.5557
+      ],
+      [
+        188.5631
+      ],
+      [
+        183.7004
+      ],
+      [
+        188.4464
+      ],
+      [
+        188.4901
+      ],
+      [
+        187.4094
+      ],
+      [
+        183.3209
+      ],
+      [
+        188.5151
+      ],
+      [
+        188.4393
+      ],
+      [
+        188.1115
+      ],
+      [
+        183.6062
+      ],
+      [
+        188.4508
+      ],
+      [
+        6.2742
+      ]
+    ]
+  },
+  "motion:circlesForward:armsWide": {
+    "frames": 601,
+    "digest": "8dd90a7778b74f7ccbbeb0da4564533f64d414a15dcb7b97d3dfe8fe3d13fb43",
+    "events": [
+      "circle@1000 forward",
+      "smallCircles@1000",
+      "circle@2000 forward",
+      "smallCircles@2000",
+      "circle@3000 forward",
+      "smallCircles@3000",
+      "circle@4000 forward",
+      "smallCircles@4000",
+      "circle@5033 forward",
+      "smallCircles@5033",
+      "circle@6000 forward",
+      "smallCircles@6000",
+      "circle@7000 forward",
+      "smallCircles@7000",
+      "circle@8000 forward",
+      "smallCircles@8000",
+      "circle@9000 forward",
+      "smallCircles@9000",
+      "circle@10000 forward",
+      "smallCircles@10000",
+      "circle@11000 forward",
+      "smallCircles@11000",
+      "circle@12000 forward",
+      "smallCircles@12000",
+      "circle@13000 forward",
+      "smallCircles@13000",
+      "circle@14000 forward",
+      "smallCircles@14000",
+      "circle@15000 forward",
+      "smallCircles@15000",
+      "circle@16000 forward",
+      "smallCircles@16000",
+      "circle@17033 forward",
+      "smallCircles@17033",
+      "circle@18033 forward",
+      "smallCircles@18033",
+      "circle@19033 forward",
+      "smallCircles@19033",
+      "circle@20000 forward",
+      "smallCircles@20000"
+    ],
+    "final": {
+      "forward": 20,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.2742090875725145,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 20
+      }
+    },
+    "gauges": [
+      [
+        182.4753
+      ],
+      [
+        188.5609
+      ],
+      [
+        188.4846
+      ],
+      [
+        188.4955
+      ],
+      [
+        188.4408
+      ],
+      [
+        188.5483
+      ],
+      [
+        188.472
+      ],
+      [
+        188.4486
+      ],
+      [
+        188.5557
+      ],
+      [
+        188.4938
+      ],
+      [
+        188.4914
+      ],
+      [
+        188.4736
+      ],
+      [
+        188.4901
+      ],
+      [
+        188.5103
+      ],
+      [
+        188.5017
+      ],
+      [
+        188.5266
+      ],
+      [
+        188.4856
+      ],
+      [
+        188.5227
+      ],
+      [
+        188.519
+      ],
+      [
+        188.4557
+      ],
+      [
+        6.2742
+      ]
+    ]
+  },
+  "motion:circlesForward:lost": {
+    "frames": 601,
+    "digest": "5ab7a35765ccf78afc3b4a72650e8aea791b12453398c2394d761fbc8429db70",
+    "events": [
+      "circle@1000 forward",
+      "circle@2000 forward",
+      "circle@3000 forward",
+      "circle@4000 forward",
+      "circle@5033 forward",
+      "circle@6000 forward",
+      "circle@7367 forward",
+      "circle@8367 forward",
+      "circle@9367 forward",
+      "circle@10367 forward",
+      "circle@11367 forward",
+      "circle@12367 forward",
+      "circle@13367 forward",
+      "circle@14367 forward",
+      "circle@15367 forward",
+      "circle@16367 forward",
+      "circle@17367 forward",
+      "circle@18367 forward",
+      "circle@19367 forward"
+    ],
+    "final": {
+      "forward": 19,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.2742090875725145,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        182.4753
+      ],
+      [
+        188.5609
+      ],
+      [
+        188.4846
+      ],
+      [
+        188.4955
+      ],
+      [
+        188.4408
+      ],
+      [
+        188.5483
+      ],
+      [
+        188.2998
+      ],
+      [
+        188.448
+      ],
+      [
+        188.5557
+      ],
+      [
+        188.4938
+      ],
+      [
+        188.4914
+      ],
+      [
+        188.4736
+      ],
+      [
+        188.4901
+      ],
+      [
+        188.5103
+      ],
+      [
+        188.5017
+      ],
+      [
+        188.5266
+      ],
+      [
+        188.4856
+      ],
+      [
+        188.5227
+      ],
+      [
+        188.519
+      ],
+      [
+        188.4557
+      ],
+      [
+        6.2742
+      ]
+    ]
+  },
+  "motion:circlesBackward:desk": {
+    "frames": 601,
+    "digest": "75854292ced58d1500f17fda99173a2372d0b7c3661f67e862bcff28d697eb02",
+    "events": [
+      "circle@1033 backward",
+      "circle@2033 backward",
+      "circle@3033 backward",
+      "circle@4033 backward",
+      "circle@5000 backward",
+      "circle@6033 backward",
+      "circle@7033 backward",
+      "circle@8033 backward",
+      "circle@9033 backward",
+      "circle@10033 backward",
+      "circle@11033 backward",
+      "circle@12033 backward",
+      "circle@13033 backward",
+      "circle@14033 backward",
+      "circle@15033 backward",
+      "circle@16033 backward",
+      "circle@17000 backward",
+      "circle@18000 backward",
+      "circle@19000 backward"
+    ],
+    "final": {
+      "forward": 0,
+      "backward": 19,
+      "direction": "backward",
+      "rpm": 61,
+      "speed": -6.29526499045948,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        -181.9669
+      ],
+      [
+        -188.4406
+      ],
+      [
+        -188.4869
+      ],
+      [
+        -188.4644
+      ],
+      [
+        -188.5417
+      ],
+      [
+        -188.4782
+      ],
+      [
+        -188.5345
+      ],
+      [
+        -188.5184
+      ],
+      [
+        -188.4569
+      ],
+      [
+        -188.4921
+      ],
+      [
+        -188.49
+      ],
+      [
+        -188.4927
+      ],
+      [
+        -188.5553
+      ],
+      [
+        -188.4719
+      ],
+      [
+        -188.4555
+      ],
+      [
+        -188.5382
+      ],
+      [
+        -188.451
+      ],
+      [
+        -188.5147
+      ],
+      [
+        -188.4748
+      ],
+      [
+        -188.4853
+      ],
+      [
+        -6.2953
+      ]
+    ]
+  },
+  "motion:circlesForward:2xSlower": {
+    "frames": 1800,
+    "digest": "028d43fe22611ffecd5ba50c479b652c7f23730d3ecdd6138e2292946fc5f5a9",
+    "events": [
+      "circle@2000 forward",
+      "circle@4000 forward",
+      "circle@6000 forward",
+      "circle@8000 forward",
+      "circle@10000 forward",
+      "circle@12000 forward",
+      "circle@14000 forward",
+      "circle@16000 forward",
+      "circle@18033 forward",
+      "circle@20000 forward",
+      "circle@22000 forward",
+      "circle@24033 forward",
+      "circle@26000 forward",
+      "circle@28033 forward",
+      "circle@30000 forward",
+      "circle@32033 forward",
+      "circle@34000 forward",
+      "circle@36033 forward",
+      "circle@38000 forward",
+      "circle@40033 forward",
+      "circle@42033 forward",
+      "circle@44000 forward",
+      "circle@46000 forward",
+      "circle@48000 forward",
+      "circle@50000 forward",
+      "circle@52000 forward",
+      "circle@54000 forward",
+      "circle@56033 forward",
+      "circle@58000 forward"
+    ],
+    "final": {
+      "forward": 29,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 30,
+      "speed": 3.133749251833577,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        91.4615
+      ],
+      [
+        94.2174
+      ],
+      [
+        94.2199
+      ],
+      [
+        94.2791
+      ],
+      [
+        94.2613
+      ],
+      [
+        94.2294
+      ],
+      [
+        94.2531
+      ],
+      [
+        94.158
+      ],
+      [
+        94.3233
+      ],
+      [
+        94.23
+      ],
+      [
+        94.2744
+      ],
+      [
+        94.2114
+      ],
+      [
+        94.3127
+      ],
+      [
+        94.1709
+      ],
+      [
+        94.2897
+      ],
+      [
+        94.2486
+      ],
+      [
+        94.2331
+      ],
+      [
+        94.2772
+      ],
+      [
+        94.1691
+      ],
+      [
+        94.3246
+      ],
+      [
+        94.2661
+      ],
+      [
+        94.2136
+      ],
+      [
+        94.2471
+      ],
+      [
+        94.2611
+      ],
+      [
+        94.2588
+      ],
+      [
+        94.2479
+      ],
+      [
+        94.2325
+      ],
+      [
+        94.2347
+      ],
+      [
+        94.257
+      ],
+      [
+        94.2443
+      ],
+      [
+        94.1968
+      ],
+      [
+        94.3223
+      ],
+      [
+        94.2076
+      ],
+      [
+        94.2876
+      ],
+      [
+        94.1844
+      ],
+      [
+        94.2789
+      ],
+      [
+        94.2223
+      ],
+      [
+        94.2878
+      ],
+      [
+        94.2821
+      ],
+      [
+        94.2248
+      ],
+      [
+        94.1978
+      ],
+      [
+        94.3012
+      ],
+      [
+        94.1703
+      ],
+      [
+        94.2388
+      ],
+      [
+        94.311
+      ],
+      [
+        94.3018
+      ],
+      [
+        94.2196
+      ],
+      [
+        94.2328
+      ],
+      [
+        94.2738
+      ],
+      [
+        94.1554
+      ],
+      [
+        94.2742
+      ],
+      [
+        94.2746
+      ],
+      [
+        94.2398
+      ],
+      [
+        94.2612
+      ],
+      [
+        94.2183
+      ],
+      [
+        94.2347
+      ],
+      [
+        94.2736
+      ],
+      [
+        94.2389
+      ],
+      [
+        94.2487
+      ],
+      [
+        94.259
+      ]
+    ]
+  },
+  "motion:circlesForward:4xSlower": {
+    "frames": 1800,
+    "digest": "0a0f8541c67ce2dfa55307b46ba108e3529524c2413caac7ef48c9aa189d280e",
+    "events": [
+      "circle@4000 forward",
+      "circle@8000 forward",
+      "circle@12000 forward",
+      "circle@16000 forward",
+      "circle@20000 forward",
+      "circle@24033 forward",
+      "circle@28033 forward",
+      "circle@32033 forward",
+      "circle@36033 forward",
+      "circle@40033 forward",
+      "circle@44000 forward",
+      "circle@48000 forward",
+      "circle@52000 forward",
+      "circle@56033 forward"
+    ],
+    "final": {
+      "forward": 14,
+      "backward": 0,
+      "direction": null,
+      "rpm": 15,
+      "speed": 1.5651439185623695,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        45.8514
+      ],
+      [
+        47.1187
+      ],
+      [
+        47.1309
+      ],
+      [
+        47.157
+      ],
+      [
+        47.1414
+      ],
+      [
+        47.0605
+      ],
+      [
+        47.1477
+      ],
+      [
+        47.0515
+      ],
+      [
+        47.2074
+      ],
+      [
+        47.1191
+      ],
+      [
+        47.1176
+      ],
+      [
+        47.1037
+      ],
+      [
+        47.1218
+      ],
+      [
+        47.177
+      ],
+      [
+        47.0541
+      ],
+      [
+        47.1639
+      ],
+      [
+        47.1422
+      ],
+      [
+        47.0792
+      ],
+      [
+        47.1588
+      ],
+      [
+        47.1364
+      ],
+      [
+        47.0905
+      ],
+      [
+        47.1222
+      ],
+      [
+        47.1403
+      ],
+      [
+        47.1336
+      ],
+      [
+        47.1153
+      ],
+      [
+        47.0826
+      ],
+      [
+        47.1415
+      ],
+      [
+        47.1415
+      ],
+      [
+        47.0915
+      ],
+      [
+        47.1478
+      ],
+      [
+        47.1387
+      ],
+      [
+        47.1519
+      ],
+      [
+        47.042
+      ],
+      [
+        47.1358
+      ],
+      [
+        47.1523
+      ],
+      [
+        47.1285
+      ],
+      [
+        47.1163
+      ],
+      [
+        47.1192
+      ],
+      [
+        47.1205
+      ],
+      [
+        47.1643
+      ],
+      [
+        47.0861
+      ],
+      [
+        47.1122
+      ],
+      [
+        47.1714
+      ],
+      [
+        47.0428
+      ],
+      [
+        47.1601
+      ],
+      [
+        47.0898
+      ],
+      [
+        47.1735
+      ],
+      [
+        47.1391
+      ],
+      [
+        47.1537
+      ],
+      [
+        47.1325
+      ],
+      [
+        47.0804
+      ],
+      [
+        47.12
+      ],
+      [
+        47.1208
+      ],
+      [
+        47.114
+      ],
+      [
+        47.1287
+      ],
+      [
+        47.1002
+      ],
+      [
+        47.1967
+      ],
+      [
+        47.098
+      ],
+      [
+        47.1202
+      ],
+      [
+        47.1026
+      ]
+    ]
+  },
+  "motion:circlesForward:8xSlower": {
+    "frames": 1800,
+    "digest": "33b078010b843a141c918fe547d8bb3d8b0b4bca896145b1a9bb089345e9c42a",
+    "events": [
+      "circle@8000 forward",
+      "circle@16000 forward",
+      "circle@24033 forward",
+      "circle@32033 forward",
+      "circle@40033 forward",
+      "circle@48000 forward",
+      "circle@56033 forward"
+    ],
+    "final": {
+      "forward": 7,
+      "backward": 0,
+      "direction": null,
+      "rpm": 7,
+      "speed": 0.7900085520161167,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        23.0437
+      ],
+      [
+        23.6089
+      ],
+      [
+        23.5461
+      ],
+      [
+        23.5397
+      ],
+      [
+        23.5743
+      ],
+      [
+        23.5755
+      ],
+      [
+        23.5524
+      ],
+      [
+        23.509
+      ],
+      [
+        23.6355
+      ],
+      [
+        23.5447
+      ],
+      [
+        23.5797
+      ],
+      [
+        23.5667
+      ],
+      [
+        23.5929
+      ],
+      [
+        23.5544
+      ],
+      [
+        23.4997
+      ],
+      [
+        23.5914
+      ],
+      [
+        23.58
+      ],
+      [
+        23.4964
+      ],
+      [
+        23.5582
+      ],
+      [
+        23.581
+      ],
+      [
+        23.6219
+      ],
+      [
+        23.5178
+      ],
+      [
+        23.5799
+      ],
+      [
+        23.5734
+      ],
+      [
+        23.5328
+      ],
+      [
+        23.5689
+      ],
+      [
+        23.5887
+      ],
+      [
+        23.5372
+      ],
+      [
+        23.6021
+      ],
+      [
+        23.5479
+      ],
+      [
+        23.5769
+      ],
+      [
+        23.565
+      ],
+      [
+        23.4906
+      ],
+      [
+        23.5978
+      ],
+      [
+        23.5338
+      ],
+      [
+        23.5837
+      ],
+      [
+        23.5512
+      ],
+      [
+        23.5862
+      ],
+      [
+        23.5059
+      ],
+      [
+        23.6313
+      ],
+      [
+        23.5428
+      ],
+      [
+        23.5093
+      ],
+      [
+        23.5568
+      ],
+      [
+        23.6708
+      ],
+      [
+        23.524
+      ],
+      [
+        23.5578
+      ],
+      [
+        23.5182
+      ],
+      [
+        23.5961
+      ],
+      [
+        23.5596
+      ],
+      [
+        23.6085
+      ],
+      [
+        23.493
+      ],
+      [
+        23.5824
+      ],
+      [
+        23.562
+      ],
+      [
+        23.529
+      ],
+      [
+        23.6003
+      ],
+      [
+        23.5257
+      ],
+      [
+        23.6335
+      ],
+      [
+        23.5311
+      ],
+      [
+        23.5329
+      ],
+      [
+        23.5912
+      ]
+    ]
+  },
+  "noise:circlesForward:2cm": {
+    "frames": 601,
+    "digest": "3c190962a34954d590b53704ed455372a5c67f828a2d64011af241f065a7c28b",
+    "events": [
+      "circle@1033 forward",
+      "circle@2033 forward",
+      "circle@3000 forward",
+      "circle@4000 forward",
+      "circle@5033 forward",
+      "circle@6033 forward",
+      "circle@7033 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@10000 forward",
+      "circle@11000 forward",
+      "circle@12033 forward",
+      "circle@13000 forward",
+      "circle@14033 forward",
+      "circle@15033 forward",
+      "circle@16000 forward",
+      "circle@17033 forward",
+      "circle@18000 forward",
+      "circle@19033 forward"
+    ],
+    "final": {
+      "forward": 19,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 5.933058234084622,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        192.4704
+      ],
+      [
+        187.9946
+      ],
+      [
+        176.1823
+      ],
+      [
+        188.2116
+      ],
+      [
+        188.5083
+      ],
+      [
+        189.2797
+      ],
+      [
+        188.288
+      ],
+      [
+        188.0224
+      ],
+      [
+        105.1481
+      ],
+      [
+        203.2806
+      ],
+      [
+        188.5734
+      ],
+      [
+        188.1345
+      ],
+      [
+        190.6042
+      ],
+      [
+        188.6559
+      ],
+      [
+        188.3979
+      ],
+      [
+        188.859
+      ],
+      [
+        187.5383
+      ],
+      [
+        189.0133
+      ],
+      [
+        188.2277
+      ],
+      [
+        189.0741
+      ],
+      [
+        5.9331
+      ]
+    ]
+  },
+  "noise:circlesBackward:2cm:300ms": {
+    "frames": 601,
+    "digest": "ee40abd7baa0258a0a6abf63725e93f434015f3b8695c1f569b4d1e8fd1b46c8",
+    "events": [
+      "circle@1033 backward",
+      "circle@2000 backward",
+      "circle@3033 backward",
+      "circle@4033 backward",
+      "circle@5000 backward",
+      "circle@6033 backward",
+      "circle@7033 backward",
+      "circle@8033 backward",
+      "circle@9033 backward",
+      "circle@10000 backward",
+      "circle@11033 backward",
+      "circle@12000 backward",
+      "circle@13000 backward",
+      "circle@14000 backward",
+      "circle@15000 backward",
+      "circle@16033 backward",
+      "circle@17000 backward",
+      "circle@18033 backward",
+      "circle@19000 backward",
+      "circle@20000 backward"
+    ],
+    "final": {
+      "forward": 0,
+      "backward": 20,
+      "direction": "backward",
+      "rpm": 61,
+      "speed": -6.153581281102726,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        -181.9092
+      ],
+      [
+        -161.0692
+      ],
+      [
+        -187.4239
+      ],
+      [
+        -187.28
+      ],
+      [
+        -176.6108
+      ],
+      [
+        -144.0345
+      ],
+      [
+        -187.0399
+      ],
+      [
+        -189.5243
+      ],
+      [
+        -188.2625
+      ],
+      [
+        -189.7419
+      ],
+      [
+        -163.4757
+      ],
+      [
+        -189.763
+      ],
+      [
+        -188.6485
+      ],
+      [
+        -187.4467
+      ],
+      [
+        -175.5321
+      ],
+      [
+        -162.1982
+      ],
+      [
+        -189.6595
+      ],
+      [
+        -187.4608
+      ],
+      [
+        -174.7071
+      ],
+      [
+        -189.651
+      ],
+      [
+        -6.1536
+      ]
+    ]
+  },
+  "noise:programme:circles:2cm": {
+    "frames": 631,
+    "digest": "65fc820ec28eebdade25e5f32c4a3252cdce8fe0142bdcdf5b774dc22dd7dedd",
+    "events": [
+      "circle@2033 forward",
+      "circle@3000 forward",
+      "circle@4000 forward",
+      "circle@5033 forward",
+      "circle@6033 forward",
+      "circle@7000 forward",
+      "circle@8000 forward",
+      "circle@9000 forward",
+      "circle@10033 forward",
+      "circle@11033 forward",
+      "circle@12033 forward",
+      "circle@13033 forward",
+      "circle@14033 forward",
+      "circle@15033 forward",
+      "circle@16033 forward",
+      "circle@17033 forward",
+      "circle@18000 forward",
+      "circle@19033 forward",
+      "circle@20033 forward"
+    ],
+    "final": {
+      "forward": 19,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.147165635182967,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        -0.5345
+      ],
+      [
+        162.0555
+      ],
+      [
+        191.049
+      ],
+      [
+        186.7791
+      ],
+      [
+        188.5191
+      ],
+      [
+        189.7771
+      ],
+      [
+        175.4348
+      ],
+      [
+        187.757
+      ],
+      [
+        188.9785
+      ],
+      [
+        174.9503
+      ],
+      [
+        164.3833
+      ],
+      [
+        186.8588
+      ],
+      [
+        190.2097
+      ],
+      [
+        186.2178
+      ],
+      [
+        189.8741
+      ],
+      [
+        187.759
+      ],
+      [
+        189.1685
+      ],
+      [
+        189.6399
+      ],
+      [
+        188.0962
+      ],
+      [
+        161.86
+      ],
+      [
+        162.0317
+      ],
+      [
+        6.1472
+      ]
+    ]
+  },
+  "noise:circlesForward:4cm": {
+    "frames": 601,
+    "digest": "916b35c69199e02c2056f5c235fe24b0a8d0640187aed3f68a8277b15dc8fa6a",
+    "events": [
+      "circle@2467 forward",
+      "circle@3467 forward",
+      "circle@4867 forward",
+      "circle@5833 forward",
+      "circle@7333 forward",
+      "circle@9800 forward",
+      "circle@10800 forward",
+      "circle@11800 forward",
+      "circle@12900 forward",
+      "circle@14800 forward",
+      "circle@16400 forward",
+      "circle@18900 forward",
+      "circle@19900 forward"
+    ],
+    "final": {
+      "forward": 13,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 34,
+      "speed": 5.517989109898844,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        167.7067
+      ],
+      [
+        154.4484
+      ],
+      [
+        176.5359
+      ],
+      [
+        161.1724
+      ],
+      [
+        58.0098
+      ],
+      [
+        68.6305
+      ],
+      [
+        107.712
+      ],
+      [
+        198.9443
+      ],
+      [
+        14.4125
+      ],
+      [
+        153.3254
+      ],
+      [
+        188.4926
+      ],
+      [
+        207.6448
+      ],
+      [
+        188.0095
+      ],
+      [
+        114.7645
+      ],
+      [
+        192.9446
+      ],
+      [
+        213.3322
+      ],
+      [
+        19.8228
+      ],
+      [
+        -4.891
+      ],
+      [
+        168.9524
+      ],
+      [
+        113.6575
+      ],
+      [
+        5.518
+      ]
+    ]
+  },
+  "noise:circlesBackward:4cm:300ms": {
+    "frames": 601,
+    "digest": "a11afa133b95b0539145997281ea463ac7ed05f64c1f7e80d4cbf6b20818183e",
+    "events": [
+      "circle@1033 backward",
+      "circle@2367 backward",
+      "circle@3367 backward",
+      "circle@4367 backward",
+      "circle@5367 backward",
+      "circle@6367 backward",
+      "circle@7333 backward",
+      "circle@8333 backward",
+      "circle@9833 backward",
+      "circle@10800 backward",
+      "circle@11800 backward",
+      "circle@12800 backward",
+      "bentArms@12800",
+      "circle@13833 backward",
+      "circle@14833 backward",
+      "circle@15833 backward",
+      "circle@16800 backward",
+      "circle@17800 backward",
+      "circle@18800 backward",
+      "circle@19800 backward"
+    ],
+    "final": {
+      "forward": 0,
+      "backward": 19,
+      "direction": "backward",
+      "rpm": 61,
+      "speed": -5.939377791034489,
+      "faults": {
+        "bentArms": 1,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        -181.9635
+      ],
+      [
+        -86.701
+      ],
+      [
+        -188.4854
+      ],
+      [
+        -196.9461
+      ],
+      [
+        -173.5611
+      ],
+      [
+        -189.9318
+      ],
+      [
+        -195.4923
+      ],
+      [
+        -148.5178
+      ],
+      [
+        -202.092
+      ],
+      [
+        -203.4595
+      ],
+      [
+        -186.4243
+      ],
+      [
+        -195.7098
+      ],
+      [
+        -183.6074
+      ],
+      [
+        -142.28
+      ],
+      [
+        -131.0968
+      ],
+      [
+        -101.3678
+      ],
+      [
+        -179.3084
+      ],
+      [
+        -186.4626
+      ],
+      [
+        -187.9532
+      ],
+      [
+        -190.897
+      ],
+      [
+        -5.9394
+      ]
+    ]
+  },
+  "noise:programme:circles:4cm": {
+    "frames": 631,
+    "digest": "cd045ece4da97da37fb9f582c08ed1b264aa44f8e9e62d8d14af34fb48e8c354",
+    "events": [
+      "circle@2367 forward",
+      "circle@3333 forward",
+      "circle@4333 forward",
+      "circle@5333 forward",
+      "circle@6367 forward",
+      "circle@7333 forward",
+      "circle@8333 forward",
+      "circle@9833 forward",
+      "circle@10833 forward",
+      "bentArms@10833",
+      "circle@11833 forward",
+      "circle@12800 forward",
+      "bentArms@12800",
+      "circle@13833 forward",
+      "circle@14833 forward",
+      "circle@15833 forward",
+      "circle@16800 forward",
+      "circle@17800 forward",
+      "circle@18800 forward",
+      "circle@19833 forward",
+      "circle@20800 forward"
+    ],
+    "final": {
+      "forward": 19,
+      "backward": 0,
+      "direction": "forward",
+      "rpm": 60,
+      "speed": 6.029489664879611,
+      "faults": {
+        "bentArms": 2,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        -1.377
+      ],
+      [
+        107.7075
+      ],
+      [
+        194.6888
+      ],
+      [
+        157.2929
+      ],
+      [
+        188.5513
+      ],
+      [
+        204.5193
+      ],
+      [
+        116.4872
+      ],
+      [
+        190.8315
+      ],
+      [
+        105.0307
+      ],
+      [
+        125.2555
+      ],
+      [
+        191.7189
+      ],
+      [
+        190.7712
+      ],
+      [
+        173.8063
+      ],
+      [
+        184.4608
+      ],
+      [
+        141.5776
+      ],
+      [
+        181.6287
+      ],
+      [
+        129.6422
+      ],
+      [
+        190.7484
+      ],
+      [
+        158.476
+      ],
+      [
+        145.9885
+      ],
+      [
+        125.2221
+      ],
+      [
+        6.0295
+      ]
+    ]
+  },
+  "jitter:demo": {
+    "frames": 2070,
+    "digest": "9d89e2931d3815d320d256128c4028783328f7ab9e18cdba4b2eaf6aef1b8048",
+    "events": [
+      "circle@22033 forward",
+      "circle@23000 forward",
+      "circle@24033 forward",
+      "circle@25033 forward",
+      "circle@26033 forward",
+      "circle@27033 forward",
+      "circle@28033 forward",
+      "circle@29033 forward",
+      "circle@30033 backward",
+      "circle@31033 backward",
+      "circle@32067 backward",
+      "circle@33033 backward",
+      "circle@34033 backward",
+      "circle@35033 backward",
+      "circle@36033 backward",
+      "circle@37067 backward"
+    ],
+    "final": {
+      "forward": 8,
+      "backward": 8,
+      "direction": null,
+      "rpm": 60,
+      "speed": -0.12747061084397013,
+      "faults": {
+        "bentArms": 0,
+        "smallCircles": 0
+      }
+    },
+    "gauges": [
+      [
+        2.0178
+      ],
+      [
+        -0.6958
+      ],
+      [
+        -1.9281
+      ],
+      [
+        -1.9281
+      ],
+      [
+        -1.9281
+      ],
+      [
+        -1.9281
+      ],
+      [
+        -1.9281
+      ],
+      [
+        -1.9281
+      ],
+      [
+        -1.9281
+      ],
+      [
+        -1.9281
+      ],
+      [
+        -1.9281
+      ],
+      [
+        -1.9281
+      ],
+      [
+        -1.9281
+      ],
+      [
+        -1.9281
+      ],
+      [
+        0.0996
+      ],
+      [
+        -0.5249
+      ],
+      [
+        -0.3611
+      ],
+      [
+        -0.402
+      ],
+      [
+        0.0815
+      ],
+      [
+        -0.1286
+      ],
+      [
+        0.1058
+      ],
+      [
+        162.6942
+      ],
+      [
+        188.8323
+      ],
+      [
+        188.639
+      ],
+      [
+        188.2142
+      ],
+      [
+        188.4538
+      ],
+      [
+        188.5039
+      ],
+      [
+        188.6157
+      ],
+      [
+        188.4528
+      ],
+      [
+        -43.3566
+      ],
+      [
+        -189.1713
+      ],
+      [
+        -188.5894
+      ],
+      [
+        -188.608
+      ],
+      [
+        -188.3096
+      ],
+      [
+        -188.84
+      ],
+      [
+        -188.3078
+      ],
+      [
+        -188.1943
+      ],
+      [
+        -188.5995
+      ],
+      [
+        -91.107
+      ],
+      [
+        -0.2977
+      ],
+      [
+        0.3063
+      ],
+      [
+        -0.36
+      ],
+      [
+        0.2793
+      ],
+      [
+        0.4962
+      ],
+      [
+        0.0287
+      ],
+      [
+        -50.4726
+      ],
+      [
+        -28.6943
+      ],
+      [
+        10.0608
+      ],
+      [
+        -1.3257
+      ],
+      [
+        -33.795
+      ],
+      [
+        9.5594
+      ],
+      [
+        -1.0599
+      ],
+      [
+        -32.9176
+      ],
+      [
+        13.6053
+      ],
+      [
+        -1.2989
+      ],
+      [
+        -18.1078
+      ],
+      [
+        7.2724
+      ],
+      [
+        -0.7805
+      ],
+      [
+        -34.8409
+      ],
+      [
+        73.8743
+      ],
+      [
+        -0.2606
+      ],
+      [
+        0.4639
+      ],
+      [
+        -0.0989
+      ],
+      [
+        0.0308
+      ],
+      [
+        -0.3221
+      ],
+      [
+        -0.5675
+      ],
+      [
+        -0.0781
+      ],
+      [
+        0.0461
+      ],
+      [
+        0.0925
+      ]
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "BRIDGE_TURN",
+  "value": 2.5,
+  "unit": "rad",
+  "doc": "The largest turn joined up over such a stretch: near half a turn has no direction."
+}

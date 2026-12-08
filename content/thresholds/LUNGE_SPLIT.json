@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_SPLIT",
+  "value": 0.7,
+  "unit": "share",
+  "doc": "How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level."
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_DOWN",
+  "value": 105,
+  "unit": "deg",
+  "doc": "Front knee angle at or below which the lunge is deep enough, about a right angle."
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_KNEE_AHEAD",
+  "value": 0.3,
+  "unit": "share",
+  "doc": "How far the front knee may travel ahead of its ankle, as a share of the shin."
+}

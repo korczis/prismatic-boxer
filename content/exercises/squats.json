@@ -1,0 +1,62 @@
+{
+  "$schema": "../schema/exercise.schema.json",
+  "id": "squats",
+  "doc": "Squats, counted from the knee angle of the leg the camera sees better while the person stands upright; a squat is a descent from the top past the depth and back, with the hips going down, both legs bending alike and the feet level, within the longest time a squat takes.",
+  "constants": [
+    "PLANK_TILT",
+    "LEG_VISIBILITY",
+    "OTHER_LEG_VISIBILITY",
+    "SQUAT_GAP",
+    "SQUAT_SMOOTHING",
+    "SQUAT_UP",
+    "SQUAT_DOWN",
+    "SQUAT_SHALLOW",
+    "LUNGE_SPLIT",
+    "SQUAT_DROP",
+    "SQUAT_DROP_SHALLOW",
+    "SQUAT_MAX_MS"
+  ],
+  "signals": [
+    "present",
+    "tilt",
+    "knee",
+    "kneeSeen",
+    "otherKnee",
+    "otherSeen",
+    "hipY",
+    "torso",
+    "stride"
+  ],
+  "state": {
+    "phase": "unknown",
+    "primed": false,
+    "ema": 0,
+    "lastSeen": 0,
+    "seenMin": false,
+    "minKnee": 0,
+    "bent": 0,
+    "oneLeg": 0,
+    "split": 0,
+    "topY": 0,
+    "topTorso": 0,
+    "low": 0,
+    "repStart": 0,
+    "standing": false,
+    "level": 0,
+    "fall": 0,
+    "need": 0,
+    "most": 0,
+    "squat": false
+  },
+  "phases": [
+    "unknown",
+    "up",
+    "down"
+  ],
+  "gauges": [
+    "kneeAngle"
+  ],
+  "faults": [
+    "shallowSquat"
+  ]
+}

@@ -1,14 +1,25 @@
 {
+  "ARM_CIRCLES": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 42,
+    "doc": "The arm-circle definition (ADR 0012, I043): its logic is content/exercises/armCircles.rhai, run by the WebAssembly kernel; its interface content/exercises/armCircles.json; every number it decides by a file under content/thresholds/. This module reads each arm's angle and reach in the two planes of the body from a frame, and keeps the counts of what the script reports. Each wrist's position around its shoulder is read in two planes of the body. In the sagittal plane 0 points down, PI/2 forward and PI up, so forward circles turn the angle up and backward circles down, whichever way the person faces the camera. In the frontal plane 0 points down and PI/2 out to the arm's own side, so windmills that rise on the outside count as forward. An arm is read in a plane only while its wrist reaches out in that plane, and the arms' turns are averaged, never their positions, so arms circling out of step add up instead of cancelling. A circle is counted in whichever plane completes a turn first."
+  },
   "ARM_TO_SHOULDERS": {
     "path": "src/vision/framing.ts",
     "line": 18,
     "doc": "Arm length (shoulder to wrist) as a multiple of shoulder width. A forearm pointing at the camera looks short, so the reach drawn around a shoulder is never less than this; the unit suite checks it against the synthetic athlete's proportions.",
     "unit": "shoulder widths"
   },
+  "ARM_VISIBILITY": {
+    "path": "content/thresholds/ARM_VISIBILITY.json",
+    "line": 4,
+    "doc": "Confidence of an arm's worst joint (shoulder, elbow, wrist) under which the arm is not read.",
+    "unit": "share"
+  },
   "ARMS_STRAIGHT": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 25,
-    "doc": "Elbow angle under which the arms count as bent.",
+    "path": "content/thresholds/ARMS_STRAIGHT.json",
+    "line": 4,
+    "doc": "Elbow angle under which the arms count as bent while circling.",
     "unit": "degrees"
   },
   "BENT_BEST_MAX": {
@@ -90,16 +101,16 @@
     "unit": "m"
   },
   "BRIDGE_MS": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 65,
-    "doc": "How long (ms) an arm may be unreadable in a plane before its turn is no longer joined up. A wrist that crosses the chest passes close to its shoulder as the camera sees it, so each circle has a short stretch with no angle.",
+    "path": "content/thresholds/BRIDGE_MS.json",
+    "line": 4,
+    "doc": "How long an arm may be unreadable in a plane before its turn is no longer joined up: a wrist that crosses the chest passes close to its shoulder as the camera sees it.",
     "unit": "ms"
   },
   "BRIDGE_TURN": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 67,
-    "doc": "The largest turn (radians) joined up over such a stretch: near half a turn has no direction.",
-    "unit": "radians"
+    "path": "content/thresholds/BRIDGE_TURN.json",
+    "line": 4,
+    "doc": "The largest turn joined up over such a stretch: near half a turn has no direction.",
+    "unit": "rad"
   },
   "CENTRE_BAND": {
     "path": "src/vision/framing.ts",
@@ -114,21 +125,27 @@
     "unit": "ms"
   },
   "CIRCLE_RADIUS": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 27,
-    "doc": "Wrist distance from the shoulder, as a share of arm length, under which a circle is small.",
+    "path": "content/thresholds/CIRCLE_RADIUS.json",
+    "line": 4,
+    "doc": "Wrist distance from the shoulder in the circling plane, as a share of arm length, under which a circle is small.",
     "unit": "share"
   },
   "CIRCLE_REST": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 36,
-    "doc": "Angular speed (rad/s) under which the arms rest and a circle in progress is forgotten: the loops of separate punches would otherwise add up to a circle over a round.",
+    "path": "content/thresholds/CIRCLE_REST.json",
+    "line": 4,
+    "doc": "Angular speed under which the arms rest and a circle in progress is forgotten: the loops of separate punches would otherwise add up to a circle over a round.",
     "unit": "rad/s"
+  },
+  "CIRCLE_SMOOTHING": {
+    "path": "content/thresholds/CIRCLE_SMOOTHING.json",
+    "line": 4,
+    "doc": "Weight of each new picture in the arms' smoothed angular speed, per plane.",
+    "unit": "share"
   },
   "CIRCLE_TUNING": {
     "path": "src/analysis/armCircles.ts",
-    "line": 139,
-    "doc": "The arm-circle analyser's thresholds: the constants above, or a laboratory's own values."
+    "line": 69,
+    "doc": "The arm-circle analyser's thresholds: the files' values, or a laboratory's own."
   },
   "CIRCLE_TURN": {
     "path": "src/analysis/footwork.ts",
@@ -137,9 +154,9 @@
     "unit": "degrees"
   },
   "CIRCLING_SPEED": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 31,
-    "doc": "Angular speed (rad/s) above which the arms count as circling.",
+    "path": "content/thresholds/CIRCLING_SPEED.json",
+    "line": 4,
+    "doc": "Angular speed above which the arms count as circling, and their form is judged.",
     "unit": "rad/s"
   },
   "COMBO_GAP": {
@@ -250,6 +267,12 @@
     "doc": "Below this share of the arm's length in guard, the arm at a punch is foreshortened: it points at the camera and the pose model lost its depth. The punch counts; its form is not judged.",
     "unit": "share"
   },
+  "FORM_SHARE": {
+    "path": "content/thresholds/FORM_SHARE.json",
+    "line": 4,
+    "doc": "Share of a circle's circling pictures with bent arms (or a small circle) beyond which the circle is named for it.",
+    "unit": "share"
+  },
   "FROM_GUARD": {
     "path": "src/analysis/shadowbox.ts",
     "line": 102,
@@ -273,6 +296,12 @@
     "doc": "A hand is up in guard within this distance (m) of its shoulder, at the chin or higher.",
     "unit": "m"
   },
+  "HALF_TURN": {
+    "path": "content/thresholds/HALF_TURN.json",
+    "line": 4,
+    "doc": "Half a turn, pi: angles wrap to within it, and two of them are one circle.",
+    "unit": "rad"
+  },
   "HIPS_TURN": {
     "path": "src/analysis/defence.ts",
     "line": 23,
@@ -286,45 +315,50 @@
     "unit": "m/s"
   },
   "JACK_ARMS_DOWN": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 30,
-    "doc": "Arm elevation at or below which the arms are down again, by the sides.",
+    "path": "content/thresholds/JACK_ARMS_DOWN.json",
+    "line": 4,
+    "doc": "Arm elevation from hanging down at or below which the arms are down again, by the sides: with the feet together, the jack is closed.",
     "unit": "degrees"
   },
   "JACK_ARMS_HALF": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 32,
-    "doc": "Arm elevation past which a jack was attempted, even when the arms never got up.",
+    "path": "content/thresholds/JACK_ARMS_HALF.json",
+    "line": 4,
+    "doc": "Arm elevation past which a jumping jack was attempted, even when the arms never got up: an incomplete jack names what was missing.",
     "unit": "degrees"
   },
   "JACK_ARMS_UP": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 28,
-    "doc": "Arm elevation (degrees from hanging) at or above which the arms are up: hands over the head.",
+    "path": "content/thresholds/JACK_ARMS_UP.json",
+    "line": 4,
+    "doc": "Arm elevation from hanging down at or above which the arms are up in a jumping jack: hands over the head.",
     "unit": "degrees"
   },
   "JACK_FEET_CLOSED": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 36,
-    "doc": "Ankles apart, in hip widths, at or below which the feet are together.",
-    "unit": "hip widths"
+    "path": "content/thresholds/JACK_FEET_CLOSED.json",
+    "line": 4,
+    "doc": "Ankles apart across the body, in hip widths, at or below which the feet are together: with the arms down, the jack is closed.",
+    "unit": "hips"
   },
   "JACK_FEET_OPEN": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 34,
-    "doc": "Ankles apart, in hip widths, at or above which the feet are out.",
-    "unit": "hip widths"
+    "path": "content/thresholds/JACK_FEET_OPEN.json",
+    "line": 4,
+    "doc": "Ankles apart across the body, in hip widths, at or above which the feet are out in a jumping jack.",
+    "unit": "hips"
   },
   "JACK_MAX_MS": {
-    "path": "src/analysis/jumpingJacks.ts",
-    "line": 40,
-    "doc": "The longest jack (ms), closed to closed: arms and feet open and close together. Feet that stay apart for longer are a stance (boxing, arm circles), not a jack.",
+    "path": "content/thresholds/JACK_MAX_MS.json",
+    "line": 4,
+    "doc": "The longest jumping jack, closed to closed: arms and feet open and close together. Feet that stay apart for longer are a stance (boxing, arm circles), not a jack.",
     "unit": "ms"
   },
   "JACK_TUNING": {
     "path": "src/analysis/jumpingJacks.ts",
-    "line": 65,
+    "line": 80,
     "doc": "The jumping-jack analyser's thresholds: the constants above, or a laboratory's own values."
+  },
+  "JUMPING_JACKS": {
+    "path": "src/analysis/jumpingJacks.ts",
+    "line": 39,
+    "doc": "The jumping-jack definition (ADR 0012, I045): its logic is content/exercises/jumpingJacks.rhai, run by the WebAssembly kernel; its interface content/exercises/jumpingJacks.json; every number it decides by a file under content/thresholds/. This module reads the signals the script needs from a frame and keeps the counts and the tempo of what the script reports."
   },
   "KERNEL_RETRY": {
     "path": "content/thresholds/KERNEL_RETRY.json",
@@ -345,9 +379,9 @@
     "unit": "ms"
   },
   "LEG_VISIBILITY": {
-    "path": "src/analysis/squats.ts",
-    "line": 29,
-    "doc": "Landmark confidence below which a leg is not judged at all.",
+    "path": "content/thresholds/LEG_VISIBILITY.json",
+    "line": 4,
+    "doc": "Landmark confidence below which a leg is not judged at all: a camera at a desk sees no legs, and a guessed knee would count squats nobody did.",
     "unit": "share"
   },
   "LINE_VISIBILITY": {
@@ -357,87 +391,104 @@
     "unit": "share"
   },
   "LUNGE_DOWN": {
-    "path": "src/analysis/lunges.ts",
-    "line": 33,
-    "doc": "Front knee angle at or below which the lunge is deep enough (about a right angle).",
+    "path": "content/thresholds/LUNGE_DOWN.json",
+    "line": 4,
+    "doc": "Front knee angle at or below which the lunge is deep enough, about a right angle.",
     "unit": "degrees"
   },
   "LUNGE_FACING": {
-    "path": "src/analysis/lunges.ts",
-    "line": 58,
-    "doc": "How much of the hip line must lie across the picture for the knee's caving in to be judged: side on it would be read from depth, which the pose model guesses worst.",
+    "path": "content/thresholds/LUNGE_FACING.json",
+    "line": 4,
+    "doc": "How much of the hip line must lie across the picture for the knee caving in to be judged: side on it would be read from depth, which the pose model guesses worst.",
     "unit": "share"
   },
   "LUNGE_HIPS": {
-    "path": "src/analysis/lunges.ts",
-    "line": 51,
+    "path": "content/thresholds/LUNGE_HIPS.json",
+    "line": 4,
     "doc": "Hip height above the floor, as a share of the leg, at or below which the body is lowered: in a walk, whose steps split the feet and bend the knees too, the hips stay up.",
     "unit": "share"
   },
   "LUNGE_KNEE_AHEAD": {
-    "path": "src/analysis/lunges.ts",
-    "line": 44,
+    "path": "content/thresholds/LUNGE_KNEE_AHEAD.json",
+    "line": 4,
     "doc": "How far the front knee may travel ahead of its ankle, as a share of the shin.",
     "unit": "share"
   },
   "LUNGE_KNEE_DROP": {
-    "path": "src/analysis/lunges.ts",
-    "line": 37,
+    "path": "content/thresholds/LUNGE_KNEE_DROP.json",
+    "line": 4,
     "doc": "Rear knee height above the floor, as a share of its shin, at or below which it is down.",
     "unit": "share"
   },
   "LUNGE_LEAN": {
-    "path": "src/analysis/lunges.ts",
-    "line": 48,
-    "doc": "Lean of the torso from vertical (degrees), in any direction, above which the lunge leans.",
+    "path": "content/thresholds/LUNGE_LEAN.json",
+    "line": 4,
+    "doc": "Lean of the torso from vertical, in any direction, above which the lunge leans.",
     "unit": "degrees"
   },
   "LUNGE_LOW_MS": {
-    "path": "src/analysis/lunges.ts",
-    "line": 53,
-    "doc": "How long (ms) the body must be lowered in a split stance for a lunge or an attempt at one.",
+    "path": "content/thresholds/LUNGE_LOW_MS.json",
+    "line": 4,
+    "doc": "How long the body must be lowered in a split stance for a lunge or an attempt at one.",
     "unit": "ms"
   },
   "LUNGE_MAX_MS": {
-    "path": "src/analysis/lunges.ts",
-    "line": 55,
-    "doc": "The longest lunge (ms), standing to standing: longer is kneeling, to tie a shoe.",
+    "path": "content/thresholds/LUNGE_MAX_MS.json",
+    "line": 4,
+    "doc": "The longest lunge, standing to standing: longer is kneeling, to tie a shoe.",
     "unit": "ms"
   },
   "LUNGE_SHALLOW": {
-    "path": "src/analysis/lunges.ts",
-    "line": 35,
+    "path": "content/thresholds/LUNGE_SHALLOW.json",
+    "line": 4,
     "doc": "A descent that bent the front knee past this but not to LUNGE_DOWN is a shallow lunge.",
     "unit": "degrees"
   },
+  "LUNGE_SMOOTHING": {
+    "path": "content/thresholds/LUNGE_SMOOTHING.json",
+    "line": 4,
+    "doc": "Weight of each new picture of a knee angle at the reference frame rate (SMOOTHING_FRAME_MS): a longer gap weighs more, a shorter one less.",
+    "unit": "share"
+  },
   "LUNGE_SPLIT": {
-    "path": "src/analysis/lunges.ts",
-    "line": 42,
+    "path": "content/thresholds/LUNGE_SPLIT.json",
+    "line": 4,
     "doc": "How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level.",
     "unit": "share"
   },
   "LUNGE_TUNING": {
     "path": "src/analysis/lunges.ts",
-    "line": 136,
+    "line": 123,
     "doc": "The lunge analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "LUNGE_UP": {
-    "path": "src/analysis/lunges.ts",
-    "line": 31,
+    "path": "content/thresholds/LUNGE_UP.json",
+    "line": 4,
     "doc": "Knee angle above which both legs count as straight: standing between lunges.",
     "unit": "degrees"
   },
   "LUNGE_VALGUS": {
-    "path": "src/analysis/lunges.ts",
-    "line": 46,
+    "path": "content/thresholds/LUNGE_VALGUS.json",
+    "line": 4,
     "doc": "How far the front knee may cave inside the hip-ankle line, as a share of the thigh.",
     "unit": "share"
+  },
+  "LUNGES": {
+    "path": "src/analysis/lunges.ts",
+    "line": 36,
+    "doc": "The lunge definition (ADR 0012, I044): its logic is content/exercises/lunges.rhai, run by the WebAssembly kernel with its window of the bottom's frames; its interface content/exercises/lunges.json; every number it decides by a file under content/thresholds/. This module reads the signals the script needs from a frame and keeps the counts by side."
   },
   "LYING_TILT": {
     "path": "src/vision/framing.ts",
     "line": 26,
     "doc": "Torso tilt (degrees) from which the person lies: push-ups are framed side on, whole body.",
     "unit": "degrees"
+  },
+  "MEDIAN": {
+    "path": "content/thresholds/MEDIAN.json",
+    "line": 4,
+    "doc": "The middle of a window's values: half lie below it.",
+    "unit": "share"
   },
   "MIN_SHOULDERS": {
     "path": "src/vision/framing.ts",
@@ -446,8 +497,8 @@
     "unit": "share"
   },
   "OTHER_LEG_VISIBILITY": {
-    "path": "src/analysis/squats.ts",
-    "line": 31,
+    "path": "content/thresholds/OTHER_LEG_VISIBILITY.json",
+    "line": 4,
     "doc": "Confidence from which the other leg has a say too: below it, its knee is partly a guess.",
     "unit": "share"
   },
@@ -482,46 +533,75 @@
     "unit": "degrees"
   },
   "PLANE_REACH": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 41,
-    "doc": "In-plane reach, as a share of arm length, under which an arm's angle in that plane is noise: the wrist then sits near the plane's centre and a millimetre swings the angle by half a turn.",
+    "path": "content/thresholds/PLANE_REACH.json",
+    "line": 4,
+    "doc": "In-plane reach of the wrist from its shoulder, as a share of arm length, under which the arm's angle in that plane is noise: the wrist sits near the plane's centre and a millimetre swings the angle by half a turn.",
+    "unit": "share"
+  },
+  "PLANK": {
+    "path": "src/analysis/plank.ts",
+    "line": 42,
+    "doc": "The plank definition (ADR 0012, I046): its logic is content/exercises/plank.rhai, run by the WebAssembly kernel; its interface content/exercises/plank.json; every number it decides by a file under content/thresholds/. This module reads the signals the script needs from a frame and keeps the faults of what the script reports."
+  },
+  "PLANK_ELBOW_SMOOTHING": {
+    "path": "content/thresholds/PLANK_ELBOW_SMOOTHING.json",
+    "line": 4,
+    "doc": "Weight of each new picture of the elbow angle at the reference frame rate (SMOOTHING_FRAME_MS) when the plank judges whether the arms are still.",
     "unit": "share"
   },
   "PLANK_GRACE": {
-    "path": "src/analysis/plank.ts",
-    "line": 35,
-    "doc": "How long (ms) the line may be broken before it is a fault: a wobble is not a sag.",
+    "path": "content/thresholds/PLANK_GRACE.json",
+    "line": 4,
+    "doc": "How long the line of a plank may be broken before it is a fault, and how long it must have held before a break counts: a wobble is not a sag, and the way into a plank is no fault.",
     "unit": "ms"
   },
+  "PLANK_KNEE_LOW": {
+    "path": "content/thresholds/PLANK_KNEE_LOW.json",
+    "line": 4,
+    "doc": "How high over its ankle a knee may be, in shin lengths, and still rest on the floor.",
+    "unit": "shins"
+  },
+  "PLANK_KNEE_SMOOTHING": {
+    "path": "content/thresholds/PLANK_KNEE_SMOOTHING.json",
+    "line": 4,
+    "doc": "Weight of each new picture of the knee angle and height at the reference frame rate (SMOOTHING_FRAME_MS) when the plank judges whether the knees rest on the floor.",
+    "unit": "share"
+  },
   "PLANK_KNEES": {
-    "path": "src/analysis/plank.ts",
-    "line": 44,
-    "doc": "Knee angle (degrees) under which a knee no higher than its ankle rests on the floor.",
+    "path": "content/thresholds/PLANK_KNEES.json",
+    "line": 4,
+    "doc": "Knee angle under which a knee no higher than its ankle rests on the floor: a plank on the knees is not timed.",
     "unit": "degrees"
   },
   "PLANK_LINE": {
-    "path": "src/analysis/plank.ts",
-    "line": 33,
-    "doc": "Shoulder-hip-ankle angle (degrees) under which the plank is no longer a straight line.",
+    "path": "content/thresholds/PLANK_LINE.json",
+    "line": 4,
+    "doc": "Shoulder-hip-ankle angle under which a plank is no longer a straight line: the time held grows only at this angle or straighter.",
     "unit": "degrees"
   },
   "PLANK_PROOF": {
-    "path": "src/analysis/plank.ts",
-    "line": 42,
-    "doc": "How long (ms) the line must have held in the still stretch before it is a plank.",
+    "path": "content/thresholds/PLANK_PROOF.json",
+    "line": 4,
+    "doc": "How long the line must have held since the elbows went still before it is a plank, not the set-up of a push-up or lying down.",
     "unit": "ms"
   },
   "PLANK_STILL_MS": {
-    "path": "src/analysis/plank.ts",
-    "line": 37,
-    "doc": "The window (ms) over which the elbows must stay still for a hold.",
+    "path": "content/thresholds/PLANK_STILL_MS.json",
+    "line": 4,
+    "doc": "The window over which the elbows must stay still for a plank: it tells a hold from push-ups, on the forearms or on straight arms alike.",
     "unit": "ms"
   },
   "PLANK_STILL_RANGE": {
-    "path": "src/analysis/plank.ts",
-    "line": 40,
-    "doc": "Elbow angle range (degrees) within the window, its extreme tenths left out, above which the arms move.",
+    "path": "content/thresholds/PLANK_STILL_RANGE.json",
+    "line": 4,
+    "doc": "The range of the elbow angle within the window, its extreme shares (PLANK_STILL_TRIM) left out, above which the arms move and it is no plank.",
     "unit": "degrees"
+  },
+  "PLANK_STILL_TRIM": {
+    "path": "content/thresholds/PLANK_STILL_TRIM.json",
+    "line": 4,
+    "doc": "The share of the lowest and of the highest elbow angles in the window left out of its range, so one noisy picture does not make the arms move.",
+    "unit": "share"
   },
   "PLANK_TILT": {
     "path": "content/thresholds/PLANK_TILT.json",
@@ -531,8 +611,8 @@
   },
   "PLANK_TUNING": {
     "path": "src/analysis/plank.ts",
-    "line": 59,
-    "doc": "The plank analyser's thresholds: the constants above, or a laboratory's own values."
+    "line": 82,
+    "doc": "The plank analyser's thresholds: the files' values, or a laboratory's own."
   },
   "PLANT_STILL": {
     "path": "src/analysis/footwork.ts",
@@ -541,9 +621,9 @@
     "unit": "torso lengths"
   },
   "POSE_GAP": {
-    "path": "src/analysis/body.ts",
-    "line": 34,
-    "doc": "How long (ms) a joint may drop out of view, or a frame be missing, before a movement in progress is forgotten: the model loses a far leg for a frame or two all the time.",
+    "path": "content/thresholds/POSE_GAP.json",
+    "line": 4,
+    "doc": "How long a joint may drop out of view, or a frame be missing, before a movement in progress is forgotten: the model loses a far leg for a frame or two all the time.",
     "unit": "ms"
   },
   "PUNCH_WINDOW": {
@@ -682,6 +762,12 @@
     "doc": "The fewest poses per second a technique score is given at.",
     "unit": "fps"
   },
+  "SECOND": {
+    "path": "content/thresholds/SECOND.json",
+    "line": 4,
+    "doc": "One second: turns per millisecond become radians per second.",
+    "unit": "ms"
+  },
   "SEEN_VISIBILITY": {
     "path": "src/vision/framing.ts",
     "line": 10,
@@ -717,6 +803,12 @@
     "doc": "Lateral head travel (shoulder widths, in the image) of a slip.",
     "unit": "shoulder widths"
   },
+  "SMOOTHING_FRAME_MS": {
+    "path": "content/thresholds/SMOOTHING_FRAME_MS.json",
+    "line": 4,
+    "doc": "One picture at the reference rate of 30 a second: a smoothing weight per picture is scaled to the time that really passed.",
+    "unit": "ms"
+  },
   "SPEED_FAST": {
     "path": "src/analysis/grading.ts",
     "line": 25,
@@ -730,21 +822,27 @@
     "unit": "m/s"
   },
   "SQUAT_DOWN": {
-    "path": "src/analysis/squats.ts",
-    "line": 25,
-    "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor.",
+    "path": "content/thresholds/SQUAT_DOWN.json",
+    "line": 4,
+    "doc": "Knee angle at or below which a squat is deep: thighs about parallel to the floor.",
     "unit": "degrees"
   },
   "SQUAT_DROP": {
-    "path": "src/analysis/squats.ts",
-    "line": 34,
-    "doc": "How far the hips must go down in the picture for a squat, as a share of the torso's height standing; half of it for a shallow one. Knees that bend on a chair or in a run stay above.",
+    "path": "content/thresholds/SQUAT_DROP.json",
+    "line": 4,
+    "doc": "How far the hips must go down in the picture for a squat, as a share of the torso's height standing: knees that bend on a chair or in a run stay above.",
+    "unit": "share"
+  },
+  "SQUAT_DROP_SHALLOW": {
+    "path": "content/thresholds/SQUAT_DROP_SHALLOW.json",
+    "line": 4,
+    "doc": "How far the hips must go down for a shallow squat, half of SQUAT_DROP: a knee bent less is judged only when the hips went down too.",
     "unit": "share"
   },
   "SQUAT_GAP": {
-    "path": "src/analysis/squats.ts",
-    "line": 38,
-    "doc": "How long (ms) the legs may be out of sight within one squat; after more it starts over.",
+    "path": "content/thresholds/SQUAT_GAP.json",
+    "line": 4,
+    "doc": "How long the legs may be out of sight within one squat; after more, it starts over.",
     "unit": "ms"
   },
   "SQUAT_HOLD": {
@@ -754,9 +852,9 @@
     "unit": "ms"
   },
   "SQUAT_MAX_MS": {
-    "path": "src/analysis/squats.ts",
-    "line": 36,
-    "doc": "Longest squat (ms), from leaving the top to standing again: longer is sitting.",
+    "path": "content/thresholds/SQUAT_MAX_MS.json",
+    "line": 4,
+    "doc": "Longest squat, from leaving the top to standing again: longer is sitting down.",
     "unit": "ms"
   },
   "SQUAT_PAIR": {
@@ -766,21 +864,32 @@
     "unit": "ms"
   },
   "SQUAT_SHALLOW": {
-    "path": "src/analysis/squats.ts",
-    "line": 27,
-    "doc": "A descent that passed this angle but not SQUAT_DOWN is a shallow squat.",
+    "path": "content/thresholds/SQUAT_SHALLOW.json",
+    "line": 4,
+    "doc": "Knee angle a descent passed without reaching SQUAT_DOWN: a shallow squat, named and not counted.",
     "unit": "degrees"
+  },
+  "SQUAT_SMOOTHING": {
+    "path": "content/thresholds/SQUAT_SMOOTHING.json",
+    "line": 4,
+    "doc": "Share of the distance to each new knee angle the squat reading moves per frame: it steadies the angle a squat is judged by.",
+    "unit": "share"
   },
   "SQUAT_TUNING": {
     "path": "src/analysis/squats.ts",
-    "line": 75,
-    "doc": "The squat analyser's thresholds: the constants above, or a laboratory's own values."
+    "line": 67,
+    "doc": "The thresholds an analyser may be given in place of the files' (the script's parameters)."
   },
   "SQUAT_UP": {
-    "path": "src/analysis/squats.ts",
-    "line": 24,
-    "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor.",
+    "path": "content/thresholds/SQUAT_UP.json",
+    "line": 4,
+    "doc": "Knee angle (hip-knee-ankle) at or above which the person stands: a squat starts and ends here.",
     "unit": "degrees"
+  },
+  "SQUATS": {
+    "path": "src/analysis/squats.ts",
+    "line": 30,
+    "doc": "The squat definition (ADR 0012, I042): its logic is content/exercises/squats.rhai, run by the WebAssembly kernel; its interface content/exercises/squats.json; every number it decides by a file under content/thresholds/. This module reads the signals the script needs from a frame and keeps the counts of what the script reports."
   },
   "STANCE_MARGIN": {
     "path": "src/analysis/stance.ts",
@@ -842,10 +951,10 @@
     "doc": "Every analyser's tunable thresholds by their constant's name, as in the source: the defaults are the constants, and a laboratory may change any of them for one coach."
   },
   "TURN_BACK": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 69,
-    "doc": "How far (radians) the arms must turn back before it is a change of direction, not noise.",
-    "unit": "radians"
+    "path": "content/thresholds/TURN_BACK.json",
+    "line": 4,
+    "doc": "How far the arms must turn back before it is a change of direction, not noise; what was turned the other way is dropped.",
+    "unit": "rad"
   },
   "UPPERCUT_TOP": {
     "path": "src/analysis/shadowbox.ts",
@@ -854,9 +963,9 @@
     "unit": "m"
   },
   "UPRIGHT_TILT": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 29,
-    "doc": "Torso tilt (degrees) beyond which the person is not standing, so not circling arms.",
+    "path": "content/thresholds/UPRIGHT_TILT.json",
+    "line": 4,
+    "doc": "Torso tilt beyond which the person is not standing, so not circling arms or shadowboxing.",
     "unit": "degrees"
   }
 }

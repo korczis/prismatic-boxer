@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "SMOOTHING_FRAME_MS",
+  "value": 33.333333333333336,
+  "unit": "ms",
+  "doc": "One picture at the reference rate of 30 a second: a smoothing weight per picture is scaled to the time that really passed."
+}

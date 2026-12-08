@@ -13,3 +13,12 @@ evidence_required:
   - "milestone_verified"
 depends_on: []
 created_at: "2026-12-07"
+updated_at: 2026-12-08T11:51:38Z
+evidence:
+  - covers: "milestone_verified"
+    type: ci
+    command: "Pages run 47993881630"
+    result: "I001, the milestone's only issue, is DONE: tests/e2e/local-only.spec.ts, the CSP, consent and delete-all are on main and Verify production passed on aedbed1; production now serves 283b960, which contains it"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/47993881630"
+    commit: aedbed1f929a7fb219e5bccabc48d40944c23287
+    recorded_at: 2026-12-08T11:51:38Z

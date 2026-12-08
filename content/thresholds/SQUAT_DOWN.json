@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "SQUAT_DOWN",
+  "value": 100,
+  "unit": "deg",
+  "doc": "Knee angle at or below which a squat is deep: thighs about parallel to the floor."
+}

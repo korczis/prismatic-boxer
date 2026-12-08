@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "SECOND",
+  "value": 1000,
+  "unit": "ms",
+  "doc": "One second: turns per millisecond become radians per second."
+}

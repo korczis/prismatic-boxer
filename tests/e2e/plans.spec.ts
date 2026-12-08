@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { expectUsable, WIDTHS } from './a11y';
+import { expectUsable, unfold, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
@@ -64,6 +64,7 @@ test('a plan with squats shows their sets and total, and starts as a guided rout
   const day = page.getByTestId('plan-day').first();
   await expect(day.getByTestId('plan-step').nth(1)).toContainText('10 + 10 dřepů');
   await expect(day).toContainText('20 dřepů');
+  await unfold(page, 'plan');
   await page.getByTestId('explain-plan-example').locator('summary').click();
   await page.getByTestId('explain-plan-run').click();
   await expect(page.getByTestId('stage')).toHaveAttribute('data-mode', 'routine');
