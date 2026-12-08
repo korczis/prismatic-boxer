@@ -9,6 +9,7 @@ import { GROUPS } from './ui/routes';
 import { parse } from './ui/router';
 import { focusDrawer, keepSidebarHonest, skipTo } from './ui/shell';
 import { startAlpine, toast } from './ui/stores';
+import { versionHtml } from './ui/version';
 import {
   cameraStored, offerInstall, registerServiceWorker, reloadOnLostChunk, shouldRegister,
   watchConnection, watchUpdates,
@@ -85,6 +86,7 @@ const { toasts } = startAlpine();
 keepSidebarHonest(document.getElementById('sidebar')!);
 focusDrawer(document.getElementById('sidebar')!, document.querySelector('[data-testid="menu"]')!,
   document.querySelectorAll<HTMLElement>('[data-behind-drawer]'));
+document.getElementById('build-version')!.outerHTML = versionHtml();
 skipTo(document.querySelector('[data-testid="skip"]')!, document.getElementById('main')!);
 cues().muted = soundPrefs().muted;
 window.addEventListener('hashchange', route);

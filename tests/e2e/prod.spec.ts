@@ -1,5 +1,6 @@
 import { ECOSYSTEM } from '../../src/landing/ecosystem';
 import { expect, test } from './fixtures';
+import { expectVersion } from './version';
 
 // Production verification (project 'production', BASE_URL = the Pages URL): the live host
 // serves this commit, the demo athlete is recognised and counted, an entity page draws its live
@@ -111,9 +112,21 @@ test('the installed app serves a training offline, scoped to the site, cached pe
   const res = await page.goto('./app/?offline=1#/trenink?mode=auto&src=demo&demo=demo&speed=3');
   expect(res?.fromServiceWorker()).toBe(true);
   await expect(page.getByTestId('offline')).toBeVisible();
+  // Offline the app still says which build it is.
+  if (sha) await expect(page.getByTestId('build-version')).toHaveAttribute('data-sha', sha);
   const count = page.getByTestId('rep-count');
   await expect.poll(async () => Number(await count.getAttribute('data-count')), {
     timeout: 45_000,
   }).toBeGreaterThan(0);
   await context.setOffline(false);
 });
+
+test('production shows the version package.json declares and the commit it serves',
+  async ({ page }) => {
+    const sha = process.env.EXPECTED_SHA;
+    await page.goto('./');
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await expectVersion(page, page.locator('footer'), sha);
+    await page.goto('./app/');
+    await expectVersion(page, page.locator('#sidebar'), sha);
+  });

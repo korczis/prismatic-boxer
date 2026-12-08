@@ -72,8 +72,9 @@ costs. `majordomus adr propose` writes one as `proposed`; only the owner accepts
 | [ADR 0008](../.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | The product speaks Czech; code, documents and records are English | `accepted` | 2026-12-07 |
 | [ADR 0009](../.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | One metric table declares every biomechanical measure, and every surface is generated from it | `accepted` | 2026-12-07 |
 | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | Documentation is derived from the repository and refused in CI when stale | `accepted` | 2026-12-07 |
+| [ADR 0013](../.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, declared by a release pull request | `proposed` | 2026-12-07 |
 
-10 decisions (10 accepted), read from [`.ai/repo/adrs/`](../.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](../docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](../docs/decisions/0002-ai-layer-records.md).
+11 decisions (10 accepted, 1 proposed), read from [`.ai/repo/adrs/`](../.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](../docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](../docs/decisions/0002-ai-layer-records.md).
 <!-- boxer:derived:end decisions -->
 
 ## Product features
@@ -95,6 +96,7 @@ derives.
 | [Guided routine](../.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](../.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](../.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [README figures](../.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Analyser laboratory](../.ai/repo/features/analyser-lab.md) | Analyzátor - each exercise done well and with each fault, counted by its real analyser and drawn by its overlay, every threshold a slider that recounts the run, the tuning in the address. | — | `stable` |
+| [Release train](../.ai/repo/features/release-train.md) | The version follows the conventional commits under a blocking semver gate, every release is tagged on the commit production was verified to serve, and the app and landing show the version and commit they run. | [ADR 0013](../.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | `stable` |
 | [Training plans](../.ai/repo/features/training-plans.md) | Plans from a morning warm-up and a desk break to boxing rounds, each day with its own focus, run as guided routines and tick themselves off from the journal. | [ADR 0002](../.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [Entity pages](../.ai/repo/features/entity-pages.md) | Stránky - every exercise, technique, fault, metric, threshold, plan, plan day, term, joint and training has its own page with its relations and the way back, and a live chart where something moves. | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Guides and framing](../.ai/repo/features/exercise-guides.md) | A guide for each exercise and each boxing technique quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move. | [ADR 0005](../.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
@@ -136,6 +138,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 | [`project.new-code-tested`](../.ai/repo/rules/project/new-code-tested.v1.md) | Every line a change adds runs under the tests, the UI in a real browser | blocking | project |
 | [`project.production-verified`](../.ai/repo/rules/project/production-verified.v1.md) | Done means on main, served by korczis.github.io/prismatic-boxer and verified there | blocking | project |
 | [`project.readme-derived`](../.ai/repo/rules/project/readme-derived.v1.md) | README and docs figures are rendered from the repository and never stale | blocking | project |
+| [`project.semver-enforced`](../.ai/repo/rules/project/semver-enforced.v1.md) | The version follows Semantic Versioning and the conventional commits since the last tag | blocking | project |
 | [`project.user-data-stays-local`](../.ai/repo/rules/project/user-data-stays-local.v1.md) | Camera frames, landmarks and the journal never leave the device | blocking | project |
 | [`project.verify-commands`](../.ai/repo/rules/project/verify-commands.v1.md) | A task finishes on the same chain CI runs | advisory | project |
 | [`project.viz-ergonomics`](../.ai/repo/rules/project/viz-ergonomics.v1.md) | Every visual is a model the person drives, through one chart layer | blocking | project |
@@ -215,7 +218,7 @@ What a change has to pass before it reaches production, read from the workflows:
 
 | Job | Needs | Steps |
 | --- | --- | --- |
-| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → Offline gates → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → README and docs are derived → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → New code is tested → The coverage gate refuses an untested line → The semver gate refuses every fault by name → Offline gates → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
 
@@ -224,6 +227,7 @@ What a change has to pass before it reaches production, read from the workflows:
 | CI | — | (the reusable workflow above) |
 | Deploy | `ci` | Configure Pages → Download the validated site → The artefact is this commit → Upload Pages artifact → Deploy → Upload Pages artifact (second attempt) → Deploy (second attempt) |
 | Verify production | `deploy` | Production serves this commit → Install → Install Chromium → Browser checks against production → Upload test evidence |
+| Release | `verify` | Download the verified site → The artefact is this commit → The version and the tags follow the commits → Publish the declared release, or say which one is due |
 <!-- boxer:derived:end ci -->
 
 ## Built on the owner's projects
