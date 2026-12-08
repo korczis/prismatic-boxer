@@ -1182,6 +1182,21 @@ test('in a headset the laboratory goes into VR: the controllers play, scrub, slo
     await drawn(page, s);
   });
 
+test('a headset is not offered a skeleton drawn in 2D', async ({ page }) => {
+  await headset(page);
+  await page.goto(`${APP}#/laborator?technique=jab&renderer=2d`);
+  const s = skeleton(page, page.getByTestId('lab-stage'));
+  await expect(s).toHaveAttribute('data-renderer', '2d');
+  expect(await page.evaluate(() => navigator.xr!.isSessionSupported('immersive-vr'))).toBe(true);
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('skeleton-xr')).toHaveCount(0);
+  // Left before the button could land, the laboratory puts nothing on the next page.
+  await page.goto(`${APP}#/laborator?technique=jab`);
+  await page.goto(`${APP}#/`);
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('skeleton-xr')).toHaveCount(0);
+});
+
 test('a figure offers VR in full screen; AR stands it in the room; a refusal is said', async ({
   page,
 }) => {

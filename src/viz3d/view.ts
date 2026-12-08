@@ -76,6 +76,9 @@ export interface SkeletonView {
   /** Shows this skeleton in VR or AR through the page's one renderer; resolves when the session
    *  runs. Its code (src/viz3d/immersive.ts) loads now, not with the view. */
   enterXr(mode: XrMode): Promise<void>;
+  /** Whether this view can be shown in VR or AR: it draws with WebGL and is still on the page. A
+   *  2D view, or a page without WebGL, is never offered a session. */
+  xrReady(): boolean;
   dispose(): void;
 }
 
@@ -95,6 +98,9 @@ export interface ViewOptions {
   /** prefers-reduced-motion, unless a test says. */
   reducedMotion?: boolean;
 }
+
+/** Why a view is not shown in VR: it draws in 2D, or the page has no WebGL. */
+export const XR_REFUSED = 'tato kostra se kreslí bez WebGL, proto ji nejde ukázat ve VR';
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -671,7 +677,9 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     onChange(cb) {
       listeners.push(cb);
     },
+    xrReady: () => !use2d && !!loop.gl && !disposed,
     async enterXr(mode) {
+      if (!api.xrReady()) throw new Error(XR_REFUSED);
       const { startXr } = await import('./immersive');
       // Time goes on from the session's first frame, not from the page's last.
       last = 0;

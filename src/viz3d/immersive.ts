@@ -6,6 +6,8 @@ import {
   MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Texture, Vector3, type Object3D,
   type WebGLRenderer,
 } from 'three';
+import { currentTheme } from '../theme/dom';
+import { DEFAULT_THEME, themeById } from '../theme/themes';
 import { BTN, esc } from '../ui/dom';
 import { estimateNote } from './common';
 import type { Stage } from './stage';
@@ -70,6 +72,23 @@ export function actionsOf(was: Pad, now: Pad, dtMs: number): XrAction[] {
   return out;
 }
 
+/** The fractions a speed is written with, by its denominator. */
+const VULGAR: Record<number, string> = { 2: '½', 3: '⅓', 4: '¼', 5: '⅕', 8: '⅛' };
+
+/** A speed as the person reads it: 1×, ½×, ¼× (a decimal comma where no fraction fits). */
+export function speedText(s: number): string {
+  if (Number.isInteger(s)) return `${s}×`;
+  const d = Math.round(1 / s);
+  if (Math.abs(d * s - 1) < 1e-9 && VULGAR[d]) return `${VULGAR[d]}×`;
+  return `${String(s).replace('.', ',')}×`;
+}
+
+/** The speeds the grip steps through, as written: "1×, ½×, ¼×". */
+export const speedsText = (): string => SPEEDS.map(speedText).join(', ');
+
+/** A distance in metres, with the Czech decimal comma: "1,3 m". */
+export const metres = (m: number): string => `${String(m).replace('.', ',')} m`;
+
 /** The next slower speed, or real time again after the slowest. */
 export const nextSpeed = (s: number): number => SPEEDS.find((x) => x < s - 1e-9) ?? SPEEDS[0];
 
@@ -98,11 +117,12 @@ export function buildRig(stage: Stage, hands: readonly Object3D[]): { rig: Group
   return { rig, camera };
 }
 
-/** A ray along a controller, so the person sees where their hands are. */
-export function ray(): Line {
+/** A ray along a controller, so the person sees where their hands are: in the theme's skeleton
+ *  accent (the registry's, src/theme/themes.ts). */
+export function ray(color: string = themeById(DEFAULT_THEME)!.skeleton.accent): Line {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 0, 0, -0.4]), 3));
-  return new Line(g, new LineBasicMaterial({ color: 0xd9f63f }));
+  return new Line(g, new LineBasicMaterial({ color }));
 }
 
 type CanvasLike = { width: number; height: number; getContext(k: '2d'): CanvasRenderingContext2D
@@ -184,7 +204,7 @@ export class FloatingText {
 /** The text that hangs beside the skeleton: how to use the controllers, and that its forces are
  *  a model's estimate. */
 export function guideText(note: string): string {
-  return ['Spoušť: přehrát a zastavit', 'Úchop: zpomalit (1×, ½×, ¼×)',
+  return ['Spoušť: přehrát a zastavit', `Úchop: zpomalit (${speedsText()})`,
     'Páčka do strany: posun v čase', 'B nebo Y: odejít', `≈ je odhad: ${note}`].join('\n');
 }
 
@@ -214,70 +234,88 @@ export interface XrHost {
   ended(): void;
 }
 
-/** Starts a session and draws the skeleton in it until the person leaves. */
+/** Starts a session and draws the skeleton in it until the person leaves. If anything after
+ *  the session was granted fails, the session is ended, so the headset is not left on a blank
+ *  session, and whatever had changed of the page is put back by the session's end. */
 export async function startXr(h: XrHost): Promise<void> {
   const session = await navigator.xr!.requestSession(h.mode, { requiredFeatures: ['local-floor'] });
   const { gl, stage, root, view } = h;
   const layers = stage.layers;
-  gl.xr.setReferenceSpaceType('local-floor');
-  // Nothing of the page changes until the session is the renderer's: a refusal leaves it as it was.
-  await gl.xr.setSession(session);
-  h.loop.presenting = true;
-  gl.xr.enabled = true;
-  const hands = [gl.xr.getController(0), gl.xr.getController(1)];
-  const rays = hands.map((hand) => hand.add(ray()).children.at(-1)!);
-  // The page's views clip to their own boxes; a session draws the whole of each eye.
-  gl.setScissorTest(false);
-  gl.setClearColor(h.background, h.mode === 'immersive-ar' ? 0 : 1);
-  // The values beside the joints are what the room is for.
-  stage.setLayers([...new Set([...layers, 'labels'])]);
-  h.step(performance.now());
-  const { rig, camera } = buildRig(stage, hands);
-  stage.scene.add(rig);
-  const note = estimateNote(view.track);
-  const text = new FloatingText();
-  const guide = new FloatingText();
-  stage.scene.add(text.group, guide.group);
-  const eye = new Vector3();
-  const pads = new Map<string, Pad>();
-  const exit = () => void session.end();
-  let last = 0;
-  let frames = 0;
+  /** What the session changed, undone in reverse when it ends. */
+  const undo: Array<() => void> = [];
   let over = false;
-  root.dataset.xr = h.mode;
-  gl.setAnimationLoop((now) => {
-    // A frame the runtime had already asked for may come after the session's end.
-    if (over) return;
-    const dt = last ? now - last : 0;
-    last = now;
-    for (const s of session.inputSources) {
-      const p = padOf(s.gamepad);
-      for (const a of actionsOf(pads.get(s.handedness) ?? IDLE, p, dt)) apply(a, view, exit);
-      pads.set(s.handedness, p);
-    }
-    h.step(now);
-    gl.xr.getCamera().getWorldPosition(eye);
-    guide.put('guide', guideText(note), new Vector3(rig.position.x, rig.position.y + 1.7,
-      rig.position.z - STAND_M), eye, 0.5);
-    root.dataset.xrLabels = String(placeLabels(text, stage, eye, note));
-    root.dataset.xrSpeed = String(view.info().speed);
-    gl.render(stage.scene, camera);
-    root.dataset.xrFrames = String(++frames);
-  });
   session.addEventListener('end', () => {
     over = true;
-    gl.setAnimationLoop(null);
-    gl.xr.enabled = false;
-    for (const r of rays) r.removeFromParent();
-    rig.removeFromParent();
-    text.dispose();
-    guide.dispose();
-    stage.setLayers(layers);
-    for (const k of ['xr', 'xrFrames', 'xrLabels', 'xrSpeed']) delete root.dataset[k];
-    h.loop.presenting = false;
-    h.ended();
-    h.loop.wake();
+    for (const u of undo.reverse()) u();
   }, { once: true });
+  try {
+    gl.xr.setReferenceSpaceType('local-floor');
+    // Nothing of the page changes until the session is the renderer's: a refusal leaves it as it
+    // was.
+    await gl.xr.setSession(session);
+    h.loop.presenting = true;
+    gl.xr.enabled = true;
+    undo.push(() => {
+      gl.setAnimationLoop(null);
+      gl.xr.enabled = false;
+      h.loop.presenting = false;
+      h.ended();
+      h.loop.wake();
+    });
+    const hands = [gl.xr.getController(0), gl.xr.getController(1)];
+    const accent = currentTheme().skeleton.accent;
+    const rays = hands.map((hand) => hand.add(ray(accent)).children.at(-1)!);
+    undo.push(() => rays.forEach((r) => r.removeFromParent()));
+    // The page's views clip to their own boxes; a session draws the whole of each eye.
+    gl.setScissorTest(false);
+    gl.setClearColor(h.background, h.mode === 'immersive-ar' ? 0 : 1);
+    // The values beside the joints are what the room is for.
+    stage.setLayers([...new Set([...layers, 'labels'])]);
+    undo.push(() => stage.setLayers(layers));
+    h.step(performance.now());
+    const { rig, camera } = buildRig(stage, hands);
+    stage.scene.add(rig);
+    const note = estimateNote(view.track);
+    const text = new FloatingText();
+    const guide = new FloatingText();
+    stage.scene.add(text.group, guide.group);
+    undo.push(() => {
+      rig.removeFromParent();
+      text.dispose();
+      guide.dispose();
+    });
+    const eye = new Vector3();
+    const pads = new Map<string, Pad>();
+    const exit = () => void session.end();
+    let last = 0;
+    let frames = 0;
+    root.dataset.xr = h.mode;
+    undo.push(() => {
+      for (const k of ['xr', 'xrFrames', 'xrLabels', 'xrSpeed']) delete root.dataset[k];
+    });
+    gl.setAnimationLoop((now) => {
+      // A frame the runtime had already asked for may come after the session's end.
+      if (over) return;
+      const dt = last ? now - last : 0;
+      last = now;
+      for (const s of session.inputSources) {
+        const p = padOf(s.gamepad);
+        for (const a of actionsOf(pads.get(s.handedness) ?? IDLE, p, dt)) apply(a, view, exit);
+        pads.set(s.handedness, p);
+      }
+      h.step(now);
+      gl.xr.getCamera().getWorldPosition(eye);
+      guide.put('guide', guideText(note), new Vector3(rig.position.x, rig.position.y + 1.7,
+        rig.position.z - STAND_M), eye, 0.5);
+      root.dataset.xrLabels = String(placeLabels(text, stage, eye, note));
+      root.dataset.xrSpeed = String(view.info().speed);
+      gl.render(stage.scene, camera);
+      root.dataset.xrFrames = String(++frames);
+    });
+  } catch (e) {
+    if (!over) await session.end().catch(() => undefined);
+    throw e;
+  }
 }
 
 /** The sheet before a session: what the person will see and do, what of it is an estimate, and
@@ -297,11 +335,11 @@ export function openSheet(view: SkeletonView, modes: readonly XrMode[], from: HT
       <p>Nasaď si brýle: kostra stojí ve skutečné velikosti kousek před tebou a můžeš ji obejít.
         Hodnoty kloubů visí vedle nich.</p>
       <ul class="list-disc space-y-1 ps-5" data-testid="xr-controls">
-        <li>Spoušť přehraje a zastaví pohyb.</li><li>Úchop ho zpomalí (1×, ½×, ¼×).</li>
+        <li>Spoušť přehraje a zastaví pohyb.</li><li>Úchop ho zpomalí (${speedsText()}).</li>
         <li>Páčka do strany posune čas.</li><li>Tlačítko B nebo Y tě vrátí sem.</li></ul>
       <p class="text-sm text-gray-600 dark:text-gray-400" data-testid="xr-note">Síly a energie
         jsou odhad, ne měření: ${esc(estimateNote(view.track))}.${ar ? ' V režimu AR stojí kostra'
-        + ' na podlaze tvého pokoje, 1,3 m před místem, kde začínáš.' : ''}</p>
+        + ` na podlaze tvého pokoje, ${metres(STAND_M)} před místem, kde začínáš.` : ''}</p>
       <p class="text-sm text-red-700 dark:text-red-400" role="alert" data-testid="xr-error"
         hidden></p></div>
     <div class="flex flex-wrap gap-2 border-t border-gray-200 p-4 dark:border-gray-700">

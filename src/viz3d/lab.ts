@@ -15,6 +15,7 @@ import { mountSkeleton } from './index';
 import { availableLayers, defaultLayers, readoutMetrics } from './registry';
 import { cameraText, specFromAttributes, type SkeletonSpec } from './spec';
 import type { SkeletonView, ViewInfo } from './view';
+import { placeXrButton } from './xr-button';
 
 /**
  * The 3D laboratory (#/laborator): one skeleton at full size with every control, the layers
@@ -183,6 +184,8 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   let chart: Chart | null = null;
   /** The newest mount; an older one that finishes late is thrown away. */
   let gen = 0;
+  /** The page was left: nothing that arrives after an async gap is put on it. */
+  let disposed = false;
   const address = addressWriter();
   let lastInfo: ViewInfo | null = null;
   /** The address's moment, for the first view only: a technique chosen later starts at 0. */
@@ -429,10 +432,13 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     v.onChange(onChange);
     onChange(v.info());
   }
-  void mount(spec);
-  // In VR where the browser has it; its code loads with the click (src/viz3d/xr-button.ts).
-  void import('./view').then(({ xrButton }) => xrButton(() => view, `${BTN.secondary} w-full`))
-    .then((b) => b && root.querySelector('[data-bind="xr"]')!.append(b));
+  const first = mount(spec);
+  // In VR where the browser has it and the view draws with WebGL; its code loads with the click
+  // (src/viz3d/xr-button.ts). Asked once the first view is up, and placed only if the page is
+  // still here by then.
+  void placeXrButton(first.then(() => import('./view'))
+    .then(({ xrButton }) => xrButton(() => view, `${BTN.secondary} w-full`)), () => !disposed,
+  (b) => root.querySelector('[data-bind="xr"]')!.append(b));
 
   /** Plays something else: a chosen technique or a recording ends whatever played before it. */
   function play(what: Pick<SkeletonSpec, 'technique' | 'trace'>): Promise<void> {
@@ -486,6 +492,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   });
 
   return () => {
+    disposed = true;
     gen++;
     address.stop();
     release();

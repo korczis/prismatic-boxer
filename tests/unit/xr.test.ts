@@ -1,12 +1,13 @@
 import { Group, Vector3 } from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LANDMARK_COUNT } from '../../src/vision/types';
 import { clipOf, type Track } from '../../src/viz3d/clip';
 import { estimateNote } from '../../src/viz3d/common';
 import { N3 } from '../../src/viz3d/geometry';
 import * as X from '../../src/viz3d/immersive';
 import { Stage } from '../../src/viz3d/stage';
-import { XR_MODES, xrButton, xrModes } from '../../src/viz3d/xr-button';
+import { placeXrButton, XR_MODES, xrButton, xrModes } from '../../src/viz3d/xr-button';
+import { DEFAULT_THEME, themeById } from '../../src/theme/themes';
 
 // The VR and AR view's pure parts: the controllers' mapping, the person's place in the room,
 // the floating values, the support check. The session itself runs in a browser with an emulated
@@ -169,5 +170,115 @@ describe('VR support', () => {
     // The page's own navigator is asked once.
     expect(xrModes()).toBe(xrModes());
     expect(await xrButton(() => null, '', Promise.resolve(['immersive-ar']))).toBeNull();
+  });
+});
+
+describe('VR words and colours, derived', () => {
+  it('writes the speeds from SPEEDS and the distance from STAND_M', () => {
+    expect(X.SPEEDS.map(X.speedText)).toEqual(['1×', '½×', '¼×']);
+    expect(X.speedsText()).toBe(X.SPEEDS.map(X.speedText).join(', '));
+    expect([2, 1 / 3, 0.125, 0.3].map(X.speedText)).toEqual(['2×', '⅓×', '⅛×', '0,3×']);
+    expect(X.guideText('n')).toContain(`Úchop: zpomalit (${X.speedsText()})`);
+    expect(X.metres(X.STAND_M)).toBe(`${String(X.STAND_M).replace('.', ',')} m`);
+    expect(X.metres(1.3)).toBe('1,3 m');
+  });
+
+  it('draws the controller ray in the theme\'s skeleton accent', () => {
+    const accent = (r: ReturnType<typeof X.ray>) =>
+      `#${(r.material as unknown as { color: { getHexString(): string } }).color.getHexString()}`;
+    expect(accent(X.ray())).toBe(themeById(DEFAULT_THEME)!.skeleton.accent);
+    expect(accent(X.ray(themeById('ruzova')!.skeleton.accent)))
+      .toBe(themeById('ruzova')!.skeleton.accent);
+  });
+});
+
+describe('VR offered only where it can run', () => {
+  it('offers no button for a view drawn in 2D or without WebGL', async () => {
+    const flat = { xrReady: () => false } as never;
+    expect(await xrButton(() => flat, '', Promise.resolve(['immersive-vr']))).toBeNull();
+  });
+
+  it('puts a button made after an async gap only on a page that is still there', async () => {
+    const b = {} as HTMLButtonElement;
+    const place = vi.fn();
+    expect(await placeXrButton(Promise.resolve(b), () => false, place)).toBeNull();
+    expect(place).not.toHaveBeenCalled();
+    expect(await placeXrButton(Promise.resolve(null), () => true, place)).toBeNull();
+    expect(place).not.toHaveBeenCalled();
+    expect(await placeXrButton(Promise.resolve(b), () => true, place)).toBe(b);
+    expect(place).toHaveBeenCalledWith(b);
+  });
+});
+
+describe('a VR session', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  class FakeSession extends EventTarget {
+    inputSources = [];
+    end = vi.fn(async () => {
+      this.dispatchEvent(new Event('end'));
+    });
+  }
+
+  /** A host on a real stage, a renderer that records, and a session the fake runtime grants. */
+  async function host(gl: Record<string, unknown> = {}, xr: Record<string, unknown> = {}) {
+    const session = new FakeSession();
+    vi.stubGlobal('navigator', { xr: { requestSession: vi.fn(async () => session) } });
+    vi.stubGlobal('document', { documentElement: { dataset: { theme: 'ruzova' },
+      classList: { contains: () => false } } });
+    const { stage, track } = await stageAt();
+    const hands = [new Group(), new Group()];
+    const renderer = {
+      xr: { setReferenceSpaceType: vi.fn(), setSession: vi.fn(async () => undefined),
+        getController: (i: number) => hands[i], getCamera: vi.fn(), enabled: false, ...xr },
+      setScissorTest: vi.fn(), setClearColor: vi.fn(), setAnimationLoop: vi.fn(), render: vi.fn(),
+      ...gl,
+    };
+    const h = { mode: 'immersive-vr' as const, gl: renderer as never,
+      loop: { presenting: false, wake: vi.fn() }, stage, root: { dataset: {} } as HTMLElement,
+      view: { track, info: () => ({ speed: 1 }) } as never, background: '#000000',
+      step: vi.fn(), ended: vi.fn() };
+    return { session, h, hands, renderer, layers: stage.layers };
+  }
+
+  it('ends the session when the renderer refuses it, and changes nothing of the page', async () => {
+    const { session, h } = await host({}, { setSession: vi.fn(async () => {
+      throw new Error('refused');
+    }) });
+    await expect(X.startXr(h)).rejects.toThrow('refused');
+    expect(session.end).toHaveBeenCalledOnce();
+    expect(h.loop.presenting).toBe(false);
+    expect(h.ended).not.toHaveBeenCalled();
+  });
+
+  it('ends the session when the setup after it fails, and puts the page back', async () => {
+    const { session, h, renderer } = await host({ setScissorTest: () => {
+      throw new Error('lost');
+    } });
+    await expect(X.startXr(h)).rejects.toThrow('lost');
+    expect(session.end).toHaveBeenCalledOnce();
+    expect(h.loop.presenting).toBe(false);
+    expect(renderer.xr.enabled).toBe(false);
+    expect(h.ended).toHaveBeenCalledOnce();
+    expect(h.loop.wake).toHaveBeenCalledOnce();
+  });
+
+  it('runs in the theme\'s accent, and its end puts everything back', async () => {
+    const { session, h, hands, renderer, layers } = await host();
+    await X.startXr(h);
+    expect(h.loop.presenting).toBe(true);
+    expect(h.root.dataset.xr).toBe('immersive-vr');
+    expect(h.stage.layers).toContain('labels');
+    const ray = hands[0].children[0] as ReturnType<typeof X.ray>;
+    expect(`#${(ray.material as unknown as { color: { getHexString(): string } }).color
+      .getHexString()}`).toBe(themeById('ruzova')!.skeleton.accent);
+    expect(session.end).not.toHaveBeenCalled();
+    await session.end();
+    expect(h.root.dataset.xr).toBeUndefined();
+    expect(hands.map((x) => x.children.length)).toEqual([0, 0]);
+    expect(h.stage.layers).toEqual(layers);
+    expect(renderer.setAnimationLoop).toHaveBeenLastCalledWith(null);
+    expect([h.loop.presenting, renderer.xr.enabled]).toEqual([false, false]);
+    expect(h.ended).toHaveBeenCalledOnce();
   });
 });

@@ -22,11 +22,14 @@ export function xrModes(xr?: XrLike | null): Promise<XrMode[]> {
 }
 
 /** "Prohlédnout ve VR" for the view `viewOf` gives at the time of the click, or null where the
- *  browser has no immersive VR. */
+ *  browser has no immersive VR or the view cannot be shown in it (a 2D view, no WebGL). A view
+ *  that can no longer be shown when the button is pressed hides the button and starts nothing. */
 export async function xrButton(viewOf: () => SkeletonView | null, className: string,
   modes: Promise<XrMode[]> = xrModes()): Promise<HTMLButtonElement | null> {
   const offered = await modes;
   if (!offered.includes('immersive-vr')) return null;
+  const shown = viewOf();
+  if (shown && !shown.xrReady()) return null;
   const b = document.createElement('button');
   b.type = 'button';
   b.className = className;
@@ -35,8 +38,22 @@ export async function xrButton(viewOf: () => SkeletonView | null, className: str
   b.addEventListener('click', async () => {
     const view = viewOf();
     if (!view) return;
+    if (!view.xrReady()) {
+      b.hidden = true;
+      return;
+    }
     const { openSheet } = await import('./immersive');
     openSheet(view, offered, b);
   });
+  return b;
+}
+
+/** Puts the button `made` resolves to where `place` says, unless the page it was made for is gone
+ *  by then (`alive` false): a button made after an async gap never lands on a disposed page. */
+export async function placeXrButton(made: Promise<HTMLButtonElement | null>, alive: () => boolean,
+  place: (b: HTMLButtonElement) => void): Promise<HTMLButtonElement | null> {
+  const b = await made;
+  if (!b || !alive()) return null;
+  place(b);
   return b;
 }
