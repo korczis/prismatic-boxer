@@ -26,6 +26,7 @@ a real browser after every deploy.
 | [`tests/unit/content.test.ts`](../tests/unit/content.test.ts) | the content gate · definitions in the app · definitions in the docs |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
 | [`tests/unit/entities.test.ts`](../tests/unit/entities.test.ts) | every row of every table has a page · the relation graph · a new row appears everywhere with no other edit · routes · derivations · the HTML of the pages · the library |
+| [`tests/unit/evidence.test.ts`](../tests/unit/evidence.test.ts) | the dossier's simulations · the dossier's sources |
 | [`tests/unit/exercise-overlay.test.ts`](../tests/unit/exercise-overlay.test.ts) | the exercise overlay · the mark renderer |
 | [`tests/unit/exercise-robustness.test.ts`](../tests/unit/exercise-robustness.test.ts) | push-ups and planks · lunges · jumping jacks · the squat analyser · smoothing |
 | [`tests/unit/exercises.test.ts`](../tests/unit/exercises.test.ts) | lunges · jumping jacks · plank · the demo athlete of the new exercises · the coach tells the exercises apart · every exercise appears everywhere through the tables · timed sets of the new exercises · the live exercise chart |
@@ -48,6 +49,7 @@ a real browser after every deploy.
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
 | [`tests/unit/privacy.test.ts`](../tests/unit/privacy.test.ts) | content security policy (R07) · the usage report of MediaPipe · what left the device · delete-all |
 | [`tests/unit/pwa.test.ts`](../tests/unit/pwa.test.ts) | precache list · build plugin · service worker · page side |
+| [`tests/unit/quality.test.ts`](../tests/unit/quality.test.ts) | the quality files |
 | [`tests/unit/readme-pages.test.ts`](../tests/unit/readme-pages.test.ts) | the unit of a constant · the suites table of docs/testing.md · the views of docs/app.md · the catalogues of docs/routine.md and docs/getting-started.md · the edge cases of docs/app.md · a constant added since sources.json was written · the lens table of docs/recognition.md · the replay report of docs/replay.md · counts typed into a feature record · the index of the docs · the privacy page · the gates and browser projects of docs/testing.md · the glossary index · the storage keys of docs/privacy.md · the frame-rate table |
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |

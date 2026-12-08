@@ -689,6 +689,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Definitions, one file each](docs/content.md) | A threshold or an exercise is one file under `content/`. |
 | [Embedding the 3D skeleton](docs/embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](docs/entities.md) | Everything that can have a page has one. |
+| [Evidence for BoxER's measurements](docs/evidence/README.md) | Every biomechanical number BoxER shows is held to an error budget taken from the literature, and this folder holds that literature and the simulations behind it. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |

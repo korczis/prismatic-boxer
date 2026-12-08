@@ -72,11 +72,15 @@ export interface QualityFile {
 /** One entry of content/sources.json. */
 export interface SourceFile {
   id: string;
-  kind: 'article' | 'standard' | 'report' | 'simulation';
+  kind: 'article' | 'book' | 'preprint' | 'documentation' | 'standard' | 'specification'
+    | 'report' | 'legal' | 'simulation';
   authors: string;
   year: number;
   title: string;
   venue: string;
   url: string;
+  /** The numbers the dossier takes from it. */
   numbers: string[];
+  topics?: string[];
+  usedFor?: string[];
 }

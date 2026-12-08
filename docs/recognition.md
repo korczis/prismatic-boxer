@@ -411,6 +411,28 @@ the code it is measured with changes ([testing](testing.md)).
 | Plank (s held) | 1 fps | 2 fps | 0 / 0 / 0 | 0 / 0 / 0 | 94 / 90 / 87 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 |
 <!-- boxer:derived:end rates -->
 
+## Metodika a důkazy (method and evidence)
+
+Every number BoxER measures is held to an **error budget** taken from the literature: the
+[literature dossier](evidence/forensic-biomechanics.md) collects what peer-reviewed studies and
+forensic standards (Daubert, ISO/IEC 17025, GUM, ENFSI, SWGDE, the FSR gait code) say about
+sampling rates, filtering, the accuracy of monocular pose estimation and punch biomechanics, and
+its section 8a gives a budget per quantity. Each budget is one file,
+[`content/budgets/`](../content/budgets/), citing its sources in
+[`content/sources.json`](../content/sources.json); a budget without a source, or citing one the
+file lacks, stops the build ([`scripts/content.mjs`](../scripts/content.mjs)).
+
+[`scripts/quality.mjs`](../scripts/quality.mjs) measures every gauge against the synthetic
+athlete's exact truth ([`src/replay/accuracy.ts`](../src/replay/accuracy.ts)): through the
+camera's own path (the filter, the pose rate, 0–3 cm of noise, two starting phases, three paces),
+with Bland–Altman bias and 95 % limits of agreement, RMS, 95th-percentile and largest error, and
+the median lag. It writes one file per gauge, [`content/quality/`](../content/quality/), and the
+lowest pose rate at which, and above which, the largest error stays within the budget is the rate
+the number may be shown from. The gate refuses a quality file measured by other code than the
+harness of now, and a rate that grew past
+[`docs/measured/accuracy.json`](measured/accuracy.json) by more than 1.05× without a reason. No
+real person has been measured yet: this is the dossier's validation step V0, the known truth.
+
 ## Grading (`grading.ts`)
 
 - Each punch scores 0 to 100 once its fist is home, or `RETURN_SLOW` after the punch if it never

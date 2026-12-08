@@ -2,6 +2,26 @@
   "$schema": "./schema/sources.schema.json",
   "sources": [
     {
+      "id": "alenzi2025",
+      "kind": "article",
+      "authors": "Alenzi AR, Alzhrani M, Alanazi A, Alzahrani H",
+      "year": 2025,
+      "title": "Do different two-dimensional camera speeds detect different lower-limb kinematics measures? A laboratory-based cross-sectional study",
+      "venue": "Journal of Clinical Medicine 14(5):1687",
+      "url": "https://doi.org/10.3390/jcm14051687",
+      "numbers": [
+        "30 vs 120 fps, frontal-plane projection angle differed by 2.2-3.5 deg (p <= 0.016) in landing and cutting",
+        "no 3D reference"
+      ],
+      "topics": [
+        "sampling",
+        "camera"
+      ],
+      "usedFor": [
+        "frame-rate effect on peak 2D angles in fast tasks"
+      ]
+    },
+    {
       "id": "atha1985",
       "kind": "article",
       "authors": "Atha J, Yeadon MR, Sandover J, Parsons KC",
@@ -13,6 +33,202 @@
         "0.49 m travelled within 0.1 s of start",
         "impact velocity 8.9 m/s",
         "peak force 4096 N attained within 14 ms of contact"
+      ],
+      "topics": [
+        "punch"
+      ],
+      "usedFor": [
+        "punch time scale (~100 ms)",
+        "impact time scale (~14 ms)"
+      ]
+    },
+    {
+      "id": "balsalobre2015",
+      "kind": "article",
+      "authors": "Balsalobre-Fernández C, Glaister M, Lockey RA",
+      "year": 2015,
+      "title": "The validity and reliability of an iPhone app for measuring vertical jump performance",
+      "venue": "Journal of Sports Sciences 33(15):1574-1579",
+      "url": "https://doi.org/10.1080/02640414.2014.996184",
+      "numbers": [
+        "iPhone 5s high-speed video (240 fps) vs force platform",
+        "ICC 0.997; Bland-Altman bias 1.1 +/- 0.5 cm; r = 0.995"
+      ],
+      "topics": [
+        "camera",
+        "validation"
+      ],
+      "usedFor": [
+        "phone slow-motion as an affordable validated reference"
+      ]
+    },
+    {
+      "id": "bazarevsky2020",
+      "kind": "preprint",
+      "authors": "Bazarevsky V, Grishchenko I, Raveendran K, Zhu T, Zhang F, Grundmann M",
+      "year": 2020,
+      "title": "BlazePose: On-device Real-time Body Pose tracking",
+      "venue": "arXiv:2006.10204 (CVPR 2020 Workshop on Computer Vision for AR/VR)",
+      "url": "https://arxiv.org/abs/2006.10204",
+      "numbers": [
+        "33 keypoints",
+        ">30 fps on a Pixel 2"
+      ],
+      "topics": [
+        "pose-accuracy"
+      ],
+      "usedFor": [
+        "model description; no joint-angle validation in the paper"
+      ]
+    },
+    {
+      "id": "birch2014",
+      "kind": "article",
+      "authors": "Birch I, Vernon W, Burrow G, Walker J",
+      "year": 2014,
+      "title": "The effect of frame rate on the ability of experienced gait analysts to identify characteristics of gait from closed circuit television footage",
+      "venue": "Science & Justice 54(2):159-163",
+      "url": "https://doi.org/10.1016/j.scijus.2013.10.002",
+      "numbers": [
+        "ability to identify gait features falls as frame rate falls (as summarised by rs-primer2017)"
+      ],
+      "topics": [
+        "forensic",
+        "sampling"
+      ],
+      "usedFor": [
+        "frame-rate dependence in forensic video"
+      ]
+    },
+    {
+      "id": "blandaltman1986",
+      "kind": "article",
+      "authors": "Bland JM, Altman DG",
+      "year": 1986,
+      "title": "Statistical methods for assessing agreement between two methods of clinical measurement",
+      "venue": "The Lancet 1(8476):307-310",
+      "url": "https://doi.org/10.1016/s0140-6736(86)90837-8",
+      "numbers": [
+        "correlation is misleading for agreement; use differences, bias and limits of agreement"
+      ],
+      "topics": [
+        "validation"
+      ],
+      "usedFor": [
+        "agreement statistics"
+      ]
+    },
+    {
+      "id": "blandaltman1999",
+      "kind": "article",
+      "authors": "Bland JM, Altman DG",
+      "year": 1999,
+      "title": "Measuring agreement in method comparison studies",
+      "venue": "Statistical Methods in Medical Research 8(2):135-160",
+      "url": "https://doi.org/10.1177/096228029900800204",
+      "numbers": [
+        "95% limits of agreement = mean difference +/- 1.96 SD of differences; confidence intervals; repeated measures and proportional error"
+      ],
+      "topics": [
+        "validation"
+      ],
+      "usedFor": [
+        "agreement statistics with repeated measures"
+      ]
+    },
+    {
+      "id": "casiez2012",
+      "kind": "article",
+      "authors": "Casiez G, Roussel N, Vogel D",
+      "year": 2012,
+      "title": "1€ filter: a simple speed-based low-pass filter for noisy input in interactive systems",
+      "venue": "Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '12), pp. 2527-2530",
+      "url": "https://doi.org/10.1145/2207676.2208639",
+      "numbers": [
+        "first-order low-pass whose cutoff = min_cutoff + beta*|speed|",
+        "two tuning parameters (min cutoff, beta) plus derivative cutoff"
+      ],
+      "topics": [
+        "filtering"
+      ],
+      "usedFor": [
+        "One Euro definition and lag analysis",
+        "correcting BoxER's citation (src/kernel/index.ts names 'Casiraghi et al.')"
+      ]
+    },
+    {
+      "id": "challis1999",
+      "kind": "article",
+      "authors": "Challis JH",
+      "year": 1999,
+      "title": "A procedure for the automatic determination of filter cutoff frequency for the processing of biomechanical data",
+      "venue": "Journal of Applied Biomechanics 15(3):303-317",
+      "url": "https://doi.org/10.1123/jab.15.3.303",
+      "numbers": [
+        "cutoff chosen so that the residual best approximates white noise (autocorrelation)"
+      ],
+      "topics": [
+        "filtering"
+      ],
+      "usedFor": [
+        "alternative automatic cutoff selection"
+      ]
+    },
+    {
+      "id": "daubert1993",
+      "kind": "legal",
+      "authors": "Supreme Court of the United States",
+      "year": 1993,
+      "title": "Daubert v. Merrell Dow Pharmaceuticals, Inc., 509 U.S. 579 (decided June 28, 1993)",
+      "venue": "U.S. Reports 509:579",
+      "url": "https://www.law.cornell.edu/supremecourt/text/509/579",
+      "numbers": [
+        "factors: testability, peer review and publication, known or potential error rate, standards controlling operation, general acceptance"
+      ],
+      "topics": [
+        "forensic"
+      ],
+      "usedFor": [
+        "admissibility criteria translated to app requirements"
+      ]
+    },
+    {
+      "id": "deleva1996",
+      "kind": "article",
+      "authors": "de Leva P",
+      "year": 1996,
+      "title": "Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters",
+      "venue": "Journal of Biomechanics 29(9):1223-1230",
+      "url": "https://doi.org/10.1016/0021-9290(95)00178-6",
+      "numbers": [
+        "segment mass fractions and CoM positions (table used by BoxER)"
+      ],
+      "topics": [
+        "forces"
+      ],
+      "usedFor": [
+        "segment kinetic energy model"
+      ]
+    },
+    {
+      "id": "dill2023",
+      "kind": "article",
+      "authors": "Dill S, Rösch A, Rohr M, Güney G, De Witte L, Schwartz E, Hoog Antink C",
+      "year": 2023,
+      "title": "Accuracy evaluation of 3D pose estimation with MediaPipe Pose for physical exercises",
+      "venue": "Current Directions in Biomedical Engineering 9(1):563-566",
+      "url": "https://doi.org/10.1515/cdbme-2023-1141",
+      "numbers": [
+        "accuracy depends strongly on camera viewing angle and exercise (abstract)",
+        "MediaPipe z output is noisy (as cited by dill2024)"
+      ],
+      "topics": [
+        "pose-accuracy",
+        "camera"
+      ],
+      "usedFor": [
+        "viewing-angle dependence",
+        "depth unreliability"
       ]
     },
     {
@@ -28,6 +244,219 @@
         "squat knee angle median RMSE: lateral MediaPipe 10.7 deg (near side) vs 25.1 deg (far side)",
         "frontal monocular worse than lateral",
         "phones 1080x1920 at 30 fps, Qualisys 100 fps"
+      ],
+      "topics": [
+        "pose-accuracy",
+        "camera"
+      ],
+      "usedFor": [
+        "3D position error budget",
+        "occluded-side error"
+      ]
+    },
+    {
+      "id": "dinu2020",
+      "kind": "article",
+      "authors": "Dinu D, Louis J",
+      "year": 2020,
+      "title": "Biomechanical analysis of the cross, hook, and uppercut in junior vs. elite boxers: implications for training and talent identification",
+      "venue": "Frontiers in Sports and Active Living 2:598861",
+      "url": "https://doi.org/10.3389/fspor.2020.598861",
+      "numbers": [
+        "IMU suit 240 Hz",
+        "elite cross 8.1 +/- 2.1, hook 11.2 +/- 2.0, uppercut 10.2 +/- 1.8 m/s",
+        "IMU-estimated force elite 3000-3240 N (SD 1470-1820 N)"
+      ],
+      "topics": [
+        "punch"
+      ],
+      "usedFor": [
+        "speed references; force estimated (not measured) has huge spread"
+      ]
+    },
+    {
+      "id": "emmerson2026",
+      "kind": "article",
+      "authors": "Emmerson J, Needham L, Williams S, Colyer S",
+      "year": 2026,
+      "title": "The compromise between accuracy and computational cost: system requirements of a markerless motion analysis tool for workload monitoring in tennis",
+      "venue": "PeerJ 14:e21860",
+      "url": "https://doi.org/10.7717/peerj.21860",
+      "numbers": [
+        "8 cameras, 200 Hz, 1080p reference",
+        "50 Hz acceptable for external work (RMSD 1.4%), 100 Hz for internal work (RMSD 0.9%)",
+        "quarter resolution: RMSD ~640% (external)"
+      ],
+      "topics": [
+        "sampling",
+        "pose-accuracy"
+      ],
+      "usedFor": [
+        "minimum frame rate for mechanical work/energy",
+        "resolution matters more than fps"
+      ]
+    },
+    {
+      "id": "enfsi-bpm-di-02",
+      "kind": "standard",
+      "authors": "ENFSI Digital Imaging Working Group",
+      "year": 2018,
+      "title": "Best Practice Manual for Forensic Image and Video Enhancement, ENFSI-BPM-DI-02, Version 01 (June 2018)",
+      "venue": "European Network of Forensic Science Institutes",
+      "url": "https://enfsi.eu/wp-content/uploads/2017/06/Best-Practice-Manual-for-Forensic-Image-and-Video-Enhancement.pdf",
+      "numbers": [
+        "6.1 minimum validation: defined environment, input class, task, process, rules for known flaws, example set",
+        "6.2 identify all uncertainty components and estimate them from validation data",
+        "verified (bit-identical) copies and working copies; audit trail"
+      ],
+      "topics": [
+        "forensic",
+        "validation"
+      ],
+      "usedFor": [
+        "method validation content; uncertainty components; audit trail"
+      ]
+    },
+    {
+      "id": "finlay2023",
+      "kind": "article",
+      "authors": "Finlay MJ, Page RM, Greig M, Bridge CA",
+      "year": 2023,
+      "title": "Test-retest reliability and sensitivity of senior elite amateur boxers maximal punch force, as quantified by a vertically mounted force plate",
+      "venue": "PLOS ONE 18(8):e0289791",
+      "url": "https://doi.org/10.1371/journal.pone.0289791",
+      "numbers": [
+        "force plate 2000 Hz",
+        "rear hook 2624 +/- 581 N, lead hook 2524 +/- 532 N, cross 2425 +/- 545 N, jab 1645 +/- 537 N",
+        "RFD 116,675-296,448 N/s"
+      ],
+      "topics": [
+        "punch",
+        "validation"
+      ],
+      "usedFor": [
+        "force references; kilohertz sampling needed for impact kinetics"
+      ]
+    },
+    {
+      "id": "fsr-c-137",
+      "kind": "standard",
+      "authors": "Forensic Science Regulator; Chartered Society of Forensic Sciences; College of Podiatry",
+      "year": 2020,
+      "title": "Code of Practice for Forensic Gait Analysis, Issue 2 (FSR-C-137)",
+      "venue": "Forensic Science Regulator, UK (Crown Copyright 2020)",
+      "url": "https://assets.publishing.service.gov.uk/media/5f6372d4e90e0759fdaaba38/137_Forensic_Gait_Analysis_Issue_2.pdf",
+      "numbers": [
+        "6.3.1: known limitations shall be communicated before casework",
+        "17.1.1: even 'standard' methods require internal validation (verification)",
+        "17.2.1: validation steps a-k (end-user requirements, specification, risk assessment, acceptance criteria, plan, report, statement of completion)",
+        "loss-less working copies of footage"
+      ],
+      "topics": [
+        "forensic",
+        "validation"
+      ],
+      "usedFor": [
+        "validation lifecycle and limitation disclosure"
+      ]
+    },
+    {
+      "id": "gao2026",
+      "kind": "article",
+      "authors": "Gao M, An Y, Feng C, Yang Z, Xu Z, Mao D, Shang Q, Sun Z",
+      "year": 2026,
+      "title": "Accuracy of markerless motion capture in assessing sagittal-plane lower limb kinematics during running: a systematic review and meta-analysis",
+      "venue": "Frontiers in Bioengineering and Biotechnology 14:1915559",
+      "url": "https://doi.org/10.3389/fbioe.2026.1915559",
+      "numbers": [
+        "pooled RMSE hip 3.84 deg (2.53-5.15), knee 4.30 deg (2.55-6.05), ankle 3.93 deg (2.29-5.58)",
+        "8 studies",
+        "no consistent advantage for higher frame rate or more cameras (joint angles)"
+      ],
+      "topics": [
+        "pose-accuracy",
+        "sampling"
+      ],
+      "usedFor": [
+        "best-case sagittal angle error budget"
+      ]
+    },
+    {
+      "id": "gholami2026",
+      "kind": "article",
+      "authors": "Gholami B, Hollinger D, Zhai X, Liew BXW",
+      "year": 2026,
+      "title": "Monocular two-dimensional and 3D red-green-blue-camera marker-less motion capture systems for human lower-limb activities: scoping review",
+      "venue": "Journal of Medical Internet Research 28:e91609",
+      "url": "https://doi.org/10.2196/91609",
+      "numbers": [
+        "39 studies",
+        "most consistent for sagittal hip/knee flexion; frontal, transverse and occluded-side estimation less robust"
+      ],
+      "topics": [
+        "pose-accuracy"
+      ],
+      "usedFor": [
+        "plane and occlusion limitations"
+      ]
+    },
+    {
+      "id": "giakas1997",
+      "kind": "article",
+      "authors": "Giakas G, Baltzopoulos V",
+      "year": 1997,
+      "title": "A comparison of automatic filtering techniques applied to biomechanical walking data",
+      "venue": "Journal of Biomechanics 30(8):847-850",
+      "url": "https://doi.org/10.1016/s0021-9290(97)00042-0",
+      "numbers": [
+        "1440 signals with known truth and added noise",
+        "no single technique best in all cases"
+      ],
+      "topics": [
+        "filtering",
+        "validation"
+      ],
+      "usedFor": [
+        "synthetic known-truth battery as a validation design"
+      ]
+    },
+    {
+      "id": "gong2026",
+      "kind": "article",
+      "authors": "Gong Z, Ma H, Nishimura T, Ijuin K",
+      "year": 2026,
+      "title": "Smartphone-based markerless motion capture for lower-limb biomechanical assessment in sport and rehabilitation: a scoping review of tool diversity and validation practice",
+      "venue": "Sensors 26(22):7341",
+      "url": "https://doi.org/10.3390/s26227341",
+      "numbers": [
+        "128 studies",
+        "no validity metric family reported by a majority; 21 (16.4%) reported none",
+        "46 referenced against 3D motion capture"
+      ],
+      "topics": [
+        "validation",
+        "pose-accuracy"
+      ],
+      "usedFor": [
+        "state of validation practice: report a full metric set"
+      ]
+    },
+    {
+      "id": "grishchenko2022",
+      "kind": "preprint",
+      "authors": "Grishchenko I, Bazarevsky V, Zanfir A, Bazavan EG, Zanfir M, Yee R, Raveendran K, Zhdanovich M, Grundmann M, Sminchisescu C",
+      "year": 2022,
+      "title": "BlazePose GHUM Holistic: Real-time 3D Human Landmarks and Pose Estimation",
+      "venue": "arXiv:2206.11678",
+      "url": "https://arxiv.org/abs/2206.11678",
+      "numbers": [
+        "3D landmarks from a single RGB image"
+      ],
+      "topics": [
+        "pose-accuracy"
+      ],
+      "usedFor": [
+        "origin of the world landmarks"
       ]
     },
     {
@@ -41,6 +470,153 @@
       "numbers": [
         "4.3.7: rectangular distribution, u^2 = (a+ - a-)^2/12",
         "6.3.1: coverage factor k generally 2 to 3; U = k*u_c"
+      ],
+      "topics": [
+        "forensic",
+        "uncertainty"
+      ],
+      "usedFor": [
+        "uncertainty budget method; frame-quantisation uncertainty"
+      ]
+    },
+    {
+      "id": "hamill1997",
+      "kind": "article",
+      "authors": "Hamill J, Caldwell GE, Derrick TR",
+      "year": 1997,
+      "title": "Reconstructing digital signals using Shannon's sampling theorem",
+      "venue": "Journal of Applied Biomechanics 13(2):226-238",
+      "url": "https://doi.org/10.1123/jab.13.2.226",
+      "numbers": [
+        "signals sampled above the Nyquist rate can be reconstructed between samples (sinc interpolation)"
+      ],
+      "topics": [
+        "sampling"
+      ],
+      "usedFor": [
+        "sub-frame peak reconstruction argument"
+      ]
+    },
+    {
+      "id": "hopkins2000",
+      "kind": "article",
+      "authors": "Hopkins WG",
+      "year": 2000,
+      "title": "Measures of reliability in sports medicine and science",
+      "venue": "Sports Medicine 30(1):1-15",
+      "url": "https://doi.org/10.2165/00007256-200030010-00001",
+      "numbers": [
+        "typical error = SD of an individual's repeated measurements"
+      ],
+      "topics": [
+        "validation"
+      ],
+      "usedFor": [
+        "typical error for session-to-session reliability"
+      ]
+    },
+    {
+      "id": "iso17025-2017",
+      "kind": "standard",
+      "authors": "ISO/IEC",
+      "year": 2017,
+      "title": "ISO/IEC 17025:2017 General requirements for the competence of testing and calibration laboratories",
+      "venue": "ISO/IEC (copy published by law.resource.org as incorporated by reference)",
+      "url": "https://law.resource.org/pub/us/cfr/ibr/inc/iec/iec.17025.2017.pdf",
+      "numbers": [
+        "7.2.2.1: validate laboratory-developed methods; techniques include bias/precision vs references, systematic assessment of influence factors, robustness",
+        "7.2.2.3: performance characteristics (range, accuracy, uncertainty, repeatability, robustness, bias)",
+        "7.2.2.4: retain validation records",
+        "7.6.3: testing labs shall evaluate measurement uncertainty"
+      ],
+      "topics": [
+        "forensic",
+        "validation",
+        "uncertainty"
+      ],
+      "usedFor": [
+        "validation and uncertainty requirements translated to the app"
+      ]
+    },
+    {
+      "id": "johansen2022",
+      "kind": "article",
+      "authors": "Johansen B, van den Tillaar R",
+      "year": 2022,
+      "title": "Athletics - the world's most measurable sport, but at what price? A comparison of fully automatic timing with times measured with standard mobile phones",
+      "venue": "Sensors 22(7):2774",
+      "url": "https://doi.org/10.3390/s22072774",
+      "numbers": [
+        "iPhone 120 and 240 fps vs fully automatic timing",
+        "start-on-light: mean difference 0.000 s; SD 0.003 s (120 fps), 0.001 s (240 fps)",
+        "theoretical max error ~0.004 s at 240 fps"
+      ],
+      "topics": [
+        "camera",
+        "sampling",
+        "validation"
+      ],
+      "usedFor": [
+        "phone high-speed timing accuracy"
+      ]
+    },
+    {
+      "id": "kimm2015",
+      "kind": "article",
+      "authors": "Kimm D, Thiel DV",
+      "year": 2015,
+      "title": "Hand speed measurements in boxing",
+      "venue": "Procedia Engineering 112:502-506",
+      "url": "https://doi.org/10.1016/j.proeng.2015.07.232",
+      "numbers": [
+        "16 amateurs, wrist accelerometer, jab and cross in the air",
+        "cross speed vs reach r = 0.57; jab speed vs experience r = 0.56"
+      ],
+      "topics": [
+        "punch"
+      ],
+      "usedFor": [
+        "air-punch (shadowboxing) speed measurement with a wearable reference"
+      ]
+    },
+    {
+      "id": "koo2016",
+      "kind": "article",
+      "authors": "Koo TK, Li MY",
+      "year": 2016,
+      "title": "A guideline of selecting and reporting intraclass correlation coefficients for reliability research",
+      "venue": "Journal of Chiropractic Medicine 15(2):155-163",
+      "url": "https://doi.org/10.1016/j.jcm.2016.02.012",
+      "numbers": [
+        "10 ICC forms; report model, type, definition",
+        "95% CI of ICC: <0.5 poor, 0.5-0.75 moderate, 0.75-0.9 good, >0.9 excellent"
+      ],
+      "topics": [
+        "validation"
+      ],
+      "usedFor": [
+        "ICC choice and reporting"
+      ]
+    },
+    {
+      "id": "kristianslund2012",
+      "kind": "article",
+      "authors": "Kristianslund E, Krosshaug T, van den Bogert AJ",
+      "year": 2012,
+      "title": "Effect of low pass filtering on joint moments from inverse dynamics: implications for injury prevention",
+      "venue": "Journal of Biomechanics 45(4):666-671",
+      "url": "https://doi.org/10.1016/j.jbiomech.2011.12.011",
+      "numbers": [
+        "peak knee abduction moment 1.27 vs 1.64 Nm/kg for 10-10 vs 10-50 Hz cutoffs",
+        "hip flexion moment 3.64 vs 5.92 Nm/kg",
+        "240 Hz cameras, 960 Hz force plate"
+      ],
+      "topics": [
+        "filtering",
+        "forces"
+      ],
+      "usedFor": [
+        "derived kinetics depend strongly on filter choice"
       ]
     },
     {
@@ -55,6 +631,128 @@
         "MediaPipe vs Qualisys overall absolute error 8.57 +/- 3.06 deg",
         "elbow flexion median AE 13.6-15.9 deg; RMS 21.9-22.5 deg",
         "30 fps RGB, 180 Hz reference, n = 6"
+      ],
+      "topics": [
+        "pose-accuracy"
+      ],
+      "usedFor": [
+        "MediaPipe elbow/shoulder error budget (front view)"
+      ]
+    },
+    {
+      "id": "lenetsky2013",
+      "kind": "article",
+      "authors": "Lenetsky S, Harris N, Brughelli M",
+      "year": 2013,
+      "title": "Assessment and contributors of punching forces in combat sports athletes: implications for strength and conditioning",
+      "venue": "Strength and Conditioning Journal 35(2):1-7",
+      "url": "https://doi.org/10.1519/SSC.0b013e31828b6c12",
+      "numbers": [
+        "review of punch force assessment methods (abstract not read; bibliographic record verified)"
+      ],
+      "topics": [
+        "punch"
+      ],
+      "usedFor": [
+        "context on force assessment methods"
+      ]
+    },
+    {
+      "id": "lenetsky2015",
+      "kind": "article",
+      "authors": "Lenetsky S, Nates RJ, Brughelli M, Harris NK",
+      "year": 2015,
+      "title": "Is effective mass in combat sports punching above its weight?",
+      "venue": "Human Movement Science 40:89-97",
+      "url": "https://doi.org/10.1016/j.humov.2014.11.016",
+      "numbers": [
+        "effective mass = athlete's inertial contribution to momentum transfer at impact",
+        "punching adds force during impact, challenging the effective-mass model"
+      ],
+      "topics": [
+        "punch",
+        "forces"
+      ],
+      "usedFor": [
+        "why force cannot be derived from speed and body mass"
+      ]
+    },
+    {
+      "id": "lenetsky2020",
+      "kind": "article",
+      "authors": "Lenetsky S, Brughelli M, Nates RJ, Neville JG, Cross MR, Lormier AV",
+      "year": 2020,
+      "title": "Defining the phases of boxing punches: a mixed-method approach",
+      "venue": "Journal of Strength and Conditioning Research 34(4):1040-1051",
+      "url": "https://doi.org/10.1519/JSC.0000000000002895",
+      "numbers": [
+        "straight punches: initiation, execution, impact; hooks add wind-up (from catalogue/thesis summaries)"
+      ],
+      "topics": [
+        "punch"
+      ],
+      "usedFor": [
+        "phase definitions for punch duration"
+      ]
+    },
+    {
+      "id": "mediapipe-docs",
+      "kind": "documentation",
+      "authors": "Google AI Edge",
+      "year": 2026,
+      "title": "Pose landmark detection guide (Pose Landmarker)",
+      "venue": "Google AI for Developers documentation",
+      "url": "https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker",
+      "numbers": [
+        "image landmarks: x,y normalised; z is depth relative to the hip midpoint",
+        "world landmarks in metres with the hip midpoint as origin",
+        "visibility and presence in [0,1]"
+      ],
+      "topics": [
+        "pose-accuracy"
+      ],
+      "usedFor": [
+        "what the world landmarks are (hip-centred, model-scaled)"
+      ]
+    },
+    {
+      "id": "mosler2024",
+      "kind": "article",
+      "authors": "Mosler D, Kacprzak J, Wąsik J",
+      "year": 2024,
+      "title": "Higher values of force and acceleration in rear cross than lead jab: differences in technique execution by boxers",
+      "venue": "Applied Sciences 14(7):2830",
+      "url": "https://doi.org/10.3390/app14072830",
+      "numbers": [
+        "contact time rear cross ~0.03 s, lead jab ~0.02 s",
+        "IMU 2000 Hz",
+        "force rear cross 1709 N, jab 1177 N (force plate)"
+      ],
+      "topics": [
+        "punch"
+      ],
+      "usedFor": [
+        "contact time ~20-30 ms"
+      ]
+    },
+    {
+      "id": "needham2021",
+      "kind": "article",
+      "authors": "Needham L, Evans M, Cosker DP, Wade L, McGuigan PM, Bilzon JL, Colyer SL",
+      "year": 2021,
+      "title": "The accuracy of several pose estimation methods for 3D joint centre localisation",
+      "venue": "Scientific Reports 11:20673",
+      "url": "https://doi.org/10.1038/s41598-021-00212-x",
+      "numbers": [
+        "systematic hip/knee joint-centre offsets ~30-50 mm",
+        "ankle 1-15 mm depending on activity",
+        "multi-camera 200 Hz"
+      ],
+      "topics": [
+        "pose-accuracy"
+      ],
+      "usedFor": [
+        "systematic landmark bias (training-label definitions)"
       ]
     },
     {
@@ -70,6 +768,54 @@
         "push-ups best diagonal 90-180 cm: 85.7% detection, MAE 0.29 reps; worst frontal 360 cm: 20%, MAE 2.70",
         "squats best diagonal 200 cm: 95.5%, MAE 0.05; worst side 90 cm: 0%, MAE 5",
         "recommend 180-200 cm, diagonal or frontal"
+      ],
+      "topics": [
+        "camera",
+        "validation"
+      ],
+      "usedFor": [
+        "rep-count error budget",
+        "camera placement guidance"
+      ]
+    },
+    {
+      "id": "piorkowski2011",
+      "kind": "article",
+      "authors": "Piorkowski BA, Lees A, Barton GJ",
+      "year": 2011,
+      "title": "Single maximal versus combination punch kinematics",
+      "venue": "Sports Biomechanics 10(1):1-11",
+      "url": "https://doi.org/10.1080/14763141.2010.547590",
+      "numbers": [
+        "single maximal contact speed 9.26 +/- 2.09 m/s",
+        "combinations 7.49-8.01 m/s",
+        "hooks faster than jab and cross; jab/cross shorter delivery"
+      ],
+      "topics": [
+        "punch"
+      ],
+      "usedFor": [
+        "fist speed reference ranges"
+      ]
+    },
+    {
+      "id": "robertson2003",
+      "kind": "article",
+      "authors": "Robertson DGE, Dowling JJ",
+      "year": 2003,
+      "title": "Design and responses of Butterworth and critically damped digital filters",
+      "venue": "Journal of Electromyography and Kinesiology 13(6):569-573",
+      "url": "https://doi.org/10.1016/s1050-6411(03)00080-4",
+      "numbers": [
+        "Butterworth is underdamped: overshoots rapid transitions",
+        "forward+reverse pass gives zero lag",
+        "Butterworth preferred for data that will be double-differentiated"
+      ],
+      "topics": [
+        "filtering"
+      ],
+      "usedFor": [
+        "dual-pass Butterworth choice and overshoot caveat"
       ]
     },
     {
@@ -85,6 +831,53 @@
         "joint-angle variability up to +/-5 deg (SD) in clinical gait labs; +/-5 deg is perhaps the best expected from video",
         "identification studies used >= 20 fps; CCTV often < 8 fps; identification ability falls with frame rate",
         "camera position relative to the plane of motion is particularly important"
+      ],
+      "topics": [
+        "forensic"
+      ],
+      "usedFor": [
+        "forensic baseline for video angle error",
+        "frame-rate and viewpoint requirements"
+      ]
+    },
+    {
+      "id": "shrestha2026",
+      "kind": "article",
+      "authors": "Shrestha S, Honda Y, Toda H, Chin T, Irie M",
+      "year": 2026,
+      "title": "Concurrent validity and agreement of viewpoint-dependent markerless motion tracking in upper-limb assessment: a validation against optoelectronic motion capture",
+      "venue": "Sensors 26(19):6248",
+      "url": "https://doi.org/10.3390/s26196248",
+      "numbers": [
+        "MediaPipe planar shoulder abduction: ICC 0.63-0.82, RMSE 9.00-11.23 deg",
+        "out-of-plane and forearm pronation: ICC <= 0.34, RMSE > 30 deg",
+        "three viewpoints vs 8-camera optoelectronic"
+      ],
+      "topics": [
+        "pose-accuracy",
+        "camera"
+      ],
+      "usedFor": [
+        "upper-limb (guard, punch) angle error budget and viewpoint dependence"
+      ]
+    },
+    {
+      "id": "sim-angle-projection",
+      "kind": "simulation",
+      "authors": "BoxER measurement dossier",
+      "year": 2026,
+      "title": "Projected planar knee angle against camera yaw, orthographic (pure Python)",
+      "venue": "scripts/evidence/sim_angle.py (output: scripts/evidence/sim-angle-output.txt)",
+      "url": "scripts/evidence/sim_angle.py",
+      "numbers": [
+        "knee angles 70-170 deg with 0-20 deg shank lean: error <= 0.7 deg at 10 deg yaw, <= 2.9 at 20, <= 6.6 at 30, <= 15.4 at 45"
+      ],
+      "topics": [
+        "sampling",
+        "simulation"
+      ],
+      "usedFor": [
+        "camera placement within +-20 deg of perpendicular"
       ]
     },
     {
@@ -92,13 +885,83 @@
       "kind": "simulation",
       "authors": "BoxER measurement dossier",
       "year": 2026,
-      "title": "Peak speed and acceleration recovered from a Hann speed pulse sampled at 15-240 fps, at random phase, by central differences (seeded, pure Python)",
+      "title": "Peak speed and acceleration recovered from a Hann speed pulse sampled at 15-240 fps at random phase, by central differences, raw and through the One Euro filter (seeded, pure Python)",
       "venue": "scripts/evidence/sim.py (output: scripts/evidence/sim-output.txt)",
       "url": "scripts/evidence/sim.py",
       "numbers": [
         "80 ms pulse: 0.57 of the true peak at 30 fps, 0.96 at 120, 0.99 at 240",
         "100 ms pulse: 0.67 at 30 fps, 0.97 at 120",
-        "peak timing RMS error 0.29 frame intervals: 9.8 ms at 30 fps"
+        "peak timing RMS error 0.29 frame intervals: 9.8 ms at 30 fps",
+        "through BoxER's One Euro defaults a 100 ms pulse reads 0.58 (image units) or 0.63 (metres) at 30 fps"
+      ],
+      "topics": [
+        "sampling",
+        "simulation"
+      ],
+      "usedFor": [
+        "peak-speed error budget",
+        "One Euro must not feed peak readouts"
+      ]
+    },
+    {
+      "id": "sinclair2013",
+      "kind": "article",
+      "authors": "Sinclair J, Taylor PJ, Hobbs SJ",
+      "year": 2013,
+      "title": "Digital filtering of three-dimensional lower extremity kinematics: an assessment",
+      "venue": "Journal of Human Kinetics 39:25-36",
+      "url": "https://doi.org/10.2478/hukin-2013-0065",
+      "numbers": [
+        "running 4.0 m/s, 250 Hz capture",
+        "residual analysis optimum 10 Hz; FFT 95% power 10 Hz, 99% power 25 Hz",
+        "acceleration ICC vs unfiltered 0.21-0.87 even at 25 Hz"
+      ],
+      "topics": [
+        "filtering"
+      ],
+      "usedFor": [
+        "cutoff ranges for fast movement",
+        "second-derivative fragility"
+      ]
+    },
+    {
+      "id": "smith2000",
+      "kind": "article",
+      "authors": "Smith MS, Dyson RJ, Hale T, Janaway L",
+      "year": 2000,
+      "title": "Development of a boxing dynamometer and its punch force discrimination efficacy",
+      "venue": "Journal of Sports Sciences 18(6):445-450",
+      "url": "https://doi.org/10.1080/02640410050074377",
+      "numbers": [
+        "rear hand ~4800 N elite, ~3722 N intermediate, ~2381 N novice (from abstract summaries)",
+        "lead hand ~2847/2283/1604 N"
+      ],
+      "topics": [
+        "punch"
+      ],
+      "usedFor": [
+        "force reference ranges measured with instrumented target"
+      ]
+    },
+    {
+      "id": "stanley2018",
+      "kind": "article",
+      "authors": "Stanley E, Thomson E, Smith G, Lamb KL",
+      "year": 2018,
+      "title": "An analysis of the three-dimensional kinetics and kinematics of maximal effort punches among amateur boxers",
+      "venue": "International Journal of Performance Analysis in Sport 18(5):835-854",
+      "url": "https://doi.org/10.1080/24748668.2018.1525651",
+      "numbers": [
+        "lead hook peak fist velocity 11.95 +/- 1.84 m/s",
+        "jab shortest delivery time ~405 ms",
+        "rear uppercut shoulder angular velocity 1069.8 +/- 104.5 deg/s",
+        "lead uppercut elbow angular velocity 651.0 +/- 357.5 deg/s"
+      ],
+      "topics": [
+        "punch"
+      ],
+      "usedFor": [
+        "fist speed and joint angular velocity references"
       ]
     },
     {
@@ -114,6 +977,135 @@
         "temporal gait MAE 0.02 s",
         "25 Hz video, 960x540, ~3.3 m distance",
         "4th-order zero-lag Butterworth 5 Hz on keypoints"
+      ],
+      "topics": [
+        "pose-accuracy",
+        "sampling"
+      ],
+      "usedFor": [
+        "sagittal angle error budget",
+        "low frame rate limits short phases"
+      ]
+    },
+    {
+      "id": "swgde-photogrammetry",
+      "kind": "standard",
+      "authors": "Scientific Working Group on Digital Evidence (SWGDE)",
+      "year": 2022,
+      "title": "SWGDE Best Practices for the Forensic Use of Photogrammetry, Version 1.2 (January 13, 2022)",
+      "venue": "SWGDE",
+      "url": "https://www.swgde.org/wp-content/uploads/2023/11/2022-01-13-SWGDE-Best-Practices-for-the-Forensic-Use-of-Photogrammetry_v1.2.pdf",
+      "numbers": [
+        "verify original or bit-for-bit duplicate; work on working copies",
+        "estimate imprecision and bias; otherwise state limitations",
+        "velocity relies on a known, regular frame rate",
+        "uncertainty depends on pixels per unit length"
+      ],
+      "topics": [
+        "forensic",
+        "camera"
+      ],
+      "usedFor": [
+        "uncertainty reporting, frame-timing requirement, evidence handling"
+      ]
+    },
+    {
+      "id": "uhlrich2023",
+      "kind": "article",
+      "authors": "Uhlrich SD, Falisse A, Kidziński Ł, Muccini J, Ko M, Chaudhari AS, Hicks JL, Delp SL",
+      "year": 2023,
+      "title": "OpenCap: Human movement dynamics from smartphone videos",
+      "venue": "PLOS Computational Biology 19(10):e1011462",
+      "url": "https://doi.org/10.1371/journal.pcbi.1011462",
+      "numbers": [
+        "kinematics and dynamics need two or more smartphones plus a musculoskeletal model"
+      ],
+      "topics": [
+        "pose-accuracy",
+        "forces"
+      ],
+      "usedFor": [
+        "what it takes to estimate forces from video (multi-view + physics model)"
+      ]
+    },
+    {
+      "id": "wade2022",
+      "kind": "article",
+      "authors": "Wade L, Needham L, McGuigan P, Bilzon J",
+      "year": 2022,
+      "title": "Applications and limitations of current markerless motion capture methods for clinical gait biomechanics",
+      "venue": "PeerJ 10:e12995",
+      "url": "https://doi.org/10.7717/peerj.12995",
+      "numbers": [
+        "joint centres and joint angles not yet sufficiently accurate for clinical applications",
+        "open-source pose models were never designed for biomechanics; training labels inconsistent"
+      ],
+      "topics": [
+        "pose-accuracy"
+      ],
+      "usedFor": [
+        "limitations statement"
+      ]
+    },
+    {
+      "id": "walilko2005",
+      "kind": "article",
+      "authors": "Walilko TJ, Viano DC, Bir CA",
+      "year": 2005,
+      "title": "Biomechanics of the head for Olympic boxer punches to the face",
+      "venue": "British Journal of Sports Medicine 39(10):710-719",
+      "url": "https://doi.org/10.1136/bjsm.2004.014126",
+      "numbers": [
+        "punch force 3427 +/- 811 N",
+        "hand velocity 9.14 +/- 2.06 m/s",
+        "effective punch mass 2.9 +/- 2.0 kg",
+        "head acceleration 58 +/- 13 g"
+      ],
+      "topics": [
+        "punch"
+      ],
+      "usedFor": [
+        "fist speed reference",
+        "effective mass variability (force not derivable from speed)"
+      ]
+    },
+    {
+      "id": "washabaugh2022",
+      "kind": "article",
+      "authors": "Washabaugh EP, Shanmugam TA, Ranganathan R, Krishnan C",
+      "year": 2022,
+      "title": "Comparing the accuracy of open-source pose estimation methods for measuring gait kinematics",
+      "venue": "Gait & Posture 97:188-195",
+      "url": "https://doi.org/10.1016/j.gaitpost.2022.08.008",
+      "numbers": [
+        "hip error OpenPose 3.7 +/- 1.3 deg, MoveNet Thunder 4.6 +/- 1.8 deg",
+        "knee error OpenPose 5.1 +/- 2.5 deg",
+        "32 participants, sagittal video"
+      ],
+      "topics": [
+        "pose-accuracy"
+      ],
+      "usedFor": [
+        "sagittal angle error budget"
+      ]
+    },
+    {
+      "id": "weir2005",
+      "kind": "article",
+      "authors": "Weir JP",
+      "year": 2005,
+      "title": "Quantifying test-retest reliability using the intraclass correlation coefficient and the SEM",
+      "venue": "Journal of Strength and Conditioning Research 19(1):231-240",
+      "url": "https://doi.org/10.1519/15184.1",
+      "numbers": [
+        "ICC(2,1) includes systematic error, ICC(3,1) excludes it",
+        "SEM gives the minimal difference for a real individual change"
+      ],
+      "topics": [
+        "validation"
+      ],
+      "usedFor": [
+        "SEM and minimal detectable change"
       ]
     },
     {
@@ -127,6 +1119,95 @@
       "numbers": [
         "contact velocities 5.9-8.2 m/s",
         "peak velocities 6.6-12.5 m/s reached 8-21 ms before contact"
+      ],
+      "topics": [
+        "punch"
+      ],
+      "usedFor": [
+        "peak timing relative to contact; sub-frame at 30 fps"
+      ]
+    },
+    {
+      "id": "wicg-rvfc",
+      "kind": "specification",
+      "authors": "W3C Web Platform Incubator Community Group",
+      "year": 2026,
+      "title": "HTMLVideoElement.requestVideoFrameCallback() (VideoFrameCallbackMetadata: presentationTime, expectedDisplayTime, mediaTime, presentedFrames, captureTime)",
+      "venue": "WICG draft specification",
+      "url": "https://wicg.github.io/video-rvfc/",
+      "numbers": [
+        "per-frame captureTime for camera frames; presentedFrames reveals dropped frames"
+      ],
+      "topics": [
+        "camera",
+        "sampling"
+      ],
+      "usedFor": [
+        "per-frame timestamps and dropped-frame detection in the browser"
+      ]
+    },
+    {
+      "id": "winter2009",
+      "kind": "book",
+      "authors": "Winter DA",
+      "year": 2009,
+      "title": "Biomechanics and Motor Control of Human Movement, 4th ed.",
+      "venue": "John Wiley & Sons",
+      "url": "https://doi.org/10.1002/9780470549148",
+      "numbers": [
+        "residual analysis for cutoff selection (ch. 2)",
+        ">99% of heel-marker power in walking below the 7th harmonic (as quoted from the book, p. 33 of the 2nd ed., in the clinicalgaitanalysis.com FAQ; not read first-hand)"
+      ],
+      "topics": [
+        "sampling",
+        "filtering"
+      ],
+      "usedFor": [
+        "residual-analysis cutoff selection",
+        "frequency content of gait"
+      ]
+    },
+    {
+      "id": "xu2024",
+      "kind": "article",
+      "authors": "Xu Q, Mao R, Xi C",
+      "year": 2024,
+      "title": "A comparative analysis of punching in boxing and sanda: kinematic differences based on the cross and uppercut",
+      "venue": "Frontiers in Sports and Active Living 6:1441470",
+      "url": "https://doi.org/10.3389/fspor.2024.1441470",
+      "numbers": [
+        "200 Hz video, 10 Hz low-pass",
+        "air punches: cross 7.30-8.48 m/s, uppercut 9.88-11.00 m/s (column labels inconsistent in paper)",
+        "elbow angular velocity cross 10.4-11.6 rad/s"
+      ],
+      "topics": [
+        "punch",
+        "sampling",
+        "filtering"
+      ],
+      "usedFor": [
+        "shadowboxing (air punch) speeds",
+        "typical lab fps and cutoff for punches"
+      ]
+    },
+    {
+      "id": "yu1999",
+      "kind": "article",
+      "authors": "Yu B, Gabriel D, Noble L, An KN",
+      "year": 1999,
+      "title": "Estimate of the optimum cutoff frequency for the Butterworth low-pass digital filter",
+      "venue": "Journal of Applied Biomechanics 15(3):318-329",
+      "url": "https://doi.org/10.1123/jab.15.3.318",
+      "numbers": [
+        "optimum cutoff defined by minimum error in second derivative",
+        "estimated vs true optimum cutoff R^2 = 0.96",
+        "residual-analysis cutoffs significantly lower than optimum, especially at high sampling rates"
+      ],
+      "topics": [
+        "filtering"
+      ],
+      "usedFor": [
+        "cutoff selection for acceleration"
       ]
     },
     {
@@ -141,6 +1222,15 @@
         "squat ICC 0.773 with confidence gate >= 0.3; 0.428 and RMSE 25.43 deg without",
         "static vs goniometer RMSE 15.49 deg with angle-dependent signed error",
         "15.7% of observations failed the confidence gate"
+      ],
+      "topics": [
+        "pose-accuracy",
+        "validation"
+      ],
+      "usedFor": [
+        "squat depth error budget",
+        "need for a visibility gate",
+        "reference is 2D annotation, not mocap"
       ]
     }
   ]
