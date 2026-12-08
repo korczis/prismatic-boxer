@@ -797,6 +797,23 @@ describe('viz3d shared renderer', () => {
     expect(said).toEqual([true, false, true, false, true, false]);
   });
 
+  it('stands still while the renderer is in a VR session, and goes on after it', () => {
+    const frames: Array<(t: number) => void> = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => frames.push(cb));
+    const s = new Shared(QUALITY.low, () => fakeGl() as never);
+    const v = { active: true, tick: () => true, draw: vi.fn(), lost: vi.fn(), failed: vi.fn() };
+    s.add(v);
+    s.presenting = true;
+    frames.shift()!(16);
+    expect([v.draw.mock.calls.length, frames.length]).toEqual([0, 0]);
+    s.wake();
+    expect(frames).toHaveLength(0);
+    s.presenting = false;
+    s.wake();
+    frames.shift()!(32);
+    expect(v.draw).toHaveBeenCalledOnce();
+  });
+
   it('a view that throws is told, and the others and the loop go on', () => {
     const frames: Array<(t: number) => void> = [];
     vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => frames.push(cb));

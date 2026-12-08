@@ -758,6 +758,7 @@ build of this page.
 | Quality | [`@playwright/test`](https://www.npmjs.com/package/@playwright/test) | `1.65.2` | End-to-end tests in Chromium, fake camera; README rasters |
 | Quality | [`@types/node`](https://www.npmjs.com/package/@types/node) | `22.20.7` | Types for the Node-side tests, gates and configs |
 | Quality | [`@vitest/coverage-v8`](https://www.npmjs.com/package/@vitest/coverage-v8) | `5.1.2` | V8 coverage of the unit suite, read by the new-code gate |
+| Quality | [`iwer`](https://www.npmjs.com/package/iwer) | `2.9.2` | An emulated Quest headset (WebXR) for the VR and AR tests, never shipped |
 | Quality | [`monocart-coverage-reports`](https://www.npmjs.com/package/monocart-coverage-reports) | `3.3.1` | Maps browser V8 coverage back to src/** by source map |
 | Quality | [`vitest`](https://www.npmjs.com/package/vitest) | `5.1.2` | Unit tests of analysers, coach, runner and journal |
 | Docs | [`@types/cytoscape`](https://www.npmjs.com/package/@types/cytoscape) | `3.31.0` | Types for Cytoscape |

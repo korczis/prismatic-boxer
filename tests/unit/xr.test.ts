@@ -1,0 +1,173 @@
+import { Group, Vector3 } from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { LANDMARK_COUNT } from '../../src/vision/types';
+import { clipOf, type Track } from '../../src/viz3d/clip';
+import { estimateNote } from '../../src/viz3d/common';
+import { N3 } from '../../src/viz3d/geometry';
+import * as X from '../../src/viz3d/immersive';
+import { Stage } from '../../src/viz3d/stage';
+import { XR_MODES, xrButton, xrModes } from '../../src/viz3d/xr-button';
+
+// The VR and AR view's pure parts: the controllers' mapping, the person's place in the room,
+// the floating values, the support check. The session itself runs in a browser with an emulated
+// headset (tests/e2e/viz3d.spec.ts).
+
+const pad = (o: Partial<{ buttons: boolean[]; axes: number[] }> = {}) => ({
+  buttons: (o.buttons ?? []).map((pressed) => ({ pressed, touched: pressed, value: +pressed })),
+  axes: o.axes ?? [0, 0, 0, 0],
+}) as unknown as Gamepad;
+
+/** A stage at the jab's hit, with the values beside the joints. */
+async function stageAt(mirror = false): Promise<{ stage: Stage; track: Track }> {
+  const track = await clipOf({ technique: 'jab' });
+  const stage = new Stage({ layers: ['body', 'skeleton', 'hits', 'labels'] });
+  stage.setMirror(mirror);
+  const pos = new Float32Array(N3);
+  const vis = new Float32Array(LANDMARK_COUNT);
+  const t = track.events[0].t;
+  const sample = track.sample(t, pos, vis)!;
+  stage.update({ track, t, pos, vis, sample });
+  return { stage, track };
+}
+
+/** A canvas that records what is drawn on it. */
+function fakeCanvas() {
+  const ctx = { fillRect: vi.fn(), fillText: vi.fn(), fillStyle: '', font: '', textBaseline: '' };
+  return { width: 0, height: 0, getContext: vi.fn(() => ctx as unknown as CanvasRenderingContext2D),
+    ctx };
+}
+
+describe('VR controls', () => {
+  it('read the xr-standard gamepad: trigger, grip, B or Y, and the stick past its dead zone', () => {
+    expect(X.padOf(null)).toBe(X.IDLE);
+    expect(X.padOf(pad({ buttons: [true, false, false, false, false, true],
+      axes: [0, 0, 0.7, 0] }))).toEqual({ trigger: true, squeeze: false, exit: true, stick: 0.7 });
+    expect(X.padOf(pad({ buttons: [false, true], axes: [0, 0, X.DEAD_ZONE / 2, 0] })))
+      .toEqual({ trigger: false, squeeze: true, exit: false, stick: 0 });
+    // A gamepad with two axes has its stick at 0.
+    expect(X.padOf(pad({ axes: [-0.9, 0] })).stick).toBe(-0.9);
+    expect(X.padOf(pad({ axes: [] })).stick).toBe(0);
+  });
+
+  it('act once per press, and move time while the stick is held over', () => {
+    const down = { ...X.IDLE, trigger: true, squeeze: true, exit: true };
+    expect(X.actionsOf(X.IDLE, down, 16).map((a) => a.kind)).toEqual(['toggle', 'slower', 'exit']);
+    expect(X.actionsOf(down, down, 16)).toEqual([]);
+    expect(X.actionsOf(X.IDLE, { ...X.IDLE, stick: -0.5 }, 100))
+      .toEqual([{ kind: 'scrub', ms: -0.5 * X.SCRUB_MS_PER_S * 0.1 }]);
+  });
+
+  it('step the speed down and back to real time', () => {
+    expect([1, 0.5, 0.25].map(X.nextSpeed)).toEqual([0.5, 0.25, 1]);
+    // A panel plays at a third: the next slower is a quarter.
+    expect(X.nextSpeed(1 / 3)).toBe(0.25);
+  });
+
+  it('drive the view: play and pause, slower, scrub within the clip, leave', () => {
+    let state = 'playing';
+    const view = { info: () => ({ state, speed: 1, time: 100, duration: 400 }) as never,
+      play: vi.fn(), pause: vi.fn(), seek: vi.fn(), setSpeed: vi.fn() };
+    const exit = vi.fn();
+    X.apply({ kind: 'toggle' }, view, exit);
+    expect(view.pause).toHaveBeenCalledOnce();
+    state = 'paused';
+    X.apply({ kind: 'toggle' }, view, exit);
+    expect(view.play).toHaveBeenCalledOnce();
+    X.apply({ kind: 'slower' }, view, exit);
+    expect(view.setSpeed).toHaveBeenCalledWith(0.5);
+    X.apply({ kind: 'scrub', ms: 50 }, view, exit);
+    X.apply({ kind: 'scrub', ms: -500 }, view, exit);
+    X.apply({ kind: 'scrub', ms: 5000 }, view, exit);
+    expect(view.seek.mock.calls).toEqual([[150], [0], [400]]);
+    X.apply({ kind: 'exit' }, view, exit);
+    expect(exit).toHaveBeenCalledOnce();
+  });
+});
+
+describe('VR scene', () => {
+  it('stands the person on the skeleton\'s floor, in front of its hips, at true size', async () => {
+    const { stage } = await stageAt();
+    const hands = [new Group(), new Group()];
+    const { rig, camera } = X.buildRig(stage, hands);
+    expect(rig.children).toEqual([camera, ...hands]);
+    expect(rig.position.y).toBeCloseTo(stage.floorY, 6);
+    expect(rig.position.x).toBeCloseTo(stage.hips.x, 6);
+    expect(rig.position.z).toBeCloseTo(stage.hips.z + X.STAND_M, 6);
+    // Standing hips are about a metre above the drawn floor: the body is not scaled.
+    expect(stage.hips.y - stage.floorY).toBeGreaterThan(0.7);
+    expect(stage.hips.y - stage.floorY).toBeLessThan(1.2);
+    // A mirrored skeleton has its hips on the other side.
+    const m = await stageAt(true);
+    expect(X.buildRig(m.stage, []).rig.position.x).toBeCloseTo(-m.stage.hips.x, 6);
+    // Before any foot was seen the floor is a guess below the hips.
+    const fresh = new Stage({ layers: [] });
+    expect(X.buildRig(fresh, []).rig.position.y).toBeCloseTo(-X.FLOOR_GUESS_M, 6);
+  });
+
+  it('floats each value beside its joint, to the right as seen, readable at arm\'s length',
+    async () => {
+      const { stage, track } = await stageAt();
+      const canvases = [] as Array<ReturnType<typeof fakeCanvas>>;
+      const text = new X.FloatingText(() => {
+        const c = fakeCanvas();
+        canvases.push(c);
+        return c;
+      });
+      const note = estimateNote(track);
+      const eye = new Vector3(0, 0, 2);
+      const n = X.placeLabels(text, stage, eye, note);
+      expect(n).toBe(stage.labels.length);
+      expect(n).toBeGreaterThan(0);
+      stage.root.updateMatrixWorld();
+      stage.labels.forEach((l, i) => {
+        const at = stage.root.localToWorld(l.at.clone());
+        const s = text.group.children[i];
+        // The near edge stands LABEL_GAP_M beside the joint, level with it, to the right of an
+        // eye in front (+x).
+        const off = s.position.clone().sub(at);
+        expect(Math.hypot(off.x, off.z) - s.scale.x / 2).toBeCloseTo(X.LABEL_GAP_M, 6);
+        expect([off.y, Math.sign(off.x)]).toEqual([0, 1]);
+        const lines = l.lines.length + (l.estimate ? 1 : 0);
+        expect(s.scale.y).toBeCloseTo((lines + 0.25) * X.LINE_M, 6);
+      });
+      const drawn = canvases.flatMap((c) => c.ctx.fillText.mock.calls.map(([t]) => t));
+      if (stage.labels.some((l) => l.estimate)) expect(drawn).toContain(`≈ ${note}`);
+      // The same text again is not drawn again; a label gone is hidden.
+      const calls = canvases.map((c) => c.getContext.mock.calls.length);
+      X.placeLabels(text, stage, eye, note);
+      expect(canvases.map((c) => c.getContext.mock.calls.length)).toEqual(calls);
+      expect(text.keep(new Set())).toBe(0);
+      expect(text.group.children.every((s) => !s.visible)).toBe(true);
+      const parent = new Group().add(text.group);
+      text.dispose();
+      expect(parent.children).toEqual([]);
+    });
+
+  it('a canvas without a 2D context still gets its size; the guide says what is estimated',
+    () => {
+      const text = new X.FloatingText(() => ({ width: 0, height: 0, getContext: () => null }));
+      const s = text.put('a', 'one\ntwo', new Vector3(), new Vector3(0, 0, 1));
+      expect(s.scale.y).toBeCloseTo(2.25 * X.LINE_M, 6);
+      // It is turned to the eye that reads it.
+      const facing = new Vector3(0, 0, 1).applyQuaternion(s.quaternion);
+      const toEye = new Vector3(0, 0, 1).sub(s.position).normalize();
+      expect(facing.distanceTo(toEye)).toBeLessThan(1e-6);
+      expect(X.guideText('model, 75 kg')).toMatch(/Spoušť[^]*B nebo Y[^]*odhad: model, 75 kg$/);
+      const r = X.ray();
+      expect(r.geometry.getAttribute('position').count).toBe(2);
+    });
+});
+
+describe('VR support', () => {
+  it('lists the modes the browser offers, none where it refuses or has no WebXR', async () => {
+    const xr = { isSessionSupported: vi.fn(async (m: string) => m === 'immersive-vr') };
+    expect(await xrModes(xr as never)).toEqual(['immersive-vr']);
+    expect(xr.isSessionSupported.mock.calls.map(([m]) => m)).toEqual([...XR_MODES]);
+    const refused = { isSessionSupported: () => Promise.reject(new Error('SecurityError')) };
+    expect(await xrModes(refused as never)).toEqual([]);
+    expect(await xrModes(null)).toEqual([]);
+    // The page's own navigator is asked once.
+    expect(xrModes()).toBe(xrModes());
+    expect(await xrButton(() => null, '', Promise.resolve(['immersive-ar']))).toBeNull();
+  });
+});

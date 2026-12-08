@@ -1,0 +1,331 @@
+// Only what the renderer and the stage already bring: a class used here alone would be bundled
+// into the shared three.js chunk every page with a skeleton loads (the build's tree-shaking
+// keeps a module whole for every chunk that uses it).
+import {
+  BufferAttribute, BufferGeometry, DoubleSide, Group, Line, LineBasicMaterial, Mesh,
+  MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Texture, Vector3, type Object3D,
+  type WebGLRenderer,
+} from 'three';
+import { BTN, esc } from '../ui/dom';
+import { estimateNote } from './common';
+import type { Stage } from './stage';
+import type { SkeletonView, XrMode } from './view';
+
+/**
+ * The skeleton in VR (and, where the device offers it, AR): the page's one renderer switched into
+ * a WebXR session, drawing the same stage the view draws, from the same clip. The person stands
+ * next to the body at its true size, walks around it, and the controllers play, pause, scrub and
+ * slow it down; the values of the joints float beside them. Loaded on the click that asks for it.
+ */
+
+/** Where the person starts: this far in front of the skeleton's hips (m), facing it. */
+export const STAND_M = 1.3;
+/** The height of a line of text beside a joint (m): readable at arm's length. */
+export const LINE_M = 0.03;
+/** How far beside its joint a value floats (m). */
+export const LABEL_GAP_M = 0.06;
+/** A thumbstick inside this does nothing. */
+export const DEAD_ZONE = 0.2;
+/** Scrubbing: clip milliseconds per second of real time, the stick fully over. */
+export const SCRUB_MS_PER_S = 1000;
+/** The speeds the grip steps through, slower each time, then back to real time. */
+export const SPEEDS = [1, 0.5, 0.25] as const;
+/** The floor below the hips (m) while no foot has been seen. */
+export const FLOOR_GUESS_M = 0.95;
+/** Canvas pixels of a line of floating text. */
+const LINE_PX = 64;
+
+/** What one controller asks for in a frame (the xr-standard gamepad mapping). */
+export interface Pad {
+  trigger: boolean;
+  squeeze: boolean;
+  /** B or Y. */
+  exit: boolean;
+  /** The thumbstick sideways, -1..1, 0 inside the dead zone. */
+  stick: number;
+}
+
+export const IDLE: Pad = { trigger: false, squeeze: false, exit: false, stick: 0 };
+
+/** A controller's gamepad as a Pad: buttons 0 trigger, 1 grip, 5 B/Y; axis 2 the stick (a
+ *  gamepad with only two axes has its stick there). */
+export function padOf(g: Pick<Gamepad, 'buttons' | 'axes'> | null | undefined): Pad {
+  if (!g) return IDLE;
+  const on = (i: number) => g.buttons[i]?.pressed === true;
+  const x = g.axes.length >= 4 ? g.axes[2] : g.axes[0] ?? 0;
+  return { trigger: on(0), squeeze: on(1), exit: on(5), stick: Math.abs(x) >= DEAD_ZONE ? x : 0 };
+}
+
+export type XrAction = { kind: 'toggle' } | { kind: 'slower' } | { kind: 'exit' }
+  | { kind: 'scrub'; ms: number };
+
+/** What a controller asks for between two frames `dtMs` apart: a press acts once, when it goes
+ *  down; the stick moves time for as long as it is held over. */
+export function actionsOf(was: Pad, now: Pad, dtMs: number): XrAction[] {
+  const out: XrAction[] = [];
+  if (now.trigger && !was.trigger) out.push({ kind: 'toggle' });
+  if (now.squeeze && !was.squeeze) out.push({ kind: 'slower' });
+  if (now.exit && !was.exit) out.push({ kind: 'exit' });
+  if (now.stick) out.push({ kind: 'scrub', ms: (now.stick * SCRUB_MS_PER_S * dtMs) / 1000 });
+  return out;
+}
+
+/** The next slower speed, or real time again after the slowest. */
+export const nextSpeed = (s: number): number => SPEEDS.find((x) => x < s - 1e-9) ?? SPEEDS[0];
+
+type Playback = Pick<SkeletonView, 'info' | 'play' | 'pause' | 'seek' | 'setSpeed'>;
+
+/** Does what a controller asked of the view; `exit` ends the session. */
+export function apply(a: XrAction, view: Playback, exit: () => void): void {
+  const i = view.info();
+  if (a.kind === 'toggle' && i.state === 'playing') view.pause();
+  else if (a.kind === 'toggle') view.play();
+  else if (a.kind === 'slower') view.setSpeed(nextSpeed(i.speed));
+  else if (a.kind === 'scrub') view.seek(Math.min(i.duration, Math.max(0, i.time + a.ms)));
+  else exit();
+}
+
+/** The person's place: a group that holds the XR camera and the controllers, standing on the
+ *  skeleton's floor STAND_M in front of its hips, so real floor and drawn floor are one. */
+export function buildRig(stage: Stage, hands: readonly Object3D[]): { rig: Group;
+  camera: PerspectiveCamera } {
+  const rig = new Group();
+  const camera = new PerspectiveCamera(70, 1, 0.05, 50);
+  rig.add(camera, ...hands);
+  const hips = stage.root.localToWorld(stage.hips.clone());
+  const floor = Number.isFinite(stage.floorY) ? stage.floorY : hips.y - FLOOR_GUESS_M;
+  rig.position.set(hips.x, floor, hips.z + STAND_M);
+  return { rig, camera };
+}
+
+/** A ray along a controller, so the person sees where their hands are. */
+export function ray(): Line {
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 0, 0, -0.4]), 3));
+  return new Line(g, new LineBasicMaterial({ color: 0xd9f63f }));
+}
+
+type CanvasLike = { width: number; height: number; getContext(k: '2d'): CanvasRenderingContext2D
+  | null };
+
+interface Floating { plane: Mesh<PlaneGeometry, MeshBasicMaterial>; text: string;
+  canvas: CanvasLike; texture: Texture }
+
+/** Text that floats in the room, turned to whoever looks: one plane per label, redrawn only
+ *  when its text changes. */
+export class FloatingText {
+  readonly group = new Group();
+  private readonly items = new Map<string, Floating>();
+
+  constructor(private readonly makeCanvas: () => CanvasLike = () =>
+    document.createElement('canvas')) {}
+
+  /** Shows `text` under `key` at `at`, its near edge `gap` metres to the right of the point as
+   *  seen from `eye`. Returns its plane. */
+  put(key: string, text: string, at: Vector3, eye: Vector3, gap = LABEL_GAP_M): Mesh {
+    let f = this.items.get(key);
+    if (!f) {
+      const canvas = this.makeCanvas();
+      const texture = new Texture(canvas as HTMLCanvasElement);
+      const plane = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: texture,
+        depthTest: false, transparent: true, side: DoubleSide }));
+      plane.renderOrder = 10;
+      f = { plane, text: '', canvas, texture };
+      this.items.set(key, f);
+      this.group.add(plane);
+    }
+    if (f.text !== text) this.draw(f, text);
+    f.plane.visible = true;
+    // To the right of the joint as the person sees it, whichever side they walked to.
+    const right = new Vector3().subVectors(eye, at).cross(new Vector3(0, 1, 0)).setY(0)
+      .normalize().negate();
+    f.plane.position.copy(at).addScaledVector(right, gap + f.plane.scale.x / 2);
+    f.plane.lookAt(eye);
+    return f.plane;
+  }
+
+  /** Hides every text whose key is not in `keep`; how many are shown. */
+  keep(keep: ReadonlySet<string>): number {
+    for (const [k, f] of this.items) f.plane.visible = keep.has(k);
+    return keep.size;
+  }
+
+  private draw(f: Floating, text: string): void {
+    f.text = text;
+    const lines = text.split('\n');
+    const width = Math.max(...lines.map((l) => l.length)) * LINE_PX * 0.55 + LINE_PX / 2;
+    f.canvas.width = Math.ceil(width);
+    f.canvas.height = lines.length * LINE_PX + LINE_PX / 4;
+    const c = f.canvas.getContext('2d');
+    if (c) {
+      c.fillStyle = 'rgba(17, 24, 39, 0.88)';
+      c.fillRect(0, 0, f.canvas.width, f.canvas.height);
+      c.fillStyle = '#ffffff';
+      c.font = `${LINE_PX * 0.7}px system-ui, sans-serif`;
+      c.textBaseline = 'middle';
+      lines.forEach((l, i) => c.fillText(l, LINE_PX / 4, LINE_PX * (i + 0.6)));
+    }
+    f.texture.needsUpdate = true;
+    const h = (f.canvas.height / LINE_PX) * LINE_M;
+    f.plane.scale.set((h * f.canvas.width) / f.canvas.height, h, 1);
+  }
+
+  dispose(): void {
+    for (const f of this.items.values()) {
+      f.texture.dispose();
+      f.plane.material.dispose();
+      f.plane.geometry.dispose();
+    }
+    this.items.clear();
+    this.group.removeFromParent();
+  }
+}
+
+/** The text that hangs beside the skeleton: how to use the controllers, and that its forces are
+ *  a model's estimate. */
+export function guideText(note: string): string {
+  return ['Spoušť: přehrát a zastavit', 'Úchop: zpomalit (1×, ½×, ¼×)',
+    'Páčka do strany: posun v čase', 'B nebo Y: odejít', `≈ je odhad: ${note}`].join('\n');
+}
+
+/** The labels of the stage's joints, beside them in the room; how many are shown. */
+export function placeLabels(text: FloatingText, stage: Stage, eye: Vector3, note: string): number {
+  stage.root.updateMatrixWorld();
+  const shown = new Set<string>();
+  for (const l of stage.labels) {
+    text.put(l.key, [...l.lines, ...(l.estimate ? [`≈ ${note}`] : [])].join('\n'),
+      stage.root.localToWorld(l.at.clone()), eye);
+    shown.add(l.key);
+  }
+  return text.keep(shown);
+}
+
+export interface XrHost {
+  mode: XrMode;
+  gl: WebGLRenderer;
+  loop: { presenting: boolean; wake(): void };
+  stage: Stage;
+  root: HTMLElement;
+  view: SkeletonView;
+  background: string;
+  /** Moves the view's time to `now` and updates the stage. */
+  step(now: number): void;
+  /** The session ended: the view draws on the page again. */
+  ended(): void;
+}
+
+/** Starts a session and draws the skeleton in it until the person leaves. */
+export async function startXr(h: XrHost): Promise<void> {
+  const session = await navigator.xr!.requestSession(h.mode, { requiredFeatures: ['local-floor'] });
+  const { gl, stage, root, view } = h;
+  const layers = stage.layers;
+  gl.xr.setReferenceSpaceType('local-floor');
+  // Nothing of the page changes until the session is the renderer's: a refusal leaves it as it was.
+  await gl.xr.setSession(session);
+  h.loop.presenting = true;
+  gl.xr.enabled = true;
+  const hands = [gl.xr.getController(0), gl.xr.getController(1)];
+  const rays = hands.map((hand) => hand.add(ray()).children.at(-1)!);
+  // The page's views clip to their own boxes; a session draws the whole of each eye.
+  gl.setScissorTest(false);
+  gl.setClearColor(h.background, h.mode === 'immersive-ar' ? 0 : 1);
+  // The values beside the joints are what the room is for.
+  stage.setLayers([...new Set([...layers, 'labels'])]);
+  h.step(performance.now());
+  const { rig, camera } = buildRig(stage, hands);
+  stage.scene.add(rig);
+  const note = estimateNote(view.track);
+  const text = new FloatingText();
+  const guide = new FloatingText();
+  stage.scene.add(text.group, guide.group);
+  const eye = new Vector3();
+  const pads = new Map<string, Pad>();
+  const exit = () => void session.end();
+  let last = 0;
+  let frames = 0;
+  let over = false;
+  root.dataset.xr = h.mode;
+  gl.setAnimationLoop((now) => {
+    // A frame the runtime had already asked for may come after the session's end.
+    if (over) return;
+    const dt = last ? now - last : 0;
+    last = now;
+    for (const s of session.inputSources) {
+      const p = padOf(s.gamepad);
+      for (const a of actionsOf(pads.get(s.handedness) ?? IDLE, p, dt)) apply(a, view, exit);
+      pads.set(s.handedness, p);
+    }
+    h.step(now);
+    gl.xr.getCamera().getWorldPosition(eye);
+    guide.put('guide', guideText(note), new Vector3(rig.position.x, rig.position.y + 1.7,
+      rig.position.z - STAND_M), eye, 0.5);
+    root.dataset.xrLabels = String(placeLabels(text, stage, eye, note));
+    root.dataset.xrSpeed = String(view.info().speed);
+    gl.render(stage.scene, camera);
+    root.dataset.xrFrames = String(++frames);
+  });
+  session.addEventListener('end', () => {
+    over = true;
+    gl.setAnimationLoop(null);
+    gl.xr.enabled = false;
+    for (const r of rays) r.removeFromParent();
+    rig.removeFromParent();
+    text.dispose();
+    guide.dispose();
+    stage.setLayers(layers);
+    for (const k of ['xr', 'xrFrames', 'xrLabels', 'xrSpeed']) delete root.dataset[k];
+    h.loop.presenting = false;
+    h.ended();
+    h.loop.wake();
+  }, { once: true });
+}
+
+/** The sheet before a session: what the person will see and do, what of it is an estimate, and
+ *  the buttons that start it (a session needs a click of its own). Focus returns to `from`. */
+export function openSheet(view: SkeletonView, modes: readonly XrMode[], from: HTMLElement): void {
+  const d = document.createElement('dialog');
+  d.className = 'm-auto w-full max-w-lg rounded-lg bg-white p-0 shadow-sm backdrop:bg-gray-900/60 '
+    + 'dark:bg-gray-800';
+  d.dataset.testid = 'xr-sheet';
+  d.setAttribute('aria-labelledby', 'xr-title');
+  const ar = modes.includes('immersive-ar');
+  d.innerHTML = `<div class="flex items-center justify-between rounded-t border-b
+      border-gray-200 p-4 dark:border-gray-700">
+      <h2 id="xr-title" class="text-xl font-semibold text-gray-900 dark:text-white">Prohlédnout
+        ve VR</h2></div>
+    <div class="space-y-3 p-4 text-base text-gray-700 dark:text-gray-300">
+      <p>Nasaď si brýle: kostra stojí ve skutečné velikosti kousek před tebou a můžeš ji obejít.
+        Hodnoty kloubů visí vedle nich.</p>
+      <ul class="list-disc space-y-1 ps-5" data-testid="xr-controls">
+        <li>Spoušť přehraje a zastaví pohyb.</li><li>Úchop ho zpomalí (1×, ½×, ¼×).</li>
+        <li>Páčka do strany posune čas.</li><li>Tlačítko B nebo Y tě vrátí sem.</li></ul>
+      <p class="text-sm text-gray-600 dark:text-gray-400" data-testid="xr-note">Síly a energie
+        jsou odhad, ne měření: ${esc(estimateNote(view.track))}.${ar ? ' V režimu AR stojí kostra'
+        + ' na podlaze tvého pokoje, 1,3 m před místem, kde začínáš.' : ''}</p>
+      <p class="text-sm text-red-700 dark:text-red-400" role="alert" data-testid="xr-error"
+        hidden></p></div>
+    <div class="flex flex-wrap gap-2 border-t border-gray-200 p-4 dark:border-gray-700">
+      <button type="button" class="${BTN.primary}" data-testid="xr-enter-vr">Vstoupit do
+        VR</button>
+      ${ar ? `<button type="button" class="${BTN.secondary}" data-testid="xr-enter-ar">Postavit
+        do pokoje (AR)</button>` : ''}
+      <button type="button" class="${BTN.secondary}" data-testid="xr-cancel">Zrušit</button>
+    </div>`;
+  const q = (id: string) => d.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  const close = () => d.close();
+  d.addEventListener('close', () => {
+    d.remove();
+    from.focus();
+  });
+  q('xr-cancel')!.addEventListener('click', close);
+  const enter = (mode: XrMode) => view.enterXr(mode).then(close, (e: unknown) => {
+    const why = q('xr-error')!;
+    why.hidden = false;
+    why.textContent = `Do ${mode === 'immersive-ar' ? 'AR' : 'VR'} se nepodařilo vstoupit: ${
+      e instanceof Error ? e.message : String(e)}`;
+  });
+  q('xr-enter-vr')!.addEventListener('click', () => void enter('immersive-vr'));
+  q('xr-enter-ar')?.addEventListener('click', () => void enter('immersive-ar'));
+  document.body.append(d);
+  d.showModal();
+}
