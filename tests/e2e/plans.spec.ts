@@ -30,9 +30,11 @@ test('every plan of the catalogue is listed with its derived camera and progress
   for (const p of catalogue.plans) {
     const card = page.getByTestId(`plan-card-${p.id}`);
     await expect(card).toContainText(p.name);
-    const pushups = p.days.some((d) => d.steps.some((s) => s.exercise === 'pushups'));
+    // The arms and the boxing fit a desk's camera; everything else needs the whole body in view.
+    const desk = p.days.every((d) => d.steps.every((s) => ['armCircles', 'shadowbox']
+      .includes(s.exercise)));
     await expect(card.getByTestId('plan-camera')).toHaveAttribute('data-camera',
-      pushups ? 'room' : 'desk');
+      desk ? 'desk' : 'room');
     await expect(card.getByTestId('plan-met')).toHaveAttribute('data-met', '0');
   }
   // Czech after "z": "0 z 3 tréninků", "0 z 2 tréninků".
@@ -53,6 +55,19 @@ test('every plan of the catalogue is listed with its derived camera and progress
   // An exercise of a plan leads to its guide.
   await days.first().getByRole('link', { name: 'Kliky' }).click();
   await expect(page.getByTestId('guide')).toHaveAttribute('data-exercise', 'pushups');
+});
+
+test('a plan with squats shows their sets and total, and starts as a guided routine', async ({
+  page,
+}) => {
+  await page.goto(`${APP}#/plany?plan=silne-nohy`);
+  const day = page.getByTestId('plan-day').first();
+  await expect(day.getByTestId('plan-step').nth(1)).toContainText('10 + 10 dřepů');
+  await expect(day).toContainText('20 dřepů');
+  await page.getByTestId('explain-plan-example').locator('summary').click();
+  await page.getByTestId('explain-plan-run').click();
+  await expect(page.getByTestId('stage')).toHaveAttribute('data-mode', 'routine');
+  await expect(page.getByTestId('stage')).toContainText('Panáky');
 });
 
 test('a plan day runs as a guided routine and its record moves the plan on', async ({

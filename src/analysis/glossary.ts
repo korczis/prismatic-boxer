@@ -1,7 +1,10 @@
 import { DETECT_HOLD, END_IDLE, type Fault } from './coach';
 import { GRADES, RANKS, RANK_RECENT, SCORE_PARTS } from './grading';
+import { LUNGE_DOWN } from './lunges';
+import { PLANK_LINE } from './plank';
 import { PUSHUP_DOWN, PUSHUP_UP } from './pushups';
 import { SCORE_MAX_LATENCY, SCORE_MIN_FPS } from './quality';
+import { SQUAT_DOWN } from './squats';
 import { TECHNIQUES, type Reliability, type Technique } from './techniques';
 import { LM } from '../vision/types';
 
@@ -204,6 +207,35 @@ export const TERMS: readonly GlossaryEntry[] = [
       + 'těžšími je součást progrese, ne krok zpátky.',
     constants: [], source: 'src/workout/plans.ts', docs: [`${ROUTINE}#training-plans`],
     related: ['set', 'round', 'rest'] },
+  { id: 'warmup', group: 'term', name: 'Rozcvička', en: 'warm-up',
+    text: 'Lehký pohyb před hlavní prací: kruhy rukama nebo panáky. Rozhýbe ramena a kotníky a '
+      + 'ukáže, jestli tě kamera vidí celého. Plány jí začínají.',
+    constants: [], source: 'src/workout/plans.ts', docs: [`${ROUTINE}#training-plans`],
+    related: ['circle', 'framing', 'round'] },
+  { id: 'interval', group: 'term', name: 'Interval', en: 'interval',
+    text: 'Úsek práce a úsek pauzy, které se střídají podle hodin, třeba 40 s práce a 20 s '
+      + 'pauzy. Čím kratší pauza proti práci, tím těžší trénink při stejném počtu kol.',
+    constants: [], source: 'src/workout/program.ts', docs: [`${ROUTINE}#phases`],
+    related: ['round', 'rest', 'progression'] },
+  { id: 'hold', group: 'term', name: 'Výdrž', en: 'isometric hold',
+    text: 'Práce bez pohybu: svaly drží polohu, třeba plank. Nepočítají se opakování, ale '
+      + 'sekundy, a jen ty, kdy je tělo rovné.',
+    signal: `Linie ramena–boky–kotníky nad ${PLANK_LINE}°.`,
+    constants: ['PLANK_LINE', 'PLANK_GRACE'], source: 'src/analysis/plank.ts',
+    docs: [DOC.plank], related: ['plankSag', 'plankPike', 'set'] },
+  { id: 'range', group: 'term', name: 'Rozsah pohybu', en: 'range of motion',
+    text: 'Jak daleko se kloub v opakování ohne a zase natáhne. Aplikace počítá jen opakování, '
+      + 'která dojdou až dolů; mělké ohlásí jako chybu.',
+    signal: `Dole nejvýš: klik loket ${PUSHUP_DOWN}°, dřep koleno ${SQUAT_DOWN}°, výpad přední `
+      + `koleno ${LUNGE_DOWN}°.`,
+    constants: ['PUSHUP_DOWN', 'SQUAT_DOWN', 'LUNGE_DOWN'], source: 'src/analysis/squats.ts',
+    docs: [DOC.squats, DOC.lunges, DOC.pushups],
+    related: ['rep', 'shallow', 'shallowSquat', 'lungeShallow'] },
+  { id: 'deload', group: 'term', name: 'Odlehčený den', en: 'deload',
+    text: 'Den s menším objemem mezi těžšími. Tělo se přizpůsobuje při odpočinku, ne při práci; '
+      + 'cvič čistě a nic nedoháněj.',
+    constants: [], source: 'src/workout/plans.ts', docs: [`${ROUTINE}#training-plans`],
+    related: ['progression', 'rest'] },
   { id: 'journal', group: 'term', name: 'Deník', en: 'journal',
     text: 'Každý trénink je jeden záznam v tomto prohlížeči. Uložení je idempotentní: '
       + 'opakované uložení téhož tréninku nic nezdvojí.',

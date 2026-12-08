@@ -22,7 +22,7 @@ export interface FrameSource {
 }
 
 export type FrameSourceErrorCode =
-  | 'unsupported' | 'denied' | 'no-camera' | 'model-failed' | 'in-use';
+  | 'unsupported' | 'denied' | 'no-camera' | 'model-failed' | 'in-use' | 'lost';
 
 export class FrameSourceError extends Error {
   constructor(readonly code: FrameSourceErrorCode, message: string) {

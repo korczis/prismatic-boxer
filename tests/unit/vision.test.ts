@@ -71,7 +71,7 @@ interface RigOptions {
 function rig(opts: RigOptions) {
   const stopped: string[] = [];
   const callbacks: Array<() => void> = [];
-  const track = { stop: () => stopped.push('track') };
+  const track = Object.assign(new EventTarget(), { stop: () => stopped.push('track') });
   const stream = { getTracks: () => [track] } as unknown as MediaStream;
   const video = {
     readyState: opts.readyState ?? 4,
@@ -113,7 +113,7 @@ function rig(opts: RigOptions) {
     callbacks.shift()?.();
   };
   const setClock = (c: number) => (clock = c);
-  return { make, step, video, media, stopped, times, callbacks, setClock };
+  return { make, step, track, video, media, stopped, times, callbacks, setClock };
 }
 
 describe('frame clock', () => {
@@ -326,6 +326,47 @@ describe('camera source', () => {
       for (let i = 0; i < MAX_FRAME_FAILURES; i++) s.step();
     }).not.toThrow();
     expect(s.stopped).toContain('track');
+  });
+
+  it('a camera that goes away stops cleanly and says so, once', async () => {
+    const r = rig({ vfc: true });
+    const errors: string[] = [];
+    const cam = r.make({ onError: (e) => errors.push(e.code) });
+    await cam.start(() => {});
+    r.track.dispatchEvent(new Event('ended'));
+    expect(errors).toEqual(['lost']);
+    expect(r.stopped).toEqual(expect.arrayContaining(['track', 'detector']));
+    expect(r.video.srcObject).toBeNull();
+    // Already stopped: the same news changes nothing.
+    r.track.dispatchEvent(new Event('ended'));
+    expect(errors).toEqual(['lost']);
+  });
+
+  it('a camera that goes away before its first frame fails the start', async () => {
+    // While the model loads.
+    const r = rig({ vfc: true });
+    const errors: string[] = [];
+    const loading = r.make({
+      onError: (e) => errors.push(e.code),
+      loadDetector: async () => {
+        await new Promise((ok) => setTimeout(ok, 5));
+        r.track.dispatchEvent(new Event('ended'));
+        return { delegate: 'CPU', detect: () => null, close: () => r.stopped.push('late') };
+      },
+    });
+    await expect(loading.start(() => {})).rejects.toMatchObject({ code: 'lost' });
+    expect(r.stopped).toEqual(['track', 'late']);
+    expect(r.callbacks).toHaveLength(0);
+    // While the video starts, which then never answers.
+    const s = rig({ vfc: true });
+    s.video.play.mockImplementation(() => {
+      setTimeout(() => s.track.dispatchEvent(new Event('ended')));
+      return new Promise<void>(() => {});
+    });
+    await expect(s.make().start(() => {})).rejects.toMatchObject({ code: 'lost' });
+    expect(s.video.srcObject).toBeNull();
+    // The start itself says so: no second report.
+    expect(errors).toEqual([]);
   });
 
   it('a frame that throws now and then is skipped, the count starts over', async () => {

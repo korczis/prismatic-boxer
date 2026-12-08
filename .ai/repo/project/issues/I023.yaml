@@ -19,4 +19,14 @@ evidence_required:
 created_at: "2026-12-07"
 started_at: 2026-12-07T19:11:53Z
 started_event: sha256:b295b5968c8b3c0b9cc68d6c9403ee2eac55f3c551fbc273adb61643c8160ffb
-updated_at: 2026-12-07T19:11:53Z
+updated_at: 2026-12-08T03:44:24Z
+completed_at: 2026-12-08T03:44:24Z
+completed_event: sha256:f1aef806f0ba63cad3ac7348606ed0367aa605501c0d3bede891b55bde72be1a
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "Pages run 47977000496"
+    result: "CI with the issue's Playwright and unit tests and the production check passed; production serves f65020d9c2e676553aa3f07d7121fc277c1b3bfe"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/47977000496"
+    commit: f65020d9c2e676553aa3f07d7121fc277c1b3bfe
+    recorded_at: 2026-12-08T03:44:24Z

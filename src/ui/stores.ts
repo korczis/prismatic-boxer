@@ -70,3 +70,7 @@ export function startAlpine(): { theme: typeof theme; toasts: typeof toasts } {
 export function toast(text: string, opts: { action?: string; run?: () => void; ms?: number } = {}) {
   return (Alpine.store('toasts') as typeof toasts).show(text, opts);
 }
+
+export function dismissToast(id: number) {
+  (Alpine.store('toasts') as typeof toasts).dismiss(id);
+}
