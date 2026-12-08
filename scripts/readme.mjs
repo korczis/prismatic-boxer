@@ -38,7 +38,8 @@ import { openLoader } from './readme/load.mjs';
 import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
   libraryRegion, plansRegion,
-  lensRegion, projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups, viewsRegion,
+  jitterRegion, lensRegion, projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell,
+  testGroups, viewsRegion,
 } from './readme/pages.mjs';
 import { renderChartJs, renderMotions, renderSvgs } from './readme/raster.mjs';
 import {
@@ -389,6 +390,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         a.readNames.map((n) => `${jointLabel(n)} (${m.types.LM[n]})`).join(', '),
       ])),
       lens: lensRegion(m.lens),
+      jitter: jitterRegion(m.lens, m.lab.shake),
     },
     'docs/ml.md': {
       corpus: table(['Programme', 'Segments', 'Length', 'Frames', 'Rules count today'],
@@ -558,6 +560,7 @@ export async function build(root = ROOT) {
     m.framing = await loader.load('/src/vision/framing.ts');
     m.guides = await loader.load('/src/guides/catalogue.ts');
     m.lens = await loader.load('/src/replay/lens.ts');
+    m.lab = await loader.load('/src/landing/lab.ts');
     m.labels = await loader.load('/src/ui/labels.ts');
     m.ecosystem = await loader.load('/src/landing/ecosystem.ts');
     Object.assign(out, guideFigures(m, sources));

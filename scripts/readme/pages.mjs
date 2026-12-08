@@ -218,6 +218,26 @@ export function lensRegion({ LENS_ROWS, lensScore, lensSum, noisy }, columns = L
     LENS_ROWS.map((row) => [row.name, ...columns.map(([fps, cm]) => cell(row, fps, cm))]));
 }
 
+/** Frame rate and jitter (cm peak to peak) of each column of the jitter table. */
+export const JITTER_COLUMNS = [
+  [30, 4], [60, 4], [15, 6], [30, 6], [60, 6], [15, 10], [30, 10], [60, 10],
+];
+
+/** The punches a minute that nobody threw under the laboratory's jitter (src/landing/lab.ts), the
+ *  filter alone and as the app reads; only the rows that have any. */
+export function jitterRegion({ LENS_ROWS, lensScore, lensSum }, shake, columns = JITTER_COLUMNS) {
+  const rate = (row, fps, cm, path) => {
+    const s = lensSum(row.motions.map((motion) =>
+      lensScore(row, motion, fps, (f) => shake(f, f.t, cm), path)));
+    return Math.round((60 * s.falsePunches) / s.seconds);
+  };
+  const rows = LENS_ROWS.map((row) => [row.name, columns.map(([fps, cm]) =>
+    ['filtered', 'app'].map((path) => rate(row, fps, cm, path)))]);
+  return table(['False punches a minute', ...columns.map(([fps, cm]) => `${fps} fps, ${cm} cm`)],
+    rows.filter(([, rates]) => rates.flat().some((n) => n > 0))
+      .map(([name, rates]) => [name, ...rates.map(([before, app]) => `${before} → ${app}`)]));
+}
+
 /** One journal record as the browser stores it, from the control routine run by the engine. */
 export function recordRegion(record, hash) {
   return ['```json', JSON.stringify({ ...record, hash }, null, 2), '```'].join('\n');

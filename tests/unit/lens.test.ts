@@ -60,6 +60,14 @@ describe('punches through the camera path', () => {
     }
   });
 
+  it.each(LENS_ROWS)('$name: none with 4 cm of jitter at 15, 30 and 60 fps', (row) => {
+    for (const fps of [15, 30, 60]) {
+      const s = lensSum(row.motions.map((m) =>
+        lensScore(row, m, fps, (f) => shake(f, f.t, 4), 'app')));
+      expect(s.falsePunches).toBe(0);
+    }
+  });
+
   it('jitter alone throws nothing: jogging arms, and a fist coming home from a body shot', () => {
     const jog = LENS_ROWS.find((r) => r.name === 'jogging')!;
     for (const fps of [15, 30]) {
@@ -138,6 +146,14 @@ describe('the measurement itself', () => {
     expect(sd(lasting)).toBeCloseTo(0.02, 2);
     expect(steps(lasting)).toBeLessThan(steps(white) * 0.7);
     expect(errors(CLEAN).every((x) => x === 0)).toBe(true);
+  });
+
+  it('credits a punch only to the hand that threw it', () => {
+    // Before #53, side on at 60 fps, the right fist coming home from the cross was read as a hook
+    // just when the left lead hook was due: a false punch and a missed one, not a recognised one.
+    const mirrored = lensScore({ view: (f) => pose('boxSouthpaw', f.t, f.t)! }, 'boxOrthodox', 30,
+      (f) => f, 'app');
+    expect([mirrored.read, mirrored.falsePunches]).toEqual([0, 16]);
   });
 
   it('tells punches from other moves, and scores a wrong one as false', () => {

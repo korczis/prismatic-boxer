@@ -1,5 +1,8 @@
+import type { Side } from '../analysis/body';
 import { ShadowboxAnalyzer } from '../analysis/shadowbox';
-import { drillMoves, DRILLS, pose, type Drill, type Motion, type Move } from '../demo/synth';
+import {
+  drillMoves, DRILLS, pose, type Drill, type DrillSpec, type Motion, type Move,
+} from '../demo/synth';
 import { createTsKernel } from '../kernel/index';
 import { LANDMARK_COUNT, LM, type Landmark, type PoseFrame } from '../vision/types';
 
@@ -70,6 +73,13 @@ export function sideOn(f: PoseFrame, depth = 1): PoseFrame {
 const PUNCH = /^(jab|cross|overhand|body\w+)$|(Hook|Uppercut)$/;
 export const isPunch = (m: Move): boolean => PUNCH.test(m);
 
+/** The hand that throws a drill's move: its stance names it, until the feet switch. */
+function handOf(spec: DrillSpec, { at, move }: DrillSpec['moves'][number]): Side {
+  const switches = spec.moves.filter((m) => m.move === 'switchStance' && m.at < at).length;
+  const leftLeads = (spec.stance === 'orthodox') === (switches % 2 === 0);
+  return leftLeads === /^(jab|lead|bodyJab)/.test(move) ? 'left' : 'right';
+}
+
 /** A repeatable source of numbers in [0, 1) (mulberry32). */
 function random(seed: number): () => number {
   let a = seed;
@@ -103,7 +113,8 @@ export function noisy({ cm, lasts }: Noise, seed: number): Shake {
 
 export interface LensScore {
   seconds: number;
-  /** Punches thrown, those read in their time, and punches read that nobody threw. */
+  /** Punches thrown, those read in their time from the hand that threw them (whatever technique
+   *  it was read as), and punches read that nobody threw. */
   punches: number;
   read: number;
   falsePunches: number;
@@ -133,9 +144,10 @@ export function lensScore(
 ): LensScore {
   const spec = motion in DRILLS ? DRILLS[motion as Drill] : null;
   const ms = spec ? spec.cycle * Math.ceil(LENS_MS / spec.cycle) : LENS_MS;
-  const due = spec && !rest ? drillMoves(motion as Drill, 0, ms).map((m) => ({
-    ...m, punch: isPunch(m.move), until: m.at + spec.moves.find((x) => x.move === m.move)!.dur,
-  })) : [];
+  const due = spec && !rest ? drillMoves(motion as Drill, 0, ms).map(({ at }, i) => {
+    const m = spec.moves[i % spec.moves.length];
+    return { at, until: at + m.dur, punch: isPunch(m.move), hand: handOf(spec, m) };
+  }) : [];
   const punches = due.filter((m) => m.punch).length;
   const out: LensScore = { seconds: ms / 1000, punches, read: 0, falsePunches: 0,
     moves: due.length - punches, readMoves: 0, falseMoves: 0 };
@@ -149,6 +161,7 @@ export function lensScore(
       if (e.type !== 'punch' && e.type !== 'defence' && e.type !== 'footwork') continue;
       const punch = e.type === 'punch';
       const k = due.findIndex((m) => m.punch === punch && e.t >= m.at
+        && (e.type !== 'punch' || e.hand === m.hand)
         && e.t <= m.until + (punch ? PUNCH_LATE : MOVE_LATE));
       if (k >= 0) due.splice(k, 1);
       out[punch ? (k >= 0 ? 'read' : 'falsePunches') : k >= 0 ? 'readMoves' : 'falseMoves']++;

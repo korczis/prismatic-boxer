@@ -163,7 +163,7 @@ skeleton and the biomechanics stay filtered. The landing page's laboratory and t
 with a kernel ([`replay`](../src/replay/score.ts)) take the same path.
 
 [`src/replay/lens.ts`](../src/replay/lens.ts) measures it on the synthetic athlete. Each cell reads
-the filtered pose alone → as the app reads it: the share of punches recognised, or of defence and
+the filtered pose alone → as the app reads it, both with today's rules: the share of punches recognised, or of defence and
 footwork moves, then the punches a minute that nobody threw. Noise is Gaussian, given as its
 standard deviation on every axis and drawn anew for every frame.
 
@@ -193,9 +193,31 @@ standard deviation on every axis and drawn anew for every frame.
 | jogging, side on | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 |
 <!-- boxer:derived:end lens -->
 
-Side on, hooks travel in depth and are missed on both paths. With noise of 2 cm, slow punches,
-blocks and punches seen side on still add some that nobody threw. **No real person has been measured**: the noise, the
-lost depth and the walk are models, and the pose model's real error is not known.
+A punch counts as recognised when it is read in its time from the hand that threw it, even under
+another technique's name. The table below uses the landing laboratory's jitter instead, in
+centimetres peak to peak. Motions without a row had no false punch in any column.
+
+<!-- boxer:derived:begin jitter -->
+| False punches a minute | 30 fps, 4 cm | 60 fps, 4 cm | 15 fps, 6 cm | 30 fps, 6 cm | 60 fps, 6 cm | 15 fps, 10 cm | 30 fps, 10 cm | 60 fps, 10 cm |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| orthodox | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 5 | 0 → 5 |
+| side on | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 10 | 0 → 0 | 0 → 10 | 0 → 20 |
+| side on, flat | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 20 | 0 → 15 | 0 → 25 | 25 → 50 |
+| body shots | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 7 | 5 → 7 | 7 → 7 |
+| combinations | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 3 | 0 → 3 | 0 → 0 |
+| slow, bent punches | 0 → 0 | 0 → 0 | 5 → 5 | 0 → 5 | 0 → 15 | 15 → 20 | 10 → 30 | 5 → 50 |
+| slips, rolls, ducks | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 2 | 0 → 2 |
+| blocks | 0 → 0 | 0 → 0 | 5 → 10 | 0 → 5 | 0 → 0 | 5 → 20 | 0 → 20 | 5 → 10 |
+| parries | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 5 | 0 → 20 |
+| arm circles | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 8 | 0 → 0 | 0 → 3 | 12 → 23 |
+<!-- boxer:derived:end jitter -->
+
+Up to 4 cm of that jitter the app reads no punch that nobody threw, and a test holds it there.
+Above that the unfiltered punches add some, most of them at 60 fps. Side on, the lead hook travels
+in the picture's depth and is missed on both paths.
+
+**No real person has been measured.** The noise, the lost depth and the walk are models, and the
+pose model's real error is not known.
 
 ## Boxing techniques (`techniques.ts`)
 
