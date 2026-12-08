@@ -75,6 +75,7 @@ a real browser after every deploy.
 | [`tests/e2e/camera.spec.ts`](../tests/e2e/camera.spec.ts) | <details><summary>its tests</summary>the camera starts, the model loads, nobody is in view, and it stops · a refused camera is explained in Czech and the demo takes over · a deep link without go waits for a tap · the camera counts push-ups into the set and ends it at the target · a sagging plank is diagnosed during the set, and a miscount can be taken back · arm circles the wrong way round are corrected · the stage goes full screen and Escape brings it back</details> |
 | [`tests/e2e/cards.spec.ts`](../tests/e2e/cards.spec.ts) | cards |
 | [`tests/e2e/chart-frames.spec.ts`](../tests/e2e/chart-frames.spec.ts) | <details><summary>its tests</summary>every chart of … fills the viewport and Escape brings it back · a chart over the maximised stage closes first, the stage second</details> |
+| [`tests/e2e/coverage-self.spec.ts`](../tests/e2e/coverage-self.spec.ts) | <details><summary>its tests</summary>the suite's coverage counts a branch first taken after a hash-only goto · stopped and started again before that goto, the branch is lost</details> |
 | [`tests/e2e/demo.spec.ts`](../tests/e2e/demo.spec.ts) | <details><summary>its tests</summary>the demo athlete is recognised, counted and saved by itself · a saved session can be taken back from the toast · form faults are shown and …</details> |
 | [`tests/e2e/entities.spec.ts`](../tests/e2e/entities.spec.ts) | <details><summary>its tests</summary>every kind has an index and pages, each leading to its neighbours · relations walk both ways and the crumbs lead back · the live chart streams the kernel, and its metric, side and size live in the address · the figure plays, scrubs and fills the screen; sections fold into the address · the journal chart drills into a training, and an empty journal says so · reduced motion draws the window still; the reader starts it · the threshold lines are on the canvas, only where the metric has any · a theme switch repaints the charts · a choice keeps the focus, the pause, the opened list and the figure · an id in the address is text: markup in it never runs · an address named like an object's own method is unknown, not a crash · a rank says what it still needs from the journal · an index searches and filters in the address; unknown pages say so · the hub, an index and pages of every shape are usable</details> |
 | [`tests/e2e/exercise-overlay.spec.ts`](../tests/e2e/exercise-overlay.spec.ts) | <details><summary>its tests</summary>the … analyser draws its own layer over the picture · a sagging plank turns the body line red · the help explains the exercise layer of every exercise and its colours · the overlay switched off draws no exercise layer · the gauge counts the … the big number and the journal count · in a set the gauge follows the corrected reps, and a rest shows no count · in timed rounds the gauge counts the rounds, not the countdown · on a 320 px phone the framing guide leaves the … gauge clear</details> |
@@ -181,6 +182,24 @@ browser's V8 coverage (mapped back through source maps by Monocart,
 `// untested: <reason>`, or sits between `// untested-begin: <reason>` and `// untested-end`;
 every exemption is printed in every run. `--self-test` proves on a
 throwaway repository that the gate refuses what it must.
+
+Two faults once made it refuse lines the tests had run, and both are now proved fixed:
+
+- **A restart lost branches.** The fixture used to stop and start Playwright's coverage before
+  every `goto`. V8 then reported only the call count of a function compiled before the restart,
+  so a branch first taken after a `goto` that only changes the hash (the document stays) counted
+  as never run. The fixture now reads (and restarts) the coverage only before a `goto` that leaves
+  the document, and before a reload. A separate CDP session that reads without stopping would
+  avoid restarts altogether, but it keeps Chromium from applying `context.setOffline()` to the
+  page. [`coverage-self.spec.ts`](../tests/e2e/coverage-self.spec.ts) runs a probe page through
+  the gate both ways: the fixture passes, and a restart before the hash-only `goto` is refused on
+  the branch line.
+- **The two converters disagree where a statement starts.** The unit converter makes the body of
+  an arrow function on the next line a statement of its own. The e2e converter reads the minified
+  bundle back through its source map and may put a declaration one line lower. A line that a suite
+  which ran the file has no record of is judged by that suite's narrowest statement, function or
+  branch range around it. Each line credited that way is listed in every run, and two self-test
+  cases prove the rule: one credits such a line, the other refuses it when that range did not run.
 
 ## The browser projects
 
