@@ -9,11 +9,13 @@ import {
 import {
   readReplayNoise, readView, writeReplayNoise, writeView, type ViewParams,
 } from './controls';
+import { wantsCards } from './card-state';
 import { LAB_DEFAULTS, readLab, SPEEDS, writeLab, type LabParams } from './lab';
 import type { LiveBio } from './bio';
 import { scriptFailure, scriptsReady, watchScripts } from '../kernel/scripts';
 import { KERNEL_FAILED } from '../ui/labels';
 import { STORY } from './story';
+import { maximisable } from '../ui/viz-frame';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** How long a slide stays before the carousel moves on by itself. */
@@ -74,6 +76,7 @@ Alpine.data('landing', () => ({
       onDiagnosis: (d: Diagnosis) => this.show(d),
     });
     const vitals = document.getElementById('vitalni-funkce')!;
+    maximisable(document.getElementById('prijem-top')!);
     const labRoot = document.getElementById('laborator')!;
     whenNear(labRoot, () => this.drawLab());
     if (this.labMax) {
@@ -100,6 +103,13 @@ Alpine.data('landing', () => ({
       if (labRoot.querySelector('[data-testid="kernel-failed"]')) this.drawLab();
       if (replay.dataset.state === 'failed') this.replaySet(this.rnoise);
     });
+    // The live cards: at once when the address names one, else when the section comes near. The
+    // module itself loads three.js only with the first card on screen.
+    const cviky = document.getElementById('cviky')!;
+    const mountCards = () => void import('./cards')
+      .then((m) => m.mountCards(cviky, reducedMotion, replaceQuery));
+    if (wantsCards(location.search)) mountCards();
+    else whenNear(cviky, mountCards);
     this.slideCount = document.querySelectorAll('[aria-roledescription="slide"]').length;
     setInterval(() => {
       if (this.playing && !this.held && !document.hidden) this.next();
@@ -119,15 +129,11 @@ Alpine.data('landing', () => ({
     this.faults = d.faults.map((f) => FAULT_LABEL[f]);
   },
 
-  setMotion(motion: MotionId, scroll = false) {
+  setMotion(motion: MotionId) {
     this.motion = motion;
     replaceQuery(writeMotion(location.search, motion));
     this.show({ detected: null, count: 0, faults: [] });
     hero?.setMotion(motion);
-    if (scroll) document.getElementById('simulator')?.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'center',
-    });
   },
 
   togglePause() {

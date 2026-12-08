@@ -9,7 +9,7 @@ import { EXERCISES } from '../../src/vision/types';
 // by the gate that visits every route (cards.spec.ts) and the test that proves a bad card is
 // refused. It judges what the browser computed, not class names.
 //
-// A card is an element in #main that carries `data-card`, or looks raised: a surface of at least
+// A card is an element in #main (or the given root: the landing's #cviky) that carries `data-card`, or looks raised: a surface of at least
 // 64 x 64 px with rounded corners, a border or a background, and a shadow or a ring. Every card
 // must be
 //   1. one `<a href>` or `<button>` itself (data-card on that element),
@@ -45,11 +45,11 @@ const NAMES: Record<string, (id: string) => boolean> = {
 /** The ids a kind's own index page (#/k/<kind>) lists, null for an unknown kind; asked once. */
 const listed = new Map<string, Set<string> | null>();
 
-async function idsOf(page: Page, kind: string): Promise<Set<string> | null> {
+async function idsOf(page: Page, app: string, kind: string): Promise<Set<string> | null> {
   const known = listed.get(kind);
   if (known !== undefined) return known;
   const tab = await page.context().newPage();
-  await tab.goto(`${page.url().replace(/#.*$/, '')}#/k/${kind}`);
+  await tab.goto(`${app}#/k/${kind}`);
   await tab.locator('[data-testid="entity-index"], [data-testid="entity-missing"]').waitFor();
   const ids = await tab.getByTestId('entity-index').count() === 0 ? null
     : new Set(await tab.getByTestId('entity-card').evaluateAll((as) =>
@@ -60,18 +60,19 @@ async function idsOf(page: Page, kind: string): Promise<Set<string> | null> {
 }
 
 /** An entity address names a kind and a row of its table (a session: of this journal). */
-async function entityExists(page: Page, path: string): Promise<boolean> {
+async function entityExists(page: Page, app: string, path: string): Promise<boolean> {
   const { kind, id } = parseEntityPath(path) ?? {};
   if (!kind) return true;
-  const ids = await idsOf(page, kind);
+  const ids = await idsOf(page, app, kind);
   return ids !== null && (id === undefined || ids.has(id));
 }
 
-/** What is wrong with a hash address, or null: its route and everything it names exist. */
-async function deadHash(page: Page, hash: string): Promise<string | null> {
+/** What is wrong with an address of the app, or null: its route and everything it names exist. */
+async function deadHash(page: Page, url: URL): Promise<string | null> {
+  const { hash } = url;
   if (!hash.startsWith('#/') || !routeOf(hash)) return `a dead route ${hash || '(none)'}`;
   const path = hash.slice(1).replace(/\?.*$/, '');
-  if (!await entityExists(page, path)) return `a dead target ${path}`;
+  if (!await entityExists(page, url.href.replace(/#.*$/, ''), path)) return `a dead target ${path}`;
   for (const [key, id] of new URLSearchParams(hash.split('?')[1] ?? '')) {
     if (NAMES[key] && !NAMES[key](id)) return `a dead target ${key}=${id}`;
   }
@@ -83,30 +84,30 @@ export interface CardReport {
   findings: string[];
 }
 
-/** Unfolds every disclosure and waits (at most 3 s) until nothing more is drawn into #main. */
-async function settle(page: Page): Promise<void> {
+/** Unfolds every disclosure and waits (at most 3 s) until nothing more is drawn into the root. */
+async function settle(page: Page, root: string): Promise<void> {
   let last = -1;
   for (let same = 0, i = 0; same < 4 && i < 30; i++) {
-    const n = await page.evaluate(() => {
-      const main = document.getElementById('main')!;
+    const n = await page.evaluate((r) => {
+      const main = document.querySelector(r)!;
       for (const d of main.querySelectorAll('details')) d.open = true;
       return main.querySelectorAll('*').length;
-    });
+    }, root);
     same = n === last ? same + 1 : 0;
     last = n;
     await page.waitForTimeout(100);
   }
 }
 
-export async function cardFindings(page: Page): Promise<CardReport> {
-  await settle(page);
+export async function cardFindings(page: Page, within = '#main'): Promise<CardReport> {
+  await settle(page, within);
   // The last input is the keyboard's, so focus() below shows what a keyboard user sees.
   await page.keyboard.press('Tab');
-  const seen = await page.evaluate(({ min, surface, controls }) => {
+  const seen = await page.evaluate(({ min, surface, controls, where }) => {
     const out: string[] = [];
     const links: Array<[string, string]> = [];
     const buttons: string[] = [];
-    const root = document.getElementById('main')!;
+    const root = document.querySelector(where)!;
     (document.activeElement as HTMLElement | null)?.blur();
     // A transition would show the style a moment later than it is read.
     const still = document.createElement('style');
@@ -181,12 +182,12 @@ export async function cardFindings(page: Page): Promise<CardReport> {
     }
     still.remove();
     return { cards: cards.length, out, links, buttons, here: location.href };
-  }, { min: MIN_TARGET, surface: MIN_SURFACE, controls: CONTROLS });
+  }, { min: MIN_TARGET, surface: MIN_SURFACE, controls: CONTROLS, where: within });
   const findings = [...seen.out];
   const here = new URL(seen.here);
   // A button's destination is where the page is after pressing it.
   for (const [i, who] of seen.buttons.entries()) {
-    await page.locator('#main button[data-card]:visible').nth(i).evaluate((b) => {
+    await page.locator(`${within} button[data-card]:visible`).nth(i).evaluate((b) => {
       (b as HTMLElement).click();
     });
     await page.waitForURL((u) => u.href !== here.href, { timeout: 1000 }).catch(() => undefined);
@@ -196,7 +197,7 @@ export async function cardFindings(page: Page): Promise<CardReport> {
     }
     seen.links.push([who, page.url()]);
     await page.goBack();
-    await settle(page);
+    await settle(page, within);
   }
   const served = new Map<string, boolean>();
   // A server with a fallback (vite preview, an SPA host) answers a missing page with 200 and
@@ -211,10 +212,12 @@ export async function cardFindings(page: Page): Promise<CardReport> {
   for (const [who, href] of seen.links) {
     const url = new URL(href);
     if (url.origin !== here.origin) continue;
-    if (url.pathname === here.pathname) {
-      const dead = await deadHash(page, url.hash);
+    // The app's address, from its own pages or from another page of the site (the landing).
+    const own = url.pathname === here.pathname;
+    if (own || (url.pathname.endsWith('/app/') && url.hash)) {
+      const dead = await deadHash(page, url);
       if (dead) findings.push(`${dead}: ${who}`);
-      continue;
+      if (own) continue;
     }
     const doc = url.href.replace(/#.*$/, '');
     if (!served.has(doc)) served.set(doc, await alive(doc));
