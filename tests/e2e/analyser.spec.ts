@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { TUNING } from '../../src/analysis/coach';
 import { EXERCISES } from '../../src/vision/types';
-import { expectUsable, WIDTHS } from './a11y';
+import { expectUsable, onItsDevice, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
 
 // The analyser laboratory (I041): each exercise replayed through its real analyser and overlay,
@@ -235,7 +235,8 @@ test('the tabs and the drawer lead to every exercise; an unknown one opens the f
 });
 
 for (const w of WIDTHS) {
-  test(`the laboratory is usable at ${w.name}`, async ({ page }) => {
+  test(`the laboratory is usable at ${w.name}`, async ({ page, isMobile }) => {
+    onItsDevice(isMobile, w.width);
     await page.setViewportSize({ width: w.width, height: w.height });
     await open(page, '?ex=pushups&PUSHUP_DOWN=140');
     await expect(page.getByTestId('analyser-order')).toBeVisible();
