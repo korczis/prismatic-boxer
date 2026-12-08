@@ -10,26 +10,27 @@ Names, thresholds and figures come from the tables the analysers run on
 ([`techniques.ts`](../src/analysis/techniques.ts), [`grading.ts`](../src/analysis/grading.ts),
 [`glossary.ts`](../src/analysis/glossary.ts)). Each figure is the synthetic athlete
 ([`synth.ts`](../src/demo/synth.ts)) doing the drill the tests count: the whole movement in grey,
-the path of the fist or the head in green.
+the path of the fist, the head or the foot in green.
 
 ## How to read an entry
 
-Each entry has the same parts, in this order:
+Each entry has these parts, in this order; an entry leaves out those it lacks (a term has no
+figure or signal):
 
 - **The name**, in Czech as the app shows it, then the English term and, for a punch, its boxing
   number.
 - **The figure**: the synthetic athlete in the drill, the whole movement in grey and the path of
-  the fist or the head in green.
+  the fist, the head or the foot in green.
 - **What it is**, in a sentence.
 - **Jak se pozná** (*how it is recognised*): the signal the analyser reads, in the words of its
   constants.
 - **Co nerozliší** (*what it cannot tell apart*): the movements the camera confuses with it, and
-  why. *Experimentální* marks what the camera reads less reliably, because it rests on depth or
+  why. `(experimentální)` after it marks what the camera reads less reliably, because it rests on depth or
   on your own movement alone ([defence](recognition.md#defence-defencets),
   [stance](recognition.md#stance-stancets)).
 - **The evidence line**: every constant it uses with its value and the line that defines it, the
-  file that implements it, the section of [recognition rules](recognition.md) that explains the
-  method, and the related entries.
+  file that implements it, the section of the docs that explains it (for a technique or a fault,
+  the [recognition rules](recognition.md)), and the related entries.
 
 How reliable any of it is: every entry is tested on the synthetic athlete
 ([recognition rules](recognition.md#how-the-rules-are-tested)); none is yet measured on people

@@ -6,7 +6,7 @@ title: Virtual focus mitts over the camera picture, hit by recognised punches
 short_title: AR pads
 headline: AR lapy - virtual pads placed from your own shoulders, hit only by punches the camera recognises, scored live and saved as one training.
 summary: src/ar/ places the pads from the pose, judges hits with the shadowbox analyser, plays the demo athlete as a sparring partner and opens an optional WebXR session; src/ui/ar.ts is the #/ar view with live charts and its Czech manual, docs/ar.md the method.
-status: experimental
+status: draft
 weight: 45
 domain: project
 rules: [project.everything-interlinked, project.readme-derived, project.e2e-covers-ui]
