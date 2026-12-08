@@ -1,4 +1,5 @@
 import { ECOSYSTEM } from '../../src/landing/ecosystem';
+import { cspMeta } from '../../src/privacy/local';
 import { expect, test } from './fixtures';
 import { expectVersion } from './version';
 
@@ -13,6 +14,12 @@ test('production serves the expected commit', async ({ request }) => {
   const res = await request.get(`revision.txt?nocache=${sha}`);
   expect(res.ok()).toBe(true);
   expect((await res.text()).trim()).toBe(sha);
+});
+
+test('every page is served with the content security policy', async ({ request }) => {
+  for (const path of ['./', './app/', './projekt/']) {
+    expect(await (await request.get(path)).text(), path).toContain(cspMeta());
+  }
 });
 
 test('the landing page diagnoses its live athlete and leads into the app', async ({ page }) => {

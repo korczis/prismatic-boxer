@@ -826,6 +826,7 @@
 <path d="M2966 214C2994 214 2994 266 2966 266" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M2966 214C2994 214 2994 474 2966 474" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M2966 318C2994 318 2994 474 2966 474" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M2966 370C3076 370 3076 162 3186 162" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M2966 370C2994 370 2994 474 2966 474" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M2966 422C2994 422 2994 474 2966 474" fill="none" stroke="#3987e5" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M2046 110C2248 110 2248 214 2450 214" fill="none" stroke="#d95926" stroke-opacity="0.55" stroke-width="1.4" marker-end="url(#arrow)"/>
@@ -1021,6 +1022,7 @@
 <g><rect x="794" y="1292" width="148" height="28" rx="8" fill="#14170f" stroke="#d95926" stroke-width="1.5"/><text x="868" y="1310.5" text-anchor="middle" font-size="12" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f4f6ef">vitals</text></g>
 <g><rect x="426" y="96" width="148" height="28" rx="8" fill="#14170f" stroke="#008300" stroke-width="1.5"/><text x="500" y="114.5" text-anchor="middle" font-size="12" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f4f6ef">main</text></g>
 <g><rect x="3186" y="96" width="148" height="28" rx="8" fill="#14170f" stroke="#199e70" stroke-width="1.5"/><text x="3260" y="114.5" text-anchor="middle" font-size="12" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f4f6ef">local</text></g>
+<g><rect x="3186" y="148" width="148" height="28" rx="8" fill="#14170f" stroke="#199e70" stroke-width="1.5"/><text x="3260" y="166.5" text-anchor="middle" font-size="12" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f4f6ef">metrics</text></g>
 <g><rect x="3370" y="96" width="148" height="28" rx="8" fill="#14170f" stroke="#c98500" stroke-width="1.5"/><text x="3444" y="114.5" text-anchor="middle" font-size="12" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f4f6ef">plugin</text></g>
 <g><rect x="3370" y="148" width="148" height="28" rx="8" fill="#14170f" stroke="#c98500" stroke-width="1.5"/><text x="3444" y="166.5" text-anchor="middle" font-size="12" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f4f6ef">precache</text></g>
 <g><rect x="3370" y="200" width="148" height="28" rx="8" fill="#14170f" stroke="#c98500" stroke-width="1.5"/><text x="3444" y="218.5" text-anchor="middle" font-size="12" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#f4f6ef">register</text></g>

@@ -68,8 +68,8 @@ export const FOLDERS = {
     + 'plan, term, session ...) as derived page data, and the relation graph between them',
   device: 'Sound cues, wake lock, full screen',
   guides: 'In-app guides: camera, form, faults, overlay tips; every number from the code',
-  privacy: 'The promise that nothing leaves the device, as code: the page policy, the count '
-    + 'of requests sent elsewhere, delete-all (roadmap R07)',
+  privacy: 'The promise that nothing leaves the device, as code: the page policy, MediaPipe\'s usage '
+    + 'report refused, the count of requests sent elsewhere, delete-all (roadmap R07)',
   replay: 'Landmark traces and the replay harness that scores the coach against their '
     + 'labels (roadmap R02)',
   kernel: 'The pose kernel: One Euro filter, joint angles and biomechanics, Rust→WASM with a '

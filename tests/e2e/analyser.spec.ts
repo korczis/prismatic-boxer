@@ -70,6 +70,59 @@ test('a threshold recounts the run, lives in the address, and the reset brings i
   expect(page.url()).not.toContain('SQUAT_DOWN');
 });
 
+test('a drag recounts at every step and writes the address once, even when Safari refuses', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { writes: number; refuse: boolean };
+    w.writes = 0;
+    const replace = history.replaceState.bind(history);
+    history.replaceState = (...args) => {
+      w.writes++;
+      if (w.refuse) throw new DOMException('too many calls', 'SecurityError');
+      replace(...args);
+    };
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await open(page, '?ex=squats');
+  const drag = (refuse: boolean, to: number) => page.getByTestId('analyser-knob-SQUAT_DOWN')
+    .evaluate((el: HTMLInputElement, [no, end]) => {
+      const w = window as unknown as { writes: number; refuse: boolean };
+      w.writes = 0;
+      w.refuse = Boolean(no);
+      for (let i = 0; i <= 20; i++) {
+        el.value = String(i < 20 ? 60 + 5 * (i % 17) : end);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return w.writes;
+    }, [Number(refuse), to]);
+  expect(await drag(false, 95)).toBe(1);
+  expect(page.url()).toContain('SQUAT_DOWN=95');
+  expect(await drag(true, 70)).toBe(1);
+  await expect(page.getByTestId('analyser-knob-value-SQUAT_DOWN')).toHaveText('70°');
+  await expect(page.getByTestId('analyser-count')).toHaveText('0');
+  expect(errors).toEqual([]);
+});
+
+test('the chart follows a theme switch', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '?ex=squats');
+  const picture = () => page.getByTestId('analyser-chart').locator('canvas').first()
+    .evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const toggle = page.getByTestId('theme-toggle');
+  const dark = await picture();
+  await toggle.click();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await expect.poll(picture).not.toBe(dark);
+  const light = await picture();
+  // The same picture a page opened in this theme draws.
+  await page.reload();
+  await expect(root(page)).toHaveAttribute('data-chart', 'ready');
+  await expect.poll(picture).toBe(light);
+});
+
 test('a tuned run is a link: the address opens it as it was shared', async ({ page }) => {
   await open(page, '?ex=pushups&PUSHUP_DOWN=120&t=5000');
   await expect(page.getByTestId('analyser-knob-PUSHUP_DOWN')).toHaveValue('120');
