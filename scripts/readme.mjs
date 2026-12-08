@@ -111,7 +111,8 @@ export const KEYS = {
     + 'it was',
   SOUND_KEY: 'Sound on or off, and spoken corrections on or off',
   THEME_KEY: 'The theme (dark, light, Růžová or the system\'s), once the person chose one or '
-    + 'opened a link that names one',
+    + 'opened a link that names one (the link\'s parameter is then taken out of the address); '
+    + 'delete-all removes it with the boxer.* keys',
   POSTPARTUM_KEY: 'That the person confirmed a doctor or physiotherapist cleared her for the Po '
     + 'porodu programme: the word "cleared" and nothing else, no date',
   translationKey: 'An empty p5.js translation table, stored so that p5 does not fetch one from '

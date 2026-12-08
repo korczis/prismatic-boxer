@@ -96,10 +96,12 @@ Besides them, the service worker keeps this site's own files in the browser's Ca
 `boxer.sw` ([`register.ts`](../src/pwa/register.ts)). None of them holds anything about you.
 
 Export and import are JSON files you download and choose yourself. **Settings → Soukromí →
-Smazat všechna data** deletes every `boxer.*` key after a second confirming tap
-([`deleteAll`](../src/privacy/local.ts)). The theme, the empty p5.js table and the service
-worker's copy of this site's files stay, as does a backup you downloaded; clearing the site's
-data in the browser removes them as well.
+Smazat všechna data** deletes every `boxer.*` key and the remembered theme (`color-theme`)
+after a second confirming tap ([`deleteAll`](../src/privacy/local.ts)): a remembered Růžová
+would hint that the Po porodu programme was opened, so it goes with the rest, and the page
+shows the default theme again. The empty p5.js table and the service worker's copy of this
+site's files stay, as does a backup you downloaded; clearing the site's data in the browser
+removes them as well.
 
 The body mass is optional. It is set in Settings, kept only under `boxer.hud.v1`, and used
 only for the estimates with a mass in them ([biomechanics](biomechanics.md)).
