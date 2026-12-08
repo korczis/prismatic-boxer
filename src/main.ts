@@ -14,6 +14,7 @@ import { keepSidebarHonest, skipTo } from './ui/shell';
 import { startAlpine } from './ui/stores';
 import { renderGlossary } from './ui/glossary';
 import { renderTraining } from './ui/train';
+import { versionHtml } from './ui/version';
 
 /**
  * The app's places, in the order the navigation shows them. The phone's bottom bar holds the
@@ -174,6 +175,7 @@ function route(): void {
 
 startAlpine();
 keepSidebarHonest(document.getElementById('sidebar')!);
+document.getElementById('build-version')!.outerHTML = versionHtml();
 skipTo(document.querySelector('[data-testid="skip"]')!, document.getElementById('main')!);
 cues().muted = soundPrefs().muted;
 window.addEventListener('hashchange', route);

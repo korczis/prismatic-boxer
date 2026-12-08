@@ -71,6 +71,8 @@ jobs:
         run: node scripts/coverage.mjs
       - name: The coverage gate refuses an untested line
         run: node scripts/coverage.mjs --self-test
+      - name: The semver gate refuses every fault by name
+        run: node scripts/gates/semver.mjs --self-test
       - name: Offline gates
         run: node scripts/gates/run.mjs --ci
         env:
