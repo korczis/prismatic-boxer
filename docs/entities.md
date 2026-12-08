@@ -18,7 +18,7 @@ any table has its page, its library card and its relations the day it lands, wit
 <!-- boxer:derived:begin kinds -->
 | Kind | Czech | Source table | Pages | Relations out | Relations in | Index |
 | --- | --- | --- | --- | --- | --- | --- |
-| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 4 | 230 | 446 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
+| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 4 | 230 | 450 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
 | `technique` | Techniky | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 7 | 249 | 22 | <https://korczis.github.io/prismatic-boxer/app/#/k/technique> |
 | `defence` | Obrana | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 5 | 71 | 5 | <https://korczis.github.io/prismatic-boxer/app/#/k/defence> |
 | `combo` | Kombinace | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 3 | 28 | 3 | <https://korczis.github.io/prismatic-boxer/app/#/k/combo> |
@@ -28,15 +28,15 @@ any table has its page, its library card and its relations the day it lands, wit
 | `measure` | Měření | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 8 | 31 | 33 | <https://korczis.github.io/prismatic-boxer/app/#/k/measure> |
 | `grade` | Známky | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 5 | 1 | <https://korczis.github.io/prismatic-boxer/app/#/k/grade> |
 | `rank` | Hodnosti | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 14 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/rank> |
-| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 15 | 54 | 79 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
+| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 15 | 54 | 80 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
 | `plan` | Plány | [`src/workout/plans.json`](../src/workout/plans.json) | 9 | 60 | 34 | <https://korczis.github.io/prismatic-boxer/app/#/k/plan> |
 | `planDay` | Dny plánů | [`src/workout/plans.json`](../src/workout/plans.json) | 34 | 132 | 34 | <https://korczis.github.io/prismatic-boxer/app/#/k/planDay> |
 | `session` | Tréninky | [`src/store/journal.ts`](../src/store/journal.ts) | 0 (the journal: one per training) | 0 | 0 | <https://korczis.github.io/prismatic-boxer/app/#/k/session> |
 | `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 237 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
 | `segment` | Segmenty těla | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) | 14 | 37 | 14 | <https://korczis.github.io/prismatic-boxer/app/#/k/segment> |
-| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 77 | 88 | 139 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
+| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 82 | 93 | 139 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
 
-**292 pages** without a journal, joined by **1230 links** (distinct pairs of pages). The tables declare them in 1523 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **125 pages** draw a live chart of the synthetic athlete, 88 a chart of the journal; the rest have nothing that moves to draw.
+**297 pages** without a journal, joined by **1235 links** (distinct pairs of pages). The tables declare them in 1528 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **125 pages** draw a live chart of the synthetic athlete, 88 a chart of the journal; the rest have nothing that moves to draw.
 
 ```mermaid
 graph LR
@@ -45,8 +45,8 @@ graph LR
   combo -->|3| joint
   combo -->|12| metric
   combo -->|7| technique
-  constant -->|37| exercise
-  constant -->|51| term
+  constant -->|41| exercise
+  constant -->|52| term
   defence -->|19| constant
   defence -->|5| exercise
   defence -->|5| fault
