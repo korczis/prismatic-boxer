@@ -87,7 +87,11 @@ jobs:
       BASE_URL: ${{ needs.deploy.outputs.page_url }}
       EXPECTED_SHA: ${{ github.sha }}
     steps:
+      # The production check compares the page's version with the one derived from the tags and
+      # the history (scripts/release/build-info.mjs), which a shallow clone does not have.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Production serves this commit
         run: |
           for attempt in $(seq 1 40); do
@@ -120,11 +124,13 @@ jobs:
             test-results/
           if-no-files-found: ignore
 
-  # The release train (ADR 0013, scripts/release/release.mjs). When package.json declares a
-  # version above the last tag (a release pull request landed), it tags the commit production
-  # was just verified to serve and publishes the GitHub release: the notes come from
-  # the commits it holds, the asset is the site that was deployed. Otherwise it says in the summary which
-  # version is due. It never pushes to main; GITHUB_TOKEN creates the tag through the API.
+  # The release train (ADR 0013 as amended, scripts/release/release.mjs). Every merge derives its
+  # version from the last tag and the conventional commits since it; when they release anything
+  # (feat, fix, perf, a breaking change), this job tags the commit production was just verified
+  # to serve with that version and publishes the GitHub release: the notes come from the commits
+  # it holds, the asset is the site that was deployed. Otherwise it says in the summary why
+  # nothing is tagged. A run cancelled by a newer push folds its commits into the next release.
+  # It never pushes to main; GITHUB_TOKEN creates the tag through the API.
   release:
     name: Release
     needs: verify
@@ -149,8 +155,8 @@ jobs:
       - name: The artefact is this commit
         run: test "$(cat site/revision.txt)" = "$GITHUB_SHA"
       - name: The version and the tags follow the commits
-        run: node scripts/gates/semver.mjs --release
-      - name: Publish the declared release, or say which one is due
+        run: node scripts/gates/semver.mjs
+      - name: Tag the verified commit with the derived version, or say why not
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release/release.mjs ci --sha "$GITHUB_SHA" --site site

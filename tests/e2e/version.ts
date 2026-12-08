@@ -1,14 +1,14 @@
-import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
+import { buildInfo } from '../../scripts/release/build-info.mjs';
 
 // The version line (src/ui/version.ts, ADR 0013), asked of a page by tests/e2e/version.spec.ts
 // locally and by tests/e2e/prod.spec.ts on production.
 
-/** The version package.json declares in this checkout. */
-export const declared = (): string => JSON.parse(readFileSync('package.json', 'utf8')).version;
+/** The version this checkout's HEAD derives: the last tag raised by the commits since it. */
+export const declared = (): string => buildInfo().version;
 
 /**
- * The version line inside `scope` agrees with package.json and with the site's revision.txt
+ * The version line inside `scope` agrees with the derived version and the site's revision.txt
  * (and with `sha`, the commit production must serve, when given), and links the release notes
  * and the commit.
  */
