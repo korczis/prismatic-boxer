@@ -4,7 +4,8 @@ import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { projectData, records as aiRecords, renderProject } from '../../src/landing/project';
 import {
-  BUILD_DOMAIN, engineering, featureCard, features, programmeFamilies, renderMain, sectionCta,
+  BUILD_DOMAIN, engineering, featureCard, features, postpartum, programmeFamilies, renderMain,
+  sectionCta,
 } from '../../src/landing/render';
 import {
   copyFindings, featureGroups, landingBlock, recordAnchor, RELEASE_HEADING, repoFacts,
@@ -324,6 +325,13 @@ describe('the sections of the landing', () => {
     expect(html.match(/<section id="jak-je-postaveny"/g)).toHaveLength(1);
     expect(html.match(/<main /g)).toHaveLength(1);
   });
+
+  it('end the Po porodu programme with its own call to action, which opens it pink', () => {
+    const own = postpartum('/');
+    expect(own).toContain('data-cta="postpartum" data-testid="postpartum-open"');
+    expect(own).toContain('href="/app/?theme=ruzova#/po-porodu"');
+    expect(own.match(/data-cta="/g)).toHaveLength(1);
+  });
 });
 
 describe('the calls to action', () => {
@@ -341,6 +349,8 @@ describe('the calls to action', () => {
     expect(cta).toContain('min-h-12');
     expect(cta).toContain('w-full sm:w-auto');
     expect(sectionCta('/app/#/', 'Jdi', 'x', true)).toContain('bg-primary-400');
+    expect(cta).toContain('data-testid="cta-x"');
+    expect(sectionCta('/', 'Jdi', 'x', false, 'right', 'own')).toContain('data-testid="own"');
   });
 });
 

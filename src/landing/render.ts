@@ -60,6 +60,7 @@ const ICON = {
   sun: 'M12 3v2m0 14v2m9-9h-2M5 12H3m15.4-6.4-1.4 1.4M7 17l-1.4 1.4m12.8 0L17 17M7 7 5.6 5.6'
     + 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+  heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
   menu: 'M4 6h16M4 12h16M4 18h16',
   expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   pause: 'M7 5h4v14H7zM13 5h4v14h-4z',
@@ -884,10 +885,8 @@ export function postpartum(base: string): string {
     + '<ul class="mt-4 flex flex-wrap gap-2">' + styles.map((s) => '<li class="rounded-md '
       + 'bg-white px-2.5 py-1 text-sm text-gray-800 dark:bg-gray-800 dark:text-gray-200">'
       + `${esc(s)}</li>`).join('') + '</ul>'
-    + `<a href="${esc(postpartumHref(`${base}app/`))}" data-testid="postpartum-open" `
-    + 'class="mt-6 inline-flex min-h-12 items-center justify-center rounded-lg bg-pink-700 '
-    + 'px-5 py-3 text-base font-semibold text-white hover:bg-pink-800 focus:ring-4 '
-    + `focus:ring-pink-300 focus:outline-none">${esc(trPair(l.open))}</a>`
+    + sectionCta(postpartumHref(`${base}app/`), trPair(l.open), 'postpartum', true, 'heart',
+      'postpartum-open')
     + '</div></div></section>';
 }
 
@@ -1041,9 +1040,9 @@ export function ecosystem(): string {
  * thumb reaches it, and marked `data-cta` so the browser test follows every one.
  */
 export function sectionCta(href: string, text: string, id: string, primary = false,
-  mark: keyof typeof ICON = 'right'): string {
+  mark: keyof typeof ICON = 'right', testid = `cta-${id}`): string {
   return '<div class="mt-8 flex flex-col sm:flex-row">'
-    + `<a href="${esc(href)}" data-cta="${esc(id)}" data-testid="cta-${esc(id)}" `
+    + `<a href="${esc(href)}" data-cta="${esc(id)}" data-testid="${esc(testid)}" `
     + `class="${primary ? BTN_PRIMARY : BTN_SECONDARY} w-full sm:w-auto">`
     + `${icon(mark)}${esc(text)}</a></div>`;
 }
