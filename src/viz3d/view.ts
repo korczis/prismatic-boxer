@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Ring } from '../biomech/telemetry';
 import { BONES, LANDMARK_COUNT, type PoseFrame } from '../vision/types';
 import { clipOf, techniqueById, Track, type Sample } from './clip';
-import { estimateNote } from './common';
+import { estimateLines, estimateNote } from './common';
 import { N3, SEEN } from './geometry';
 import { placeBoxes } from './labels';
 import { defaultLayers, knownLayers } from './registry';
@@ -472,7 +472,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
       el.hidden = k >= shown.length;
       if (el.hidden) return;
       const { lines, estimate } = shown[k].l;
-      el.textContent = [...lines, ...(estimate ? [estimateNote(track)] : [])].join('\n');
+      el.textContent = [...lines, ...(estimate ? estimateLines(track) : [])].join('\n');
     });
     const places = placeBoxes(shown.map(({ p }, k) => ({ x: ((p.x + 1) / 2) * w,
       y: ((1 - p.y) / 2) * h, w: spans[k].offsetWidth, h: spans[k].offsetHeight })), w, h,

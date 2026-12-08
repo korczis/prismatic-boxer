@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Coach } from '../../src/analysis/coach';
-import { CHARTS, chartEvidence, chartMetrics, seriesFor } from '../../src/biomech/charts';
 import {
-  coarseText, compare, errorText, evidenceOf, evidenceText, GAUGE_OF, HYPOTHETICAL_DEPTH, LABELS,
+  CHARTS, chartEvidence, chartMetrics, optionFor, seriesFor,
+} from '../../src/biomech/charts';
+import {
+  assumedMass, coarseText, compare, errorText, evidenceOf, evidenceText, GAUGE_OF, HYPOTHETICAL_DEPTH, hypotheticalText,
+  isHypothetical, LABELS,
   NEVER_MEASURED, peakRecovery, poseRate, PULSES_MS, relativeOnly, setPoseRate, SIMULATED_FPS,
   simulatedRate, slowText, UNINFORMATIVE_BUDGETS, UNINFORMATIVE_SHARE, versusAverage, VERSUS,
   VERSUS_PREVIOUS,
@@ -21,6 +24,10 @@ import { GAUGES, gaugeId } from '../../src/replay/accuracy';
 import { LIVE, LiveSeries, liveEvidence } from '../../src/ui/exerciseChart';
 
 afterEach(() => setPoseRate(0));
+
+/** The theme's tokens as the charts read them, without a page. */
+const themeTokensStub = { ink: '#000', muted: '#666', grid: '#ccc', accent: '#f00',
+  palette: ['#111', '#222', '#333', '#444'] } as unknown as Parameters<typeof optionFor>[2];
 
 /** The bullets of the dossier's section 8b, each joined over its wrapped lines. */
 function dossierBullets(): string[] {
@@ -218,7 +225,7 @@ describe('the measured error and the slowest rate, from the quality files', () =
     expect(format(metric('circlingSpeed'), 3)).toBe('–');
     setPoseRate(Number.NaN);
     expect(poseRate()).toBe(0);
-    expect(format(metric('punchForce'), 23.4)).toBe('≈23 N');
+    expect(format(metric('punchForce'), 23.4)).toMatch(/^≈23 N · Hypotetické: model, /);
   });
 });
 
@@ -355,5 +362,49 @@ describe('stored readings and the AR pads (I007)', () => {
     // The dossier's bullet it rests on.
     expect(NEVER_MEASURED.some((n) => n.bullet.startsWith('Any quantity built on monocular depth')))
       .toBe(true);
+  });
+});
+
+describe('a model of an assumed mass says so beside every number (I007)', () => {
+  const models = METRICS.filter(isHypothetical);
+
+  it('covers every force, energy, work and power, and nothing measured from the pose', () => {
+    const ids = models.map((m) => m.id);
+    for (const id of ['punchForce', 'punchEnergy', 'punchMass', 'repWork', 'repPower',
+      'kineticEnergy', 'mechWork', 'met', 'kcal']) expect(ids, id).toContain(id);
+    for (const m of METRICS) {
+      if (['N', 'J', 'W', 'kcal'].includes(m.unit)) expect(ids, m.id).toContain(m.id);
+    }
+    expect(ids).not.toContain('wristSpeed');
+  });
+
+  it('writes the label and the person\'s mass after every number, in format() (the HUD too), '
+    + 'the panel\'s note, the charts and the entity pages', () => {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ massKg: 82.5 }) });
+    assumedMass(Date.now() + 10_000);
+    const label = 'Hypotetické: model, předpokládaná hmotnost 82,5 kg';
+    expect(hypotheticalText().cs).toBe(label);
+    expect(hypotheticalText().en).toBe('Hypothetical: model, assumed mass 82.5 kg');
+    const world = buildWorld({ sessions: [] });
+    for (const m of models) {
+      expect(format(m, 12.3, 30), m.id).toMatch(new RegExp(`^≈?[\\d.]+[^·]* · ${label}$`));
+      expect(evidenceText(evidenceOf(m, 30))?.cs, m.id).toBe(label);
+      const e = world.get({ kind: 'metric', id: m.id })!;
+      expect(e.badges.map((b) => b.text), m.id).toContain(label);
+      expect(e.summary, m.id).toContain(label);
+      for (const c of e.charts) expect(c.title, m.id).toContain(label);
+    }
+    // The chart of the energies labels every value its tooltip writes.
+    const energy = CHARTS.find((c) => c.role === 'energy')!;
+    const opt = optionFor(energy, new Recorder(), themeTokensStub) as unknown as {
+      tooltip: { valueFormatter: (v: number) => string } };
+    expect(opt.tooltip.valueFormatter(4.25)).toBe(`4.3 (${label})`);
+    expect(opt.tooltip.valueFormatter(Number.NaN)).toBe('–');
+    const speed = CHARTS.find((c) => c.role === 'speed')!;
+    expect((optionFor(speed, new Recorder(), themeTokensStub) as unknown as {
+      tooltip: { valueFormatter: (v: number) => string } }).tooltip.valueFormatter(4.25))
+      .toBe('4.3');
+    vi.unstubAllGlobals();
+    assumedMass(Date.now() + 20_000);
   });
 });

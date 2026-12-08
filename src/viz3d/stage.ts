@@ -6,7 +6,7 @@ import {
   type Material,
 } from 'three';
 import { ANGLES } from '../kernel';
-import { applies, format, type Metric } from '../biomech/metrics';
+import { applies, numberText, type Metric } from '../biomech/metrics';
 import { HUD_COLORS } from '../biomech/hud';
 import { at, DEFAULT_MASS_KG, OUT, S, SEGMENTS, type Segment } from '../kernel/biomech';
 import { BONES, LANDMARK_COUNT } from '../vision/types';
@@ -348,7 +348,9 @@ export class Stage {
   label(key: string, m: Metric, v: number | null, p: Vector3): void {
     let l = this.labels.find((x) => x.key === key);
     if (!l) this.labels.push(l = { key, lines: [], estimate: false, at: p.clone() });
-    const line = `${m.label} ${format(m, v)}`;
+    // The number alone: an estimate's label carries its note (estimateNote: a model of an
+    // assumed mass says so, with the mass) on a line of its own.
+    const line = `${m.label} ${numberText(m, v)}`;
     if (!l.lines.includes(line)) l.lines.push(line);
     l.estimate ||= m.estimate !== false;
   }

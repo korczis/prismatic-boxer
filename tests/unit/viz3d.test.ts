@@ -15,7 +15,7 @@ import {
   chainOf, clipOf, colourValues, direction, eventsFrom, figureClip, frameOf, jointSpeed, LIVE_MS,
   MAX_FRAMES, motionTrack, scaleOf, SPEED_FULL, techniqueById, Track, velocityOf, windowOf,
 } from '../../src/viz3d/clip';
-import { estimateNote } from '../../src/viz3d/common';
+import { estimateLines, estimateNote } from '../../src/viz3d/common';
 import * as G from '../../src/viz3d/geometry';
 import { placeBoxes, type LabelBox, type Placed } from '../../src/viz3d/labels';
 import {
@@ -662,7 +662,7 @@ describe('viz3d labels on the screen', () => {
           // As wide as the text is in the app's 14 px, 18 px a line.
           const boxes = stage.labels.map((l) => {
             const p = l.at.clone().project(camera);
-            const lines = [...l.lines, ...(l.estimate ? [estimateNote(tr)] : [])];
+            const lines = [...l.lines, ...(l.estimate ? estimateLines(tr) : [])];
             return { x: ((p.x + 1) / 2) * W, y: ((1 - p.y) / 2) * H,
               w: 12 + 7 * Math.max(...lines.map((x) => x.length)), h: 4 + 18 * lines.length };
           });
@@ -689,8 +689,11 @@ describe('viz3d labels on the screen', () => {
 
   it('a force never looks measured: the mass and the model stand by it', async () => {
     expect(estimateNote(await clipOf({ technique: 'jab' }, { massKg: 82 })))
-      .toBe('syntetický model, tělo 82 kg');
-    expect(estimateNote(await clipOf({ trace: demoTrace() }))).toBe('odhad modelu, tělo 75 kg');
+      .toBe('Hypotetické: model, předpokládaná hmotnost 82 kg, syntetický pohyb');
+    expect(estimateLines(await clipOf({ technique: 'jab' }, { massKg: 82 }))).toEqual([
+      'Hypotetické: model,', 'předpokládaná hmotnost 82 kg,', 'syntetický pohyb']);
+    expect(estimateNote(await clipOf({ trace: demoTrace() })))
+      .toBe('Hypotetické: model, předpokládaná hmotnost 75 kg');
     const { timelineOption } = await import('../../src/viz3d/lab');
     const o = timelineOption(await clipOf({ technique: 'jab' }), 'punchForce', 0) as unknown as {
       yAxis: Array<{ name: string }>; series: Array<{ name: string }> };

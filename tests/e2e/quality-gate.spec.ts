@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { COUNT_MIN_FPS, CUES_MIN_FPS } from '../../src/analysis/gate';
-import { GAUGE_OF, LABELS, slowText } from '../../src/biomech/evidence';
+import { GAUGE_OF, hypotheticalText, slowText } from '../../src/biomech/evidence';
 import { BUDGET_FILES, QUALITY_FILES, shownFrom, SOURCE_FILES } from '../../src/content';
 import { DEMO_FPS } from '../../src/vision/demo';
 import { axeOn } from './axe';
@@ -143,7 +143,7 @@ test('a camera too slow for a biomechanical number hides it and says why, and co
     await expect(value).toHaveAttribute('data-slow', String(CIRCLE_SPEED_FROM));
     await expect(page.getByTestId('counting-paused')).not.toHaveAttribute('data-why', 'slow');
     // Force stays a model, whatever the rate.
-    await expect(page.locator('[data-ev="punchForce"]')).toHaveText(LABELS.hypothetical.cs);
+    await expect(page.locator('[data-ev="punchForce"]')).toHaveText(hypotheticalText().cs);
     // The live chart of the circles leaves the speed out, and says why.
     await expect(async () => {
       await page.clock.runFor(1000);

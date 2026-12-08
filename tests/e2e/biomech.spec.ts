@@ -194,6 +194,9 @@ test('the body mass is set in settings, checked, and used', async ({ page }) => 
   await open(page, '&demo=shadowbox&panel=metrics');
   await page.clock.runFor(500);
   await expect(page.locator('[data-m="punchMass"]')).toHaveText('≈1.84 kg');
+  // Beside it, the label of a model and the mass it assumes: the person's.
+  await expect(page.locator('[data-ev="punchMass"]'))
+    .toHaveText('Hypotetické: model, předpokládaná hmotnost 82,5 kg');
 });
 
 for (const width of [360, 1440]) {

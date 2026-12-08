@@ -1,4 +1,5 @@
 import { TECHNIQUES, type Technique } from '../analysis/techniques';
+import { hypotheticalText } from '../biomech/evidence';
 import { GROUP_ORDER } from '../ui/labels';
 
 /**
@@ -12,7 +13,13 @@ export const BODY_DENSITY = 1050;
 /** Where the estimated values (≈) of a picture come from, short enough to stand next to them:
  *  a force in newtons is never a measurement. */
 export const estimateNote = (t: { massKg: number; synthetic: boolean }): string =>
-  `${t.synthetic ? 'syntetický model' : 'odhad modelu'}, tělo ${t.massKg} kg`;
+  estimateLines(t).join(' ');
+
+/** The same note in short lines, for a label beside a number on the stage. */
+export function estimateLines(t: { massKg: number; synthetic: boolean }): string[] {
+  const [label, mass] = hypotheticalText(t.massKg).cs.split(/(?<=,) /);
+  return t.synthetic ? [label, `${mass},`, 'syntetický pohyb'] : [label, mass];
+}
 
 /** The technique groups the table holds, in the order the guides list them. */
 export const groupsOf = (list: readonly Technique[] = TECHNIQUES): Array<Technique['group']> =>

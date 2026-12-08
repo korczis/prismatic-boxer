@@ -2,6 +2,7 @@ import {
   BUDGET_FILES, QUALITY_FILES, ratesOf, shownFrom, type BudgetFile, type QualityFile,
 } from '../content';
 import type { Metric } from './metrics';
+import { loadPrefs, massOf } from './prefs';
 
 /**
  * What a number on the screen may claim (I007): the class it belongs to, the error measured for
@@ -39,6 +40,26 @@ export const HYPOTHETICAL_DEPTH: Bilingual = {
   cs: 'Hypotetické: hloubka z jedné kamery',
   en: 'Hypothetical: depth from one camera',
 };
+
+/** The mass read last, and when (ms): format() asks for it for every number it writes. */
+let mass = { kg: 0, at: -Infinity };
+
+/** The body mass the models assume now (kg): the person's from Settings, else the default. */
+export function assumedMass(now = Date.now()): number {
+  if (now - mass.at > 1000) mass = { kg: massOf(loadPrefs()), at: now };
+  return mass.kg;
+}
+
+/** The Hypothetical label with the mass it assumes: beside every force, energy and power. */
+export function hypotheticalText(kg = assumedMass()): Bilingual {
+  return {
+    cs: `${LABELS.hypothetical.cs} ${kg.toLocaleString('cs-CZ')} kg`,
+    en: `${LABELS.hypothetical.en} ${kg.toLocaleString('en-GB')} kg`,
+  };
+}
+
+/** Whether a metric is a model of an assumed mass (force, energy, work, power). */
+export const isHypothetical = (m: Metric): boolean => evidenceOf(m, 0).label === 'hypothetical';
 
 /** A metric the dossier never lets a 30 fps phone show as measured, by its own bullet. */
 export interface NeverMeasured {
@@ -311,6 +332,7 @@ export function slowText(minFps: number): Bilingual {
 export function evidenceText(ev: Evidence): Bilingual | null {
   if (ev.slow && ev.minFps !== null) return slowText(ev.minFps);
   if (!ev.label) return null;
+  if (ev.label === 'hypothetical') return hypotheticalText();
   if (ev.uninformative) {
     const why = coarseText(ev);
     return { cs: `${LABELS.indicative.cs} · ${why.cs}`, en: `${LABELS.indicative.en} · ${why.en}` };

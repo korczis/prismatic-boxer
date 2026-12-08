@@ -26,7 +26,7 @@ a real browser after every deploy.
 | [`tests/unit/content.test.ts`](../tests/unit/content.test.ts) | the content gate · definitions in the app · definitions in the docs |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
 | [`tests/unit/entities.test.ts`](../tests/unit/entities.test.ts) | every row of every table has a page · the relation graph · a new row appears everywhere with no other edit · routes · derivations · the HTML of the pages · the library |
-| [`tests/unit/evidence-labels.test.ts`](../tests/unit/evidence-labels.test.ts) | the classes of the dossier (section 8b) · the measured error and the slowest rate, from the quality files · where the numbers are shown · the error budgets as pages (I007 item 6) · the live exercise chart (I007) · stored readings and the AR pads (I007) |
+| [`tests/unit/evidence-labels.test.ts`](../tests/unit/evidence-labels.test.ts) | the classes of the dossier (section 8b) · the measured error and the slowest rate, from the quality files · where the numbers are shown · the error budgets as pages (I007 item 6) · the live exercise chart (I007) · stored readings and the AR pads (I007) · a model of an assumed mass says so beside every number (I007) |
 | [`tests/unit/evidence.test.ts`](../tests/unit/evidence.test.ts) | the dossier's simulations · the dossier's sources |
 | [`tests/unit/exercise-overlay.test.ts`](../tests/unit/exercise-overlay.test.ts) | the exercise overlay · the mark renderer |
 | [`tests/unit/exercise-robustness.test.ts`](../tests/unit/exercise-robustness.test.ts) | push-ups and planks · lunges · jumping jacks · the squat analyser · smoothing |

@@ -2,7 +2,7 @@ import { ANGLES } from '../kernel';
 import * as K from '../kernel/biomech';
 import { at, OUT, S, SEGMENTS } from '../kernel/biomech';
 import { CIRCLING_SPEED, PLANE_REACH } from '../analysis/armCircles';
-import { evidenceOf, informative, poseRate } from './evidence';
+import { evidenceOf, hypotheticalText, informative, isHypothetical, poseRate } from './evidence';
 import type { Telemetry } from './telemetry';
 
 /**
@@ -569,6 +569,13 @@ export const metric = (id: string): Metric => {
  * beside it, where there is room).
  */
 export function format(m: Metric, v: number | null, fps = poseRate()): string {
+  const n = numberText(m, v, fps);
+  // A model of an assumed mass says so beside its number, wherever it is written.
+  return n !== '–' && isHypothetical(m) ? `${n} · ${hypotheticalText().cs}` : n;
+}
+
+/** The number alone, for a place that writes its label beside it once (the metric panel). */
+export function numberText(m: Metric, v: number | null, fps = poseRate()): string {
   if (v === null || !Number.isFinite(v) || !informative(evidenceOf(m, fps), v)) return '–';
   // A rounded zero carries no sign: -0.04 reads 0.0, -0.5 stays -0.5.
   const n = v.toFixed(m.digits).replace(/^-(?=0(\.0*)?$)/, '');

@@ -6,7 +6,7 @@ import { evidenceOf, evidenceText, LABELS, versusAverage, type Label } from './e
 import { TONE_CLASS } from './exercise/draw';
 import { OVERLAY_LIST } from './exercise/index';
 import { LAYERS } from './hud';
-import { format, METRICS, type Group, type Metric } from './metrics';
+import { METRICS, numberText, type Group, type Metric } from './metrics';
 import type { Telemetry } from './telemetry';
 
 /** The groups of the metric table, in the order the panels show them, with Czech titles. */
@@ -58,7 +58,8 @@ export function panelValue(m: Metric, out: ArrayLike<number>, tel: Telemetry): s
   // A number whose error carries no information is only compared with the session's own.
   const one = evidenceOf(m).uninformative
     ? (side: number) => versusAverage(m, side, m.value(out, side, tel))?.cs ?? '–'
-    : (side: number) => format(m, m.value(out, side, tel));
+    // The number alone: the row's note beside it carries its label (and a model's mass).
+    : (side: number) => numberText(m, m.value(out, side, tel));
   return m.sided ? `${one(0)} / ${one(1)}` : one(0);
 }
 

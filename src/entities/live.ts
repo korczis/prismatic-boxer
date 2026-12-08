@@ -1,5 +1,5 @@
 import { TECHNIQUES } from '../analysis/techniques';
-import { evidenceOf } from '../biomech/evidence';
+import { evidenceOf, hypotheticalText, isHypothetical } from '../biomech/evidence';
 import { metric, METRICS, type Metric } from '../biomech/metrics';
 import { EXERCISE_FILES } from '../content';
 import type { Motion } from '../demo/synth';
@@ -86,7 +86,10 @@ export function metricChart(label: string, all: readonly string[]): ChartSpec[] 
   for (const id of metrics) {
     const motion = motionFor(id, metricExercises(metric(id)));
     const ex = motion && exerciseOfMotion(motion);
-    if (ex) return demoChart(`${label} na ukázce: ${EXERCISE_NAME[ex]}`, motion, metrics);
+    // A chart of a model of an assumed mass says so in its title, beside its numbers.
+    const model = metrics.some((x) => isHypothetical(metric(x))) ? ` (${hypotheticalText().cs})`
+      : '';
+    if (ex) return demoChart(`${label} na ukázce: ${EXERCISE_NAME[ex]}${model}`, motion, metrics);
   }
   return [];
 }

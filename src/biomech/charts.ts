@@ -12,7 +12,7 @@
  *   onFrame((f) => charts.push(f.t, bio.step(f)));
  */
 import { ecInit, themeTokens, type Chart, type EChartsOption } from '../ui/charts';
-import { evidenceOf, evidenceText, poseRate } from './evidence';
+import { evidenceOf, evidenceText, hypotheticalText, isHypothetical, poseRate } from './evidence';
 import { format, metric, type ChartRole, type Metric } from './metrics';
 import { CHART_HZ, channels, Recorder, WINDOW_S } from './series';
 
@@ -97,7 +97,9 @@ export function optionFor(spec: ChartSpec, rec: Recorder, t: Tokens): EChartsOpt
     tooltip: {
       trigger: spec.role === 'phase' ? 'item' : 'axis',
       confine: true,
-      valueFormatter: (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '–'),
+      // A chart of models only (the energies) labels every value it writes.
+      valueFormatter: (v: number) => (!Number.isFinite(v) ? '–' : chartMetrics(spec)
+        .every(isHypothetical) ? `${v.toFixed(1)} (${hypotheticalText().cs})` : v.toFixed(1)),
     },
     legend: { top: 0, type: 'scroll', textStyle: { color: t.muted, fontSize: 10 },
       itemWidth: 12, itemHeight: 6 },

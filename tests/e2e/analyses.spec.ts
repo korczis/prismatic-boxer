@@ -120,6 +120,14 @@ test('stored punch speeds are compared with your own trainings, never shown in m
       .first().getAttribute('value');
     await page.getByTestId('bio-select').selectOption(other!);
     await expect(frame.getByTestId('bio-relative')).toHaveCount(0);
+    // A force is a model of an assumed mass: every number of it carries the label beside it.
+    await page.getByTestId('bio-select').selectOption('punchForce');
+    const cells = table.locator('tbody tr td:nth-child(3)');
+    expect(await cells.count()).toBeGreaterThan(0);
+    for (const text of await cells.allTextContents()) {
+      expect(text).toMatch(/^≈\d+ N · Hypotetické: model, předpokládaná hmotnost [\d,]+ kg$/);
+    }
+    await expect(frame).toContainText('Hypotetické: model, předpokládaná hmotnost');
   });
 
 test('filters, measures, insights and drill-downs live in the address', async ({ page }) => {

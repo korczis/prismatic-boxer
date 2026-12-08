@@ -4,7 +4,7 @@ import { GRADES, SCORE_PARTS } from '../analysis/grading';
 import { SCORE_MAX_LATENCY, SCORE_MIN_FPS } from '../analysis/quality';
 import type { Metric } from '../biomech/metrics';
 import {
-  compare, LABELS, relativeOnly, VERSUS, VERSUS_PREVIOUS,
+  compare, hypotheticalText, isHypothetical, LABELS, relativeOnly, VERSUS, VERSUS_PREVIOUS,
 } from '../biomech/evidence';
 import { format as formatMetric, PUNCH_ERROR } from '../biomech/metrics';
 import { FAULT_GUIDES, faultsOf } from '../guides/catalogue';
@@ -385,15 +385,15 @@ type Tokens = ReturnType<typeof themeTokens>;
 const axisText = (t: Tokens) => ({ color: t.muted });
 const grid = { left: 44, right: 16, top: 40, bottom: 40, containLabel: false };
 
-function lineOption(series: Model['trend'], t: Tokens, unit: string, digits: number):
-  EChartsOption {
+function lineOption(series: Model['trend'], t: Tokens, unit: string, digits: number,
+  label = ''): EChartsOption {
   return {
     color: t.palette,
     tooltip: {
       trigger: 'item',
       formatter: (p: { seriesName: string; value: [string, number] }) =>
         `${esc(p.seriesName)}, ${esc(dateText(p.value[0]))}: ${num(p.value[1], digits)} `
-        + esc(unit),
+        + esc(unit) + (label ? ` (${esc(label)})` : ''),
     },
     legend: { textStyle: { color: t.ink }, top: 0 },
     grid,
@@ -473,7 +473,8 @@ const OPTIONS: Record<FrameId, (m: Model, t: Tokens) => EChartsOption> = {
   faults: (m, t) => barOption(m.faults.map((f) => faultName(f.id)), m.faults.map((f) => f.count),
     t, t.palette[3], true),
   biomech: (m, t) => (m.bioRelative ? relativeOption(m.bioTrend, t)
-    : lineOption(m.bioTrend, t, m.bioMetric?.unit ?? '', m.bioMetric?.digits ?? 0)),
+    : lineOption(m.bioTrend, t, m.bioMetric?.unit ?? '', m.bioMetric?.digits ?? 0,
+      m.bioMetric && isHypothetical(m.bioMetric) ? hypotheticalText().cs : '')),
 };
 
 /** The training nearest in time to `t` (ms) among the plotted points. */
@@ -834,7 +835,8 @@ function page(s: AnalysisState, m: Model, range: { from: string; to: string }): 
           empty: m.faults.length ? null : 'Žádná chyba v tomto výběru.',
         })}
       ${frame('biomech', 'Biomechanika po trénincích', bio
-        ? 'Souhrn jádra biomechaniky na konci cviku; klepni na bod.'
+        ? `Souhrn jádra biomechaniky na konci cviku; klepni na bod.${bio && isHypothetical(bio)
+          ? ` ${hypotheticalText().cs}.` : ''}`
         : 'Měření jádra biomechaniky, která deník u tréninku drží.',
         `Vývoj biomechanického měření ${bio?.label ?? ''} po trénincích`, {
           wide: true,
