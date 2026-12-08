@@ -251,6 +251,28 @@ describe('VR offered only where it can run', () => {
     expect(await xrButton(() => flat, '', Promise.resolve(['immersive-vr']))).toBeNull();
   });
 
+  it('hides the button and starts nothing when the view stopped being ready before the click',
+    async () => {
+      let click: (() => Promise<void>) | undefined;
+      const made = {
+        hidden: false, dataset: {} as Record<string, string>,
+        addEventListener: (_: string, fn: () => Promise<void>) => { click = fn; },
+      };
+      vi.stubGlobal('document', { createElement: () => made });
+      try {
+        let ready = true;
+        const view = { xrReady: () => ready } as never;
+        const b = await xrButton(() => view, 'c', Promise.resolve(['immersive-vr']));
+        expect(b).toBe(made);
+        expect(made.hidden).toBe(false);
+        ready = false;
+        await click!();
+        expect(made.hidden).toBe(true);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
   it('puts a button made after an async gap only on a page that is still there', async () => {
     const b = {} as HTMLButtonElement;
     const place = vi.fn();
