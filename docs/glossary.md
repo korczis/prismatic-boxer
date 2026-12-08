@@ -550,13 +550,13 @@ Trup se ve spodní pozici výpadu odklání od svislice, kterýmkoli směrem, v�
 
 Panák, při kterém se ruce zvedly, ale nedostaly se nad hlavu: nepočítá se.
 
-[`JACK_ARMS_UP` = 140](../src/analysis/jumpingJacks.ts#L28), [`JACK_ARMS_HALF` = 90](../src/analysis/jumpingJacks.ts#L32) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
+[`JACK_ARMS_UP` = 140](../content/thresholds/JACK_ARMS_UP.json#L4), [`JACK_ARMS_HALF` = 90](../content/thresholds/JACK_ARMS_HALF.json#L4) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
 
 ### <a id="feetNarrow"></a>Nohy zůstaly u sebe
 
 Panák, při kterém se chodidla nerozjela do stran dost daleko: nepočítá se.
 
-[`JACK_FEET_OPEN` = 2](../src/analysis/jumpingJacks.ts#L34), [`JACK_FEET_CLOSED` = 1.5](../src/analysis/jumpingJacks.ts#L36) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
+[`JACK_FEET_OPEN` = 2](../content/thresholds/JACK_FEET_OPEN.json#L4), [`JACK_FEET_CLOSED` = 1.5](../content/thresholds/JACK_FEET_CLOSED.json#L4) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
 
 ### <a id="plankSag"></a>Propadlé boky v planku
 
