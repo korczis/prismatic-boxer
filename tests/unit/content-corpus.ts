@@ -198,6 +198,48 @@ export function armCircleCorpus(): Record<string, Array<PoseFrame | null>> {
   };
 }
 
+/**
+ * The lunge corpus (I044): every committed trace and the synthetic athlete in the shapes that
+ * reach every branch of the lunge machine: deep and shallow lunges by either leg, the knee ahead
+ * of the ankle or caving in, the torso leaning; squats, jacks and a plank that must not count;
+ * the camera turned 45 and 90 degrees (the knee's caving in is judged facing the camera only);
+ * legs occluded, lost frames past POSE_GAP, a desk camera; lunges twice as slow, and three times, kneeling; low
+ * frame rates and landmark noise.
+ */
+export function lungeCorpus(): Record<string, Array<PoseFrame | null>> {
+  const lunges = frames('lunges', 20000);
+  return {
+    ...traces(),
+    'programme:demo': programme('demo'),
+    'programme:lunges': programme('lunges'),
+    'programme:body': programme('body'),
+    'programme:legFaults': programme('legFaults'),
+    'programme:squats': programme('squats'),
+    'programme:lunges@8fps': programme('lunges', 8),
+    'programme:lunges@15fps': programme('lunges', 15),
+    ...Object.fromEntries((['lunges', 'lungesShallow', 'lungesKneeForward', 'lungesValgus',
+      'lungesLean', 'squats', 'squatsShallow', 'jacks', 'plank', 'pushups', 'idle'] as const)
+      .map((m) => [`motion:${m}`, frames(m, 20000)])),
+    ...Object.fromEntries([45, 90].map((deg) => [`motion:lunges:yaw${deg}`, yawed(lunges, deg)])),
+    'motion:lungesValgus:yaw90': yawed(frames('lungesValgus', 20000), 90),
+    'motion:lunges:legsOccluded': lunges.map((f) => {
+      if (!f || Math.floor(f.t / 1700) % 3 !== 1) return f;
+      const g = structuredClone(f);
+      for (const id of [23, 24, 25, 26, 27, 28]) g.world[id].visibility = 0.2;
+      return g;
+    }),
+    'motion:lunges:lost': lunges.map((f) => (f && f.t >= 9000 && f.t < 9600 ? null : f)),
+    'motion:lunges:desk': upperBody(lunges),
+    ...Object.fromEntries([2, 3].map((k) => [`motion:lunges:${k}xSlower`, slowed('lunges', k)])),
+    ...Object.fromEntries(SQUAT_NOISE.flatMap((cm) => [
+      [`noise:lunges:${cm}cm`, shaken(lunges, cm, 0)],
+      [`noise:lunges:${cm}cm:300ms`, shaken(lunges, cm, 300)],
+      [`noise:programme:legFaults:${cm}cm`, shaken(programme('legFaults'), cm, 300)],
+    ])),
+    'jitter:demo': jitterDemo(),
+  };
+}
+
 /** Every committed landmark trace, by name. */
 function traces(): Record<string, Array<PoseFrame | null>> {
   const dir = 'tests/fixtures/traces';
