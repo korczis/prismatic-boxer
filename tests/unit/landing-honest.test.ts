@@ -85,13 +85,14 @@ describe('the evidence the page states', () => {
     const clean = runReplay(0);
     expect(clean.events).toBe(SYNTHETIC.events);
     expect(clean.negatives).toBe(SYNTHETIC.negatives);
-    // What every slider position counts (circles, push-ups, punches): the filter costs a punch
-    // at 30 frames a second with no noise at all, and noise changes the counts further.
+    // With no noise everything labelled is counted, as the page says (replayLead).
+    for (const r of clean.rows) expect([r.counted, r.matched]).toEqual([r.labelled, r.labelled]);
+    // What every slider position counts (circles, push-ups, punches).
     const at = Array.from({ length: REPLAY_NOISE_MAX / REPLAY_NOISE_STEP + 1 },
       (_, i) => runReplay(i * REPLAY_NOISE_STEP));
     expect(at.map((v) => v.rows.map((r) => r.counted).join(' '))).toEqual([
-      '16 6 19', '16 6 19', '16 6 19', '16 6 18', '16 6 18', '16 6 19', '16 6 19',
-      '16 5 19', '16 5 19', '16 5 19', '16 5 19',
+      '16 6 20', '16 6 20', '16 6 20', '16 6 20', '16 6 19', '16 6 19', '16 6 19',
+      '16 5 20', '16 5 20', '16 5 20', '16 5 20',
     ]);
     for (const v of at) {
       expect(v.falseStarts).toBe(0);
@@ -113,9 +114,9 @@ describe('the evidence the page states', () => {
     expect(html).not.toMatch(/\d\s?%/);
   });
 
-  it('filters and shakes the frames a person is in, and keeps the empty ones', () => {
+  it('shakes the frames a person is in, and keeps the empty ones', () => {
     const base = demoTrace([{ motion: 'absent', ms: 100 }, { motion: 'idle', ms: 100 }]);
-    expect(cameraTrace(0, base).frames[0]).toEqual(base.frames[0]);
+    expect(cameraTrace(0, base).frames).toEqual(base.frames);
     const noisy = cameraTrace(2, base);
     expect(noisy.frames[0]).toEqual(base.frames[0]);
     expect(noisy.frames.at(-1)).not.toEqual(cameraTrace(0, base).frames.at(-1));

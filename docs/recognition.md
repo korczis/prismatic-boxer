@@ -23,6 +23,10 @@ Coordinates come from MediaPipe Pose Landmarker. *Image* landmarks are normalise
 with y pointing down. *World* landmarks are in metres around the hips, oriented to the camera.
 Angles are measured in world coordinates; up and down are judged in the image.
 
+The camera's landmarks tremble, so the pose kernel's [One Euro filter](wasm.md#the-filter) runs
+before the analysers, with one exception: **punches are read from the pose before the filter**
+([the measurement](#punches-and-the-filter)).
+
 ## Presence (`body.ts`)
 
 A frame is analysed when at least one shoulder is visible (visibility ≥ 0.5). The hips are not
@@ -128,13 +132,18 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
 - **Straight**: after the hand was home within `PUNCH_WINDOW` (+150 ms), the reach passes
   `EXTENDED`. The punch is judged at its peak, when the fist starts coming back. It counts only
   if the wrist stayed level with the shoulder: dropping the hands straightens the arm too. A
-  peak elbow angle below `STRAIGHT_ELBOW` counts the punch and adds **bent punch**.
+  peak elbow angle below `STRAIGHT_ELBOW` counts the punch and adds **bent punch**. The filtered
+  reach must have grown by `REACH_GROWTH` as well: jitter around a guard does not move it.
 - **Uppercut**: a bent arm that started near the body rises by `SWING` within `PUNCH_WINDOW`
   and ends above the guard, `UPPERCUT_TOP` over the shoulder. A fist coming home from a body shot
   rises as far but stops at the chin. Raising the guard from hanging arms starts from a
-  straight arm, so it does not count.
+  straight arm, so it does not count. Neither does a fist that rises while the other one, not
+  coming home from a punch of its own, rises by `BOTH_RISE` too: that is a block, a guard or arm
+  circles. Within `FROM_GUARD` of the same hand's last punch, the filtered fist must clear
+  `UPPERCUT_TOP` too. *Cannot tell apart:* an uppercut thrown while the other hand comes up.
 - **Hook**: a bent arm at shoulder level sweeps in towards the body's midline by `SWING` within
-  `PUNCH_WINDOW`. Winding up outwards does not count.
+  `PUNCH_WINDOW`. Winding up outwards does not count, nor does an arm coming home from a punch,
+  its reach shrinking by `FOLDING`: seen from the side, that sweeps in like a hook.
 - After a punch, the same hand waits `REFRACTORY` before another one can count.
 - **Guard**: judged only between punches, with both hands home and no punch in the last 300 ms.
   The guard is up when both wrists are near chin height and close to their shoulders. A guard
@@ -142,6 +151,92 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
   with the guard up divided by the time between punches.
 
 ![Shadowboxing: reach of each hand with the punches recognised](img/shadowbox.svg)
+
+### Punches and the filter
+
+The filter follows a fast joint closely and a slow one lazily. Facing the lens, the pose model
+returns only a part of a punch's depth, so the punch looks slow and the filter flattens it below
+`EXTENDED`. The training view therefore hands the coach both poses
+([`Coach.update`](../src/analysis/coach.ts)): the punches are read before the filter; the guard,
+the stance, the defence, the feet, a punch's grade and every other exercise after it. The drawn
+skeleton and the biomechanics stay filtered. The landing page's laboratory and the replay harness
+with a kernel ([`replay`](../src/replay/score.ts)) take the same path.
+
+[`src/replay/lens.ts`](../src/replay/lens.ts) measures it on the synthetic athlete. Each cell reads
+the filtered pose alone → as the app reads it, both with today's rules: the share of punches recognised, or of defence and
+footwork moves, then the punches a minute that nobody threw. Noise is Gaussian, given as its
+standard deviation on every axis and drawn anew for every frame.
+
+<!-- boxer:derived:begin lens -->
+| Motion | 15 fps, 0 cm | 30 fps, 0 cm | 15 fps, 1 cm | 30 fps, 1 cm | 30 fps, 2 cm |
+| --- | --- | --- | --- | --- | --- |
+| facing the lens | 25 % → 100 %, false 0 → 0 | 25 % → 100 %, false 0 → 0 | 25 % → 63 %, false 0 → 0 | 31 % → 94 %, false 0 → 0 | 69 % → 100 %, false 0 → 0 |
+| orthodox | 81 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 88 % → 94 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 94 % → 100 %, false 0 → 0 |
+| southpaw | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 88 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| side on | 56 % → 75 %, false 0 → 0 | 75 % → 75 %, false 0 → 0 | 63 % → 69 %, false 0 → 0 | 75 % → 75 %, false 0 → 0 | 69 % → 75 %, false 0 → 10 |
+| side on, flat | 44 % → 63 %, false 0 → 0 | 63 % → 63 %, false 0 → 0 | 56 % → 63 %, false 0 → 0 | 69 % → 69 %, false 0 → 0 | 63 % → 75 %, false 5 → 5 |
+| body shots | 75 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 80 % → 90 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| combinations | 94 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 97 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| same hand twice | 67 % → 92 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 83 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| slow, bent punches | 0 % → 30 %, false 0 → 0 | 10 % → 100 %, false 0 → 0 | 0 % → 50 %, false 0 → 0 | 40 % → 90 %, false 0 → 0 | 60 % → 90 %, false 0 → 20 |
+| slips, rolls, ducks | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 88 % → 88 %, false 0 → 0 |
+| blocks | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| parries | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| footwork | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| guard at rest | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 |
+| arm circles | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 |
+| squats | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 |
+| push-ups | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 |
+| walking | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 |
+| walking, side on | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 |
+| jogging | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 |
+| jogging, side on | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 |
+<!-- boxer:derived:end lens -->
+
+A punch counts as recognised when it is read in its time from the hand that threw it, even under
+another technique's name. The table below uses the landing laboratory's jitter instead, in
+centimetres peak to peak. Motions without a row had no false punch in any column.
+
+<!-- boxer:derived:begin jitter -->
+| False punches a minute | 30 fps, 4 cm | 60 fps, 4 cm | 15 fps, 6 cm | 30 fps, 6 cm | 60 fps, 6 cm | 15 fps, 10 cm | 30 fps, 10 cm | 60 fps, 10 cm |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| orthodox | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 5 | 0 → 5 |
+| side on | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 10 | 0 → 0 | 0 → 10 | 0 → 20 |
+| side on, flat | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 20 | 0 → 15 | 0 → 25 | 25 → 50 |
+| body shots | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 7 | 5 → 7 | 7 → 7 |
+| combinations | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 3 | 0 → 3 | 0 → 0 |
+| slow, bent punches | 0 → 0 | 0 → 0 | 5 → 5 | 0 → 5 | 0 → 15 | 15 → 20 | 10 → 30 | 5 → 50 |
+| slips, rolls, ducks | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 2 | 0 → 2 |
+| blocks | 0 → 0 | 0 → 0 | 5 → 10 | 0 → 5 | 0 → 0 | 5 → 20 | 0 → 20 | 5 → 10 |
+| parries | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 5 | 0 → 20 |
+| arm circles | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 8 | 0 → 0 | 0 → 3 | 12 → 23 |
+<!-- boxer:derived:end jitter -->
+
+Up to 4 cm of that jitter the app reads no punch that nobody threw, and a test holds it there.
+Above that the unfiltered punches add some, most of them at 60 fps. Side on, the lead hook travels
+in the picture's depth and is missed on both paths.
+
+A recognised punch can still get the wrong name. Under heavy jitter body shots are named wrongly
+more often than with the filter alone (a straight to the body becomes one to the head). Side on
+with most of the depth lost, straights are read as hooks on both paths.
+
+<!-- boxer:derived:begin named -->
+| Read as the right technique | 30 fps, 0 cm | 30 fps, 4 cm | 30 fps, 10 cm |
+| --- | --- | --- | --- |
+| facing the lens | 25 % → 100 % | 25 % → 94 % | 69 % → 88 % |
+| orthodox | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
+| southpaw | 100 % → 100 % | 100 % → 100 % | 94 % → 100 % |
+| side on | 75 % → 75 % | 75 % → 75 % | 75 % → 75 % |
+| side on, flat | 25 % → 25 % | 31 % → 56 % | 56 % → 69 % |
+| body shots | 100 % → 100 % | 100 % → 100 % | 85 % → 70 % |
+| combinations | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
+| same hand twice | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
+| slow, bent punches | 10 % → 100 % | 40 % → 90 % | 50 % → 80 % |
+| footwork | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
+<!-- boxer:derived:end named -->
+
+**No real person has been measured.** The noise, the lost depth and the walk are models, and the
+pose model's real error is not known.
 
 ## Boxing techniques (`techniques.ts`)
 
@@ -550,15 +645,18 @@ it.
 | `GUARD_GRACE` | `1500` | [`analysis/shadowbox.ts:67`](../src/analysis/shadowbox.ts#L67) |
 | `GUARD_REACH` | `0.45` | [`analysis/shadowbox.ts:69`](../src/analysis/shadowbox.ts#L69) |
 | `UPPERCUT_TOP` | `0.16` | [`analysis/shadowbox.ts:71`](../src/analysis/shadowbox.ts#L71) |
-| `BODY_TOP` | `0.15` | [`analysis/shadowbox.ts:73`](../src/analysis/shadowbox.ts#L73) |
-| `BODY_LOW` | `0.45` | [`analysis/shadowbox.ts:74`](../src/analysis/shadowbox.ts#L74) |
-| `BODY_RISE` | `0.15` | [`analysis/shadowbox.ts:76`](../src/analysis/shadowbox.ts#L76) |
-| `BODY_DRIVE` | `0.2` | [`analysis/shadowbox.ts:77`](../src/analysis/shadowbox.ts#L77) |
-| `OVERHAND_RISE` | `0.22` | [`analysis/shadowbox.ts:79`](../src/analysis/shadowbox.ts#L79) |
-| `HOME_SPEED` | `1` | [`analysis/shadowbox.ts:81`](../src/analysis/shadowbox.ts#L81) |
-| `COMBO_GAP` | `800` | [`analysis/shadowbox.ts:83`](../src/analysis/shadowbox.ts#L83) |
-| `FORESHORTENED` | `0.7` | [`analysis/shadowbox.ts:89`](../src/analysis/shadowbox.ts#L89) |
-| `FROM_GUARD` | `700` | [`analysis/shadowbox.ts:95`](../src/analysis/shadowbox.ts#L95) |
+| `BOTH_RISE` | `0.15` | [`analysis/shadowbox.ts:74`](../src/analysis/shadowbox.ts#L74) |
+| `BODY_TOP` | `0.15` | [`analysis/shadowbox.ts:76`](../src/analysis/shadowbox.ts#L76) |
+| `BODY_LOW` | `0.45` | [`analysis/shadowbox.ts:77`](../src/analysis/shadowbox.ts#L77) |
+| `BODY_RISE` | `0.15` | [`analysis/shadowbox.ts:79`](../src/analysis/shadowbox.ts#L79) |
+| `BODY_DRIVE` | `0.2` | [`analysis/shadowbox.ts:80`](../src/analysis/shadowbox.ts#L80) |
+| `OVERHAND_RISE` | `0.22` | [`analysis/shadowbox.ts:82`](../src/analysis/shadowbox.ts#L82) |
+| `REACH_GROWTH` | `0.24` | [`analysis/shadowbox.ts:84`](../src/analysis/shadowbox.ts#L84) |
+| `FOLDING` | `0.15` | [`analysis/shadowbox.ts:86`](../src/analysis/shadowbox.ts#L86) |
+| `HOME_SPEED` | `1` | [`analysis/shadowbox.ts:88`](../src/analysis/shadowbox.ts#L88) |
+| `COMBO_GAP` | `800` | [`analysis/shadowbox.ts:90`](../src/analysis/shadowbox.ts#L90) |
+| `FORESHORTENED` | `0.7` | [`analysis/shadowbox.ts:96`](../src/analysis/shadowbox.ts#L96) |
+| `FROM_GUARD` | `700` | [`analysis/shadowbox.ts:102`](../src/analysis/shadowbox.ts#L102) |
 | `SQUAT_UP` | `160` | [`analysis/squats.ts:24`](../src/analysis/squats.ts#L24) |
 | `SQUAT_DOWN` | `100` | [`analysis/squats.ts:25`](../src/analysis/squats.ts#L25) |
 | `SQUAT_SHALLOW` | `135` | [`analysis/squats.ts:27`](../src/analysis/squats.ts#L27) |

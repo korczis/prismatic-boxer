@@ -113,7 +113,9 @@ export function runLab(p: LabParams, seconds = LAB_SECONDS, fps = 30): LabResult
     const s = round(t / 1000);
     const raw = programmeAt(programme, t * p.speed);
     if (!raw) continue; // untested: every demo programme has a pose at every time
-    const f = kernel.smooth(shake({ ...raw, t }, t, p.noise));
+    // As the training view does: the punches are read before the filter, the rest after it.
+    const seen = shake({ ...raw, t }, t, p.noise);
+    const f = kernel.smooth(seen);
     const a = kernel.angles(f);
     for (const [n] of ANGLES) all.get(n)!.push([s, round(a[n], 10)]);
     const arm = armSamples(f).find((x) => x.side === 'left');
@@ -126,7 +128,7 @@ export function runLab(p: LabParams, seconds = LAB_SECONDS, fps = 30): LabResult
     }
     winding.sagittal.push([s, round(turns.sagittal)]);
     winding.frontal.push([s, round(turns.frontal)]);
-    for (const e of coach.update(f, t)) {
+    for (const e of coach.update(f, t, seen)) {
       if (e.type === 'detected') detected = e.exercise;
       if (e.type === 'action') actions.push({ t: s, exercise: e.exercise, label: e.label });
       if (e.type === 'fault') faults.push({ t: s, exercise: e.exercise, label: e.fault });

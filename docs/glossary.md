@@ -61,7 +61,7 @@ Rychlý přímý úder přední rukou: otevírá kombinace a drží soupeře na 
 
 **Co nerozliší:** Vidíme ruku, ne zásah: rychlé natažení paže pro něco před tebou vypadá stejně. Čelem ke kameře se úder počítá, ale nehodnotí, když model ztratí hloubku paže.
 
-[`RETRACTED` = 0.6](../src/analysis/shadowbox.ts#L52), [`EXTENDED` = 0.85](../src/analysis/shadowbox.ts#L53), [`STRAIGHT_ELBOW` = 150](../src/analysis/shadowbox.ts#L60), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score) · [Nedopnutý úder](#bentPunch)
+[`RETRACTED` = 0.6](../src/analysis/shadowbox.ts#L52), [`EXTENDED` = 0.85](../src/analysis/shadowbox.ts#L53), [`REACH_GROWTH` = 0.24](../src/analysis/shadowbox.ts#L84), [`STRAIGHT_ELBOW` = 150](../src/analysis/shadowbox.ts#L60), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score) · [Nedopnutý úder](#bentPunch)
 
 ### <a id="cross"></a>Direkt zadní rukou (cross (2))
 
@@ -73,7 +73,7 @@ Přímý úder zadní rukou s rotací boků a ramen: nejtvrdší přímý úder.
 
 **Co nerozliší:** Od direktu přední rukou ho odlišuje jen postoj. Dokud se postoj nepozná, bere se levá ruka jako přední, takže u leváka se mohou prohodit.
 
-[`RETRACTED` = 0.6](../src/analysis/shadowbox.ts#L52), [`EXTENDED` = 0.85](../src/analysis/shadowbox.ts#L53), [`STRAIGHT_ELBOW` = 150](../src/analysis/shadowbox.ts#L60), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score) · [Nedopnutý úder](#bentPunch)
+[`RETRACTED` = 0.6](../src/analysis/shadowbox.ts#L52), [`EXTENDED` = 0.85](../src/analysis/shadowbox.ts#L53), [`REACH_GROWTH` = 0.24](../src/analysis/shadowbox.ts#L84), [`STRAIGHT_ELBOW` = 150](../src/analysis/shadowbox.ts#L60), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score) · [Nedopnutý úder](#bentPunch)
 
 ### <a id="hook"></a>Hák (hook (3, 4))
 
@@ -81,11 +81,11 @@ Přímý úder zadní rukou s rotací boků a ramen: nejtvrdší přímý úder.
 
 Úder pokrčenou paží vedený zboku k bradě; přední hák je 3, zadní 4.
 
-**Jak se pozná:** Pokrčená paže (loket mezi 50° a 130°) vede pěst v úrovni ramene směrem ke středu těla aspoň o SWING během PUNCH_WINDOW.
+**Jak se pozná:** Pokrčená paže (loket mezi 50° a 130°) vede pěst v úrovni ramene směrem ke středu těla aspoň o SWING během PUNCH_WINDOW; paže, která se po úderu skládá domů aspoň o FOLDING své délky, hák není.
 
 **Co nerozliší:** Nerozezná hák od otevřené facky ani od rychlého otření obličeje zboku: pěst a dlaň mají stejné zápěstí.
 
-[`SWING` = 0.25](../src/analysis/shadowbox.ts#L62), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63), [`REFRACTORY` = 300](../src/analysis/shadowbox.ts#L65) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
+[`SWING` = 0.25](../src/analysis/shadowbox.ts#L62), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63), [`REFRACTORY` = 300](../src/analysis/shadowbox.ts#L65), [`FOLDING` = 0.15](../src/analysis/shadowbox.ts#L86) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
 
 ### <a id="uppercut"></a>Zvedák (uppercut (5, 6))
 
@@ -93,11 +93,11 @@ Přímý úder zadní rukou s rotací boků a ramen: nejtvrdší přímý úder.
 
 Úder pokrčenou paží zdola nahoru na bradu; přední zvedák je 5, zadní 6.
 
-**Jak se pozná:** Pokrčená paže zvedne pěst aspoň o SWING a pěst skončí nad gardou, aspoň UPPERCUT_TOP nad ramenem; zvedání rukou z volného visu se nepočítá.
+**Jak se pozná:** Pokrčená paže zvedne pěst aspoň o SWING a pěst skončí nad gardou, aspoň UPPERCUT_TOP nad ramenem; zvedání rukou z volného visu se nepočítá, ani když druhá pěst stoupá s ní aspoň o BOTH_RISE (kryt, kruhy).
 
 **Co nerozliší:** Nerozezná úder od rychlého zvednutí pokrčené ruky nad hlavu, třeba k upravení vlasů.
 
-[`SWING` = 0.25](../src/analysis/shadowbox.ts#L62), [`UPPERCUT_TOP` = 0.16](../src/analysis/shadowbox.ts#L71), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
+[`SWING` = 0.25](../src/analysis/shadowbox.ts#L62), [`UPPERCUT_TOP` = 0.16](../src/analysis/shadowbox.ts#L71), [`BOTH_RISE` = 0.15](../src/analysis/shadowbox.ts#L74), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
 
 ### <a id="bodyHook"></a>Hák na tělo (body hook (3, 4))
 
@@ -109,7 +109,7 @@ Hák vedený níž, na žebra nebo játra; přední i zadní rukou, v kombinaci 
 
 **Co nerozliší:** Rychlé založení rukou přes břicho vede zápěstí stejnou cestou.
 
-[`SWING` = 0.25](../src/analysis/shadowbox.ts#L62), [`BODY_TOP` = 0.15](../src/analysis/shadowbox.ts#L73), [`BODY_LOW` = 0.45](../src/analysis/shadowbox.ts#L74) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
+[`SWING` = 0.25](../src/analysis/shadowbox.ts#L62), [`BODY_TOP` = 0.15](../src/analysis/shadowbox.ts#L76), [`BODY_LOW` = 0.45](../src/analysis/shadowbox.ts#L77) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
 
 ### <a id="bodyUppercut"></a>Zvedák na tělo (body uppercut (5, 6))
 
@@ -121,7 +121,7 @@ Zvedák vedený zdola dopředu do žaludku nebo solaru; v kombinaci jako 5 a 6.
 
 **Co nerozliší (experimentální):** Pohyb dopředu se čte z hloubky, kterou model pózy odhaduje nejhůř; přeložení rukou přes břicho může vypadat podobně.
 
-[`BODY_RISE` = 0.15](../src/analysis/shadowbox.ts#L76), [`BODY_DRIVE` = 0.2](../src/analysis/shadowbox.ts#L77), [`BODY_TOP` = 0.15](../src/analysis/shadowbox.ts#L73), [`BODY_LOW` = 0.45](../src/analysis/shadowbox.ts#L74) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
+[`BODY_RISE` = 0.15](../src/analysis/shadowbox.ts#L79), [`BODY_DRIVE` = 0.2](../src/analysis/shadowbox.ts#L80), [`BODY_TOP` = 0.15](../src/analysis/shadowbox.ts#L76), [`BODY_LOW` = 0.45](../src/analysis/shadowbox.ts#L77) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
 
 ### <a id="overhand"></a>Overhand (overhand)
 
@@ -133,7 +133,7 @@ Zadní ruka vedená obloukem přes vrchol dolů na hlavu, často přes soupeřů
 
 **Co nerozliší:** Nerozezná přední a zadní ruku jinak než postojem; hod míčkem vrchem vypadá stejně.
 
-[`OVERHAND_RISE` = 0.22](../src/analysis/shadowbox.ts#L79), [`EXTENDED` = 0.85](../src/analysis/shadowbox.ts#L53) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
+[`OVERHAND_RISE` = 0.22](../src/analysis/shadowbox.ts#L82), [`EXTENDED` = 0.85](../src/analysis/shadowbox.ts#L53) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score)
 
 ### <a id="slip"></a>Úklon (slip)
 
@@ -205,7 +205,7 @@ Direkt a hned za ním direkt zadní rukou: základní kombinace boxu.
 
 **Co nerozliší:** Pozná pořadí a tempo, ne záměr: dva samostatné údery rychle po sobě jsou také 1-2. Vynechaný úder kombinaci změní.
 
-[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L83) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross)
+[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L90) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross)
 
 ### <a id="1-2-3"></a>Kombinace 1-2-3 (one-two-hook)
 
@@ -217,7 +217,7 @@ Direkt, direkt zadní rukou a přední hák.
 
 **Co nerozliší:** Stejně jako u 1-2; delší řada se pojmenuje nejdelší známou kombinací, kterou začíná, takže 1-2-3-2 je 1-2-3-2 a 1-2-3-6 je 1-2-3.
 
-[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L83) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross) · [Hák](#hook)
+[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L90) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross) · [Hák](#hook)
 
 ### <a id="1-1-2"></a>Kombinace 1-1-2 (double jab, cross)
 
@@ -229,7 +229,7 @@ Dva direkty a direkt zadní rukou: první direkt měří, druhý otevírá kryt.
 
 **Co nerozliší:** Stejně jako u 1-2; druhý direkt se počítá, jen když se ruka mezi údery vrátí.
 
-[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L83) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross)
+[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L90) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross)
 
 ### <a id="orthodox"></a>Ortodoxní postoj (orthodox stance)
 
@@ -289,7 +289,7 @@ Direkt, direkt zadní rukou, přední hák a znovu direkt zadní rukou: hák oto
 
 **Co nerozliší:** Stejně jako u 1-2; když se druhý direkt zadní rukou nepočítá (ruka se nevrátila do gardy), zbude 1-2-3.
 
-[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L83) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross) · [Hák](#hook)
+[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L90) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross) · [Hák](#hook)
 
 ### <a id="1-6-3-2"></a>Kombinace 1-6-3-2 (jab, rear uppercut, lead hook, cross)
 
@@ -301,7 +301,7 @@ Direkt, zadní zvedák, přední hák a direkt zadní rukou: zvedák zespodu zve
 
 **Co nerozliší:** Stejně jako u 1-2; zvedák, který neskončí nad gardou, se nepočítá a řada se nepojmenuje.
 
-[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L83), [`UPPERCUT_TOP` = 0.16](../src/analysis/shadowbox.ts#L71) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Zvedák](#uppercut) · [Hák](#hook) · [Direkt zadní rukou](#cross)
+[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L90), [`UPPERCUT_TOP` = 0.16](../src/analysis/shadowbox.ts#L71) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Zvedák](#uppercut) · [Hák](#hook) · [Direkt zadní rukou](#cross)
 
 ### <a id="1-2-pivot"></a>Kombinace 1-2 a otočka (one-two, pivot out)
 
@@ -313,7 +313,7 @@ Direkt a direkt zadní rukou, pak otočka na přední noze mimo soupeřovu linii
 
 **Co nerozliší (experimentální):** Otočka se čte z hloubky boků a ramen; bez kamery, která vidí chodidla, se kombinace nepozná a zůstane 1-2.
 
-[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L83), [`PIVOT_TURN` = 30](../src/analysis/footwork.ts#L32), [`PLANT_STILL` = 0.08](../src/analysis/footwork.ts#L23) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross) · [Otočka na přední noze](#leadPivot)
+[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L90), [`PIVOT_TURN` = 30](../src/analysis/footwork.ts#L32), [`PLANT_STILL` = 0.08](../src/analysis/footwork.ts#L23) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Direkt zadní rukou](#cross) · [Otočka na přední noze](#leadPivot)
 
 ### <a id="1-back"></a>Direkt a krok vzad (jab, step back)
 
@@ -325,7 +325,7 @@ Direkt a hned krok vzad z dosahu: zadní noha jde první, přední ji následuje
 
 **Co nerozliší (experimentální):** Krok vzad se čte ze zmenšení postavy v obraze; bez chodidel v záběru zůstane jen direkt.
 
-[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L83), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L28) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Krok vzad](#stepBack)
+[`COMBO_GAP` = 800](../src/analysis/shadowbox.ts#L90), [`STEP_SCALE` = 0.05](../src/analysis/footwork.ts#L28) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Direkt přední rukou](#jab) · [Krok vzad](#stepBack)
 
 ### <a id="stepForward"></a>Krok vpřed (step forward, push step)
 
@@ -579,7 +579,7 @@ Body 0 až 100 za každý úder, vážený součet pěti částí. Úder se hodn
 
 **Co nerozliší:** Měří formu, jak ji vidí kamera, ne sílu ani zásah. Při nízké snímkové frekvenci, pomalé odezvě nebo úderu přímo do kamery se úder počítá, ale nehodnotí.
 
-[`SCORE_MIN_FPS` = 24](../src/analysis/quality.ts#L8), [`SCORE_MAX_LATENCY` = 100](../src/analysis/quality.ts#L10), [`FORESHORTENED` = 0.7](../src/analysis/shadowbox.ts#L89) · [`src/analysis/grading.ts`](../src/analysis/grading.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Známka 1: výborně](#grade-1)
+[`SCORE_MIN_FPS` = 24](../src/analysis/quality.ts#L8), [`SCORE_MAX_LATENCY` = 100](../src/analysis/quality.ts#L10), [`FORESHORTENED` = 0.7](../src/analysis/shadowbox.ts#L96) · [`src/analysis/grading.ts`](../src/analysis/grading.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Známka 1: výborně](#grade-1)
 
 ### <a id="extension"></a>Propnutí
 
@@ -795,7 +795,7 @@ Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, 
 
 ### <a id="oneEuro"></a>Filtr One Euro (One Euro filter)
 
-Vyhlazení polohy bodů: když se bod hýbe pomalu, filtr potlačí chvění; když rychle, pustí pohyb skoro bez zpoždění. Běží v jádře psaném v Rustu.
+Vyhlazení polohy bodů: když se bod hýbe pomalu, filtr potlačí chvění; když rychle, pustí pohyb skoro bez zpoždění. Běží v jádře psaném v Rustu. Údery se čtou ještě před filtrem, protože úder přímo do kamery by zploštil.
 
 [`src/kernel/index.ts`](../src/kernel/index.ts) · [the-filter](wasm.md#the-filter) · [Bod těla](#landmark) · [Odezva](#latency)
 

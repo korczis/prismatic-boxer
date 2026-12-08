@@ -39,7 +39,8 @@ import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
   ROUTE_FILES,
   libraryRegion, plansRegion,
-  projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups, viewsRegion,
+  jitterRegion, lensRegion, namedRegion, projectsRegion, recordRegion, replayRegion, signalRegion,
+  suiteCell, testGroups, viewsRegion,
 } from './readme/pages.mjs';
 import { renderChartJs, renderMotions, renderSvgs } from './readme/raster.mjs';
 import {
@@ -199,7 +200,8 @@ export function journeyRegion({ m, kern, analysers }, b = '') {
       + `(\`minCutoff\` ${p.minCutoff} Hz, \`beta\` ${p.beta}, \`dCutoff\` ${p.dCutoff} Hz) and `
       + `measures ${m.kernel.ANGLES.length} joint angles. On a still pose it cuts frame-to-frame `
       + `jitter ${kern.factor}×. Its TypeScript twin ${file('src/kernel/index.ts')} is the `
-      + `fallback and the test oracle ([docs/wasm.md](${wasmDoc})).`,
+      + `fallback and the test oracle ([docs/wasm.md](${wasmDoc})). Punches are read from the pose `
+      + 'before the filter, which would flatten one thrown at the lens.',
     `4. **Analysers.** ${analysers.length} pure functions, one per exercise, read only the `
       + `landmarks they need (${joints}) and report counts and faults: `
       + analysers.map((a) => file(a.file)).join(', ') + '.',
@@ -390,6 +392,9 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         `[${a.title}](../${a.file})`,
         a.readNames.map((n) => `${jointLabel(n)} (${m.types.LM[n]})`).join(', '),
       ])),
+      lens: lensRegion(m.lens),
+      jitter: jitterRegion(m.lens, m.lab.shake),
+      named: namedRegion(m.lens, m.lab.shake),
     },
     'docs/ml.md': {
       corpus: table(['Programme', 'Segments', 'Length', 'Frames', 'Rules count today'],
@@ -540,12 +545,21 @@ async function replayReports(loader, root) {
   };
 }
 
+const SOURCES = 'src/guides/sources.json';
+
+/** The app's modules with the constants' source lines derived now: the registry reads them, and
+ *  the committed file does not know a constant added since it was written. */
+export async function openApp(root, files) {
+  const sources = `${JSON.stringify(constantSources(files), null, 2)}\n`;
+  return { sources, loader: await openLoader(root, { [SOURCES]: sources }) };
+}
+
 /** Every file the generator owns, as {path: content}, plus the raster inputs. */
 export async function build(root = ROOT) {
-  const loader = await openLoader(root);
+  const files = sourceFiles(root);
+  const { sources, loader } = await openApp(root, files);
   try {
     const m = await loadModules(loader.load);
-    const files = sourceFiles(root);
     const analysisModules = {};
     for (const f of files.filter((x) => isThresholdFile(x.path))) {
       analysisModules[f.path] = await loader.load(`/${f.path}`);
@@ -554,13 +568,14 @@ export async function build(root = ROOT) {
     const out = {};
 
     // The guides: where each constant they quote is defined, and their figures.
-    const sources = constantSources(files);
-    out['src/guides/sources.json'] = `${JSON.stringify(sources, null, 2)}\n`;
+    out[SOURCES] = sources;
     m.framing = await loader.load('/src/vision/framing.ts');
     m.guides = await loader.load('/src/guides/catalogue.ts');
+    m.lens = await loader.load('/src/replay/lens.ts');
+    m.lab = await loader.load('/src/landing/lab.ts');
     m.labels = await loader.load('/src/ui/labels.ts');
     m.ecosystem = await loader.load('/src/landing/ecosystem.ts');
-    Object.assign(out, guideFigures(m, sources));
+    Object.assign(out, guideFigures(m));
 
     // How each motion is looked at: turned so the movement is visible, not foreshortened.
     const VIEW = { pushups: [25, 12], circlesForward: [62, 8], shadowbox: [48, 8] };

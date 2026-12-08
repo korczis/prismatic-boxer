@@ -18,8 +18,8 @@ any table has its page, its library card and its relations the day it lands, wit
 <!-- boxer:derived:begin kinds -->
 | Kind | Czech | Source table | Pages | Relations out | Relations in | Index |
 | --- | --- | --- | --- | --- | --- | --- |
-| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 7 | 411 | 701 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
-| `technique` | Techniky | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 21 | 616 | 82 | <https://korczis.github.io/prismatic-boxer/app/#/k/technique> |
+| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 7 | 411 | 704 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
+| `technique` | Techniky | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 21 | 620 | 82 | <https://korczis.github.io/prismatic-boxer/app/#/k/technique> |
 | `defence` | Obrana | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 5 | 71 | 15 | <https://korczis.github.io/prismatic-boxer/app/#/k/defence> |
 | `combo` | Kombinace | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 7 | 96 | 13 | <https://korczis.github.io/prismatic-boxer/app/#/k/combo> |
 | `stance` | Postoje | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 2 | 32 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/stance> |
@@ -28,15 +28,15 @@ any table has its page, its library card and its relations the day it lands, wit
 | `measure` | Měření | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 9 | 35 | 35 | <https://korczis.github.io/prismatic-boxer/app/#/k/measure> |
 | `grade` | Známky | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 5 | 1 | <https://korczis.github.io/prismatic-boxer/app/#/k/grade> |
 | `rank` | Hodnosti | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 14 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/rank> |
-| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 15 | 54 | 85 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
+| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 15 | 54 | 88 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
 | `plan` | Plány | [`src/workout/plans.json`](../src/workout/plans.json) | 10 | 67 | 37 | <https://korczis.github.io/prismatic-boxer/app/#/k/plan> |
 | `planDay` | Dny plánů | [`src/workout/plans.json`](../src/workout/plans.json) | 37 | 145 | 37 | <https://korczis.github.io/prismatic-boxer/app/#/k/planDay> |
 | `session` | Tréninky | [`src/store/journal.ts`](../src/store/journal.ts) | 0 (the journal: one per training) | 0 | 0 | <https://korczis.github.io/prismatic-boxer/app/#/k/session> |
 | `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 287 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
 | `segment` | Segmenty těla | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) | 14 | 37 | 14 | <https://korczis.github.io/prismatic-boxer/app/#/k/segment> |
-| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 128 | 163 | 276 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
+| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 131 | 169 | 280 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
 
-**377 pages** without a journal, joined by **2024 links** (distinct pairs of pages). The tables declare them in 2484 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **147 pages** draw a live chart of the synthetic athlete, 121 a chart of the journal; the rest have nothing that moves to draw.
+**380 pages** without a journal, joined by **2034 links** (distinct pairs of pages). The tables declare them in 2494 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **147 pages** draw a live chart of the synthetic athlete, 121 a chart of the journal; the rest have nothing that moves to draw.
 
 ```mermaid
 graph LR
@@ -47,9 +47,9 @@ graph LR
   combo -->|19| technique
   constant -->|4| combo
   constant -->|10| defence
-  constant -->|68| exercise
+  constant -->|71| exercise
   constant -->|24| technique
-  constant -->|57| term
+  constant -->|60| term
   defence -->|19| constant
   defence -->|5| exercise
   defence -->|5| fault
@@ -91,7 +91,7 @@ graph LR
   stance -->|8| metric
   stance -->|16| technique
   technique -->|2| combo
-  technique -->|102| constant
+  technique -->|106| constant
   technique -->|21| exercise
   technique -->|4| fault
   technique -->|21| joint

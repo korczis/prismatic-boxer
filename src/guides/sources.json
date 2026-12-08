@@ -55,19 +55,19 @@
   },
   "BODY_DRIVE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 77,
+    "line": 80,
     "doc": "A body uppercut rises at least BODY_RISE (m) and drives forward at least BODY_DRIVE (m).",
     "unit": "m"
   },
   "BODY_LOW": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 74,
+    "line": 77,
     "doc": "A body shot lands between these depths (m) below the shoulder: the trunk.",
     "unit": "m"
   },
   "BODY_RISE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 76,
+    "line": 79,
     "doc": "A body uppercut rises at least BODY_RISE (m) and drives forward at least BODY_DRIVE (m).",
     "unit": "m"
   },
@@ -79,8 +79,14 @@
   },
   "BODY_TOP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 73,
+    "line": 76,
     "doc": "A body shot lands between these depths (m) below the shoulder: the trunk.",
+    "unit": "m"
+  },
+  "BOTH_RISE": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 74,
+    "doc": "One hand throws an uppercut: the other fist rising this far (m) with it is a block, the guard coming up or an arm circle.",
     "unit": "m"
   },
   "BRIDGE_MS": {
@@ -138,7 +144,7 @@
   },
   "COMBO_GAP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 83,
+    "line": 90,
     "doc": "Punches less than this apart (ms) are one run, read as a combination.",
     "unit": "ms"
   },
@@ -190,6 +196,12 @@
     "doc": "Elbow angle (degrees) at full reach of a straight punch: none below MIN, full from FULL.",
     "unit": "degrees"
   },
+  "FOLDING": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 86,
+    "doc": "An arm coming home from a punch folds its reach (share of the arm) by at least this much.",
+    "unit": "share"
+  },
   "FOOT_GAP": {
     "path": "src/analysis/footwork.ts",
     "line": 44,
@@ -234,13 +246,13 @@
   },
   "FORESHORTENED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 89,
+    "line": 96,
     "doc": "Below this share of the arm's length in guard, the arm at a punch is foreshortened: it points at the camera and the pose model lost its depth. The punch counts; its form is not judged.",
     "unit": "share"
   },
   "FROM_GUARD": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 95,
+    "line": 102,
     "doc": "A body shot starts from the guard at most this long (ms) before it lands: circling arms and arms folded over the belly pass the trunk the same way, but not from the chin.",
     "unit": "ms"
   },
@@ -269,7 +281,7 @@
   },
   "HOME_SPEED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 81,
+    "line": 88,
     "doc": "A hand counts as home in guard below this wrist speed (m/s): passing the chin is not home.",
     "unit": "m/s"
   },
@@ -423,7 +435,7 @@
   },
   "OVERHAND_RISE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 79,
+    "line": 82,
     "doc": "An overhand's fist climbs at least this high (m) above the shoulder before it lands.",
     "unit": "m"
   },
@@ -563,6 +575,12 @@
     "doc": "How many of the latest graded sessions the rank's form is the mean of.",
     "unit": "sessions"
   },
+  "REACH_GROWTH": {
+    "path": "src/analysis/shadowbox.ts",
+    "line": 84,
+    "doc": "A straight punch extends the reach (share of the arm) by this much after the filter too.",
+    "unit": "share"
+  },
   "REACH_SLACK": {
     "path": "src/vision/framing.ts",
     "line": 20,
@@ -643,7 +661,7 @@
   },
   "SHADOWBOX_TUNING": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 141,
+    "line": 149,
     "doc": "The shadowbox analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "SHUFFLE_LAG": {

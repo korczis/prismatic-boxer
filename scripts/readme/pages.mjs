@@ -209,6 +209,61 @@ export function signalRegion(q) {
     + `\`SIGNAL_WARMUP\` (${q.SIGNAL_WARMUP}) have arrived, a punch counts and gets no score.`;
 }
 
+/** Frame rate and noise (cm, white) of each column of the lens table. */
+export const LENS_COLUMNS = [[15, 0], [30, 0], [15, 1], [30, 1], [30, 2]];
+
+/** Punches with the filter alone and as the app reads them (src/replay/lens.ts), one row per
+ *  kind of motion: what was recognised, and the punches a minute that nobody threw. */
+export function lensRegion({ LENS_ROWS, lensScore, lensSum, noisy }, columns = LENS_COLUMNS) {
+  const percent = (n, of) => `${Math.round((100 * n) / of)} %`;
+  const perMinute = (s) => Math.round((60 * s.falsePunches) / s.seconds);
+  const cell = (row, fps, cm) => {
+    const [before, app] = ['filtered', 'app'].map((path) => lensSum(row.motions.map((motion) =>
+      lensScore(row, motion, fps, noisy({ cm, lasts: 0 }, 1), path))));
+    const of = app.punches ? ['read', 'punches'] : ['readMoves', 'moves'];
+    const read = app[of[1]]
+      ? `${percent(before[of[0]], before[of[1]])} → ${percent(app[of[0]], app[of[1]])}, ` : '';
+    return `${read}false ${perMinute(before)} → ${perMinute(app)}`;
+  };
+  return table(['Motion', ...columns.map(([fps, cm]) => `${fps} fps, ${cm} cm`)],
+    LENS_ROWS.map((row) => [row.name, ...columns.map(([fps, cm]) => cell(row, fps, cm))]));
+}
+
+/** Frame rate and jitter (cm peak to peak) of each column of the jitter table. */
+export const JITTER_COLUMNS = [
+  [30, 4], [60, 4], [15, 6], [30, 6], [60, 6], [15, 10], [30, 10], [60, 10],
+];
+
+/** The punches a minute that nobody threw under the laboratory's jitter (src/landing/lab.ts), the
+ *  filter alone and as the app reads; only the rows that have any. */
+export function jitterRegion({ LENS_ROWS, lensScore, lensSum }, shake, columns = JITTER_COLUMNS) {
+  const rate = (row, fps, cm, path) => {
+    const s = lensSum(row.motions.map((motion) =>
+      lensScore(row, motion, fps, (f) => shake(f, f.t, cm), path)));
+    return Math.round((60 * s.falsePunches) / s.seconds);
+  };
+  const rows = LENS_ROWS.map((row) => [row.name, columns.map(([fps, cm]) =>
+    ['filtered', 'app'].map((path) => rate(row, fps, cm, path)))]);
+  return table(['False punches a minute', ...columns.map(([fps, cm]) => `${fps} fps, ${cm} cm`)],
+    rows.filter(([, rates]) => rates.flat().some((n) => n > 0))
+      .map(([name, rates]) => [name, ...rates.map(([before, app]) => `${before} → ${app}`)]));
+}
+
+/** The share of punches read as the technique they are, under the same jitter, the filter alone
+ *  and as the app reads; only the rows with a punch. */
+export function namedRegion({ LENS_ROWS, lensScore, lensSum }, shake,
+  columns = [[30, 0], [30, 4], [30, 10]]) {
+  const cell = (row, fps, cm) => ['filtered', 'app'].map((path) => {
+    const s = lensSum(row.motions.map((motion) =>
+      lensScore(row, motion, fps, (f) => shake(f, f.t, cm), path)));
+    return s.punches ? `${Math.round((100 * s.named) / s.punches)} %` : '';
+  }).join(' → ');
+  const heads = columns.map(([fps, cm]) => `${fps} fps, ${cm} cm`);
+  return table(['Read as the right technique', ...heads],
+    LENS_ROWS.map((row) => [row.name, ...columns.map(([fps, cm]) => cell(row, fps, cm))])
+      .filter(([, first]) => first.includes('%')));
+}
+
 /** One journal record as the browser stores it, from the control routine run by the engine. */
 export function recordRegion(record, hash) {
   return ['```json', JSON.stringify({ ...record, hash }, null, 2), '```'].join('\n');
