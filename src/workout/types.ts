@@ -100,4 +100,5 @@ export interface Totals {
 }
 
 /** Events a running programme emits for sound and display; at most one per kind per tick. */
-export type Cue = 'start' | 'turn' | 'rest' | 'ready' | 'done' | 'countdown';
+export type Cue = 'start' | 'turn' | 'rest' | 'ready' | 'done' | 'countdown'
+  | 'padHit' | 'padMiss';

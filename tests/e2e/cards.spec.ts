@@ -28,6 +28,7 @@ const STATES = [
   '#/historie?day=2026-12-01',
   '#/historie?day=2026-12-01&session=seeded',
   '#/trenink?mode=auto&src=demo&demo=demo&go=1',
+  '#/ar?src=demo&rounds=20',
   '#/k/fault',
   '#/k/technique/jab',
   '#/k/exercise/pushups',

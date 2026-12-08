@@ -35,6 +35,7 @@ telemetry; a gate reads the code and the built site to keep it that way
 |---|---|
 | **Turn on the camera** | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera&go=1> |
 | **Watch the demo athlete** (no camera, nothing to allow) | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=demo&demo=demo> |
+| **Hit AR pads** (virtual mitts over the picture; the demo athlete spars with them) | <https://korczis.github.io/prismatic-boxer/app/#/ar?src=demo> |
 | **Run the guided routine** | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=routine> |
 | **Browse the library** (exercises, plans, techniques, faults) | <https://korczis.github.io/prismatic-boxer/app/#/knihovna> |
 | **Open any page** (every exercise, technique, fault, metric, threshold, plan day) | <https://korczis.github.io/prismatic-boxer/app/#/k> |
@@ -576,6 +577,7 @@ rests on:
 | [WASM kernel](.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a dependency-free Rust WebAssembly kernel, held equal to its TypeScript oracle by a test. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) | `stable` |
 | [Analyses](.ai/repo/features/analyses.md) | Analýzy - trends per exercise, punch mix, grades, faults with their fixes, weekly load, personal bests, biomechanics and inferred insights, every chart, table row and best drilling to the trainings behind it and every insight leading to its trend or fix. | [ADR 0007](.ai/repo/adrs/0007-one-ui-layer-flowbite-pro-on-tailwind-with-alpine-js-echarts.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Glossary](.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade, rank and training term, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [AR pads](.ai/repo/features/ar-targets.md) | AR lapy - virtual pads placed from your own shoulders, hit only by punches the camera recognises, scored live and saved as one training. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `experimental` |
 <!-- boxer:derived:end features -->
 
 ## Decisions
@@ -651,6 +653,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [AI supervision](docs/ai.md) | Agents write much of this code, so the repository tells them how. |
 | [Analyses](docs/analyses.md) | The analyses page turns the journal on this device into analysis you drive: trends per exercise, the punch mix, technique grades, form faults, weekly load against the goal, personal bests with the latest progression, biomechanics over trainings, and insights inferred from them. |
 | [The app, view by view](docs/app.md) | The app is one page with a view for each place, chosen by the address after `#`. |
+| [AR pads](docs/ar.md) | A coach with focus mitts holds them where a punch should land and calls a number. |
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [BoxER reliability audit](docs/audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](docs/biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |

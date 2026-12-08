@@ -25,6 +25,8 @@ export const VIEW_TEXT = {
   '/nastaveni': 'Settings: each exercise\'s sets and lengths, the routine\'s order, the weekly '
     + 'goal, the body mass, sound and appearance',
   '/slovnik': 'The glossary: every entry by group, with its figure, its signal and its limits',
+  '/ar': 'AR pads: targets placed from the shoulders, hit only by a recognised punch, scored '
+    + 'live with charts per pad and saved as one training; WebXR where the browser offers it',
   '/k': 'The index of the entity pages: every row of every table (exercise, technique, fault, '
     + 'metric, threshold, term, plan, session) has its own page under it, linked both ways',
   '/analyzator': 'The analyser laboratory: each exercise replayed through its real analyser and '

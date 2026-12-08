@@ -86,6 +86,22 @@ export const REGISTRY = [
     params: ['charts'],
   },
   {
+    id: 'ar-reaction',
+    page: '/ar',
+    kind: 'bar',
+    hierarchy: 'pad → reaction time (hit) or miss, against the pad\'s time',
+    drill: 'a bar opens its pad: punch, reaction, speed (?pad=)',
+    params: ['pad'],
+  },
+  {
+    id: 'ar-accuracy',
+    page: '/ar',
+    kind: 'bar',
+    hierarchy: 'pad type → hit rate',
+    drill: 'a bar opens the type\'s technique in the glossary (#/slovnik?term=)',
+    params: ['pad'],
+  },
+  {
     id: 'an-trend',
     page: '/analyza',
     kind: 'line',

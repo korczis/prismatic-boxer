@@ -26,6 +26,9 @@ export const CUE_PATTERNS: Record<Cue, Tone[]> = {
     { at: 0.22, dur: 0.15, from: 990, to: 990 },
   ],
   countdown: [{ at: 0, dur: 0.06, from: 1000, to: 1000 }],
+  // AR pads: short, so the next pad's call is not covered.
+  padHit: [{ at: 0, dur: 0.1, from: 1400, to: 1900 }],
+  padMiss: [{ at: 0, dur: 0.18, from: 240, to: 180 }],
   done: [
     { at: 0, dur: 0.18, from: 660, to: 660 },
     { at: 0.24, dur: 0.18, from: 880, to: 880 },

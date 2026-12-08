@@ -71,6 +71,8 @@ export const CUE_TEXT: Record<Cue, string> = {
   rest: 'Pauza',
   ready: 'Připrav se',
   done: 'Konec',
+  padHit: 'AR lapa: zásah',
+  padMiss: 'AR lapa: minuto',
 };
 
 export const PHASE_TEXT: Record<PhaseKind, string> = {
@@ -97,6 +99,11 @@ export const PUNCH_TEXT: Record<string, string> = {
   backward: 'Dozadu',
   reps: 'Opakování',
   partials: 'Neúplné',
+  padTargets: 'AR lapy',
+  padHits: 'Zásahy lap',
+  padMisses: 'Minuté lapy',
+  padReactionMs: 'Reakce (ms)',
+  padAccuracy: 'Přesnost (%)',
   heldS: 'Výdrž (s)',
   bestS: 'Nejdelší výdrž (s)',
 };
