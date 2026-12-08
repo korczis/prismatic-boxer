@@ -1,14 +1,16 @@
 import { esc, icon } from './dom';
 
 /**
- * The frame of a chart or a moving figure ([data-frame]) that fills the viewport and comes back: one button, one Escape,
- * the same on every page. The chart inside ([data-chart]) grows with its box (ecInit watches its size).
+ * The frame of a chart or a moving figure ([data-frame]) that fills the viewport and comes back:
+ * one button, one Escape, the same on every page. The chart inside ([data-chart]) grows with its
+ * box (ecInit watches its size).
  */
 
 export const MAX = 'viz-max';
 
 /** The frame's button; `on` when the frame is redrawn while it fills the viewport. */
-export const maxButton = (id: string, title = '', on = false, what = 'graf'): string => `<button type="button"
+export const maxButton = (id: string, title = '', on = false,
+  what = 'graf'): string => `<button type="button"
   class="glove inline-flex shrink-0 items-center justify-center rounded-lg text-gray-500
   hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700" data-viz-max aria-pressed="${on}"
   aria-label="${esc(`Zvětšit ${what} ${title}`.trim())} (Esc vrátí)" data-testid="max-${esc(id)}">${
@@ -25,8 +27,8 @@ function setMax(frame: HTMLElement, on: boolean) {
  *  each change. Returns the way to unwire them. */
 export function maximisable(root: HTMLElement, changed?: (on: boolean) => void): () => void {
   const onClick = (ev: Event) => {
-    const button = (ev.target as Element).closest('[data-viz-max]');
-    const frame = button?.closest<HTMLElement>('[data-frame]');
+    const frame = (ev.target as Element).closest('[data-viz-max]')
+      ?.closest<HTMLElement>('[data-frame]');
     if (!frame) return;
     setMax(frame, !frame.classList.contains(MAX));
     changed?.(frame.classList.contains(MAX));
