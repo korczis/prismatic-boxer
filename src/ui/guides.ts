@@ -86,8 +86,9 @@ const guidePanel = (ex: Exercise, f?: Fault): Panel => ({
 const guidePanels = (ex: Exercise): Panel[] => [guidePanel(ex),
   ...faultsOf(ex).filter((f) => FAULT_GUIDES[f].motion).map((f) => guidePanel(ex, f))];
 
-const drawPanel = (p: Panel, params: URLSearchParams): string =>
-  panelHtml(p, momentOf(params, p.at), params.get(p.max[0]) === p.max[1]);
+function drawPanel(p: Panel, params: URLSearchParams): string {
+  return panelHtml(p, momentOf(params, p.at), params.get(p.max[0]) === p.max[1]);
+}
 
 function faultCard(ex: Exercise, f: Fault, params: URLSearchParams): string {
   const g = FAULT_GUIDES[f];
