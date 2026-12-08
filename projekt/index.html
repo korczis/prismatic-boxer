@@ -11,13 +11,8 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
     <link rel="author" href="/humans.txt">
-    <script>
-      // Pro anti-flash: the stored theme before the first paint; BoxER is dark unless asked.
-      (function () {
-        var t = localStorage.getItem('color-theme');
-        document.documentElement.classList.toggle('dark', t !== 'light');
-      })();
-    </script>
+    <!-- The theme: the registry (src/theme/themes.ts) writes it here, before the first paint. -->
+    <!--theme:head-->
     <script type="module" src="/src/landing/project-page.ts"></script>
   </head>
   <body class="bg-gray-50 text-gray-900 antialiased dark:bg-gray-900 dark:text-white" x-data="page">

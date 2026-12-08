@@ -146,8 +146,10 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 | [`project.nda-never-named`](../.ai/repo/rules/project/nda-never-named.v1.md) | No client or person under NDA is named in this public repository | blocking | project |
 | [`project.new-code-tested`](../.ai/repo/rules/project/new-code-tested.v1.md) | Every line a change adds runs under the tests, the UI in a real browser | blocking | project |
 | [`project.production-verified`](../.ai/repo/rules/project/production-verified.v1.md) | Done means on main, served by korczis.github.io/prismatic-boxer and verified there | blocking | project |
+| [`project.programme-careful`](../.ai/repo/rules/project/programme-careful.v1.md) | A programme for a body in recovery is careful, honest and data, in both languages | blocking | project |
 | [`project.readme-derived`](../.ai/repo/rules/project/readme-derived.v1.md) | README and docs figures are rendered from the repository and never stale | blocking | project |
 | [`project.semver-enforced`](../.ai/repo/rules/project/semver-enforced.v1.md) | The version follows Semantic Versioning and the conventional commits since the last tag | blocking | project |
+| [`project.themes-as-data`](../.ai/repo/rules/project/themes-as-data.v1.md) | A theme is one entry of the registry, and every surface reads it from there | blocking | project |
 | [`project.user-data-stays-local`](../.ai/repo/rules/project/user-data-stays-local.v1.md) | Camera frames, landmarks and the journal never leave the device | blocking | project |
 | [`project.verify-commands`](../.ai/repo/rules/project/verify-commands.v1.md) | A task finishes on the same chain CI runs | advisory | project |
 | [`project.viz-ergonomics`](../.ai/repo/rules/project/viz-ergonomics.v1.md) | Every visual is a model the person drives, through one chart layer | blocking | project |

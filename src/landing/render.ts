@@ -33,6 +33,8 @@ import {
   APP_ROUTES, REPO_URL, sourceUrl, STORY, type AppRoute, type Prose, type SourceLink,
 } from './story';
 import { tileGroups, tiles, type Tile } from './tiles';
+import { tr } from '../i18n/pair';
+import { postpartumHref, PROGRAMME } from '../postpartum/programme';
 
 export const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -846,6 +848,28 @@ export function news(base: string): string {
     + '</div></div></section>';
 }
 
+/** The Po porodu programme: its own entry, which opens the app in the pink theme on its page.
+ *  Every word is the programme's data (src/postpartum/programme.json). */
+export function postpartum(base: string): string {
+  const l = PROGRAMME.landing;
+  const styles = [...new Set(Object.values(PROGRAMME.moves).map((m) => m.style))]
+    .map((s) => tr(PROGRAMME.styles[s]));
+  return '<section id="po-porodu" class="border-t border-pink-200 bg-pink-50 '
+    + 'dark:border-gray-800 dark:bg-gray-900/40" data-testid="landing-postpartum">'
+    + '<div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20"><div class="max-w-3xl">'
+    + '<p class="mb-2 text-sm font-semibold tracking-wide text-pink-800 uppercase '
+    + `dark:text-pink-300">${esc(tr(l.kicker))}</p><h2 class="${H2}">${esc(tr(l.title))}</h2>`
+    + `<p class="${LEAD}">${esc(tr(l.body))}</p>`
+    + '<ul class="mt-4 flex flex-wrap gap-2">' + styles.map((s) => '<li class="rounded-md '
+      + 'bg-white px-2.5 py-1 text-sm text-gray-800 dark:bg-gray-800 dark:text-gray-200">'
+      + `${esc(s)}</li>`).join('') + '</ul>'
+    + `<a href="${esc(postpartumHref(`${base}app/`))}" data-testid="postpartum-open" `
+    + 'class="mt-6 inline-flex min-h-12 items-center justify-center rounded-lg bg-pink-700 '
+    + 'px-5 py-3 text-base font-semibold text-white hover:bg-pink-800 focus:ring-4 '
+    + `focus:ring-pink-300 focus:outline-none">${esc(tr(l.open))}</a>`
+    + '</div></div></section>';
+}
+
 /** BoxER among the Prismatic family: who they are, and what BoxER shares with them. */
 export function family(base: string): string {
   const f = STORY.family;
@@ -982,7 +1006,8 @@ export function ecosystem(): string {
 export function renderMain(base: string): string {
   return `<main id="prijem-top">${hero(base)}${teaser()}${framingCheck(base)}${method(base)}`
     + `${why()}${chart()}${vitals()}`
-    + techniques(base) + pipeline(base) + laboratory() + carousel(base) + news(base) + family(base)
+    + techniques(base) + pipeline(base) + laboratory() + carousel(base) + news(base)
+    + postpartum(base) + family(base)
     + `${algoglyph(base)}${faq()}${cta(base)}</main>`;
 }
 

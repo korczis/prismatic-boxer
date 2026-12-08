@@ -5,14 +5,14 @@ import Alpine from 'alpinejs';
 import 'flowbite';
 import { mountAmbient } from '../ambient';
 import { keepSidebarHonest } from '../ui/shell';
+import { applyChoice, currentTheme } from '../theme/dom';
+import { nextChoice } from '../theme/themes';
 
 Alpine.data('page', () => ({
   dark: document.documentElement.classList.contains('dark'),
 
   toggleTheme() {
-    this.dark = !this.dark;
-    document.documentElement.classList.toggle('dark', this.dark);
-    localStorage.setItem('color-theme', this.dark ? 'dark' : 'light');
+    this.dark = applyChoice(nextChoice(currentTheme().id, false)).dark;
   },
 }));
 

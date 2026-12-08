@@ -12,7 +12,7 @@ import {
   CAMERA_PRESETS, DIST_RANGE, PITCH_RANGE, PRESET_VIEWS, SPEED_RANGE, type CameraPreset,
   type CameraState, GHOST_MAX, type SkeletonSpec, type StyleSpec,
 } from './spec';
-import { HIT_MS, Stage } from './stage';
+import { COLORS, HIT_MS, Stage } from './stage';
 
 /**
  * One 3D skeleton on the page: a 2D canvas the shared renderer draws into, the camera and its
@@ -577,7 +577,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     c.stroke();
     for (let j = 0; j < LANDMARK_COUNT; j++) {
       if (vis[j] < SEEN || !on.includes('skeleton')) continue;
-      c.fillStyle = track.highlight.includes(j) ? '#d9f63f' : '#e5e7eb';
+      c.fillStyle = track.highlight.includes(j) ? `#${COLORS.accent.getHexString()}` : '#e5e7eb';
       c.beginPath();
       c.arc(...px(pts[j]), c.lineWidth * 1.6, 0, Math.PI * 2);
       c.fill();

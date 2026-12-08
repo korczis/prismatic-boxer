@@ -11,7 +11,7 @@ import { KERNEL_FAILED_HTML } from './live';
 import { LAB_CHARTS, labOptions, runLab, type LabParams } from './lab';
 import { STORY } from './story';
 import {
-  circleVitals, circlesOption, elbowOption, elbowVitals, type ChartTheme,
+  circleVitals, circlesOption, elbowOption, elbowVitals, renderedAs, type ChartTheme,
 } from './vitals';
 
 echarts.use([
@@ -86,7 +86,7 @@ export function renderCharts(root: ParentNode, theme: ChartTheme): number {
     const chart = el && ecInit(el);
     if (!el || !chart) continue;
     apply(chart, el, option);
-    el.dataset.rendered = theme.dark ? 'dark' : 'light';
+    el.dataset.rendered = renderedAs(theme);
     el.dataset.marks = markValues(chart.getOption()).join(',');
     n++;
   }
@@ -124,7 +124,7 @@ export function renderLab(root: ParentNode, theme: ChartTheme, p: LabParams): nu
     const chart = el && ecInit(el);
     if (!el || !chart) continue;
     apply(chart, el, options[id]);
-    el.dataset.rendered = theme.dark ? 'dark' : 'light';
+    el.dataset.rendered = renderedAs(theme);
     el.dataset.params = `${p.motion},${p.speed},${p.noise}`;
     n++;
   }
