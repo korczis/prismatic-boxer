@@ -1,4 +1,8 @@
-import { DEMO, pose, PROGRAMMES, truthCount, type Segment } from '../demo/synth';
+import { DEMO, PROGRAMMES, programmeAt, truthCount, type Segment } from '../demo/synth';
+import {
+  DEFAULT_PUSHUP_DEFINITION, DEFAULT_PUSHUP_DEFINITIONS, resolvePushupDefinition,
+  type PushupDefinitions,
+} from '../demo/pushup-definition';
 import type { PoseFrame } from '../vision/types';
 import { record, type Trace, type TraceLabel } from './trace';
 
@@ -10,15 +14,21 @@ export const DEMO_FPS = 30;
  * the committed recording (tests/fixtures/traces/demo.trace.json); this function is how it was
  * made, and a test proves the recording is still what it makes.
  */
-export function demoTrace(programme: Segment[] = DEMO, fps = DEMO_FPS, name = 'demo'): Trace {
+export function demoTrace(programme: Segment[] = DEMO, fps = DEMO_FPS, name = 'demo',
+  definitions: PushupDefinitions = DEFAULT_PUSHUP_DEFINITIONS): Trace {
   const labels: TraceLabel[] = [];
   const frames: Array<{ t: number; frame: PoseFrame | null }> = [];
   let from = 0;
   let at = 0;
   for (const seg of programme) {
-    labels.push({ ...truthCount(seg.motion, seg.ms), from, to: from + seg.ms });
+    if (seg.definitionId && !seg.motion.startsWith('pushups')) {
+      throw new Error(`Motion ${seg.motion} cannot use push-up definition id "${seg.definitionId}"`);
+    }
+    const definition = seg.definitionId
+      ? resolvePushupDefinition(seg.definitionId, definitions) : DEFAULT_PUSHUP_DEFINITION;
+    labels.push({ ...truthCount(seg.motion, seg.ms, definition), from, to: from + seg.ms });
     for (; at < from + seg.ms; at += 1000 / fps) {
-      frames.push({ t: at, frame: pose(seg.motion, at - from, at) });
+      frames.push({ t: at, frame: programmeAt(programme, at, definitions) });
     }
     from += seg.ms;
   }
