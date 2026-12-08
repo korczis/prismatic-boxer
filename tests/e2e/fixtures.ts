@@ -1,5 +1,7 @@
-import { expect, test as base } from '@playwright/test';
-import { CoverageReport, type CoverageReportOptions } from 'monocart-coverage-reports';
+import { expect, test as base, type Page } from '@playwright/test';
+import {
+  CoverageReport, type CoverageReportOptions, type V8CoverageEntry,
+} from 'monocart-coverage-reports';
 
 /**
  * End-to-end coverage: with COVERAGE=1 every test records Chromium's V8 coverage of the app's
@@ -7,12 +9,14 @@ import { CoverageReport, type CoverageReportOptions } from 'monocart-coverage-re
  * collected data into coverage/e2e/coverage-final.json (Istanbul) through the source maps, so
  * scripts/coverage.mjs judges src/** lines the browser ran.
  */
+const APP_CHUNK = /\/assets\/[^/]+\.js(\?|$)/;
+
 export const coverageOptions: CoverageReportOptions = {
   name: 'e2e',
   outputDir: 'coverage/e2e',
   reports: ['raw', 'json', 'lcovonly', 'console-summary'],
   // The app's own chunks only: not the MediaPipe runtime, not vendored workers.
-  entryFilter: (entry) => /\/assets\/[^/]+\.js(\?|$)/.test(entry.url),
+  entryFilter: (entry) => APP_CHUNK.test(entry.url),
   sourceFilter: (sourcePath) => /(^|\/)src\/.+\.ts$/.test(sourcePath),
   sourcePath: (filePath) => {
     const i = filePath.indexOf('src/');
@@ -23,11 +27,48 @@ export const coverageOptions: CoverageReportOptions = {
 const collect = process.env.COVERAGE === '1';
 
 /**
+ * Chromium's precise V8 coverage of one page: started once, then read as often as needed without
+ * stopping it. Each read returns the counts since the one before, and monocart adds them up.
+ *
+ * Playwright's page.coverage can only stop and start again, and a restart loses V8's block counts
+ * of every function compiled before it: such a function then reports its calls alone, monocart
+ * keeps the block counts of the earlier read, and a branch first taken after the restart counts as
+ * never run. A goto that changes only the hash keeps the document and its functions, so that is
+ * where it struck (tests/e2e/coverage-self.spec.ts proves both ways).
+ */
+export async function preciseCoverage(page: Page, keep: (url: string) => boolean) {
+  const cdp = await page.context().newCDPSession(page);
+  const sources = new Map<string, Promise<string | null>>();
+  cdp.on('Debugger.scriptParsed', (e) => {
+    if (!keep(e.url)) return;
+    sources.set(e.scriptId, cdp.send('Debugger.getScriptSource', { scriptId: e.scriptId })
+      .then((r) => r.scriptSource, () => null));
+  });
+  // The debugger is on only to hand over the sources; it never stops the page.
+  cdp.on('Debugger.paused', () => void cdp.send('Debugger.resume').catch(() => {}));
+  await Promise.all([
+    cdp.send('Profiler.enable'),
+    cdp.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true }),
+    cdp.send('Debugger.enable'),
+    cdp.send('Debugger.setSkipAllPauses', { skip: true }),
+  ]);
+  /** The counts since the last read, of the scripts `keep` chose. */
+  const take = async (): Promise<V8CoverageEntry[]> => {
+    const { result } = await cdp.send('Profiler.takePreciseCoverage');
+    const entries: V8CoverageEntry[] = [];
+    for (const entry of result) {
+      const source = await sources.get(entry.scriptId);
+      if (source) entries.push({ ...entry, source } as V8CoverageEntry);
+    }
+    return entries;
+  };
+  return { take, stop: () => cdp.detach() };
+}
+
+/**
  * V8 drops the counts of a document's scripts once the page navigates away from it, so the
- * coverage is taken (and restarted) before every goto and reload; a spec that navigates by a
- * click calls flushCoverage() first. A goto that changes only the hash keeps the document, and
- * after the restart V8 no longer tells the branches of its functions apart: a branch first taken
- * then counts as never run, so its test opens the page directly.
+ * coverage is read before every goto and reload; a spec that navigates by a click calls
+ * flushCoverage() first.
  */
 export const test = base.extend<{ flushCoverage: () => Promise<void> }>({
   flushCoverage: [
@@ -54,19 +95,17 @@ export const test = base.extend<{ flushCoverage: () => Promise<void> }>({
         return response;
       };
       const report = new CoverageReport(coverageOptions);
+      const v8 = on ? await preciseCoverage(page, (url) => APP_CHUNK.test(url)) : null;
       // Before the first page there is nothing to add; an empty list is logged as an error.
-      const add = async () => {
-        const list = await page.coverage.stopJSCoverage();
+      const flush = async () => {
+        const list = await v8?.take() ?? [];
         if (list.length) await report.add(list);
       };
-      const flush = async () => {
-        if (!on) return;
-        await add();
-        await page.coverage.startJSCoverage({ resetOnNavigation: false });
-      };
-      if (on) await page.coverage.startJSCoverage({ resetOnNavigation: false });
       await use(flush);
-      if (on) await add();
+      if (v8) {
+        await flush();
+        await v8.stop();
+      }
     },
     { auto: true },
   ],

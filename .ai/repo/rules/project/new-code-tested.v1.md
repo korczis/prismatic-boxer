@@ -10,7 +10,7 @@ class: blocking
 depends_on: []
 tags: [testing, coverage, e2e, playwright, quality]
 x-majordomus:
-  tests: [scripts/coverage.mjs, tests/e2e/fixtures.ts]
+  tests: [scripts/coverage.mjs, tests/e2e/fixtures.ts, tests/e2e/coverage-self.spec.ts]
 ---
 
 # Rationale
@@ -27,6 +27,10 @@ its helpers. Enforced, not advised.
   that neither ran, measured from `COVERAGE_BASE` (CI: the push's before), else the merge base
   with `origin/main`.
 - `node scripts/coverage.mjs --self-test` proves the gate refuses what it must, in CI.
+- The fixture reads V8's precise coverage without restarting it, so a branch first taken after a
+  hash-only `goto` counts; `tests/e2e/coverage-self.spec.ts` proves it through the gate.
+- A line that a suite which ran the file has no record of is judged by that suite's narrowest
+  statement, function or branch range around it, and listed in every run.
 
 # Failure behaviour
 
