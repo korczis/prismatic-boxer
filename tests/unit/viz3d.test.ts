@@ -311,13 +311,17 @@ describe('viz3d tracks and clips', () => {
     expect(coach.samples.some((s) => s.boxing === 1)).toBe(true);
   });
 
+  // F̄ ≈ 2·Eₚ/s is the mean force that speeds the forearm and hand up and stops them, never an
+  // impact force (thousands of newtons). The minimum-jerk straights read 40-75 N and the hooks and
+  // uppercuts 170-200 N, their wrists being the fastest; 250 N bounds a synthetic arm, not a hit.
+  const MAX_MEAN_FORCE = 250;
   it('lands every punch of the table once, every combination blow by blow, no defence or step', async () => {
     for (const t of TECHNIQUES) {
       const { events } = await clipOf({ technique: t.id });
       const blows = t.group === 'punch' ? 1 : t.group === 'combo'
         ? t.seq!.filter((n) => typeof n === 'number').length : t.id === 'checkHook' ? 1 : 0;
       expect(events.length, t.id).toBe(blows);
-      expect(events.every((h) => h.force > 0 && h.force < 120
+      expect(events.every((h) => h.force > 0 && h.force < MAX_MEAN_FORCE
         && Math.abs(Math.hypot(...h.dir) - 1) < 1e-6), t.id).toBe(true);
     }
   });
@@ -342,7 +346,7 @@ describe('viz3d tracks and clips', () => {
     const box = trace.labels.find((l) => l.exercise === 'shadowbox')!;
     const tr = await clipOf({ trace });
     expect(tr.events).toHaveLength(box.count);
-    expect(tr.events.every((e) => e.t >= box.from && e.t < box.to && e.force < 120)).toBe(true);
+    expect(tr.events.every((e) => e.t >= box.from && e.t < box.to && e.force < MAX_MEAN_FORCE)).toBe(true);
     // Nobody labelled it: the coach says when it is boxing, a few punches in.
     const unlabelled = await clipOf({ trace: { ...trace, labels: undefined } });
     expect(unlabelled.events.length).toBeGreaterThan(box.count / 2);
