@@ -20,6 +20,10 @@ export const ROUTES = [
     blurb: 'Vícedenní tréninkové plány, každý den s vlastním zaměřením.',
   },
   {
+    path: '/ar', label: 'AR lapy', icon: 'aim', tab: false, group: 0,
+    blurb: 'Virtuální lapy nad obrazem z kamery: objeví se u tvého těla a ty je trefuješ.',
+  },
+  {
     path: '/historie', label: 'Historie', icon: 'history', tab: true, group: 0,
     blurb: 'Deník tréninků: kalendář, zápisy jednotlivých dnů a záloha deníku do souboru.',
   },

@@ -52,11 +52,18 @@ function phasesOf(exercise: Exercise, s: ExerciseSettings): Draft[] {
       const set = k + 1;
       out.push({ exercise, kind: 'work', durationS: null, set, targetReps, measured: false });
     });
-  } else {
+  } else if (exercise === 'shadowbox') {
     const b = s.shadowbox;
     for (let set = 1; set <= b.rounds; set++) {
       if (set > 1) rest(set - 1, b.restS);
       out.push({ exercise, kind: 'work', durationS: b.roundS, set, measured: true });
+    }
+  } else {
+    // Timed sets: lunges, jumping jacks, plank holds.
+    const x = s[exercise];
+    for (let set = 1; set <= x.sets; set++) {
+      if (set > 1) rest(set - 1, x.restS);
+      out.push({ exercise, kind: 'work', durationS: x.workS, set, measured: true });
     }
   }
   return out;

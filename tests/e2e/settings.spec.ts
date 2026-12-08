@@ -43,7 +43,8 @@ test('every cue can be heard before training, sound and speech are switchable', 
   page,
 }) => {
   await page.goto(`${APP}#/nastaveni`);
-  for (const cue of ['start', 'turn', 'rest', 'ready', 'countdown', 'done']) {
+  for (const cue of ['start', 'turn', 'rest', 'ready', 'countdown', 'done', 'padHit',
+    'padMiss']) {
     const b = page.getByTestId(`preview-${cue}`);
     await b.click();
     await expect(b).toHaveAttribute('data-played', '1');

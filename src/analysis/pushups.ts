@@ -1,5 +1,5 @@
 import { LM, type PoseFrame } from '../vision/types';
-import { arm, bestSide, present, torsoTilt } from './body';
+import { arm, bestSide, onForearm, present, torsoTilt } from './body';
 import { angleDeg, Ema, visibility } from './geometry';
 
 export type PushupFault = 'shallow' | 'hipsSag' | 'hipsPike';
@@ -29,6 +29,8 @@ export const PUSHUP_LINE = 165;
 export const LINE_VISIBILITY = 0.5;
 /** Torso tilt from vertical that counts as lying in a plank. */
 export const PLANK_TILT = 55;
+/** How long (ms) the forearm may lie on the floor before it is a forearm plank, not a push-up. */
+export const FOREARM_HOLD = 500;
 
 /** Counts push-ups from the elbow angle and judges depth and the body line. */
 /** The push-up analyser's thresholds: the constants above, or a laboratory's own values. */
@@ -49,6 +51,7 @@ export class PushupAnalyzer {
   private repStart = 0;
   private lastRepMs: number | null = null;
   private line: number | null = null;
+  private forearmSince: number | null = null;
 
   update(f: PoseFrame | null): PushupEvent[] {
     const t = this.tuning;
@@ -61,6 +64,15 @@ export class PushupAnalyzer {
       // Do not advance a repetition from a model-guessed elbow or wrist. Reacquire from the
       // extended phase so a dropout cannot complete a cycle across missing evidence.
       this.resetTracking();
+      return [];
+    }
+    // Going down to the forearms and back up bends the elbows like a push-up; it is a plank's
+    // change of arms, so a rep in progress is dropped.
+    this.forearmSince = onForearm(observedArm) ? this.forearmSince ?? f.t : null;
+    if (this.forearmSince !== null && f.t - this.forearmSince >= FOREARM_HOLD) {
+      const since = this.forearmSince;
+      this.resetTracking();
+      this.forearmSince = since;
       return [];
     }
     const events: PushupEvent[] = [];
@@ -113,6 +125,7 @@ export class PushupAnalyzer {
     this.lineSign = 0;
     this.repStart = 0;
     this.line = null;
+    this.forearmSince = null;
   }
 
   snapshot(): PushupSnapshot {

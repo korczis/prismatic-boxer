@@ -50,6 +50,7 @@ describe('the knobs', () => {
   it('write a value as the guides do', () => {
     expect(formatKnob('SQUAT_DOWN', 90)).toBe('90°');
     expect(formatKnob('RETRACTED', 0.55)).toBe('55 %');
+    expect(formatKnob('JACK_FEET_OPEN', 2.5)).toBe('2,5× šířka boků');
   });
 });
 
@@ -74,6 +75,14 @@ describe('a laboratory run', () => {
     expect(pushups.faults).toEqual({ shallow: 3, hipsSag: 3 });
     expect(runLab('armCircles').faults.bentArms).toBeGreaterThan(0);
     expect(runLab('shadowbox').faults.guardDown).toBeGreaterThan(0);
+    const lunges = runLab('lunges');
+    expect(lunges.faults).toMatchObject({ lungeShallow: 2, kneeForward: 2, kneeValgus: 2,
+      torsoLean: 2 });
+    expect(lunges.count).toBe(10);
+    const jacks = runLab('jumpingJacks');
+    expect(jacks.count).toBe(8);
+    expect(jacks.faults).toEqual({ armsLow: 4, feetNarrow: 4 });
+    expect(runLab('plank').faults).toEqual({ plankSag: 2, plankPike: 2 });
   });
 
   it('recounts with the tuning: a lower depth turns squats shallow, a higher one counts more', () => {
@@ -81,6 +90,9 @@ describe('a laboratory run', () => {
     expect(deep.count).toBe(0);
     expect(deep.faults.shallowSquat).toBe(7);
     expect(runLab('pushups', { PUSHUP_DOWN: 120 }).count).toBe(10);
+    expect(runLab('lunges', { LUNGE_SPLIT: 2.5 }).count).toBe(0);
+    expect(runLab('jumpingJacks', { JACK_ARMS_UP: 100 }).count).toBeGreaterThan(8);
+    expect(runLab('plank', { PLANK_LINE: 130 }).count).toBeGreaterThan(runLab('plank').count);
   });
 
   it('is the same run every time', () => {

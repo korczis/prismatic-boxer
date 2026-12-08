@@ -33,6 +33,7 @@ const VIEWS: Record<RoutePath, View> = {
   '/': (root) => renderOverview(root),
   '/trenink': renderTraining,
   '/plany': renderPlans,
+  '/ar': lazy(() => import('./ar').then((m) => m.renderAr)),
   // The history, the analyses and the entity pages pull in ECharts.
   '/historie': lazy(() => import('./history').then((m) => m.renderHistory)),
   '/analyza': lazy(() => import('./analyses').then((m) => m.renderAnalyses)),

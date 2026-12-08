@@ -1,23 +1,22 @@
 import { CIRCLE_REST } from '../../analysis/armCircles';
 import { LM } from '../../vision/types';
-import { MARK_VISIBILITY, seen, type ExerciseOverlay, type Mark } from './marks';
+import { MARK_VISIBILITY, seen, statusOf, type ExerciseOverlay, type Mark } from './marks';
 
 const ARMS = [
   [LM.lShoulder, LM.lElbow, LM.lWrist],
   [LM.rShoulder, LM.rElbow, LM.rWrist],
 ] as const;
-/** The top of the arrow's sweep, as a share of a turn: enough to read, not a full ring. */
-const SWEEP = 0.7 * Math.PI;
 
 /**
  * Arm circles: around each shoulder the smallest circle the analyser accepts (CIRCLE_RADIUS of
  * the arm's length, dashed) and the wrist's own reach; the wrist's reach turns orange inside
- * it. An arrow round the shoulder says which way the arms turn.
+ * it. The gauge names the direction of the turn; the HUD's velocity arrows, measured per wrist,
+ * show where each hand is heading.
  */
 export const armCirclesOverlay: ExerciseOverlay = {
   exercise: 'armCircles',
   help: 'Točení rukama: kolem ramene nejmenší kruh, který analyzátor uzná (čárkovaně), a skutečný '
-    + 'dosah zápěstí; oranžová, když je kruh malý. Šipka ukazuje směr točení.',
+    + 'dosah zápěstí; oranžová, když je kruh malý. Směr točení píše měřítko nahoře.',
   marks(i) {
     // The analyser's own thresholds: a laboratory may have tuned them.
     const { CIRCLE_RADIUS, CIRCLING_SPEED } = i.coach.armCircles.tuning;
@@ -33,14 +32,6 @@ export const armCirclesOverlay: ExerciseOverlay = {
       const small = reach < target;
       out.push({ kind: 'circle', x: x[sh], y: y[sh], r: target, tone: 'muted', dash: true });
       out.push({ kind: 'circle', x: x[sh], y: y[sh], r: reach, tone: small ? 'warn' : 'ok' });
-      if (s.direction) {
-        const a = Math.atan2(y[wr] - y[sh], x[wr] - x[sh]);
-        // The arrow trails the wrist, pointing the way it travels on the screen.
-        const sign = s.speed >= 0 ? 1 : -1;
-        out.push({ kind: 'arc', x: x[sh], y: y[sh], r: reach + 10 * i.s,
-          from: sign > 0 ? a - SWEEP : a, to: sign > 0 ? a : a + SWEEP,
-          tone: 'info', arrow: true });
-      }
     }
     const turning = Math.abs(s.speed) >= CIRCLING_SPEED;
     const dir = s.direction === 'forward' ? 'dopředu' : s.direction === 'backward' ? 'dozadu'
@@ -55,7 +46,7 @@ export const armCirclesOverlay: ExerciseOverlay = {
       ticks: [
         { at: CIRCLE_REST, name: 'CIRCLE_REST' }, { at: CIRCLING_SPEED, name: 'CIRCLING_SPEED' },
       ],
-      status: `${s.forward + s.backward} · ${dir}${s.rpm ? ` · ${s.rpm}/min` : ''}`,
+      status: statusOf(i, dir, s.rpm ? `${s.rpm}/min` : ''),
       tone: turning ? 'ok' : 'muted',
     });
     return out;

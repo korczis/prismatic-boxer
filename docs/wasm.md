@@ -36,7 +36,9 @@ are [`DEFAULT_PARAMS`](../src/kernel/index.ts):
 <!-- boxer:derived:end params -->
 
 `beta` was raised from 1 after a test caught the filter lagging a 300 ms straight punch enough
-to report every straight as thrown with a bent arm.
+to report every straight as thrown with a bent arm. Even so it flattens a punch thrown at the
+lens, so the coach reads punches from the pose before the filter
+([why, with numbers](recognition.md#punches-and-the-filter)).
 
 ## The angles
 

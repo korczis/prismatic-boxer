@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Coach } from '../../src/analysis/coach';
 import { CIRCLE_RADIUS } from '../../src/analysis/armCircles';
+import { JACK_ARMS_UP } from '../../src/analysis/jumpingJacks';
+import { LUNGE_DOWN } from '../../src/analysis/lunges';
+import { PLANK_LINE } from '../../src/analysis/plank';
 import { PUSHUP_DOWN } from '../../src/analysis/pushups';
 import { SQUAT_DOWN } from '../../src/analysis/squats';
 import { drawMarks, gaugeBox, gaugeX, TONE_CLASS, TONE_COLOR } from '../../src/biomech/exercise/draw';
@@ -11,7 +14,7 @@ import {
   betterSide, depthTone, jointArc, type ExerciseInput, type Mark,
 } from '../../src/biomech/exercise/marks';
 import { reachShare } from '../../src/biomech/exercise/shadowbox';
-import { pose, PUSHUP_MS, SQUAT_MS, type Motion } from '../../src/demo/synth';
+import { JACK_MS, LUNGE_MS, pose, PUSHUP_MS, SQUAT_MS, type Motion } from '../../src/demo/synth';
 import { EXERCISES, LM, type Exercise, type PoseFrame } from '../../src/vision/types';
 import { upperBody } from './helpers';
 
@@ -38,7 +41,8 @@ function run(motion: Motion, ms: number, fixed: Exercise | null,
     last = f && map(f);
     coach.update(last, t);
   }
-  return { coach, input: { pose: screen(last!), frame: last!, coach, ppm: 300, s: 1 } };
+  return { coach, input: { pose: screen(last!), frame: last!, coach, count: coach.count,
+    ppm: 300, s: 1 } };
 }
 
 const gauge = (marks: Mark[]) => marks.find((m) => m.kind === 'gauge') as Extract<Mark,
@@ -59,7 +63,7 @@ describe('the exercise overlay', () => {
     const coach = new Coach();
     const f = pose('idle', 0)!;
     expect(shownExercise(coach)).toBeNull();
-    expect(exerciseMarks({ pose: screen(f), frame: f, coach, ppm: 300, s: 1 }))
+    expect(exerciseMarks({ pose: screen(f), frame: f, coach, count: 0, ppm: 300, s: 1 }))
       .toEqual({ exercise: null, marks: [] });
   });
 
@@ -108,8 +112,62 @@ describe('the exercise overlay', () => {
     expect(marks.filter((m) => m.kind !== 'gauge')).toEqual([]);
   });
 
+  it('reads the front knee of a lunge and leaves the rear one muted', () => {
+    const { input } = run('lunges', 2 * LUNGE_MS + LUNGE_MS / 2, 'lunges');
+    const { exercise, marks } = exerciseMarks(input);
+    expect(exercise).toBe('lunges');
+    const g = gauge(marks);
+    expect(g.value).toBeLessThanOrEqual(LUNGE_DOWN);
+    expect(g.tone).toBe('ok');
+    expect(g.status).toBe('2 · dole');
+    expect(g.ticks.map((t) => t.name)).toEqual(['LUNGE_DOWN', 'LUNGE_SHALLOW', 'LUNGE_UP']);
+    expect(tones(marks, 'arc').sort()).toEqual(['muted', 'ok']);
+    expect(tones(marks, 'label')).toEqual(['ok']);
+    const desk = exerciseMarks(run('lunges', 3000, 'lunges', (f) => upperBody([f])[0]!).input);
+    expect(desk.marks.filter((m) => m.kind !== 'gauge')).toEqual([]);
+    expect(gauge(desk.marks)).toMatchObject({ value: null, tone: 'muted' });
+  });
+
+  it('shows the arms and the feet of a jumping jack against their thresholds', () => {
+    const open = exerciseMarks(run('jacks', 4 * JACK_MS + JACK_MS / 2, 'jumpingJacks').input);
+    expect(open.exercise).toBe('jumpingJacks');
+    expect(gauge(open.marks).value).toBeGreaterThanOrEqual(JACK_ARMS_UP);
+    expect(gauge(open.marks).status).toMatch(/^4 · \d+\/min · roznožení$/);
+    expect(gauge(open.marks).ticks.map((t) => t.name)).toEqual(['JACK_ARMS_DOWN',
+      'JACK_ARMS_HALF', 'JACK_ARMS_UP']);
+    // Two arms and the line between the ankles.
+    expect(tones(open.marks, 'line')).toEqual(['ok', 'ok', 'ok']);
+    const closed = exerciseMarks(run('jacks', 4 * JACK_MS, 'jumpingJacks').input).marks;
+    expect(tones(closed, 'line')).toEqual(['info', 'info', 'info']);
+    const low = exerciseMarks(run('jacksLowArms', JACK_MS / 2, 'jumpingJacks').input).marks;
+    expect(gauge(low).tone).toBe('warn');
+    const desk = exerciseMarks(run('jacks', 3000, 'jumpingJacks', (f) => upperBody([f])[0]!)
+      .input).marks;
+    expect(tones(desk, 'line')).toHaveLength(2);
+  });
+
+  it('keeps the plank line green while it holds and turns it red when the hips drop', () => {
+    const held = exerciseMarks(run('plank', 5500, 'plank').input);
+    expect(held.exercise).toBe('plank');
+    expect(gauge(held.marks).value).toBeGreaterThanOrEqual(PLANK_LINE);
+    expect(gauge(held.marks).status).toBe('5 · drží');
+    expect(gauge(held.marks).ticks.map((t) => t.name)).toEqual(['PLANK_LINE']);
+    expect(tones(held.marks, 'line')).toEqual(['ok', 'ok', 'ok']);
+    const sag = exerciseMarks(run('plankSag', 1000, 'plank').input).marks;
+    expect(tones(sag, 'line')).toEqual(['bad', 'bad', 'bad']);
+    expect(gauge(sag).status).toBe('0 · čas stojí');
+    // Straight, with the arms hanging in the air: nothing carries the body.
+    const lying = exerciseMarks(run('plank', 1000, 'plank', (f) => {
+      for (const k of [LM.lElbow, LM.lWrist, LM.rElbow, LM.rWrist]) {
+        f.world[k].y = f.world[LM.lShoulder].y;
+      }
+      return f;
+    }).input).marks;
+    expect(tones(lying, 'line')).toEqual(['warn', 'warn', 'warn']);
+  });
+
   it('draws the smallest accepted circle and the wrist reach for arm circles, with the turn', () => {
-    const { input } = run('circlesForward', 6000, 'armCircles');
+    const { input } = run('circlesForward', 6250, 'armCircles');
     const { marks } = exerciseMarks(input);
     const circles = marks.filter((m) => m.kind === 'circle') as Array<Extract<Mark,
       { kind: 'circle' }>>;
@@ -119,11 +177,54 @@ describe('the exercise overlay', () => {
     expect(circles.filter((c) => !c.dash).map((c) => c.tone)).toEqual(['ok', 'ok']);
     expect(circles[1].r).toBeGreaterThan(circles[0].r);
     expect(CIRCLE_RADIUS).toBeLessThan(1);
-    expect(marks.filter((m) => m.kind === 'arc' && m.arrow)).toHaveLength(2);
     expect(gauge(marks).tone).toBe('ok');
     expect(gauge(marks).status).toMatch(/dopředu/);
     const back = exerciseMarks(run('circlesBackward', 6000, 'armCircles').input).marks;
     expect(gauge(back).status).toMatch(/dozadu/);
+  });
+
+  it('shows no count on the gauge in a rest or a countdown', () => {
+    const status = (motion: Motion, ex: Exercise) => {
+      const { input } = run(motion, 7000, ex);
+      return gauge(exerciseMarks({ ...input, count: null }).marks).status;
+    };
+    expect(status('pushups', 'pushups')).toMatch(/^(nahoře|dole)$/);
+    expect(status('squats', 'squats')).toMatch(/^(nahoře|dole)$/);
+    expect(status('circlesForward', 'armCircles')).toMatch(/^dopředu · \d+\/min$/);
+    expect(status('shadowbox', 'shadowbox')).toMatch(/^\d+\/min · kryt \d+ %$/);
+  });
+
+  it('greys the guard zone of a fist that is near the shoulder but below the chin', () => {
+    const zones = (motion: Motion) => exerciseMarks(run(motion, 900, 'shadowbox').input).marks
+      .filter((m) => m.kind === 'circle').map((m) => m.tone);
+    expect(zones('idle')).toEqual(['muted', 'muted']);
+    const { input } = run('shadowbox', 7000, 'shadowbox');
+    const low = input.frame.world.map((l) => ({ ...l }));
+    for (const [sh, wr] of [[LM.lShoulder, LM.lWrist], [LM.rShoulder, LM.rWrist]]) {
+      // At the chin, then 20 cm under the shoulder: both within GUARD_REACH of it.
+      low[wr] = { ...low[wr], x: low[sh].x, y: low[LM.nose].y + 0.12, z: low[sh].z - 0.1 };
+    }
+    const guard = (world: PoseFrame['world']) => exerciseMarks({ ...input,
+      frame: { ...input.frame, world } }).marks.filter((m) => m.kind === 'circle')
+      .map((m) => m.tone);
+    expect(guard(low)).toEqual(['ok', 'ok']);
+    low[LM.lWrist] = { ...low[LM.lWrist], y: low[LM.lShoulder].y + 0.2 };
+    expect(guard(low)).toEqual(['muted', 'ok']);
+  });
+
+  it('counts an automatic session from the reps that proved the exercise, as it is saved', () => {
+    const coach = new Coach();
+    expect(coach.count).toBe(0);
+    let shown = 0;
+    let t = 0;
+    for (; t <= 12000; t += 1000 / 30) {
+      coach.update(pose('circlesForward', t, t), t);
+      if (coach.exercise) shown = coach.count;
+    }
+    const end = coach.stop(t).find((e) => e.type === 'end');
+    expect(shown).toBeGreaterThan(3);
+    expect(end?.type === 'end' && end.summary.count).toBe(shown);
+    expect(coach.count).toBe(0);
   });
 
   it('shows the guard zones and each hand\'s reach while shadowboxing', () => {
@@ -143,7 +244,8 @@ describe('the exercise overlay', () => {
 
   it('measures joint angles the short way round, and picks the side it sees', () => {
     const f = pose('pushups', 0)!;
-    const input: ExerciseInput = { pose: screen(f), frame: f, coach: new Coach(), ppm: 0, s: 1 };
+    const input: ExerciseInput = { pose: screen(f), frame: f, coach: new Coach(), count: 0,
+      ppm: 0, s: 1 };
     const arc = jointArc(input, [LM.lShoulder, LM.lElbow, LM.lWrist], 20, 'ok');
     expect(arc.kind === 'arc' && arc.to - arc.from).toBeLessThanOrEqual(Math.PI);
     const p = screen(f);
@@ -164,9 +266,10 @@ describe('the mark renderer', () => {
   it('places the gauge in the top band and clamps its needle', () => {
     expect(gaugeBox(640, 1)).toEqual({ x: 170, y: 10, w: 300, h: 46 });
     expect(gaugeBox(200, 1).w).toBe(180);
-    // Under the framing badge only when the two would meet: on a narrow picture.
-    expect(gaugeBox(640, 1, true).y).toBe(10);
-    expect(gaugeBox(360, 1, true)).toMatchObject({ x: 30, y: 56 });
+    // Under the framing badge only where the two would meet, however tall the badge is.
+    expect(gaugeBox(640, 1, { right: 135, bottom: 40 }).y).toBe(10);
+    expect(gaugeBox(640, 1, { right: 300, bottom: 40 }).y).toBe(48);
+    expect(gaugeBox(360, 1, { right: 135, bottom: 60 })).toMatchObject({ x: 30, y: 68 });
     expect(gaugeX(-5, 0, 10, 0, 100)).toBe(0);
     expect(gaugeX(50, 0, 10, 0, 100)).toBe(100);
     expect(gaugeX(5, 0, 10, 0, 100)).toBe(50);
@@ -181,7 +284,7 @@ describe('the mark renderer', () => {
       set: () => true,
     }) as unknown as CanvasRenderingContext2D;
     const marks: Mark[] = [
-      { kind: 'arc', x: 0, y: 0, r: 10, from: 0, to: 1, tone: 'ok', arrow: true },
+      { kind: 'arc', x: 0, y: 0, r: 10, from: 0, to: 1, tone: 'ok' },
       { kind: 'arc', x: 0, y: 0, r: 10, from: 0, to: 1, tone: 'ok', dash: true },
       { kind: 'line', x1: 0, y1: 0, x2: 1, y2: 1, tone: 'bad' },
       { kind: 'circle', x: 0, y: 0, r: 0, tone: 'muted', dash: true },
@@ -194,7 +297,7 @@ describe('the mark renderer', () => {
         ticks: [], status: '', tone: 'muted' },
     ];
     drawMarks(ctx, marks, 640, 1);
-    drawMarks(ctx, marks.slice(-1), 360, 1, true);
+    drawMarks(ctx, marks.slice(-1), 360, 1, { right: 135, bottom: 60 });
     for (const k of ['arc', 'fill', 'lineTo', 'strokeText', 'fillText', 'fillRect', 'save',
       'restore']) expect(calls).toContain(k);
   });

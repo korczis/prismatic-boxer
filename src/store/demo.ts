@@ -4,9 +4,11 @@ import { EMPTY } from '../biomech/telemetry';
 import { pose, type Motion, type Segment } from '../demo/synth';
 import { FAULT_GUIDES, faultsOf, GUIDES } from '../guides/catalogue';
 import { createTsBiomech } from '../kernel/biomech';
-import { EXERCISES, type Exercise } from '../vision/types';
+import { countsReps, EXERCISES, type Exercise } from '../vision/types';
 import { totalsOf } from '../workout/totals';
-import { DEFAULT_SETTINGS, type Block, type ExerciseSettings } from '../workout/types';
+import {
+  COUNTS_REPS, DEFAULT_SETTINGS, type Block, type ExerciseSettings,
+} from '../workout/types';
 import { isSummary } from './analyses';
 import { dayKey, hashSession, type NewSession } from './journal';
 import type { Session } from './types';
@@ -91,7 +93,10 @@ export function scaleBlock(t: Template, k: number, form: number, sets: number): 
   // athlete's own.
   const f = k * sets;
   const detail: Record<string, number> = {};
-  for (const [key, v] of Object.entries(s.detail)) detail[key] = round(v * f);
+  for (const [key, v] of Object.entries(s.detail)) {
+    // The longest hold is one set's, however many sets there are.
+    detail[key] = round(v * (key === 'bestS' ? k : f));
+  }
   if (s.detail.graded) detail.formPoints = round(detail.graded * Math.min(100, (s.detail
     .formPoints / s.detail.graded) * form));
   const faults: Record<string, number> = {};
@@ -100,15 +105,15 @@ export function scaleBlock(t: Template, k: number, form: number, sets: number): 
   for (const [key, v] of Object.entries(t.biomech)) {
     biomech[key] = Math.round(v * (0.9 + 0.2 * form) * 1000) / 1000;
   }
-  // A reps exercise is counted, not timed (as the camera's records are, src/ui/adapters.ts).
-  const counted = 'reps' in s.detail;
+  // As the camera's records are (src/ui/adapters.ts): sets to a target are counted, not timed;
+  // timed sets of lunges and jumping jacks are both.
   const restS = DEFAULT_SETTINGS[t.exercise as keyof ExerciseSettings]?.restS ?? 0;
   return {
     exercise: t.exercise,
     sets,
-    workMs: counted ? null : round(s.durationMs * f),
+    workMs: countsReps(t.exercise) ? null : round(s.durationMs * f),
     restMs: (sets - 1) * restS * 1000,
-    reps: counted ? round(s.count * f) : null,
+    reps: COUNTS_REPS.includes(t.exercise) ? round(s.count * f) : null,
     detail,
     ...(Object.keys(faults).length ? { faults } : {}),
     biomech,

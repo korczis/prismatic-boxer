@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
-  headerSentence, libraryRegion, ROUTE_FILES,
+  headerSentence, jitterRegion, lensRegion, libraryRegion, namedRegion, ROUTE_FILES,
   plansRegion, projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups,
   testTitles, typedCounts, VIEW_TEXT, viewsRegion,
   // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
@@ -12,7 +12,7 @@ import {
 // @ts-expect-error -- see above
 import { constantSources } from '../../scripts/readme/guides.mjs';
 // @ts-expect-error -- see above
-import { docPages, docsTable, KEYS, storageKeys } from '../../scripts/readme.mjs';
+import { docPages, docsTable, KEYS, openApp, storageKeys } from '../../scripts/readme.mjs';
 
 const SITE = 'https://example.org/boxer/';
 
@@ -184,6 +184,69 @@ describe('the edge cases of docs/app.md', () => {
     })).toBe('Below `SCORE_MIN_FPS` (24 poses a second), or above `SCORE_MAX_LATENCY` (100 ms at '
       + 'the 95th percentile of pose latency), judged over the last `SIGNAL_FRAMES` (60) frames '
       + 'once `SIGNAL_WARMUP` (15) have arrived, a punch counts and gets no score.');
+  });
+});
+
+describe('a constant added since sources.json was written', () => {
+  it('is in the registry the generator loads, with its comment and unit', async () => {
+    const files = [{ path: 'src/analysis/probe.ts',
+      text: '/** How long (ms) it lasts. */\nexport const PROBE = 2;' }];
+    const { sources, loader } = await openApp(process.cwd(), files);
+    try {
+      const { sourceOf } = await loader.load('/src/entities/derive.ts');
+      expect(sourceOf('PROBE')).toMatchObject({ path: 'src/analysis/probe.ts', unit: 'ms' });
+      expect(JSON.parse(sources).PROBE).toEqual(sourceOf('PROBE'));
+      // Every other line comes from the files given too, none from the committed copy.
+      expect(sourceOf('EXTENDED')).toBeUndefined();
+    } finally {
+      await loader.close();
+    }
+  });
+});
+
+describe('the lens table of docs/recognition.md', () => {
+  it('gives recall and false punches a minute, the filter alone and as the app reads', () => {
+    const none = { seconds: 30, punches: 0, read: 0, falsePunches: 0, moves: 0, readMoves: 0,
+      falseMoves: 0 };
+    const scores: Record<string, object> = {
+      jab: { punches: 4 }, slip: { moves: 2, readMoves: 1 }, walk: {},
+    };
+    const text = lensRegion({
+      LENS_ROWS: Object.keys(scores).map((name) => ({ name, motions: [name] })),
+      noisy: ({ cm }: { cm: number }) => cm,
+      lensScore: (_row: unknown, motion: string, fps: number, cm: number, path: string) => ({
+        ...none, ...scores[motion], falsePunches: path === 'app' ? 0 : cm,
+        read: motion === 'jab' ? (path === 'app' ? 4 : fps / 30) : 0,
+      }),
+      lensSum: (s: object[]) => s[0],
+    }, [[30, 2]]);
+    expect(text.split('\n').slice(2)).toEqual([
+      '| jab | 25 % → 100 %, false 4 → 0 |',
+      '| slip | 50 % → 50 %, false 4 → 0 |',
+      '| walk | false 4 → 0 |',
+    ]);
+  });
+
+  it('gives the share read as the right technique, for the motions with a punch', () => {
+    const text = namedRegion({
+      LENS_ROWS: ['jab', 'rest'].map((name) => ({ name, motions: [name] })),
+      lensScore: (_row: unknown, motion: string, _fps: number, add: (f: object) => number,
+        path: string) => ({ punches: motion === 'jab' ? 4 : 0,
+        named: path === 'app' ? add({ t: 1 }) : 1 }),
+      lensSum: (s: object[]) => s[0],
+    }, (_f: object, _t: number, cm: number) => cm, [[30, 4], [30, 2]]);
+    expect(text.split('\n').slice(2)).toEqual(['| jab | 25 % → 100 % | 25 % → 50 % |']);
+  });
+
+  it('lists under jitter only the motions with a punch that nobody threw', () => {
+    const text = jitterRegion({
+      LENS_ROWS: ['jog', 'rest'].map((name) => ({ name, motions: [name] })),
+      lensScore: (_row: unknown, motion: string, _fps: number, add: (f: object) => number,
+        path: string) => ({ seconds: 30, falsePunches: motion === 'jog' && path === 'app'
+        ? add({ t: 1 }) : 0 }),
+      lensSum: (s: object[]) => s[0],
+    }, (_f: object, _t: number, cm: number) => cm, [[30, 2], [60, 4]]);
+    expect(text.split('\n').slice(2)).toEqual(['| jog | 0 → 4 | 0 → 8 |']);
   });
 });
 

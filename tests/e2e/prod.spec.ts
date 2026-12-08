@@ -51,6 +51,19 @@ test('the demo athlete is recognised and counted', async ({ page }) => {
   }).toBeGreaterThan(0);
 });
 
+test('AR pads go up at the demo athlete and its punches hit them', async ({ page }) => {
+  await page.goto('./app/#/ar?src=demo&rounds=2');
+  const score = page.getByTestId('ar-score');
+  await expect(score).toHaveAttribute('data-live', /[1-9]/, { timeout: 15_000 });
+  await expect.poll(async () => Number(await score.getAttribute('data-hits')), {
+    timeout: 20_000,
+  }).toBeGreaterThan(0);
+  await expect(page.getByTestId('ar-stage')).toHaveAttribute('data-state', 'done', {
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId('ar-saved')).toBeVisible();
+});
+
 test('every kind has pages, and a page draws its live chart and leads on', async ({ page }) => {
   await page.goto('./app/#/k');
   const kinds = page.getByTestId('kind-card');

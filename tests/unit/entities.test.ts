@@ -200,6 +200,11 @@ describe('the relation graph', () => {
       `planDay/${planDayId(PLANS[0], 0)}`, 'fault/hipsSag', 'technique/jab', 'technique/cross',
       'defence/slip',
       'combo/1-2', 'grade/grade-2']));
+    // Raised arms are the shoulder's angle; a knee ahead or inside and a lean are no joint's.
+    expect(faultMetric('armsLow')?.id).toBe('shoulderAngle');
+    for (const f of ['kneeForward', 'kneeValgus', 'torsoLean']) expect(faultMetric(f), f).toBeNull();
+    expect(out('constant', 'LUNGE_SPLIT')).toEqual(['exercise/lunges']);
+    expect(out('exercise', 'plank')).not.toContain('metric/reps');
     expect(faultMetric('guardDown')).toBeNull();
     expect(faultMetric('nothing')).toBeNull();
   });
@@ -289,7 +294,7 @@ describe('derivations', () => {
     for (const n of constantNames()) expect(constantText(n), n).not.toContain('undefined');
     // The derived unit and the guides' own agree; a multiple of a body length is a share there.
     const same: Record<string, string> = { degrees: 'deg', 'shoulder widths': 'share',
-      'heights of the neck': 'share', 'torso lengths': 'share' };
+      'heights of the neck': 'share', 'torso lengths': 'share', 'hip widths': 'hips' };
     for (const [n, t] of Object.entries(THRESHOLDS)) {
       const unit = sourceOf(n).unit!;
       expect(same[unit] ?? unit, n).toBe(t.unit);
@@ -302,6 +307,9 @@ describe('derivations', () => {
     expect(roleOf('BLOCK_HOLD')).toBe('Podle něj aplikace pozná: Kryt.');
     expect(roleOf('RETURN_FAST')).toBe('Stojí na něm heslo: Návrat do gardy.');
     expect(roleOf('HOME_SPEED')).toBe('Počítá s ním analyzátor cviku Shadowboxing.');
+    expect(roleOf('POSE_GAP')).toContain('výpadů, panáků a planku');
+    expect(constantText('JACK_FEET_OPEN')).toBe('2× šířka boků');
+    expect(unitOf('JACK_FEET_OPEN')).toBe('šířky boků');
     expect(roleOf('LYING_TILT')).toContain('záběr kamery');
     expect(roleOf('FOOT_GAP')).toBe('Patří k rozpoznání práce nohou.');
     // The English comment stays in its code block, never in the summary; every file has a role.

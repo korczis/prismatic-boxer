@@ -46,6 +46,34 @@ export const visibility = (l: Landmark | undefined): number => {
     : 0;
 };
 
+/**
+ * An exponential average per time, not per frame: `alpha` is the weight of a sample 1/30 s after
+ * the last, so a slow phone's few frames are smoothed over the same span as a fast one's many.
+ */
+export class TimedEma {
+  private v: number | null = null;
+  private t = 0;
+  constructor(private readonly alpha: number) {}
+  next(x: number, t: number): number {
+    const k = 1 - (1 - this.alpha) ** (Math.max(0, t - this.t) / (1000 / 30));
+    this.v = this.v === null ? x : this.v + k * (x - this.v);
+    this.t = t;
+    return this.v;
+  }
+  get value(): number | null {
+    return this.v;
+  }
+  reset(): void {
+    this.v = null;
+  }
+}
+
+/** The value a share `q` (0..1) of the samples lies below; the samples must not be empty. */
+export function quantile(xs: readonly number[], q: number): number {
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.round((s.length - 1) * q)];
+}
+
 /** Exponential moving average; the first sample sets the value. */
 export class Ema {
   private v: number | null = null;

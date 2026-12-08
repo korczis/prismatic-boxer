@@ -18,6 +18,7 @@ const STATES = [
   'app/#/slovnik?term=jab',
   'app/#/plany?plan=boxerska-kondice',
   'app/#/laborator?max=1',
+  'app/#/ar?src=demo&rounds=2&go=1',
   'app/#/analyza?demo=1&drill=fault:guardDown',
   // The entity pages: the hub, an index, and pages with a figure, a demo chart and a journal.
   'app/#/k',
