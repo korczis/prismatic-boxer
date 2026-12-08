@@ -9,6 +9,11 @@ threshold files. Push-ups were the first exercise defined this way (I037), squat
 (I042), arm circles the third (I043) and jumping jacks the fourth (I045). The others are still TypeScript and move one by one
 ([ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md)).
 
+A script computes as its TypeScript analyser did: comparisons are exact (Rhai on its own
+compares floats within a relative epsilon, which ended a jumping jack one frame late), and one
+whole number divided by another is a real division (`3 / 4` is 0.75), so a counter reset to `0`
+gives the same share as in TypeScript.
+
 ## Exercises
 
 <!-- boxer:derived:begin exercises -->
