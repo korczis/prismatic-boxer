@@ -138,6 +138,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 | [`project.e2e-covers-ui`](../.ai/repo/rules/project/e2e-covers-ui.v1.md) | Every page and view is exercised in a real browser, and again in production | blocking | project |
 | [`project.everything-interlinked`](../.ai/repo/rules/project/everything-interlinked.v1.md) | Every rule, term, chart and claim links to where it is defined | blocking | project |
 | [`project.flowbite-gate`](../.ai/repo/rules/project/flowbite-gate.v1.md) | The Flowbite Pro rule is checked in CI from the tree alone | blocking | project |
+| [`project.input-gated`](../.ai/repo/rules/project/input-gated.v1.md) | Unreliable input counts nothing | blocking | project |
 | [`project.mobile-first`](../.ai/repo/rules/project/mobile-first.v1.md) | Every page works from a 320 px phone up, in both themes, and a browser measures it | blocking | project |
 | [`project.nda-never-named`](../.ai/repo/rules/project/nda-never-named.v1.md) | No client or person under NDA is named in this public repository | blocking | project |
 | [`project.new-code-tested`](../.ai/repo/rules/project/new-code-tested.v1.md) | Every line a change adds runs under the tests, the UI in a real browser | blocking | project |

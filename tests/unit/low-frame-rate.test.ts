@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { armSamples, CIRCLING_SPEED } from '../../src/analysis/armCircles';
 import { Coach } from '../../src/analysis/coach';
+import { QualityGate } from '../../src/analysis/gate';
 import { wrapPi } from '../../src/analysis/geometry';
 import { diagnose, MIN_FPS } from '../../src/biomech/diagnose';
 import { Recorder } from '../../src/biomech/telemetry';
@@ -21,7 +22,8 @@ const CI = readTrace(JSON.parse(readFileSync(
 
 /** The synthetic windmill at `pace` (1: one circle per CIRCLE_MS), seen at about `fps`. */
 function windmill(pace: number, fps: number, seed: number, ms = 20_000) {
-  const coach = new Coach();
+  // The analyser alone: the quality gate would stop it below its own limit.
+  const coach = new Coach(null, {}, new QualityGate(false));
   let rnd = seed;
   // Frame times wander by +-20 %, as a busy device's do.
   const next = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);

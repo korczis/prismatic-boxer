@@ -1,12 +1,13 @@
-import type { Exercise, PoseFrame } from '../vision/types';
-import { ArmCircleAnalyzer, CIRCLE_TUNING } from './armCircles';
+import { EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
+import { ArmCircleAnalyzer, CIRCLE_TUNING, type ArmCircleEvent } from './armCircles';
 import { present, torsoTilt } from './body';
-import { JACK_TUNING, JumpingJackAnalyzer } from './jumpingJacks';
-import { LUNGE_TUNING, LungeAnalyzer } from './lunges';
-import { PLANK_TUNING, PlankAnalyzer } from './plank';
-import { PLANK_TILT, PUSHUP_TUNING, PushupAnalyzer } from './pushups';
-import { SHADOWBOX_TUNING, ShadowboxAnalyzer } from './shadowbox';
-import { SQUAT_TUNING, SquatAnalyzer } from './squats';
+import { extraCues, Ledger, QualityGate, type Pause } from './gate';
+import { JACK_TUNING, JumpingJackAnalyzer, type JackEvent } from './jumpingJacks';
+import { LUNGE_TUNING, LungeAnalyzer, type LungeEvent } from './lunges';
+import { PLANK_TUNING, PlankAnalyzer, type PlankEvent } from './plank';
+import { PLANK_TILT, PUSHUP_TUNING, PushupAnalyzer, type PushupEvent } from './pushups';
+import { SHADOWBOX_TUNING, ShadowboxAnalyzer, type ShadowboxEvent } from './shadowbox';
+import { SQUAT_TUNING, SquatAnalyzer, type SquatEvent } from './squats';
 import { techniqueOf, type PunchKind, type Stance } from './techniques';
 
 /** How long evidence for an exercise must hold before it counts as detected (ms). */
@@ -53,6 +54,8 @@ export type CoachEvent =
   /** A punch's technique score, once its fist is back in guard. */
   | { type: 'grade'; t: number; exercise: Exercise; kind: PunchKind; score: number }
   | { type: 'stance'; t: number; stance: Stance | null }
+  /** Counting is paused: what to tell the person, at most once in PROMPT_EVERY. */
+  | { type: 'prompt'; t: number; pause: Pause }
   | { type: 'end'; t: number; summary: SessionSummary };
 
 /**
@@ -75,6 +78,17 @@ interface Counts {
   count: number;
   detail: Record<string, number>;
   faults: Partial<Record<Fault, number>>;
+}
+
+type Tally = Record<string, number>;
+/** The count and its details as one record. */
+const tally = (c: Counts): Tally & { count: number } => ({ ...c.detail, count: c.count });
+
+/** An event of one analyser. */
+interface Added {
+  exercise: Exercise;
+  e: PushupEvent | ArmCircleEvent | ShadowboxEvent | SquatEvent | LungeEvent | JackEvent
+    | PlankEvent;
 }
 
 /**
@@ -120,7 +134,20 @@ export class Coach {
     stillMs: number;
   } | null = null;
 
-  constructor(private readonly fixed: Exercise | null = null, tuning: Partial<Tuning> = {}) {
+  /** Why the current exercise is not counted, or not corrected, right now; null when it is. */
+  paused: Pause | null = null;
+  /** Whether a recovery prompt may play now: not in the rest between two sets. */
+  prompting = true;
+  private ledgers = Object.fromEntries(EXERCISES.map((ex) => [ex, { reps: new Ledger<Added>(),
+    cues: new Ledger<Added>(), extra: new Ledger<Added>(), apart: new Set<string>(extraCues(ex)),
+  }])) as unknown as Record<Exercise,
+    Record<'reps' | 'cues' | 'extra', Ledger<Added>> & { apart: Set<string> }>;
+  /** The last exercise done while the camera was too slow to count it. */
+  private tried: { exercise: Exercise; t: number } | null = null;
+
+  /** `gate` may be a previous coach's: it knows the camera already. */
+  constructor(private readonly fixed: Exercise | null = null, tuning: Partial<Tuning> = {},
+    readonly gate = new QualityGate()) {
     this.pushups = new PushupAnalyzer(pick(PUSHUP_TUNING, tuning));
     this.armCircles = new ArmCircleAnalyzer(pick(CIRCLE_TUNING, tuning));
     this.shadowbox = new ShadowboxAnalyzer(pick(SHADOWBOX_TUNING, tuning));
@@ -167,15 +194,7 @@ export class Coach {
       this.seen = isHere;
       events.push({ type: 'presence', t, present: isHere });
     }
-    const raw = [
-      ...this.pushups.update(f).map((e) => ({ exercise: 'pushups' as const, e })),
-      ...this.armCircles.update(f).map((e) => ({ exercise: 'armCircles' as const, e })),
-      ...this.shadowbox.update(f, hands).map((e) => ({ exercise: 'shadowbox' as const, e })),
-      ...this.squats.update(f).map((e) => ({ exercise: 'squats' as const, e })),
-      ...this.lunges.update(f).map((e) => ({ exercise: 'lunges' as const, e })),
-      ...this.jumpingJacks.update(f).map((e) => ({ exercise: 'jumpingJacks' as const, e })),
-      ...this.plank.update(f).map((e) => ({ exercise: 'plank' as const, e })),
-    ];
+    const raw = this.analyse(f, t, hands);
     for (const { exercise, e } of raw) {
       if (e.type === 'punch') this.lastPunch = e.t;
       if (e.type === 'circle') this.lastCircle = e.t;
@@ -216,7 +235,8 @@ export class Coach {
         // A plank is proved by its own still stretch, so it counts from where that began; the
         // push-ups before it held the line too.
         const { from } = this.plank.snapshot();
-        const base = exercise === 'plank' ? { count: 0, detail: {}, faults: from.faults }
+        const base = exercise === 'plank' ? { count: 0, detail: {},
+          faults: this.ledgers.plank.cues.net(from.faults) }
           : exercise === 'squats' && this.squatBase ? this.squatBase
             : this.candidate.base[exercise];
         this.session = { exercise, startT: this.candidate.since, lastT: t, lastAction: null, base,
@@ -268,7 +288,53 @@ export class Coach {
       this.session.lastT = this.session.lastAction ?? this.session.lastT;
       events.push(this.close());
     }
+    const tried = this.tried && t - this.tried.t <= REP_RECENT ? this.tried.exercise : null;
+    this.paused = this.gate.pause(this.session?.exercise ?? this.detected ?? tried, t);
+    if (this.paused && !this.paused.counting && this.prompting && this.gate.prompt(t)) {
+      events.push({ type: 'prompt', t, pause: this.paused });
+    }
     return events;
+  }
+
+  /** What the analysers add in this frame, as far as the quality gate lets it count. */
+  private analyse(f: PoseFrame | null, t: number, hands: PoseFrame | null): Added[] {
+    const verdicts = this.gate.update(hands, t);
+    const run: Record<Exercise, () => Added['e'][]> = {
+      pushups: () => this.pushups.update(f),
+      armCircles: () => this.armCircles.update(f),
+      shadowbox: () => this.shadowbox.update(f, hands),
+      squats: () => this.squats.update(f),
+      lunges: () => this.lunges.update(f),
+      jumpingJacks: () => this.jumpingJacks.update(f),
+      // A hold is time, not a rep under way: it stops with the input.
+      plank: () => this.plank.update(
+        verdicts.plank.reps === 'open' || verdicts.plank.first ? f : null),
+    };
+    return (Object.keys(run) as Exercise[]).flatMap((exercise) => {
+      const { reps, cues, extra } = verdicts[exercise];
+      const ledger = this.ledgers[exercise];
+      // Only a frame that may not count needs the totals from before it.
+      const before = extra === 'open' ? null : this.totals(exercise);
+      const added = run[exercise]().map((e) => ({ exercise, e }));
+      const gained = (of: (c: Counts) => Record<string, number>) => () => {
+        const was = of(before!);
+        return Object.fromEntries(Object.entries(of(this.totals(exercise)))
+          .map(([k, v]) => [k, v - was[k]]));
+      };
+      const isCue = (x: Added, apart: boolean) =>
+        x.e.type === 'fault' && ledger.apart.has(x.e.fault) === apart;
+      const faults = (apart: boolean) => gained((c) => Object.fromEntries(
+        Object.entries(c.faults).filter(([k]) => ledger.apart.has(k) === apart)));
+      const isStance = (x: Added) => x.e.type === 'stance';
+      const done = added.filter((x) => x.e.type !== 'fault' && !isStance(x));
+      if (reps === 'shut' && done.length > 0) this.tried = { exercise, t };
+      return [
+        ...added.filter(isStance),
+        ...ledger.reps.take(reps, done, gained(tally)),
+        ...ledger.cues.take(cues, added.filter((x) => isCue(x, false)), faults(false)),
+        ...ledger.extra.take(extra, added.filter((x) => isCue(x, true)), faults(true)),
+      ];
+    });
   }
 
   /** Ends the open session, if any. */
@@ -365,7 +431,15 @@ export class Coach {
     };
   }
 
+  /** What counts of an exercise so far: the analyser's totals without what the gate held back. */
   counts(exercise: Exercise): Counts {
+    const all = this.totals(exercise);
+    const { reps, cues, extra } = this.ledgers[exercise];
+    const { count, ...detail } = reps.net(tally(all));
+    return { count, detail, faults: extra.net(cues.net(all.faults as Tally)) };
+  }
+
+  private totals(exercise: Exercise): Counts {
     if (exercise === 'pushups') {
       const s = this.pushups.snapshot();
       return { count: s.reps, detail: { reps: s.reps, partials: s.partials }, faults: s.faults };

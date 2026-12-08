@@ -341,6 +341,57 @@ the picture are scaled by its aspect, so a step measures the same on a wide and 
   latest `TIMELINE_CHIPS` moves listed under it as links to their guides. The chart stays hidden
   until the feet make a first move, so a desk camera shows nothing.
 
+## The quality gate (`gate.ts`)
+
+Every frame passes [`QualityGate`](../src/analysis/gate.ts) before an analyser may count it. The
+principle: reps pause only where the count would be wrong. Where only the advice would be wrong, the
+cues pause and counting goes on. Three things are judged for each exercise, always on the joints
+[`NEEDS`](../src/vision/framing.ts) lists for it:
+
+- **Visibility.** `NEEDS` says which joints the count reads; a test hides every joint group and
+  proves it. Without one of them (under `SEEN_VISIBILITY`) there is no rep and no cue. What is
+  finished within `POSE_GAP` of the loss waits: it counts when the joint comes back in that time,
+  and is dropped when it does not. Two exercises show joints that only a cue reads. Push-ups count
+  with the feet out of the picture, and only the body line is not judged. Punches count by each
+  hand whose shoulder, elbow and wrist are seen, so a side-on stance with the far shoulder hidden
+  counts, and only the dropped guard is not judged.
+- **Jitter.** A bone keeps its length in every movement. A joint is unsteady when most pictures of
+  the last `JITTER_MS` put the length of each bone that meets in it at least `JITTER_MAX` off its
+  neighbours. Then the cues pause and a note says that reps may be missing. Counting goes on,
+  because noise only makes the analysers lose reps, gradually. Punches are the exception: noise
+  invents them, so from `JITTER_PUNCH` they are not counted. On the synthetic athlete that holds
+  back nothing up to 5 cm of white noise (standard deviation) and nearly everything from 10 cm.
+  Between the two, invented punches still get through. Under `JITTER_FRAMES` pictures nothing is
+  judged.
+- **Pose rate**, averaged over `RATE_MS`. A low rate loses reps long before it invents them, but it
+  invents cues, so each exercise has two limits. A gap over `RATE_BREAK` is a break, no rate.
+
+Bad input stops an exercise at once. After jitter or a slow rate it must be good for `RESUME_MS`
+again; a rep finished meanwhile waits and counts once, then. A rep finished while counting is paused
+is dropped. A plank stops its clock instead.
+
+A pause that lasts `PAUSE_SHOWN` is explained under the count for as long as it holds, and said
+aloud at most once in `PROMPT_EVERY`. While only cues pause, the note says so and nothing is spoken. `?hide=ankles` in the address hides joints of the demo athlete:
+[squats without ankles](https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=single&ex=squats&src=demo&demo=squats&hide=ankles).
+
+The limits come from this table: the share of reps counted (%) by a slow (0.5x), normal and fast
+(1.5x) athlete without the limits, then the false cues at the normal pace. It is the synthetic
+athlete on the camera's path, filter included. **No real person has been measured.** A unit test
+replays the corpus and fails when a limit no longer follows from it
+([`staleLimits`](../src/replay/rates.ts)). Fast punches still get false cues at 15 fps.
+
+<!-- boxer:derived:begin rates -->
+| Exercise | No reps below | No cues below | 1 fps | 1.5 fps | 2 fps | 5 fps | 8 fps | 10 fps | 12 fps | 15 fps | 30 fps |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Arm circles | 1.5 fps | 1.5 fps | 0 / 0 / 0 | 91 / 39 / 0 | 96 / 0 / 25 | 98 / 98 / 99 | 100 / 100 / 99 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| Push-ups | 10 fps | 15 fps | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 78 / 0 / 0 | 91 / 0 / 0 | 100 / 78 / 0 | 100 / 78 / 0 | 100 / 78 / 78 | 100 / 100 / 78 |
+| Shadowboxing | 8 fps | 15 fps | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 31 / 61 / 37, 8 false | 51 / 89 / 60, 16 false | 97 / 95 / 78, 8 false | 99 / 96 / 80, 8 false | 100 / 97 / 87 | 100 / 100 / 95 |
+| Squats | 8 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 100 / 0 / 0 | 100 / 100 / 0 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| Lunges | 8 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 50 / 20 / 0 | 100 / 100 / 80 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| Jumping jacks | 8 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 100 / 53 / 33 | 100 / 100 / 57 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| Plank (s held) | 2 fps | 2 fps | 0 / 0 / 0 | 0 / 0 / 0 | 94 / 90 / 87 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 |
+<!-- boxer:derived:end rates -->
+
 ## Grading (`grading.ts`)
 
 - Each punch scores 0 to 100 once its fist is home: the weighted parts are in `SCORE_PARTS`, the
@@ -553,12 +604,12 @@ it.
 | `BRIDGE_TURN` | `2.5` | [`analysis/armCircles.ts:67`](../src/analysis/armCircles.ts#L67) |
 | `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
 | `POSE_GAP` | `500` | [`analysis/body.ts:34`](../src/analysis/body.ts#L34) |
-| `DETECT_HOLD` | `800` | [`analysis/coach.ts:13`](../src/analysis/coach.ts#L13) |
-| `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:15`](../src/analysis/coach.ts#L15) |
-| `SQUAT_PAIR` | `10000` | [`analysis/coach.ts:17`](../src/analysis/coach.ts#L17) |
-| `END_IDLE` | `6000` | [`analysis/coach.ts:19`](../src/analysis/coach.ts#L19) |
-| `PUSHUP_REST` | `6000` | [`analysis/coach.ts:21`](../src/analysis/coach.ts#L21) |
-| `REP_RECENT` | `3000` | [`analysis/coach.ts:23`](../src/analysis/coach.ts#L23) |
+| `DETECT_HOLD` | `800` | [`analysis/coach.ts:14`](../src/analysis/coach.ts#L14) |
+| `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:16`](../src/analysis/coach.ts#L16) |
+| `SQUAT_PAIR` | `10000` | [`analysis/coach.ts:18`](../src/analysis/coach.ts#L18) |
+| `END_IDLE` | `6000` | [`analysis/coach.ts:20`](../src/analysis/coach.ts#L20) |
+| `PUSHUP_REST` | `6000` | [`analysis/coach.ts:22`](../src/analysis/coach.ts#L22) |
+| `REP_RECENT` | `3000` | [`analysis/coach.ts:24`](../src/analysis/coach.ts#L24) |
 | `SLIP_SHIFT` | `0.3` | [`analysis/defence.ts:9`](../src/analysis/defence.ts#L9) |
 | `ROLL_DIP` | `0.5` | [`analysis/defence.ts:11`](../src/analysis/defence.ts#L11) |
 | `ROLL_SHIFT` | `0.4` | [`analysis/defence.ts:13`](../src/analysis/defence.ts#L13) |
@@ -587,6 +638,16 @@ it.
 | `CHECK_HOOK_GAP` | `600` | [`analysis/footwork.ts:39`](../src/analysis/footwork.ts#L39) |
 | `FOOT_VISIBILITY` | `0.5` | [`analysis/footwork.ts:41`](../src/analysis/footwork.ts#L41) |
 | `FOOT_GAP` | `150` | [`analysis/footwork.ts:44`](../src/analysis/footwork.ts#L44) |
+| `RATE_MS` | `2000` | [`analysis/gate.ts:28`](../src/analysis/gate.ts#L28) |
+| `RATE_INTERVALS` | `4` | [`analysis/gate.ts:29`](../src/analysis/gate.ts#L29) |
+| `RATE_BREAK` | `2000` | [`analysis/gate.ts:31`](../src/analysis/gate.ts#L31) |
+| `RESUME_MS` | `1000` | [`analysis/gate.ts:34`](../src/analysis/gate.ts#L34) |
+| `JITTER_MAX` | `0.05` | [`analysis/gate.ts:37`](../src/analysis/gate.ts#L37) |
+| `JITTER_PUNCH` | `0.1` | [`analysis/gate.ts:40`](../src/analysis/gate.ts#L40) |
+| `JITTER_MS` | `3000` | [`analysis/gate.ts:43`](../src/analysis/gate.ts#L43) |
+| `JITTER_FRAMES` | `30` | [`analysis/gate.ts:44`](../src/analysis/gate.ts#L44) |
+| `PAUSE_SHOWN` | `1000` | [`analysis/gate.ts:46`](../src/analysis/gate.ts#L46) |
+| `PROMPT_EVERY` | `10000` | [`analysis/gate.ts:47`](../src/analysis/gate.ts#L47) |
 | `EXTENSION_MIN` | `120` | [`analysis/grading.ts:10`](../src/analysis/grading.ts#L10) |
 | `EXTENSION_FULL` | `165` | [`analysis/grading.ts:11`](../src/analysis/grading.ts#L11) |
 | `BENT_BEST_MIN` | `70` | [`analysis/grading.ts:13`](../src/analysis/grading.ts#L13) |
@@ -667,13 +728,13 @@ it.
 | `SQUAT_GAP` | `1000` | [`analysis/squats.ts:38`](../src/analysis/squats.ts#L38) |
 | `STANCE_MARGIN` | `0.08` | [`analysis/stance.ts:9`](../src/analysis/stance.ts#L9) |
 | `STANCE_SMOOTH` | `0.05` | [`analysis/stance.ts:11`](../src/analysis/stance.ts#L11) |
-| `SEEN_VISIBILITY` | `0.5` | [`vision/framing.ts:10`](../src/vision/framing.ts#L10) |
-| `EDGE` | `0.02` | [`vision/framing.ts:12`](../src/vision/framing.ts#L12) |
-| `ARM_TO_SHOULDERS` | `1.5` | [`vision/framing.ts:18`](../src/vision/framing.ts#L18) |
-| `REACH_SLACK` | `0.1` | [`vision/framing.ts:20`](../src/vision/framing.ts#L20) |
-| `MIN_SHOULDERS` | `0.08` | [`vision/framing.ts:22`](../src/vision/framing.ts#L22) |
-| `CENTRE_BAND` | `0.22` | [`vision/framing.ts:24`](../src/vision/framing.ts#L24) |
-| `LYING_TILT` | `55` | [`vision/framing.ts:26`](../src/vision/framing.ts#L26) |
+| `SEEN_VISIBILITY` | `0.5` | [`vision/framing.ts:11`](../src/vision/framing.ts#L11) |
+| `EDGE` | `0.02` | [`vision/framing.ts:13`](../src/vision/framing.ts#L13) |
+| `ARM_TO_SHOULDERS` | `1.5` | [`vision/framing.ts:19`](../src/vision/framing.ts#L19) |
+| `REACH_SLACK` | `0.1` | [`vision/framing.ts:21`](../src/vision/framing.ts#L21) |
+| `MIN_SHOULDERS` | `0.08` | [`vision/framing.ts:23`](../src/vision/framing.ts#L23) |
+| `CENTRE_BAND` | `0.22` | [`vision/framing.ts:25`](../src/vision/framing.ts#L25) |
+| `LYING_TILT` | `55` | [`vision/framing.ts:27`](../src/vision/framing.ts#L27) |
 <!-- boxer:derived:end constants -->
 
 ## See also

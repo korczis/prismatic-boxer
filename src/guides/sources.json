@@ -1,7 +1,7 @@
 {
   "ARM_TO_SHOULDERS": {
     "path": "src/vision/framing.ts",
-    "line": 18,
+    "line": 19,
     "doc": "Arm length (shoulder to wrist) as a multiple of shoulder width. A forearm pointing at the camera looks short, so the reach drawn around a shoulder is never less than this; the unit suite checks it against the synthetic athlete's proportions.",
     "unit": "shoulder widths"
   },
@@ -103,7 +103,7 @@
   },
   "CENTRE_BAND": {
     "path": "src/vision/framing.ts",
-    "line": 24,
+    "line": 25,
     "doc": "How far (share of the width) the shoulders' midpoint may sit from the centre.",
     "unit": "share"
   },
@@ -162,19 +162,19 @@
   },
   "DETECT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 13,
+    "line": 14,
     "doc": "How long evidence for an exercise must hold before it counts as detected (ms).",
     "unit": "ms"
   },
   "EDGE": {
     "path": "src/vision/framing.ts",
-    "line": 12,
+    "line": 13,
     "doc": "A joint nearer than this share of the picture to its edge is leaving it.",
     "unit": "share"
   },
   "END_IDLE": {
     "path": "src/analysis/coach.ts",
-    "line": 19,
+    "line": 20,
     "doc": "How long without the exercise ends an automatic session (ms).",
     "unit": "ms"
   },
@@ -258,7 +258,7 @@
   },
   "GROUPS": {
     "path": "src/vision/framing.ts",
-    "line": 40,
+    "line": 41,
     "doc": ""
   },
   "GUARD_GRACE": {
@@ -325,6 +325,30 @@
     "path": "src/analysis/jumpingJacks.ts",
     "line": 65,
     "doc": "The jumping-jack analyser's thresholds: the constants above, or a laboratory's own values."
+  },
+  "JITTER_FRAMES": {
+    "path": "src/analysis/gate.ts",
+    "line": 44,
+    "doc": "The stretch (ms) jitter is judged over, and the fewest pictures in it: a slower camera sees the model's own error change with the pose, not jitter.",
+    "unit": "frames"
+  },
+  "JITTER_MAX": {
+    "path": "src/analysis/gate.ts",
+    "line": 37,
+    "doc": "Jitter (m) from which a joint is unsteady and its exercise is no longer corrected: how far the length of its bones, which no movement changes, jumps from one picture to the next (median).",
+    "unit": "m"
+  },
+  "JITTER_MS": {
+    "path": "src/analysis/gate.ts",
+    "line": 43,
+    "doc": "The stretch (ms) jitter is judged over, and the fewest pictures in it: a slower camera sees the model's own error change with the pose, not jitter.",
+    "unit": "ms"
+  },
+  "JITTER_PUNCH": {
+    "path": "src/analysis/gate.ts",
+    "line": 40,
+    "doc": "Jitter (m) from which punches are no longer counted: there the analyser invents them. Every other exercise only loses reps to jitter, slowly, and pausing would lose the rest too.",
+    "unit": "m"
   },
   "LEG_VISIBILITY": {
     "path": "src/analysis/squats.ts",
@@ -417,13 +441,13 @@
   },
   "LYING_TILT": {
     "path": "src/vision/framing.ts",
-    "line": 26,
+    "line": 27,
     "doc": "Torso tilt (degrees) from which the person lies: push-ups are framed side on, whole body.",
     "unit": "degrees"
   },
   "MIN_SHOULDERS": {
     "path": "src/vision/framing.ts",
-    "line": 22,
+    "line": 23,
     "doc": "Shoulder width, as a share of the picture's width, under which the person is too far.",
     "unit": "share"
   },
@@ -455,6 +479,12 @@
     "path": "src/analysis/defence.ts",
     "line": 34,
     "doc": "A parry: how far past the body's midline the hand goes (m), how far it sweeps across (m), and within what time (ms).",
+    "unit": "ms"
+  },
+  "PAUSE_SHOWN": {
+    "path": "src/analysis/gate.ts",
+    "line": 46,
+    "doc": "How long (ms) a pause lasts before the person is told, and the least time between prompts.",
     "unit": "ms"
   },
   "PIVOT_TURN": {
@@ -528,6 +558,12 @@
     "doc": "How long (ms) a joint may drop out of view, or a frame be missing, before a movement in progress is forgotten: the model loses a far leg for a frame or two all the time.",
     "unit": "ms"
   },
+  "PROMPT_EVERY": {
+    "path": "src/analysis/gate.ts",
+    "line": 47,
+    "doc": "How long (ms) a pause lasts before the person is told, and the least time between prompts.",
+    "unit": "ms"
+  },
   "PUNCH_WINDOW": {
     "path": "src/analysis/shadowbox.ts",
     "line": 63,
@@ -548,7 +584,7 @@
   },
   "PUSHUP_REST": {
     "path": "src/analysis/coach.ts",
-    "line": 21,
+    "line": 22,
     "doc": "How long (ms) after a push-up a rest at the top, on straight arms, still belongs to the set.",
     "unit": "ms"
   },
@@ -575,6 +611,24 @@
     "doc": "How many of the latest graded sessions the rank's form is the mean of.",
     "unit": "sessions"
   },
+  "RATE_BREAK": {
+    "path": "src/analysis/gate.ts",
+    "line": 31,
+    "doc": "A pause between two frames (ms) that is a break, no rate: the model starting, a hidden tab.",
+    "unit": "ms"
+  },
+  "RATE_INTERVALS": {
+    "path": "src/analysis/gate.ts",
+    "line": 29,
+    "doc": "The stretch (ms) the pose rate is averaged over, and the fewest intervals in it.",
+    "unit": "frames"
+  },
+  "RATE_MS": {
+    "path": "src/analysis/gate.ts",
+    "line": 28,
+    "doc": "The stretch (ms) the pose rate is averaged over, and the fewest intervals in it.",
+    "unit": "ms"
+  },
   "REACH_GROWTH": {
     "path": "src/analysis/shadowbox.ts",
     "line": 84,
@@ -583,7 +637,7 @@
   },
   "REACH_SLACK": {
     "path": "src/vision/framing.ts",
-    "line": 20,
+    "line": 21,
     "doc": "Share of an arm's reach that may leave the picture before the person is told to step back.",
     "unit": "share"
   },
@@ -595,8 +649,14 @@
   },
   "REP_RECENT": {
     "path": "src/analysis/coach.ts",
-    "line": 23,
+    "line": 24,
     "doc": "How recent (ms) a lunge or a jumping jack must be to keep its exercise detected.",
+    "unit": "ms"
+  },
+  "RESUME_MS": {
+    "path": "src/analysis/gate.ts",
+    "line": 34,
+    "doc": "How long (ms) the input must be good again before counting goes on. Reps finished meanwhile wait, and count once it has.",
     "unit": "ms"
   },
   "RETRACTED": {
@@ -655,7 +715,7 @@
   },
   "SEEN_VISIBILITY": {
     "path": "src/vision/framing.ts",
-    "line": 10,
+    "line": 11,
     "doc": "Landmark confidence from which a joint counts as seen (the analysers' own floor).",
     "unit": "share"
   },
@@ -720,7 +780,7 @@
   },
   "SQUAT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 15,
+    "line": 16,
     "doc": "How long after a squat the squats stay recognised (ms): longer than one slow rep.",
     "unit": "ms"
   },
@@ -732,7 +792,7 @@
   },
   "SQUAT_PAIR": {
     "path": "src/analysis/coach.ts",
-    "line": 17,
+    "line": 18,
     "doc": "How close (ms) two squats must be to open a session: one alone is a bend to the floor.",
     "unit": "ms"
   },
@@ -809,7 +869,7 @@
   },
   "TUNING": {
     "path": "src/analysis/coach.ts",
-    "line": 62,
+    "line": 65,
     "doc": "Every analyser's tunable thresholds by their constant's name, as in the source: the defaults are the constants, and a laboratory may change any of them for one coach."
   },
   "TURN_BACK": {

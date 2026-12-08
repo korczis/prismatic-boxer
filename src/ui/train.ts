@@ -23,6 +23,7 @@ import { createFrameClock } from './clock';
 import { $, BTN, esc, icon, onAction } from './dom';
 import { clock, countdown, duration } from './format';
 import { framingOverlay } from './framing';
+import { pauseNote, pauseText } from './pause';
 import {
   countOf, countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT,
 } from './labels';
@@ -142,6 +143,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   const unframe = maximisable(stage);
   const recap = setSummary(bind('summary'));
   const meter = new SignalMeter();
+  const pause = pauseNote(bind('counting-paused'));
   /** `?lag=` says how late (ms) the demo athlete's poses pretend to come. */
   const lag = Number(params.get('lag') ?? '0') || 0;
   /** The framing guide over the picture; `?overlay=0` keeps it off. */
@@ -245,6 +247,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     exerciseLive.update(coach, shown, frameT);
     const working = runner && !runner.done && runner.state.status === 'running'
       && runner.current().phase.kind === 'work';
+    pause((mode === 'auto' || working) && coach ? coach.paused : null);
     biomech.frame(frame, {
       t: frame?.t ?? t,
       began,
@@ -296,7 +299,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       });
     } else {
       setModel('ready', 'Ukázka bez kamery');
-      source = demoSource(demoName, speed);
+      source = demoSource(demoName, speed, params.get('hide')?.split(','));
       // The demo needs no filter, so it starts at once; the overlay joins when the kernel is in.
       void kernel.then((k) => {
         if (current()) biomech.use(k.kernel);
@@ -353,6 +356,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     source?.stop();
     source = null;
     biomech.reset();
+    pause(null);
     // The chart belongs to the source's own clock: the next one starts it afresh.
     exerciseLive.update(null, null, frameT);
     framing.clear();
@@ -383,6 +387,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     else if (e.type === 'detected') setDetected(e.exercise);
     else if (e.type === 'start') play('start');
     else if (e.type === 'fault') warn(e.fault);
+    else if (e.type === 'prompt') speak(pauseText(e.pause));
     else if (e.type === 'end') {
       sessionCount = e.summary.count;
       saveAuto(e);
@@ -473,7 +478,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (!runner || runner.done) return;
     const { phase } = runner.current();
     if (coachFor !== phase.exercise) {
-      coach = new Coach(phase.exercise);
+      coach = new Coach(phase.exercise, {}, coach?.gate);
       coach.begin(frameT);
       coachFor = phase.exercise;
     }
@@ -485,6 +490,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     }
     coach!.shadowbox.scoring = scoring;
     coach!.shadowbox.aspect = srcKind === 'camera' ? aspect() : 1;
+    coach!.prompting = working;
     if (working) recap.frame(frame, scoring, phase);
     for (const e of coach!.update(frame, frameT, raw)) {
       if (e.type === 'presence') setPresence(e.present);
@@ -494,6 +500,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       if (!working) continue;
       recap.note(e, phase);
       if (e.type === 'action') onRunAction(phase, e.label);
+      else if (e.type === 'prompt') speak(pauseText(e.pause));
       else if (e.type === 'technique') {
         bump(detail, phase.exercise, e.label);
         runner.annotate(phase.exercise, note(phase.exercise));
@@ -609,9 +616,13 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const prev = alerts.get(key);
     alerts.set(key, { text, at: now, tone });
     if (!prev || now - prev.at > ALERT_MS) {
-      if (soundPrefs().speech) cues().say(text);
+      speak(text);
     }
     paintAlerts();
+  }
+
+  function speak(text: string) {
+    if (soundPrefs().speech) cues().say(text);
   }
 
   function paintAlerts() {
@@ -757,11 +768,11 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     if (phase.kind === 'work' && countsReps(phase.exercise)) {
       const one = countWord(phase.exercise, 1);
       return `<button type="button" class="${BTN.primary} min-h-28 w-full text-3xl"
-          data-action="rep" data-testid="add-rep" aria-label="Přičíst ${one}">
+          data-action="rep" data-testid="add-rep" aria-label="Přičíst 1 ${one}">
           ${icon('plus', 'mr-2 h-8 w-8')}1</button>
         <div class="grid grid-cols-2 gap-3">
           <button type="button" class="${BTN.secondary}" data-action="unrep"
-            data-testid="remove-rep" aria-label="Odečíst ${one}">−1</button>
+            data-testid="remove-rep" aria-label="−1 ${one}">−1</button>
           <button type="button" class="${BTN.secondary}" data-action="confirm"
             data-index="${phase.index}" data-testid="confirm">
             ${icon('check', 'mr-2 h-5 w-5')}Hotovo</button>
@@ -1222,6 +1233,9 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
             font-extrabold text-gray-900 sm:text-8xl dark:text-white"></span>
           <span data-bind="big-label" class="text-base text-gray-500 dark:text-gray-400"></span>
         </div>
+        <div data-bind="counting-paused" data-testid="counting-paused" role="status" hidden
+          class="flex items-center gap-2 rounded-lg p-3 text-base font-semibold
+          dark:bg-gray-900"></div>
         <p data-bind="next" data-testid="next" class="text-base font-medium text-gray-700
           dark:text-gray-300"></p>
         <div data-bind="alerts" class="flex flex-col gap-2" aria-live="assertive"></div>
