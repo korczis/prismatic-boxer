@@ -371,7 +371,7 @@ describe('timed sets of the new exercises', () => {
 describe('the live exercise chart', () => {
   it('samples the coach at its own pace and keeps a window', () => {
     const c = new Coach();
-    const s = new LiveSeries(LIVE.plank!);
+    const s = new LiveSeries(LIVE.plank);
     let taken = 0;
     for (let t = 0; t < 40_000; t += 100) {
       c.update(pose('plank', t, t) as PoseFrame, t);
@@ -391,12 +391,14 @@ describe('the live exercise chart', () => {
     expect(o.tooltip.valueFormatter(null as never)).toBe('—');
     const one = liveOption(new LiveSeries({ text: '', thresholds: [],
       lines: [{ name: 'x', unit: '°', read: () => 1 }] }), tok);
-    expect(one.grid.right).toBe(10);
+    expect(one.grid.right).toBe(64);
   });
 
   it('reads every line of every exercise it charts', () => {
     const c = new Coach();
-    for (const spec of Object.values(LIVE)) for (const l of spec!.lines) l.read(c);
-    expect(Object.keys(LIVE)).toEqual(['lunges', 'jumpingJacks', 'plank']);
+    for (const spec of Object.values(LIVE)) for (const l of spec.lines) l.read(c);
+    expect(Object.keys(LIVE).sort()).toEqual([...EXERCISES].sort());
+    // Arm circles: the analyser's own threshold, in circles per minute.
+    expect(LIVE.armCircles.thresholds[0].value).toBe(19);
   });
 });

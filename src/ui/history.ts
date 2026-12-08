@@ -9,6 +9,7 @@ import { go, href, type Route } from './router';
 import { dailyMinutes, repsOf, weeklyByExercise } from './stats';
 import { toast } from './stores';
 import { detailChips } from './technique';
+import { maxButton, maximisable } from './viz-frame';
 import type { Fault } from '../analysis/coach';
 
 const WEEKS = 6;
@@ -153,13 +154,6 @@ export function renderHistory(root: HTMLElement, route: Route): () => void {
   fileInput.addEventListener('change', onFile);
 
   const unbind = onAction(root, {
-    max: (el) => {
-      const box = el.closest<HTMLElement>('[data-frame]')!;
-      const on = box.classList.toggle('viz-max');
-      el.setAttribute('aria-pressed', String(on));
-      if (on) el.focus();
-      setTimeout(() => charts.forEach((c) => c.chart.resize()), 50);
-    },
     export: () => {
       const blob = new Blob([journal.exportJson()], { type: 'application/json' });
       const a = document.createElement('a');
@@ -187,15 +181,7 @@ export function renderHistory(root: HTMLElement, route: Route): () => void {
       go('/historie', { day: s?.day });
     },
   });
-  const onKey = (ev: KeyboardEvent) => {
-    if (ev.key !== 'Escape') return;
-    const max = root.querySelector<HTMLElement>('.viz-max');
-    if (!max) return;
-    max.classList.remove('viz-max');
-    max.querySelector<HTMLElement>('[data-action="max"]')?.focus();
-    setTimeout(() => charts.forEach((c) => c.chart.resize()), 50);
-  };
-  document.addEventListener('keydown', onKey);
+  const unframe = maximisable(root);
 
   return () => {
     clearTimeout(t1);
@@ -203,7 +189,7 @@ export function renderHistory(root: HTMLElement, route: Route): () => void {
     unbind();
     fileInput.removeEventListener('change', onFile);
     window.removeEventListener('dark-mode', onTheme);
-    document.removeEventListener('keydown', onKey);
+    unframe();
     charts.forEach((c) => c.dispose());
   };
 }
@@ -213,10 +199,7 @@ function frame(id: string, title: string, hint: string, aria: string): string {
     <div class="mb-2 flex items-start justify-between gap-2">
       <div><h2 class="text-lg font-bold text-gray-900 dark:text-white">${esc(title)}</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400">${esc(hint)}</p></div>
-      <button type="button" class="glove inline-flex items-center justify-center rounded-lg
-        text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
-        data-action="max" aria-pressed="false" aria-label="Zvětšit graf (Esc vrátí)"
-        data-testid="max-${id}">${icon('expand', 'h-5 w-5')}</button>
+      ${maxButton(id, title)}
     </div>
     <div class="h-64 w-full" data-chart="${id}" data-testid="chart-${id}" role="img"
       aria-label="${esc(aria)}"></div>
