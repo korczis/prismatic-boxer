@@ -30,7 +30,8 @@ export function docAbove(lines, i) {
 }
 
 /** The units a constant's comment may name in brackets, "(ms)", "(shoulder widths, ...)". */
-const UNIT = 'degrees|radians|rad/s|ms|m/s|m|shoulder widths|heights of the neck|share|frames';
+const UNIT = 'degrees|radians|rad/s|ms|m/s|m|shoulder widths|heights of the neck|torso lengths|'
+  + 'share|frames';
 /** What a comment without a bracketed unit measures, by its words; the first that matches. */
 const UNIT_WORDS = [
   [/multiple of shoulder width/, 'shoulder widths'],

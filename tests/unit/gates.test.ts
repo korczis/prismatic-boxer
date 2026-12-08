@@ -3,6 +3,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  check as claims, claimOf, files as claimFiles, main as claimsMain, scan as claimScan, units,
+} from '../../scripts/gates/claims.mjs';
 import { check as flowbite, full, main as flowbiteMain } from '../../scripts/gates/flowbite.mjs';
 import {
   check as headCheck, checkFiles, checkHead, main as headMain, pngSize, RENDERED, STATIC,
@@ -345,7 +348,84 @@ describe('gate command lines', () => {
     expect(cli('nda.mjs', ['--root', good, '--list', none], { NDA_DENYLIST: '' })).toBe(12);
     // No repository to fetch from: the publication gate cannot tell, and says so.
     expect(cli('published.mjs', [], { GIT_DIR: join(good, 'no-git') })).toBe(12);
+    expect(cli('claims.mjs', ['--root', good])).toBe(0);
+    const boast = tree({ 'src/landing/story.ts': "const a = 'Přesnost 97 %';\n" });
+    expect(cli('claims.mjs', ['--root', boast])).toBe(1);
     expect(cli('run.mjs', ['--ci'])).toBe(0);
+  });
+});
+
+describe('claims gate (plan issue I014)', () => {
+  it('holds for the landing as it is: no figure without its sample', () => {
+    quiet();
+    expect(claims(process.cwd())).toEqual([]);
+    expect(claimsMain([])).toBe(0);
+    expect(claimFiles(process.cwd())).toContain('src/landing/story.ts');
+    expect(claimFiles(process.cwd())).not.toContain('src/landing/p5-modules.d.ts');
+  });
+
+  it('refuses an accuracy figure or a typed percentage without a sample size', () => {
+    const root = tree({
+      'src/landing/story.ts': [
+        "const a = 'Přesnost rozpoznávání 97 %';",
+        "const b = `recall ${r}`;",
+        '', '', '', '', '',
+        "const c = ('Kliky počítá ve 100 procentech ' + when(x));",
+        "// A comment may say 99 % accuracy: it never reaches the page.", "f('x', 'y', 'z');", '', '',
+        "const d = `zápěstí blíž než ${num(R * 100)} % délky paže`;",
+        "const e = 'Přesnost 97 % (n = 300 označených opakování)';",
+        "const f = `Záchyt ${p}`;", '', '', '',
+        "const g = 'Shoda 90 %'", "const h = 'na 42 lidí'",
+      ].join('\n'),
+      'index.html': '<p>Accuracy 99%</p>',
+      'dist/index.html': '<p>60 % délky paže</p><p>Spolehlivost 0,9</p>',
+    });
+    const found = claims(root);
+    expect(found.map((f) => `${f.path}:${f.line}: ${f.message}`)).toEqual([
+      'src/landing/story.ts:1: an accuracy figure without a stated sample size',
+      'src/landing/story.ts:2: an accuracy figure without a stated sample size',
+      'src/landing/story.ts:8: a percentage without a stated sample size',
+      'index.html:1: an accuracy figure without a stated sample size',
+      'dist/index.html:1: an accuracy figure without a stated sample size',
+    ]);
+    quiet();
+    expect(claimsMain(['--root', root])).toBe(1);
+  });
+
+  it('refuses the ways around it the review of PR #27 found', () => {
+    const why = (path: string, text: string) => claimScan(path, text).map((f) => f.message);
+    const refused = ['an accuracy figure without a stated sample size'];
+    // The figure on the next source line, joined or as the next property.
+    expect(why('a.ts', "const a = 'Přesnost na lidech je '\n  + '97 ze sta';")).toEqual(refused);
+    expect(why('a.ts', "const a = { label: 'Přesnost',\n  value: `${p}` };")).toEqual(refused);
+    // A count of something else next to it is no sample.
+    expect(why('a.ts', "const a = ['Přesnost 97 %', '6 kliků v sérii'];")).toEqual(refused);
+    expect(why('dist/a.html', '<p>Přesnost 97 %</p><p>6 kliků v sérii</p>')).toEqual(refused);
+    // A label and its value in two elements, in either order.
+    expect(why('dist/a.html', '<dt>Přesnost</dt><dd>97 %</dd>')).toEqual(refused);
+    expect(why('dist/a.html', '<dd>97 %</dd><dt>Přesnost</dt>')).toEqual(refused);
+    // Text only a crawler or a screen reader gets.
+    for (const a of ['content', 'alt', 'title', 'aria-label']) {
+      expect(why('dist/a.html', `<meta ${a}="Přesnost 97 %">`), a).toEqual(refused);
+    }
+    expect(why('dist/a.html', "<img alt='Přesnost 97 %'><img alt=''>")).toEqual(refused);
+    expect(why('dist/a.html', '<dt>Přesnost</dt><dd>291 z n = 300</dd>')).toEqual([]);
+  });
+
+  it('reads source by string expression and built pages by text node', () => {
+    expect(units('a.ts', "import x from 'x';\n// y\nf(('a' + b) + `c${ok ? 'd' : ''}`);\n'w';"))
+      .toEqual([{ text: 'a${…}c${…}', line: 3 }, { text: 'd', line: 3 }, { text: 'w', line: 4 }]);
+    expect(units('a.html', '<p>a</p>\n<p>\nb</p>')).toEqual([
+      { text: 'a', line: 1 }, { text: 'b', line: 2 },
+    ]);
+    expect(claimOf('m.accuracy ${x}')).toBeNull();
+    expect(claimOf('accuracyBody: 1')).toBeNull();
+    expect(claimOf('přesnosti ${x}')).toBe('an accuracy figure');
+    expect(claimOf('F1 0,8')).toBe('an accuracy figure');
+    expect(claimOf('60 % délky', true)).toBeNull();
+    expect(claimOf('přesnost na lidech neuvádíme')).toBeNull();
+    expect(claimScan('a.ts', '[`recall ${r}`, `n = ${n}`]')).toEqual([]);
+    expect(claimScan('a.ts', '[`recall ${r}`, `${n} lidí`]')).toHaveLength(1);
   });
 });
 
@@ -364,7 +444,7 @@ describe('gate plumbing', () => {
 
   it('runs every offline gate and returns the first failure', () => {
     const ok = () => 0;
-    const rest = { flowbite: ok, head: ok, mobileFirst: ok, semver: ok };
+    const rest = { flowbite: ok, head: ok, mobileFirst: ok, claims: ok, semver: ok };
     const seen: string[][] = [];
     const nd = (argv: string[]) => {
       seen.push(argv);

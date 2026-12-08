@@ -37,7 +37,8 @@ export type CoachEvent =
   | { type: 'start'; t: number; exercise: Exercise }
   | { type: 'action'; t: number; exercise: Exercise; label: string; technique?: string }
   | { type: 'fault'; t: number; exercise: Exercise; fault: Fault }
-  /** A defensive move or a combination: recognised, never counted as a punch. */
+  /** A defensive move, a footwork move or a combination: recognised, never counted as a
+   *  punch. */
   | { type: 'technique'; t: number; exercise: Exercise; label: string }
   /** A punch's technique score, once its fist is back in guard. */
   | { type: 'grade'; t: number; exercise: Exercise; kind: PunchKind; score: number }
@@ -184,8 +185,8 @@ export class Coach {
         events.push({ type: 'fault', t: e.t, exercise, fault: e.fault });
         continue;
       }
-      if (e.type === 'defence' || e.type === 'combo') {
-        const label = e.type === 'defence' ? e.defence : e.combo;
+      if (e.type === 'defence' || e.type === 'combo' || e.type === 'footwork') {
+        const label = e.type === 'defence' ? e.defence : e.type === 'combo' ? e.combo : e.move;
         events.push({ type: 'technique', t: e.t, exercise, label });
         continue;
       }
@@ -296,7 +297,7 @@ export class Coach {
       count: s.punches,
       detail: {
         ...s.byKind, left: s.byHand.left, right: s.byHand.right, ...s.byRole, ...s.defences,
-        ...s.combos, formPoints: s.formPoints, graded: s.graded,
+        ...s.footwork, ...s.combos, formPoints: s.formPoints, graded: s.graded,
       },
       faults: s.faults,
     };

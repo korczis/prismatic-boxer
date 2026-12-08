@@ -2,6 +2,9 @@
 // into index.html), so the page is complete before any script runs. Alpine directives in the
 // markup are bound by src/landing/main.ts. Class lists are adapted from the Flowbite Pro
 // marketing blocks (header, hero, feature, FAQ, footer).
+import { entityHref } from '../entities/route';
+import { DEMO_FPS } from '../replay/demo';
+import type { Exercise } from '../vision/types';
 import { byRole, ROLE_NAME } from './ecosystem';
 import { pipelines } from './pipeline';
 import { build, FOOTER_STYLE, versionHtml } from '../ui/version';
@@ -11,6 +14,13 @@ import {
   ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_URL, FAMILY, NEWS, PLATES, plateTitle, plateUrl,
   SHARED,
 } from './family';
+import {
+  PRESETS, REPLAY_NOISE_MAX, REPLAY_NOISE_STEP, SHIFT, VIEW_DEFAULTS, VIEW_MOTIONS, ZOOM,
+} from './controls';
+import {
+  GLOSSARY_COUNT, glossarySamples, mayClaimAccuracy, partsOf, pendingHtml, PLAN_COUNT, REAL,
+  STAGE_B, SYNTHETIC, type Real,
+} from './evidence';
 import { figure } from './figures';
 import { LAB_CHARTS, NOISE_MAX, NOISE_STEP, SPEEDS } from './lab';
 import {
@@ -22,6 +32,14 @@ export const esc = (s: string): string =>
 
 /** The app's address for a route, under the site's base path. */
 export const appHref = (base: string, route: AppRoute): string => `${base}app/${APP_ROUTES[route]}`;
+
+/** The app's glossary opened at one term. */
+export const termHref = (base: string, id: string): string =>
+  `${base}app/#/slovnik?term=${encodeURIComponent(id)}`;
+
+/** The app's own page of an exercise. */
+export const exerciseHref = (base: string, id: Exercise): string =>
+  `${base}app/${entityHref({ kind: 'exercise', id })}`;
 
 const ICON = {
   camera: 'M3 7h3l2-3h8l2 3h3v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
@@ -37,6 +55,8 @@ const ICON = {
   left: 'm15 6-6 6 6 6',
   right: 'm9 6 6 6-6 6',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  frame: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5',
   code: 'm8 7-5 5 5 5m8-10 5 5-5 5',
   github: 'M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-'
     + '1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-'
@@ -86,6 +106,14 @@ const BTN_SECONDARY = 'inline-flex min-h-12 items-center justify-center gap-2 ro
   + 'border-gray-300 bg-white px-5 py-3 text-base font-medium text-gray-900 hover:bg-gray-100 '
   + 'focus:ring-4 focus:ring-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-white '
   + 'dark:hover:bg-gray-800 dark:focus:ring-gray-800';
+/** A quiet call to action: text weight, still thumb-sized. */
+const BTN_GHOST = 'inline-flex min-h-12 items-center gap-2 rounded-lg px-3 text-sm font-medium '
+  + 'text-gray-700 hover:bg-gray-100 hover:text-gray-900 focus:ring-4 focus:ring-gray-200 '
+  + 'dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white dark:focus:ring-gray-700';
+/** A link at the end of a sentence, still thumb-sized. */
+const INLINE = 'inline-flex min-h-12 items-center rounded-lg px-1 font-medium text-primary-800 '
+  + 'underline underline-offset-4 hover:no-underline focus:ring-4 focus:ring-primary-300 '
+  + 'dark:text-primary-400';
 const ICON_BTN = 'inline-flex h-12 w-12 items-center justify-center rounded-lg text-gray-600 '
   + 'hover:bg-gray-100 focus:ring-4 focus:ring-gray-200 dark:text-gray-300 '
   + 'dark:hover:bg-gray-800 dark:focus:ring-gray-700';
@@ -141,10 +169,12 @@ function simulator(base: string): string {
     + 'sm:p-4">'
     + '<div class="sim-stage relative overflow-hidden rounded-xl bg-black">'
     + `<img src="${esc(base)}img/portrait.jpg" alt="" width="352" height="292" `
+    + 'fetchpriority="high" '
     + 'class="absolute inset-0 h-full w-full object-cover object-right opacity-50">'
     + '<div class="absolute inset-0 bg-gradient-to-r from-black via-black/60 to-transparent">'
     + '</div>'
-    + `<div id="hero-canvas" data-testid="hero-canvas" class="absolute inset-0" role="img" `
+    + '<div id="hero-canvas" data-testid="hero-canvas" data-skeleton-slot="hero" '
+    + 'class="absolute inset-0" role="img" '
     + `aria-label="${esc(s.canvasLabel)}"></div>`
     + '<div class="pointer-events-none absolute left-3 top-3 flex flex-col gap-2">'
     + '<span class="inline-flex w-fit items-center gap-2 rounded-md bg-black/70 px-2.5 py-1 '
@@ -195,17 +225,20 @@ export function hero(base: string): string {
     + `${esc(h.lead)}</p>`
     + '<div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">'
     + `<a href="${esc(appHref(base, 'camera'))}" data-testid="landing-start-camera" `
-    + `class="${BTN_PRIMARY}">`
+    + `class="${BTN_PRIMARY} px-6 text-lg">`
     + `${icon('camera')}${esc(h.camera)}</a>`
+    + `<a href="${esc(appHref(base, 'framing'))}" data-testid="landing-framing-check" `
+    + `class="${BTN_SECONDARY} px-6 text-lg">${icon('frame')}${esc(h.framing)}</a></div>`
+    + '<div class="mt-2 flex flex-wrap gap-x-1">'
     + `<a href="${esc(appHref(base, 'demo'))}" data-testid="landing-start-demo" `
-    + `class="${BTN_SECONDARY}">`
-    + `${icon('play')}${esc(h.demo)}</a>`
+    + `class="${BTN_GHOST}">${icon('play', 'h-4 w-4')}${esc(h.demo)}</a>`
     + `<a href="${esc(appHref(base, 'routine'))}" data-testid="landing-start-routine" `
-    + `class="${BTN_SECONDARY}">${icon('list')}${esc(h.routine)}</a></div>`
-    + '<p class="mt-6 text-sm font-semibold text-gray-900 dark:text-white" '
+    + `class="${BTN_GHOST}">${icon('list', 'h-4 w-4')}${esc(h.routine)}</a></div>`
+    + '<p class="mt-4 text-sm font-semibold text-gray-900 dark:text-white" '
     + `data-testid="hero-promise">${esc(h.promise)}</p>`
-    + '<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">'
-    + `${esc(h.privacy)}</p></div>`
+    + '<p class="mt-2 max-w-xl text-sm text-gray-600 dark:text-gray-400" data-testid="hero-method">'
+    + `${esc(h.method(SYNTHETIC.events, REAL.reps, !mayClaimAccuracy()))} <a href="#metoda" class="${INLINE}">`
+    + `${esc(h.methodLink)}</a></p></div>`
     + `<div class="lg:col-span-6">${simulator(base)}</div></div></section>`;
 }
 
@@ -289,24 +322,35 @@ export function pipeline(base: string): string {
     + tech() + '</div></section>';
 }
 
-export function techniques(): string {
+/**
+ * The technique cards. The name links to the exercise's page in the app and its hit area covers
+ * the card; the source and the simulator button lie above it.
+ */
+export function techniques(base: string): string {
   const t = STORY.techniques;
-  const cards = t.items.map((x) => '<article class="flex flex-col overflow-hidden rounded-xl border '
+  const cards = t.items.map((x) => '<article class="relative flex flex-col overflow-hidden rounded-xl border '
     + 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900" '
-    + `data-testid="technique-${x.id}"><figure class="bg-gray-950 p-3 sm:p-4">`
+    + `data-testid="technique-${x.id}"><figure class="bg-gray-950 p-3 sm:p-4" `
+    + `data-skeleton-slot="technique-${x.id}">`
     + `${techniqueIllustration(x.id)}<figcaption class="sr-only">${esc(t.label)}: `
     + `${esc(x.name)}. ${esc(x.position)}.</figcaption></figure>`
     + '<div class="flex flex-1 flex-col p-5 sm:p-6">'
     + `<p class="mb-2 font-mono text-xs font-semibold uppercase tracking-widest `
     + `text-primary-800 dark:text-primary-400">${esc(x.position)}</p>`
-    + `<h3 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">${esc(x.name)}</h3>`
+    + `<h3 class="mb-1 text-xl font-bold text-gray-900 dark:text-white">`
+    + `<a href="${esc(exerciseHref(base, x.exercise))}" data-testid="technique-page-${x.id}" `
+    + 'class="inline-flex min-h-12 min-w-12 items-center gap-2 hover:underline '
+    + 'focus:outline-none after:absolute after:inset-0 after:rounded-xl focus:after:ring-4 '
+    + 'focus:after:ring-inset focus:after:ring-primary-700 dark:focus:after:ring-primary-400">'
+    + `${esc(x.name)}${icon('right', 'h-5 w-5')}</a></h3>`
     + `<p class="mb-4 text-gray-600 dark:text-gray-300">${esc(x.summary)}</p>`
     + '<ol class="mb-5 space-y-3 text-sm text-gray-600 dark:text-gray-300">'
     + x.phases.map((phase, i) => '<li class="flex gap-3"><span class="mt-0.5 flex h-6 '
       + 'w-6 shrink-0 items-center justify-center rounded-full bg-primary-100 font-mono text-xs '
       + 'font-bold text-primary-900 dark:bg-primary-950 dark:text-primary-300">'
       + `${i + 1}</span><span>${esc(phase)}</span></li>`).join('')
-    + '</ol><div class="mt-auto border-t border-gray-200 pt-2 dark:border-gray-800">'
+    + '</ol><div class="relative z-10 mt-auto border-t border-gray-200 pt-2 '
+    + 'dark:border-gray-800">'
     + `${sourceChip(x.source)}<button type="button" class="mt-2 inline-flex min-h-12 w-full `
     + 'items-center justify-center gap-2 rounded-lg bg-primary-400 px-4 py-3 font-semibold '
     + 'text-gray-950 hover:bg-primary-300 focus:ring-4 focus:ring-primary-300 '
@@ -362,6 +406,195 @@ export function figureImg(base: string, name: string, alt: string, cls = ''): st
     + `<img src="${esc(base + f.src)}" alt="${esc(alt)}" width="${f.width}" `
     + `height="${f.height}" loading="lazy" decoding="async" class="h-auto w-full rounded-xl `
     + 'border border-gray-200 dark:border-gray-800"></a>';
+}
+
+/**
+ * A section's depth behind one tap: a native disclosure (keyboard and screen reader work
+ * without script), the summary thumb-sized, the body a list. Mobile stays short; nothing is lost.
+ */
+export function more(title: string, body: string, testid: string): string {
+  return `<details class="group rounded-xl border border-gray-200 bg-white dark:border-gray-800 `
+    + `dark:bg-gray-900" data-testid="${esc(testid)}"><summary class="flex min-h-12 `
+    + 'cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 '
+    + 'font-semibold text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-primary-300 '
+    + `dark:text-white dark:hover:bg-gray-800"><span>${esc(title)}</span>`
+    + `<span class="transition-transform group-open:rotate-90 motion-reduce:transition-none">`
+    + `${icon('right', 'h-5 w-5')}</span></summary>`
+    + `<div class="px-4 pb-4 text-gray-600 dark:text-gray-300">${body}</div></details>`;
+}
+
+const bullets = (items: readonly string[]): string => '<ul class="space-y-2">'
+  + items.map((x) => '<li class="flex gap-2"><span class="mt-0.5 shrink-0 text-primary-700 '
+    + `dark:text-primary-400">${icon('check', 'h-4 w-4')}</span><span>${esc(x)}</span></li>`)
+    .join('') + '</ul>';
+
+/**
+ * A whole card that is one link (the `[data-card]` contract): hover, pressed and a visible focus
+ * ring on the card itself, the count it shows in `data-count`.
+ */
+export function cardLink(href: string, testid: string, count: number, mark: string,
+  title: string, lead: string): string {
+  return `<a href="${esc(href)}" data-card data-testid="${esc(testid)}" data-count="${count}" `
+    + 'class="group flex min-h-12 flex-col rounded-xl border border-gray-200 bg-white p-6 '
+    + 'hover:border-primary-400 hover:bg-gray-50 focus:outline-none focus:ring-4 '
+    + 'focus:ring-primary-700 active:scale-[0.99] dark:border-gray-800 dark:bg-gray-900 '
+    + 'dark:hover:bg-gray-800 dark:focus:ring-primary-400 motion-reduce:transform-none">'
+    + '<span class="mb-2 inline-flex items-center gap-2 text-xl font-bold text-primary-800 '
+    + `dark:text-primary-400">${mark}${esc(title)}<span class="transition-transform `
+    + 'group-hover:translate-x-1 motion-reduce:transition-none">'
+    + `${icon('right', 'h-5 w-5')}</span></span>`
+    + `<span class="text-gray-600 dark:text-gray-400">${esc(lead)}</span></a>`;
+}
+
+/**
+ * The framing check on a virtual camera (src/landing/viewfinder.ts): the visitor moves the camera
+ * with two sliders or one of the situations, the app's own check judges every frame, and the call
+ * to action runs the same check on the visitor's camera in the app. State is in the address
+ * (?vf=&vz=&vx=, ?max=zaber).
+ */
+export function framingCheck(base: string): string {
+  const f = STORY.framing;
+  const picker = VIEW_MOTIONS.map((m) => `<button type="button" data-testid="vf-motion-${m.id}" `
+    + `@click="viewSet({ motion: '${m.id}' })" `
+    + `:aria-pressed="(view.motion === '${m.id}').toString()" `
+    + `:class="view.motion === '${m.id}' ? 'bg-primary-400 text-gray-950' `
+    + ': \'bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 '
+    + 'dark:hover:bg-gray-700\'" class="min-h-12 min-w-12 flex-1 rounded-lg px-3 text-sm '
+    + `font-semibold focus:ring-4 focus:ring-primary-300">${esc(m.label)}</button>`);
+  const presets = PRESETS.map((x) => `<button type="button" data-testid="vf-preset-${x.id}" `
+    + `x-show="[${x.motions.map((m) => `'${m}'`).join(',')}].includes(view.motion)" `
+    + `${x.motions.includes(VIEW_DEFAULTS.motion) ? '' : 'x-cloak style="display: none" '}`
+    + `@click="viewSet({ zoom: ${x.params.zoom}, shift: ${x.params.shift} })" `
+    + `class="${BTN_SECONDARY} px-3 text-sm">${esc(x.label)}</button>`);
+  const range = (id: string, label: string, r: { min: number; max: number; step: number },
+    key: 'zoom' | 'shift', out: string) => `<div><label for="${id}" class="mb-1 flex `
+    + 'justify-between text-sm font-medium text-gray-900 dark:text-white">'
+    + `<span>${esc(label)}</span><span class="tabular-nums" x-text="${out}"></span></label>`
+    + `<input id="${id}" data-testid="${id}" type="range" min="${r.min}" max="${r.max}" `
+    + `step="${r.step}" :value="view.${key}" `
+    + `@input="viewSet({ ${key}: Number($event.target.value) })" `
+    + 'class="h-12 w-full cursor-pointer accent-primary-500"></div>';
+  const label = 'mb-1 text-sm font-medium text-gray-900 dark:text-white';
+  return '<section id="zaber" class="border-t border-gray-200 bg-gray-50 dark:border-gray-800 '
+    + 'dark:bg-gray-900/40"><div class="mx-auto grid max-w-screen-xl grid-cols-1 gap-x-8 gap-y-6 '
+    + 'px-4 py-12 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:py-20">'
+    + `<div class="lg:col-span-5"><h2 class="${H2}">${esc(f.title)}</h2>`
+    + `<p class="${LEAD}">${esc(f.lead)}</p></div>`
+    // The picture and everything that drives it are one box, so full screen keeps the controls.
+    + '<div class="lg:col-span-7 lg:row-span-2"><div data-testid="viewfinder-box" '
+    + ':class="viewMax && \'sim-max\'" class="vf-box dark flex flex-col gap-4 rounded-2xl border '
+    + 'border-gray-800 bg-gray-950 p-3 shadow-xl sm:p-4"><div class="flex flex-col gap-3">'
+    // data-skeleton-slot: where the shared 3D skeleton component (feat/biomech-3d) may take
+    // over the drawing; src/landing/viewfinder.ts exports the frames it would be fed.
+    + '<div id="viewfinder" data-testid="viewfinder" data-skeleton-slot="viewfinder" '
+    + 'class="relative aspect-[4/3] w-full shrink-0 overflow-hidden '
+    + 'rounded-xl bg-gradient-to-b from-gray-800 to-gray-900">'
+    + '<svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 75" role="img" '
+    + `aria-label="${esc(f.label)}">`
+    + '<g data-vf-bones fill="none" stroke="#d9f63f" stroke-width="1.2" '
+    + 'stroke-linecap="round"></g></svg>'
+    + '<div data-vf-overlay data-testid="framing" class="absolute inset-0"></div></div>'
+    + '<div data-vf-details data-testid="vf-details" class="flex min-h-36 flex-col gap-2 '
+    + 'sm:min-h-16"></div>'
+    + '<div class="flex items-start justify-between gap-3">'
+    + `<p class="flex flex-wrap items-center gap-x-2 text-xs text-gray-400">${esc(f.reads)}`
+    + `${sourceChip(f.source)}</p><div class="flex shrink-0 gap-2">`
+    + `<button type="button" data-testid="vf-pause" @click="toggleViewPause()" `
+    + `class="${ICON_BTN} bg-gray-800 text-white hover:bg-gray-700" `
+    + `:aria-label="viewPaused ? '${esc(f.play)}' : '${esc(f.pause)}'">`
+    + `<span x-show="!viewPaused">${icon('pause')}</span>`
+    + `<span x-show="viewPaused" x-cloak>${icon('play')}</span></button>`
+    + `<button type="button" data-testid="vf-fullscreen" @click="toggleViewMax()" `
+    + `class="${ICON_BTN} bg-gray-800 text-white hover:bg-gray-700" `
+    + `:aria-label="viewMax ? '${esc(f.exitFullscreen)}' : '${esc(f.fullscreen)}'">`
+    + `${icon('expand')}</button></div></div></div>`
+    + `<div data-testid="vf-controls"><p class="${label}">${esc(f.presets)}</p>`
+    + `<div class="mb-4 grid grid-cols-2 gap-2">${presets.join('')}</div>`
+    + `<p class="${label}">${esc(f.motion)}</p>`
+    + `<div role="group" aria-label="${esc(f.motion)}" class="mb-4 flex flex-wrap gap-2">`
+    + `${picker.join('')}</div>`
+    + range('vf-zoom', f.zoom, ZOOM, 'zoom', "view.zoom.toLocaleString('cs-CZ') + '×'")
+    + range('vf-shift', f.shift, SHIFT, 'shift',
+      "Math.round(view.shift * 100).toLocaleString('cs-CZ') + ' % šířky'")
+    + `<p class="mt-2 text-sm text-gray-400">${esc(f.units)}</p></div></div></div>`
+    + '<div class="lg:col-span-5"><div class="flex flex-col gap-2">'
+    + more(f.howTitle, `<ol class="list-decimal space-y-2 pl-5">${f.how.map((x) =>
+      `<li>${esc(x)}</li>`).join('')}</ol>`, 'framing-how')
+    + more(f.adviceTitle, '<dl class="space-y-3">' + f.advice.map((a) => '<div>'
+      + `<dt class="font-semibold text-gray-900 dark:text-white">${esc(a.text)}</dt>`
+      + `<dd>${esc(a.why)}</dd><dd class="mt-1 text-sm font-medium text-primary-800 `
+      + `dark:text-primary-400">${esc(a.fix)}</dd></div>`).join('') + '</dl>',
+    'framing-advice-guide')
+    + more(f.limitsTitle, bullets(f.limits), 'framing-limits') + '</div>'
+    + `<a href="${esc(appHref(base, 'framing'))}" data-testid="framing-cta" `
+    + `class="${BTN_PRIMARY} mt-6 w-full sm:w-auto">${icon('camera')}${esc(f.cta)}</a>`
+    + `<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">${esc(f.ctaNote)}</p></div>`
+    + '</div></section>';
+}
+
+/**
+ * Method and sample (plan issue I014): how BoxER measures, the labelled sample behind every
+ * number, no accuracy figure before the pilot's stage B, the replay the visitor runs with their
+ * own camera noise, and the plans and glossary the app holds (plan issue I025).
+ */
+export function method(base: string, real: Real = REAL): string {
+  const m = STORY.method;
+  const card = 'flex flex-col rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 '
+    + 'dark:bg-gray-900';
+  const h3 = 'mb-3 text-xl font-bold text-gray-900 dark:text-white';
+  const dt = 'text-sm font-semibold text-gray-900 dark:text-white';
+  const dd = 'mb-3 text-gray-600 dark:text-gray-400';
+  const terms = glossarySamples().map((e) => `<a href="${esc(termHref(base, e.id))}" `
+    + `data-testid="landing-term-${esc(e.id)}" class="${BTN_SECONDARY} px-3 text-sm">`
+    + `${esc(e.name)}</a>`).join('');
+  return '<section id="metoda" class="bg-white dark:bg-gray-950" aria-labelledby="metoda-title">'
+    + '<div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20"><div class="mb-8 max-w-3xl">'
+    + `<h2 id="metoda-title" class="${H2}">${esc(m.title)}</h2><p class="${LEAD}">`
+    + `${esc(m.lead)}</p></div><div class="grid grid-cols-1 gap-4 lg:grid-cols-3">`
+    + `<article class="${card}" data-testid="method"><h3 class="${h3}">${esc(m.how)}</h3>`
+    + '<ol class="mb-4 space-y-3 text-gray-600 dark:text-gray-300">'
+    + m.steps.map((x, i) => '<li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 '
+      + 'items-center justify-center rounded-full bg-primary-100 font-mono text-xs font-bold '
+      + 'text-primary-900 dark:bg-primary-950 dark:text-primary-300">'
+      + `${i + 1}</span><span>${esc(x)}</span></li>`).join('')
+    + `</ol><div class="mt-auto">${sourceChip(m.rules)}</div></article>`
+    + `<article class="${card}" data-testid="sample"><h3 class="${h3}">${esc(m.sample)}</h3>`
+    + `<dl><dt class="${dt}">${esc(m.synthetic)}</dt><dd class="${dd}" `
+    + 'data-testid="sample-synthetic" '
+    + `data-events="${SYNTHETIC.events}">${esc(m.syntheticBody({ ...SYNTHETIC,
+      parts: partsOf(SYNTHETIC) }))}</dd>`
+    + `<dt class="${dt}">${esc(m.real)}</dt><dd class="${dd}" data-testid="sample-real" `
+    + `data-reps="${real.reps}">${esc(m.realBody(real))}</dd>`
+    + `<dt class="${dt}">${esc(m.accuracy)}</dt><dd class="${dd}" data-testid="sample-accuracy">`
+    + `${esc(mayClaimAccuracy(real) ? m.accuracyBody(real) : m.accuracyHeld)}</dd></dl>`
+    + '<p class="mb-4 border-l-2 border-primary-400 pl-3 text-sm text-gray-700 dark:text-gray-300" '
+    + `data-testid="sample-stage-b">${esc(m.stageB(STAGE_B))}</p>`
+    + `<div class="mt-auto">${sourceChip(m.roadmap)}</div></article>`
+    + `<article class="${card}" data-testid="replay-card"><h3 class="${h3}">${esc(m.replay)}</h3>`
+    + `<p class="mb-4 text-gray-600 dark:text-gray-300">${esc(m.replayLead(DEMO_FPS))}</p>`
+    + '<div class="mb-2"><label for="replay-noise" class="mb-1 flex justify-between text-sm '
+    + `font-medium text-gray-900 dark:text-white"><span>${esc(m.noise)}</span>`
+    + `<span class="tabular-nums" x-text="rnoise.toLocaleString('cs-CZ') + ' ${m.noiseUnit}'">`
+    + '</span></label><input id="replay-noise" data-testid="replay-noise" type="range" min="0" '
+    + `max="${REPLAY_NOISE_MAX}" step="${REPLAY_NOISE_STEP}" :value="rnoise" `
+    + '@change="replaySet(Number($event.target.value))" '
+    + 'class="h-12 w-full cursor-pointer accent-primary-500"></div>'
+    + '<div id="replay" data-testid="landing-replay" aria-live="polite">'
+    + `${pendingHtml()}</div>`
+    + `<p class="mt-3 text-sm text-gray-600 dark:text-gray-400">${esc(m.tableNote)}</p>`
+    + `<div class="mt-auto pt-2">${sourceChip(m.replaySource)}</div></article></div>`
+    + '<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">'
+    + more(m.useTitle, bullets(m.use), 'method-how')
+    + more(m.limitsTitle, bullets(m.limits), 'method-limits') + '</div>'
+    + `<h3 class="mb-4 mt-12 text-2xl font-bold text-gray-900 dark:text-white">${esc(m.app)}</h3>`
+    + '<div class="grid grid-cols-1 gap-4 md:grid-cols-2">'
+    + cardLink(appHref(base, 'plans'), 'landing-plans', PLAN_COUNT, icon('list'),
+      m.plans(PLAN_COUNT), m.plansLead)
+    + cardLink(appHref(base, 'glossary'), 'landing-glossary', GLOSSARY_COUNT, icon('book'),
+      m.glossary(GLOSSARY_COUNT), m.glossaryLead)
+    + '</div><div class="mt-4 flex flex-wrap items-center gap-2">'
+    + `<span class="text-sm text-gray-600 dark:text-gray-400">${esc(m.termsLead)}</span>`
+    + `${terms}</div></div></section>`;
 }
 
 /** The hook under the hero: what the page measures, in four numbers read from the code. */
@@ -653,8 +886,9 @@ export function ecosystem(): string {
 
 /** The page's main content, between the navbar and the footer. */
 export function renderMain(base: string): string {
-  return `<main id="prijem-top">${hero(base)}${teaser()}${why()}${chart()}${vitals()}`
-    + techniques() + pipeline(base) + laboratory() + carousel(base) + news(base) + family(base)
+  return `<main id="prijem-top">${hero(base)}${teaser()}${framingCheck(base)}${method(base)}`
+    + `${why()}${chart()}${vitals()}`
+    + techniques(base) + pipeline(base) + laboratory() + carousel(base) + news(base) + family(base)
     + `${algoglyph(base)}${faq()}${cta(base)}</main>`;
 }
 

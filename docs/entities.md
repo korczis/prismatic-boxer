@@ -18,48 +18,51 @@ any table has its page, its library card and its relations the day it lands, wit
 <!-- boxer:derived:begin kinds -->
 | Kind | Czech | Source table | Pages | Relations out | Relations in | Index |
 | --- | --- | --- | --- | --- | --- | --- |
-| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 4 | 230 | 450 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
-| `technique` | Techniky | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 7 | 249 | 22 | <https://korczis.github.io/prismatic-boxer/app/#/k/technique> |
-| `defence` | Obrana | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 5 | 71 | 5 | <https://korczis.github.io/prismatic-boxer/app/#/k/defence> |
-| `combo` | Kombinace | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 3 | 28 | 3 | <https://korczis.github.io/prismatic-boxer/app/#/k/combo> |
-| `stance` | Postoje | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 2 | 24 | 2 | <https://korczis.github.io/prismatic-boxer/app/#/k/stance> |
-| `fault` | Chyby | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 8 | 49 | 20 | <https://korczis.github.io/prismatic-boxer/app/#/k/fault> |
-| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 451 | 450 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
-| `measure` | Měření | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 8 | 31 | 33 | <https://korczis.github.io/prismatic-boxer/app/#/k/measure> |
+| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 4 | 248 | 470 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
+| `technique` | Techniky | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 21 | 616 | 82 | <https://korczis.github.io/prismatic-boxer/app/#/k/technique> |
+| `defence` | Obrana | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 5 | 71 | 15 | <https://korczis.github.io/prismatic-boxer/app/#/k/defence> |
+| `combo` | Kombinace | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 7 | 96 | 13 | <https://korczis.github.io/prismatic-boxer/app/#/k/combo> |
+| `stance` | Postoje | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 2 | 32 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/stance> |
+| `fault` | Chyby | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 8 | 49 | 22 | <https://korczis.github.io/prismatic-boxer/app/#/k/fault> |
+| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 451 | 740 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
+| `measure` | Měření | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 8 | 31 | 35 | <https://korczis.github.io/prismatic-boxer/app/#/k/measure> |
 | `grade` | Známky | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 5 | 1 | <https://korczis.github.io/prismatic-boxer/app/#/k/grade> |
 | `rank` | Hodnosti | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 14 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/rank> |
-| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 15 | 54 | 80 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
+| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 15 | 54 | 82 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
 | `plan` | Plány | [`src/workout/plans.json`](../src/workout/plans.json) | 9 | 60 | 34 | <https://korczis.github.io/prismatic-boxer/app/#/k/plan> |
 | `planDay` | Dny plánů | [`src/workout/plans.json`](../src/workout/plans.json) | 34 | 132 | 34 | <https://korczis.github.io/prismatic-boxer/app/#/k/planDay> |
 | `session` | Tréninky | [`src/store/journal.ts`](../src/store/journal.ts) | 0 (the journal: one per training) | 0 | 0 | <https://korczis.github.io/prismatic-boxer/app/#/k/session> |
-| `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 237 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
+| `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 255 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
 | `segment` | Segmenty těla | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) | 14 | 37 | 14 | <https://korczis.github.io/prismatic-boxer/app/#/k/segment> |
-| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 82 | 93 | 139 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
+| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 100 | 135 | 226 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
 
-**297 pages** without a journal, joined by **1235 links** (distinct pairs of pages). The tables declare them in 1528 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **125 pages** draw a live chart of the synthetic athlete, 88 a chart of the journal; the rest have nothing that moves to draw.
+**333 pages** without a journal, joined by **1718 links** (distinct pairs of pages). The tables declare them in 2031 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **131 pages** draw a live chart of the synthetic athlete, 106 a chart of the journal; the rest have nothing that moves to draw.
 
 ```mermaid
 graph LR
-  combo -->|3| constant
-  combo -->|3| exercise
-  combo -->|3| joint
-  combo -->|12| metric
-  combo -->|7| technique
-  constant -->|41| exercise
-  constant -->|52| term
+  combo -->|11| constant
+  combo -->|7| exercise
+  combo -->|7| joint
+  combo -->|52| metric
+  combo -->|19| technique
+  constant -->|4| combo
+  constant -->|10| defence
+  constant -->|43| exercise
+  constant -->|24| technique
+  constant -->|54| term
   defence -->|19| constant
   defence -->|5| exercise
   defence -->|5| fault
   defence -->|5| joint
   defence -->|37| metric
-  exercise -->|3| combo
+  exercise -->|7| combo
   exercise -->|20| constant
   exercise -->|5| defence
   exercise -->|8| fault
   exercise -->|15| joint
   exercise -->|170| metric
   exercise -->|2| stance
-  exercise -->|7| technique
+  exercise -->|21| technique
   fault -->|13| constant
   fault -->|8| exercise
   fault -->|22| joint
@@ -86,13 +89,16 @@ graph LR
   stance -->|2| exercise
   stance -->|2| joint
   stance -->|8| metric
-  stance -->|8| technique
-  technique -->|23| constant
-  technique -->|7| exercise
-  technique -->|2| fault
-  technique -->|7| joint
-  technique -->|7| measure
-  technique -->|203| metric
+  stance -->|16| technique
+  technique -->|2| combo
+  technique -->|102| constant
+  technique -->|21| exercise
+  technique -->|4| fault
+  technique -->|21| joint
+  technique -->|9| measure
+  technique -->|453| metric
+  technique -->|2| stance
+  technique -->|2| technique
   term -->|18| constant
   term -->|4| fault
   term -->|4| measure
@@ -144,7 +150,10 @@ the backlinks as cards, grouped by kind; and the previous and next row of the ki
   constant's Czech summary says its value and what it decides, from its knob in the analyser
   laboratory and the faults, techniques and terms that use it; the comment stays quoted as code.
 - **Techniques and faults** relate when they share a threshold; techniques and metrics when the
-  metric is computed from the joint the technique's figure follows.
+  metric is computed from the joint the technique's figure follows (the ankle for footwork). A
+  combination relates to its punches and to the footwork that closes it.
+- **A threshold no technique names** (`FOOT_GAP`, `HIPS_TURN`) relates to the techniques read with
+  the other thresholds of its file.
 - **Metrics and exercises** relate when the metric's context (standing, plank) fits the posture
   of the exercise's guide motion, which is a plank when its torso tilts past `PLANK_TILT`, or when
   it reads the joint one of the exercise's faults is measured at (the knee of a squat).
@@ -190,9 +199,10 @@ keyed and with their joints. The generic three.js component (`<boxer-skeleton>`,
 The entity pages hold no text of their own for what another view already tells: an exercise and a
 fault render the rows of the guide catalogue ([`src/guides/catalogue.ts`](../src/guides/catalogue.ts)),
 the same the guides page renders, so there is one copy of it. Each page links the app's own view
-too: an exercise its full guide (`#/navody?ex=`) and its analyser laboratory (`#/analyzator?ex=`), a technique, fault, measure or term its glossary entry (`#/slovnik?term=`),
-a plan its progress view (`#/plany?plan=`), a plan day the routine that starts it, and a training
-its record in the history (`#/historie?session=`).
+too: an exercise its full guide (`#/navody?ex=`) and its analyser laboratory (`#/analyzator?ex=`),
+a technique its guide step by step (`#/navody?t=`), a technique, fault, measure or term its
+glossary entry (`#/slovnik?term=`), a plan its progress view (`#/plany?plan=`), a plan day the
+routine that starts it, and a training its record in the history (`#/historie?session=`).
 
 ## Limits
 

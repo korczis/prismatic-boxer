@@ -44,6 +44,14 @@ describe('squats', () => {
     expect(kneeAngle(pose('squats', SQUAT_MS / 2)!)).toBeLessThanOrEqual(SQUAT_DOWN);
   });
 
+  it('keeps the feet on the floor in the picture while the hips drop', () => {
+    const y = (t: number, j: number) => pose('squats', t)!.image[j].y;
+    for (const ankle of [LM.lAnkle, LM.rAnkle]) {
+      expect(Math.abs(y(SQUAT_MS / 2, ankle) - y(0, ankle))).toBeLessThan(0.005);
+    }
+    expect(y(SQUAT_MS / 2, LM.lHip) - y(0, LM.lHip)).toBeGreaterThan(0.08);
+  });
+
   it('counts nothing when the legs are not seen, nor in a plank', () => {
     expect(kneeAngle(upperBody([pose('squats', 0)])[0]!)).toBeNull();
     const desk = new SquatAnalyzer();
