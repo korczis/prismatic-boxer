@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expectUsable } from './a11y';
+import { expectUsable, onItsDevice } from './a11y';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
@@ -15,8 +15,9 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 
     test.use({ viewport });
 
     test('the guides list a card for every technique, each a link to its guide', async ({
-      page,
+      page, isMobile,
     }) => {
+      onItsDevice(isMobile, viewport.width);
       await page.goto(`${APP}#/navody`);
       const cards = page.getByTestId('technique-card');
       await expect(cards).toHaveCount(ids.length);
@@ -32,8 +33,9 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 
     });
 
     test('a punch guide: number, both stances, steps, faults, ladder, camera and a demo', async ({
-      page,
+      page, isMobile,
     }) => {
+      onItsDevice(isMobile, viewport.width);
       await page.goto(`${APP}#/navody?t=hook`);
       const guide = page.getByTestId('technique-guide');
       await expect(guide).toHaveAttribute('data-group', 'punch');
@@ -65,7 +67,8 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 
       await expectUsable(page);
     });
 
-    test('a combo guide spells out its punches and runs its drill', async ({ page }) => {
+    test('a combo guide spells out its punches and runs its drill', async ({ page, isMobile }) => {
+      onItsDevice(isMobile, viewport.width);
       await page.goto(`${APP}#/navody?t=1-2-3`);
       await expect(page.getByTestId('technique-guide')).toHaveAttribute('data-group', 'combo');
       await expect(page.getByTestId('tg-step')).toHaveCount(3);

@@ -260,11 +260,14 @@ need only the tree; each also runs on its own. Read from
 | [`semver.mjs`](../scripts/gates/semver.mjs) | The semver gate (rule project.semver-enforced, ADR 0013): the version the trunk declares and the tags it was released under follow Semantic Versioning and the conventional commits. | `yarn gates`, CI |
 <!-- boxer:derived:end gates -->
 
-The mobile-first gate has a browser half, [`mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts),
-which measures every page at the widths of [`mobile-first.ts`](../tests/e2e/mobile-first.ts) in
-both themes. The NDA scan's denylist lives outside the repository, so CI reports a missing list
-instead of refusing. The publication gate, `published.mjs`, runs at finish: it passes only when
-production serves the task's commit.
+The mobile-first gate has a browser half,
+[`mobile-first.spec.ts`](../tests/e2e/mobile-first.spec.ts), which measures every page at the
+widths of [`mobile-first.ts`](../tests/e2e/mobile-first.ts) in both themes. It opens a page once
+per theme, at the narrowest width, and widens it; a running training is opened anew for each width.
+A test elsewhere that sets its own width runs once, a phone's width in the `mobile` project and a
+wide one in `desktop` (`onItsDevice` in [`a11y.ts`](../tests/e2e/a11y.ts)). The NDA scan's denylist
+lives outside the repository, so CI reports a missing list instead of refusing. The publication
+gate, `published.mjs`, runs at finish: it passes only when production serves the task's commit.
 
 ## The README is tested too
 

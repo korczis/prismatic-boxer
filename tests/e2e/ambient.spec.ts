@@ -1,11 +1,11 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { FRAME_BUDGET_MS, IDLE_MS, TIERS } from '../../src/ambient/policy';
 import { LOOKS } from '../../src/ambient/kinds';
 import { AA } from '../../src/ambient/palette';
 import { LOCAL_FLAG } from '../../src/pwa/register';
 import { ROUTES } from '../../src/ui/routes';
-import { withoutLayer } from './a11y';
+import { onItsDevice, withoutLayer } from './a11y';
+import { axeOn } from './axe';
 import { expect, test } from './fixtures';
 import { THEMES } from './mobile-first';
 
@@ -541,7 +541,10 @@ test.describe('the living background', () => {
     }
   });
 
-  test('its switch takes no more of the navbar than the links gave up', async ({ page }) => {
+  test('its switch takes no more of the navbar than the links gave up', async ({
+    page, isMobile,
+  }) => {
+    onItsDevice(isMobile, 1160);
     // Widths, not rows: whether a row is full depends on the machine's fonts, this does not.
     for (const width of [1160, 1279]) {
       await page.setViewportSize({ width, height: 800 });
@@ -629,8 +632,8 @@ test.describe('the living background', () => {
           expect(r.worst, `${theme} /${url} ${r.where}`).toBeGreaterThanOrEqual(AA);
           await page.waitForTimeout(400);
         }
-        const axe = await withoutLayer(page, () =>
-          new AxeBuilder({ page }).withRules(['color-contrast']).analyze());
+        const axe = await withoutLayer(page, async () =>
+          (await axeOn(page)).withRules(['color-contrast']).analyze());
         expect(axe.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' '))),
           `${theme} /${url}`).toEqual([]);
       }
