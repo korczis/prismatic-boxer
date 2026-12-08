@@ -29,6 +29,17 @@ export const LABELS: Readonly<Record<Label, Bilingual>> = {
     en: 'Hypothetical: model, assumed mass' },
 };
 
+/**
+ * The fist's speed towards the camera, and any speed of a fist in the pose model's world, rests on
+ * monocular depth: the dossier finds it the weakest axis (section 3) and never lets it be shown as
+ * measured ("Any quantity built on monocular depth", 8b). The AR pads use it only as a threshold
+ * of the judge; no such speed is shown as a number.
+ */
+export const HYPOTHETICAL_DEPTH: Bilingual = {
+  cs: 'Hypotetické: hloubka z jedné kamery',
+  en: 'Hypothetical: depth from one camera',
+};
+
 /** A metric the dossier never lets a 30 fps phone show as measured, by its own bullet. */
 export interface NeverMeasured {
   /** The dossier's bullet, verbatim (tests/unit/evidence-labels.test.ts holds them equal). */
@@ -221,6 +232,30 @@ export const VERSUS: Readonly<Record<'above' | 'below' | 'same', Bilingual>> = {
   same: { cs: 'jako tvůj průměr', en: 'as your average' },
 };
 
+/** The same comparison against the previous training (the analyses page, the journal). */
+export const VERSUS_PREVIOUS: Readonly<Record<'above' | 'below' | 'same', Bilingual>> = {
+  above: { cs: 'rychlejší než minulý trénink', en: 'faster than the previous training' },
+  below: { cs: 'pomalejší než minulý trénink', en: 'slower than the previous training' },
+  same: { cs: 'jako minulý trénink', en: 'as the previous training' },
+};
+
+/**
+ * Whether `x` is above, below or the same as `ref`, within the tolerance of the metric's budget
+ * (a share of `ref` for a relative budget, the budget's value for an absolute one; exact for a
+ * metric no budget holds). Magnitudes: a circling direction is no speed.
+ */
+export function compare(m: Metric, x: number, ref: number): 'above' | 'below' | 'same' {
+  const q = GAUGE_OF[m.id] ? QUALITY_FILES[GAUGE_OF[m.id]] : undefined;
+  const b = q ? BUDGET_FILES[q.budget] : undefined;
+  const [a, r] = [Math.abs(x), Math.abs(ref)];
+  const tol = !b ? 0 : b.mode === 'relative' ? b.value * r : b.value;
+  return a > r + tol ? 'above' : a < r - tol ? 'below' : 'same';
+}
+
+/** Whether a stored reading of a metric, measured at a rate nobody recorded, carries nothing as
+ *  a number: then it is only compared with the person's own trainings. */
+export const relativeOnly = (m: Metric | null): boolean => !!m && evidenceOf(m, 0).uninformative;
+
 /** The values seen this session, per metric and side: each new value once. */
 const session = new Map<string, { last: number; sum: number; n: number }>();
 
@@ -242,11 +277,7 @@ export function versusAverage(m: Metric, side: number, v: number | null): Biling
     session.set(key, s);
   }
   if (s.n < 2) return null;
-  const mean = s.sum / s.n;
-  const q = GAUGE_OF[m.id] ? QUALITY_FILES[GAUGE_OF[m.id]] : undefined;
-  const b = q ? BUDGET_FILES[q.budget] : undefined;
-  const tol = !b ? 0 : b.mode === 'relative' ? b.value * mean : b.value;
-  return x > mean + tol ? VERSUS.above : x < mean - tol ? VERSUS.below : VERSUS.same;
+  return VERSUS[compare(m, x, s.sum / s.n)];
 }
 
 /** Why an uninformative number is not shown: the rate the dossier needs, else its error. */

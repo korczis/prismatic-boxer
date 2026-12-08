@@ -32,7 +32,9 @@ with "the camera is too slow for this measurement (needs ≥ N fps)". Above that
 carries no information (over twice the budget, or over half the value), no number is shown, only
 a comparison with the session's average, labelled Indicative, with the rate the dossier needs:
 a punch's peak speed is never a number from a phone. The panel, the charts and the live exercise
-chart show all of this; the HUD hides the number through `format()` and shows no label yet.
+chart show all of this; the HUD hides the number through `format()` and shows no label yet. The
+analyses page shows stored punch speeds only against the person's own trainings, and the AR pads
+label the fist's speed towards the camera Hypothetical and show it as no number.
 
 ## What it does not do
 

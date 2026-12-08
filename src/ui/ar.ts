@@ -9,6 +9,7 @@ import {
 import { sessionFromPads } from '../ar/record';
 import { sparringAt } from '../ar/sparring';
 import { browserXr, startXr, xrMode, type XrHandle, type XrMode } from '../ar/xr';
+import { HYPOTHETICAL_DEPTH } from '../biomech/evidence';
 import { mountBiomech } from '../biomech/view';
 import { isFullscreen, toggleFullscreen } from '../device/fullscreen';
 import { keepAwake } from '../device/wakelock';
@@ -244,8 +245,8 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     if (p.state === 'miss') return 'minuto';
     if (p.state !== 'hit') return p.state === 'live' ? 'právě nahoře' : 'teprve přijde';
     const when = p.early ? 'zásah dřív, než se dá reagovat' : `zásah za ${p.reactionMs} ms`;
-    return `${when}, ${p.speed === null ? 'rychlost kamera nezměřila'
-      : `pěst ${p.speed.toLocaleString('cs-CZ')} m/s`}`;
+    // The fist's speed rests on monocular depth: it is never shown as a number.
+    return `${when}; rychlost pěsti: ${HYPOTHETICAL_DEPTH.cs}`;
   }
 
   const padLine = (p: Pad) => `<button type="button" class="${TILE}" data-action="pad"
@@ -591,7 +592,8 @@ function rules(c: DrillConfig): string {
   const l = LEVELS[c.level];
   return `${LEVEL_TEXT[c.level]} obtížnost: lapa drží ${(l.ttl / 1000).toLocaleString('cs-CZ')} s
     a platí jen úder, který rozpoznání pozná, správnou rukou, když pěst dopadne na lapu a cestou
-    jede aspoň ${l.speed.toLocaleString('cs-CZ')} m/s. U direktu přímo do objektivu kamera
+    podle modelu jede aspoň ${l.speed.toLocaleString('cs-CZ')} m/s (${HYPOTHETICAL_DEPTH.cs}; je to
+    jen práh soudce, rychlost se jako číslo neukazuje). U direktu přímo do objektivu kamera
     rychlost nezměří, tam stačí rozpoznaný úder a místo dopadu.`;
 }
 

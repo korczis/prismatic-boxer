@@ -30,7 +30,10 @@ profile: "implementation"
 # rate not above the current one. Where that error exceeds the budget more than 2x, or 50 % of the
 # value (coordinator's correction, 2026-12-08: "+-112 % at 30 fps" is not serious biomechanics), no
 # number is shown: only faster / slower than the session's average, Indicative, with the rate the
-# dossier's simulation needs (120 fps for a punch's peak within 5 %). Peak punch speed,
+# dossier's simulation needs (120 fps for a punch's peak within 5 %). The analyses page treats the
+# journal's stored readings the same way (kept, never migrated, shown only as faster / slower than
+# the person's average and previous training), and the AR pads' fist speed, which rests on
+# monocular depth, is labelled Hypothetical and shown as no number. Peak punch speed,
 # acceleration, force, impulse, contact time,
 # effective mass, punch power, out-of-plane angles and far-side joints are never shown as measured
 # from a 30 fps phone.

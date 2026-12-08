@@ -3,9 +3,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Coach } from '../../src/analysis/coach';
 import { CHARTS, chartEvidence, chartMetrics, seriesFor } from '../../src/biomech/charts';
 import {
-  coarseText, errorText, evidenceOf, evidenceText, GAUGE_OF, LABELS, NEVER_MEASURED, peakRecovery,
-  poseRate, PULSES_MS, setPoseRate, SIMULATED_FPS, simulatedRate, slowText, UNINFORMATIVE_BUDGETS,
-  UNINFORMATIVE_SHARE, versusAverage, VERSUS,
+  coarseText, compare, errorText, evidenceOf, evidenceText, GAUGE_OF, HYPOTHETICAL_DEPTH, LABELS,
+  NEVER_MEASURED, peakRecovery, poseRate, PULSES_MS, relativeOnly, setPoseRate, SIMULATED_FPS,
+  simulatedRate, slowText, UNINFORMATIVE_BUDGETS, UNINFORMATIVE_SHARE, versusAverage, VERSUS,
+  VERSUS_PREVIOUS,
 } from '../../src/biomech/evidence';
 import { format, metric, METRICS } from '../../src/biomech/metrics';
 import { devPanelHtml, evidenceBadge, helpHtml, updateDevPanel } from '../../src/biomech/panel';
@@ -330,5 +331,29 @@ describe('the live exercise chart (I007)', () => {
     const speed = spec.lines.findIndex((l) => l.metric === 'circlingSpeed');
     expect(series.values[speed][0]).toBeNull();
     expect(series.values[speed][1]).not.toBeNull();
+  });
+});
+
+describe('stored readings and the AR pads (I007)', () => {
+  it('keeps a stored punch speed relative: above, at or below within the budget, never a number',
+    () => {
+      const m = metric('punchSpeed');
+      expect(relativeOnly(m)).toBe(true);
+      expect(relativeOnly(metric('punchForce'))).toBe(false);
+      expect(relativeOnly(null)).toBe(false);
+      expect(compare(m, 6.2, 6)).toBe('same');
+      expect(compare(m, 7, 6)).toBe('above');
+      expect(compare(m, -5, 6)).toBe('below');
+      expect(compare(metric('wristSpeed'), 6.01, 6)).toBe('above');
+      expect(VERSUS_PREVIOUS.below).toEqual({ cs: 'pomalejší než minulý trénink',
+        en: 'slower than the previous training' });
+    });
+
+  it('labels the fist\'s speed towards the camera as resting on monocular depth', () => {
+    expect(HYPOTHETICAL_DEPTH).toEqual({ cs: 'Hypotetické: hloubka z jedné kamery',
+      en: 'Hypothetical: depth from one camera' });
+    // The dossier's bullet it rests on.
+    expect(NEVER_MEASURED.some((n) => n.bullet.startsWith('Any quantity built on monocular depth')))
+      .toBe(true);
   });
 });

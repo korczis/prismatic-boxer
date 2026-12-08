@@ -408,8 +408,13 @@ is more than `UNINFORMATIVE_BUDGETS` times the budget, or more than `UNINFORMATI
 value, or the runs lost the events, the number carries no information. Then no number is shown,
 anywhere: only *faster / slower than your average* within the session, labelled Indicative,
 with the rate the dossier's simulation needs (a punch's peak speed: 120 fps for a 5 % bias). This
-is how a punch's peak speed reads from a phone at every rate the quality file measured. Every
-budget is a page of the library, with its sources and the gauges held to it.
+is how a punch's peak speed reads from a phone at every rate the quality file measured. The
+analyses page applies the same rule to the readings the journal keeps: their values stay stored,
+and a stored punch speed is shown only as faster, the same or slower than the person's average
+and previous training. The AR pads' fist speed towards the camera rests on monocular depth. It
+is labelled Hypothetical, serves only as the judge's threshold, and is never shown as a number;
+a pad shows a hit or a miss. Every budget is a page of the library, with its sources and the
+gauges held to it.
 
 The limits, from [`content/quality/`](../content/quality/) through
 [`COUNT_MIN_FPS` and `CUES_MIN_FPS`](../src/analysis/gate.ts). It is the synthetic athlete on the
