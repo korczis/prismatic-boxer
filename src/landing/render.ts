@@ -13,7 +13,7 @@ import { maxButton } from '../ui/viz-frame';
 import type { Exercise } from '../vision/types';
 import { byRole, ROLE_NAME } from './ecosystem';
 import { pipelines } from './pipeline';
-import { build, FOOTER_STYLE, versionHtml } from '../ui/version';
+import { build, FOOTER_STYLE, versionHtml, type BuildInfo } from '../ui/version';
 import { MOTIONS } from './motions';
 import {
   ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_URL, FAMILY, NEWS, PLATES, plateTitle, plateUrl,
@@ -33,6 +33,13 @@ import {
   APP_ROUTES, REPO_URL, sourceUrl, STORY, type AppRoute, type Prose, type SourceLink,
 } from './story';
 import { tileGroups, tiles, type Tile } from './tiles';
+import {
+  featureGroups, repoFacts, rulePath, type FeatureCard, type FeatureGroup, type RepoFacts,
+  type Shown,
+} from './showcase';
+import { LANG, tr, type Lang } from './showcase-i18n';
+import { LEVEL_TEXT } from '../ui/labels';
+import { LEVELS, PLANS, type Level, type Plan } from '../workout/plans';
 
 export const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -55,6 +62,7 @@ const ICON = {
   expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   pause: 'M7 5h4v14H7zM13 5h4v14h-4z',
   check: 'm5 12 4 4 10-10',
+  install: 'M12 3v12m0 0-4-4m4 4 4-4M5 21h14',
   left: 'm15 6-6 6 6 6',
   right: 'm9 6 6 6-6 6',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
@@ -247,6 +255,7 @@ export function hero(base: string): string {
     + `${esc(h.lead)}</p>`
     + '<div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">'
     + `<a href="${esc(appHref(base, 'camera'))}" data-testid="landing-start-camera" `
+    + 'data-cta="hero" '
     + `class="${BTN_PRIMARY} px-6 text-lg">`
     + `${icon('camera')}${esc(h.camera)}</a>`
     + `<a href="${esc(appHref(base, 'framing'))}" data-testid="landing-framing-check" `
@@ -266,7 +275,7 @@ export function hero(base: string): string {
     + `<div class="lg:col-span-6">${simulator(base)}</div></div></section>`;
 }
 
-export function why(): string {
+export function why(base = '/'): string {
   const w = STORY.why;
   const b = STORY.brand;
   return '<section class="border-y border-gray-200 bg-gray-50 dark:border-gray-800 '
@@ -278,11 +287,12 @@ export function why(): string {
     + `dark:text-primary-400">${esc(b.er)}</span></p>`
     + '<div class="md:col-span-7"><h2 class="mb-4 text-3xl font-extrabold tracking-tight '
     + `text-gray-900 dark:text-white md:text-4xl">${esc(w.title)}</h2>`
-    + `<p class="text-lg text-gray-600 dark:text-gray-300 lg:text-xl">${esc(w.body)}</p></div>`
+    + `<p class="text-lg text-gray-600 dark:text-gray-300 lg:text-xl">${esc(w.body)}</p>`
+    + `${sectionCta(appHref(base, 'demo'), tr('next.why'), 'why', false, 'play')}</div>`
     + '</div></section>';
 }
 
-export function chart(): string {
+export function chart(base = '/'): string {
   const items = STORY.chart.map((c, i) => `<li id="${esc(c.id)}" `
     + `data-testid="station-${esc(c.id)}" `
     + 'class="relative flex flex-col rounded-xl border border-gray-200 bg-white p-6 '
@@ -303,10 +313,12 @@ export function chart(): string {
     + '<div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20">'
     + '<h2 id="chorobopis" class="mb-8 text-3xl font-extrabold tracking-tight text-gray-900 '
     + `dark:text-white md:text-4xl">${esc(STORY.chartTitle)}</h2>`
-    + `<ol class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">${items.join('')}</ol></div></section>`;
+    + `<ol class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">${items.join('')}</ol>`
+    + `${sectionCta(appHref(base, 'routine'), tr('next.chart'), 'chart', false, 'list')}`
+    + '</div></section>';
 }
 
-export function vitals(): string {
+export function vitals(base = '/'): string {
   const v = STORY.vitals;
   const card = (id: string, c: typeof v.elbow | typeof v.circles) => `<figure data-frame="${id}" `
     + 'class="flex flex-col rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 '
@@ -326,7 +338,8 @@ export function vitals(): string {
     + '<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">'
     + card('elbow', v.elbow)
     + card('circles', v.circles)
-    + '</div></div></section>';
+    + `</div>${sectionCta(appHref(base, 'analyser'), tr('next.vitals'), 'vitals')}`
+    + '</div></section>';
 }
 
 export function pipeline(base: string): string {
@@ -344,7 +357,8 @@ export function pipeline(base: string): string {
     + figureImg(base, STORY.journey.figure, STORY.journey.alt)
     + '<div class="format mt-10 dark:format-invert lg:format-lg" data-testid="explainer">'
     + `${p.prose.map(prose).join('')}</div>`
-    + tech() + '</div></section>';
+    + tech() + sectionCta('#jak-je-postaveny', tr('next.pipeline'), 'pipeline', false, 'code')
+    + '</div></section>';
 }
 
 /** The app's page, guide and (for a technique) laboratory of a live card. */
@@ -426,7 +440,9 @@ export function techniques(base: string): string {
     + '<p hidden role="status" data-testid="cards-note" class="mb-4 text-sm text-gray-700 '
     + `dark:text-gray-300">${esc(t.failed)}</p>`
     + `<ul class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">${cards}</ul>`
-    + `${insights(base, all)}${more(t.helpTitle, bullets(t.help), 'cards-help')}</div></section>`;
+    + `${insights(base, all)}${more(t.helpTitle, bullets(t.help), 'cards-help')}`
+    + `${sectionCta(appHref(base, 'guides'), tr('next.cards'), 'cards', false, 'book')}`
+    + '</div></section>';
 }
 
 /** The analyses card and the threshold gauge, both filled at build time by the app's own code. */
@@ -618,7 +634,7 @@ export function framingCheck(base: string): string {
       + `dark:text-primary-400">${esc(a.fix)}</dd></div>`).join('') + '</dl>',
     'framing-advice-guide')
     + more(f.limitsTitle, bullets(f.limits), 'framing-limits') + '</div>'
-    + `<a href="${esc(appHref(base, 'framing'))}" data-testid="framing-cta" `
+    + `<a href="${esc(appHref(base, 'framing'))}" data-testid="framing-cta" data-cta="framing" `
     + `class="${BTN_PRIMARY} mt-6 w-full sm:w-auto">${icon('camera')}${esc(f.cta)}</a>`
     + `<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">${esc(f.ctaNote)}</p></div>`
     + '</div></section>';
@@ -686,7 +702,9 @@ export function method(base: string, real: Real = REAL): string {
       m.glossary(GLOSSARY_COUNT), m.glossaryLead)
     + '</div><div class="mt-4 flex flex-wrap items-center gap-2">'
     + `<span class="text-sm text-gray-600 dark:text-gray-400">${esc(m.termsLead)}</span>`
-    + `${terms}</div></div></section>`;
+    + `${terms}</div>`
+    + `${sectionCta(appHref(base, 'plans'), tr('next.method'), 'method', false, 'list')}`
+    + '</div></section>';
 }
 
 /** The hook under the hero: what the page measures, in four numbers read from the code. */
@@ -698,7 +716,8 @@ export function teaser(): string {
     + 'dark:bg-gray-900 lg:p-8"><div class="mb-6 flex flex-col justify-between gap-4 md:flex-row '
     + 'md:items-end"><div><h2 class="mb-2 text-2xl font-extrabold tracking-tight text-gray-900 '
     + `dark:text-white">${esc(t.title)}</h2><p class="${LEAD}">${esc(t.lead)}</p></div>`
-    + `<a href="#vitalni-funkce" class="${BTN_SECONDARY} shrink-0">${esc(t.more)}</a></div>`
+    + `<a href="#vitalni-funkce" data-cta="teaser" class="${BTN_SECONDARY} shrink-0">`
+    + `${esc(t.more)}</a></div>`
     + '<dl class="grid grid-cols-2 gap-6 md:grid-cols-4">'
     + t.stats.map((x) => '<div class="flex flex-col"><dt class="order-2 text-sm text-gray-600 '
       + `dark:text-gray-400">${esc(x.label)}</dt><dd class="order-1 text-4xl font-black `
@@ -712,7 +731,7 @@ export function teaser(): string {
  * toggle, and four charts the real analysers compute in the page (src/landing/lab.ts). State is
  * in the address (?lab=&speed=&noise=, ?max=lab).
  */
-export function laboratory(): string {
+export function laboratory(base = '/'): string {
   const l = STORY.lab;
   const picker = MOTIONS.map((m) => `<button type="button" data-testid="lab-motion-${m.id}" `
     + `@click="labSet({ motion: '${m.id}' })" `
@@ -765,7 +784,7 @@ export function laboratory(): string {
     + `<div class="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="lab-charts">${charts.join('')}</div>`
     + `<p class="text-sm text-gray-600 dark:text-gray-400">${esc(l.live)}</p>`
     + '<div id="lab-live" data-testid="lab-live" class="min-h-96"></div>'
-    + '</div></div></section>';
+    + `</div>${sectionCta(appHref(base, 'lab3d'), tr('next.lab'), 'lab')}</div></section>`;
 }
 
 /** The slides of the carousel: every derived figure the page has, each with its caption. */
@@ -821,7 +840,8 @@ export function carousel(base: string): string {
     + ':aria-pressed="(!playing).toString()">'
     + `<span x-show="playing">${icon('pause')}</span>`
     + `<span x-show="!playing" x-cloak>${icon('play')}</span></button>`
-    + '</div></div></div></section>';
+    + `</div></div>${sectionCta(`${base}projekt/#obrazky`, tr('next.gallery'), 'gallery')}`
+    + '</div></section>';
 }
 
 /** What landed lately: each with the app pages that hold it and its documentation. */
@@ -843,7 +863,7 @@ export function news(base: string): string {
         + `data-testid="news-open-${r}">${esc(c.open[r])}</a>`).join('')
       + sourceChip({ label: `${c.doc}: ${x.doc.split('#')[0]}`, path: x.doc })
       + '</div></article>').join('')
-    + '</div></div></section>';
+    + `</div>${sectionCta(appHref(base, 'overview'), tr('next.news'), 'news')}</div></section>`;
 }
 
 /** BoxER among the Prismatic family: who they are, and what BoxER shares with them. */
@@ -871,7 +891,7 @@ export function family(base: string): string {
       + '<p class="text-sm font-medium text-gray-500 dark:text-gray-400">'
       + `${esc(byId[x.from].name)}</p><p class="mt-1 text-gray-600 dark:text-gray-400">`
       + `${esc(x.body.cs)}</p>${sourceChip({ label: x.path, path: x.path })}</li>`).join('')
-    + '</ul></div></section>';
+    + `</ul>${sectionCta('#jak-je-postaveny', tr('next.family'), 'family')}</div></section>`;
 }
 
 /** algoglyph: what it is, and the plates that explain BoxER's mechanics. */
@@ -883,7 +903,8 @@ export function algoglyph(base: string): string {
     + `${esc(a.title)}</h2><p class="${LEAD}">${esc(a.lead)}</p>`
     + '<p class="mt-3 text-sm text-gray-500 dark:text-gray-400" data-testid="algoglyph-live">'
     + `${esc(a.live(ALGOGLYPH_LIVE))}</p></div>`
-    + `<a href="${esc(ALGOGLYPH_URL)}" data-testid="algoglyph-visit" rel="noopener" `
+    + `<a href="${esc(ALGOGLYPH_URL)}" data-testid="algoglyph-visit" data-cta="algoglyph" `
+    + 'rel="noopener" '
     + `class="${BTN_PRIMARY} shrink-0">${icon('external')}${esc(a.visit)}</a></div>`
     + figureImg(base, a.figure, a.alt, 'mb-10')
     + '<div class="grid grid-cols-1 gap-6 md:grid-cols-2">'
@@ -900,7 +921,7 @@ export function algoglyph(base: string): string {
     + `${externalChip('github.com/korczis/algoglyph', ALGOGLYPH_SOURCE)}</p></div></section>`;
 }
 
-export function faq(): string {
+export function faq(base = '/'): string {
   return '<section id="faq" class="border-t border-gray-200 bg-gray-50 dark:border-gray-800 '
     + 'dark:bg-gray-900/40"><div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20">'
     + '<h2 class="mb-8 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white '
@@ -911,7 +932,8 @@ export function faq(): string {
       + `text-gray-900 dark:text-white">${esc(f.q)}</h3><p class="text-gray-600 `
       + `dark:text-gray-400">${esc(f.a)}</p>`
       + `${'link' in f && f.link ? sourceChip(f.link) : ''}</div>`).join('')
-    + '</div></div></section>';
+    + `</div><p class="max-w-3xl text-gray-600 dark:text-gray-400">${esc(tr('next.installNote'))}`
+    + `</p>${sectionCta(appHref(base, 'overview'), tr('next.faq'), 'faq')}</div></section>`;
 }
 
 export function cta(base: string): string {
@@ -922,11 +944,22 @@ export function cta(base: string): string {
     + '<h2 class="mb-8 text-4xl font-black uppercase italic tracking-tight text-white '
     + `md:text-6xl">${esc(STORY.chart[0].title)}</h2>`
     + '<div class="flex flex-col justify-center gap-3 sm:flex-row">'
-    + `<a href="${esc(appHref(base, 'camera'))}" class="${BTN_PRIMARY}">${icon('camera')}`
+    + `<a href="${esc(appHref(base, 'camera'))}" data-cta="final" class="${BTN_PRIMARY}">`
+    + `${icon('camera')}`
     + `${esc(h.camera)}</a><a href="${esc(appHref(base, 'demo'))}" class="inline-flex min-h-12 `
     + 'items-center justify-center gap-2 rounded-lg border border-gray-700 px-5 py-3 '
     + 'font-medium text-white hover:bg-gray-800 focus:ring-4 focus:ring-gray-800">'
-    + `${icon('play')}${esc(h.demo)}</a></div></div></section>`;
+    + `${icon('play')}${esc(h.demo)}</a></div>`
+    + `<nav aria-label="${esc(tr('next.more'))}" class="mt-6 flex flex-col justify-center gap-2 `
+    + 'sm:flex-row sm:flex-wrap">'
+    + ([['overview', 'install', 'next.install'], ['guides', 'book', 'next.guides'],
+      ['lab3d', 'frame', 'next.lab3d']] as const).map(([route, mark, key]) =>
+      `<a href="${esc(appHref(base, route))}" data-cta="more-${route}" `
+      + `data-testid="cta-more-${route}" class="inline-flex min-h-12 items-center justify-center `
+      + 'gap-2 rounded-lg px-4 text-sm font-medium text-gray-300 hover:bg-gray-800 '
+      + `hover:text-white focus:ring-4 focus:ring-gray-700">${icon(mark, 'h-4 w-4')}`
+      + `${esc(tr(key))}</a>`).join('')
+    + '</nav></div></section>';
 }
 
 export function footer(base: string): string {
@@ -978,12 +1011,174 @@ export function ecosystem(): string {
     + '</ul></nav>';
 }
 
+/**
+ * The one call to action that ends a section: thumb-sized, the whole width on a phone, where the
+ * thumb reaches it, and marked `data-cta` so the browser test follows every one.
+ */
+export function sectionCta(href: string, text: string, id: string, primary = false,
+  mark: keyof typeof ICON = 'right'): string {
+  return '<div class="mt-8 flex flex-col sm:flex-row">'
+    + `<a href="${esc(href)}" data-cta="${esc(id)}" data-testid="cta-${esc(id)}" `
+    + `class="${primary ? BTN_PRIMARY : BTN_SECONDARY} w-full sm:w-auto">`
+    + `${icon(mark)}${esc(text)}</a></div>`;
+}
+
+/** The Flowbite badge of a feature's recorded status. */
+const STATUS_BADGE: Record<Shown, string> = {
+  stable: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
+  draft: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
+};
+
+/** One feature as one whole-card link to where it is used: status, name, one line, the action. */
+export function featureCard(base: string, f: FeatureCard, lang: Lang = LANG): string {
+  return `<li class="flex"><a href="${esc(base + f.opens)}" data-card data-feature="${esc(f.id)}" `
+    + `data-status="${f.status}" data-testid="feature-card-${esc(f.id)}" `
+    + `class="${CARD_LINK} p-5"><span class="mb-3 w-fit rounded-sm px-2.5 py-0.5 text-xs `
+    + `font-medium ${STATUS_BADGE[f.status]}">${esc(tr(`features.status.${f.status}`, {}, lang))}`
+    + `</span><span class="${CARD_TITLE}">${esc(f.title[lang])}</span>`
+    + `<span class="mt-1 block text-gray-600 dark:text-gray-300">${esc(f.line[lang])}</span>`
+    + '<span class="mt-auto inline-flex items-center gap-1 pt-4 font-semibold text-primary-800 '
+    + `dark:text-primary-400">${esc(f.action[lang])}${icon('right', 'h-4 w-4 shrink-0')}</span>`
+    + '</a></li>';
+}
+
+const featureGrid = (base: string, fs: readonly FeatureCard[]): string =>
+  '<ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">'
+  + `${fs.map((f) => featureCard(base, f)).join('')}</ul>`;
+
+/** The domain whose features tell how BoxER is built: shown in that section, not the grid. */
+export const BUILD_DOMAIN = 'project';
+
+/** The plan families: the levels of the catalogue in their own order, each with its plans. */
+export function programmeFamilies(plans: readonly Plan[] = PLANS): Array<{ id: Level;
+  title: string; plans: Plan[] }> {
+  return LEVELS.map((id) => ({ id, title: LEVEL_TEXT[id],
+    plans: plans.filter((p) => p.level === id) })).filter((f) => f.plans.length > 0);
+}
+
+/**
+ * "Co BoxER umí": every feature record of .ai/repo/features, grouped by its domain (what a
+ * person does), each a card into the app; then the programmes of the plan catalogue by family.
+ * A new record, domain or plan is on the page at the next build with no edit here.
+ */
+export function features(base: string, groups: readonly FeatureGroup[] = featureGroups()): string {
+  const shown = groups.filter((g) => g.id !== BUILD_DOMAIN);
+  const pills = shown.map((g) => `<a href="#funkce-${esc(g.id)}" data-testid="features-group-${
+    esc(g.id)}" class="inline-flex min-h-12 items-center rounded-full border border-gray-300 px-4 `
+    + 'text-sm font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-primary-300 '
+    + `dark:border-gray-700 dark:text-white dark:hover:bg-gray-800">${esc(g.title[LANG])}`
+    + `<span class="ml-2 tabular-nums">${g.features.length}</span></a>`).join('');
+  const body = shown.map((g) => `<div id="funkce-${esc(g.id)}" data-group="${esc(g.id)}" `
+    + 'class="mb-10 scroll-mt-24"><h3 class="mb-1 text-2xl font-bold text-gray-900 '
+    + `dark:text-white">${esc(g.title[LANG])}</h3><p class="mb-4 ${LEAD}">${esc(g.line[LANG])}</p>`
+    + `${featureGrid(base, g.features)}</div>`).join('');
+  const families = programmeFamilies().map((f) => `<div data-family="${esc(f.id)}" `
+    + 'class="flex flex-col gap-2 sm:flex-row sm:items-start"><p class="shrink-0 font-semibold '
+    + `text-gray-900 dark:text-white sm:w-28 sm:pt-3">${esc(f.title)}</p>`
+    + '<div class="flex flex-wrap gap-2">' + f.plans.map((p) => `<a href="${esc(`${base}app/#/`
+      + `plany?plan=${encodeURIComponent(p.id)}`)}" data-plan="${esc(p.id)}" `
+      + `title="${esc(p.summary)}" class="${BTN_SECONDARY} px-3 text-sm">${esc(p.name)}</a>`)
+      .join('') + '</div></div>').join('');
+  const total = shown.reduce((n, g) => n + g.features.length, 0);
+  return '<section id="funkce" class="border-t border-gray-200 bg-gray-50 dark:border-gray-800 '
+    + 'dark:bg-gray-900/40" aria-labelledby="funkce-title"><div class="mx-auto max-w-screen-xl '
+    + 'px-4 py-12 lg:py-20"><div class="mb-8 max-w-3xl"><h2 id="funkce-title" '
+    + `class="${H2}">${esc(tr('features.title'))}</h2><p class="${LEAD}">`
+    + `${esc(tr('features.lead'))}</p><p class="mt-2 flex flex-wrap items-center gap-x-2 text-sm `
+    + `text-gray-600 dark:text-gray-400" data-testid="features-count" data-count="${total}">`
+    + `${esc(tr('features.count', { n: total }))}`
+    + `${sourceChip({ label: '.ai/repo/features', path: '.ai/repo/features' })}</p></div>`
+    + `<nav aria-label="${esc(tr('features.groups'))}" class="mb-8 flex flex-wrap gap-2">`
+    + `${pills}</nav>${body}`
+    + '<div data-testid="programmes" class="rounded-xl border border-gray-200 bg-white p-4 '
+    + 'dark:border-gray-800 dark:bg-gray-900 sm:p-6"><h3 class="mb-1 text-2xl font-bold '
+    + `text-gray-900 dark:text-white">${esc(tr('features.programmes'))}</h3>`
+    + `<p class="mb-4 ${LEAD}">${esc(tr('features.programmesLead'))}</p>`
+    + `<div class="flex flex-col gap-4">${families}</div></div>`
+    + sectionCta(appHref(base, 'camera'), STORY.hero.camera, 'features', true, 'camera')
+    + '</div></section>';
+}
+
+/**
+ * "Jak je BoxER postavený": the .ai layer, Majordomus, the kernel and privacy, with every number
+ * counted from the repository at build time and the file it was counted in (src/landing/
+ * showcase.ts), the features of the build domain, and links to the code, decisions and docs.
+ */
+export function engineering(base: string, facts: RepoFacts = repoFacts(),
+  groups: readonly FeatureGroup[] = featureGroups(), counted: BuildInfo = build()): string {
+  const stat = (id: string, value: number, label: string, path: string) =>
+    `<div class="flex flex-col" data-stat="${id}" data-value="${value}">`
+    + '<dt class="order-2 text-sm text-gray-600 dark:text-gray-400">'
+    + `${esc(label)}</dt><dd class="order-1 text-4xl font-black tabular-nums text-primary-700 `
+    + `dark:text-primary-400">${value}</dd>`
+    + `<dd class="order-3">${sourceChip({ label: path, path })}</dd></div>`;
+  const { rules, adrs, tests, releases, plan, content, kernel } = facts;
+  const stats = [
+    stat('rules', rules.total, tr('build.stats.rules', { own: rules.project,
+      vendor: rules.vendor }), rules.dir),
+    stat('adrs', adrs.count, tr('build.stats.adrs'), adrs.dir),
+    stat('features', facts.features.stable, tr('build.stats.features',
+      { draft: facts.features.draft }), facts.features.dir),
+    stat('gates', facts.gates.count, tr('build.stats.gates'), facts.gates.path),
+    stat('tests', tests.declared, tr('build.stats.tests', { unit: tests.unitFiles,
+      e2e: tests.e2eFiles }), tests.dir),
+    stat('releases', releases.count, tr('build.stats.releases', { latest: releases.latest }),
+      releases.path),
+    stat('plan', plan.closed, tr('build.stats.plan', { issues: plan.issues,
+      milestones: plan.milestones }), plan.dir),
+    stat('kernel', kernel.tests, tr('build.stats.kernel', { scripts: content.scripts,
+      files: content.files }), kernel.dir),
+  ].join('');
+  const { sha } = counted;
+  const rule = (id: string) => sourceChip({ label: id, path: rulePath(id) });
+  const chip = (path: string, label = path) => sourceChip({ label, path });
+  const pillar = (id: 'ai' | 'majordomus' | 'kernel' | 'privacy', chips: string,
+    vars: Record<string, number> = {}) => `<article data-testid="pillar-${id}" class="flex `
+    + 'flex-col rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 '
+    + 'dark:bg-gray-900"><h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">'
+    + `${esc(tr(`build.${id}.title`))}</h3><p class="mb-4 text-gray-600 dark:text-gray-300">`
+    + `${esc(tr(`build.${id}.body`, vars))}</p><div class="mt-auto flex flex-wrap gap-1 `
+    + `border-t border-gray-200 pt-2 dark:border-gray-800">${chips}</div></article>`;
+  const own = groups.find((g) => g.id === BUILD_DOMAIN)?.features ?? [];
+  return '<section id="jak-je-postaveny" class="border-t border-gray-200 bg-white '
+    + 'dark:border-gray-800 dark:bg-gray-950" aria-labelledby="jak-je-postaveny-title">'
+    + '<div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20"><div class="mb-8 max-w-3xl">'
+    + `<h2 id="jak-je-postaveny-title" class="${H2}">${esc(tr('build.title'))}</h2>`
+    + `<p class="${LEAD}">${esc(tr('build.lead'))}</p></div>`
+    + '<div class="mb-10 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 '
+    + 'dark:bg-gray-900 sm:p-6 lg:p-8"><dl data-testid="build-stats" class="grid grid-cols-1 '
+    + `gap-6 sm:grid-cols-2 lg:grid-cols-4">${stats}</dl>`
+    + '<p class="mt-6 flex flex-wrap items-center gap-x-1 text-sm text-gray-600 '
+    + `dark:text-gray-400" data-testid="build-counted">${esc(tr('build.counted'))}`
+    + (sha ? `: <a href="${esc(`${REPO_URL}/commit/${sha}`)}" class="${INLINE} font-mono" `
+      + `rel="noopener">${esc(sha.slice(0, 7))}</a>` : '') + '</p></div>'
+    + '<div class="mb-10 grid grid-cols-1 gap-4 md:grid-cols-2">'
+    + pillar('ai', chip('.ai/README.md') + chip(adrs.dir) + chip(plan.dir))
+    + pillar('majordomus', externalChip('majordomus.dev', 'https://majordomus.dev/',
+      'build-majordomus') + rule('project.new-code-tested') + rule('project.readme-derived')
+      + rule('project.production-verified') + rule('project.semver-enforced'),
+    { blocking: rules.blocking, total: rules.total })
+    + pillar('kernel', chip('docs/wasm.md') + chip(content.dir)
+      + rule('project.wasm-kernel-tested'))
+    + pillar('privacy', chip('docs/privacy.md') + rule('project.user-data-stays-local'))
+    + '</div>'
+    + (own.length ? '<h3 class="mb-4 text-2xl font-bold text-gray-900 dark:text-white">'
+      + `${esc(tr('build.featuresTitle'))}</h3>${featureGrid(base, own)}` : '')
+    + '<div class="mt-8 flex flex-wrap items-center gap-x-2"><span class="text-sm font-semibold '
+    + `text-gray-900 dark:text-white">${esc(tr('build.links'))}:</span>`
+    + externalChip(tr('build.repo'), REPO_URL, 'build-repo')
+    + chip(adrs.dir, tr('build.adrs')) + chip('docs', tr('build.docs'))
+    + chip('.ai', tr('build.ai')) + '</div>'
+    + sectionCta(`${base}projekt/`, tr('build.cta'), 'build', true, 'book')
+    + '</div></section>';
+}
+
 /** The page's main content, between the navbar and the footer. */
 export function renderMain(base: string): string {
-  return `<main id="prijem-top">${hero(base)}${teaser()}${framingCheck(base)}${method(base)}`
-    + `${why()}${chart()}${vitals()}`
-    + techniques(base) + pipeline(base) + laboratory() + carousel(base) + news(base) + family(base)
-    + `${algoglyph(base)}${faq()}${cta(base)}</main>`;
+  return `<main id="prijem-top">${hero(base)}${teaser()}${features(base)}${framingCheck(base)}`
+    + `${method(base)}${why(base)}${chart(base)}${vitals(base)}`
+    + techniques(base) + pipeline(base) + laboratory(base) + carousel(base) + news(base)
+    + engineering(base) + family(base) + `${algoglyph(base)}${faq(base)}${cta(base)}</main>`;
 }
 
 /** The whole page body, rendered once at build time. */

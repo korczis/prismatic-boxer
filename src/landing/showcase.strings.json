@@ -1,0 +1,206 @@
+{
+  "features.title": {
+    "cs": "Co BoxER umí",
+    "en": "What BoxER does"
+  },
+  "features.lead": {
+    "cs": "Každá funkce má v repozitáři svůj záznam a tahle mřížka se z nich skládá při každém sestavení: nová funkce se tu objeví sama. Klepnutím otevřeš místo v aplikaci, kde ji použiješ.",
+    "en": "Every feature has its own record in the repository, and this grid is built from those records on every build, so a new feature shows up here on its own. Tap a card to open the place in the app where you use it."
+  },
+  "features.groups": {
+    "cs": "Skupiny funkcí",
+    "en": "Feature groups"
+  },
+  "features.count": {
+    "cs": "Funkcí: {n}",
+    "en": "Features: {n}"
+  },
+  "features.status.stable": {
+    "cs": "Hotové",
+    "en": "Stable"
+  },
+  "features.status.draft": {
+    "cs": "Rozpracované",
+    "en": "In progress"
+  },
+  "features.programmes": {
+    "cs": "Programy",
+    "en": "Programmes"
+  },
+  "features.programmesLead": {
+    "cs": "Každý plán je řada tréninků, které spustíš jako sestavu; deník si pamatuje, kde jsi skončil. Plány jsou seřazené podle náročnosti.",
+    "en": "Each plan is a series of workouts you run as a routine, and the journal remembers where you left off. Plans are grouped by how hard they are."
+  },
+  "features.fallbackAction": {
+    "cs": "Záznam funkce",
+    "en": "Feature record"
+  },
+  "build.title": {
+    "cs": "Jak je BoxER postavený",
+    "en": "How BoxER is built"
+  },
+  "build.lead": {
+    "cs": "Otevřený kód, jehož velkou část píšou AI agenti. Aby se na něj dalo spolehnout, hlídá každou změnu Majordomus: musí být otestovaná, zdokumentovaná, vynucená pravidlem a vidět na webu, jinak neprojde. Čísla níže se počítají z repozitáře při sestavení stránky a u každého je soubor, ze kterého pochází.",
+    "en": "Open source, much of it written by AI agents. To make that trustworthy, Majordomus supervises every change: it has to be tested, documented, enforced by a rule and visible on the site, or it does not get in. The numbers below are counted from the repository when this page is built, each next to the file it comes from."
+  },
+  "build.counted": {
+    "cs": "Spočítáno z repozitáře při sestavení",
+    "en": "Counted from the repository at build time"
+  },
+  "build.stats.rules": {
+    "cs": "pravidel v platnosti: {own} vlastních, {vendor} převzatých z Majordomu a flotily",
+    "en": "rules in force: {own} of the project's own, {vendor} inherited from Majordomus and the fleet"
+  },
+  "build.stats.adrs": {
+    "cs": "architektonických rozhodnutí (ADR) s kontextem, volbou a důsledky",
+    "en": "architecture decision records (ADRs), each with its context, choice and consequences"
+  },
+  "build.stats.features": {
+    "cs": "hotových funkcí v záznamech, rozpracovaných {draft}",
+    "en": "stable features on record, {draft} more in progress"
+  },
+  "build.stats.gates": {
+    "cs": "bran v CI a při dokončení úkolu; každá umí změnu odmítnout",
+    "en": "gates in CI and at task finish, each able to refuse a change"
+  },
+  "build.stats.tests": {
+    "cs": "testů zapsaných v {unit} souborech Vitestu a {e2e} scénářích Playwrightu ve skutečném prohlížeči",
+    "en": "tests written across {unit} Vitest files and {e2e} Playwright specs that run in a real browser"
+  },
+  "build.stats.releases": {
+    "cs": "vydání podle sémantického verzování, poslední v{latest}",
+    "en": "releases under semantic versioning, the latest v{latest}"
+  },
+  "build.stats.plan": {
+    "cs": "uzavřených úkolů plánu z {issues} v {milestones} milnících",
+    "en": "plan issues closed out of {issues}, across {milestones} milestones"
+  },
+  "build.stats.kernel": {
+    "cs": "testů jádra v Rustu; skriptů cviků v Rhai: {scripts}, souborů definic: {files}",
+    "en": "Rust kernel tests; Rhai exercise scripts: {scripts}, definition files: {files}"
+  },
+  "build.ai.title": {
+    "cs": "Vrstva .ai: pravidla, rozhodnutí, funkce, plán",
+    "en": "The .ai layer: rules, decisions, features, plan"
+  },
+  "build.ai.body": {
+    "cs": "Co projekt slibuje, jak se rozhodl a co ještě udělá, leží v repozitáři jako soubory, které stejně čte člověk i agent kteréhokoli dodavatele. Z nich se skládá tahle stránka, README i stránka Pod kapotou; nic z toho se nepřepisuje ručně.",
+    "en": "What the project promises, how it decided and what it will do next all live in the repository as files that a person and an agent from any vendor read the same way. This page, the README and the Under the hood page are built from them; none of it is retyped by hand."
+  },
+  "build.majordomus.title": {
+    "cs": "Dohled Majordomus",
+    "en": "Supervised by Majordomus"
+  },
+  "build.majordomus.body": {
+    "cs": "Majordomus vede každý úkol od zadání po nasazení. {blocking} z {total} pravidel je blokujících: brána odmítne nový řádek, který žádný test nespustil, zastaralý obrázek v README i síťový požadavek z aplikace. Hotovo je až to, co produkce servíruje a co tam prošlo testy v prohlížeči; teprve ten commit dostane značku vydání.",
+    "en": "Majordomus takes every task from the brief to the deploy. {blocking} of the {total} rules are blocking: a gate refuses a new line no test ran, a stale figure in the README and any network request from the app. Work is done only when production serves it and it passed the browser tests there; only that commit gets a release tag."
+  },
+  "build.kernel.title": {
+    "cs": "Jádro v Rustu, cviky ve skriptech Rhai",
+    "en": "A Rust kernel, exercises as Rhai scripts"
+  },
+  "build.kernel.body": {
+    "cs": "Vyhlazení třesu, úhly kloubů a biomechanika běží v jádře z Rustu přeloženém do WebAssembly a test ho drží shodné s dvojčetem v TypeScriptu. Cvik je jeden soubor definice: kliky jsou skript v Rhai, který jádro spouští, a každý práh má svůj soubor.",
+    "en": "Smoothing, joint angles and biomechanics run in a Rust kernel compiled to WebAssembly, and a test keeps it equal to its TypeScript twin. An exercise is one definition file: push-ups are a Rhai script the kernel runs, and every threshold has a file of its own."
+  },
+  "build.privacy.title": {
+    "cs": "Jen na tvém zařízení",
+    "en": "Only on your device"
+  },
+  "build.privacy.body": {
+    "cs": "Žádný server, žádný účet, žádná analytika. Pravidlo zakazuje kódu aplikace jakýkoli síťový požadavek a brána to kontroluje při každé změně; snímky, body těla i deník zůstávají v prohlížeči.",
+    "en": "No server, no account, no analytics. A rule forbids the app's code any network request and a gate checks it on every change; frames, body landmarks and the journal stay in your browser."
+  },
+  "build.featuresTitle": {
+    "cs": "Funkce, které drží projekt",
+    "en": "Features that hold the project together"
+  },
+  "build.links": {
+    "cs": "Přečti si víc",
+    "en": "Read more"
+  },
+  "build.repo": {
+    "cs": "Kód na GitHubu",
+    "en": "Code on GitHub"
+  },
+  "build.adrs": {
+    "cs": "Rozhodnutí (ADR)",
+    "en": "Decisions (ADRs)"
+  },
+  "build.docs": {
+    "cs": "Dokumentace",
+    "en": "Documentation"
+  },
+  "build.ai": {
+    "cs": "Vrstva .ai",
+    "en": "The .ai layer"
+  },
+  "build.cta": {
+    "cs": "Pod kapotou: všechny záznamy",
+    "en": "Under the hood: every record"
+  },
+  "next.why": {
+    "cs": "Vyzkoušet bez kamery",
+    "en": "Try it without a camera"
+  },
+  "next.chart": {
+    "cs": "Spustit sestavu",
+    "en": "Start the routine"
+  },
+  "next.vitals": {
+    "cs": "Posunout prahy v analyzátoru",
+    "en": "Tune the thresholds in the analyser"
+  },
+  "next.cards": {
+    "cs": "Otevřít návody",
+    "en": "Open the guides"
+  },
+  "next.pipeline": {
+    "cs": "Jak je BoxER postavený",
+    "en": "How BoxER is built"
+  },
+  "next.lab": {
+    "cs": "Otevřít 3D laboratoř",
+    "en": "Open the 3D lab"
+  },
+  "next.gallery": {
+    "cs": "Všechny obrázky pod kapotou",
+    "en": "Every figure, under the hood"
+  },
+  "next.family": {
+    "cs": "Jak dohlíží Majordomus",
+    "en": "How Majordomus supervises"
+  },
+  "next.faq": {
+    "cs": "Nainstalovat aplikaci",
+    "en": "Install the app"
+  },
+  "next.more": {
+    "cs": "Další cesty",
+    "en": "More ways in"
+  },
+  "next.install": {
+    "cs": "Nainstalovat aplikaci",
+    "en": "Install the app"
+  },
+  "next.guides": {
+    "cs": "Otevřít návody",
+    "en": "Open the guides"
+  },
+  "next.lab3d": {
+    "cs": "Otevřít 3D laboratoř",
+    "en": "Open the 3D lab"
+  },
+  "next.installNote": {
+    "cs": "Aplikace se nainstaluje z prohlížeče: v aplikaci klepni na Nainstalovat, nebo v nabídce prohlížeče na Přidat na plochu. Pak funguje i bez sítě.",
+    "en": "The app installs from your browser: tap Install in the app, or Add to Home Screen in the browser menu. It then works offline too."
+  },
+  "next.method": {
+    "cs": "Otevřít tréninkové plány",
+    "en": "Open the training plans"
+  },
+  "next.news": {
+    "cs": "Otevřít aplikaci",
+    "en": "Open the app"
+  }
+}

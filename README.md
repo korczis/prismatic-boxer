@@ -412,6 +412,18 @@ diagnosed by the real analysers, with the motion and full-screen state in the ad
 laboratory runs the analysers on the demo athlete with the speed and camera noise you choose.
 Every figure on it is one of those in this README, in Czech ([table below](#figures)).
 
+Two sections sell the product from the repository itself
+([`src/landing/showcase.ts`](src/landing/showcase.ts)). "Co BoxER umí" (`#funkce`) is a card per
+stable or draft [feature record](.ai/repo/features), grouped by the record's `domain` (train,
+learn, analyse, 3D and AR, install), each card one link to where the feature is used, with its
+status badge and call to action; the plan catalogue follows by family. The words and the address
+of a card are the record's `## On the landing` block, Czech with its English, so a new record is
+a new card with no edit of the page. "Jak je BoxER postavený" (`#jak-je-postaveny`) shows the
+`.ai` layer, Majordomus supervision, the Rust kernel with its Rhai scripts and local-only
+privacy, with every number (rules, decisions, features, gates, tests, releases, plan issues,
+kernel tests) counted from the repository at build time beside the file it was counted in.
+Every section of the landing ends with one call to action (`data-cta`).
+
 <table>
   <tr>
     <td width="50%"><a href="https://korczis.github.io/prismatic-boxer/?motion=shadowbox"><img src="docs/img/shot-landing.png" alt="The landing page with its live simulator" width="100%"></a></td>
