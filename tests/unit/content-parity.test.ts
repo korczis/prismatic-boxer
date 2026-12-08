@@ -16,7 +16,8 @@ import {
 // (I042); arm circles and jumping jacks at the commits that wrote
 // tests/fixtures/content/<id>*.json (I043, I045). The test holds every later analyser to them,
 // frame by frame (the digest and the gauge sums cover every frame). BOXER_GOLDEN=write rewrites
-// every file, BOXER_GOLDEN=write:<id> those of one definition, which is only right when a change of behaviour is intended and reviewed.
+// every file, BOXER_GOLDEN=write:<id> those of one definition, which is only right when a change
+// of behaviour is intended and reviewed.
 
 /** Equal angles (or sums of 30 of them) on any processor: within a thousandth of a degree. */
 const near = (a: number, b: number, what: string) =>
