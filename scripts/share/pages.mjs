@@ -101,8 +101,8 @@ export function shareRoutes({ world, routes, entityRoot }) {
  * The model of every share page in every language. `x` carries {world, routes, entityRoot,
  * share (src/ui/share.ts), site, siteName} and `routesIn` ({locale: the route table as the app
  * renders it in that language}; absent, every language reads `routes`). Each page: {route,
- * locale, path, url, image, alternates, kicker, title, en, summary, fact, figures: [{spec, marks, label}], headTitle,
- * description, alt, type, jsonLd, fallbacks}.
+ * locale, path, url, image, alternates, kicker, title, en, summary, fact, figures: [{spec,
+ * marks, label}], headTitle, description, alt, type, jsonLd, fallbacks}.
  */
 export function sharePages(x) {
   const { world, routes, entityRoot, share, site, siteName } = x;
