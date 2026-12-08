@@ -8,6 +8,7 @@ import { renderGuides } from './ui/guides';
 import { renderLibrary } from './ui/library';
 import { renderOverview } from './ui/overview';
 import { renderPlans } from './ui/plans';
+import { ENTITY_ROOT, parseEntityPath } from './entities/route';
 import { parse, type Route } from './ui/router';
 import { renderSettings } from './ui/settings';
 import { keepSidebarHonest, skipTo } from './ui/shell';
@@ -28,6 +29,7 @@ export const NAV = [
   { path: '/knihovna', label: 'Knihovna', icon: 'book', tab: false },
   { path: '/navody', label: 'Návody', icon: 'book', tab: false },
   { path: '/historie', label: 'Historie', icon: 'history', tab: true },
+  { path: '/analyza', label: 'Analýzy', icon: 'chart', tab: false },
   { path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true },
   { path: '/slovnik', label: 'Slovník', icon: 'book', tab: false },
   { path: '/analyzator', label: 'Analyzátor', icon: 'chart', tab: false },
@@ -52,10 +54,37 @@ const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
       off?.();
     };
   },
+  '/analyza': (root, r) => {
+    let off: (() => void) | null = null;
+    let gone = false;
+    void import('./ui/analyses').then(({ renderAnalyses }) => {
+      if (!gone) off = renderAnalyses(root, r);
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  },
   '/nastaveni': (root) => renderSettings(root),
   '/slovnik': renderGlossary,
   '/analyzator': renderAnalyser,
+  // Every row of every table has a page under #/k (src/entities); loaded when first opened.
+  [ENTITY_ROOT]: (root, r) => {
+    let off: (() => void) | null = null;
+    let gone = false;
+    void import('./ui/entity').then(({ renderEntities }) => {
+      if (!gone) off = renderEntities(root, r);
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  },
 };
+
+/** The view of a path: its own, the entity pages for #/k/..., else the overview. */
+const viewOf = (path: string): string => (Object.hasOwn(VIEWS, path) ? path
+  : parseEntityPath(path) ? ENTITY_ROOT : '/');
 
 function paintNav(active: string): void {
   const side = document.querySelector('[data-nav="sidebar"]');
@@ -84,7 +113,8 @@ let shownPath = '';
 
 function route(): void {
   const r = parse();
-  const view = VIEWS[r.path] ?? VIEWS['/'];
+  const place = viewOf(r.path);
+  const view = VIEWS[place];
   const root = document.getElementById('app')!;
   cleanup?.();
   cleanup = null;
@@ -93,7 +123,8 @@ function route(): void {
   const first = shownPath === '';
   if (moved) window.scrollTo(0, 0);
   shownPath = r.path;
-  paintNav(VIEWS[r.path] ? r.path : '/');
+  // An entity page sits under the library, the shelf that leads to it.
+  paintNav(place === ENTITY_ROOT ? '/knihovna' : place);
   // On a phone the sidebar is a Flowbite drawer: a chosen place closes it.
   const fb = (window as unknown as { FlowbiteInstances?: { getInstance(t: string, id: string):
     { hide(): void; isVisible(): boolean } | undefined } }).FlowbiteInstances;
@@ -103,9 +134,12 @@ function route(): void {
   setCrumbs(here && here.path !== '/' ? [[here.label, `#${here.path}`]] : []);
   cleanup = view(root, r);
   const label = here?.label ?? 'Přehled';
-  document.title = `${label} · Prismatic BoxER`;
+  // An entity page names itself once its row is known (src/ui/entity.ts).
+  if (place !== ENTITY_ROOT) document.title = `${label} · Prismatic BoxER`;
   // A hash route loads no document, so a screen reader is told where it went.
-  if (moved && !first) document.getElementById('announce')!.textContent = label;
+  if (moved && !first && place !== ENTITY_ROOT) {
+    document.getElementById('announce')!.textContent = label;
+  }
   document.documentElement.dataset.route = r.path;
 }
 

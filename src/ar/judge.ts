@@ -216,14 +216,19 @@ export class ArSession {
       reactionMs: null, early: false, speed: null, point: null, world: null }));
   }
 
-  /** Feeds one frame (null: nobody in view) at frame time t. */
-  update(f: PoseFrame | null, t: number = f?.t ?? 0): ArEvent[] {
+  /**
+   * Feeds one frame (null: nobody in view) at frame time t. `hands` is the same moment as the
+   * pose model saw it, before any filter: a filter flattens a punch thrown at the lens
+   * (docs/ar.md), so the punches and the fists are read there, the framing and the pads' place
+   * from `f`.
+   */
+  update(f: PoseFrame | null, t: number = f?.t ?? 0, hands: PoseFrame | null = f): ArEvent[] {
     if (this.done) return [];
     const dt = this.last === null ? 0 : Math.max(0, t - this.last);
     const step = Math.min(dt, MAX_STEP);
     this.last = t;
     this.analyzer.aspect = this.lens.aspect;
-    const recognised = this.analyzer.update(f);
+    const recognised = this.analyzer.update(hands);
     const snap = this.analyzer.snapshot();
     const here = present(f);
     this.stance = this.config.stance === 'auto' ? snap.stance : this.config.stance;
@@ -233,7 +238,7 @@ export class ArSession {
     if (this.phase === 'run' && here) this.clock += step;
     // Nothing joins the two sides of a gap: a punch is never read across it.
     if (dt > MAX_STEP) this.forget();
-    if (here) for (const side of ['left', 'right'] as const) this.track(f, side, t);
+    if (here) for (const side of ['left', 'right'] as const) this.track(hands ?? f, side, t);
     this.away = here ? 0 : this.away + step;
     if (this.phase !== 'run') return this.prepare(f, t, step);
     if (this.away >= AWAY) {

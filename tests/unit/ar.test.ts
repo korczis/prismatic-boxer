@@ -340,14 +340,21 @@ describe('hit judge', () => {
   });
 
   it('reads the model\'s own pose: the drawing filter hides a punch at the lens', () => {
-    const score = (filter: boolean) => {
+    const score = (who: Partner, hands: 'raw' | 'filtered') => {
       const k = createTsKernel();
       const s = new ArSession({ ...DEFAULT_CONFIG, rounds: 8 });
-      play(s, { who: 'boxFrontal', map: (f, t) => (filter ? k.smooth({ ...f, t }) : f) });
+      const at = sparringAt(s.pads, (t) => s.clockAt(t), who);
+      for (let t = 0; !s.done; t += 1000 / FPS) {
+        const raw = at(t)!;
+        const calm = k.smooth(raw);
+        s.update(calm, t, hands === 'raw' ? raw : calm);
+      }
       return s.summary();
     };
-    expect(score(false)).toMatchObject({ targets: 16, hits: 14 });
-    expect(score(true).hits).toBe(0);
+    for (const who of ['boxOrthodox', 'boxSouthpaw', 'boxFrontal'] as const) {
+      expect(score(who, 'raw'), who).toMatchObject({ targets: 16, hits: 14 });
+    }
+    expect(score('boxFrontal', 'filtered').hits).toBe(0);
   });
 
   it('needs to be told of a southpaw whose depth the camera lost', () => {

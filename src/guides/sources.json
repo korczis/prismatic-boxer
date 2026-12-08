@@ -1,406 +1,632 @@
 {
   "ARM_TO_SHOULDERS": {
     "path": "src/vision/framing.ts",
-    "line": 18
+    "line": 18,
+    "doc": "Arm length (shoulder to wrist) as a multiple of shoulder width. A forearm pointing at the camera looks short, so the reach drawn around a shoulder is never less than this; the unit suite checks it against the synthetic athlete's proportions.",
+    "unit": "shoulder widths"
   },
   "ARMS_STRAIGHT": {
     "path": "src/analysis/armCircles.ts",
-    "line": 25
+    "line": 25,
+    "doc": "Elbow angle under which the arms count as bent.",
+    "unit": "degrees"
   },
   "BENT_BEST_MAX": {
     "path": "src/analysis/grading.ts",
-    "line": 14
+    "line": 14,
+    "doc": "A bent-arm punch (hook, uppercut, body shot) is best with the elbow in this range (degrees).",
+    "unit": "degrees"
   },
   "BENT_BEST_MIN": {
     "path": "src/analysis/grading.ts",
-    "line": 13
+    "line": 13,
+    "doc": "A bent-arm punch (hook, uppercut, body shot) is best with the elbow in this range (degrees).",
+    "unit": "degrees"
   },
   "BENT_TOLERANCE": {
     "path": "src/analysis/grading.ts",
-    "line": 16
+    "line": 16,
+    "doc": "How far (degrees) outside that range the bent-arm score falls to zero.",
+    "unit": "degrees"
   },
   "BLOCK_ELBOW": {
     "path": "src/analysis/defence.ts",
-    "line": 28
+    "line": 28,
+    "doc": "Wrist height above the nose (m) of a block, its distance from the nose, its elbow bend, and how long it is held (ms).",
+    "unit": "degrees"
   },
   "BLOCK_HOLD": {
     "path": "src/analysis/defence.ts",
-    "line": 29
+    "line": 29,
+    "doc": "Wrist height above the nose (m) of a block, its distance from the nose, its elbow bend, and how long it is held (ms).",
+    "unit": "ms"
   },
   "BLOCK_REACH": {
     "path": "src/analysis/defence.ts",
-    "line": 27
+    "line": 27,
+    "doc": "Wrist height above the nose (m) of a block, its distance from the nose, its elbow bend, and how long it is held (ms).",
+    "unit": "m"
   },
   "BLOCK_RISE": {
     "path": "src/analysis/defence.ts",
-    "line": 26
+    "line": 26,
+    "doc": "Wrist height above the nose (m) of a block, its distance from the nose, its elbow bend, and how long it is held (ms).",
+    "unit": "m"
   },
   "BODY_DRIVE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 77
+    "line": 77,
+    "doc": "A body uppercut rises at least BODY_RISE (m) and drives forward at least BODY_DRIVE (m).",
+    "unit": "m"
   },
   "BODY_LOW": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 74
+    "line": 74,
+    "doc": "A body shot lands between these depths (m) below the shoulder: the trunk.",
+    "unit": "m"
   },
   "BODY_RISE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 76
+    "line": 76,
+    "doc": "A body uppercut rises at least BODY_RISE (m) and drives forward at least BODY_DRIVE (m).",
+    "unit": "m"
   },
   "BODY_STRAIGHT_DROP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 58
+    "line": 58,
+    "doc": "A straight punch whose fist ends at least this far (m) below the shoulder goes to the body.",
+    "unit": "m"
   },
   "BODY_TOP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 73
+    "line": 73,
+    "doc": "A body shot lands between these depths (m) below the shoulder: the trunk.",
+    "unit": "m"
   },
   "BRIDGE_MS": {
     "path": "src/analysis/armCircles.ts",
-    "line": 65
+    "line": 65,
+    "doc": "How long (ms) an arm may be unreadable in a plane before its turn is no longer joined up. A wrist that crosses the chest passes close to its shoulder as the camera sees it, so each circle has a short stretch with no angle.",
+    "unit": "ms"
   },
   "BRIDGE_TURN": {
     "path": "src/analysis/armCircles.ts",
-    "line": 67
+    "line": 67,
+    "doc": "The largest turn (radians) joined up over such a stretch: near half a turn has no direction.",
+    "unit": "radians"
   },
   "CENTRE_BAND": {
     "path": "src/vision/framing.ts",
-    "line": 24
+    "line": 24,
+    "doc": "How far (share of the width) the shoulders' midpoint may sit from the centre.",
+    "unit": "share"
   },
   "CHECK_HOOK_GAP": {
     "path": "src/analysis/footwork.ts",
-    "line": 39
+    "line": 39,
+    "doc": "A lead-foot pivot starting at most this long (ms) after a lead hook is a check hook.",
+    "unit": "ms"
   },
   "CIRCLE_RADIUS": {
     "path": "src/analysis/armCircles.ts",
-    "line": 27
+    "line": 27,
+    "doc": "Wrist distance from the shoulder, as a share of arm length, under which a circle is small.",
+    "unit": "share"
   },
   "CIRCLE_REST": {
     "path": "src/analysis/armCircles.ts",
-    "line": 36
+    "line": 36,
+    "doc": "Angular speed (rad/s) under which the arms rest and a circle in progress is forgotten: the loops of separate punches would otherwise add up to a circle over a round.",
+    "unit": "rad/s"
   },
   "CIRCLE_TUNING": {
     "path": "src/analysis/armCircles.ts",
-    "line": 139
+    "line": 139,
+    "doc": "The arm-circle analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "CIRCLE_TURN": {
     "path": "src/analysis/footwork.ts",
-    "line": 34
+    "line": 34,
+    "doc": "Circling turns the hips at least this far (degrees) during a sideways step.",
+    "unit": "degrees"
   },
   "CIRCLING_SPEED": {
     "path": "src/analysis/armCircles.ts",
-    "line": 31
+    "line": 31,
+    "doc": "Angular speed (rad/s) above which the arms count as circling.",
+    "unit": "rad/s"
   },
   "COMBO_GAP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 83
+    "line": 83,
+    "doc": "Punches less than this apart (ms) are one run, read as a combination.",
+    "unit": "ms"
   },
   "DEFENCE_GUARD": {
     "path": "src/analysis/defence.ts",
-    "line": 17
+    "line": 17,
+    "doc": "Share of a head movement with both hands in guard: a slip or roll keeps the hands up.",
+    "unit": "share"
   },
   "DEFENCE_WINDOW": {
     "path": "src/analysis/defence.ts",
-    "line": 15
+    "line": 15,
+    "doc": "A head movement must be over within this time (ms); longer is stepping or looking, not one.",
+    "unit": "ms"
   },
   "DETECT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 10
+    "line": 10,
+    "doc": "How long evidence for an exercise must hold before it counts as detected (ms).",
+    "unit": "ms"
   },
   "EDGE": {
     "path": "src/vision/framing.ts",
-    "line": 12
+    "line": 12,
+    "doc": "A joint nearer than this share of the picture to its edge is leaving it.",
+    "unit": "share"
   },
   "END_IDLE": {
     "path": "src/analysis/coach.ts",
-    "line": 14
+    "line": 16,
+    "doc": "How long without the exercise ends an automatic session (ms).",
+    "unit": "ms"
   },
   "EXTENDED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 53
+    "line": 53,
+    "doc": "Reach (share of arm length) of a retracted hand and of a thrown straight punch.",
+    "unit": "share"
   },
   "EXTENSION_FULL": {
     "path": "src/analysis/grading.ts",
-    "line": 11
+    "line": 11,
+    "doc": "Elbow angle (degrees) at full reach of a straight punch: none below MIN, full from FULL.",
+    "unit": "degrees"
   },
   "EXTENSION_MIN": {
     "path": "src/analysis/grading.ts",
-    "line": 10
+    "line": 10,
+    "doc": "Elbow angle (degrees) at full reach of a straight punch: none below MIN, full from FULL.",
+    "unit": "degrees"
   },
   "FOOT_GAP": {
     "path": "src/analysis/footwork.ts",
-    "line": 44
+    "line": 44,
+    "doc": "A gap this long (ms) in the view of the hips or feet is held over, not a reset: a single frame of a hidden ankle does not lose the step it falls in.",
+    "unit": "ms"
   },
   "FOOT_MOVE": {
     "path": "src/analysis/footwork.ts",
-    "line": 15
+    "line": 15,
+    "doc": "A foot has moved once it is this far (torso lengths) from where it rested.",
+    "unit": "torso lengths"
   },
   "FOOT_SETTLE": {
     "path": "src/analysis/footwork.ts",
-    "line": 18
+    "line": 18,
+    "doc": "Both feet are still again when neither moved more than this (torso lengths) in FOOT_SETTLE.",
+    "unit": "ms"
   },
   "FOOT_STILL": {
     "path": "src/analysis/footwork.ts",
-    "line": 17
+    "line": 17,
+    "doc": "Both feet are still again when neither moved more than this (torso lengths) in FOOT_SETTLE.",
+    "unit": "torso lengths"
   },
   "FOOT_VISIBILITY": {
     "path": "src/analysis/footwork.ts",
-    "line": 41
+    "line": 41,
+    "doc": "The joints of a foot count from this visibility up.",
+    "unit": "share"
   },
   "FOOTWORK_WINDOW": {
     "path": "src/analysis/footwork.ts",
-    "line": 20
+    "line": 20,
+    "doc": "Feet moving longer than this (ms) are walking about, not one step: nothing is read.",
+    "unit": "ms"
   },
   "FORESHORTENED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 89
+    "line": 89,
+    "doc": "Below this share of the arm's length in guard, the arm at a punch is foreshortened: it points at the camera and the pose model lost its depth. The punch counts; its form is not judged.",
+    "unit": "share"
   },
   "FROM_GUARD": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 95
+    "line": 95,
+    "doc": "A body shot starts from the guard at most this long (ms) before it lands: circling arms and arms folded over the belly pass the trunk the same way, but not from the chin.",
+    "unit": "ms"
   },
   "GROUPS": {
     "path": "src/vision/framing.ts",
-    "line": 40
+    "line": 40,
+    "doc": ""
   },
   "GUARD_GRACE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 67
+    "line": 67,
+    "doc": "How long a dropped guard may last before it is a fault (ms).",
+    "unit": "ms"
   },
   "GUARD_REACH": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 69
+    "line": 69,
+    "doc": "A hand is up in guard within this distance (m) of its shoulder, at the chin or higher.",
+    "unit": "m"
   },
   "HIPS_TURN": {
     "path": "src/analysis/defence.ts",
-    "line": 23
+    "line": 23,
+    "doc": "A turn of the hips (degrees) during a head movement or a parry makes it the body turning (a pivot), not the head or the hand: the guard swings across the face with the body.",
+    "unit": "degrees"
   },
   "HOME_SPEED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 81
+    "line": 81,
+    "doc": "A hand counts as home in guard below this wrist speed (m/s): passing the chin is not home.",
+    "unit": "m/s"
   },
   "LEG_VISIBILITY": {
     "path": "src/analysis/squats.ts",
-    "line": 28
+    "line": 28,
+    "doc": "Landmark confidence below which a leg is not judged at all.",
+    "unit": "share"
   },
   "LINE_VISIBILITY": {
     "path": "src/analysis/pushups.ts",
-    "line": 29
+    "line": 29,
+    "doc": "Landmark confidence below which the body line is not judged at all.",
+    "unit": "share"
   },
   "LYING_TILT": {
     "path": "src/vision/framing.ts",
-    "line": 26
+    "line": 26,
+    "doc": "Torso tilt (degrees) from which the person lies: push-ups are framed side on, whole body.",
+    "unit": "degrees"
   },
   "MIN_SHOULDERS": {
     "path": "src/vision/framing.ts",
-    "line": 22
+    "line": 22,
+    "doc": "Shoulder width, as a share of the picture's width, under which the person is too far.",
+    "unit": "share"
+  },
+  "OTHER_LEG_VISIBILITY": {
+    "path": "src/analysis/squats.ts",
+    "line": 30,
+    "doc": "Confidence from which the other leg has a say too: below it, its knee is partly a guess.",
+    "unit": "share"
   },
   "OVERHAND_RISE": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 79
+    "line": 79,
+    "doc": "An overhand's fist climbs at least this high (m) above the shoulder before it lands.",
+    "unit": "m"
   },
   "PARRY_CROSS": {
     "path": "src/analysis/defence.ts",
-    "line": 32
+    "line": 32,
+    "doc": "A parry: how far past the body's midline the hand goes (m), how far it sweeps across (m), and within what time (ms).",
+    "unit": "m"
   },
   "PARRY_SWEEP": {
     "path": "src/analysis/defence.ts",
-    "line": 33
+    "line": 33,
+    "doc": "A parry: how far past the body's midline the hand goes (m), how far it sweeps across (m), and within what time (ms).",
+    "unit": "m"
   },
   "PARRY_WINDOW": {
     "path": "src/analysis/defence.ts",
-    "line": 34
+    "line": 34,
+    "doc": "A parry: how far past the body's midline the hand goes (m), how far it sweeps across (m), and within what time (ms).",
+    "unit": "ms"
   },
   "PIVOT_TURN": {
     "path": "src/analysis/footwork.ts",
-    "line": 32
+    "line": 32,
+    "doc": "A pivot turns the hips and the shoulders at least this far (degrees) about a planted foot.",
+    "unit": "degrees"
   },
   "PLANE_REACH": {
     "path": "src/analysis/armCircles.ts",
-    "line": 41
+    "line": 41,
+    "doc": "In-plane reach, as a share of arm length, under which an arm's angle in that plane is noise: the wrist then sits near the plane's centre and a millimetre swings the angle by half a turn.",
+    "unit": "share"
   },
   "PLANK_TILT": {
     "path": "src/analysis/pushups.ts",
-    "line": 31
+    "line": 31,
+    "doc": "Torso tilt from vertical that counts as lying in a plank.",
+    "unit": "degrees"
   },
   "PLANT_STILL": {
     "path": "src/analysis/footwork.ts",
-    "line": 23
+    "line": 23,
+    "doc": "A planted foot (a pivot's axis) moves less than this (torso lengths) at its stillest point: a pivot turns on the ball of the foot, so its heel and ankle swing while its toe stays.",
+    "unit": "torso lengths"
   },
   "PUNCH_WINDOW": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 63
+    "line": 63,
+    "doc": "Distance (m) the wrist must travel within PUNCH_WINDOW for a hook or an uppercut.",
+    "unit": "ms"
   },
   "PUSHUP_DOWN": {
     "path": "src/analysis/pushups.ts",
-    "line": 23
+    "line": 23,
+    "doc": "Elbow angle above which the arms count as locked out, and below which a rep is deep.",
+    "unit": "degrees"
   },
   "PUSHUP_LINE": {
     "path": "src/analysis/pushups.ts",
-    "line": 27
+    "line": 27,
+    "doc": "Shoulder-hip-ankle angle under which the body is no longer a straight plank.",
+    "unit": "degrees"
   },
   "PUSHUP_SHALLOW": {
     "path": "src/analysis/pushups.ts",
-    "line": 25
+    "line": 25,
+    "doc": "A descent that passed this angle but not PUSHUP_DOWN is a shallow rep.",
+    "unit": "degrees"
   },
   "PUSHUP_TUNING": {
     "path": "src/analysis/pushups.ts",
-    "line": 35
+    "line": 35,
+    "doc": "The push-up analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "PUSHUP_UP": {
     "path": "src/analysis/pushups.ts",
-    "line": 22
+    "line": 22,
+    "doc": "Elbow angle above which the arms count as locked out, and below which a rep is deep.",
+    "unit": "degrees"
   },
   "RANK_RECENT": {
     "path": "src/analysis/grading.ts",
-    "line": 140
+    "line": 140,
+    "doc": "How many of the latest graded sessions the rank's form is the mean of.",
+    "unit": "sessions"
   },
   "REACH_SLACK": {
     "path": "src/vision/framing.ts",
-    "line": 20
+    "line": 20,
+    "doc": "Share of an arm's reach that may leave the picture before the person is told to step back.",
+    "unit": "share"
   },
   "REFRACTORY": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 65
+    "line": 65,
+    "doc": "Pause after a punch before the same hand can throw again (ms).",
+    "unit": "ms"
   },
   "RETRACTED": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 52
+    "line": 52,
+    "doc": "Reach (share of arm length) of a retracted hand and of a thrown straight punch.",
+    "unit": "share"
   },
   "RETURN_FAST": {
     "path": "src/analysis/grading.ts",
-    "line": 18
+    "line": 18,
+    "doc": "Time (ms) from the punch to the fist back in guard: full score until FAST, none after SLOW.",
+    "unit": "ms"
   },
   "RETURN_SLOW": {
     "path": "src/analysis/grading.ts",
-    "line": 19
+    "line": 19,
+    "doc": "Time (ms) from the punch to the fist back in guard: full score until FAST, none after SLOW.",
+    "unit": "ms"
   },
   "ROLL_DIP": {
     "path": "src/analysis/defence.ts",
-    "line": 11
+    "line": 11,
+    "doc": "Dip of the head (heights of the neck, nose to shoulder line, in the image) of a roll or a duck.",
+    "unit": "heights of the neck"
   },
   "ROLL_SHIFT": {
     "path": "src/analysis/defence.ts",
-    "line": 13
+    "line": 13,
+    "doc": "Lateral head travel (shoulder widths) during the dip of a roll; with less it is a duck.",
+    "unit": "shoulder widths"
   },
   "ROTATION_FULL": {
     "path": "src/analysis/grading.ts",
-    "line": 22
+    "line": 22,
+    "doc": "Turn of the shoulder line (degrees) into the punch: none below MIN, full from FULL.",
+    "unit": "degrees"
   },
   "ROTATION_MIN": {
     "path": "src/analysis/grading.ts",
-    "line": 21
+    "line": 21,
+    "doc": "Turn of the shoulder line (degrees) into the punch: none below MIN, full from FULL.",
+    "unit": "degrees"
   },
   "SCORE_MAX_LATENCY": {
     "path": "src/analysis/quality.ts",
-    "line": 10
+    "line": 10,
+    "doc": "The highest 95th percentile of pose latency (ms) a technique score is given at.",
+    "unit": "ms"
   },
   "SCORE_MIN_FPS": {
     "path": "src/analysis/quality.ts",
-    "line": 8
+    "line": 8,
+    "doc": "The fewest poses per second a technique score is given at.",
+    "unit": "fps"
   },
   "SEEN_VISIBILITY": {
     "path": "src/vision/framing.ts",
-    "line": 10
+    "line": 10,
+    "doc": "Landmark confidence from which a joint counts as seen (the analysers' own floor).",
+    "unit": "share"
   },
   "SHADOWBOX_TUNING": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 141
+    "line": 141,
+    "doc": "The shadowbox analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "SHUFFLE_LAG": {
     "path": "src/analysis/footwork.ts",
-    "line": 30
+    "line": 30,
+    "doc": "Feet setting off at most this far apart (ms) move together: a shuffle or a pendulum step.",
+    "unit": "ms"
   },
   "SIGNAL_FRAMES": {
     "path": "src/analysis/quality.ts",
-    "line": 12
+    "line": 12,
+    "doc": "Frames the signal is judged over, and how many it takes before it is judged at all.",
+    "unit": "frames"
   },
   "SIGNAL_WARMUP": {
     "path": "src/analysis/quality.ts",
-    "line": 13
+    "line": 13,
+    "doc": "Frames the signal is judged over, and how many it takes before it is judged at all.",
+    "unit": "frames"
   },
   "SLIP_SHIFT": {
     "path": "src/analysis/defence.ts",
-    "line": 9
+    "line": 9,
+    "doc": "Lateral head travel (shoulder widths, in the image) of a slip.",
+    "unit": "shoulder widths"
   },
   "SPEED_FAST": {
     "path": "src/analysis/grading.ts",
-    "line": 25
+    "line": 25,
+    "doc": "Peak wrist speed (m/s) of the punch: none below SLOW, full from FAST.",
+    "unit": "m/s"
   },
   "SPEED_SLOW": {
     "path": "src/analysis/grading.ts",
-    "line": 24
+    "line": 24,
+    "doc": "Peak wrist speed (m/s) of the punch: none below SLOW, full from FAST.",
+    "unit": "m/s"
   },
   "SQUAT_DOWN": {
     "path": "src/analysis/squats.ts",
-    "line": 24
+    "line": 24,
+    "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor.",
+    "unit": "degrees"
+  },
+  "SQUAT_DROP": {
+    "path": "src/analysis/squats.ts",
+    "line": 33,
+    "doc": "How far the hips must go down in the picture for a squat, as a share of the torso's height standing; half of it for a shallow one. Knees that bend on a chair or in a run stay above.",
+    "unit": "share"
+  },
+  "SQUAT_GAP": {
+    "path": "src/analysis/squats.ts",
+    "line": 37,
+    "doc": "How long (ms) the legs may be out of sight within one squat; after more it starts over.",
+    "unit": "ms"
   },
   "SQUAT_HOLD": {
     "path": "src/analysis/coach.ts",
-    "line": 12
+    "line": 12,
+    "doc": "How long after a squat the squats stay recognised (ms): longer than one slow rep.",
+    "unit": "ms"
+  },
+  "SQUAT_MAX_MS": {
+    "path": "src/analysis/squats.ts",
+    "line": 35,
+    "doc": "Longest squat (ms), from leaving the top to standing again: longer is sitting.",
+    "unit": "ms"
+  },
+  "SQUAT_PAIR": {
+    "path": "src/analysis/coach.ts",
+    "line": 14,
+    "doc": "How close (ms) two squats must be to open a session: one alone is a bend to the floor.",
+    "unit": "ms"
   },
   "SQUAT_SHALLOW": {
     "path": "src/analysis/squats.ts",
-    "line": 26
+    "line": 26,
+    "doc": "A descent that passed this angle but not SQUAT_DOWN is a shallow squat.",
+    "unit": "degrees"
   },
   "SQUAT_TUNING": {
     "path": "src/analysis/squats.ts",
-    "line": 47
+    "line": 74,
+    "doc": "The squat analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "SQUAT_UP": {
     "path": "src/analysis/squats.ts",
-    "line": 23
+    "line": 23,
+    "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor.",
+    "unit": "degrees"
   },
   "STANCE_MARGIN": {
     "path": "src/analysis/stance.ts",
-    "line": 9
+    "line": 9,
+    "doc": "How much nearer the camera (m) the left side must be than the right, shoulders and guard hands summed, to read an orthodox stance (and the right side for southpaw). Below it: square, unknown.",
+    "unit": "m"
   },
   "STANCE_SMOOTH": {
     "path": "src/analysis/stance.ts",
-    "line": 11
+    "line": 11,
+    "doc": "Smoothing of the stance reading per frame in guard (exponential, 0..1).",
+    "unit": "share"
   },
   "STEP_HIPS": {
     "path": "src/analysis/defence.ts",
-    "line": 20
+    "line": 20,
+    "doc": "Sideways travel of the hips (shoulder widths, in the image) that makes a head movement a step: a slip, roll or duck moves the head over planted feet, a step carries the hips along.",
+    "unit": "shoulder widths"
   },
   "STEP_SCALE": {
     "path": "src/analysis/footwork.ts",
-    "line": 28
+    "line": 28,
+    "doc": "A step towards or away from the camera grows or shrinks the body in the picture by at least this share.",
+    "unit": "share"
   },
   "STEP_SHIFT": {
     "path": "src/analysis/footwork.ts",
-    "line": 25
+    "line": 25,
+    "doc": "A sideways step moves the feet' midpoint at least this far (torso lengths).",
+    "unit": "torso lengths"
   },
   "STRAIGHT_ELBOW": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 60
+    "line": 60,
+    "doc": "Elbow angle a straight punch must open to.",
+    "unit": "degrees"
   },
   "STRAIGHT_LEVEL": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 56
+    "line": 56,
+    "doc": "A straight punch counts only with the fist at most this far (m) below the shoulder at full reach: dropping the hands straightens the arm too.",
+    "unit": "m"
   },
   "SWING": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 62
+    "line": 62,
+    "doc": "Distance (m) the wrist must travel within PUNCH_WINDOW for a hook or an uppercut.",
+    "unit": "m"
   },
   "SWITCH_YAW": {
     "path": "src/analysis/footwork.ts",
-    "line": 37
+    "line": 37,
+    "doc": "A switch of stance turns the shoulder line from at least this far (degrees) on one side to at least as far on the other.",
+    "unit": "degrees"
   },
   "TUNING": {
     "path": "src/analysis/coach.ts",
-    "line": 50
+    "line": 52,
+    "doc": "Every analyser's tunable thresholds by their constant's name, as in the source: the defaults are the constants, and a laboratory may change any of them for one coach."
   },
   "TURN_BACK": {
     "path": "src/analysis/armCircles.ts",
-    "line": 69
+    "line": 69,
+    "doc": "How far (radians) the arms must turn back before it is a change of direction, not noise.",
+    "unit": "radians"
   },
   "UPPERCUT_TOP": {
     "path": "src/analysis/shadowbox.ts",
-    "line": 71
+    "line": 71,
+    "doc": "An uppercut ends with the fist at least this high (m) above the shoulder: above the guard.",
+    "unit": "m"
   },
   "UPRIGHT_TILT": {
     "path": "src/analysis/armCircles.ts",
-    "line": 29
+    "line": 29,
+    "doc": "Torso tilt (degrees) beyond which the person is not standing, so not circling arms.",
+    "unit": "degrees"
   }
 }

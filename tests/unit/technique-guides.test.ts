@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { GRADES } from '../../src/analysis/grading';
 import { COMBOS, TECHNIQUES, type Technique } from '../../src/analysis/techniques';
 import { DRILLS, programmeOf, PROGRAMMES } from '../../src/demo/synth';
+import { buildWorld } from '../../src/entities/registry';
+import { techniqueKindOf } from '../../src/entities/kinds/refs';
 import { formatThreshold, quoted, THRESHOLDS } from '../../src/guides/catalogue';
 import { COACHING, type Coaching } from '../../src/guides/coaching';
 import {
@@ -9,8 +11,8 @@ import {
   validateTechniqueGuides,
 } from '../../src/guides/techniques';
 import { inSpan, marks, TIMELINE_SPAN } from '../../src/ui/footwork-timeline';
-import { LIBRARY } from '../../src/ui/library';
-import { numbering } from '../../src/ui/technique-guides';
+import { library } from '../../src/ui/library';
+import { guideBody, numbering } from '../../src/ui/technique-guides';
 
 describe('the technique guides', () => {
   it('give every technique and every combination its own guide, in the table\'s order', () => {
@@ -123,6 +125,20 @@ describe('the technique guides', () => {
     expect(programmeOf('nothing')).toBe(PROGRAMMES.demo);
   });
 
+  it('render every step, fault, drill, level and link of every guide', () => {
+    const count = (html: string, id: string) => html.split(`data-testid="${id}"`).length - 1;
+    for (const g of TECHNIQUE_GUIDES) {
+      const html = guideBody(g, 0);
+      expect({ id: g.id, steps: count(html, 'tg-step'), faults: count(html, 'tg-fault'),
+        drills: count(html, 'tg-drill'), levels: count(html, 'tg-level'),
+        variants: count(html, 'tg-variant'), opens: count(html, 'tg-open') })
+        .toEqual({ id: g.id, steps: g.steps.length, faults: g.faults.length,
+          drills: g.drills.length, levels: g.progression.length, variants: g.variants.length,
+          opens: g.opens.length });
+      expect(html).not.toMatch(/undefined|NaN|\[object/);
+    }
+  });
+
   it('explain the boxing numbers from the table', () => {
     expect(numbering()).toBe('1 direkt přední rukou, 2 direkt zadní rukou, 3 přední hák, '
       + '4 zadní hák, 5 přední zvedák, 6 zadní zvedák');
@@ -138,9 +154,12 @@ describe('the technique guides', () => {
     expect(inSpan(moves, 9001 + TIMELINE_SPAN)).toEqual([]);
   });
 
-  it('are where the library sends a technique', () => {
-    const jab = LIBRARY.find((i) => i.id === 'jab')!;
-    expect(jab.href).toBe('#/navody?t=jab');
-    expect(LIBRARY.find((i) => i.id === 'guardDown')!.href).toBe('#/slovnik?term=guardDown');
+  it('are one link from every technique\'s page, where the library sends', () => {
+    expect(library().find((i) => i.id === 'jab')!.href).toBe('#/k/technique/jab');
+    const w = buildWorld({ sessions: [] });
+    for (const t of TECHNIQUES) {
+      const page = w.rows(techniqueKindOf(t)).find((e) => e.id === t.id)!;
+      expect(page.pages?.map((p) => p.href), t.id).toContain(`#/navody?t=${t.id}`);
+    }
   });
 });

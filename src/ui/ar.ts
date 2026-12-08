@@ -98,7 +98,7 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
   let charts: Charts | null = null;
   let chartsLoading = false;
   let kernel: ReturnType<typeof poseKernel> | null = null;
-  /** The camera's filter, for what is drawn; the judge reads the model's own pose. */
+  /** The camera's filter; the judge also gets the pose before it (ArSession.update). */
   let smooth: (f: PoseFrame) => PoseFrame = (f) => f;
   let detail: { pad?: number; round?: number } = {
     ...(params.has('pad') ? { pad: Number(params.get('pad')) } : {}),
@@ -282,14 +282,14 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
 
   // ---- frames -------------------------------------------------------------------------------
 
-  function onFrame(frame: PoseFrame | null, t: number) {
+  function onFrame(frame: PoseFrame | null, t: number, raw = frame) {
     if (disposed || !session) return;
     // A hidden tab stops the drill; inside an XR session the page itself may count as hidden.
     if (document.hidden && !xr) return;
     const began = performance.now();
     const ft = frames.seen(frame?.t ?? t);
     session.lens = lens();
-    const events = session.update(frame, ft);
+    const events = session.update(frame, ft, raw);
     const mirror = srcKind === 'camera';
     const waiting = session.phase === 'wait';
     say(waiting ? WAIT_TEXT[session.waiting]
@@ -299,9 +299,7 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
       framing.clear();
     }
     framing.update(frame, lens().aspect, mirror, fit());
-    // The filter flattens a punch thrown at the lens below what the analyser recognises
-    // (docs/ar.md), so it steadies the drawn skeleton only.
-    biomech.frame(frame && smooth(frame), { t: ft, began, mirror, fit: fit(), guide: false,
+    biomech.frame(frame, { t: ft, began, mirror, fit: fit(), guide: false,
       detectMs: srcKind === 'camera' ? (source as CameraSource).detectMs : null, coach: null,
       explain: false });
     if (ctx) {
@@ -426,7 +424,7 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     setParams({ src: kind, go: null });
     const s = source;
     try {
-      await s.start((f, _v, t) => onFrame(f, t));
+      await s.start((raw, _v, t) => onFrame(raw && smooth(raw), t, raw));
       if (!current()) return s.stop();
       if (kind === 'camera') {
         setModel('ready', 'Model připraven');

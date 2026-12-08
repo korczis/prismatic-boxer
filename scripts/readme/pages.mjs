@@ -13,8 +13,11 @@ export const VIEW_TEXT = {
   '/trenink': 'The training view: the camera (or the demo athlete), the live diagnosis, the '
     + 'biomechanics overlay, and the guided routine',
   '/plany': 'Training plans: a series of days with targets, ticked off from the journal',
-  '/knihovna': 'The library: one searchable shelf over the exercises, the plans and every entry '
-    + 'of the glossary',
+  '/analyza': 'Analyses of the journal: trends per exercise, punch mix, grades, faults with their '
+    + 'fixes, weekly load, personal bests, biomechanics and inferred insights, each drilling to '
+    + 'its trainings ([analyses](analyses.md))',
+  '/knihovna': 'The library: one searchable shelf over every page the app has (exercises, '
+    + 'techniques, faults, metrics, thresholds, plans, terms), each card leading to its page',
   '/navody': 'Exercise guides: where the camera goes, what good form looks like, the faults '
     + 'watched for and the thresholds behind them',
   '/historie': 'The history: a calendar and weekly bars of the journal, down to one session; '
@@ -70,7 +73,8 @@ export function appViews(main) {
   return nav.map(([, path, label, tab]) => {
     const at = views.indexOf(`'${path}':`);
     if (at < 0) throw new Error(`src/main.ts: ${path} is in NAV but not in VIEWS`);
-    const next = views.slice(at + 1).search(/\n {2}'\//);
+    // The next key may be computed (`[ENTITY_ROOT]:`); its module is not this view's.
+    const next = views.slice(at + 1).search(/\n {2}(?:'\/|\[)/);
     const body = views.slice(at, next < 0 ? undefined : at + 1 + next);
     const lazy = /import\('\.\/([^']+)'\)/.exec(body);
     const name = /\b(render\w+)\b/.exec(body)?.[1];
@@ -97,20 +101,14 @@ export function viewsRegion(views, site, b = '../') {
   }));
 }
 
-/** Where each shelf of the library takes its items from. */
-const SHELF_SOURCE = {
-  exercise: 'src/guides/catalogue.ts',
-  plan: 'src/workout/plans.json',
-};
-
-/** The library's shelves: what each holds and the file it is read from. */
-export function libraryRegion(library, kindName, b = '../') {
-  const kinds = Object.keys(kindName);
-  return table(['Shelf', 'Kind', 'Items', 'Read from'], kinds.map((k) => {
-    const source = SHELF_SOURCE[k] ?? 'src/analysis/glossary.ts';
+/** The library's shelves: what each holds and the file it is read from. Each shelf is a kind
+ *  of entity page, so its source is the kind's own table (`source` in src/entities/). */
+export function libraryRegion(library, kindName, world, b = '../') {
+  return table(['Shelf', 'Kind', 'Items', 'Read from'], Object.keys(kindName).map((k) => {
+    const source = world.kind(k).source;
     return [
       `**${kindName[k]}**`,
-      `\`${k}\``,
+      `[\`${k}\`](entities.md)`,
       String(library.filter((x) => x.kind === k).length),
       `[\`${source}\`](${b}${source})`,
     ];

@@ -60,6 +60,8 @@ export interface Block {
   /** Recognition details when a camera watched (punch kinds, circle directions, faults). */
   detail?: Record<string, number>;
   faults?: Record<string, number>;
+  /** Biomechanics summaries by metric id of src/biomech/metrics.ts (finite, any sign). */
+  biomech?: Record<string, number>;
 }
 
 export interface Totals {
