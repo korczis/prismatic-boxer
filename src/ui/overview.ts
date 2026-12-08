@@ -48,6 +48,10 @@ export function sessionLine(s: Session): string {
   return parts.join(' · ');
 }
 
+/** Every exercise the app knows, as the start of a sentence: "Točení rukama, kliky a plank". */
+export const exerciseList = (): string => new Intl.ListFormat('cs')
+  .format(EXERCISES.map((ex, i) => (i ? EXERCISE_NAME[ex].toLowerCase() : EXERCISE_NAME[ex])));
+
 export function renderOverview(root: HTMLElement): () => void {
   const today = new Date();
   const sessions = journal.list();
@@ -140,10 +144,11 @@ export function renderOverview(root: HTMLElement): () => void {
           <p class="text-xs font-semibold tracking-widest text-primary-400 uppercase">
             — ${esc(longDate(today))}</p>
           <h1 class="text-4xl leading-none font-extrabold tracking-tight text-white uppercase
-            sm:text-5xl">Tréninkový<br /><em class="text-white">deník</em><span
+            sm:text-5xl">Tréninkový <br /><em class="text-white">deník</em><span
             class="text-primary-400">.</span></h1>
-          <p class="max-w-md text-sm text-gray-300">Zapni kameru a cvič. Kliky, točení rukama
-            i shadowboxing se poznají samy, počítají se opakování a hlídá se technika.</p>
+          <p class="max-w-md text-sm text-gray-300" data-testid="hero-lead">Zapni kameru a cvič.
+            ${esc(exerciseList())} se poznají samy, počítají se opakování a hlídá se
+            technika.</p>
           <div class="flex flex-col gap-3 sm:flex-row">
             <a href="${href('/trenink', { mode: 'auto', src: 'camera', go: '1' })}"
               data-testid="start-camera" role="button" class="${BTN.primary}">
@@ -234,7 +239,7 @@ export function renderOverview(root: HTMLElement): () => void {
   return () => undefined;
 }
 
-/** On a phone the library is not in the bottom bar, so the overview leads to it. */
+/** On a phone the library is not in the bottom bar itself, so the overview leads to it too. */
 const LIBRARY_LINK = `<a href="#/knihovna" class="${BTN.secondary}"
   data-testid="overview-library">${icon('book', 'mr-2 h-5 w-5')}Knihovna cviků a technik</a>`;
 

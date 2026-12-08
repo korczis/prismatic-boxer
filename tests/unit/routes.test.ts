@@ -12,8 +12,8 @@ describe('route table', () => {
       expect(r.blurb).toMatch(/^\p{Lu}.{20,}\.$/u);
       expect(r.group === null || (r.group >= 0 && r.group < GROUPS)).toBe(true);
     }
-    // The phone's bottom bar holds five places: more would not fit at 320 px.
-    expect(ROUTES.filter((r) => r.tab)).toHaveLength(5);
+    // The phone's bottom bar holds four places and the sheet Víc: more would not fit at 320 px.
+    expect(ROUTES.filter((r) => r.tab)).toHaveLength(4);
   });
 
   it('reads the route of a hash address, its query aside', () => {

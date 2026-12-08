@@ -13,6 +13,18 @@ thing ([`src/ui/router.ts`](../src/ui/router.ts)).
 Read from `ROUTES` in [`src/ui/routes.ts`](../src/ui/routes.ts) and `VIEWS` in
 [`src/ui/places.ts`](../src/ui/places.ts), in the order the navigation shows them. On a phone the bottom bar holds the views a training needs at hand; the others are in the
 drawer and linked from the overview.
+Read from `ROUTES` in [`src/ui/routes.ts`](../src/ui/routes.ts) and `VIEWS` in
+[`src/ui/places.ts`](../src/ui/places.ts), in the order the navigation shows them. On a phone the
+bottom bar holds the views a training needs at hand, and its last button, Víc, opens a sheet with
+the others, grouped as in the sidebar; the menu button opens the whole sidebar as a drawer. A view
+explains itself in a lead and folded sections ([`src/ui/explain.ts`](../src/ui/explain.ts)); on a
+phone the sections wait behind one row.
+
+Search from anywhere ([`src/ui/search.ts`](../src/ui/search.ts)) finds every view and every row
+of the library, case and accents ignored ("drepy" finds "Dřepy"). On a desktop Ctrl+K (⌘K on a
+Mac) or the header's field opens it, the arrows choose a hit, Enter opens it and Escape closes
+it; on a phone the field is at the top of the sheet Víc. Its index is the route table and the
+entity registry, so nothing is listed for it by hand.
 
 <!-- boxer:derived:begin views -->
 | View | Address | What it is for | Module | Phone |
@@ -20,17 +32,17 @@ drawer and linked from the overview.
 | **Přehled** | [`#/`](https://korczis.github.io/prismatic-boxer/app/#/) | The overview: the weekly goal, a quick start, this week, the latest records, the active plan and the rank, with the way into everything else | [`ui/overview.ts`](../src/ui/overview.ts) | bottom bar |
 | **Trénink** | [`#/trenink`](https://korczis.github.io/prismatic-boxer/app/#/trenink) | The training view: the camera (or the demo athlete), the live diagnosis, the biomechanics overlay, and the guided routine | [`ui/train.ts`](../src/ui/train.ts) | bottom bar |
 | **Plány** | [`#/plany`](https://korczis.github.io/prismatic-boxer/app/#/plany) | Training plans: a series of days with targets, ticked off from the journal | [`ui/plans.ts`](../src/ui/plans.ts) | bottom bar |
-| **AR lapy** | [`#/ar`](https://korczis.github.io/prismatic-boxer/app/#/ar) | AR pads: targets placed from the shoulders, hit only by a recognised punch, scored live with charts per pad and saved as one training; WebXR where the browser offers it | [`ui/ar.ts`](../src/ui/ar.ts) (loaded when opened) | drawer |
+| **AR lapy** | [`#/ar`](https://korczis.github.io/prismatic-boxer/app/#/ar) | AR pads: targets placed from the shoulders, hit only by a recognised punch, scored live with charts per pad and saved as one training; WebXR where the browser offers it | [`ui/ar.ts`](../src/ui/ar.ts) (loaded when opened) | sheet Víc |
 | **Historie** | [`#/historie`](https://korczis.github.io/prismatic-boxer/app/#/historie) | The history: a calendar and weekly bars of the journal, down to one session; backup export and import, deleting a record | [`ui/history.ts`](../src/ui/history.ts) (loaded when opened) | bottom bar |
-| **Analýzy** | [`#/analyza`](https://korczis.github.io/prismatic-boxer/app/#/analyza) | Analyses of the journal: trends per exercise, punch mix, grades, faults with their fixes, weekly load, personal bests, biomechanics and inferred insights, each drilling to its trainings ([analyses](analyses.md)) | [`ui/analyses.ts`](../src/ui/analyses.ts) (loaded when opened) | drawer |
-| **Knihovna** | [`#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) | The library: one searchable shelf over every page the app has (exercises, techniques, faults, metrics, thresholds, plans, terms), each card leading to its page | [`ui/library.ts`](../src/ui/library.ts) | drawer |
-| **Návody** | [`#/navody`](https://korczis.github.io/prismatic-boxer/app/#/navody) | Exercise guides: where the camera goes, what good form looks like, the faults watched for and the thresholds behind them | [`ui/guides.ts`](../src/ui/guides.ts) | drawer |
-| **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every entry by group, with its figure, its signal and its limits | [`ui/glossary.ts`](../src/ui/glossary.ts) | drawer |
-| **3D galerie** | [`#/galerie`](https://korczis.github.io/prismatic-boxer/app/#/galerie) | The 3D gallery: every technique as a transparent skeleton that plays by itself, each card a link into the laboratory, and how to embed it | [`viz3d/gallery.ts`](../src/viz3d/gallery.ts) (loaded when opened) | drawer |
-| **3D laboratoř** | [`#/laborator`](https://korczis.github.io/prismatic-boxer/app/#/laborator) | The 3D laboratory: one skeleton with every control and layer, a live chart that seeks it, the values of the shown layers, and the demo athlete live | [`viz3d/lab.ts`](../src/viz3d/lab.ts) (loaded when opened) | drawer |
-| **Analyzátor** | [`#/analyzator`](https://korczis.github.io/prismatic-boxer/app/#/analyzator) | The analyser laboratory: each exercise replayed through its real analyser and overlay, every threshold a slider that recounts the run, the tuning kept in the address | [`ui/analyser.ts`](../src/ui/analyser.ts) | drawer |
+| **Analýzy** | [`#/analyza`](https://korczis.github.io/prismatic-boxer/app/#/analyza) | Analyses of the journal: trends per exercise, punch mix, grades, faults with their fixes, weekly load, personal bests, biomechanics and inferred insights, each drilling to its trainings ([analyses](analyses.md)) | [`ui/analyses.ts`](../src/ui/analyses.ts) (loaded when opened) | sheet Víc |
+| **Knihovna** | [`#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) | The library: one searchable shelf over every page the app has (exercises, techniques, faults, metrics, thresholds, plans, terms), each card leading to its page | [`ui/library.ts`](../src/ui/library.ts) | sheet Víc |
+| **Návody** | [`#/navody`](https://korczis.github.io/prismatic-boxer/app/#/navody) | Exercise guides: where the camera goes, what good form looks like, the faults watched for and the thresholds behind them | [`ui/guides.ts`](../src/ui/guides.ts) | sheet Víc |
+| **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every entry by group, with its figure, its signal and its limits | [`ui/glossary.ts`](../src/ui/glossary.ts) | sheet Víc |
+| **3D galerie** | [`#/galerie`](https://korczis.github.io/prismatic-boxer/app/#/galerie) | The 3D gallery: every technique as a transparent skeleton that plays by itself, each card a link into the laboratory, and how to embed it | [`viz3d/gallery.ts`](../src/viz3d/gallery.ts) (loaded when opened) | sheet Víc |
+| **3D laboratoř** | [`#/laborator`](https://korczis.github.io/prismatic-boxer/app/#/laborator) | The 3D laboratory: one skeleton with every control and layer, a live chart that seeks it, the values of the shown layers, and the demo athlete live | [`viz3d/lab.ts`](../src/viz3d/lab.ts) (loaded when opened) | sheet Víc |
+| **Analyzátor** | [`#/analyzator`](https://korczis.github.io/prismatic-boxer/app/#/analyzator) | The analyser laboratory: each exercise replayed through its real analyser and overlay, every threshold a slider that recounts the run, the tuning kept in the address | [`ui/analyser.ts`](../src/ui/analyser.ts) | sheet Víc |
 | **Rejstřík** | [`#/k`](https://korczis.github.io/prismatic-boxer/app/#/k) | The index of the entity pages: every row of every table (exercise, technique, fault, metric, threshold, term, plan, session) has its own page under it, linked both ways | [`ui/entity.ts`](../src/ui/entity.ts) (loaded when opened) | from the library |
-| **Nastavení** | [`#/nastaveni`](https://korczis.github.io/prismatic-boxer/app/#/nastaveni) | Settings: each exercise's sets and lengths, the routine's order, the weekly goal, the body mass, sound and appearance | [`ui/settings.ts`](../src/ui/settings.ts) | bottom bar |
+| **Nastavení** | [`#/nastaveni`](https://korczis.github.io/prismatic-boxer/app/#/nastaveni) | Settings: each exercise's sets and lengths, the routine's order, the weekly goal, the body mass, sound and appearance | [`ui/settings.ts`](../src/ui/settings.ts) | sheet Víc |
 <!-- boxer:derived:end views -->
 
 The training view takes its mode from the address: `mode=auto` recognises whatever you do,
