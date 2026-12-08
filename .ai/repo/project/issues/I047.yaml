@@ -1,0 +1,25 @@
+id: "I047"
+milestone: "M010"
+title: "Shadowboxing and its techniques as Rhai scripts"
+slug: "shadowboxing-as-scripts"
+priority: "p2"
+profile: "implementation"
+objective: "Punches, defences, footwork and combinations are recognised by scripts over the stroke's features. The cost per frame is measured first and decides how many scripts run on each frame."
+why: "Owner decision 2026-12-07, Rhai v kernelu (ADR 0012): exercise logic runs as scripts in the kernel, one file per definition. Push-ups went first (I037)."
+scope:
+  - "content"
+  - "crates/kernel"
+  - "src"
+  - "scripts"
+  - "tests"
+depends_on:
+  - "I043"
+acceptance_criteria:
+  - "The script says what the TypeScript analyser said on every trace, programme and motion at 10, 30 and 60 fps, by golden outcomes the analyser wrote before it was deleted"
+  - "The kernel stays in the budget of node scripts/wasm.mjs --measure"
+  - "When the script fails the page says so and the other exercises count on"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

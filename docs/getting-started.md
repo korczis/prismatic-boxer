@@ -58,9 +58,9 @@ yarn install
 yarn dev                  # pose model and runtime, the Rust kernel, then the Vite dev server
 ```
 
-Without Rust, `yarn assets && yarn vite` serves the app without the WebAssembly kernel: it
-falls back to the TypeScript twin with the same maths ([`bestKernel`](../src/kernel/index.ts),
-[the pose kernel](wasm.md)).
+Without Rust, run `yarn wasm --fetch` first: it downloads the kernel CI built from the same
+sources (it needs `gh`, logged in), and `yarn dev` then uses it. `yarn test` and
+`node scripts/readme.mjs` fetch it by themselves ([building the kernel](wasm.md#building-it)).
 
 Before a pull request, the checks that need no build:
 
@@ -100,6 +100,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Architecture](architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [BoxER reliability audit](audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
+| [Definitions, one file each](content.md) | A threshold or an exercise is one file under `content/`. |
 | [Embedding the 3D skeleton](embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](entities.md) | Everything that can have a page has one. |
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |

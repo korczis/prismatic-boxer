@@ -1,6 +1,8 @@
 import 'flowbite';
 import './styles.css';
+import { mountAmbient } from './ambient/app';
 import { ENTITY_ROOT } from './entities/route';
+import { scriptFailure, watchScripts } from './kernel/scripts';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
 import { NOT_FOUND, renderNotFound } from './ui/notfound';
@@ -91,6 +93,7 @@ function route(): void {
 }
 
 const { toasts } = startAlpine();
+mountAmbient(document.body);
 for (const [id, button] of Object.entries(DRAWERS)) {
   const drawer = document.getElementById(id)!;
   keepSidebarHonest(drawer);
@@ -107,6 +110,11 @@ window.addEventListener('pointerdown', () => void cues().unlock().catch(() => un
   once: true,
 });
 route();
+const scriptsAlert = document.getElementById('scripts-failed')!;
+scriptsAlert.querySelector('button')!.addEventListener('click', () => location.reload());
+watchScripts(() => {
+  scriptsAlert.hidden = !scriptFailure();
+});
 // Installable and offline (src/pwa).
 const BASE = import.meta.env.BASE_URL;
 /** Tells the worker, once there is one; without one nothing is listening. */

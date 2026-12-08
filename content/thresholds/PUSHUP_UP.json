@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PUSHUP_UP",
+  "value": 150,
+  "unit": "deg",
+  "doc": "Elbow angle above which the arms count as locked out: a rep ends, or a new one may start, at this angle."
+}

@@ -31,6 +31,9 @@ import {
 import { entitiesRegion } from './readme/entities.mjs';
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
+import { loadContent, usedBy } from './content.mjs';
+import { contentRegions, scriptsRegion } from './readme/content.mjs';
+import { ensureKernel } from './wasm.mjs';
 import { constantSources, guideFigures } from './readme/guides.mjs';
 import { cards, FIGURES, figPath, illustrations } from './readme/illustrations.mjs';
 import { checkLinks } from './readme/links.mjs';
@@ -58,11 +61,15 @@ const IMG = 'docs/img';
 
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
+  ambient: 'The living background of every page: a lazy p5 field stirred by the athlete, in '
+    + 'the hue of the page\'s kind, within a contrast budget',
   ar: 'AR pads: targets placed from the body, the hit judge, the sparring demo, WebXR',
   analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
     + 'recognises the exercise',
   analyser: 'The analyser laboratory: each exercise replayed through its tuned analyser and '
     + 'overlay, the knobs, the run and its chart',
+  content: 'The definitions of content/ in the app: thresholds and exercise interfaces, one '
+    + 'file each, imported by a module derived from the tree (ADR 0012)',
   biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',
   demo: 'The kinematic athlete that drives the demo and the tests',
   entities: 'The entity pages: every row of every table (exercise, technique, fault, metric, '
@@ -97,7 +104,8 @@ export const KEYS = {
   SOUND_KEY: 'Sound on or off, and spoken corrections on or off',
   'color-theme': 'Light or dark, once the person chose one',
   translationKey: 'An empty p5.js translation table, stored so that p5 does not fetch one from '
-    + 'another origin (the landing only)',
+    + 'another origin (the landing\'s hero and the living background)',
+  AMBIENT_KEY: 'The living background: on or off, and its intensity',
 };
 
 /** Exported numeric constants of the analysers, with the line that defines each. */
@@ -106,8 +114,10 @@ export const KEYS = {
 export const isThresholdFile = (path) => path.startsWith('src/analysis/')
   || path === 'src/vision/framing.ts';
 
-export function constantRows(files, modules) {
-  const rows = [];
+export function constantRows(files, modules, thresholds = []) {
+  // The thresholds of content/ (ADR 0012) first: one file each, the line of its value.
+  const rows = thresholds.map((t) => ({ name: t.name, value: t.value, path: t.path,
+    line: t.line, usedBy: t.usedBy ?? [] }));
   for (const f of files.filter((x) => isThresholdFile(x.path))) {
     const mod = modules[f.path];
     f.text.split('\n').forEach((line, i) => {
@@ -225,7 +235,7 @@ export function exercisesRegion({ analysers, constants, m }) {
       a.title,
       file(a.file, a.file.replace(/^src\/analysis\//, '')),
       a.readNames.map((n) => `${n} (${m.types.LM[n]})`).join(', '),
-      constants.filter((c) => c.path === a.file).map((c) =>
+      constants.filter((c) => c.path === a.file || c.usedBy?.includes(a.exercise)).map((c) =>
         `[\`${c.name}\` ${c.value}](${c.path}#L${c.line})`).join(', ') || '—',
     ]));
 }
@@ -296,7 +306,8 @@ export function figuresRegion() {
 
 /** The derived regions of every Markdown page, by path. */
 function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
-  const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, analysers, groups,
+  const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, thresholds,
+    analysers, groups,
     m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
     notes, products, owner, views, replays, world } = d;
   const registers = (b) => ({
@@ -388,10 +399,12 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       measure: `Still pose, ${kern.factor}× less frame-to-frame movement after the filter. A jab: `
         + `peak reach ${kern.peaks.clean} clean, ${kern.peaks.raw} with jitter, `
         + `${kern.peaks.smooth} smoothed, against \`EXTENDED\` ${kern.extended}.`,
+      scripts: scriptsRegion(d.measured),
     },
+    'docs/content.md': contentRegions(d.tree),
     'docs/recognition.md': {
       constants: table(['Constant', 'Value', 'Defined at'],
-        constantRows(files, analysisModules).map((c) =>
+        constantRows(files, analysisModules, thresholds).map((c) =>
           [`\`${c.name}\``, `\`${c.value}\``, link(c.path, c.line, '../')])),
       joints: table(['Analyser', 'Landmarks it reads (index)'], analysers.map((a) => [
         `[${a.title}](../${a.file})`,
@@ -441,7 +454,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
     },
     'docs/glossary.md': {
       index: glossaryIndex(m.glossary, GROUP_EN),
-      entries: glossaryRegion(m, constantRows(files, analysisModules)),
+      entries: glossaryRegion(m, constantRows(files, analysisModules, thresholds)),
     },
     'docs/entities.md': { kinds: entitiesRegion(world) },
     'docs/routine.md': {
@@ -559,15 +572,20 @@ const SOURCES = 'src/guides/sources.json';
 
 /** The app's modules with the constants' source lines derived now: the registry reads them, and
  *  the committed file does not know a constant added since it was written. */
-export async function openApp(root, files) {
-  const sources = `${JSON.stringify(constantSources(files), null, 2)}\n`;
+export async function openApp(root, files, thresholds) {
+  const sources = `${JSON.stringify(constantSources(files, thresholds), null, 2)}\n`;
   return { sources, loader: await openLoader(root, { [SOURCES]: sources }) };
 }
 
 /** Every file the generator owns, as {path: content}, plus the raster inputs. */
 export async function build(root = ROOT) {
+  // The content tree first (ADR 0012): a tree its gate refuses derives nothing.
+  const tree = loadContent(root);
+  if (tree.errors.length) throw new Error(`content: ${tree.errors.join('; ')}`);
+  const users = usedBy(tree.exercises);
+  const thresholds = tree.thresholds.map((t) => ({ ...t, usedBy: users[t.name] ?? [] }));
   const files = sourceFiles(root);
-  const { sources, loader } = await openApp(root, files);
+  const { sources, loader } = await openApp(root, files, thresholds);
   try {
     const m = await loadModules(loader.load);
     const analysisModules = {};
@@ -704,7 +722,10 @@ export async function build(root = ROOT) {
       family,
       story,
       head: renderHead(),
-      constants: constantRows(files, analysisModules),
+      thresholds,
+      tree: { ...tree, thresholds },
+      measured: JSON.parse(readFileSync(join(root, 'crates/kernel/measured.json'), 'utf8')),
+      constants: constantRows(files, analysisModules, thresholds),
       synthetic: corpus(m),
       features: featureLayout(m, analysers),
       root,
@@ -759,6 +780,7 @@ export const SVG_RASTERS = [
 async function main() {
   const args = process.argv.slice(2);
   const check = args.includes('--check');
+  ensureKernel();
   const { motion, summary, bones, ...files } = await build();
   const stale = [];
   for (const [path, content] of Object.entries(files)) {

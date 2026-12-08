@@ -1,0 +1,440 @@
+//! The exercise scripts (ADR 0012): one Rhai file per exercise under `content/exercises/`,
+//! embedded at build time (`content.rs`, derived by `scripts/content.mjs`), compiled once when the
+//! kernel starts and evaluated once per frame per analyser.
+//!
+//! Each analyser opens an instance: its own scope, holding the script's thresholds as constants,
+//! its signals as inputs, its state as variables that persist between frames, and `t`, the
+//! frame's time in ms. The script reports through five host functions: `count_rep(depth,
+//! duration)`, `count_partial()`, `name_fault(fault)`, `show(gauge, value)` and
+//! `show_phase(phase)`; every name it passes must be one its interface declares.
+//!
+//! The sandbox: a raw engine (no standard library packages, no modules, no print, no time), an
+//! operation budget per frame, strict variables (a name not declared fails at compile time), and
+//! a WebAssembly module that imports nothing from its host, so no script reaches any I/O.
+
+use std::cell::RefCell;
+
+use rhai::{Engine, EvalAltResult, ImmutableString, Scope, AST};
+
+use crate::content::DEFINITIONS;
+
+/// Operations one frame of one script may spend; a push-up frame spends about a hundred.
+pub const MAX_OPERATIONS: u64 = 10_000;
+pub const INPUT_CAP: usize = 16;
+pub const OUT_CAP: usize = 32;
+pub const MAX_GAUGES: usize = 8;
+
+/// Output layout of one frame: the phase's index (-1 when not shown), one value per gauge (NaN
+/// when not shown), the number of events, then each event as (kind, a, b).
+pub const O_PHASE: usize = 0;
+pub const O_GAUGES: usize = 1;
+pub const EVENT_REP: f64 = 1.0;
+pub const EVENT_PARTIAL: f64 = 2.0;
+pub const EVENT_FAULT: f64 = 3.0;
+
+/// A state variable's starting value.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Value {
+    Number(f64),
+    Flag(bool),
+    Text(&'static str),
+}
+
+/// One exercise: its script and the interface the script may name.
+pub struct Definition {
+    pub id: &'static str,
+    pub source: &'static str,
+    pub constants: &'static [(&'static str, f64)],
+    pub signals: &'static [&'static str],
+    pub state: &'static [(&'static str, Value)],
+    pub phases: &'static [&'static str],
+    pub gauges: &'static [&'static str],
+    pub faults: &'static [&'static str],
+}
+
+/// Why a frame was not evaluated; the TypeScript side names the same codes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StepError {
+    Handle = -1,
+    Budget = -2,
+    Runtime = -3,
+    Input = -4,
+    Overflow = -5,
+}
+
+/// What the host functions heard during one frame.
+struct Frame {
+    def: usize,
+    phase: f64,
+    gauges: [f64; MAX_GAUGES],
+    events: Vec<(f64, f64, f64)>,
+}
+
+impl Frame {
+    const fn new() -> Self {
+        Self { def: 0, phase: -1.0, gauges: [f64::NAN; MAX_GAUGES], events: Vec::new() }
+    }
+
+    fn begin(&mut self, def: usize) {
+        self.def = def;
+        self.phase = -1.0;
+        self.gauges = [f64::NAN; MAX_GAUGES];
+        self.events.clear();
+    }
+}
+
+thread_local! {
+    static FRAME: RefCell<Frame> = const { RefCell::new(Frame::new()) };
+}
+
+/// The index of `name` in one of the current definition's lists, or a script error.
+fn named(list: fn(&Definition) -> &'static [&'static str], kind: &str, name: &str)
+    -> Result<usize, Box<EvalAltResult>> {
+    let def = FRAME.with(|f| f.borrow().def);
+    let d = &DEFINITIONS[def];
+    list(d)
+        .iter()
+        .position(|n| *n == name)
+        .ok_or_else(|| format!("{}: {kind} {name} is not declared", d.id).into())
+}
+
+/// A raw engine with the sandbox's limits and the five host functions.
+pub fn engine() -> Engine {
+    let mut e = Engine::new_raw();
+    e.set_max_operations(MAX_OPERATIONS);
+    e.set_max_variables(64);
+    e.set_max_string_size(64);
+    e.set_strict_variables(true);
+    e.register_fn("count_rep", |depth: f64, duration: f64| {
+        FRAME.with(|f| f.borrow_mut().events.push((EVENT_REP, depth, duration)));
+    });
+    e.register_fn("count_partial", || {
+        FRAME.with(|f| f.borrow_mut().events.push((EVENT_PARTIAL, 0.0, 0.0)));
+    });
+    e.register_fn("name_fault", |name: ImmutableString| -> Result<(), Box<EvalAltResult>> {
+        let i = named(|d| d.faults, "fault", &name)?;
+        FRAME.with(|f| f.borrow_mut().events.push((EVENT_FAULT, i as f64, 0.0)));
+        Ok(())
+    });
+    e.register_fn("show", |name: ImmutableString, value: f64| -> Result<(), Box<EvalAltResult>> {
+        let i = named(|d| d.gauges, "gauge", &name)?;
+        FRAME.with(|f| f.borrow_mut().gauges[i] = value);
+        Ok(())
+    });
+    e.register_fn("show_phase", |name: ImmutableString| -> Result<(), Box<EvalAltResult>> {
+        let i = named(|d| d.phases, "phase", &name)?;
+        FRAME.with(|f| f.borrow_mut().phase = i as f64);
+        Ok(())
+    });
+    e
+}
+
+/// A definition's scope as the script first sees it: its thresholds as the files give them, or
+/// as `tuned`, one value per threshold in the interface's order.
+pub fn fresh_scope(d: &Definition, tuned: Option<&[f64]>) -> Scope<'static> {
+    let mut s = Scope::new();
+    for (i, (name, value)) in d.constants.iter().enumerate() {
+        s.push_constant(*name, tuned.map_or(*value, |t| t[i]));
+    }
+    for name in d.signals {
+        s.push(*name, 0.0_f64);
+    }
+    s.push("t", 0.0_f64);
+    for (name, value) in d.state {
+        match value {
+            Value::Number(v) => s.push(*name, *v),
+            Value::Flag(v) => s.push(*name, *v),
+            Value::Text(v) => s.push(*name, ImmutableString::from(*v)),
+        };
+    }
+    s
+}
+
+struct Instance {
+    def: usize,
+    scope: Scope<'static>,
+}
+
+/// Every script compiled, and the instances the analysers opened.
+pub struct Host {
+    engine: Engine,
+    asts: Vec<AST>,
+    instances: Vec<Option<Instance>>,
+    /// The last error a script raised, for the analyser to report.
+    pub error: String,
+}
+
+impl Host {
+    /// Compiles every definition; on failure, the index of the first that does not compile and
+    /// the parser's message.
+    pub fn new() -> Result<Self, (usize, String)> {
+        let engine = engine();
+        let mut asts = Vec::with_capacity(DEFINITIONS.len());
+        for (i, d) in DEFINITIONS.iter().enumerate() {
+            let ast = engine
+                .compile_with_scope(&fresh_scope(d, None), d.source)
+                .map_err(|e| (i, format!("{}: {e}", d.id)))?;
+            asts.push(ast);
+        }
+        Ok(Self { engine, asts, instances: Vec::new(), error: String::new() })
+    }
+
+    /// A host with nothing compiled, for a kernel whose scripts failed: it refuses every open.
+    pub fn empty() -> Self {
+        Self { engine: engine(), asts: Vec::new(), instances: Vec::new(), error: String::new() }
+    }
+
+    /// Opens an instance of definition `def` with the files' thresholds, or with `tuned`, one
+    /// value per threshold (the compiled script is shared: constants are not folded into it).
+    /// Its handle, or None for no such definition or a wrong number of thresholds.
+    pub fn open(&mut self, def: usize, tuned: Option<&[f64]>) -> Option<usize> {
+        if def >= self.asts.len() {
+            return None;
+        }
+        let d = &DEFINITIONS[def];
+        if tuned.is_some_and(|t| t.len() != d.constants.len()) {
+            return None;
+        }
+        let inst = Instance { def, scope: fresh_scope(d, tuned) };
+        if let Some(h) = self.instances.iter().position(Option::is_none) {
+            self.instances[h] = Some(inst);
+            Some(h)
+        } else {
+            self.instances.push(Some(inst));
+            Some(self.instances.len() - 1)
+        }
+    }
+
+    /// Frees an instance; its handle may be handed out again.
+    pub fn close(&mut self, handle: usize) {
+        if let Some(slot) = self.instances.get_mut(handle) {
+            *slot = None;
+        }
+    }
+
+    /// One frame of an instance at `t` over `input` (its signals in order); writes `out`.
+    pub fn step(&mut self, handle: usize, t: f64, input: &[f64], out: &mut [f64])
+        -> Result<(), StepError> {
+        let inst =
+            self.instances.get_mut(handle).and_then(Option::as_mut).ok_or(StepError::Handle)?;
+        let d = &DEFINITIONS[inst.def];
+        if input.len() < d.signals.len() {
+            return Err(StepError::Input);
+        }
+        for (name, value) in d.signals.iter().zip(input) {
+            inst.scope.set_value(*name, *value);
+        }
+        inst.scope.set_value("t", t);
+        FRAME.with(|f| f.borrow_mut().begin(inst.def));
+        if let Err(e) = self.engine.run_ast_with_scope(&mut inst.scope, &self.asts[inst.def]) {
+            self.error = format!("{}: {e}", d.id);
+            return Err(match *e {
+                EvalAltResult::ErrorTooManyOperations(..) => StepError::Budget,
+                _ => StepError::Runtime,
+            });
+        }
+        FRAME.with(|f| {
+            let f = f.borrow();
+            let gauges = d.gauges.len();
+            let events = O_GAUGES + gauges + 1;
+            if out.len() < events + 3 * f.events.len() {
+                return Err(StepError::Overflow);
+            }
+            out[O_PHASE] = f.phase;
+            out[O_GAUGES..O_GAUGES + gauges].copy_from_slice(&f.gauges[..gauges]);
+            out[events - 1] = f.events.len() as f64;
+            for (i, (kind, a, b)) in f.events.iter().enumerate() {
+                out[events + 3 * i] = *kind;
+                out[events + 3 * i + 1] = *a;
+                out[events + 3 * i + 2] = *b;
+            }
+            Ok(())
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PUSHUPS: usize = 0;
+
+    /// Signals of content/exercises/pushups.json: present, tilt, armVisibility, elbow, forearm,
+    /// line, lineSign; a body lying in a plank on its hands with the arm well seen.
+    fn plank(elbow: f64, line: f64, sign: f64) -> [f64; 7] {
+        [1.0, 80.0, 0.9, elbow, 0.0, line, sign]
+    }
+
+    /// Runs frames 100 ms apart through a fresh push-up instance; every frame's output.
+    fn run(host: &mut Host, frames: &[[f64; 7]]) -> Vec<[f64; OUT_CAP]> {
+        run_tuned(host, frames, None)
+    }
+
+    fn run_tuned(host: &mut Host, frames: &[[f64; 7]], tuned: Option<&[f64]>)
+        -> Vec<[f64; OUT_CAP]> {
+        let h = host.open(PUSHUPS, tuned).unwrap();
+        let outs = frames
+            .iter()
+            .enumerate()
+            .map(|(i, f)| {
+                let mut out = [0.0; OUT_CAP];
+                host.step(h, i as f64 * 100.0, f, &mut out).unwrap();
+                out
+            })
+            .collect();
+        host.close(h);
+        outs
+    }
+
+    /// The events of one output: (kind, a, b) each.
+    fn events(out: &[f64; OUT_CAP]) -> Vec<(f64, f64, f64)> {
+        let at = O_GAUGES + 2 + 1;
+        (0..out[at - 1] as usize)
+            .map(|i| (out[at + 3 * i], out[at + 3 * i + 1], out[at + 3 * i + 2]))
+            .collect()
+    }
+
+    const DESCENT: [f64; 8] = [160.0, 160.0, 90.0, 90.0, 90.0, 160.0, 170.0, 170.0];
+
+    #[test]
+    fn every_script_compiles_and_the_push_ups_are_first() {
+        assert!(Host::new().is_ok());
+        assert_eq!(DEFINITIONS[PUSHUPS].id, "pushups");
+    }
+
+    #[test]
+    fn a_full_push_up_counts_once_with_its_depth_and_duration() {
+        let mut host = Host::new().unwrap();
+        let frames: Vec<_> = DESCENT.iter().map(|e| plank(*e, 175.0, 1.0)).collect();
+        let outs = run(&mut host, &frames);
+        let all: Vec<_> = outs.iter().flat_map(events).collect();
+        assert_eq!(all.len(), 1, "{all:?}");
+        let (kind, depth, duration) = all[0];
+        assert_eq!(kind, EVENT_REP);
+        assert_eq!(depth, 98.75);
+        assert_eq!(duration, 600.0);
+        assert_eq!(outs[4][O_PHASE], 2.0, "down");
+        assert_eq!(outs[7][O_PHASE], 1.0, "up");
+        assert_eq!(outs[0][O_GAUGES], 160.0, "the elbow is shown");
+        assert_eq!(outs[0][O_GAUGES + 1], 175.0, "the body line is shown");
+    }
+
+    #[test]
+    fn sagging_and_piked_hips_are_named() {
+        let mut host = Host::new().unwrap();
+        for (sign, fault) in [(1.0, 1.0), (-1.0, 2.0)] {
+            let frames: Vec<_> = DESCENT.iter().map(|e| plank(*e, 150.0, sign)).collect();
+            let all: Vec<_> = run(&mut host, &frames).iter().flat_map(events).collect();
+            assert_eq!(all, vec![(EVENT_REP, 98.75, 600.0), (EVENT_FAULT, fault, 0.0)]);
+        }
+    }
+
+    #[test]
+    fn a_shallow_push_up_is_a_partial_and_says_so() {
+        let mut host = Host::new().unwrap();
+        let shallow = [160.0, 160.0, 120.0, 120.0, 120.0, 160.0, 170.0];
+        let frames: Vec<_> = shallow.iter().map(|e| plank(*e, 175.0, 1.0)).collect();
+        let all: Vec<_> = run(&mut host, &frames).iter().flat_map(events).collect();
+        assert_eq!(all, vec![(EVENT_PARTIAL, 0.0, 0.0), (EVENT_FAULT, 0.0, 0.0)]);
+    }
+
+    #[test]
+    fn standing_up_forgets_the_rep_and_shows_nothing() {
+        let mut host = Host::new().unwrap();
+        let mut frames: Vec<_> = DESCENT[..5].iter().map(|e| plank(*e, 175.0, 1.0)).collect();
+        let mut up = plank(170.0, 175.0, 1.0);
+        up[1] = 10.0;
+        frames.push(up);
+        frames.push(plank(170.0, 175.0, 1.0));
+        let outs = run(&mut host, &frames);
+        assert!(outs.iter().all(|o| events(o).is_empty()));
+        assert_eq!(outs[5][O_PHASE], 0.0, "unknown");
+        assert!(outs[5][O_GAUGES].is_nan() && outs[5][O_GAUGES + 1].is_nan());
+        assert_eq!(outs[6][O_PHASE], 1.0, "starts again from the locked-out arms");
+    }
+
+    #[test]
+    fn a_forearm_held_on_the_floor_is_no_push_up_and_a_short_touch_is() {
+        let mut host = Host::new().unwrap();
+        // Frames are 100 ms apart: FOREARM_HOLD is reached on the sixth of them.
+        for (held, reps) in [(5, 1), (6, 0)] {
+            let mut frames = vec![plank(160.0, 175.0, 1.0)];
+            let mut down = plank(80.0, 175.0, 1.0);
+            down[4] = 1.0;
+            frames.extend(&[down; 6][..held]);
+            frames.extend([plank(170.0, 175.0, 1.0); 4]);
+            let outs = run(&mut host, &frames);
+            let counted = outs.iter().flat_map(events).filter(|e| e.0 == EVENT_REP).count();
+            assert_eq!(counted, reps, "{held} frames on the forearm");
+            assert_eq!(outs[held][O_GAUGES].is_nan(), reps == 0, "nothing is shown while held");
+        }
+    }
+
+    #[test]
+    fn a_body_line_not_seen_is_not_shown() {
+        let mut host = Host::new().unwrap();
+        let outs = run(&mut host, &[plank(160.0, f64::NAN, 0.0)]);
+        assert_eq!(outs[0][O_GAUGES], 160.0);
+        assert!(outs[0][O_GAUGES + 1].is_nan());
+    }
+
+    #[test]
+    fn instances_keep_their_own_state_and_handles_are_reused() {
+        let mut host = Host::new().unwrap();
+        let a = host.open(PUSHUPS, None).unwrap();
+        let b = host.open(PUSHUPS, None).unwrap();
+        assert_ne!(a, b);
+        let mut out = [0.0; OUT_CAP];
+        host.step(a, 0.0, &plank(160.0, 175.0, 1.0), &mut out).unwrap();
+        assert_eq!(out[O_PHASE], 1.0);
+        host.step(b, 0.0, &plank(120.0, 175.0, 1.0), &mut out).unwrap();
+        assert_eq!(out[O_PHASE], 0.0);
+        host.step(a, 100.0, &plank(120.0, 175.0, 1.0), &mut out).unwrap();
+        assert_eq!(out[O_PHASE], 1.0, "a still remembers its locked-out arms");
+        host.close(a);
+        assert_eq!(host.open(PUSHUPS, None), Some(a));
+        assert_eq!(host.open(99, None), None);
+        assert_eq!(Host::empty().open(PUSHUPS, None), None, "nothing compiled, nothing opens");
+    }
+
+    #[test]
+    fn thresholds_are_parameters_of_an_instance() {
+        let mut host = Host::new().unwrap();
+        let frames: Vec<_> = DESCENT.iter().map(|e| plank(*e, 175.0, 1.0)).collect();
+        let mut tuned: Vec<f64> = DEFINITIONS[PUSHUPS].constants.iter().map(|c| c.1).collect();
+        let down = DEFINITIONS[PUSHUPS].constants.iter().position(|c| c.0 == "PUSHUP_DOWN");
+        tuned[down.unwrap()] = 80.0;
+        let deeper: Vec<_> =
+            run_tuned(&mut host, &frames, Some(&tuned)).iter().flat_map(events).collect();
+        assert_eq!(deeper, vec![(EVENT_PARTIAL, 0.0, 0.0), (EVENT_FAULT, 0.0, 0.0)]);
+        let files: Vec<_> = run(&mut host, &frames).iter().flat_map(events).collect();
+        assert_eq!(files[0].0, EVENT_REP, "another instance keeps the files' thresholds");
+        assert_eq!(host.open(PUSHUPS, Some(&[1.0])), None, "one value per threshold");
+    }
+
+    #[test]
+    fn misuse_is_refused() {
+        let mut host = Host::new().unwrap();
+        let mut out = [0.0; OUT_CAP];
+        assert_eq!(host.step(7, 0.0, &plank(1.0, 1.0, 1.0), &mut out), Err(StepError::Handle));
+        let h = host.open(PUSHUPS, None).unwrap();
+        assert_eq!(host.step(h, 0.0, &[1.0], &mut out), Err(StepError::Input));
+        let mut tiny = [0.0; 3];
+        let refused = host.step(h, 0.0, &plank(160.0, 1.0, 1.0), &mut tiny);
+        assert_eq!(refused, Err(StepError::Overflow));
+    }
+
+    #[test]
+    fn the_sandbox_holds() {
+        let e = engine();
+        let mut scope = Scope::new();
+        let runaway = e.run_with_scope(&mut scope, "let x = 0; loop { x += 1; }");
+        assert!(matches!(*runaway.unwrap_err(), EvalAltResult::ErrorTooManyOperations(..)));
+        assert!(e.compile_with_scope(&Scope::new(), "undeclared = 1;").is_err(), "strict");
+        FRAME.with(|f| f.borrow_mut().begin(PUSHUPS));
+        assert!(e.run("name_fault(\"tired\");").is_err());
+        assert!(e.run("name_fault(\"shallow\");").is_ok());
+        assert!(e.run("show(\"nothing\", 1.0);").is_err());
+        assert!(e.run("show_phase(\"sideways\");").is_err());
+    }
+}

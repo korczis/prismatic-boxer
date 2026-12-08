@@ -8,6 +8,7 @@ import {
   FAULT_GUIDES, faultsOf, formatThreshold, GUIDES, pieces, quoted, SOURCES, THRESHOLDS,
 } from '../guides/catalogue';
 import { ANGLES } from '../kernel/index';
+import { scriptFailure } from '../kernel/scripts';
 import { CONSTANTS } from '../ui/glossary';
 import { JOINT_GROUPS, type JointGroup } from '../vision/framing';
 import { countsReps, EXERCISES, LM, type Exercise } from '../vision/types';
@@ -90,8 +91,10 @@ export const WATCH_MS = 8000;
 const FRAME_MS = 1000 / 30;
 const exerciseCache = new Map<Motion, Exercise | null>();
 
-/** The exercise the real coach recognises in a motion of the synthetic athlete, or null. */
+/** The exercise the real coach recognises in a motion of the synthetic athlete, or null (also
+ *  for push-ups whose script failed). Call it once `scriptsReady` has settled. */
 export function exerciseOfMotion(motion: Motion): Exercise | null {
+  if (scriptFailure() && motion.startsWith('pushups')) return null;
   if (exerciseCache.has(motion)) return exerciseCache.get(motion)!;
   const coach = new Coach();
   const seen = new Map<Exercise, number>();

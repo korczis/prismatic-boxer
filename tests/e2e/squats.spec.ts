@@ -92,7 +92,7 @@ test('the squat guide quotes the depth threshold and starts the demo', async ({ 
   await expect(page.getByTestId('guide-form').locator('[data-name="SQUAT_DOWN"]'))
     .toHaveText(`${SQUAT_DOWN}°`);
   await expect(page.getByTestId('fault-shallowSquat')).toContainText('Níž do dřepu');
-  await expect(page.getByTestId('fault-figure-shallowSquat').locator('img')).toBeVisible();
+  await expect(page.getByTestId('fault-figure-shallowSquat').getByTestId('figure')).toBeVisible();
   await page.getByTestId('guide-demo').click();
   await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise',
     'squats', { timeout: 15_000 });

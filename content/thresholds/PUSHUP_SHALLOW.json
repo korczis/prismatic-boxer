@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PUSHUP_SHALLOW",
+  "value": 130,
+  "unit": "deg",
+  "doc": "A descent that passed this elbow angle but not PUSHUP_DOWN is a shallow rep: not counted, and said so."
+}
