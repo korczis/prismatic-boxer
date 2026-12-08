@@ -758,6 +758,45 @@ describe('viz3d shared renderer', () => {
     expect(gl.dispose).toHaveBeenCalled();
   });
 
+  it('says when the first view comes on screen and when the last one leaves it', () => {
+    const frames: Array<(t: number) => void> = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+    const s = new Shared(QUALITY.low, () => fakeGl() as never);
+    const said: boolean[] = [];
+    s.onRunning = (on) => said.push(on);
+    const view = () => ({ active: false, tick: () => false, draw: vi.fn(), lost: vi.fn(),
+      failed: vi.fn() });
+    const [a, b] = [view(), view()];
+    const frame = () => frames.shift()!(16);
+    s.add(a);
+    s.add(b);
+    frame();
+    // Mounted below the screen: nothing runs.
+    expect(said).toEqual([]);
+    a.active = true;
+    frame();
+    b.active = true;
+    frame();
+    a.active = false;
+    frame();
+    expect(said).toEqual([true]);
+    // Scrolled away, it is still mounted.
+    b.active = false;
+    frame();
+    expect(said).toEqual([true, false]);
+    a.active = true;
+    frame();
+    // Removed, the loop ends without another frame.
+    s.remove(b);
+    s.remove(a);
+    expect(said).toEqual([true, false, true, false]);
+    s.add(a);
+    frame();
+    s.dispose();
+    expect(said).toEqual([true, false, true, false, true, false]);
+  });
+
   it('a view that throws is told, and the others and the loop go on', () => {
     const frames: Array<(t: number) => void> = [];
     vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => frames.push(cb));

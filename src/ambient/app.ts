@@ -1,12 +1,9 @@
 import { entryById } from '../analysis/glossary';
-import { TECHNIQUES } from '../analysis/techniques';
-import { techniqueKindOf } from '../entities/kinds/refs';
 import { parseEntityPath } from '../entities/route';
 import { parse } from '../ui/router';
 import { routeAt, type RoutePath } from '../ui/routes';
 import { ambient, mountAmbient as mount, type Ambient } from './index';
 import { LOOKS, type AmbientKind } from './kinds';
-import type { Busy } from './policy';
 
 // The app's side of the background: the kind of the page the address names. An entity's own
 // kind wins (an entity page's #/k/<kind>, the library's ?kind=, the glossary's ?group= or the group
@@ -31,14 +28,8 @@ export const ROUTE_KIND: Record<RoutePath, AmbientKind> = {
   '/k': 'library',
 };
 
-/** The routes that need the device for themselves: those that recognise a pose, from the camera
- *  or the demo, and the 3D views. */
-export const BUSY_ROUTES: Partial<Record<RoutePath, Busy>> = {
-  '/trenink': 'pose',
-  '/ar': 'pose',
-  '/galerie': '3d',
-  '/laborator': '3d',
-};
+/** The routes that recognise a pose, from the camera or the demo: the device is all theirs. */
+export const POSE_ROUTES: readonly RoutePath[] = ['/trenink', '/ar'];
 
 const routeOfPath = (path: string) => routeAt(path)?.path as RoutePath | undefined;
 
@@ -51,22 +42,13 @@ export function appKind(hash: string = location.hash): AmbientKind {
   return asked ?? ROUTE_KIND[routeOfPath(r.path) ?? '/'];
 }
 
-/**
- * What needs the device at an address: BUSY_ROUTES, and the 3D skeleton (src/viz3d/panel.ts) on
- * the two pages that show one technique, its guide and its entity page.
- */
-export function busyAt(hash: string = location.hash): Busy {
-  const r = parse(hash);
-  const path = routeOfPath(r.path) ?? '/';
-  const e = parseEntityPath(r.path);
-  const card = TECHNIQUES.some((t) => (path === '/navody' ? t.id === r.params.get('t')
-    : t.id === e?.id && techniqueKindOf(t) === e.kind));
-  return BUSY_ROUTES[path] ?? (card ? '3d' : 'no');
-}
+/** Whether the page at an address recognises a pose. */
+export const posesAt = (hash: string = location.hash): boolean =>
+  (POSE_ROUTES as readonly string[]).includes(routeOfPath(parse(hash).path) ?? '');
 
-/** The app mounts the background and keeps it on the page's kind, out of the way of its work. */
+/** The app mounts the background and keeps it on the page's kind; on POSE_ROUTES there is none. */
 export function mountAmbient(root: HTMLElement): Ambient {
-  const sync = () => ambient.set({ palette: appKind(), busy: busyAt() });
+  const sync = () => ambient.set({ palette: appKind(), pose: posesAt() });
   window.addEventListener('hashchange', sync);
   mount(root);
   sync();

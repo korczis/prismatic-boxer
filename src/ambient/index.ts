@@ -1,10 +1,10 @@
+import { RUNNING_EVENT } from '../viz3d/running';
 import './ambient.css';
 import { lookOf } from './kinds';
 import type { Meter } from './meter';
 import { stillGradient, type Palette } from './palette';
 import {
-  decide, degrade, limit, makeWay, missing, REASON_TEXT, type Busy, type Mode, type Plan,
-  type Reason,
+  decide, degrade, limit, makeWay, missing, REASON_TEXT, type Mode, type Plan, type Reason,
 } from './policy';
 import type { Sketch } from './sketch';
 import { resolvePalette } from './tokens';
@@ -23,13 +23,17 @@ export const CHANGE_EVENT = 'ambientchange';
 /** The sketch is fetched when the page is idle, at the latest this many ms after it is wanted. */
 export const LOAD_WITHIN_MS = 2000;
 
+/** The background moves again this long after the last 3D skeleton left the screen: one view is
+ *  often replaced by the next. */
+export const AFTER_3D_MS = 500;
+
 export interface AmbientOptions {
   /** A kind (src/ambient/kinds.ts) whose hue and motion the page takes. */
   palette?: string;
   /** MIN_INTENSITY..1: how strongly the athlete stirs the field and how bright its streaks. */
   intensity?: number;
-  /** The page shows a 3D view (the layer is one still) or recognises a pose (there is none). */
-  busy?: Busy;
+  /** The page recognises a pose, from the camera or the demo: there is no layer at all. */
+  pose?: boolean;
 }
 
 export interface Status {
@@ -65,7 +69,10 @@ export class Ambient {
   /** The person's switch. */
   on = true;
   intensity = 1;
-  busy: Busy = 'no';
+  pose = false;
+  /** A 3D skeleton is on screen: the layer is one still. */
+  private beside3d = false;
+  private after3d = 0;
   /** When the person last did something; IDLE_MS later the animation rests. */
   lastActive = performance.now();
   /** The step down or the failure this page has seen: kept until the switch is used. */
@@ -77,12 +84,12 @@ export class Ambient {
   private hidden = false;
 
   /** A page sets what the background shows; unset keys keep their value. */
-  set({ palette = this.kind, intensity = this.intensity, busy = this.busy }: AmbientOptions): void {
+  set({ palette = this.kind, intensity = this.intensity, pose = this.pose }: AmbientOptions): void {
     // An address that only changes a parameter must not draw the still again.
-    if (palette === this.kind && intensity === this.intensity && busy === this.busy) return;
+    if (palette === this.kind && intensity === this.intensity && pose === this.pose) return;
     this.kind = palette;
     this.intensity = clampIntensity(intensity);
-    this.busy = busy;
+    this.pose = pose;
     if (this.host) this.replan();
   }
 
@@ -134,6 +141,11 @@ export class Ambient {
     window.addEventListener('vite:preloadError', (e) => {
       if (this.loading) e.stopImmediatePropagation();
     }, true);
+    document.addEventListener(RUNNING_EVENT, (e) => {
+      const on = (e as CustomEvent<boolean>).detail;
+      clearTimeout(this.after3d);
+      this.after3d = window.setTimeout(() => this.make3dRoom(on), on ? 0 : AFTER_3D_MS);
+    });
     // Another tab of the site changed the choice (a null key: it cleared the storage).
     window.addEventListener('storage', (e) => {
       if (e.key !== null && e.key !== AMBIENT_KEY) return;
@@ -145,6 +157,12 @@ export class Ambient {
       if (this.learned?.reason === 'missing') this.learn(null);
     });
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => this.replan());
+    this.replan();
+  }
+
+  private make3dRoom(on: boolean): void {
+    if (on === this.beside3d) return;
+    this.beside3d = on;
     this.replan();
   }
 
@@ -200,7 +218,8 @@ export class Ambient {
       cores: nav.hardwareConcurrency,
       memoryGb: nav.deviceMemory,
     });
-    this.adopt(limit(makeWay(plan, this.busy), this.learned));
+    this.adopt(limit(makeWay(plan, this.pose ? 'pose' : this.beside3d ? '3d' : 'no'),
+      this.learned));
   }
 
   private adopt(plan: Plan): void {
@@ -211,7 +230,7 @@ export class Ambient {
     host.hidden = plan.mode === 'off';
     // blur(0px) would still be a filter for the compositor.
     host.style.setProperty('--ambient-filter', plan.blurPx ? `blur(${plan.blurPx}px)` : 'none');
-    if (this.busy === 'pose') this.drop();
+    if (this.pose) this.drop();
     if (this.draws() && !this.sketch) {
       // After the page's own first render, which must not wait for the animation's code.
       const load = () => { if (this.draws()) this.load().catch(() => this.fail()); };

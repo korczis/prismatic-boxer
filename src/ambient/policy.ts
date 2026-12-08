@@ -74,7 +74,7 @@ export function decide(env: Env): Plan {
 }
 
 /**
- * The page's own work outranks decoration (src/ambient/app.ts: busyAt()). Beside a 3D view the
+ * The page's own work outranks decoration. Beside a 3D skeleton (src/viz3d/running.ts) the
  * animation stands, as one still without the blur. Where a pose is recognised there is no layer
  * at all: even a still is composited again under every frame of the camera.
  */

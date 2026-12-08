@@ -71,6 +71,29 @@ const running = async (page: Page) => {
   await expect.poll(() => frames(page), { timeout: 15_000 }).toBeGreaterThanOrEqual(15);
 };
 
+/** Brings the page's first 3D skeleton on screen: the layer is one still, without the blur. */
+const beside3d = async (page: Page) => {
+  // A panel's skeleton is fetched only near the screen; until then its slot holds a 2D figure.
+  await page.locator('[data-bind="figure"], [data-testid="skeleton"]').first()
+    .scrollIntoViewIfNeeded();
+  await expect(page.getByTestId('skeleton').first()).toBeInViewport({ timeout: 20_000 });
+  await expect(host(page)).toHaveAttribute('data-mode', 'still');
+  await expect(host(page)).toHaveAttribute('data-reason', 'busy');
+  await expect(host(page)).toHaveAttribute('data-state', 'paused');
+  await inked(page);
+  expect(await filter(page)).toBe('none');
+};
+
+const filter = (page: Page) => page.getByTestId('ambient-canvas')
+  .evaluate((c) => getComputedStyle(c).filter);
+
+/** No skeleton is on screen: it runs, with its tier's blur (a slow runner may have left full). */
+const movesAgain = async (page: Page) => {
+  await expect(host(page)).toHaveAttribute('data-mode', 'live');
+  await running(page);
+  expect(await filter(page)).toContain(await data(page, 'tier') === 'full' ? 'blur' : 'none');
+};
+
 /**
  * The worst contrast of any text that sits over the background, against what the layer shows
  * under it now: every pixel of the canvas at the layer's opacity over the page's surface, then
@@ -257,31 +280,42 @@ test.describe('the living background', () => {
     }
   });
 
-  // A 3D skeleton is drawn there, as the page or as a card on it.
+  // A 3D skeleton is drawn there, as the page or as a card on it. No list in the product names
+  // these pages: the skeletons' own loop says when one is on screen (src/viz3d/running.ts).
   for (const [hash, kind] of [['#/galerie', 'technique'], ['#/laborator', 'technique'],
-    ['#/navody?t=jab', 'exercise'], ['#/k/technique/jab', 'technique']]) {
-    test(`stands still at ${hash}, without the blur`, async ({ page }) => {
+    ['#/navody?t=jab', 'exercise'], ['#/navody?ex=squats', 'exercise'],
+    ['#/slovnik?term=jab', 'technique'], ['#/k/technique/jab', 'technique']]) {
+    test(`stands still beside the skeleton of ${hash}, without the blur`, async ({ page }) => {
       await page.goto(`./app/${hash}`);
       await expect(host(page)).toHaveAttribute('data-kind', kind);
-      await expect(host(page)).toHaveAttribute('data-mode', 'still');
-      await expect(host(page)).toHaveAttribute('data-reason', 'busy');
-      await expect(host(page)).toHaveAttribute('data-state', 'paused');
-      await inked(page);
-      const canvas = page.getByTestId('ambient-canvas');
-      expect(await canvas.evaluate((c) => getComputedStyle(c).filter)).toBe('none');
+      await beside3d(page);
       const still = await ink(page);
       await page.waitForTimeout(500);
       expect(await ink(page)).toEqual(still);
       await page.evaluate(() => { location.hash = '#/navody'; });
-      await expect(host(page)).toHaveAttribute('data-reason', 'ok');
-      await running(page);
-      expect(await canvas.evaluate((c) => getComputedStyle(c).filter)).toContain('blur');
+      await movesAgain(page);
       // Coming back from a moving page, pulses and all, draws the same still and not a failure.
       await page.evaluate((h) => { location.hash = h; }, hash);
+      await expect(host(page)).toHaveAttribute('data-kind', kind);
+      await beside3d(page);
       await expect(host(page)).toHaveAttribute('data-frames', '1');
       await expect.poll(() => ink(page)).toEqual(still);
     });
   }
+
+  test('on the landing page it stands while a live card is on screen, and only then', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await running(page);
+    for (let k = 0; k < 2; k++) {
+      await page.locator('#cviky [data-stage]').first().scrollIntoViewIfNeeded();
+      await beside3d(page);
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await expect(page.locator('#cviky boxer-skeleton')).toHaveCount(0);
+      await movesAgain(page);
+    }
+  });
 
   test('asks for the sketch only after the page\'s own first render', async ({ page }) => {
     const asked: string[] = [];
@@ -432,7 +466,7 @@ test.describe('the living background', () => {
       await expect(page.locator('html')).toHaveAttribute('data-route', path.slice(1));
       await expect(host(page)).toHaveAttribute('data-mode', 'still');
       await expect(host(page)).toHaveAttribute('data-reason', path === '#/galerie' ? 'busy'
-        : 'slow');
+        : 'slow', { timeout: 20_000 });
     }
     // The person's switch does.
     await page.getByTestId('f-ambient').uncheck();

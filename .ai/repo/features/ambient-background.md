@@ -30,10 +30,12 @@ p5 build `src/landing/p5.ts`) draws:
 - a glow over the hips that swells with the athlete's mean joint speed.
 
 The signal is the demo athlete (`DEMO` of `src/demo/synth.ts`). The page's own work outranks
-decoration (`busyAt()` of `src/ambient/app.ts`, `makeWay()` of `src/ambient/policy.ts`). Where a
-pose is recognised, the training page and the AR pads, there is no layer at all: no canvas, no loop,
-no blur, since even a still is composited again under every frame of the camera. Beside a 3D view
-(the gallery, the laboratory, a technique's guide and entity page) it is one still without the blur.
+decoration (`makeWay()` of `src/ambient/policy.ts`). Where a pose is recognised, the training page
+and the AR pads (`posesAt()` of `src/ambient/app.ts`), there is no layer at all: no canvas, no loop,
+no blur, since even a still is composited again under every frame of the camera. While a 3D skeleton
+is on screen, on any page, the landing's live cards included, it is one still without the blur. The
+skeletons' one loop (`src/viz3d/renderer.ts`) says when the first comes and the last leaves
+(`RUNNING_EVENT` of `src/viz3d/running.ts`); no list names the pages that have one.
 
 The page's kind sets the hue and the motion (`LOOKS`, `MOTIONS` in `src/ambient/kinds.ts`). An
 entity's kind is its registry's (`src/entities/registry.ts`), read from the address by `appKind()`
@@ -82,10 +84,10 @@ layer is below everything and takes no pointer events) and never sends anything 
 `tests/unit/ambient.test.ts` holds the colour maths, the budget for every kind on both
 stylesheets in both themes (tokens read from `src/styles.css`, `src/landing/landing.css` and
 Tailwind's own theme), every decision of the policy, the kinds of every route and entity,
-that every view with a camera (read from the sources) has no layer and every 3D view a still, the
-signal's pulses on the demo athlete's punches, and the stored choice.
+that every view with a camera (read from the sources) has no layer, the
+signal's pulses on the demo athlete's punches, and the stored choice. `tests/unit/viz3d.test.ts` holds the skeletons' signal.
 `tests/e2e/ambient.spec.ts` checks in Chromium that the layer renders inked pixels behind the
-content of every page, follows the kind and the theme, is wholly off while training, stands still beside 3D, is
+content of every page, follows the kind and the theme, is wholly off while training, stands still beside a 3D skeleton (guides, glossary, landing cards) and moves again without one, is
 fetched only after the page's first render, pauses when hidden, shows a still under reduced motion, paints CSS under save-data
 without fetching the sketch, steps down on a weak or slow device and remembers it, removes itself on failure, keeps one loop
 after tab switches, leaves the page's canvases scrollable by touch, keeps its picture through a
