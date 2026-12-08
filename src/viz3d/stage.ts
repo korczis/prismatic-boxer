@@ -8,6 +8,8 @@ import {
 import { ANGLES } from '../kernel';
 import { applies, format, type Metric } from '../biomech/metrics';
 import { HUD_COLORS } from '../biomech/hud';
+import { currentTheme } from '../theme/dom';
+import type { Theme } from '../theme/themes';
 import { at, DEFAULT_MASS_KG, OUT, S, SEGMENTS, type Segment } from '../kernel/biomech';
 import { BONES, LANDMARK_COUNT } from '../vision/types';
 import { BODY_DENSITY } from './common';
@@ -48,6 +50,16 @@ export const COLORS = {
   glass: new Color('#7dd3fc'),
   good: new Color('#22c55e'),
 };
+
+/** The skeleton's accent is the theme's (src/theme/themes.ts): set now and on every switch. A
+ *  colour drawn each frame follows at once; a material made before the switch keeps its own. */
+export function retint(theme: Theme): void {
+  COLORS.accent.set(theme.skeleton.accent);
+}
+if (typeof window !== 'undefined') {
+  retint(currentTheme());
+  window.addEventListener('boxer-theme', () => retint(currentTheme()));
+}
 
 /** A value 0..1 on the scale cool → accent → warn, into `out`. */
 export function scaleColour(v: number, out: Color): Color {

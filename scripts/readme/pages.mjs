@@ -14,6 +14,9 @@ export const VIEW_TEXT = {
   '/trenink': 'The training view: the camera (or the demo athlete), the live diagnosis, the '
     + 'biomechanics overlay, and the guided routine',
   '/plany': 'Training plans: a series of days with targets, ticked off from the journal',
+  '/po-porodu': 'After birth: a calm programme of breathing, pelvic floor, mobility, callanetics, '
+    + 'yoga and pilates, behind a one-time confirmation of a clinician\'s clearance; it times '
+    + 'what the camera cannot count ([postpartum](postpartum.md))',
   '/analyza': 'Analyses of the journal: trends per exercise, punch mix, grades, faults with their '
     + 'fixes, weekly load, personal bests, biomechanics and inferred insights, each drilling to '
     + 'its trainings ([analyses](analyses.md))',
@@ -75,16 +78,19 @@ export const ROUTE_FILES = ['src/ui/routes.ts', 'src/ui/places.ts'];
  * `VIEWS`, each with its module; `dir` is the folder the sources' relative imports start from
  * (src/ui for ROUTE_FILES).
  */
-export function appViews(main, dir = 'src') {
+export function appViews(main, dir = 'src', labels = {}) {
   const imports = Object.fromEntries([...main.matchAll(
     /^import \{([^}]+)\} from '\.\/([^']+)';/gm,
   )].flatMap((m) => m[1].split(',').map((n) => [n.trim(), `${dir}/${m[2]}.ts`])));
   const views = /const VIEWS\b[^\n]*= \{\n([\s\S]*?)\n\};/.exec(main)?.[1] ?? '';
   const nav = [...main.matchAll(
-    /\bpath: '([^']+)', label: '([^']+)', icon: '[^']*', tab: (true|false)\b(?:, group: (\w+))?/g,
+    new RegExp("\\bpath: '([^']+)', label: (?:'([^']+)'|([^,']+)), icon: '[^']*', "
+      + "tab: (true|false)\\b(?:, group: (\\w+))?", 'g'),
   )];
   if (!nav.length) throw new Error('the route table: no NAV entries found');
-  return nav.map(([, path, label, tab, group]) => {
+  // A label computed from data (`tr(PROGRAMME.title)`) is named by `labels`, the real table's.
+  return nav.map(([, path, literal, computed, tab, group]) => {
+    const label = literal ?? labels[path] ?? computed.trim();
     const at = views.indexOf(`'${path}':`);
     if (at < 0) throw new Error(`the route table: ${path} is in NAV but not in VIEWS`);
     // The next key may be computed (`[ENTITY_ROOT]:`); its module is not this view's.

@@ -31,6 +31,7 @@ import {
 import { entitiesRegion } from './readme/entities.mjs';
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
 import { docRegions, entryPlates, readmeRegion } from './readme/plates.mjs';
+import { daysRegion, movesRegion, themesRegion } from './readme/postpartum.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
 import { loadContent, usedBy } from './content.mjs';
 import { contentRegions, scriptsRegion } from './readme/content.mjs';
@@ -77,6 +78,10 @@ export const FOLDERS = {
     + 'plan, term, session ...) as derived page data, and the relation graph between them',
   device: 'Sound cues, wake lock, full screen',
   guides: 'In-app guides: camera, form, faults, overlay tips; every number from the code',
+  i18n: 'Texts in both languages of the site, cs and en: the LocalizedText pair and the page\'s '
+    + 'language',
+  postpartum: 'The Po porodu programme: its days, moves and every text as data, what is timed '
+    + 'and what is counted, and the one-time confirmation of a clinician\'s clearance',
   privacy: 'The promise that nothing leaves the device, as code: the page policy, MediaPipe\'s usage '
     + 'report refused, the count of requests sent elsewhere, delete-all (roadmap R07)',
   replay: 'Landmark traces and the replay harness that scores the coach against their '
@@ -87,6 +92,8 @@ export const FOLDERS = {
   pwa: 'The installable, offline app: the service worker, its build-derived precache list and '
     + 'the build plugin that writes sw.js',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
+  theme: 'The themes as data (dark, light, Růžová): colour families, chart tokens, the '
+    + 'skeleton\'s accent, and the head script that applies one before the first paint',
   ui: 'The app\'s views on Flowbite Pro: overview, training, plans, library, guides, glossary, '
     + 'history, settings, the analyser laboratory',
   vision: 'Landmark types, the camera with the pose model, the demo source, drawing, framing',
@@ -103,7 +110,10 @@ export const KEYS = {
   META_KEY: 'The training view of a draft (mode, exercise, camera or demo), so it reopens as '
     + 'it was',
   SOUND_KEY: 'Sound on or off, and spoken corrections on or off',
-  'color-theme': 'Light or dark, once the person chose one',
+  THEME_KEY: 'The theme (dark, light, Růžová or the system\'s), once the person chose one or '
+    + 'opened a link that names one',
+  POSTPARTUM_KEY: 'That the person confirmed a doctor or physiotherapist cleared her for the Po '
+    + 'porodu programme: the word "cleared" and nothing else, no date',
   translationKey: 'An empty p5.js translation table, stored so that p5 does not fetch one from '
     + 'another origin (the landing\'s hero and the living background)',
   AMBIENT_KEY: 'The living background: on or off, and its intensity',
@@ -300,7 +310,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, thresholds,
     analysers, groups,
     m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
-    notes, products, owner, views, replays, world, refs } = d;
+    notes, products, owner, views, replays, world, refs, postpartumData, themeData } = d;
   const registers = (b) => ({
     decisions: decisionsRegion(adrList, owner, b),
     features: featuresRegion(products, adrList, b),
@@ -449,6 +459,8 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         (id) => entryPlates(family, refs.glossaryRef(id))),
     },
     'docs/entities.md': { kinds: entitiesRegion(world) },
+    'docs/postpartum.md': { days: daysRegion(postpartumData), moves: movesRegion(postpartumData) },
+    'docs/themes.md': { themes: themesRegion(themeData) },
     'docs/routine.md': {
       program: table(['#', 'Exercise', 'Phase', 'Length', 'Counts as'], phases.map((p) => [
         String(p.index),
@@ -695,8 +707,10 @@ export async function build(root = ROOT) {
     }
     m.library = await loader.load('/src/ui/library.ts');
     m.plans = await loader.load('/src/workout/plans.ts');
+    const labels = Object.fromEntries((await loader.load('/src/ui/routes.ts')).ROUTES
+      .map((r) => [r.path, r.label]));
     const views = appViews(ROUTE_FILES.map((f) => readFileSync(join(root, f), 'utf8'))
-      .join('\n'), 'src/ui');
+      .join('\n'), 'src/ui', labels);
     const replays = await replayReports(loader, root);
     const pages = regionsOf({
       acc,
@@ -733,6 +747,8 @@ export async function build(root = ROOT) {
       owner: ownerDecisions(root),
       world: (await loader.load('/src/entities/registry.ts')).buildWorld({ sessions: [] }),
       refs: await loader.load('/src/entities/kinds/refs.ts'),
+      postpartumData: await loader.load('/src/postpartum/programme.ts'),
+      themeData: await loader.load('/src/theme/themes.ts'),
     });
     for (const [path, regions] of Object.entries(pages)) {
       const abs = join(root, path);

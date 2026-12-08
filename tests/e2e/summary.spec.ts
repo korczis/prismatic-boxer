@@ -231,8 +231,10 @@ for (const [name, src] of [['the demo', '&src=demo&demo=faults'], ['no camera', 
     await page.getByTestId('pause').click();
     const report: Record<string, string[]> = {};
     for (const theme of THEMES) {
-      await page.evaluate((d) => document.documentElement.classList.toggle('dark', d),
-        theme === 'dark');
+      await page.evaluate((t) => {
+        document.documentElement.classList.toggle('dark', t === 'dark');
+        document.documentElement.dataset.theme = t;
+      }, theme);
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
         await expect(card(page)).toBeVisible();

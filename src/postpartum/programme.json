@@ -1,0 +1,436 @@
+{
+  "title": { "cs": "Po porodu", "en": "After birth" },
+  "lead": {
+    "cs": "Klidný program na návrat k pohybu po porodu: dech, pánevní dno, jemná mobilita, kalanetika, jóga a pilates. Krátké dny, žádný spěch.",
+    "en": "A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates. Short days, no hurry."
+  },
+  "safety": {
+    "title": { "cs": "Než začneš", "en": "Before you start" },
+    "text": {
+      "cs": "Program je pro dobu, kdy ti lékař nebo fyzioterapeut řekl, že můžeš začít cvičit. Neposuzuje tvůj stav a nenahrazuje jejich radu. Když tě při cvičení něco bolí, přestaň a zeptej se jich.",
+      "en": "This programme is for when a doctor or physiotherapist has told you that you can start exercising. It does not judge your condition and does not replace their advice. If anything hurts while you exercise, stop and ask them."
+    },
+    "confirm": {
+      "cs": "Lékař nebo fyzioterapeut mi cvičení po porodu povolil.",
+      "en": "A doctor or physiotherapist has said I can exercise after giving birth."
+    },
+    "button": { "cs": "Potvrzuji a chci začít", "en": "I confirm, let me start" },
+    "stored": {
+      "cs": "Potvrzení zůstává jen v tomto prohlížeči, bez data a bez dalších údajů. Smaže se spolu s ostatními daty BoxERu.",
+      "en": "The confirmation stays in this browser only, with no date and nothing else. It is deleted together with BoxER's other data."
+    },
+    "confirmed": {
+      "cs": "Potvrdila jsi, že ti cvičení povolil lékař nebo fyzioterapeut.",
+      "en": "You confirmed that a doctor or physiotherapist has said you can exercise."
+    },
+    "withdraw": { "cs": "Vzít potvrzení zpět", "en": "Take the confirmation back" }
+  },
+  "honesty": {
+    "title": { "cs": "Co aplikace umí a co ne", "en": "What the app can and cannot do" },
+    "timed": {
+      "cs": "Dech, pánevní dno, mobilitu a kalanetiku aplikace jen měří časem. Nepozná, jestli je děláš správně.",
+      "en": "Breathing, the pelvic floor, mobility and callanetics are only timed. The app cannot tell whether you do them right."
+    },
+    "counted": {
+      "cs": "Kamerou umí spočítat, stejně jako v ostatních trénincích:",
+      "en": "The camera can count these, as in the other trainings:"
+    },
+    "coming": {
+      "cs": "Cviky označené Připravujeme zatím nepočítá: ukazuje jejich návod a měří čas. Počítat je začne, až pro ně bude hotové rozpoznávání.",
+      "en": "Moves marked Coming are not counted yet: the app shows how to do them and times them. It starts counting them once their recognition is ready."
+    },
+    "results": {
+      "cs": "Program nic neslibuje: ani rychlost návratu, ani výsledky. Je to pohyb, ne léčba.",
+      "en": "The programme promises nothing: neither how fast you get back nor any results. It is movement, not treatment."
+    }
+  },
+  "leftOut": {
+    "title": { "cs": "Co v programu není", "en": "What the programme leaves out" },
+    "moves": [
+      { "cs": "sklapovačky", "en": "sit-ups" },
+      { "cs": "zkracovačky", "en": "crunches" },
+      { "cs": "plank", "en": "planks" },
+      { "cs": "kliky", "en": "push-ups" },
+      { "cs": "panáky a jiné skoky", "en": "jumping jacks and other jumps" }
+    ],
+    "why": {
+      "cs": "Vynechali jsme je z opatrnosti. Nic tím neříkáme o tvém těle; jestli a kdy je zařadit, ti řekne lékař nebo fyzioterapeut.",
+      "en": "We left them out as a precaution. It says nothing about your body; a doctor or physiotherapist will tell you whether and when to add them."
+    }
+  },
+  "sources": [
+    {
+      "id": "acog-804",
+      "label": {
+        "cs": "ACOG Committee Opinion 804: Physical Activity and Exercise During Pregnancy and the Postpartum Period (2020)",
+        "en": "ACOG Committee Opinion 804: Physical Activity and Exercise During Pregnancy and the Postpartum Period (2020)"
+      },
+      "url": "https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2020/04/physical-activity-and-exercise-during-pregnancy-and-the-postpartum-period"
+    }
+  ],
+  "rules": [
+    {
+      "text": {
+        "cs": "Začni, až ti lékař nebo fyzioterapeut řekne, že můžeš, a přidávej postupně.",
+        "en": "Start when a doctor or physiotherapist says you can, and build up gradually."
+      },
+      "source": "acog-804"
+    },
+    {
+      "text": {
+        "cs": "Když něco bolí nebo se ti udělá špatně, přestaň.",
+        "en": "If something hurts or you feel unwell, stop."
+      }
+    },
+    {
+      "text": {
+        "cs": "Dýchej celou dobu; dech nezadržuj.",
+        "en": "Keep breathing the whole time; do not hold your breath."
+      }
+    },
+    {
+      "text": {
+        "cs": "Rozsah pohybu si vybírej sama: tak velký, aby byl pohodlný.",
+        "en": "Choose the range of each movement yourself: as big as feels comfortable."
+      }
+    }
+  ],
+  "styles": {
+    "dech": { "cs": "Dech", "en": "Breathing" },
+    "mobilita": { "cs": "Mobilita", "en": "Mobility" },
+    "kalanetika": { "cs": "Kalanetika", "en": "Callanetics" },
+    "joga": { "cs": "Jóga", "en": "Yoga" },
+    "pilates": { "cs": "Pilates", "en": "Pilates" },
+    "sila": { "cs": "Síla", "en": "Strength" }
+  },
+  "status": {
+    "timed": { "cs": "Měří čas", "en": "Timed" },
+    "counted": { "cs": "Počítá kamera", "en": "Counted by the camera" },
+    "coming": { "cs": "Připravujeme", "en": "Coming" }
+  },
+  "ui": {
+    "days": { "cs": "Dny programu", "en": "Days of the programme" },
+    "day": { "cs": "Den", "en": "Day" },
+    "allDays": { "cs": "Všechny dny", "en": "All days" },
+    "rules": { "cs": "Pravidla", "en": "Rules" },
+    "source": { "cs": "Zdroj", "en": "Source" },
+    "newTab": { "cs": "otevře se v nové záložce", "en": "opens in a new tab" },
+    "guides": { "cs": "Návody ke cvikům", "en": "Exercise guides" },
+    "appearance": { "cs": "Nastavení vzhledu", "en": "Appearance settings" }
+  },
+  "player": {
+    "start": { "cs": "Začít den", "en": "Start the day" },
+    "pause": { "cs": "Pozastavit", "en": "Pause" },
+    "resume": { "cs": "Pokračovat", "en": "Resume" },
+    "next": { "cs": "Další cvik", "en": "Next move" },
+    "stop": { "cs": "Ukončit", "en": "Stop" },
+    "done": {
+      "cs": "Hotovo. Den je za tebou; na nic nespěchej.",
+      "en": "Done. That was the day; there is no rush."
+    },
+    "left": { "cs": "zbývá", "en": "left" },
+    "camera": { "cs": "Počítat kamerou", "en": "Count with the camera" },
+    "guide": { "cs": "Celý návod", "en": "Full guide" },
+    "locked": {
+      "cs": "Den spustíš, až potvrdíš, že ti cvičení povolil lékař nebo fyzioterapeut.",
+      "en": "You can start a day once you confirm that a doctor or physiotherapist has said you can exercise."
+    },
+    "notSaved": {
+      "cs": "Dny programu se zatím do deníku neukládají.",
+      "en": "Days of the programme are not saved to the journal yet."
+    }
+  },
+  "moves": {
+    "breathing": {
+      "kind": "guided",
+      "style": "dech",
+      "name": { "cs": "Dech do žeber", "en": "Rib breathing" },
+      "steps": [
+        { "cs": "Lehni si na záda s pokrčenými koleny, nebo se pohodlně posaď.", "en": "Lie on your back with your knees bent, or sit comfortably." },
+        { "cs": "Nadechuj se nosem tak, aby se žebra rozšířila do stran.", "en": "Breathe in through your nose so that your ribs widen to the sides." },
+        { "cs": "Pomalu vydechuj ústy a nech žebra klesnout.", "en": "Breathe out slowly through your mouth and let your ribs settle." }
+      ]
+    },
+    "pelvicFloor": {
+      "kind": "guided",
+      "style": "dech",
+      "name": { "cs": "Pánevní dno", "en": "Pelvic floor" },
+      "steps": [
+        { "cs": "Lehni si na záda s pokrčenými koleny.", "en": "Lie on your back with your knees bent." },
+        { "cs": "S výdechem jemně stáhni svaly pánevního dna, jako bys zadržovala plyny a moč.", "en": "As you breathe out, gently draw in the pelvic floor muscles, as if holding in wind and urine." },
+        { "cs": "S nádechem je úplně uvolni. Břicho, hýždě ani dech přitom nezatínej.", "en": "As you breathe in, let them go completely. Do not tense your belly or buttocks, and do not hold your breath." }
+      ],
+      "note": {
+        "cs": "Jestli si nejsi jistá, že cvik děláš správně, ukáže ti ho fyzioterapeut.",
+        "en": "If you are not sure you are doing it right, a physiotherapist can show you."
+      }
+    },
+    "mobility": {
+      "kind": "guided",
+      "style": "mobilita",
+      "name": { "cs": "Jemné rozhýbání", "en": "Gentle mobility" },
+      "steps": [
+        { "cs": "Vestoje nebo vsedě kruž pomalu rameny dozadu a dopředu.", "en": "Standing or sitting, roll your shoulders slowly back and forward." },
+        { "cs": "Opatrně ukloň hlavu k jednomu a pak k druhému rameni.", "en": "Carefully tilt your head towards one shoulder, then the other." },
+        { "cs": "Přenášej váhu z nohy na nohu a uvolni boky.", "en": "Shift your weight from foot to foot and let your hips loosen." }
+      ]
+    },
+    "kalanetika": {
+      "kind": "guided",
+      "style": "kalanetika",
+      "name": { "cs": "Kalanetika", "en": "Callanetics" },
+      "steps": [
+        { "cs": "Zaujmi výchozí polohu, třeba vsedě s nohama nataženými před sebou.", "en": "Take a starting position, for example sitting with your legs straight in front of you." },
+        { "cs": "Dělej drobné pulzující pohyby o pár centimetrů, pomalu a v rytmu dechu.", "en": "Make small pulsing movements of a few centimetres, slowly and in time with your breath." },
+        { "cs": "Když se ti začne pohyb zvětšovat nebo zrychlovat, zpomal.", "en": "If the movement starts to grow or speed up, slow down." }
+      ],
+      "note": {
+        "cs": "Kalanetika stojí na drobných pohybech o pár centimetrů. Kamera je spolehlivě nespočítá, proto je aplikace jen měří časem.",
+        "en": "Callanetics is built on tiny movements of a few centimetres. A camera cannot count them honestly, so the app only times them."
+      }
+    },
+    "squats": {
+      "kind": "exercise",
+      "style": "sila",
+      "name": { "cs": "Dřepy", "en": "Squats" },
+      "steps": [
+        { "cs": "Stoupni si na šířku boků, celé chodidlo na zemi.", "en": "Stand with your feet hip-width apart, whole feet on the floor." },
+        { "cs": "Pomalu jdi dolů jen tak hluboko, jak je ti pohodlné, a zase se narovnej.", "en": "Slowly go down only as far as feels comfortable, then stand up again." }
+      ],
+      "guide": "squats"
+    },
+    "armCircles": {
+      "kind": "exercise",
+      "style": "mobilita",
+      "name": { "cs": "Točení rukama", "en": "Arm circles" },
+      "steps": [
+        { "cs": "Stoupni si rovně a natáhni paže do stran.", "en": "Stand tall and stretch your arms out to the sides." },
+        { "cs": "Kruž klidně dopředu a potom dozadu.", "en": "Circle calmly forwards, then backwards." }
+      ],
+      "guide": "armCircles"
+    },
+    "pelvicTilt": {
+      "kind": "exercise",
+      "style": "pilates",
+      "name": { "cs": "Podsazení pánve", "en": "Pelvic tilt" },
+      "steps": [
+        { "cs": "Lehni si na záda s pokrčenými koleny a chodidly na zemi.", "en": "Lie on your back with your knees bent and your feet on the floor." },
+        { "cs": "S výdechem jemně přitiskni bedra k podložce, s nádechem se vrať.", "en": "As you breathe out, gently press your lower back into the mat; as you breathe in, come back." },
+        { "cs": "Pohyb je malý; hýždě zůstávají na zemi.", "en": "The movement is small; your buttocks stay on the floor." }
+      ]
+    },
+    "catCow": {
+      "kind": "exercise",
+      "style": "joga",
+      "name": { "cs": "Kočka a kráva", "en": "Cat-cow" },
+      "steps": [
+        { "cs": "Klekni si na všechny čtyři, dlaně pod rameny, kolena pod boky.", "en": "Come onto all fours, hands under your shoulders, knees under your hips." },
+        { "cs": "S výdechem vyhrb záda a sklop hlavu, s nádechem se pomalu vrať a lehce prohni.", "en": "As you breathe out, round your back and lower your head; as you breathe in, slowly come back and arch a little." },
+        { "cs": "Pohybuj se jen v rozsahu, který je pohodlný.", "en": "Move only as far as feels comfortable." }
+      ]
+    },
+    "childsPose": {
+      "kind": "exercise",
+      "style": "joga",
+      "name": { "cs": "Pozice dítěte", "en": "Child's pose" },
+      "steps": [
+        { "cs": "Z kleku si sedni na paty a předkloň se, čelo k podložce nebo na polštář.", "en": "From kneeling, sit back on your heels and fold forward, forehead on the mat or on a cushion." },
+        { "cs": "Paže nech podél těla nebo natažené před sebou a klidně dýchej.", "en": "Rest your arms by your sides or stretched out in front, and breathe calmly." }
+      ]
+    },
+    "gluteBridge": {
+      "kind": "exercise",
+      "style": "pilates",
+      "name": { "cs": "Most", "en": "Glute bridge" },
+      "steps": [
+        { "cs": "Lehni si na záda s pokrčenými koleny, chodidla na šířku boků.", "en": "Lie on your back with your knees bent, feet hip-width apart." },
+        { "cs": "S výdechem zvedni pánev do linie s koleny, s nádechem ji pomalu polož.", "en": "As you breathe out, lift your hips in line with your knees; as you breathe in, lower them slowly." }
+      ]
+    },
+    "clamshell": {
+      "kind": "exercise",
+      "style": "pilates",
+      "name": { "cs": "Mušle", "en": "Clamshell" },
+      "steps": [
+        { "cs": "Lehni si na bok s pokrčenými koleny a hlavou na paži.", "en": "Lie on your side with your knees bent and your head on your arm." },
+        { "cs": "Chodidla drž u sebe a pomalu otevírej horní koleno, pánev se nehýbe.", "en": "Keep your feet together and slowly open the top knee; your pelvis stays still." }
+      ]
+    },
+    "sideLegLift": {
+      "kind": "exercise",
+      "style": "pilates",
+      "name": { "cs": "Zvedání nohy vleže na boku", "en": "Side-lying leg lift" },
+      "steps": [
+        { "cs": "Lehni si na bok, spodní nohu pokrč, horní natáhni.", "en": "Lie on your side, bottom leg bent, top leg straight." },
+        { "cs": "Horní nohu pomalu zvedni a polož, pánev zůstává na místě.", "en": "Slowly lift and lower the top leg; your pelvis stays in place." }
+      ]
+    },
+    "birdDog": {
+      "kind": "exercise",
+      "style": "pilates",
+      "name": { "cs": "Pes a pták", "en": "Bird-dog" },
+      "steps": [
+        { "cs": "Klekni si na všechny čtyři, záda rovná.", "en": "Come onto all fours with a flat back." },
+        { "cs": "Natáhni jednu paži dopředu a opačnou nohu dozadu, vydrž a vrať se. Pak druhou stranu.", "en": "Reach one arm forward and the opposite leg back, hold, and come back. Then the other side." }
+      ]
+    },
+    "deadBug": {
+      "kind": "exercise",
+      "style": "pilates",
+      "name": { "cs": "Brouk", "en": "Dead bug" },
+      "steps": [
+        { "cs": "Lehni si na záda, kolena pokrčená nad boky, paže nahoru ke stropu.", "en": "Lie on your back, knees bent above your hips, arms up towards the ceiling." },
+        { "cs": "Pomalu spouštěj jednu paži a opačnou nohu k zemi a vrať je. Pak druhou stranu.", "en": "Slowly lower one arm and the opposite leg towards the floor and bring them back. Then the other side." },
+        { "cs": "Bedra drž u podložky; když to nejde, pohyb zmenši.", "en": "Keep your lower back on the mat; if you cannot, make the movement smaller." }
+      ]
+    },
+    "warriorTwo": {
+      "kind": "exercise",
+      "style": "joga",
+      "name": { "cs": "Bojovník II", "en": "Warrior II" },
+      "steps": [
+        { "cs": "Stoupni si do širokého postoje, přední chodidlo vytoč ven.", "en": "Stand in a wide stance and turn your front foot out." },
+        { "cs": "Přední koleno pokrč nad kotník, paže natáhni do stran a dívej se přes přední ruku.", "en": "Bend your front knee over the ankle, stretch your arms out to the sides and look over your front hand." }
+      ]
+    },
+    "tree": {
+      "kind": "exercise",
+      "style": "joga",
+      "name": { "cs": "Strom", "en": "Tree" },
+      "steps": [
+        { "cs": "Stoupni si vedle zdi nebo židle, ať se můžeš chytit.", "en": "Stand next to a wall or a chair so that you can hold on." },
+        { "cs": "Chodidlo jedné nohy opři o kotník nebo lýtko druhé, nikdy ne o koleno, a vydrž.", "en": "Rest the sole of one foot on the other ankle or calf, never on the knee, and hold." }
+      ]
+    }
+  },
+  "days": [
+    {
+      "id": "den-1",
+      "title": { "cs": "Dech a pánevní dno", "en": "Breathing and the pelvic floor" },
+      "focus": { "cs": "Klidný dech a jemné vnímání pánevního dna.", "en": "Calm breathing and gentle awareness of the pelvic floor." },
+      "blocks": [
+        { "move": "breathing", "seconds": 180 },
+        { "move": "pelvicFloor", "seconds": 180 },
+        { "move": "pelvicTilt", "seconds": 120 },
+        { "move": "mobility", "seconds": 180 }
+      ]
+    },
+    {
+      "id": "den-2",
+      "title": { "cs": "Mobilita", "en": "Mobility" },
+      "focus": { "cs": "Rozhýbat ramena, záda a boky bez spěchu.", "en": "Loosen the shoulders, back and hips without hurrying." },
+      "blocks": [
+        { "move": "breathing", "seconds": 120 },
+        { "move": "mobility", "seconds": 240 },
+        { "move": "catCow", "seconds": 120 },
+        { "move": "childsPose", "seconds": 90 },
+        { "move": "pelvicFloor", "seconds": 120 }
+      ]
+    },
+    {
+      "id": "den-3",
+      "title": { "cs": "Kalanetika", "en": "Callanetics" },
+      "focus": { "cs": "Drobné pomalé pohyby v rytmu dechu.", "en": "Small, slow movements in time with your breath." },
+      "blocks": [
+        { "move": "breathing", "seconds": 120 },
+        { "move": "kalanetika", "seconds": 300 },
+        { "move": "pelvicFloor", "seconds": 120 },
+        { "move": "childsPose", "seconds": 90 }
+      ]
+    },
+    {
+      "id": "den-4",
+      "title": { "cs": "Pilates na podložce", "en": "Pilates on the mat" },
+      "focus": { "cs": "Boky a hýždě vleže, pánev v klidu.", "en": "Hips and glutes lying down, the pelvis still." },
+      "blocks": [
+        { "move": "breathing", "seconds": 120 },
+        { "move": "pelvicFloor", "seconds": 120 },
+        { "move": "gluteBridge", "seconds": 120 },
+        { "move": "clamshell", "seconds": 120 },
+        { "move": "sideLegLift", "seconds": 120 }
+      ]
+    },
+    {
+      "id": "den-5",
+      "title": { "cs": "Stoj a rovnováha", "en": "Standing and balance" },
+      "focus": { "cs": "Vestoje, s oporou nablízku.", "en": "On your feet, with support close by." },
+      "blocks": [
+        { "move": "mobility", "seconds": 180 },
+        { "move": "armCircles", "seconds": 120 },
+        { "move": "squats", "seconds": 120 },
+        { "move": "tree", "seconds": 90 },
+        { "move": "warriorTwo", "seconds": 90 }
+      ]
+    },
+    {
+      "id": "den-6",
+      "title": { "cs": "Pilates a dech", "en": "Pilates and breathing" },
+      "focus": { "cs": "Střed těla v klidném tempu, dech celou dobu.", "en": "The middle of the body at a calm pace, breathing all the way." },
+      "blocks": [
+        { "move": "breathing", "seconds": 120 },
+        { "move": "birdDog", "seconds": 120 },
+        { "move": "deadBug", "seconds": 120 },
+        { "move": "gluteBridge", "seconds": 120 },
+        { "move": "pelvicFloor", "seconds": 120 }
+      ]
+    }
+  ],
+  "explain": {
+    "intro": {
+      "cs": "Program Po porodu má {days}, každý na {minutes} minut. Aplikace ti čas každého cviku odměří a cviky, které pozná, umí spočítat kamerou.",
+      "en": "The After birth programme has {days} of {minutes} minutes each. The app times every move, and the camera can count the moves it recognises."
+    },
+    "howTo": [
+      { "cs": "Přečti si, co je v programu vynechané a proč.", "en": "Read what the programme leaves out, and why." },
+      { "cs": "Potvrď, že ti cvičení povolil lékař nebo fyzioterapeut. Ptáme se jen jednou.", "en": "Confirm that a doctor or physiotherapist has said you can exercise. We ask only once." },
+      { "cs": "Vyber den a projdi si návody jeho cviků.", "en": "Pick a day and read the guides of its moves." },
+      { "cs": "Spusť den; aplikace odměří čas každého cviku a řekne, co následuje.", "en": "Start the day; the app times each move and tells you what comes next." }
+    ],
+    "elements": [
+      {
+        "term": { "cs": "Měří čas", "en": "Timed" },
+        "meaning": { "cs": "Cvik, který aplikace jen odměří. Nepozná, jestli ho děláš správně.", "en": "A move the app only times. It cannot tell whether you do it right." }
+      },
+      {
+        "term": { "cs": "Počítá kamera", "en": "Counted by the camera" },
+        "meaning": { "cs": "Cvik, který BoxER rozpozná kamerou, stejně jako v ostatních trénincích.", "en": "A move BoxER recognises with the camera, as in the other trainings." }
+      },
+      {
+        "term": { "cs": "Připravujeme", "en": "Coming" },
+        "meaning": { "cs": "Cvik s návodem, který zatím jen odměří čas. Počítat ho začne, až pro něj bude hotové rozpoznávání.", "en": "A move with a guide that is only timed for now. The app starts counting it once its recognition is ready." }
+      }
+    ],
+    "method": {
+      "cs": "Dny, cviky a texty jsou data programu. Cvik se počítá kamerou právě tehdy, když ho BoxER umí rozpoznat; jinak se jen měří čas.",
+      "en": "The days, moves and texts are the programme's data. A move is counted by the camera exactly when BoxER can recognise it; otherwise it is only timed."
+    },
+    "limits": [
+      { "cs": "Aplikace neposuzuje tvůj zdravotní stav ani to, kdy můžeš začít.", "en": "The app does not judge your health or when you can start." },
+      { "cs": "Kalanetiku, dech a pánevní dno kamera nespočítá; jen se měří čas.", "en": "The camera does not count callanetics, breathing or the pelvic floor; they are only timed." },
+      { "cs": "Dny programu se zatím do deníku neukládají.", "en": "Days of the programme are not saved to the journal yet." }
+    ],
+    "mistakes": [
+      {
+        "mistake": { "cs": "Přidat víc, protože den je krátký.", "en": "Adding more because the day is short." },
+        "fix": { "cs": "Drž se dne a přidávej postupně.", "en": "Keep to the day and build up gradually." }
+      },
+      {
+        "mistake": { "cs": "Zadržovat dech při námaze.", "en": "Holding your breath during effort." },
+        "fix": { "cs": "Dýchej celou dobu; s výdechem dělej tu těžší část pohybu.", "en": "Keep breathing; do the harder part of the movement as you breathe out." }
+      }
+    ],
+    "example": {
+      "text": { "cs": "Otevři první den a projdi si jeho návody.", "en": "Open the first day and read its guides." },
+      "label": { "cs": "Otevřít první den", "en": "Open the first day" }
+    }
+  },
+  "landing": {
+    "kicker": { "cs": "Nový program", "en": "New programme" },
+    "title": { "cs": "Po porodu, v klidu a v růžové", "en": "After birth, calmly and in pink" },
+    "body": {
+      "cs": "Dech, pánevní dno, jemná mobilita, kalanetika, jóga a pilates v krátkých dnech. Začíná se až po souhlasu lékaře nebo fyzioterapeuta a program nic neslibuje.",
+      "en": "Breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. It starts only once a doctor or physiotherapist agrees, and it promises nothing."
+    },
+    "open": { "cs": "Otevřít program Po porodu", "en": "Open the After birth programme" }
+  }
+}

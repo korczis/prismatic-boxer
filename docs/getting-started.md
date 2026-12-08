@@ -108,12 +108,14 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
+| [Po porodu: the programme after birth](postpartum.md) | A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. |
 | [Privacy](privacy.md) | Your camera sees you sweat; nobody else does. |
 | [Recognition rules](recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
 | [The replay harness](replay.md) | Recognition is judged on recorded landmark traces, not only on motions generated inside a test. |
 | [Roadmap](roadmap.md) | Before BoxER learns another punch, it has to show that it counts a real person correctly. |
 | [The routine and its accounting](routine.md) | A routine is arm circles, push-ups and shadowboxing run as one training and saved as one record. |
 | [Testing](testing.md) | A number in the journal is only as good as the test that pins it. |
+| [Themes](themes.md) | BoxER's themes, dark, light and the pink *Růžová*, are data. |
 | [The pose kernel (Rust → WebAssembly)](wasm.md) | A camera trembles; the analysers should not. |
 <!-- boxer:derived:end docs -->
 
