@@ -1,4 +1,5 @@
 import { DETECT_HOLD, END_IDLE, type Fault } from './coach';
+import { PROMPT_EVERY, REP_MIN_FPS } from './gate';
 import { GRADES, RANKS, RANK_RECENT, SCORE_PARTS } from './grading';
 import { LUNGE_DOWN } from './lunges';
 import { PLANK_LINE } from './plank';
@@ -187,9 +188,16 @@ export const TERMS: readonly GlossaryEntry[] = [
   { id: 'fps', group: 'term', name: 'Snímková frekvence', en: 'frame rate',
     text: 'Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, takže '
       + 'při nízké frekvenci z něj kamera vidí jen pár snímků.',
-    signal: `Pod ${SCORE_MIN_FPS} snímků za sekundu se údery počítají, ale nehodnotí.`,
+    signal: `Pod ${SCORE_MIN_FPS} snímků za sekundu se údery počítají, ale nehodnotí. Pod `
+      + `${REP_MIN_FPS.shadowbox} se přestanou i počítat.`,
     constants: ['SCORE_MIN_FPS', 'SIGNAL_FRAMES'], source: 'src/analysis/quality.ts',
-    docs: [DOC.grading], related: ['latency', 'score'] },
+    docs: [DOC.grading], related: ['latency', 'score', 'inputGate'] },
+  { id: 'inputGate', group: 'term', name: 'Pojistka vstupu', en: 'quality gate',
+    text: 'Když kamera nevidí kloub, který cvik potřebuje, body těla přeskakují, nebo je kamera na '
+      + 'cvik moc pomalá, nic se nepočítá ani neopravuje. Trénink ukazuje proč.',
+    signal: `Co s tím, řekne nahlas nejvýš jednou za ${PROMPT_EVERY / 1000} sekund.`,
+    constants: ['JITTER_MAX', 'RATE_MS', 'RESUME_MS'], source: 'src/analysis/gate.ts',
+    docs: [`${REC}#the-quality-gate-gatets`], related: ['visibility', 'fps', 'framing'] },
   { id: 'latency', group: 'term', name: 'Odezva', en: 'latency',
     text: 'Čas od snímku z kamery po hotovou pózu. Měří se 95. percentil z posledních snímků, '
       + 'aby jeden pomalý snímek nerozhodl.',

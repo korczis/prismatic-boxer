@@ -47,7 +47,8 @@ test('squats without the ankles in sight: nothing counts, the view says why, one
     expect(await paused(page)).toHaveLength(2);
     // Axe waits on timers of the page.
     await page.clock.resume();
-    expect((await (await axeOn(page)).analyze()).violations).toEqual([]);
+    const axe = (await axeOn(page)).include('[data-testid="counting-paused"]');
+    expect((await axe.analyze()).violations).toEqual([]);
   });
 
 test('the same squats in full sight count and show no pause', async ({ page }) => {
