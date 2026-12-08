@@ -1,10 +1,10 @@
 # Prismatic BoxER — engineering progress report
 
-**Status:** partial, evidence-backed implementation; not a release report.  
-**Report date:** 2026-12-08.  
-**Baseline:** [`06962a4`](https://github.com/korczis/prismatic-boxer/commit/06962a446ef504b50b36352a7ed1a9236ae39286).  
-**Current work base:** `283b960` (current `origin/main` after rebase).
-**Replay metrics change:** [`2a3eae3`](https://github.com/korczis/prismatic-boxer/commit/2a3eae32d5a622132d49ba4006bfec42ddc2bf90) on the isolated `boxer-validation-lab` branch.
+**Status:** partial, evidence-backed implementation; not a release report.
+**Report date:** 2026-12-08.
+**Baseline:** [`06962a4`](https://github.com/korczis/prismatic-boxer/commit/06962a446ef504b50b36352a7ed1a9236ae39286).
+**Current work base:** `721ae55c` (current `origin/main` after the final rebase).
+**Replay metrics change:** [`1813022`](https://github.com/korczis/prismatic-boxer/commit/1813022ce43068297fd0726ca987d0a0173b092c) on the isolated `boxer-validation-lab` branch.
 **Production deployment:** unchanged by this work; no deployment was attempted.
 
 ## Executive assessment
