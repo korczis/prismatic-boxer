@@ -98,6 +98,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     ? params.get('mode') : 'auto') as Mode;
   const exParam = params.get('ex') as Exercise | null;
   const speed = Number(params.get('speed') ?? '1') || 1;
+  /** `?fps=` makes the demo athlete a camera of that many poses a second (a slow phone). */
+  const demoFps = Number(params.get('fps')) || undefined;
   /** `?record=1` keeps every pose the source delivers (landmarks only, never a picture) on
    *  `window.boxerFrames`, so a recording can be replayed through the analysers offline. */
   const recorded: PoseFrame[] | null = params.get('record') === '1' ? [] : null;
@@ -247,7 +249,8 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     frameT = frames.seen(frame?.t ?? t);
     if (frame && recorded) recorded.push(frame);
     // The camera stamps a frame before the pose model runs, so its age now is the latency.
-    const signal = meter.push(frameT, srcKind === 'camera' ? performance.now() - t : lag);
+    const camera = srcKind === 'camera' ? source as CameraSource | null : null;
+    const signal = meter.push(frameT, camera ? camera.age?.() ?? 0 : lag);
     scoring = signal.scoreable === true;
     technique.signal(signal.scoreable);
     footwork.tick(frameT);
@@ -311,10 +314,10 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       const smooth = (f: PoseFrame) => biomech.timed('smooth', () => k.kernel.smooth(f));
       source = cameraSource(video, smooth, (e) => {
         if (current()) failSource(e.code);
-      });
+      }, speed);
     } else {
       setModel('ready', 'Ukázka bez kamery');
-      source = demoSource(demoName, speed, params.get('hide')?.split(','));
+      source = demoSource(demoName, speed, params.get('hide')?.split(','), demoFps);
       // The demo needs no filter, so it starts at once; the overlay joins when the kernel is in.
       void kernel.then((k) => {
         if (current()) biomech.use(k.kernel);

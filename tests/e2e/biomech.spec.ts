@@ -171,7 +171,8 @@ test('someone out of sight is told why nothing counts', async ({ page }) => {
 
 test('the demo played fast is no slow device: its rests read as still, not as few frames',
   async ({ page }) => {
-    // At ?speed=8 each 33 ms tick carries 267 ms of motion; the frames still come 30 a second.
+    // At ?speed=8 the frames come 240 a second of the wall, each 33 ms of motion after the last
+    // (the demo's frame clock): the movement is sampled as a 30 fps camera samples it.
     await open(page, '&demo=demo&speed=8');
     const reasons = new Set<string>();
     for (let i = 0; i < 60; i++) {

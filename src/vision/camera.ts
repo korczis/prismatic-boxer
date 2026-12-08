@@ -25,6 +25,13 @@ export interface CameraOptions {
   smooth?: (frame: PoseFrame) => PoseFrame;
   /** Told when the running camera fails (frames threw, or it went away); it has stopped by then. */
   onError?: (error: FrameSourceError) => void;
+  /**
+   * How fast the picture plays the movement: 1 for a person in front of the camera, 0.1 for a
+   * film that shows it ten times slowed (the fake camera's synthetic athlete in the tests). The
+   * frames are handed on in the movement's own time, as the demo's are, so a slow pose model
+   * samples a slowed film as finely as a fast one samples the real movement.
+   */
+  speed?: number;
   now?: () => number;
   raf?: (cb: () => void) => number;
   cancelRaf?: (id: number) => void;
@@ -99,6 +106,8 @@ export class CameraSource implements FrameSource {
   /** Frames in a row that threw. */
   private failures = 0;
   private lastT = 0;
+  /** The page's time of the first frame: the movement's time starts there. */
+  private origin: number | null = null;
   private clock = new FrameClock();
   private handle: { vfc: boolean; id: number } | null = null;
   private stamps: number[] = [];
@@ -213,6 +222,20 @@ export class CameraSource implements FrameSource {
     this.stamps = [];
     this.fps = 0;
     this.shown = 0;
+    this.origin = null;
+  }
+
+  /** How long ago (ms) the last frame was taken: its latency, once the analysers are done. */
+  age(): number {
+    return (this.opts.now ?? (() => performance.now()))() - this.lastT;
+  }
+
+  /** A page time (ms) as the movement's own time: the same, unless the picture is slowed. */
+  private own(t: number): number {
+    const speed = this.opts.speed ?? 1;
+    if (speed === 1) return t;
+    this.origin ??= t;
+    return this.origin + (t - this.origin) * speed;
   }
 
   private fail(code: FrameSourceErrorCode, message: string): void {
@@ -246,11 +269,13 @@ export class CameraSource implements FrameSource {
         const t = Math.max(this.clock.at(now, mediaTime), this.lastT + 1);
         this.lastT = t;
         const d0 = performance.now();
-        const raw = this.detector.detect(this.video, t);
+        const found = this.detector.detect(this.video, t);
         this.detectMs = performance.now() - d0;
+        const at = this.own(t);
+        const raw = found && at !== t ? { ...found, t: at } : found;
         const frame = raw && this.opts.smooth ? this.opts.smooth(raw) : raw;
         this.measure(t);
-        this.onFrame(frame, this.video, t, raw);
+        this.onFrame(frame, this.video, at, raw);
         this.failures = 0;
       } catch (e) {
         // One frame that throws is skipped (a busy GPU can drop one); a run of them stops the

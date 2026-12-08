@@ -4,7 +4,9 @@ import { axeOn } from './axe';
 import { expect, test } from './fixtures';
 
 // I007: while the input is unreliable nothing counts, the training view says why, and one prompt
-// says what to do. The demo athlete hides joints with ?hide= and is sampled slower with ?speed=.
+// says what to do. The demo athlete hides joints with ?hide= and stands in for a slower camera
+// with ?fps=: that many poses a second, of the wall clock and of the movement alike. (?speed=
+// only plays it faster; the movement is still sampled at 30 fps, src/vision/demo.ts.)
 
 async function open(page: Page, query: string) {
   await page.addInitScript(() => {
@@ -77,9 +79,11 @@ test('push-ups with the feet out of the picture count, and the view says what it
 test('a camera too slow for lunges pauses them; stopping takes the note away', async ({
   page,
 }) => {
-  // Ten times the athlete's pace: 3 poses a second of movement, far under the rate lunges are
-  // counted within their error budget (COUNT_MIN_FPS, from content/quality/).
-  await open(page, 'mode=single&ex=lunges&demo=lunges&speed=10');
+  // A 12 fps camera (a phone in poor light), under the rate lunges are counted within their
+  // error budget from (COUNT_MIN_FPS, from content/quality/).
+  const fps = 12;
+  expect(fps).toBeLessThan(COUNT_MIN_FPS.lunges);
+  await open(page, `mode=single&ex=lunges&demo=lunges&fps=${fps}`);
   const note = page.getByTestId('counting-paused');
   await page.clock.runFor(5000 + 4000);
   await expect(note).toHaveAttribute('data-why', 'slow');
@@ -93,13 +97,12 @@ test('a camera too slow for lunges pauses them; stopping takes the note away', a
 test('between the two limits lunges count, and the view says it does not correct them', async ({
   page,
 }) => {
-  // 30 poses a second at 1.15 times the athlete's pace: 26 a second of movement, between the
-  // rate lunges are counted from and the rate their depth is within its budget from.
-  const speed = 1.15;
-  const fps = 30 / speed;
+  // A camera between the rate lunges are counted from and the rate their depth is within its
+  // budget from.
+  const fps = (COUNT_MIN_FPS.lunges + CUES_MIN_FPS.lunges) / 2;
   expect(fps).toBeGreaterThan(COUNT_MIN_FPS.lunges);
   expect(fps).toBeLessThan(CUES_MIN_FPS.lunges);
-  await open(page, `mode=single&ex=lunges&demo=lunges&speed=${speed}`);
+  await open(page, `mode=single&ex=lunges&demo=lunges&fps=${fps}`);
   await page.clock.runFor(14000);
   await expect(page.getByTestId('counting-paused')).toHaveAttribute('data-why', 'fewer');
   await expect(page.getByTestId('counting-paused')).toContainText('na opravy techniky je kamera '
@@ -107,3 +110,4 @@ test('between the two limits lunges count, and the view says it does not correct
   expect(await count(page)).toBeGreaterThan(0);
   expect(await paused(page)).toEqual([]);
 });
+

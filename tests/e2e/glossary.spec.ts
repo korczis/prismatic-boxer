@@ -1,3 +1,5 @@
+import { COUNT_MIN_FPS } from '../../src/analysis/gate';
+import { SCORE_MIN_FPS } from '../../src/analysis/quality';
 import { expectUsable, expectWideFigure, onItsDevice, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
 
@@ -139,8 +141,15 @@ test('a good signal shows the score, the combination and the stance', async ({ p
   await expect(page.getByTestId('last-move')).toBeVisible({ timeout: 15000 });
 });
 
-for (const [why, query] of [['15 frames per second', 'speed=2'], ['120 ms of latency', 'lag=120']]) {
+/** A camera fast enough to count punches (COUNT_MIN_FPS) and too slow to score them: the demo
+ *  delivers that many poses a second (?fps=), on the wall clock and of the movement alike. */
+const SCORELESS_FPS = (COUNT_MIN_FPS.shadowbox + SCORE_MIN_FPS) / 2;
+
+for (const [why, query] of [[`${SCORELESS_FPS} frames per second`, `fps=${SCORELESS_FPS}`],
+  ['120 ms of latency', 'lag=120']]) {
   test(`${why} hide the score and grade nothing`, async ({ page }) => {
+    expect(SCORELESS_FPS).toBeGreaterThanOrEqual(COUNT_MIN_FPS.shadowbox);
+    expect(SCORELESS_FPS).toBeLessThan(SCORE_MIN_FPS);
     await page.goto(`${DEMO}&${query}`);
     await expect(page.getByTestId('score-hidden')).toBeVisible({ timeout: 15000 });
     await expect.poll(async () => Number(await page.getByTestId('rep-count')

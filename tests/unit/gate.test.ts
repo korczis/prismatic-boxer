@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { POSE_GAP } from '../../src/analysis/body';
 import { Coach, type CoachEvent } from '../../src/analysis/coach';
 import {
@@ -7,13 +7,15 @@ import {
 } from '../../src/analysis/gate';
 import { PlankAnalyzer } from '../../src/analysis/plank';
 import { hideJoints } from '../../src/demo/hide';
-import { LUNGE_MS, pose, type Motion } from '../../src/demo/synth';
+import { LUNGE_MS, pose, PROGRAMMES, type Motion } from '../../src/demo/synth';
 import { createTsKernel } from '../../src/kernel/index';
+import { PROGRAMME_OF } from '../../src/replay/accuracy';
 import { RECORDINGS } from '../../src/replay/demo';
 import { noisy, sideOn } from '../../src/replay/lens';
 import { QUALITY_FILES, ratesOf, shownFrom, type QualityFile } from '../../src/content';
 import { paced, thinned } from '../../src/replay/rates';
 import { pauseText } from '../../src/ui/pause';
+import { DEMO_FPS, DemoSource } from '../../src/vision/demo';
 import { GROUPS, JOINT_GROUPS, missingIn, NEEDS } from '../../src/vision/framing';
 import { EXERCISES, LM, type Exercise, type PoseFrame } from '../../src/vision/types';
 
@@ -458,5 +460,56 @@ describe('what the person is told', () => {
     expect(text('fewer', [])).toBe('Počítám dál, ale na opravy techniky je kamera pomalá (1,2 '
       + `snímků za sekundu, potřeba je aspoň ${CUES_MIN_FPS.armCircles}). Chyby v technice teď `
       + 'neopravuju.');
+  });
+});
+
+/** What the gate says of an exercise's own demo, played through the demo source's frame clock
+ *  for `wallMs` of the page's time: every pause it showed. */
+function played(ex: Exercise, opts: { speed?: number; fps?: number }, wallMs = 4000) {
+  vi.useFakeTimers();
+  let now = 0;
+  const gate = new QualityGate();
+  const why = new Set<Pause['why']>();
+  const demo = new DemoSource(PROGRAMMES[PROGRAMME_OF[ex]], { now: () => now, ...opts });
+  void demo.start((f, _v, t) => {
+    gate.update(f, t);
+    const p = gate.pause(ex, t);
+    if (p) why.add(p.why);
+  });
+  for (let k = 0; k < wallMs / 10; k++) {
+    now += 10;
+    vi.advanceTimersByTime(10);
+  }
+  demo.stop();
+  vi.useRealTimers();
+  return why;
+}
+
+describe('the demo\'s frame clock (I007 item 5)', () => {
+  it('a fast playback is no slow camera: every exercise counts and is corrected at speed 3 and 8',
+    () => {
+      for (const ex of EXERCISES) {
+        // Every e2e spec that expects a count from the demo rests on this.
+        expect(Math.max(COUNT_MIN_FPS[ex], CUES_MIN_FPS[ex]), ex).toBeLessThanOrEqual(DEMO_FPS);
+        for (const speed of [3, 8]) {
+          const why = played(ex, { speed });
+          expect(why.has('slow'), `${ex} at speed ${speed}`).toBe(false);
+          expect(why.has('fewer'), `${ex} at speed ${speed}`).toBe(false);
+        }
+      }
+    });
+
+  it('a genuinely slow camera pauses the count below its limit', () => {
+    const fps = COUNT_MIN_FPS.pushups - 10;
+    expect(played('pushups', { fps }).has('slow')).toBe(true);
+    expect(played('squats', { fps: COUNT_MIN_FPS.squats + 2 }).has('slow')).toBe(false);
+  });
+
+  it('between the two limits it counts and does not correct', () => {
+    const fps = (COUNT_MIN_FPS.lunges + CUES_MIN_FPS.lunges) / 2;
+    expect(fps).toBeGreaterThan(COUNT_MIN_FPS.lunges);
+    const why = played('lunges', { fps });
+    expect(why.has('fewer')).toBe(true);
+    expect(why.has('slow')).toBe(false);
   });
 });
