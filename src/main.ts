@@ -28,6 +28,7 @@ export const NAV = [
   { path: '/knihovna', label: 'Knihovna', icon: 'book', tab: false },
   { path: '/navody', label: 'Návody', icon: 'book', tab: false },
   { path: '/historie', label: 'Historie', icon: 'history', tab: true },
+  { path: '/analyza', label: 'Analýzy', icon: 'chart', tab: false },
   { path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true },
   { path: '/slovnik', label: 'Slovník', icon: 'book', tab: false },
   { path: '/analyzator', label: 'Analyzátor', icon: 'chart', tab: false },
@@ -45,6 +46,17 @@ const VIEWS: Record<string, (root: HTMLElement, r: Route) => () => void> = {
     let gone = false;
     void import('./ui/history').then(({ renderHistory }) => {
       if (!gone) off = renderHistory(root, r);
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  },
+  '/analyza': (root, r) => {
+    let off: (() => void) | null = null;
+    let gone = false;
+    void import('./ui/analyses').then(({ renderAnalyses }) => {
+      if (!gone) off = renderAnalyses(root, r);
     });
     return () => {
       gone = true;

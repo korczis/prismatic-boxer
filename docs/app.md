@@ -23,6 +23,7 @@ drawer and linked from the overview.
 | **Knihovna** | [`#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) | The library: one searchable shelf over every page the app has (exercises, techniques, faults, metrics, thresholds, plans, terms), each card leading to its page | [`ui/library.ts`](../src/ui/library.ts) | drawer |
 | **Návody** | [`#/navody`](https://korczis.github.io/prismatic-boxer/app/#/navody) | Exercise guides: where the camera goes, what good form looks like, the faults watched for and the thresholds behind them | [`ui/guides.ts`](../src/ui/guides.ts) | drawer |
 | **Historie** | [`#/historie`](https://korczis.github.io/prismatic-boxer/app/#/historie) | The history: a calendar and weekly bars of the journal, down to one session; backup export and import, deleting a record | [`ui/history.ts`](../src/ui/history.ts) (loaded when opened) | bottom bar |
+| **Analýzy** | [`#/analyza`](https://korczis.github.io/prismatic-boxer/app/#/analyza) | Analyses of the journal: trends per exercise, punch mix, grades, faults with their fixes, weekly load, personal bests, biomechanics and inferred insights, each drilling to its trainings ([analyses](analyses.md)) | [`ui/analyses.ts`](../src/ui/analyses.ts) (loaded when opened) | drawer |
 | **Nastavení** | [`#/nastaveni`](https://korczis.github.io/prismatic-boxer/app/#/nastaveni) | Settings: each exercise's sets and lengths, the routine's order, the weekly goal, the body mass, sound and appearance | [`ui/settings.ts`](../src/ui/settings.ts) | bottom bar |
 | **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every entry by group, with its figure, its signal and its limits | [`ui/glossary.ts`](../src/ui/glossary.ts) | drawer |
 | **Analyzátor** | [`#/analyzator`](https://korczis.github.io/prismatic-boxer/app/#/analyzator) | The analyser laboratory: each exercise replayed through its real analyser and overlay, every threshold a slider that recounts the run, the tuning kept in the address | [`ui/analyser.ts`](../src/ui/analyser.ts) | drawer |
@@ -62,7 +63,7 @@ opens the kind's own index; `#/k` lists every kind.
 | **Dny plánů** | [`planDay`](entities.md) | 34 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Klouby** | [`joint`](entities.md) | 7 | [`src/vision/framing.ts`](../src/vision/framing.ts) |
 | **Segmenty těla** | [`segment`](entities.md) | 14 | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) |
-| **Prahy a konstanty** | [`constant`](entities.md) | 77 | [`src/guides/sources.json`](../src/guides/sources.json) |
+| **Prahy a konstanty** | [`constant`](entities.md) | 82 | [`src/guides/sources.json`](../src/guides/sources.json) |
 <!-- boxer:derived:end library -->
 
 The search matches every word of the query in any order, with case and accents ignored (`hak`

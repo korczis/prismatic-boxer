@@ -150,7 +150,7 @@
   },
   "END_IDLE": {
     "path": "src/analysis/coach.ts",
-    "line": 14,
+    "line": 16,
     "doc": "How long without the exercise ends an automatic session (ms).",
     "unit": "ms"
   },
@@ -229,6 +229,12 @@
     "path": "src/vision/framing.ts",
     "line": 22,
     "doc": "Shoulder width, as a share of the picture's width, under which the person is too far.",
+    "unit": "share"
+  },
+  "OTHER_LEG_VISIBILITY": {
+    "path": "src/analysis/squats.ts",
+    "line": 30,
+    "doc": "Confidence from which the other leg has a say too: below it, its knee is partly a guess.",
     "unit": "share"
   },
   "OVERHAND_RISE": {
@@ -421,10 +427,34 @@
     "doc": "Knee angle (hip-knee-ankle) above which the person stands, and below which a squat is deep: thighs about parallel to the floor.",
     "unit": "degrees"
   },
+  "SQUAT_DROP": {
+    "path": "src/analysis/squats.ts",
+    "line": 33,
+    "doc": "How far the hips must go down in the picture for a squat, as a share of the torso's height standing; half of it for a shallow one. Knees that bend on a chair or in a run stay above.",
+    "unit": "share"
+  },
+  "SQUAT_GAP": {
+    "path": "src/analysis/squats.ts",
+    "line": 37,
+    "doc": "How long (ms) the legs may be out of sight within one squat; after more it starts over.",
+    "unit": "ms"
+  },
   "SQUAT_HOLD": {
     "path": "src/analysis/coach.ts",
     "line": 12,
     "doc": "How long after a squat the squats stay recognised (ms): longer than one slow rep.",
+    "unit": "ms"
+  },
+  "SQUAT_MAX_MS": {
+    "path": "src/analysis/squats.ts",
+    "line": 35,
+    "doc": "Longest squat (ms), from leaving the top to standing again: longer is sitting.",
+    "unit": "ms"
+  },
+  "SQUAT_PAIR": {
+    "path": "src/analysis/coach.ts",
+    "line": 14,
+    "doc": "How close (ms) two squats must be to open a session: one alone is a bend to the floor.",
     "unit": "ms"
   },
   "SQUAT_SHALLOW": {
@@ -435,7 +465,7 @@
   },
   "SQUAT_TUNING": {
     "path": "src/analysis/squats.ts",
-    "line": 47,
+    "line": 74,
     "doc": "The squat analyser's thresholds: the constants above, or a laboratory's own values."
   },
   "SQUAT_UP": {
@@ -470,7 +500,7 @@
   },
   "TUNING": {
     "path": "src/analysis/coach.ts",
-    "line": 49,
+    "line": 51,
     "doc": "Every analyser's tunable thresholds by their constant's name, as in the source: the defaults are the constants, and a laboratory may change any of them for one coach."
   },
   "TURN_BACK": {

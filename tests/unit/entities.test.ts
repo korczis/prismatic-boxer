@@ -326,12 +326,19 @@ describe('derivations', () => {
   });
 
   it('draws a live chart only where the motion moves the metric, on the side that works', () => {
+    const seriesByChart = new Map<string, Array<[number, number | null]>>();
     for (const e of every()) {
       for (const c of e.charts) {
         if (c.type !== 'demo') continue;
         for (const id of c.metrics) {
-          const seen = demoSeries(c.motion, c.boxing, id, c.side, 12).slice(-240)
-            .map(([, v]) => v).filter((v): v is number => v !== null);
+          const key = JSON.stringify([c.motion, c.boxing, id, c.side]);
+          let chartSeries = seriesByChart.get(key);
+          if (!chartSeries) {
+            chartSeries = demoSeries(c.motion, c.boxing, id, c.side, 12);
+            seriesByChart.set(key, chartSeries);
+          }
+          const seen = chartSeries.slice(-240).map(([, v]) => v)
+            .filter((v): v is number => v !== null);
           expect(new Set(seen).size, `${keyOf(e)} ${id}`).toBeGreaterThan(1);
         }
       }
