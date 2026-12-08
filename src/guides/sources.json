@@ -326,6 +326,24 @@
     "line": 65,
     "doc": "The jumping-jack analyser's thresholds: the constants above, or a laboratory's own values."
   },
+  "KERNEL_RETRY": {
+    "path": "content/thresholds/KERNEL_RETRY.json",
+    "line": 4,
+    "doc": "The wait before a failed download of the kernel is tried again; it doubles with every try.",
+    "unit": "ms"
+  },
+  "KERNEL_RETRY_MAX": {
+    "path": "content/thresholds/KERNEL_RETRY_MAX.json",
+    "line": 4,
+    "doc": "The longest wait between two tries to download the kernel, and for a download that brings nothing.",
+    "unit": "ms"
+  },
+  "KERNEL_STALL": {
+    "path": "content/thresholds/KERNEL_STALL.json",
+    "line": 4,
+    "doc": "How long the download of the kernel with the exercise scripts may bring nothing before it is asked for again; every further try waits twice as long.",
+    "unit": "ms"
+  },
   "LEG_VISIBILITY": {
     "path": "src/analysis/squats.ts",
     "line": 29,

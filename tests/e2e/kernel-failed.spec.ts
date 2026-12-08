@@ -1,12 +1,20 @@
 import type { Page } from '@playwright/test';
+import { threshold } from '../../src/content';
 import { expect, test } from './fixtures';
 
 // Push-ups are counted by a Rhai script in the WebAssembly kernel (ADR 0012), which has no
 // TypeScript twin. When it does not load, or fails on a frame, the page says so and everything
-// else counts on: the other exercises, the timer and the manual count.
+// else counts on: the other exercises, the timer and the manual count. A download is tried again
+// until it succeeds, and the page takes its words back.
 
-const missing = (page: Page) =>
-  page.route('**/wasm/boxer_kernel.wasm', (route) => route.fulfill({ status: 404 }));
+const WASM = '**/wasm/boxer_kernel.wasm';
+const missing = (page: Page) => page.route(WASM, (route) => route.fulfill({ status: 404 }));
+
+/** The kernel can be had again, and the browser says it is back online: the next try is now. */
+const back = async (page: Page) => {
+  await page.unroute(WASM);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+};
 
 /** Every frame of a script fails, as one over its operation budget does. */
 const failing = (page: Page) => page.addInitScript(() => {
@@ -52,17 +60,56 @@ test('the alert reloads the page, and push-ups count again', async ({ page }) =>
   await page.goto('app/#/trenink?mode=auto&src=demo&demo=pushups&speed=3');
   const alert = page.getByTestId('kernel-failed');
   await expect(alert).toBeVisible();
-  await page.unroute('**/wasm/boxer_kernel.wasm');
-  const back = page.waitForEvent('load');
+  const loaded = page.waitForEvent('load');
   await alert.getByRole('button', { name: 'Obnovit stránku' }).click();
-  await back;
+  await loaded;
+  await page.unroute(WASM);
   await expect(page.getByTestId('detected-exercise'))
     .toHaveAttribute('data-exercise', 'pushups', { timeout: 30_000 });
   await expect(alert).toBeHidden();
   await expect(page.getByTestId('stage-scripts')).toBeHidden();
 });
 
-test('the views that run the analysers open under the alert', async ({ page }) => {
+/** Push-ups are recognised and counted, and nothing on the page says otherwise. */
+async function pushupsCount(page: Page) {
+  await expect(page.getByTestId('detected-exercise'))
+    .toHaveAttribute('data-exercise', 'pushups', { timeout: 30_000 });
+  await expect.poll(counted(page), { timeout: 30_000 }).toBeGreaterThan(0);
+  await expect(page.getByTestId('kernel-failed')).toBeHidden();
+  await expect(page.getByTestId('stage-scripts')).toBeHidden();
+}
+
+test('a kernel delayed past the limit: the stage says so, and push-ups count', async ({ page }) => {
+  await page.clock.install();
+  let asked = 0;
+  // The first request, the scripts' own, never gets an answer.
+  await page.route(WASM, async (route) => {
+    if (++asked > 1) await route.continue();
+  });
+  await page.goto('app/#/trenink?mode=auto&src=demo&demo=pushups&speed=3', { waitUntil: 'commit' });
+  await expect(page.getByTestId('stage-scripts')).toHaveText('Načítám počítání kliků…');
+  await expect(page.getByTestId('kernel-failed')).toBeHidden();
+  await page.clock.fastForward(threshold('KERNEL_STALL') + 1000);
+  await expect(page.getByTestId('kernel-failed')).toBeVisible();
+  await page.clock.fastForward(threshold('KERNEL_RETRY'));
+  await pushupsCount(page);
+});
+
+test('one failed request, then success: push-ups count without a reload', async ({ page }) => {
+  let loads = 0;
+  const said: string[] = [];
+  page.on('load', () => loads++);
+  page.on('console', (m) => said.push(m.text()));
+  await page.route(WASM, (route) => route.abort(), { times: 1 });
+  await page.goto('app/#/trenink?mode=auto&src=demo&demo=pushups&speed=3');
+  await pushupsCount(page);
+  expect(said.join()).toContain('exercise scripts (ADR 0012): Failed to fetch');
+  expect(loads).toBe(1);
+});
+
+test('the views that run the analysers open under the alert, and again without it', async ({
+  page,
+}) => {
   const errors = pageErrors(page);
   await missing(page);
   await page.goto('app/#/analyzator?ex=squats');
@@ -75,10 +122,17 @@ test('the views that run the analysers open under the alert', async ({ page }) =
     await expect(page.locator('#app h1').first()).toBeVisible();
     await expect(page.getByTestId('kernel-failed')).toBeVisible();
   }
+  await page.goto('app/#/analyzator?ex=pushups');
+  await expect(page.getByTestId('analyser-count')).toHaveText('0');
+  await back(page);
+  await expect(page.getByTestId('analyser-count')).not.toHaveText('0', { timeout: 30_000 });
+  await expect(page.getByTestId('kernel-failed')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
-test('the landing draws what it can and says what it cannot', async ({ page }) => {
+test('the landing draws what it can, says what it cannot, then draws the rest', async ({
+  page,
+}) => {
   const errors = pageErrors(page);
   await missing(page);
   await page.goto('?motion=pushups&lab=pushups');
@@ -89,5 +143,10 @@ test('the landing draws what it can and says what it cannot', async ({ page }) =
   }
   // The arm circles need no script.
   await expect(page.locator('[data-chart="circles"]')).toHaveAttribute('data-rendered', /./);
+  // Once the kernel is here, what could not be drawn is drawn.
+  await back(page);
+  await expect(page.getByTestId('kernel-failed')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('#replay')).toHaveAttribute('data-state', 'done');
+  await expect(page.locator('[data-chart="elbow"]')).toHaveAttribute('data-rendered', /./);
   expect(errors).toEqual([]);
 });

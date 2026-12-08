@@ -544,6 +544,9 @@ it.
 | Constant | Value | Defined at |
 | --- | --- | --- |
 | `FOREARM_HOLD` | `500` | [`content/thresholds/FOREARM_HOLD.json:4`](../content/thresholds/FOREARM_HOLD.json#L4) |
+| `KERNEL_RETRY` | `2000` | [`content/thresholds/KERNEL_RETRY.json:4`](../content/thresholds/KERNEL_RETRY.json#L4) |
+| `KERNEL_RETRY_MAX` | `60000` | [`content/thresholds/KERNEL_RETRY_MAX.json:4`](../content/thresholds/KERNEL_RETRY_MAX.json#L4) |
+| `KERNEL_STALL` | `15000` | [`content/thresholds/KERNEL_STALL.json:4`](../content/thresholds/KERNEL_STALL.json#L4) |
 | `LINE_VISIBILITY` | `0.5` | [`content/thresholds/LINE_VISIBILITY.json:4`](../content/thresholds/LINE_VISIBILITY.json#L4) |
 | `PLANK_TILT` | `55` | [`content/thresholds/PLANK_TILT.json:4`](../content/thresholds/PLANK_TILT.json#L4) |
 | `PUSHUP_DOWN` | `100` | [`content/thresholds/PUSHUP_DOWN.json:4`](../content/thresholds/PUSHUP_DOWN.json#L4) |

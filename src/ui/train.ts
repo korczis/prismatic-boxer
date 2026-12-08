@@ -4,7 +4,7 @@ import { SignalMeter } from '../analysis/quality';
 import { PUNCH_KINDS } from '../analysis/techniques';
 import { isFullscreen, toggleFullscreen } from '../device/fullscreen';
 import { keepAwake } from '../device/wakelock';
-import { watchScripts } from '../kernel/scripts';
+import { scriptFailure, scriptsLoading, watchScripts } from '../kernel/scripts';
 import { sessionFromRun, type NewSession } from '../store/journal';
 import type { Session } from '../store/types';
 import type { CameraSource } from '../vision/camera';
@@ -165,7 +165,10 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   // The stage says it too: in full screen the page's own alert is out of sight.
   const unwatchScripts = watchScripts(() => {
-    bind('scripts').hidden = false;
+    const el = bind('scripts');
+    el.hidden = !scriptsLoading() && !scriptFailure();
+    el.textContent = scriptFailure() ? KERNEL_FAILED.title : KERNEL_FAILED.loading;
+    el.className = `absolute inset-x-3 top-3 w-fit ${badge(scriptFailure() ? 'red' : 'gray')}`;
   });
 
   // ---- frames -------------------------------------------------------------------------------
@@ -1030,11 +1033,12 @@ function countText(ex: Exercise, n: number): string {
   return `${n} ${countWord(ex, n)}`;
 }
 
-function badge(tone: 'green' | 'gray' | 'lime'): string {
+function badge(tone: 'green' | 'gray' | 'lime' | 'red'): string {
   const c = {
     green: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
     gray: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
     lime: 'bg-primary-100 text-primary-900 dark:bg-primary-400 dark:text-gray-900',
+    red: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
   }[tone];
   return `rounded-md px-2.5 py-1 text-xs font-semibold ${c}`;
 }
@@ -1146,9 +1150,7 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
             px-3 text-sm font-semibold text-primary-400 underline hover:bg-gray-800"
             data-testid="stage-guide">Kam s kamerou: návod</a>
         </div>
-        <p data-bind="scripts" data-testid="stage-scripts" class="absolute inset-x-3 top-3 w-fit
-          rounded-sm bg-red-900 px-2.5 py-0.5 text-sm font-medium text-red-100" hidden
-          >${esc(KERNEL_FAILED.title)}</p>
+        <p data-bind="scripts" data-testid="stage-scripts" hidden></p>
         <div data-bind="error" class="absolute inset-x-3 bottom-3"></div>
       </div>
       <div class="flex flex-col gap-4 p-4 sm:p-6 lg:col-span-2" data-bind="panel">

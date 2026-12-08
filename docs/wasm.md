@@ -105,7 +105,8 @@ An exercise defined in [`content/`](content.md) is a Rhai script embedded in the
 ([`scripts.rs`](../crates/kernel/src/scripts.rs)). It is compiled once, when the kernel starts, and
 run once per frame. Rhai is the kernel's only dependency. The page steps the scripts through
 [`scripts.ts`](../src/kernel/scripts.ts), which loads the kernel behind the page. When it does not
-load, or a script fails on a frame, the app says so, and everything but that exercise counts on
+load, or a script fails on a frame, the app says so, and everything but that exercise counts on; a
+failed download is tried again until it succeeds
 ([`kernel-failed.spec.ts`](../tests/e2e/kernel-failed.spec.ts)). The service worker stores the
 kernel with the first install, so push-ups count offline
 ([`offline.spec.ts`](../tests/e2e/offline.spec.ts)). Why scripts:

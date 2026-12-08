@@ -1,6 +1,7 @@
 import { buildWorld, type World } from '../entities/registry';
 import { entityHref, kindHref } from '../entities/route';
 import type { Entity } from '../entities/types';
+import { scriptFailure } from '../kernel/scripts';
 import { CARD, esc, icon, INPUT, pageHeader } from './dom';
 import { CARD_LINK } from './entity-html';
 import { FIGURE_AT, figureSvg, type FigureSpec } from './figure';
@@ -29,8 +30,10 @@ export interface LibraryItem {
 export const SHELF = 6;
 
 let world: World | null = null;
-/** The world of the public tables (no journal), built when the library is first asked. */
-const shared = (): World => (world ??= buildWorld({ sessions: [] }));
+/** The world of the public tables (no journal), built when the library is first asked, and again
+ *  while the exercise scripts are off. */
+const shared = (): World => (scriptFailure() ? buildWorld({ sessions: [] })
+  : world ??= buildWorld({ sessions: [] }));
 
 const itemOf = (e: Entity): LibraryItem => ({
   kind: e.kind,

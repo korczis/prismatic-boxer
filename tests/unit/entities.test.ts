@@ -311,6 +311,9 @@ describe('derivations', () => {
     expect(constantText('JACK_FEET_OPEN')).toBe('2× šířka boků');
     expect(unitOf('JACK_FEET_OPEN')).toBe('šířky boků');
     expect(roleOf('LYING_TILT')).toContain('záběr kamery');
+    expect(roleOf('KERNEL_STALL')).toContain('stahování jádra');
+    expect(unitOf('KERNEL_STALL')).toBe('ms');
+    expect(w().out(row('constant', 'KERNEL_STALL')).map((r) => r.id)).toContain('pushups');
     expect(roleOf('FOOT_GAP')).toBe('Patří k rozpoznání práce nohou.');
     // The English comment stays in its code block, never in the summary; every file has a role.
     for (const n of constantNames()) {

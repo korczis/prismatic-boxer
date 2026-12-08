@@ -71,11 +71,15 @@ twin, with Rhai only where a machine would not do. The owner was asked (AskUserQ
   and motion of the synthetic athlete, at 10, 30 and 60 fps.
 - **A failure is shown, and the rest counts.** When the kernel does not load, or a script fails on
   a frame, the app shows an alert and that exercise is not counted. The exercises without a
-  script, the timer and the manual count go on. In Node a failure throws, so no test or document
-  is made of reps nobody counted.
+  script, the timer and the manual count go on. A failed download is not final: it is tried
+  again with growing waits, and at once when the browser is back online, and the alert goes when
+  the kernel arrives. A script that does not compile or fails stays off. In Node a failure
+  throws, so no test or document is made of reps nobody counted.
 - **The app does not wait for the kernel.** It loads behind the page; only the views that run the
-  analysers while they draw wait for it, 15 s at most. A first version waited with a top-level
-  await, which delayed the whole app and lost the simulated time of the browser tests
+  analysers while they draw wait for it, and open under the alert when the first try fails. A
+  download is given up only when it brings nothing for `KERNEL_STALL`, never for being slow. A
+  first version waited with a top-level await, which delayed the whole app and lost the simulated
+  time of the browser tests
   ([run 47939050307](https://github.com/korczis/prismatic-boxer/actions/runs/47939050307)).
 - **Offline.** The service worker stores the kernel, with the scripts inside, on the first
   install; the thresholds are in the app's chunks.

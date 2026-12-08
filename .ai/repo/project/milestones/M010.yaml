@@ -6,7 +6,7 @@ priority: "p1"
 problem: "The owner asked on 2026-12-07 (relayed by peer p2, session prismatic-boxer-e0): update all Markdown, release new versions often under enforced semantic versioning, show the version in the UI, update .ai, keep everything data driven, one file per definition, ideally Rhai compiled through Rust to WASM."
 outcome: "Every deploy that production verifies is a semver release with its tag and notes, the UI names the version it runs, the definitions live one per file under content/ behind an ADR measured in CI, and the Markdown names all of it."
 acceptance_criteria:
-  - "I034 to I039 and I042 to I047 are each done or cancelled with a reason"
+  - "I034 to I039 and I042 to I048 are each done or cancelled with a reason"
 validation:
   - "majordomus plan status --milestone M010"
 evidence_required:

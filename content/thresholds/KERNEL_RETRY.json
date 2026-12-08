@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "KERNEL_RETRY",
+  "value": 2000,
+  "unit": "ms",
+  "doc": "The wait before a failed download of the kernel is tried again; it doubles with every try."
+}

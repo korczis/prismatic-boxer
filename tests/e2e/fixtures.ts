@@ -33,7 +33,8 @@ export const test = base.extend<{ flushCoverage: () => Promise<void> }>({
       const on = collect && browserName === 'chromium';
       // The exercise scripts load behind the page (ADR 0012). A spec starts once they have
       // settled, so one that drives a frozen clock counts the same push-ups on every run; a page
-      // without the app's scripts has no mark to wait for.
+      // without the app's scripts has no mark to wait for. A spec about the loading itself goes
+      // with `waitUntil: 'commit'`.
       const settled = () => page.locator('html[data-scripts="loading"]')
         .waitFor({ state: 'detached' });
       const goto = page.goto.bind(page);
@@ -41,7 +42,7 @@ export const test = base.extend<{ flushCoverage: () => Promise<void> }>({
       page.goto = async (...args: Parameters<typeof goto>) => {
         await flush();
         const response = await goto(...args);
-        await settled();
+        if (args[1]?.waitUntil !== 'commit') await settled();
         return response;
       };
       page.reload = async (...args: Parameters<typeof reload>) => {

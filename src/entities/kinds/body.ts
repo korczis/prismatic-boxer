@@ -1,3 +1,4 @@
+import { EXERCISE_FILES } from '../../content';
 import * as K from '../../kernel/biomech';
 import { SEGMENTS } from '../../kernel/biomech';
 import { TUNABLES } from '../../analyser/tunables';
@@ -212,6 +213,10 @@ const FILE_ROLE: Record<string, string> = {
   'src/vision/framing.ts': 'Podle něj aplikace posuzuje záběr kamery',
 };
 
+/** A threshold file no script reads: the app reads it to download the kernel with the scripts. */
+const isDownload = (path: string): boolean =>
+  path.startsWith('content/thresholds/KERNEL_');
+
 /** What a constant decides, in Czech, from the rows that use it: its knob in the laboratory, the
  *  faults, techniques and glossary entries that name it, else its file's role. */
 export function roleOf(name: string): string {
@@ -231,7 +236,8 @@ export function roleOf(name: string): string {
   const ex = exerciseOfFile(path);
   return [...(knob ? [`${knob.label} ${constantText(name)}`] : []), ...(uses.length ? uses
     : [ex ? `Počítá s ním analyzátor cviku ${EXERCISE_NAME[ex]}` : FILE_ROLE[path]
-      ?? `Konstanta z ${fileName(path)}`])].map((x) => `${x}.`).join(' ');
+      ?? (isDownload(path) ? 'Řídí stahování jádra, ve kterém běží skripty cviků'
+        : `Konstanta z ${fileName(path)}`)])].map((x) => `${x}.`).join(' ');
 }
 
 /** For a constant no technique names: the techniques read with other constants of its file. */
@@ -268,6 +274,8 @@ function constantEntity(name: string): Entity {
     ],
     rels: [
       ...(ex ? [{ kind: 'exercise', id: ex, via: 'práh analyzátoru cviku' }] : []),
+      ...(isDownload(src.path) ? Object.keys(EXERCISE_FILES)
+        .map((id) => ({ kind: 'exercise', id, via: 'čeká na skript cviku' })) : []),
       ...GLOSSARY.filter((e) => e.group === 'term' && e.source === src.path)
         .map((e) => ({ kind: 'term', id: e.id, via: 've stejném souboru' })),
       ...(ex ? [] : techniquesBeside(name)

@@ -195,5 +195,7 @@ export const ADVICE_TEXT = {
 /** Shown when the push-up script did not load or failed (ADR 0012); app/index.html says more. */
 export const KERNEL_FAILED = {
   title: 'Kliky se teď nepočítají',
-  text: 'Jejich skript se nenačetl nebo selhal. Ostatní cviky běží dál. Obnov stránku.',
+  text: 'Jejich skript se nenačetl nebo selhal. Ostatní cviky běží dál. Když za to může '
+    + 'připojení, zkouší se to znovu samo; jinak obnov stránku.',
+  loading: 'Načítám počítání kliků…',
 } as const;

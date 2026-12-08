@@ -5,12 +5,14 @@
  * hold the scripts to what they must say.
  *
  * In a browser the kernel loads behind the page: nothing waits for it but the views that run the
- * analysers while they draw (`scriptsReady`). A kernel that does not load, or a script that
- * fails on a frame, is recorded (`failScripts`) and shown by the page; the exercises without a
- * script, the timer and the journal go on. In Node (the tests and the generators) the kernel is
+ * analysers while they draw (`scriptsReady`). A download that fails is tried again until it
+ * succeeds; a script that does not compile or fails on a frame stays off. Either is recorded
+ * (`failScripts`) and shown by the page while it lasts; the exercises without a script, the timer
+ * and the journal go on. In Node (the tests and the generators) the kernel is
  * read from public/wasm/ at its first use and every failure throws, so no test or document is
  * ever made of reps nobody counted (`node scripts/wasm.mjs --fetch` gets it without Rust).
  */
+import { thresholds } from '../content';
 
 /** Why the kernel refused a frame (crates/kernel/src/scripts.rs, StepError). */
 export const STEP_ERRORS: Readonly<Record<number, string>> = {
@@ -124,16 +126,35 @@ export function scriptHost(instance: WebAssembly.Instance): ScriptHost {
   };
 }
 
-/** How long a page waits for the kernel before it says that the scripts do not run. */
-const KERNEL_TIMEOUT_MS = 15_000;
+/** The waits of the download, each read from its file under content/thresholds/ (ms). */
+const { KERNEL_STALL, KERNEL_RETRY, KERNEL_RETRY_MAX } = thresholds(
+  ['KERNEL_STALL', 'KERNEL_RETRY', 'KERNEL_RETRY_MAX'] as const);
 
-/** The site's copy of the kernel. */
-export async function fetchKernel(): Promise<ArrayBuffer> {
-  // network: the kernel, a static file of this same site; nothing of the user is sent
-  const response = await fetch(`${import.meta.env.BASE_URL}wasm/boxer_kernel.wasm`,
-    { signal: AbortSignal.timeout(KERNEL_TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.arrayBuffer();
+/** The site's copy of the kernel. A download that brings nothing for `stall` ms is given up; one
+ *  that still makes progress goes on, however slow it is. */
+export async function fetchKernel(stall: number): Promise<Uint8Array<ArrayBuffer>> {
+  const gone = new AbortController();
+  const giveUp = () => gone.abort(new Error(`the kernel brought nothing for ${stall} ms`));
+  let timer = setTimeout(giveUp, stall);
+  try {
+    // network: the kernel, a static file of this same site; nothing of the user is sent
+    const response = await fetch(`${import.meta.env.BASE_URL}wasm/boxer_kernel.wasm`,
+      { signal: gone.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const parts: Uint8Array<ArrayBuffer>[] = [];
+    const reader = response.body!.getReader();
+    for (let r = await reader.read(); !r.done; r = await reader.read()) {
+      parts.push(r.value);
+      clearTimeout(timer);
+      timer = setTimeout(giveUp, stall);
+    }
+    const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+    // A hotel's sign-in page answers 200 too.
+    if (String.fromCharCode(...bytes.subarray(0, 4)) !== '\0asm') throw new Error('no WebAssembly');
+    return bytes;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const page = typeof document === 'undefined' ? null : document.documentElement;
@@ -143,24 +164,31 @@ let failure: string | null = null;
 
 /** Why the exercise scripts do not run on this page, or null. */
 export const scriptFailure = (): string | null => failure;
+/** Whether the page still waits for the first answer about the kernel. */
+export const scriptsLoading = (): boolean => page !== null && !host && !failure;
+
+/** The page's mark of the state (the browser tests wait for it), and everyone who watches it. */
+function tell(root: HTMLElement): void {
+  root.dataset.scripts = failure ? 'failed' : host ? 'ready' : 'loading';
+  for (const w of watchers) w();
+}
 
 /** Records that the scripts failed and tells the page; in Node it throws. */
 export function failScripts(e: unknown): void {
   if (!page) throw e;
   failure = e instanceof Error ? e.message : String(e);
-  page.dataset.scripts = 'failed';
   console.error(`exercise scripts (ADR 0012): ${failure}`);
-  for (const tell of watchers) tell();
+  tell(page);
 }
 
-/** Calls `tell` when the scripts fail, at once if they already have; returns the unsubscribe. */
-export function watchScripts(tell: () => void): () => void {
-  if (failure) tell();
-  watchers.add(tell);
-  return () => void watchers.delete(tell);
+/** Calls `watch` now and whenever the scripts load, fail or recover; returns the unsubscribe. */
+export function watchScripts(watch: () => void): () => void {
+  watch();
+  watchers.add(watch);
+  return () => void watchers.delete(watch);
 }
 
-/** The kernel's scripts, or null while the page loads them and when they did not load. */
+/** The kernel's scripts, or null while the page has none. */
 export function scripts(): ScriptHost | null {
   if (!page && !host) {
     const bytes = process.getBuiltinModule('node:fs').readFileSync('public/wasm/boxer_kernel.wasm');
@@ -169,15 +197,48 @@ export function scripts(): ScriptHost | null {
   return host;
 }
 
-async function load(root: HTMLElement): Promise<void> {
-  root.dataset.scripts = 'loading';
-  try {
-    host = scriptHost((await WebAssembly.instantiate(await fetchKernel(), {})).instance);
-    root.dataset.scripts = 'ready';
-  } catch (e) {
-    failScripts(e);
+/** Waits `ms`, or until the browser is back online; whether it was the latter. */
+const pause = (ms: number): Promise<boolean> => new Promise((done) => {
+  const end = (online: boolean) => {
+    clearTimeout(timer);
+    removeEventListener('online', back);
+    done(online);
+  };
+  const back = () => end(true);
+  const timer = setTimeout(() => end(false), ms);
+  addEventListener('online', back);
+});
+
+/** Downloads the kernel, again and again until it is here. `answered` after the first try. */
+async function download(answered: () => void): Promise<Uint8Array<ArrayBuffer>> {
+  for (let tries = 0; ; tries++) {
+    const wait = (ms: number) => Math.min(ms * 2 ** tries, KERNEL_RETRY_MAX);
+    try {
+      return await fetchKernel(wait(KERNEL_STALL));
+    } catch (e) {
+      failScripts(e);
+      answered();
+      if (await pause(wait(KERNEL_RETRY))) tries = -1;
+    }
   }
 }
 
-/** Settles once the scripts run or have failed; it never rejects. */
-export const scriptsReady: Promise<void> = page ? load(page) : Promise.resolve();
+async function load(root: HTMLElement, answered: () => void): Promise<void> {
+  tell(root);
+  const bytes = await download(answered);
+  try {
+    host = scriptHost((await WebAssembly.instantiate(bytes, {})).instance);
+    failure = null;
+    tell(root);
+  } catch (e) {
+    // The kernel is here and does not run: another download would not change that.
+    failScripts(e);
+  }
+  answered();
+}
+
+/** Settles once the scripts run or the first try has failed; it never rejects. */
+export const scriptsReady: Promise<void> = new Promise((answered) => {
+  if (page) void load(page, answered);
+  else answered();
+});

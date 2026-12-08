@@ -1,7 +1,7 @@
 import 'flowbite';
 import './styles.css';
 import { ENTITY_ROOT } from './entities/route';
-import { watchScripts } from './kernel/scripts';
+import { scriptFailure, watchScripts } from './kernel/scripts';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
 import { NOT_FOUND, renderNotFound } from './ui/notfound';
@@ -99,7 +99,7 @@ route();
 const scriptsAlert = document.getElementById('scripts-failed')!;
 scriptsAlert.querySelector('button')!.addEventListener('click', () => location.reload());
 watchScripts(() => {
-  scriptsAlert.hidden = false;
+  scriptsAlert.hidden = !scriptFailure();
 });
 // Installable and offline (src/pwa).
 const BASE = import.meta.env.BASE_URL;

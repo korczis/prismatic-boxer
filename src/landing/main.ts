@@ -11,7 +11,7 @@ import {
 } from './controls';
 import { LAB_DEFAULTS, readLab, SPEEDS, writeLab, type LabParams } from './lab';
 import type { LiveBio } from './bio';
-import { scriptFailure, scriptsReady } from '../kernel/scripts';
+import { scriptFailure, scriptsReady, watchScripts } from '../kernel/scripts';
 import { KERNEL_FAILED } from '../ui/labels';
 import { STORY } from './story';
 
@@ -91,7 +91,15 @@ Alpine.data('landing', () => ({
       viewfinder = new Viewfinder(vf, document.querySelector('[data-vf-details]')!,
         { ...this.view }, this.viewPaused);
     }));
-    whenNear(document.getElementById('replay')!, () => this.replaySet(this.rnoise));
+    const replay = document.getElementById('replay')!;
+    whenNear(replay, () => this.replaySet(this.rnoise));
+    // Scripts back after a failure: what was drawn without them is drawn again.
+    watchScripts(() => {
+      if (scriptFailure()) return;
+      if (vitals.querySelector('[data-testid="kernel-failed"]')) refreshCharts?.();
+      if (labRoot.querySelector('[data-testid="kernel-failed"]')) this.drawLab();
+      if (replay.dataset.state === 'failed') this.replaySet(this.rnoise);
+    });
     this.slideCount = document.querySelectorAll('[aria-roledescription="slide"]').length;
     setInterval(() => {
       if (this.playing && !this.held && !document.hidden) this.next();

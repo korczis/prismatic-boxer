@@ -23,6 +23,9 @@ and move one by one
 | Threshold | Value | Meaning | Scripts |
 | --- | --- | --- | --- |
 | [`FOREARM_HOLD`](../content/thresholds/FOREARM_HOLD.json#L4) | 500 ms | How long the forearm may lie on the floor before it is a forearm plank, not a push-up. | `pushups` |
+| [`KERNEL_RETRY`](../content/thresholds/KERNEL_RETRY.json#L4) | 2000 ms | The wait before a failed download of the kernel is tried again; it doubles with every try. | — |
+| [`KERNEL_RETRY_MAX`](../content/thresholds/KERNEL_RETRY_MAX.json#L4) | 60000 ms | The longest wait between two tries to download the kernel, and for a download that brings nothing. | — |
+| [`KERNEL_STALL`](../content/thresholds/KERNEL_STALL.json#L4) | 15000 ms | How long the download of the kernel with the exercise scripts may bring nothing before it is asked for again; every further try waits twice as long. | — |
 | [`LINE_VISIBILITY`](../content/thresholds/LINE_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which the body line is not judged and an arm does not drive a rep. | `pushups` |
 | [`PLANK_TILT`](../content/thresholds/PLANK_TILT.json#L4) | 55 deg | Torso tilt from vertical from which the person counts as lying in a plank. | `pushups` |
 | [`PUSHUP_DOWN`](../content/thresholds/PUSHUP_DOWN.json#L4) | 100 deg | Elbow angle below which a push-up is deep enough to count. | `pushups` |
