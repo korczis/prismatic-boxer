@@ -62,6 +62,10 @@ export class Track {
   /** Joints lit as the active chain. */
   highlight: number[] = [];
   readonly name: string;
+  /** The body mass (kg) every estimate is computed for. */
+  readonly massKg: number;
+  /** The poses are the synthetic athlete's, not a person's. */
+  synthetic: boolean;
   private readonly bio: Biomech;
   private readonly coach = new Coach();
   /** The live track's capacity (ms); Infinity for a clip. */
@@ -71,10 +75,13 @@ export class Track {
   /** The kernel's punch counts so far, left and right. */
   private readonly punches = [0, 0];
 
-  constructor(opts: { name?: string; live?: boolean; massKg?: number; bio?: Biomech } = {}) {
+  constructor(opts: { name?: string; live?: boolean; massKg?: number; bio?: Biomech;
+    synthetic?: boolean } = {}) {
     this.name = opts.name ?? '';
+    this.massKg = opts.massKg ?? DEFAULT_MASS_KG;
+    this.synthetic = opts.synthetic ?? false;
     this.keep = opts.live ? LIVE_MS : Infinity;
-    this.bio = opts.bio ?? createTsBiomech(opts.massKg ?? DEFAULT_MASS_KG);
+    this.bio = opts.bio ?? createTsBiomech(this.massKg);
   }
 
   get start(): number {
@@ -331,7 +338,7 @@ export async function clipOf(spec: SkeletonSpec, opts: {
     }
     name = ids.join(',');
   }
-  const track = new Track({ name, massKg: opts.massKg });
+  const track = new Track({ name, massKg: opts.massKg, synthetic: techs.length > 0 });
   // A drill of punches, combinations or defences is boxing whatever the coach makes of a second.
   const drill = techs.length ? techs.some((t) => t.group !== 'stance') : null;
   for (const f of frames.slice(0, MAX_FRAMES)) {

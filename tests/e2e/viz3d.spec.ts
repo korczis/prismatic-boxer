@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { TECHNIQUES } from '../../src/analysis/techniques';
+import { axeOn } from './axe';
 import { expect, test } from './fixtures';
 
 // The 3D skeleton in a real browser (WebGL in software on CI): the gallery, the laboratory, the
@@ -282,7 +283,11 @@ test('the laboratory turns with the mouse and the keyboard, and maximises', asyn
   expect((await frame.boundingBox())!.width).toBeGreaterThan(1200);
   // The keyboard is inside the frame: what it covers cannot be reached.
   await expect(page.getByTestId('lab-close')).toBeFocused();
-  expect(await page.getByTestId('lab-technique').evaluate((e) => !!e.closest('[inert]'))).toBe(true);
+  expect(await page.getByTestId('lab-layers').evaluate((e) => !!e.closest('[inert]'))).toBe(true);
+  // What plays can be changed without leaving the full screen.
+  await page.getByTestId('lab-technique').selectOption('cross');
+  await expect(page).toHaveURL(/technique=cross/);
+  await drawn(page, skeleton(page));
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('lab-max')).toBeFocused();
   expect(await page.locator('[inert]').count()).toBe(0);
@@ -291,6 +296,65 @@ test('the laboratory turns with the mouse and the keyboard, and maximises', asyn
   await page.getByTestId('lab-technique').selectOption('uppercut');
   await expect(page).toHaveURL(/technique=uppercut/);
   await drawn(page, skeleton(page));
+});
+
+test('the values at the joints never cover each other, at any angle and width', async ({ page }) => {
+  // Just after the jab lands: speed, force, energy and the elbow all have a value at one arm.
+  await page.goto(`${APP}#/laborator?technique=jab&t=450`);
+  const s = skeleton(page);
+  await drawn(page, s);
+  const labels = s.getByTestId('skeleton-label').filter({ visible: true });
+  for (const width of [320, 375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const camera of ['three-quarter', 'front', 'side', 'top']) {
+      await page.getByTestId('skeleton-camera').selectOption(camera);
+      await s.scrollIntoViewIfNeeded();
+      const at = `${width} px, ${camera}`;
+      await expect(labels.first(), at).toBeVisible();
+      // Read in one go, once the new picture is drawn.
+      const { over, out } = await s.evaluate(async (root) => {
+        for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+        const pic = root.querySelector('canvas')!.getBoundingClientRect();
+        const r = [...root.querySelectorAll<HTMLElement>('[data-testid="skeleton-label"]')]
+          .filter((e) => !e.hidden).map((e) => e.getBoundingClientRect());
+        return {
+          over: r.flatMap((a, i) => r.slice(i + 1).filter((b) => a.left < b.right
+            && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length,
+          out: r.filter((a) => a.left < pic.left - 1 || a.right > pic.right + 1
+            || a.top < pic.top - 1 || a.bottom > pic.bottom + 1).length,
+        };
+      });
+      expect(over, at).toBe(0);
+      expect(out, at).toBe(0);
+    }
+  }
+  // A force in newtons says whose it is: the model's, for an assumed mass.
+  await expect(labels.filter({ hasText: /síla ≈\d+ N/ }).first())
+    .toContainText('syntetický model, tělo 75 kg');
+  await expect(page.getByTestId('lab-estimate')).toContainText('odhad, ne měření');
+  expect((await (await axeOn(page)).include('#app').analyze()).violations).toEqual([]);
+});
+
+test('a phone shows the skeleton first, the text after it', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const bottom = async (l: Locator) => {
+    const b = (await l.boundingBox())!;
+    return b.y + b.height;
+  };
+  await page.goto(`${APP}#/laborator?technique=jab`);
+  await drawn(page, skeleton(page));
+  await page.evaluate(() => scrollTo(0, 0));
+  expect(await bottom(skeleton(page).getByTestId('skeleton-canvas'))).toBeLessThan(667);
+  expect((await page.getByTestId('lab-howto').boundingBox())!.y).toBeGreaterThan(667);
+  await page.goto(`${APP}#/galerie`);
+  const first = page.getByTestId('gallery-card').first().getByTestId('skeleton-canvas');
+  await expect(first).toBeVisible({ timeout: 20_000 });
+  expect(await bottom(first)).toBeLessThan(667);
+  // The text is one tap away.
+  await expect(page.getByTestId('gallery-steps')).not.toBeInViewport();
+  await page.getByTestId('gallery-help').click();
+  await expect(page.getByTestId('gallery-intro')).toBeFocused();
+  await expect(page.getByTestId('gallery-steps')).toBeInViewport();
 });
 
 test('a recording plays in the laboratory; a file that is no recording says why', async ({

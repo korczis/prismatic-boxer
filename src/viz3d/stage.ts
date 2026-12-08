@@ -104,10 +104,13 @@ export interface StageFrame {
   sample: Sample;
 }
 
-/** A value drawn next to its joint or the centre of mass; the view places it on the screen. */
+/** The values drawn at one joint or the centre of mass, a line each; the view places them on
+ *  the screen. */
 export interface Label {
   key: string;
-  text: string;
+  lines: string[];
+  /** One of the values is a model's estimate, not read from the pose. */
+  estimate: boolean;
   at: Vector3;
 }
 
@@ -340,8 +343,14 @@ export class Stage {
     return f.track.value(m, f.sample, side);
   }
 
-  label(key: string, text: string, p: Vector3): void {
-    if (this.labels.length < 16) this.labels.push({ key, text, at: p.clone() });
+  /** Writes a metric's value at `key` (a joint, the centre of mass); two layers that draw the
+   *  same value write it once. */
+  label(key: string, m: Metric, v: number | null, p: Vector3): void {
+    let l = this.labels.find((x) => x.key === key);
+    if (!l) this.labels.push(l = { key, lines: [], estimate: false, at: p.clone() });
+    const line = `${m.label} ${format(m, v)}`;
+    if (!l.lines.includes(line)) l.lines.push(line);
+    l.estimate ||= m.estimate !== false;
   }
 
   dispose(): void {
@@ -600,7 +609,7 @@ const BUILDERS: Record<LayerKind, Builder> = {
         (foot.material as MeshBasicMaterial).color.copy(s.balanceColour);
         for (const m of metrics) {
           const v = s.value(f, m, 0);
-          if (v !== null && applies(m, plankOf(f))) s.label(m.id, `${m.label} ${format(m, v)}`, c);
+          if (v !== null && applies(m, plankOf(f))) s.label('com', m, v, c);
         }
       },
     }];
@@ -657,7 +666,7 @@ const BUILDERS: Record<LayerKind, Builder> = {
             a.setDirection(v1.fromArray(velocityOf(f.sample.out, j)).normalize());
             a.setLength(0.08 + 0.4 * k, 0.06, 0.035);
           } else glyph.scale.setScalar(0.02 + 0.06 * Math.sqrt(k));
-          s.label(`${m.id}${side}`, `${m.label} ${format(m, v)}`, p);
+          s.label(`${j}`, m, v, p);
         },
       };
     }));
@@ -694,7 +703,7 @@ const BUILDERS: Record<LayerKind, Builder> = {
           }
           setLine(arc, s.buffer, ARC_N);
           const v = s.value(f, m, 0);
-          if (v !== null) s.label(m.id, `${m.label} ${format(m, v)}`, mid);
+          if (v !== null) s.label('trunk', m, v, mid);
         },
       };
     });
@@ -712,7 +721,7 @@ const BUILDERS: Record<LayerKind, Builder> = {
             const v = s.value(f, m, side);
             const j = m.joints[side];
             if (v === null || f.vis[j] < SEEN) continue;
-            s.label(`${m.id}${side}`, `${m.label} ${format(m, v)}`, point(f.pos, j, p));
+            s.label(`${j}`, m, v, point(f.pos, j, p));
           }
         }
       },

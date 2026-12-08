@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { Color, type LineSegments, type Mesh, type MeshBasicMaterial, Vector3 }
+import {
+  Color, type LineSegments, type Mesh, type MeshBasicMaterial, PerspectiveCamera, Vector3,
+}
   from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TECHNIQUES } from '../../src/analysis/techniques';
@@ -13,7 +15,9 @@ import {
   chainOf, clipOf, colourValues, direction, eventsFrom, frameOf, jointSpeed, LIVE_MS,
   MAX_FRAMES, scaleOf, SPEED_FULL, techniqueById, Track, velocityOf, windowOf,
 } from '../../src/viz3d/clip';
+import { estimateNote } from '../../src/viz3d/common';
 import * as G from '../../src/viz3d/geometry';
+import { placeBoxes, type LabelBox, type Placed } from '../../src/viz3d/labels';
 import {
   availableLayers, defaultLayers, isSegmentMetric, knownLayers, layer, layerMetrics, LAYERS,
   readoutMetrics,
@@ -587,7 +591,13 @@ describe('viz3d stage (three.js, no WebGL)', () => {
     const stage = new Stage({ layers: all, detail: 'low' });
     for (let t = 5000; t < 8000; t += 33) stage.update(frameOfTrack(tr, t));
     expect(stage.labels.length).toBeGreaterThan(0);
-    expect(stage.labels.length).toBeLessThanOrEqual(16);
+    // One box per joint, each value in it once, and an estimate marked as one.
+    expect(new Set(stage.labels.map((l) => l.key)).size).toBe(stage.labels.length);
+    for (const l of stage.labels) {
+      expect(new Set(l.lines).size).toBe(l.lines.length);
+      expect(l.estimate).toBe(l.lines.some((x) => x.includes('≈')));
+    }
+    expect(stage.labels.some((l) => l.lines.some((x) => /^síla ≈\d+ N$/.test(x)))).toBe(true);
     expect(stage.balance.inside).toBe(true);
     expect(stage.hipHeading).not.toBe(0);
   });
@@ -596,7 +606,7 @@ describe('viz3d stage (three.js, no WebGL)', () => {
     const tr = trackOf('pushups', 6000);
     const stage = new Stage({ layers: all });
     for (let t = 2000; t < 6000; t += 100) stage.update(frameOfTrack(tr, t));
-    expect(stage.labels.some((l) => /práce|výkon|těžiště/.test(l.text))).toBe(true);
+    expect(stage.labels.some((l) => /práce|výkon|těžiště/.test(l.lines.join()))).toBe(true);
   });
 
   it('draws nothing for joints it does not see', () => {
@@ -625,6 +635,67 @@ describe('viz3d stage (three.js, no WebGL)', () => {
     expect(scaleColour(2, c).equals(COLORS.warn)).toBe(true);
     expect(glassMaterial(COLORS.glass, 0.4).uniforms.opacity.value).toBe(0.4);
     expect(new Vector3(1, 0, 0).length()).toBe(1);
+  });
+});
+
+describe('viz3d labels on the screen', () => {
+  const overlaps = (a: LabelBox & Placed, b: LabelBox & Placed) => a.left < b.left + b.w
+    && b.left < a.left + a.w && a.top < b.top + b.h && b.top < a.top + a.h;
+
+  it('never cover each other, whatever the angle and the width of the picture', async () => {
+    const tr = await clipOf({ technique: 'jab' });
+    const stage = new Stage({ layers: LAYERS.map((l) => l.id) });
+    const camera = new PerspectiveCamera(35, 1, 0.05, 50);
+    let shown = 0;
+    for (const [W, H] of [[300, 320], [343, 400], [760, 480], [1400, 900]]) {
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+      for (let yaw = 0; yaw < 360; yaw += 30) {
+        for (const pitch of [0, 45, 85]) {
+          const a = (yaw * Math.PI) / 180;
+          const b = (pitch * Math.PI) / 180;
+          camera.position.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b))
+            .multiplyScalar(3.2);
+          camera.lookAt(0, 0, 0);
+          camera.updateMatrixWorld();
+          stage.update(frameOfTrack(tr, tr.events[0].t + 120));
+          // As wide as the text is in the app's 14 px, 18 px a line.
+          const boxes = stage.labels.map((l) => {
+            const p = l.at.clone().project(camera);
+            const lines = [...l.lines, ...(l.estimate ? [estimateNote(tr)] : [])];
+            return { x: ((p.x + 1) / 2) * W, y: ((1 - p.y) / 2) * H,
+              w: 12 + 7 * Math.max(...lines.map((x) => x.length)), h: 4 + 18 * lines.length };
+          });
+          const on = placeBoxes(boxes, W, H).flatMap((p, i) => (p ? [{ ...boxes[i], ...p }] : []));
+          on.forEach((x, i) => {
+            expect(x.left >= 0 && x.top >= 0 && x.left + x.w <= W && x.top + x.h <= H).toBe(true);
+            for (const y of on.slice(i + 1)) expect(overlaps(x, y)).toBe(false);
+          });
+          shown += on.length / boxes.length;
+        }
+      }
+    }
+    // Almost every box finds a place.
+    expect(shown / (4 * 12 * 3)).toBeGreaterThan(0.95);
+  });
+
+  it('keep their side while there is room, and leave out what does not fit', () => {
+    const b = { x: 100, y: 50, w: 60, h: 20 };
+    expect(placeBoxes([b], 300, 100)[0]).toEqual({ left: 32, top: 40, side: -1 });
+    expect(placeBoxes([b], 300, 100, [1])[0]).toEqual({ left: 108, top: 40, side: 1 });
+    expect(placeBoxes([{ ...b, w: 400 }, { ...b, h: 200 }], 300, 100)).toEqual([null, null]);
+    expect(placeBoxes([b, b, b], 70, 40)).toEqual([expect.anything(), null, null]);
+  });
+
+  it('a force never looks measured: the mass and the model stand by it', async () => {
+    expect(estimateNote(await clipOf({ technique: 'jab' }, { massKg: 82 })))
+      .toBe('syntetický model, tělo 82 kg');
+    expect(estimateNote(await clipOf({ trace: demoTrace() }))).toBe('odhad modelu, tělo 75 kg');
+    const { timelineOption } = await import('../../src/viz3d/lab');
+    const o = timelineOption(await clipOf({ technique: 'jab' }), 'punchForce', 0) as unknown as {
+      yAxis: Array<{ name: string }>; series: Array<{ name: string }> };
+    expect(o.yAxis[1].name).toBe('≈ N');
+    expect(o.series.at(-1)!.name).toBe('síla P (≈ N)');
   });
 });
 
