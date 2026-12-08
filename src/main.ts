@@ -12,7 +12,7 @@ import { parse } from './ui/router';
 import {
   closeDrawers, closeDrawersWith, focusDrawer, keepSidebarHonest, overlay, OVERLAYS, skipTo,
 } from './ui/shell';
-import { mountSearch } from './ui/search';
+import { fillSearchText, mountSearch } from './ui/search';
 import { startAlpine, toast } from './ui/stores';
 import { versionHtml } from './ui/version';
 import {
@@ -107,6 +107,7 @@ for (const [id, [type, button]] of Object.entries(OVERLAYS)) {
 }
 closeDrawersWith(main);
 // Search from anywhere: the palette (Ctrl/Cmd+K) and the field of the sheet Víc.
+fillSearchText(document);
 const picked = () => closeDrawers(main);
 mountSearch(document.querySelector('[data-search="palette"]')!, 'palette', {
   picked, autofocus: true,

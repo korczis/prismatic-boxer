@@ -87,6 +87,9 @@ test('on a phone the sheet Víc searches too, and a tap opens the hit', async ({
   await field.fill('');
   await expect(hits).toHaveCount(0);
   await expect(places).toBeVisible();
+  // English finds the same, still without accents.
+  await field.fill('squats');
+  await expect(hits.first()).toContainText('Dřepy');
   await field.fill('slovnik');
   await hits.first().click();
   await expect(page).toHaveTitle('Slovník · Prismatic BoxER');

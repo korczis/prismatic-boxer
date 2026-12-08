@@ -86,7 +86,7 @@
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
               <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            Hledat
+            <span data-search-text="open"></span>
             <kbd data-testid="search-keys" class="ms-auto rounded border border-gray-300 px-1.5
               font-sans text-xs text-gray-600 dark:border-gray-500 dark:text-gray-300"
               >Ctrl K</kbd>
@@ -361,7 +361,7 @@
           <div class="flex items-center justify-between border-b border-gray-200 px-4 py-2
             dark:border-gray-700">
             <h2 id="search-title" class="text-lg font-semibold text-gray-900 dark:text-white"
-              >Hledat v aplikaci</h2>
+              data-search-text="title"></h2>
             <button
               type="button"
               data-modal-hide="search"
@@ -374,13 +374,12 @@
                 stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24">
                 <path d="M6 18L18 6M6 6l12 12" />
               </svg>
-              <span class="sr-only">Zavřít hledání</span>
+              <span class="sr-only" data-search-text="close"></span>
             </button>
           </div>
           <div class="p-4">
             <div data-search="palette"></div>
-            <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">Stránky, cviky, techniky,
-              chyby, plány i pojmy. Šipky vybírají, Enter otevře, Esc zavře.</p>
+            <p class="mt-3 text-sm text-gray-600 dark:text-gray-300" data-search-text="hint"></p>
           </div>
         </div>
       </div>
