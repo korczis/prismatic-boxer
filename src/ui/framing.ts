@@ -63,6 +63,11 @@ export function framingHtml(f: Framing, fit: Fit = FULL): string {
 export function framingOverlay(host: HTMLElement, now: () => number = () => performance.now()) {
   let paintedAt = -Infinity;
   let badge: Badge | null = null;
+  /** The advice the badge was measured with: reading it lays the page out, so only on a change. */
+  let measured = '';
+  new ResizeObserver(() => {
+    measured = '';
+  }).observe(host);
   return {
     /** The advice's right and bottom edge in the picture (CSS px), as last painted. */
     get badge(): Badge | null {
@@ -72,13 +77,17 @@ export function framingOverlay(host: HTMLElement, now: () => number = () => perf
       const t = now();
       if (host.hidden || t - paintedAt < FRAMING_PAINT_MS) return;
       paintedAt = t;
-      host.innerHTML = framingHtml(assessFraming(frame, aspect, mirror), fit);
+      const f = assessFraming(frame, aspect, mirror);
+      host.innerHTML = framingHtml(f, fit);
+      if (measured === f.advice) return;
+      measured = f.advice;
       const box = host.getBoundingClientRect();
       const b = host.querySelector('[data-testid="framing-advice"]')!.getBoundingClientRect();
       badge = { right: b.right - box.left, bottom: b.bottom - box.top };
     },
     clear(): void {
       badge = null;
+      measured = '';
       paintedAt = -Infinity;
       host.innerHTML = '';
     },
