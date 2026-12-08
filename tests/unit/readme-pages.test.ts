@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
   headerSentence, jitterRegion, lensRegion, libraryRegion, namedRegion, ROUTE_FILES,
-  plansRegion, projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups,
+  plansRegion, projectsRegion, ratesRegion, recordRegion, replayRegion, signalRegion, suiteCell,
+  testGroups,
   testTitles, typedCounts, VIEW_TEXT, viewsRegion,
   // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
 } from '../../scripts/readme/pages.mjs';
@@ -423,5 +424,24 @@ describe('the storage keys of docs/privacy.md', () => {
     for (const k of storageKeys(sourceFiles(process.cwd()))) {
       expect(KEYS[k.name], k.name).toBeTruthy();
     }
+  });
+});
+
+describe('the frame-rate table', () => {
+  it('shows what each rate keeps and invents, and what an exempt limit would be', () => {
+    const cell = (recall: number, added = 0, falseStarts = 0, falseCues = 0) =>
+      ({ squats: { recall, added, falseStarts, falseCues }, lunges: { recall: 1, added: 0,
+        falseStarts: 0, falseCues: 0 } });
+    const measured = {
+      slow: new Map([[2, cell(0.5, 1)], [4, cell(1)]]),
+      normal: new Map([[2, cell(0.25, 1, 2, 3)], [4, cell(1)]]),
+      fast: new Map([[2, cell(0)], [4, cell(0.9, 0, 1)]]),
+    };
+    const rows = ratesRegion({ RATES: [2, 4], RATE_EXEMPT: { squats: 'why' },
+      repLimit: () => 4 }, measured, { REP_MIN_FPS: { squats: 2, lunges: 4 },
+      CUE_MIN_FPS: { squats: 4, lunges: 4 } }, { squats: 'Squats', lunges: 'Lunges' });
+    expect(rows).toContain('| Squats | 2 fps (exempt, rule: 4 fps) | 4 fps | 50 / 25 / 0, +2, '
+      + '2 false starts, 3 false cues | 100 / 100 / 90, 1 false start |');
+    expect(rows).toContain('| Lunges | 4 fps | 4 fps | 100 / 100 / 100 | 100 / 100 / 100 |');
   });
 });

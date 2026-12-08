@@ -124,7 +124,9 @@ negative clips must include a person sitting at a desk.
   below the exercise's frame-rate limit, the analysers add 0 reps and 0 cues while the input is
   unreliable, and play at most 1 prompt per 10 s. On clean traces the gate suppresses fewer than
   2% of true reps. The limit was 15 fps for everything until the corpus showed that five exercises
-  count correctly at 8 fps; the limits and their measurement are in
+  count correctly at 8 fps. Reps now pause only below the rate where the corpus starts inventing
+  counts, and between that and the cue limit the view says that reps may be missing; the limits
+  and their measurement are in
   [recognition.md](recognition.md#the-quality-gate-gatets), the decision in
   [I007](../.ai/repo/project/issues/I007.yaml).
 - Backed by: Codex (6), Sonnet (4), Haiku (4).

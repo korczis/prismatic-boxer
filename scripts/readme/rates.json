@@ -1,5 +1,5 @@
 {
-  "hash": "a2ed94144816b86a",
+  "hash": "4474d0a2d30fc012",
   "table": {
     "slow": [
       [
@@ -7,31 +7,45 @@
         {
           "armCircles": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -40,31 +54,45 @@
         {
           "armCircles": {
             "recall": 0.9125,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -73,31 +101,139 @@
         {
           "armCircles": {
             "recall": 0.9625,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 0.5,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.94,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          }
+        }
+      ],
+      [
+        3,
+        {
+          "armCircles": {
+            "recall": 0.975,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "pushups": {
+            "recall": 0,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "shadowbox": {
+            "recall": 0.66,
+            "falseCues": 17,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "squats": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "lunges": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "jumpingJacks": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "plank": {
+            "recall": 0.95,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          }
+        }
+      ],
+      [
+        4,
+        {
+          "armCircles": {
+            "recall": 0.9875,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "pushups": {
+            "recall": 0,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "shadowbox": {
+            "recall": 0.57,
+            "falseCues": 16,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "squats": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "lunges": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "jumpingJacks": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "plank": {
+            "recall": 0.95,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -106,31 +242,92 @@
         {
           "armCircles": {
             "recall": 0.975,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 1,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0.7777777777777778,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.31,
-            "falseCues": 10
+            "falseCues": 10,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.95,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          }
+        }
+      ],
+      [
+        6,
+        {
+          "armCircles": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "pushups": {
+            "recall": 0.7777777777777778,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "shadowbox": {
+            "recall": 0.85,
+            "falseCues": 18,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "squats": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "lunges": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "jumpingJacks": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "plank": {
+            "recall": 0.95,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -139,31 +336,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0.9111111111111111,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.51,
-            "falseCues": 6
+            "falseCues": 6,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.95,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -172,31 +383,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.9666666666666667,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.95,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -205,31 +430,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.99,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.95,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -238,31 +477,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.95,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -271,31 +524,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.95,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ]
@@ -306,31 +573,45 @@
         {
           "armCircles": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -339,31 +620,45 @@
         {
           "armCircles": {
             "recall": 0.3875,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -372,31 +667,139 @@
         {
           "armCircles": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 0.2,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 2,
+            "falseStarts": 2
           },
           "jumpingJacks": {
             "recall": 0.525,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.9,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          }
+        }
+      ],
+      [
+        3,
+        {
+          "armCircles": {
+            "recall": 0.9625,
+            "falseCues": 1,
+            "added": 2,
+            "falseStarts": 1
+          },
+          "pushups": {
+            "recall": 0,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "shadowbox": {
+            "recall": 0.23,
+            "falseCues": 8,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "squats": {
+            "recall": 0,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "lunges": {
+            "recall": 0.55,
+            "falseCues": 0,
+            "added": 1,
+            "falseStarts": 1
+          },
+          "jumpingJacks": {
+            "recall": 0.4,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "plank": {
+            "recall": 0.9,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          }
+        }
+      ],
+      [
+        4,
+        {
+          "armCircles": {
+            "recall": 0.975,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "pushups": {
+            "recall": 0,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "shadowbox": {
+            "recall": 0.44,
+            "falseCues": 16,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "squats": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "lunges": {
+            "recall": 0.85,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "jumpingJacks": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "plank": {
+            "recall": 0.9,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -405,31 +808,92 @@
         {
           "armCircles": {
             "recall": 0.975,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.61,
-            "falseCues": 8
+            "falseCues": 8,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.9,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          }
+        }
+      ],
+      [
+        6,
+        {
+          "armCircles": {
+            "recall": 0.975,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "pushups": {
+            "recall": 0,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "shadowbox": {
+            "recall": 0.71,
+            "falseCues": 16,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "squats": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "lunges": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "jumpingJacks": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "plank": {
+            "recall": 0.9,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -438,31 +902,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.89,
-            "falseCues": 16
+            "falseCues": 16,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.9,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -471,31 +949,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0.7777777777777778,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.95,
-            "falseCues": 8
+            "falseCues": 8,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.9,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -504,31 +996,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0.7777777777777778,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.96,
-            "falseCues": 8
+            "falseCues": 8,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.9,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -537,31 +1043,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0.7777777777777778,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.9666666666666667,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.9,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -570,31 +1090,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.9,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ]
@@ -605,31 +1139,45 @@
         {
           "armCircles": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -638,31 +1186,45 @@
         {
           "armCircles": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -671,31 +1233,139 @@
         {
           "armCircles": {
             "recall": 0.25,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 1,
+            "falseStarts": 1
           },
           "jumpingJacks": {
             "recall": 0.325,
-            "falseCues": 1
+            "falseCues": 1,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 0.8666666666666667,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          }
+        }
+      ],
+      [
+        3,
+        {
+          "armCircles": {
+            "recall": 0.0125,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "pushups": {
+            "recall": 0,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "shadowbox": {
+            "recall": 0.19,
+            "falseCues": 16,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "squats": {
+            "recall": 0,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "lunges": {
+            "recall": 0.65,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "jumpingJacks": {
+            "recall": 0.6,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "plank": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          }
+        }
+      ],
+      [
+        4,
+        {
+          "armCircles": {
+            "recall": 0.975,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "pushups": {
+            "recall": 0,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "shadowbox": {
+            "recall": 0.23,
+            "falseCues": 11,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "squats": {
+            "recall": 0,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "lunges": {
+            "recall": 0.6,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "jumpingJacks": {
+            "recall": 0.375,
+            "falseCues": 6,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "plank": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -704,31 +1374,92 @@
         {
           "armCircles": {
             "recall": 0.9875,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.37,
-            "falseCues": 16
+            "falseCues": 16,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 0.8,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 0.575,
-            "falseCues": 2
+            "falseCues": 2,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          }
+        }
+      ],
+      [
+        6,
+        {
+          "armCircles": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "pushups": {
+            "recall": 0,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "shadowbox": {
+            "recall": 0.46,
+            "falseCues": 16,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "squats": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "lunges": {
+            "recall": 0.85,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "jumpingJacks": {
+            "recall": 0.8,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
+          },
+          "plank": {
+            "recall": 1,
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -737,31 +1468,45 @@
         {
           "armCircles": {
             "recall": 0.9875,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.6,
-            "falseCues": 20
+            "falseCues": 20,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -770,31 +1515,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.7833333333333333,
-            "falseCues": 16
+            "falseCues": 16,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -803,31 +1562,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.8,
-            "falseCues": 24
+            "falseCues": 24,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -836,31 +1609,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0.7777777777777778,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.8666666666666667,
-            "falseCues": 16
+            "falseCues": 16,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ],
@@ -869,31 +1656,45 @@
         {
           "armCircles": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "pushups": {
             "recall": 0.7777777777777778,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "shadowbox": {
             "recall": 0.95,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "squats": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "lunges": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "jumpingJacks": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           },
           "plank": {
             "recall": 1,
-            "falseCues": 0
+            "falseCues": 0,
+            "added": 0,
+            "falseStarts": 0
           }
         }
       ]

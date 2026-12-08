@@ -364,7 +364,11 @@ cues pause and counting goes on. Three things are judged for each exercise, alwa
   Between the two, invented punches still get through. Under `JITTER_FRAMES` pictures nothing is
   judged.
 - **Pose rate**, averaged over `RATE_MS`. A low rate loses reps long before it invents them, but it
-  invents cues, so each exercise has two limits. A gap over `RATE_BREAK` is a break, no rate.
+  invents cues, so each exercise has two limits. Reps pause only below the lowest measured rate
+  from which up no run of the corpus, at any of three paces, counts more than was done or starts a
+  session where nothing was done. Most exercises invent nothing at any rate and count at every
+  rate. Between the two limits a note says that part of the reps may be missing. A gap over
+  `RATE_BREAK` is a break, no rate.
 
 Bad input stops an exercise at once. After jitter or a slow rate it must be good for `RESUME_MS`
 again; a rep finished meanwhile waits and counts once, then. A rep finished while counting is paused
@@ -375,23 +379,28 @@ aloud at most once in `PROMPT_EVERY`. While only cues pause, the note says so an
 [squats without ankles](https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=single&ex=squats&src=demo&demo=squats&hide=ankles).
 
 The limits come from this table: the share of reps counted (%) by a slow (0.5x), normal and fast
-(1.5x) athlete without the limits, then the false cues at the normal pace. It is the synthetic
-athlete on the camera's path, filter included. **No real person has been measured.** A unit test
-replays the corpus and fails when a limit no longer follows from it
-([`staleLimits`](../src/replay/rates.ts)). Fast punches still get false cues at 15 fps. The
+(1.5x) athlete without the limits, then what was invented over the three paces (+ counts beyond
+the labels, sessions where nothing was done) and the false cues at the normal pace. It is the
+synthetic athlete on the camera's path, filter included. **No real person has been measured.** A
+unit test replays the corpus and fails when a limit breaks the rule
+([`staleLimits`](../src/replay/rates.ts)): something invented at or above a rep limit, nothing
+invented just below it, or a false cue at or above a cue limit. Arm circles are exempt
+([`RATE_EXEMPT`](../src/replay/rates.ts)): the rule would stop their count below 6 fps, but
+[`framing.spec.ts`](../tests/e2e/framing.spec.ts) proves them counted in a real browser at
+1.5 poses a second; the decision is open. Fast punches still get false cues at 15 fps. The
 generator caches the table in [`scripts/readme/rates.json`](../scripts/readme/rates.json) until
 the code it is measured with changes ([testing](testing.md)).
 
 <!-- boxer:derived:begin rates -->
-| Exercise | No reps below | No cues below | 1 fps | 1.5 fps | 2 fps | 5 fps | 8 fps | 10 fps | 12 fps | 15 fps | 30 fps |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Arm circles | 1.5 fps | 1.5 fps | 0 / 0 / 0 | 91 / 39 / 0 | 96 / 0 / 25 | 98 / 98 / 99 | 100 / 100 / 99 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
-| Push-ups | 10 fps | 15 fps | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 78 / 0 / 0 | 91 / 0 / 0 | 100 / 78 / 0 | 100 / 78 / 0 | 100 / 78 / 78 | 100 / 100 / 78 |
-| Shadowboxing | 8 fps | 15 fps | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 31 / 61 / 37, 8 false | 51 / 89 / 60, 16 false | 97 / 95 / 78, 8 false | 99 / 96 / 80, 8 false | 100 / 97 / 87 | 100 / 100 / 95 |
-| Squats | 8 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 100 / 0 / 0 | 100 / 100 / 0 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
-| Lunges | 8 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 50 / 20 / 0 | 100 / 100 / 80 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
-| Jumping jacks | 8 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 100 / 53 / 33 | 100 / 100 / 57 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
-| Plank (s held) | 2 fps | 2 fps | 0 / 0 / 0 | 0 / 0 / 0 | 94 / 90 / 87 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 |
+| Exercise | No reps below | No cues below | 1 fps | 1.5 fps | 2 fps | 3 fps | 4 fps | 5 fps | 6 fps | 8 fps | 10 fps | 12 fps | 15 fps | 30 fps |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Arm circles | 1.5 fps (exempt, rule: 6 fps) | 1.5 fps | 0 / 0 / 0 | 91 / 39 / 0 | 96 / 0 / 25 | 98 / 96 / 1, +2, 1 false start, 1 false cue | 99 / 98 / 98 | 98 / 98 / 99, +1 | 100 / 98 / 100 | 100 / 100 / 99 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| Push-ups | 1 fps | 15 fps | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 78 / 0 / 0 | 78 / 0 / 0 | 91 / 0 / 0 | 100 / 78 / 0 | 100 / 78 / 0 | 100 / 78 / 78 | 100 / 100 / 78 |
+| Shadowboxing | 1 fps | 15 fps | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 66 / 23 / 19, 8 false cues | 57 / 44 / 23, 16 false cues | 31 / 61 / 37, 8 false cues | 85 / 71 / 46, 16 false cues | 51 / 89 / 60, 16 false cues | 97 / 95 / 78, 8 false cues | 99 / 96 / 80, 8 false cues | 100 / 97 / 87 | 100 / 100 / 95 |
+| Squats | 1 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 100 / 0 | 100 / 100 / 0 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| Lunges | 4 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 50 / 20 / 0, +3, 3 false starts | 100 / 55 / 65, +1, 1 false start | 100 / 85 / 60 | 100 / 100 / 80 | 100 / 100 / 85 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| Jumping jacks | 1 fps | 8 fps | 0 / 0 / 0 | 0 / 0 / 0 | 100 / 53 / 33 | 100 / 40 / 60 | 100 / 100 / 38 | 100 / 100 / 57 | 100 / 100 / 80 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| Plank (s held) | 1 fps | 2 fps | 0 / 0 / 0 | 0 / 0 / 0 | 94 / 90 / 87 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 | 95 / 90 / 100 |
 <!-- boxer:derived:end rates -->
 
 ## Grading (`grading.ts`)
@@ -651,16 +660,16 @@ it.
 | `CHECK_HOOK_GAP` | `600` | [`analysis/footwork.ts:39`](../src/analysis/footwork.ts#L39) |
 | `FOOT_VISIBILITY` | `0.5` | [`analysis/footwork.ts:41`](../src/analysis/footwork.ts#L41) |
 | `FOOT_GAP` | `150` | [`analysis/footwork.ts:44`](../src/analysis/footwork.ts#L44) |
-| `RATE_MS` | `2000` | [`analysis/gate.ts:28`](../src/analysis/gate.ts#L28) |
-| `RATE_INTERVALS` | `4` | [`analysis/gate.ts:29`](../src/analysis/gate.ts#L29) |
-| `RATE_BREAK` | `2000` | [`analysis/gate.ts:31`](../src/analysis/gate.ts#L31) |
-| `RESUME_MS` | `1000` | [`analysis/gate.ts:34`](../src/analysis/gate.ts#L34) |
-| `JITTER_MAX` | `0.05` | [`analysis/gate.ts:37`](../src/analysis/gate.ts#L37) |
-| `JITTER_PUNCH` | `0.1` | [`analysis/gate.ts:40`](../src/analysis/gate.ts#L40) |
-| `JITTER_MS` | `3000` | [`analysis/gate.ts:43`](../src/analysis/gate.ts#L43) |
-| `JITTER_FRAMES` | `30` | [`analysis/gate.ts:44`](../src/analysis/gate.ts#L44) |
-| `PAUSE_SHOWN` | `1000` | [`analysis/gate.ts:46`](../src/analysis/gate.ts#L46) |
-| `PROMPT_EVERY` | `10000` | [`analysis/gate.ts:47`](../src/analysis/gate.ts#L47) |
+| `RATE_MS` | `2000` | [`analysis/gate.ts:30`](../src/analysis/gate.ts#L30) |
+| `RATE_INTERVALS` | `4` | [`analysis/gate.ts:31`](../src/analysis/gate.ts#L31) |
+| `RATE_BREAK` | `2000` | [`analysis/gate.ts:33`](../src/analysis/gate.ts#L33) |
+| `RESUME_MS` | `1000` | [`analysis/gate.ts:36`](../src/analysis/gate.ts#L36) |
+| `JITTER_MAX` | `0.05` | [`analysis/gate.ts:39`](../src/analysis/gate.ts#L39) |
+| `JITTER_PUNCH` | `0.1` | [`analysis/gate.ts:42`](../src/analysis/gate.ts#L42) |
+| `JITTER_MS` | `3000` | [`analysis/gate.ts:45`](../src/analysis/gate.ts#L45) |
+| `JITTER_FRAMES` | `30` | [`analysis/gate.ts:46`](../src/analysis/gate.ts#L46) |
+| `PAUSE_SHOWN` | `1000` | [`analysis/gate.ts:48`](../src/analysis/gate.ts#L48) |
+| `PROMPT_EVERY` | `10000` | [`analysis/gate.ts:49`](../src/analysis/gate.ts#L49) |
 | `EXTENSION_MIN` | `120` | [`analysis/grading.ts:10`](../src/analysis/grading.ts#L10) |
 | `EXTENSION_FULL` | `165` | [`analysis/grading.ts:11`](../src/analysis/grading.ts#L11) |
 | `BENT_BEST_MIN` | `70` | [`analysis/grading.ts:13`](../src/analysis/grading.ts#L13) |

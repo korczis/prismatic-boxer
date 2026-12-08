@@ -8,7 +8,7 @@ import { score } from './score';
 import { TRACE_FORMAT, type TraceLabel } from './trace';
 
 /** The pose rates (a second) the corpus is replayed at; the rate limits are among them. */
-export const RATES = [1, 1.5, 2, 5, 8, 10, 12, 15, 30] as const;
+export const RATES = [1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 30] as const;
 /** How fast the athlete moves: as a share of the recordings' own pace. */
 export const PACES = { slow: 0.5, normal: 1, fast: 1.5 } as const;
 export type Pace = keyof typeof PACES;
@@ -88,6 +88,10 @@ export interface RateCell {
   recall: number;
   /** Cues for a fault the movement does not have, over all starts. */
   falseCues: number;
+  /** Reps, circles, punches or seconds counted beyond what the labels hold, over all starts. */
+  added: number;
+  /** Sessions of the exercise where none of it was done, over all starts. */
+  falseStarts: number;
 }
 
 /** The faults a coach that knows the exercise names in a movement at full rate: the true ones. */
@@ -110,7 +114,7 @@ function faultsOf(exercise: Exercise, motion: Motion, ms: number, pace: number):
  */
 export function measureRate(fps: number, pace: Pace): Record<Exercise, RateCell> {
   const sum = Object.fromEntries(EXERCISES.map((ex) =>
-    [ex, { labelled: 0, matched: 0, falseCues: 0 }]));
+    [ex, { labelled: 0, matched: 0, falseCues: 0, added: 0, falseStarts: 0 }]));
   for (const [name, programme] of Object.entries(RECORDINGS)) {
     const p = paced(programme, PACES[pace]);
     const real = programme.map((s, i) => {
@@ -129,6 +133,13 @@ export function measureRate(fps: number, pace: Pace): Record<Exercise, RateCell>
       for (const ex of EXERCISES) {
         sum[ex].labelled += report.byExercise[ex].labelled;
         sum[ex].matched += report.byExercise[ex].matched;
+        sum[ex].added += report.byExercise[ex].counted - report.byExercise[ex].matched;
+      }
+      for (const x of seen.sessions) {
+        const to = x.startT + x.durationMs;
+        const done = p.labels.some((l) =>
+          l.exercise === x.exercise && l.from < to && x.startT < l.to);
+        if (!done) sum[x.exercise].falseStarts++;
       }
       // A cue belongs to the movement it was given in; one in a rest, to the movement before.
       for (const c of seen.cues) {
@@ -140,14 +151,9 @@ export function measureRate(fps: number, pace: Pace): Record<Exercise, RateCell>
   }
   return Object.fromEntries(EXERCISES.map((ex) => [ex, {
     recall: sum[ex].matched / sum[ex].labelled, falseCues: sum[ex].falseCues,
+    added: sum[ex].added, falseStarts: sum[ex].falseStarts,
   }])) as Record<Exercise, RateCell>;
 }
-
-/** What a limit must keep: this share of the reps at it, at a normal or a slow pace. */
-export const KEPT = 0.75;
-/** What the rate one step lower must lose, or the limit is too strict: a fast athlete keeps less
- *  than this share of the reps there. */
-export const LOST = 0.85;
 
 export type RateTable = Record<Pace, Map<number, Record<Exercise, RateCell>>>;
 
@@ -157,26 +163,55 @@ export function measureRates(): RateTable {
     [pace, new Map(RATES.map((fps) => [fps, measureRate(fps, pace)]))])) as RateTable;
 }
 
-/** Where the rate limits no longer follow from the table, one line each; empty when they do. */
+/** Whether any start, at any pace, counted more than was done or opened a session of `ex` where
+ *  none of it was done: a count the gate must hold back at this rate. */
+export function invents(table: RateTable, ex: Exercise, fps: number): boolean {
+  return (Object.keys(PACES) as Pace[]).some((pace) => {
+    const cell = table[pace].get(fps)![ex];
+    return cell.added > 0 || cell.falseStarts > 0;
+  });
+}
+
+/** The rep limit the corpus gives: the lowest measured rate from which up nothing is invented.
+ *  A slow camera mostly loses reps, which the note between the two limits says; Infinity when
+ *  even the camera's own rate invents. */
+export function repLimit(table: RateTable, ex: Exercise): number {
+  const last = RATES.findLastIndex((fps) => invents(table, ex, fps));
+  return last < 0 ? RATES[0] : (RATES[last + 1] ?? Infinity);
+}
+
+/** Exercises whose limits are kept off the rule, each with its reason; the gate test and the
+ *  derived table list them in every run. */
+export const RATE_EXEMPT: Partial<Record<Exercise, string>> = {
+  armCircles: 'tests/e2e/framing.spec.ts proves arm circles counted in a real browser on a runner '
+    + 'that delivers 1.5 poses a second; the rule would stop counting below 6 fps and cues below '
+    + '4. Kept at 1.5 until the orchestrating session decides.',
+};
+
+/** Where the rate limits break the rule, one line each; empty when they follow it. Reps: nothing
+ *  invented at the limit or above it, and something invented just below it, unless nothing is
+ *  invented at any rate. Cues: no false cue at the cue limit or above it, which is never under
+ *  the rep limit. An exempt exercise is refused only once it follows the rule. */
 export function staleLimits(
   table: RateTable, reps: Record<Exercise, number>, cues: Record<Exercise, number>,
+  exempt: Partial<Record<Exercise, string>> = RATE_EXEMPT,
 ): string[] {
   return EXERCISES.flatMap((ex) => {
     const out: string[] = [];
-    const at = (pace: Pace, fps: number) => table[pace].get(fps)?.[ex];
     const i = (RATES as readonly number[]).indexOf(reps[ex]);
-    if (i < 1) return [`${ex}: ${reps[ex]} fps is not a measured rate`];
-    const kept = Math.max(at('slow', RATES[i])!.recall, at('normal', RATES[i])!.recall);
-    if (kept < KEPT) out.push(`${ex}: ${reps[ex]} fps counts only ${kept.toFixed(2)} of the reps`);
-    const below = at('fast', RATES[i - 1])!.recall;
-    if (below >= LOST) {
-      out.push(`${ex}: ${RATES[i - 1]} fps still counts ${below.toFixed(2)} of fast reps`);
+    if (i < 0) return [`${ex}: ${reps[ex]} fps is not a measured rate`];
+    for (const fps of RATES.slice(i).filter((r) => invents(table, ex, r))) {
+      out.push(`${ex}: ${fps} fps invents counts, at or above the rep limit`);
+    }
+    if (i > 0 && !invents(table, ex, RATES[i - 1])) {
+      out.push(`${ex}: ${RATES[i - 1]} fps invents nothing, so the rep limit is too strict`);
     }
     if (cues[ex] < reps[ex]) out.push(`${ex}: corrected at a rate it is not counted at`);
     for (const fps of RATES.filter((r) => r >= cues[ex])) {
-      const n = at('normal', fps)!.falseCues;
+      const n = table.normal.get(fps)![ex].falseCues;
       if (n > 0) out.push(`${ex}: ${n} false cues at ${fps} fps, over the cue limit`);
     }
-    return out;
+    if (!exempt[ex]) return out;
+    return out.length ? [] : [`${ex}: exempt, but its limits follow the rule`];
   });
 }

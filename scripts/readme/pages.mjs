@@ -238,18 +238,27 @@ export function cachedRates(previous, hash, measure) {
   };
 }
 
-/** The quality gate's rate limits, and the share of reps the corpus keeps at each pose rate by a
- *  slow, a normal and a fast athlete (src/replay/rates.ts). */
-export function ratesRegion({ RATES }, measured, { REP_MIN_FPS, CUE_MIN_FPS }, names) {
+/** The quality gate's rate limits, and at each pose rate what the corpus keeps of the reps by a
+ *  slow, a normal and a fast athlete, what it invents (counts beyond the labels, sessions where
+ *  nothing was done, over the three paces) and its false cues at a normal pace
+ *  (src/replay/rates.ts). An exempt limit shows what the rule would give. */
+export function ratesRegion({ RATES, RATE_EXEMPT, repLimit }, measured,
+  { REP_MIN_FPS, CUE_MIN_FPS }, names) {
   const percent = (x) => Math.round(100 * x);
+  const paces = ['slow', 'normal', 'fast'];
   const cell = (ex, fps) => {
-    const at = ['slow', 'normal', 'fast'].map((pace) => measured[pace].get(fps)[ex]);
-    const cues = at[1].falseCues;
-    return `${at.map((c) => percent(c.recall)).join(' / ')}${cues ? `, ${cues} false` : ''}`;
+    const at = paces.map((pace) => measured[pace].get(fps)[ex]);
+    const total = (k) => at.reduce((n, c) => n + c[k], 0);
+    const many = (n, what) => n && `${n} ${what}${n === 1 ? '' : 's'}`;
+    return [at.map((c) => percent(c.recall)).join(' / '),
+      total('added') && `+${total('added')}`, many(total('falseStarts'), 'false start'),
+      many(at[1].falseCues, 'false cue')].filter(Boolean).join(', ');
   };
+  const reps = (ex) => `${REP_MIN_FPS[ex]} fps${RATE_EXEMPT[ex]
+    ? ` (exempt, rule: ${repLimit(measured, ex)} fps)` : ''}`;
   return table(['Exercise', 'No reps below', 'No cues below', ...RATES.map((r) => `${r} fps`)],
-    Object.keys(REP_MIN_FPS).map((ex) => [names[ex], `${REP_MIN_FPS[ex]} fps`,
-      `${CUE_MIN_FPS[ex]} fps`, ...RATES.map((r) => cell(ex, r))]));
+    Object.keys(REP_MIN_FPS).map((ex) => [names[ex], reps(ex), `${CUE_MIN_FPS[ex]} fps`,
+      ...RATES.map((r) => cell(ex, r))]));
 }
 
 /** Frame rate and noise (cm, white) of each column of the lens table. */

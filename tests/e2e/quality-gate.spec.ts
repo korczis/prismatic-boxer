@@ -73,27 +73,29 @@ test('push-ups with the feet out of the picture count, and the view says what it
     expect(await paused(page)).toEqual([]);
   });
 
-test('a camera too slow for shadowboxing pauses it; stopping takes the note away', async ({
+test('a camera too slow for lunges pauses them; stopping takes the note away', async ({
   page,
 }) => {
-  await open(page, 'mode=auto&demo=shadowbox&speed=6');
+  // Ten times the athlete's pace: 3 poses a second of movement, under the 4 lunges need, where
+  // the corpus starts inventing lunges.
+  await open(page, 'mode=single&ex=lunges&demo=lunges&speed=10');
   const note = page.getByTestId('counting-paused');
-  await page.clock.runFor(4000);
+  await page.clock.runFor(5000 + 4000);
   await expect(note).toHaveAttribute('data-why', 'slow');
-  await expect(note).toContainText('potřeba je aspoň 8');
+  await expect(note).toContainText('potřeba je aspoň 4');
   expect(await count(page)).toBe(0);
   expect((await paused(page)).length).toBeGreaterThan(0);
   await page.getByTestId('stop').click();
   await expect(note).toBeHidden();
 });
 
-test('between the two limits punches count, and the view says some may be missing', async ({
+test('between the two limits punches count, and the view says part may be missing', async ({
   page,
 }) => {
   await open(page, 'mode=auto&demo=shadowbox&speed=3');
   await page.clock.runFor(6000);
   await expect(page.getByTestId('counting-paused')).toHaveAttribute('data-why', 'fewer');
-  await expect(page.getByTestId('counting-paused')).toContainText('můžou chybět');
+  await expect(page.getByTestId('counting-paused')).toContainText('může chybět část opakování');
   expect(await count(page)).toBeGreaterThan(3);
   expect(await paused(page)).toEqual([]);
 });

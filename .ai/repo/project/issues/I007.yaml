@@ -8,17 +8,29 @@ profile: "implementation"
 # (docs/recognition.md, the quality gate). It is not an owner decision and is open to the owner's
 # change. Why: "below 15 fps" would have switched off arm circles, lunges, jumping jacks, squats
 # and planks, which count correctly at 8 fps or less. A low rate loses reps and invents cues, so
-# the two have separate limits:
+# the two have separate limits. The cue limits are as first decided. The rep limits follow a rule
+# the same session set later that day: an exercise's rep limit is the lowest measured rate from
+# which up no corpus run, at a slow, normal or fast pace, adds reps or starts a false session. A
+# slow camera mostly loses reps, so between the two limits counting goes on and the note says that
+# part of the reps may be missing. staleLimits (src/replay/rates.ts) refuses limits off the rule.
 #
 #   exercise                         no cues below   no reps below
-#   shadowboxing                     15 fps          8 fps
-#   push-ups                         15 fps          10 fps
-#   lunges, jumping jacks, squats    8 fps           8 fps
-#   arm circles                      1.5 poses/s     1.5 poses/s
-#   plank                            2 poses/s       2 poses/s
+#   shadowboxing                     15 fps          1 fps (nothing invented at any rate)
+#   push-ups                         15 fps          1 fps (nothing invented at any rate)
+#   squats, jumping jacks            8 fps           1 fps (nothing invented at any rate)
+#   lunges                           8 fps           4 fps (lunges invented at 2 and 3 fps)
+#   plank                            2 poses/s       1 pose/s (nothing invented at any rate)
+#   arm circles                      1.5 poses/s     1.5 poses/s, exempt from the rule
 #
-# The decision named 1.5 poses/s for the plank too. The implementation uses 2, because the plank
-# analyser credits nothing across a gap over POSE_GAP (500 ms): at 1.5 it measured 0 seconds held.
+# Arm circles are exempt, pending the same session's decision: the rule gives 6 fps for reps
+# (circles invented at 3 and 5 fps) and 4 fps for cues (a false cue at 3 fps), but
+# tests/e2e/framing.spec.ts proves them counted in a real browser on a runner delivering
+# 1.5 poses a second, and that spec stays unchanged. RATE_EXEMPT carries the reason; the gate test
+# and the derived table list it in every run.
+#
+# The first decision named 1.5 poses/s for the plank cues too. The implementation uses 2, because
+# the plank analyser credits nothing across a gap over POSE_GAP (500 ms): at 1.5 it measured 0
+# seconds held.
 #
 # Added the same day by the same session, equally open to the owner's change: reps pause only where
 # the count without the gate would be wrong; where only the advice would be, only the cues pause.
@@ -38,6 +50,7 @@ acceptance_criteria:
   - "In 20 replay cases with a joint the count reads below 0.5 visibility for at least 1 s, or below the exercise's limit (0 reps below the rep limit, 0 cues below the cue limit), the analysers add 0 reps and 0 cues and play at most 1 prompt per 10 s"
   - "On clean traces the gate suppresses fewer than 2% of true reps"
   - "In every corpus run that counts correctly without the gate, with 0 to 5 cm of noise, with the feet hidden (push-ups) or the far shoulder hidden (shadowboxing), the gate holds back fewer than 2% of true reps"
+  - "Every rep limit not listed as exempt is the lowest measured rate from which up no corpus run, at any of three paces, adds reps or starts a false session; between the rep and the cue limit counting goes on and the training view says that part of the reps may be missing"
 validation:
   - "yarn verify"
 evidence_required:

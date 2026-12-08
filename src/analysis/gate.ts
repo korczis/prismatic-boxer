@@ -19,10 +19,12 @@ import { dist, visibility } from './geometry';
 export const CUE_MIN_FPS: Record<Exercise, number> = {
   armCircles: 1.5, pushups: 15, shadowbox: 15, squats: 8, lunges: 8, jumpingJacks: 8, plank: 2,
 };
-/** The slowest rate (poses per second) an exercise is counted at. A low rate loses reps long
- *  before it invents them, so counting goes on below the cue limit. */
+/** The slowest rate (poses per second) an exercise is counted at: the lowest measured rate from
+ *  which up the corpus invents no count (src/replay/rates.ts, repLimit). A low rate loses reps
+ *  long before it invents them, so counting goes on below the cue limit and a note says that
+ *  reps may be missing. */
 export const REP_MIN_FPS: Record<Exercise, number> = {
-  armCircles: 1.5, pushups: 10, shadowbox: 8, squats: 8, lunges: 8, jumpingJacks: 8, plank: 2,
+  armCircles: 1.5, pushups: 1, shadowbox: 1, squats: 1, lunges: 4, jumpingJacks: 1, plank: 1,
 };
 /** The stretch (ms) the pose rate is averaged over, and the fewest intervals in it. */
 export const RATE_MS = 2000;

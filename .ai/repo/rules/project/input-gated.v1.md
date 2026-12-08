@@ -3,7 +3,7 @@ id: project.input-gated
 version: 1
 kind: rule
 title: Unreliable input counts nothing
-description: The quality gate in front of the analysers holds back reps only where the count would be wrong and cues where the advice would be, and its frame-rate limits follow from the replayed corpus.
+description: The quality gate in front of the analysers holds back reps only where the count would be wrong and cues where the advice would be, and its frame-rate limits follow from the replayed corpus: reps pause only below the rate where the corpus starts inventing counts.
 statement: Feed every exercise analyser of the coach through `QualityGate` (src/analysis/gate.ts), take an exercise's key joints only from `NEEDS` (src/vision/framing.ts), and change a frame-rate limit only together with the measured table it follows from.
 status: active
 class: blocking

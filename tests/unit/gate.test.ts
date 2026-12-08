@@ -7,12 +7,13 @@ import {
 } from '../../src/analysis/gate';
 import { PlankAnalyzer } from '../../src/analysis/plank';
 import { hideJoints } from '../../src/demo/hide';
-import { pose, SQUAT_MS, type Motion } from '../../src/demo/synth';
+import { LUNGE_MS, pose, type Motion } from '../../src/demo/synth';
 import { createTsKernel } from '../../src/kernel/index';
 import { RECORDINGS } from '../../src/replay/demo';
 import { noisy, sideOn } from '../../src/replay/lens';
 import {
-  KEPT, LOST, measureRates, paced, RATES, staleLimits, thinned, type RateTable,
+  invents, measureRates, paced, RATE_EXEMPT, RATES, repLimit, staleLimits, thinned,
+  type RateTable,
 } from '../../src/replay/rates';
 import { pauseText } from '../../src/ui/pause';
 import { GROUPS, JOINT_GROUPS, missingIn, NEEDS } from '../../src/vision/framing';
@@ -51,7 +52,9 @@ const totals = (c: Coach, ex: Exercise) => [c.counts(ex).count, sum(c.counts(ex)
 
 function promptsApart(r: Run) {
   const ts = prompts(r).map((e) => e.t);
-  for (let i = 1; i < ts.length; i++) expect(ts[i] - ts[i - 1]).toBeGreaterThanOrEqual(PROMPT_EVERY);
+  for (let i = 1; i < ts.length; i++) {
+    expect(ts[i] - ts[i - 1]).toBeGreaterThanOrEqual(PROMPT_EVERY);
+  }
   return ts.length;
 }
 
@@ -291,26 +294,28 @@ describe('a slow camera', () => {
   it('in automatic mode it names the exercise it cannot count, and opens no session', () => {
     const coach = new Coach();
     const why = new Set<string>();
-    const r = run(thinned(20000, 5), (t) => pose('squats', t, t), coach,
+    const r = run(thinned(20000, 3), (t) => pose('lunges', t, t), coach,
       () => why.add(`${coach.paused?.exercise} ${coach.paused?.why}`));
-    expect([...why]).toContain('squats slow');
+    expect([...why]).toContain('lunges slow');
     expect(r.events.some((e) => e.type === 'start')).toBe(false);
     expect(promptsApart(r)).toBeGreaterThan(0);
   });
 
   it('a rep under way when the rate recovers counts exactly once, wherever it recovers', () => {
-    const end = 6 * SQUAT_MS;
-    for (let back = SQUAT_MS; back < 2 * SQUAT_MS; back += 100) {
-      const times = [...thinned(end, 5).filter((t) => t < back),
+    const end = 6 * LUNGE_MS;
+    for (let back = LUNGE_MS; back < 2 * LUNGE_MS; back += 100) {
+      const times = [...thinned(end, 3).filter((t) => t < back),
         ...thinned(end + 500, 30).filter((t) => t >= back)];
-      const coach = fixed('squats');
+      const coach = fixed('lunges');
       let good: number | null = null;
-      const r = run(times, (t) => pose('squats', t, t), coach, () => {});
+      const r = run(times, (t) => pose('lunges', t, t), coach, () => {});
       // The average needs a moment to see the new rate; from there on every rep counts.
       const gate = new QualityGate();
-      for (const t of times) if (gate.update(pose('squats', t, t), t).squats.reps !== 'shut') good ??= t;
+      for (const t of times) {
+        if (gate.update(pose('lunges', t, t), t).lunges.reps !== 'shut') good ??= t;
+      }
       expect(good! - back).toBeLessThan(700);
-      const every = run(times, (t) => pose('squats', t, t), fixed('squats', false)).added;
+      const every = run(times, (t) => pose('lunges', t, t), fixed('lunges', false)).added;
       expect(r.added.map((e) => e.t), `back at ${back}`)
         .toEqual(every.filter((e) => e.t >= good!).map((e) => e.t));
       expect(coach.count).toBe(r.added.length);
@@ -320,18 +325,18 @@ describe('a slow camera', () => {
   it('neither one slow frame nor a rate near the limit makes counting flicker', () => {
     const flips = (times: number[]) => {
       const gate = new QualityGate();
-      const flows = times.map((t) => gate.update(pose('squats', t, t), t).squats.reps).slice(1);
+      const flows = times.map((t) => gate.update(pose('lunges', t, t), t).lunges.reps).slice(1);
       return flows.filter((f, i) => i > 0 && (f === 'open') !== (flows[i - 1] === 'open')).length;
     };
-    const steady = Array.from({ length: 300 }, (_, i) => i * 100);
+    const steady = Array.from({ length: 150 }, (_, i) => i * 200);
     expect(flips(steady.map((t) => (t > 15000 ? t + 400 : t)))).toBe(0);
-    // Intervals that wander around 125 ms (8 a second) for 60 s: counting opens at most once in
-    // RESUME_MS, and so changes far less often than the rate crosses the limit.
+    // Intervals that wander around 250 ms (4 a second, the lunges' limit) for 120 s: counting
+    // opens at most once in RESUME_MS, and so changes far less often than the rate crosses it.
     let t = 0;
     let x = 1;
     const near = Array.from({ length: 480 }, () => {
       x = (x * 16807) % 2147483647;
-      return (t += 100 + (50 * x) / 2147483647);
+      return (t += 200 + (100 * x) / 2147483647);
     });
     expect(flips(near)).toBeLessThan((2 * t) / RESUME_MS / 4);
   });
@@ -348,21 +353,50 @@ describe('a slow camera', () => {
 describe('the rate limits follow from the corpus', () => {
   let table: RateTable;
 
-  it('the measured table carries every limit', { timeout: 120_000 }, () => {
+  it('nothing is invented at or above a rep limit, and something just below it', {
+    timeout: 120_000,
+  }, () => {
     table = measureRates();
     expect(staleLimits(table, REP_MIN_FPS, CUE_MIN_FPS)).toEqual([]);
+    for (const ex of EXERCISES.filter((e) => !RATE_EXEMPT[e])) {
+      const i = (RATES as readonly number[]).indexOf(REP_MIN_FPS[ex]);
+      for (const fps of RATES.slice(i)) expect(invents(table, ex, fps), `${ex} ${fps}`).toBe(false);
+      if (i > 0) expect(invents(table, ex, RATES[i - 1]), `${ex} ${RATES[i - 1]}`).toBe(true);
+      else expect(RATES.some((fps) => invents(table, ex, fps)), ex).toBe(false);
+      expect(REP_MIN_FPS[ex]).toBe(repLimit(table, ex));
+    }
+    // Listed in every run: an exemption is a decision still to be made.
+    for (const [ex, why] of Object.entries(RATE_EXEMPT)) {
+      console.log(`rate limits: ${ex} exempt, the rule gives ${repLimit(table, ex as Exercise)} `
+        + `fps: ${why}`);
+    }
   });
 
-  it('refuses a limit that loses reps, is too strict, invents cues or was not measured', () => {
-    const stale = (reps: object, cues: object) => staleLimits(table,
-      { ...REP_MIN_FPS, ...reps }, { ...CUE_MIN_FPS, ...cues });
-    expect(stale({ plank: 1.5 }, {})).toEqual(['plank: 1.5 fps counts only 0.00 of the reps']);
-    expect(stale({ squats: 15 }, { squats: 15 }))
-      .toEqual(['squats: 12 fps still counts 1.00 of fast reps']);
+  it('refuses a limit that invents, is too strict, invents cues, was not measured or is exempt '
+    + 'for nothing', () => {
+    const stale = (reps: object, cues: object, exempt = RATE_EXEMPT) => staleLimits(table,
+      { ...REP_MIN_FPS, ...reps }, { ...CUE_MIN_FPS, ...cues }, exempt);
+    expect(stale({ lunges: 3 }, {})).toEqual(['lunges: 3 fps invents counts, at or above the rep '
+      + 'limit']);
+    expect(stale({ lunges: 5 }, {}))
+      .toEqual(['lunges: 4 fps invents nothing, so the rep limit is too strict']);
+    expect(stale({ squats: 2 }, {}))
+      .toEqual(['squats: 1.5 fps invents nothing, so the rep limit is too strict']);
     expect(stale({}, { shadowbox: 12 })[0]).toMatch(/^shadowbox: \d+ false cues at 12 fps/);
-    expect(stale({}, { squats: 5 })).toEqual(['squats: corrected at a rate it is not counted at']);
-    expect(stale({ lunges: 9 }, { lunges: 9 })).toEqual(['lunges: 9 fps is not a measured rate']);
-    expect(KEPT).toBeLessThan(LOST);
+    expect(stale({ lunges: 10 }, {})).toEqual(['lunges: 8 fps invents nothing, so the rep limit '
+      + 'is too strict', 'lunges: corrected at a rate it is not counted at']);
+    expect(stale({ lunges: 9 }, {})).toEqual(['lunges: 9 fps is not a measured rate']);
+    expect(stale({}, {}, {})).toEqual(['armCircles: 3 fps invents counts, at or above the rep '
+      + 'limit', 'armCircles: 5 fps invents counts, at or above the rep limit',
+    'armCircles: 1 fps invents nothing, so the rep limit is too strict',
+    'armCircles: 1 false cues at 3 fps, over the cue limit']);
+    expect(stale({ armCircles: 6 }, { armCircles: 6 }))
+      .toEqual(['armCircles: exempt, but its limits follow the rule']);
+    // Where no rate invents anything, the lowest measured rate is the limit.
+    expect(repLimit(table, 'squats')).toBe(RATES[0]);
+    const always = { ...table, normal: new Map([...table.normal].map(([fps, row]) =>
+      [fps, { ...row, squats: { ...row.squats, added: 1 } }])) };
+    expect(repLimit(always, 'squats')).toBe(Infinity);
   });
 });
 
@@ -417,6 +451,7 @@ describe('what the person is told', () => {
     expect(text('unjudged', ['ankles'], 'pushups')).toBe('Počítám dál. Nevidím ale dost dobře '
       + 'kotníky, takže neohlídám „Propadlá záda“ a „Zadek dolů“.');
     expect(text('unjudged', ['shoulders'], 'shadowbox')).toContain('neohlídám „Kryt nahoru“');
-    expect(text('fewer', [])).toContain('Některá opakování nebo údery můžou chybět');
+    expect(text('fewer', [])).toBe('Kamera je pomalá (1,2 snímků za sekundu), takže může chybět '
+      + 'část opakování. Chyby v technice teď neopravuju.');
   });
 });

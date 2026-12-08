@@ -14,8 +14,8 @@ const TONE = {
 export function pauseText(p: Pause): string {
   const fps = `${decimal(p.fps)} snímků za sekundu`;
   if (p.why === 'fewer') {
-    return `Kamera je pomalá (${fps}). Některá opakování nebo údery můžou chybět a chyby `
-      + 'v technice teď neopravuju.';
+    return `Kamera je pomalá (${fps}), takže může chybět část opakování. Chyby v technice `
+      + 'teď neopravuju.';
   }
   if (p.why === 'slow') {
     return `Počítání stojí: kamera stíhá ${fps}, potřeba je aspoň `

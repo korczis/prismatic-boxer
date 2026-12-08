@@ -781,7 +781,7 @@ Kontrola před tréninkem: kamera vidí celé tělo a klouby, které cvik potře
 
 Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, takže při nízké frekvenci z něj kamera vidí jen pár snímků.
 
-**Jak se pozná:** Pod 24 snímků za sekundu se údery počítají, ale nehodnotí. Pod 8 se přestanou i počítat.
+**Jak se pozná:** Pod 24 snímků za sekundu se údery počítají, ale nehodnotí. Pod 15 se neopravuje technika a může chybět část úderů.
 
 [`SCORE_MIN_FPS` = 24](../src/analysis/quality.ts#L8), [`SIGNAL_FRAMES` = 60](../src/analysis/quality.ts#L12) · [`src/analysis/quality.ts`](../src/analysis/quality.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Odezva](#latency) · [Technické skóre](#score) · [Pojistka vstupu](#inputGate)
 
@@ -791,7 +791,7 @@ Když kamera nevidí kloub, podle kterého se cvik počítá, nebo je na cvik mo
 
 **Jak se pozná:** Co s tím, řekne nahlas nejvýš jednou za 10 sekund.
 
-[`JITTER_MAX` = 0.05](../src/analysis/gate.ts#L37), [`JITTER_PUNCH` = 0.1](../src/analysis/gate.ts#L40), [`RATE_MS` = 2000](../src/analysis/gate.ts#L28), [`RESUME_MS` = 1000](../src/analysis/gate.ts#L34) · [`src/analysis/gate.ts`](../src/analysis/gate.ts) · [the-quality-gate-gatets](recognition.md#the-quality-gate-gatets) · [Viditelnost](#visibility) · [Snímková frekvence](#fps) · [Záběr](#framing)
+[`JITTER_MAX` = 0.05](../src/analysis/gate.ts#L39), [`JITTER_PUNCH` = 0.1](../src/analysis/gate.ts#L42), [`RATE_MS` = 2000](../src/analysis/gate.ts#L30), [`RESUME_MS` = 1000](../src/analysis/gate.ts#L36) · [`src/analysis/gate.ts`](../src/analysis/gate.ts) · [the-quality-gate-gatets](recognition.md#the-quality-gate-gatets) · [Viditelnost](#visibility) · [Snímková frekvence](#fps) · [Záběr](#framing)
 
 ### <a id="latency"></a>Odezva (latency)
 
