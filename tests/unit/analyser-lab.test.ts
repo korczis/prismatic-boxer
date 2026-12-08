@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Coach, TUNING } from '../../src/analysis/coach';
 import { labOption, type LabChartTheme } from '../../src/analyser/chart';
 import {
-  frameIndex, LAB_FPS, LAB_PROGRAMMES, runLab, segmentLabel,
+  demoOfExercise, exerciseOfDemo, frameIndex, LAB_FPS, LAB_PROGRAMMES, runLab, segmentLabel,
 } from '../../src/analyser/run';
 import {
   brokenOrders, formatKnob, ORDERS, readTuning, TUNABLES, tuningParams, validateTunables, valueOf,
@@ -155,5 +155,13 @@ describe('the laboratory chart', () => {
   it('reads a value in the gauge unit', () => {
     expect(o.tooltip.valueFormatter(null)).toBe('—');
     expect(o.tooltip.valueFormatter(123.45)).toBe('123.5 °');
+  });
+});
+
+describe('the demo of an exercise', () => {
+  it('is the programme that plays its motion, and leads back to it', () => {
+    for (const ex of EXERCISES) expect(exerciseOfDemo(demoOfExercise(ex)), ex).toBe(ex);
+    expect(demoOfExercise('jumpingJacks')).toBe('jacks');
+    expect(exerciseOfDemo('footwork')).toBe('shadowbox');
   });
 });

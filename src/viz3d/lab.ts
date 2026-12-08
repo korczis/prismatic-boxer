@@ -1,3 +1,4 @@
+import { exerciseOfDemo } from '../analyser/run';
 import { TECHNIQUES } from '../analysis/techniques';
 import { PROGRAMMES } from '../demo/synth';
 import { DemoSource } from '../vision/demo';
@@ -5,7 +6,7 @@ import { loadPrefs, massOf } from '../biomech/prefs';
 import { format, GROUP_NOTES, METRICS, type Metric } from '../biomech/metrics';
 import { ecInit, themeTokens, type Chart, type EChartsOption } from '../ui/charts';
 import { esc, PANEL, pageHeader } from '../ui/dom';
-import { GROUP_TITLE } from '../ui/labels';
+import { EXERCISE_NAME, GROUP_TITLE } from '../ui/labels';
 import { readTrace } from '../replay/trace';
 import { href, parse, setParams, type Route } from '../ui/router';
 import { jointSpeed, type Track } from './clip';
@@ -187,11 +188,27 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   /** `?src=demo`: the demo athlete live, through the same source the training view uses. */
   let live = params.get('src') === 'demo';
   const programme = params.get('demo') ?? 'shadowbox';
+  /** The analyser of what plays: the demo's exercise, else boxing (techniques, recordings). */
+  const analyserHref = () => href('/analyzator', { ex: exerciseOfDemo(live ? programme : '') });
+  /** What to read about what plays: the demo's exercise guide, else the technique's term. */
+  const about = (technique = spec.technique) => {
+    if (live) {
+      const ex = exerciseOfDemo(programme);
+      return { href: href('/navody', { ex }), text: `návod: ${EXERCISE_NAME[ex]}` };
+    }
+    return technique
+      ? { href: href('/slovnik', { term: technique }), text: 'slovník: tato technika' }
+      : { href: href('/slovnik', { group: 'technique' }), text: 'slovník technik' };
+  };
   let source: DemoSource | null = null;
 
-  const techOptions = groupsOf().map((g) => `<optgroup label="${esc(GROUP_TITLE[g])}">${TECHNIQUES
-    .filter((t) => t.group === g).map((t) => `<option value="${esc(t.id)}" ${t.id === spec.technique
-      ? 'selected' : ''}>${esc(t.name)} · ${esc(t.en)}</option>`).join('')}</optgroup>`).join('');
+  const named = !live && !!spec.technique;
+  const techOption = (t: (typeof TECHNIQUES)[number]) => `<option value="${esc(t.id)}" ${
+    named && t.id === spec.technique ? 'selected' : ''}>${esc(t.name)} · ${esc(t.en)}</option>`;
+  // Nothing is chosen while an exercise, a sequence or a recording plays.
+  const techOptions = `<option value="" disabled hidden ${named ? '' : 'selected'}>Vyber
+    techniku</option>${groupsOf().map((g) => `<optgroup label="${esc(GROUP_TITLE[g])}">${
+      TECHNIQUES.filter((t) => t.group === g).map(techOption).join('')}</optgroup>`).join('')}`;
   const colourOptions = colourChoices().map(([v, l]) => `<option value="${esc(v)}" ${
     v === (colorBy ?? '') ? 'selected' : ''}>${esc(l)}</option>`).join('');
   const layerBoxes = availableLayers().map((l) => `<li><label class="flex min-h-11 items-start
@@ -304,8 +321,9 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
       <a class="${LINK}" href="${href('/galerie', {})}">3D galerie</a>,
       <a class="${LINK}" href="${href('/laborator', { src: 'demo', demo: 'shadowbox' })}"
         data-testid="lab-live">živý shadowboxing ukázkového sportovce</a>,
-      <a class="${LINK}" href="${href('/slovnik', { term: spec.technique ?? 'jab' })}"
-        data-testid="lab-glossary">slovník: tato technika</a>,
+      <a class="${LINK}" href="${about().href}" data-testid="lab-glossary">${about().text}</a>,
+      <a class="${LINK}" href="${analyserHref()}" data-testid="lab-analyser">analyzátor a jeho
+        prahy</a>,
       <a class="${LINK}" href="#/navody">návody</a>,
       <a class="${LINK}" href="#/trenink?mode=auto&src=demo">trénink s ukázkou</a>.</p>`;
 
@@ -408,11 +426,13 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   function play(what: Pick<SkeletonSpec, 'technique' | 'trace'>): Promise<void> {
     live = false;
     startAt = Number.NaN;
+    q<HTMLAnchorElement>('lab-analyser').href = analyserHref();
     address.set({ technique: what.technique ?? null, sequence: null, trace: null, t: null,
       src: null, demo: null });
-    if (what.technique) {
-      q<HTMLAnchorElement>('lab-glossary').href = href('/slovnik', { term: what.technique });
-    }
+    const read = about(what.technique ?? '');
+    q<HTMLAnchorElement>('lab-glossary').href = read.href;
+    q('lab-glossary').textContent = read.text;
+    q<HTMLSelectElement>('lab-technique').value = what.technique ?? '';
     return mount({ ...spec, technique: undefined, sequence: undefined, trace: undefined, ...what });
   }
 
