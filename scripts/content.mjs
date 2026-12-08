@@ -54,8 +54,10 @@ export const WINDOW_FUNCTIONS = {
   forget: { arity: 1, columns: [] },
   forget_before: { arity: 2, columns: [] },
 };
+/** Sub-frame timing of an event and its standard uncertainty (crates/kernel/src/scripts.rs). */
+export const TIMING_FUNCTIONS = ['cross_time', 'cross_sigma', 'peak3', 'peak3_sigma'];
 export const HOST_FUNCTIONS = ['count_rep', 'count_partial', 'name_fault', 'show', 'show_phase',
-  'floor', ...Object.keys(WINDOW_FUNCTIONS)];
+  'floor', ...TIMING_FUNCTIONS, ...Object.keys(WINDOW_FUNCTIONS)];
 /** The most windows one script may declare (crates/kernel/src/scripts.rs MAX_WINDOWS). */
 export const MAX_WINDOWS = 4;
 const KEYWORDS = new Set(['if', 'else', 'true', 'false', 'while', 'loop', 'break', 'continue']);
