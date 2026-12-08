@@ -1,23 +1,29 @@
+import { CIRCLING_SPEED } from '../analysis/armCircles';
 import type { Coach } from '../analysis/coach';
 import { JACK_ARMS_DOWN, JACK_ARMS_UP } from '../analysis/jumpingJacks';
 import { LUNGE_DOWN, LUNGE_UP } from '../analysis/lunges';
 import { PLANK_LINE } from '../analysis/plank';
+import { PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_UP } from '../analysis/pushups';
+import { SQUAT_DOWN, SQUAT_UP } from '../analysis/squats';
 import type { Exercise } from '../vision/types';
 import { ecInit, themeTokens, type Chart } from './charts';
 import { esc } from './dom';
 import { EXERCISE_NAME } from './labels';
+import { maxButton } from './viz-frame';
 
 /**
  * The live chart of the exercise in progress, under the counter: the signal the analyser counts
  * from, drawn as the camera (or the demo athlete) feeds it, with the thresholds it is judged
- * against. Which exercises have one, and what it plots, is the table below: an exercise added
- * there gets its chart with no further edit.
+ * against. What each exercise plots is the table below; the type refuses an exercise without one.
  */
+
+/** Radians per second as circles per minute. */
+const perMinute = (speed: number) => Math.abs(speed) * 60 / (2 * Math.PI);
 
 /** One line of the chart: what it reads from the coach, in which unit. */
 export interface LiveLine {
   name: string;
-  unit: '°' | 's' | '/min';
+  unit: '°' | 's' | '/min' | '/100';
   read: (c: Coach) => number | null;
 }
 
@@ -29,7 +35,41 @@ export interface LiveSpec {
   thresholds: Array<{ name: string; value: number }>;
 }
 
-export const LIVE: Partial<Record<Exercise, LiveSpec>> = {
+export const LIVE: Record<Exercise, LiveSpec> = {
+  pushups: {
+    text: 'Úhel v lokti a linie těla. Klik se počítá, když loket klesne pod spodní čáru a pak se '
+      + 'propne nad čáru „nahoře“; linie těla má zůstat nad čárou „rovné tělo“.',
+    lines: [
+      { name: 'Loket', unit: '°', read: (c) => c.pushups.snapshot().elbowAngle },
+      { name: 'Linie těla', unit: '°', read: (c) => c.pushups.snapshot().bodyLine },
+    ],
+    thresholds: [{ name: 'rovné tělo', value: PUSHUP_LINE }, { name: 'nahoře', value: PUSHUP_UP },
+      { name: 'dole', value: PUSHUP_DOWN }],
+  },
+  armCircles: {
+    text: 'Jak rychle se paže právě točí a průměrné tempo posledních kruhů, obojí v kruzích za '
+      + 'minutu. Pod čárou jsou paže pro analyzátor skoro v klidu.',
+    lines: [
+      { name: 'Rychlost', unit: '/min', read: (c) => perMinute(c.armCircles.snapshot().speed) },
+      { name: 'Tempo', unit: '/min', read: (c) => c.armCircles.snapshot().rpm },
+    ],
+    thresholds: [{ name: 'krouží', value: Math.round(perMinute(CIRCLING_SPEED)) }],
+  },
+  shadowbox: {
+    text: 'Tempo v úderech za minutu z posledních úderů a známka techniky posledního úderu (0 až '
+      + '100). Když tempo roste a známka padá, zpomal.',
+    lines: [
+      { name: 'Tempo', unit: '/min', read: (c) => c.shadowbox.snapshot().ppm },
+      { name: 'Technika', unit: '/100', read: (c) => c.shadowbox.snapshot().lastScore },
+    ],
+    thresholds: [],
+  },
+  squats: {
+    text: 'Úhel v koleni. Dřep se počítá, když koleno klesne pod spodní čáru a pak se propne nad '
+      + 'horní.',
+    lines: [{ name: 'Koleno', unit: '°', read: (c) => c.squats.snapshot().kneeAngle }],
+    thresholds: [{ name: 'stoj', value: SQUAT_UP }, { name: 'hloubka', value: SQUAT_DOWN }],
+  },
   lunges: {
     text: 'Úhel v kolenou, levé a pravé. Výpad se počítá, když přední koleno klesne pod spodní '
       + 'čáru a pak se obě kolena propnou nad horní.',
@@ -95,9 +135,10 @@ export function liveOption(s: LiveSeries, tok = themeTokens()) {
     tooltip: { trigger: 'axis', valueFormatter: (v: number) => (v === null ? '—' : String(
       Math.round(v))) },
     legend: { textStyle: { color: tok.ink }, top: 0 },
-    grid: { left: 36, right: units.length > 1 ? 36 : 10, top: 32, bottom: 24 },
+    grid: { left: 36, right: units.length > 1 ? 36 : 64, top: 32, bottom: 24 },
     xAxis: { type: 'value', min: 'dataMin', max: 'dataMax', axisLabel: { color: tok.muted,
-      formatter: (v: number) => `${Math.round(v)} s` }, splitLine: { show: false } },
+      hideOverlap: true, formatter: (v: number) => `${Math.round(v)} s` },
+    splitLine: { show: false } },
     yAxis: units.map((u, i) => ({
       type: 'value', name: u, nameTextStyle: { color: tok.muted }, position: i ? 'right' : 'left',
       axisLabel: { color: tok.muted }, splitLine: { show: i === 0, lineStyle: { color: tok.grid,
@@ -107,14 +148,15 @@ export function liveOption(s: LiveSeries, tok = themeTokens()) {
       type: 'line', name: l.name, showSymbol: false, yAxisIndex: units.indexOf(l.unit),
       data: s.t.map((t, k) => [t, s.values[i][k]]),
       ...(i === 0 ? { markLine: { symbol: 'none', silent: true, lineStyle: { type: 'dashed',
-        color: tok.muted }, label: { color: tok.muted, formatter: '{b}' },
+        color: tok.muted }, label: { color: tok.ink,
+        formatter: '{b}', position: units.length > 1 ? 'insideEndTop' : 'end' },
       data: s.spec.thresholds.map((x) => ({ name: x.name, yAxis: x.value })) } } : {}),
     })),
   };
 }
 
 /**
- * Mounts the live chart into `host`: shown for an exercise with a LIVE entry, hidden otherwise.
+ * Mounts the live chart into `host`: shown while an exercise is in progress, hidden otherwise.
  * update() is called with every frame; it samples, and redraws only when it took a sample.
  */
 export function liveExerciseChart(host: HTMLElement) {
@@ -131,12 +173,15 @@ export function liveExerciseChart(host: HTMLElement) {
       if (exercise !== ex) {
         ex = exercise;
         close();
-        const spec = exercise ? LIVE[exercise] : undefined;
+        const spec = exercise && LIVE[exercise];
         host.hidden = !spec;
         host.dataset.exercise = spec ? exercise! : '';
         if (!spec) return;
-        host.innerHTML = `<p class="text-sm font-semibold text-gray-900 dark:text-white">Průběh:
-          ${esc(EXERCISE_NAME[exercise!])}</p>
+        host.innerHTML = `<div class="flex items-center justify-between gap-2">
+            <p class="text-sm font-semibold text-gray-900 dark:text-white">Průběh:
+              ${esc(EXERCISE_NAME[exercise!])}</p>
+            ${maxButton('exercise-live', EXERCISE_NAME[exercise!],
+              host.classList.contains('viz-max'))}</div>
           <p class="mb-2 text-sm text-gray-600 dark:text-gray-300">${esc(spec.text)}</p>
           <div class="h-48 w-full" data-chart="exercise-live" role="img"
             aria-label="${esc(`Živý graf: ${spec.lines.map((l) => l.name).join(', ')}`)}"></div>`;

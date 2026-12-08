@@ -32,6 +32,7 @@ import { liveExerciseChart } from './exerciseChart';
 import { footworkTimeline } from './footwork-timeline';
 import { setSummary } from './summary';
 import { detailChips, techniquePanel } from './technique';
+import { maximisable } from './viz-frame';
 
 type Mode = 'auto' | 'routine' | 'single';
 
@@ -138,6 +139,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   const technique = techniquePanel(bind('technique'));
   const exerciseLive = liveExerciseChart(bind('exercise-live'));
   const footwork = footworkTimeline(bind('footwork'));
+  const unframe = maximisable(stage);
   const recap = setSummary(bind('summary'));
   const meter = new SignalMeter();
   /** `?lag=` says how late (ms) the demo athlete's poses pretend to come. */
@@ -1065,6 +1067,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     biomech.dispose();
     exerciseLive.dispose();
     footwork.dispose();
+    unframe();
     void awake?.then((rel) => rel());
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', resize);
@@ -1224,10 +1227,12 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
         <div data-bind="alerts" class="flex flex-col gap-2" aria-live="assertive"></div>
         <div data-bind="technique" data-testid="technique" class="flex flex-wrap gap-2" hidden>
         </div>
-        <div data-bind="exercise-live" data-testid="exercise-live" hidden></div>
-        <div data-bind="footwork" data-testid="footwork-timeline" hidden></div>
         <div data-bind="controls" class="mt-auto flex flex-col gap-3"></div>
         <div data-bind="extra"></div>
+        <div data-bind="exercise-live" data-frame="exercise-live" data-testid="exercise-live"
+          class="rounded-lg bg-white dark:bg-gray-800" hidden></div>
+        <div data-bind="footwork" data-frame="footwork" data-testid="footwork-timeline"
+          class="rounded-lg bg-white dark:bg-gray-800" hidden></div>
       </div>
     </div>
     <div data-bind="biomech" class="border-t border-gray-200 p-3 sm:p-4 dark:border-gray-700"></div>
