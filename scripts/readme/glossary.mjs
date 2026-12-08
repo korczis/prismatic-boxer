@@ -11,8 +11,9 @@ export function techniqueFigures(glossary, figure, dir) {
   ]));
 }
 
-/** Every entry, by group: anchor, names, explanation, signal, limits, figure and links. */
-export function glossaryRegion({ glossary }, constants) {
+/** Every entry, by group: anchor, names, explanation, signal, limits, figure and links;
+ *  `plates(id)` gives the entry's algoglyph links (scripts/readme/plates.mjs). */
+export function glossaryRegion({ glossary }, constants, plates = () => []) {
   const at = new Map(constants.map((c) => [c.name, c]));
   const entry = (e) => [
     `### <a id="${e.id}"></a>${e.name}${e.en ? ` (${e.en})` : ''}`,
@@ -30,6 +31,7 @@ export function glossaryRegion({ glossary }, constants) {
       `[\`${e.source}\`](../${e.source})`,
       ...new Set(e.docs.map((d) => `[${d.split('#')[1]}](${d.replace('docs/', '')})`)),
       ...e.related.map((id) => `[${glossary.entryById(id).name}](#${id})`),
+      ...plates(e.id),
     ].filter(Boolean).join(' · '),
   ].filter(Boolean).join('\n\n');
   return Object.entries(glossary.GROUP_NAME).map(([g, name]) => [

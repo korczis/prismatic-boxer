@@ -30,6 +30,7 @@ import {
 } from './readme/data.mjs';
 import { entitiesRegion } from './readme/entities.mjs';
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
+import { docRegions, entryPlates, readmeRegion } from './readme/plates.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
 import { loadContent, usedBy } from './content.mjs';
 import { contentRegions, scriptsRegion } from './readme/content.mjs';
@@ -272,18 +273,8 @@ export function familyRegion(family) {
   ].join('\n');
 }
 
-/** The algoglyph plates that explain BoxER's mechanics. */
-export function algoglyphRegion(family) {
-  return [
-    `algoglyph's [catalogue](${family.ALGOGLYPH_URL}catalogue.json) held `
-      + `${family.ALGOGLYPH_LIVE} live plates when this page was generated; the plates below `
-      + 'are checked against it by `node scripts/algoglyph.mjs --check`.',
-    '',
-    table(['algoglyph plate', 'BoxER code', 'Why it belongs here'], family.PLATES.map((p) => [
-      `[${family.plateTitle(p.id)}](${family.plateUrl(p.id)})`, file(p.path), p.body.en,
-    ])),
-  ].join('\n');
-}
+/** The algoglyph plates that explain BoxER's mechanics, with the app's pages that link each. */
+export const algoglyphRegion = (family, world, site) => readmeRegion(family, world, site);
 
 /** The landing page's head as it is rendered: every social and search tag. */
 export function headRegion(head) {
@@ -309,7 +300,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, thresholds,
     analysers, groups,
     m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
-    notes, products, owner, views, replays, world } = d;
+    notes, products, owner, views, replays, world, refs } = d;
   const registers = (b) => ({
     decisions: decisionsRegion(adrList, owner, b),
     features: featuresRegion(products, adrList, b),
@@ -352,14 +343,14 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   }, {}));
   const finish = policy.finishRequires.map((x) => `\`${x}\``).join(', ');
   const kit = policy.kit ? `\`${policy.kit}\`` : '(none)';
-  return {
+  const pages = {
     'README.md': {
       journey: journeyRegion(d),
       exercises: exercisesRegion(d),
       'demo-replay': demoReplayRegion(replays.demo),
       news: newsRegion(family, story),
       family: familyRegion(family),
-      algoglyph: algoglyphRegion(family),
+      algoglyph: algoglyphRegion(family, world, story.SITE_URL),
       head: headRegion(head),
       figures: figuresRegion(),
       accounting: accountingRegion(base('README.md')),
@@ -454,7 +445,8 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
     },
     'docs/glossary.md': {
       index: glossaryIndex(m.glossary, GROUP_EN),
-      entries: glossaryRegion(m, constantRows(files, analysisModules, thresholds)),
+      entries: glossaryRegion(m, constantRows(files, analysisModules, thresholds),
+        (id) => entryPlates(family, refs.glossaryRef(id))),
     },
     'docs/entities.md': { kinds: entitiesRegion(world) },
     'docs/routine.md': {
@@ -532,6 +524,10 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       knowledge: knowledgeRegion(notes, '../'),
     },
   };
+  // Every document a plate names gets its `algoglyph` region, from the same declaration.
+  for (const [path, regions] of Object.entries(docRegions(family,
+    (f) => readFileSync(join(root, f), 'utf8')))) pages[path] = { ...pages[path], ...regions };
+  return pages;
 }
 
 /** The index of the docs: a Markdown table of every page with its first sentence. */
@@ -736,6 +732,7 @@ export async function build(root = ROOT) {
       replays,
       owner: ownerDecisions(root),
       world: (await loader.load('/src/entities/registry.ts')).buildWorld({ sessions: [] }),
+      refs: await loader.load('/src/entities/kinds/refs.ts'),
     });
     for (const [path, regions] of Object.entries(pages)) {
       const abs = join(root, path);
