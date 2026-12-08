@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "SQUAT_MAX_MS",
+  "value": 8000,
+  "unit": "ms",
+  "doc": "Longest squat, from leaving the top to standing again: longer is sitting down."
+}

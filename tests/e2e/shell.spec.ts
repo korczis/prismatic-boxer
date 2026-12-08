@@ -1,5 +1,6 @@
 import { GROUPS, ROUTES } from '../../src/ui/routes';
 import { expectUsable } from './a11y';
+import { axeOn } from './axe';
 import { expect, test } from './fixtures';
 
 test('the skip link stays on the page and moves focus to the content', async ({ page }) => {
@@ -91,6 +92,69 @@ test('the phone drawer takes focus in, gives it back, and hands it to a chosen p
   await expect(page).toHaveTitle('Slovník · Prismatic BoxER');
   await expect(page.locator('#main')).toBeFocused();
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('the sheet Víc holds every place the bottom bar does not, within a thumb\'s reach', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/app/#/plany');
+  const more = page.getByTestId('tab-more');
+  const sheet = page.getByTestId('more');
+  await expect(page.locator('[data-nav="bottom"] a'))
+    .toHaveText(ROUTES.filter((r) => r.tab).map((r) => r.label));
+  await expect(more).toHaveAttribute('aria-current', 'false');
+  await expect(sheet).not.toBeInViewport();
+  await more.click();
+  await expect(sheet).toBeInViewport({ ratio: 1 });
+  // The page behind it is dimmed.
+  await expect(page.locator('[drawer-backdrop]'))
+    .not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('dialog', { name: 'Víc z aplikace' })).toBeVisible();
+  for (let g = 0; g < GROUPS; g++) {
+    await expect(sheet.locator(`[data-group="${g}"]`).getByRole('link'))
+      .toHaveText(ROUTES.filter((r) => r.group === g && !r.tab).map((r) => r.label));
+  }
+  await expect(sheet.getByRole('link').first()).toBeFocused();
+  for (const dark of [false, true]) {
+    await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark);
+    const axe = await (await axeOn(page)).include('#more').analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+  }
+  // Closed by its button or Escape it gives the focus back; a chosen place takes it.
+  await page.getByTestId('more-close').click();
+  await expect(more).toBeFocused();
+  await more.click();
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  await expect(sheet).not.toBeInViewport();
+  await more.click();
+  await page.getByTestId('more-analyza').click();
+  await expect(page).toHaveTitle('Analýzy · Prismatic BoxER');
+  await expect(page.locator('#main')).toBeFocused();
+  await expect(sheet).not.toBeInViewport();
+  await expect(more).toHaveAttribute('aria-current', 'true');
+  // The place already open changes no address; the sheet closes all the same.
+  await more.click();
+  await expect(page.getByTestId('more-analyza')).toBeFocused();
+  await page.getByTestId('more-analyza').click();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#main')).toBeFocused();
+});
+
+test('a phone turned wide with a drawer open gets its page back', async ({ page }) => {
+  for (const id of ['tab-more', 'menu']) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/app/#/plany');
+    await page.getByTestId(id).click();
+    await expect(page.locator('#main')).toHaveAttribute('inert', '');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.locator('[data-behind-drawer][inert]')).toHaveCount(0);
+    await expect(page.locator('[drawer-backdrop]')).toHaveCount(0);
+    await expect(page.getByTestId('more')).toBeHidden();
+    await expect(page.getByTestId('side-plany')).toBeVisible();
+  }
 });
 
 test('the browser\'s install offer shows the install buttons, used once', async ({ page }) => {

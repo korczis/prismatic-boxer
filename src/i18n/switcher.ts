@@ -6,6 +6,7 @@
  * choice (`LANG_KEY`), which the bare root entry then follows (src/i18n/entry.ts).
  */
 import { ENDONYM, LOCALES, type Locale, switchHref } from './scheme.mjs';
+import { translate } from './t';
 
 /** Where the visitor's own choice is kept: the switcher writes it, the root entry reads it. */
 export const LANG_KEY = 'boxer.lang';
@@ -31,36 +32,40 @@ const CLASS: Record<SwitchPlace, string> = {
   side: 'flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-base font-medium '
     + 'text-gray-900 hover:bg-gray-100 focus:ring-2 focus:ring-gray-300 focus:outline-none '
     + 'dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-600',
-  // A link of the landing's navbar: in the menu below lg, a short code in the row of links from
-  // xl. Between lg and xl the row has no room left for it (tests/e2e/ambient.spec.ts measures
-  // that row); the landing slice (plan issue I060) gives it a place there.
+  // A link of the landing's navbar: a row of the menu below lg; from lg the globe and the code,
+  // narrow enough for the row of links at every width (tests/e2e/i18n.spec.ts measures it).
   item: 'flex min-h-12 items-center gap-2 rounded-lg px-3 text-gray-700 hover:bg-gray-100 '
-    + 'lg:hidden xl:flex xl:px-2 xl:hover:bg-transparent xl:hover:text-primary-700 '
-    + 'dark:text-gray-300 '
-    + 'dark:hover:bg-gray-800 dark:xl:hover:bg-transparent dark:xl:hover:text-primary-400',
+    + 'lg:gap-1 lg:px-1.5 lg:text-sm lg:font-semibold lg:hover:bg-transparent '
+    + 'lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-800 '
+    + 'dark:lg:hover:bg-transparent dark:lg:hover:text-primary-400',
 };
 
 /** The languages a page in `locale` switches to: every other one. */
 export const othersOf = (locale: Locale): Locale[] => LOCALES.filter((l) => l !== locale);
 
 /**
- * The switcher of a page in `locale` whose sibling in language `l` is at `hrefOf(l)`. Its name is
- * the words it shows, in the language it leads to (`lang`, `hreflang`); a short code where room
- * is short, with the language's name as its title.
+ * The switcher of a page in `locale` whose sibling in language `l` is at `hrefOf(l)`. It shows the
+ * language it leads to in that language (its name, or its code where room is short), and its
+ * accessible name says both: "English (EN), jazyk: angličtina" on a Czech page, "Čeština (CS),
+ * language: Czech" on an English one, so the words shown are always part of it.
  */
 export function switcherHtml(locale: Locale, hrefOf: (l: Locale) => string,
   place: SwitchPlace): string {
   return othersOf(locale).map((l) => {
     const name = ENDONYM[l];
     const code = l.toUpperCase();
-    const words = place === 'bar' ? code
-      : place === 'item' ? `<span class="xl:hidden">${name}</span>`
-        + `<span class="hidden xl:inline">${code}</span>` : name;
-    const link = `<a href="${hrefOf(l)}" hreflang="${l}" lang="${l}" title="${name}" `
-      + `data-lang-switch="${l}" data-testid="lang-${place}" class="${CLASS[place]}">`
-      + `${globe(place === 'side' ? 'h-6 w-6 text-gray-500 dark:text-gray-400'
-        : place === 'item' ? 'h-5 w-5 xl:hidden' : 'h-5 w-5')}`
-      + `${words}</a>`;
+    const label = translate('shell.switchLabel', {
+      endonym: name, code, name: translate(`shell.langName.${l}`, undefined, locale),
+    }, locale);
+    const words = place === 'bar' ? `<span lang="${l}">${code}</span>`
+      : place === 'item' ? `<span lang="${l}" class="lg:hidden">${name}</span>`
+        + `<span lang="${l}" class="hidden lg:inline">${code}</span>`
+        : `<span lang="${l}">${name}</span>`;
+    const icon = place === 'side' ? 'h-6 w-6 text-gray-500 dark:text-gray-400'
+      : place === 'item' ? 'h-5 w-5 lg:h-4 lg:w-4' : 'h-5 w-5';
+    const link = `<a href="${hrefOf(l)}" hreflang="${l}" title="${name}" `
+      + `aria-label="${label}" data-lang-switch="${l}" data-testid="lang-${place}" `
+      + `class="${CLASS[place]}">${globe(icon)}${words}</a>`;
     return place === 'item' ? `<li>${link}</li>` : link;
   }).join('');
 }

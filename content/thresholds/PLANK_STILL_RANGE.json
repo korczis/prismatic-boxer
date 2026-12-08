@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANK_STILL_RANGE",
+  "value": 15,
+  "unit": "deg",
+  "doc": "The range of the elbow angle within the window, its extreme shares (PLANK_STILL_TRIM) left out, above which the arms move and it is no plank."
+}

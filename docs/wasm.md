@@ -65,7 +65,8 @@ of MediaPipe's BlazePose model). The table mirrors `ANGLE_TABLE` in
 ## The ABI
 
 The page writes a frame's coordinates into the kernel's input buffer, calls `kernel_filter`
-(and the `kernel_bio_*` functions for the biomechanics), and reads the output buffer in place; no copy through a serialiser, no generated glue. Read
+(and the `kernel_bio_*` functions for the biomechanics, `kernel_script_*` for
+[the exercise scripts](#the-exercise-scripts)), and reads the output buffer in place; no copy through a serialiser, no generated glue. Read
 from the crate:
 
 <!-- boxer:derived:begin abi -->
@@ -113,14 +114,14 @@ kernel with the first install, so push-ups count offline
 [ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md).
 
 <!-- boxer:derived:begin scripts -->
-Measured on 2026-12-07 in [CI run 47933877133](https://github.com/korczis/prismatic-boxer/actions/runs/47933877133):
+Measured on 2026-12-08 in [CI run 48059090114](https://github.com/korczis/prismatic-boxer/actions/runs/48059090114):
 
 | What | Measured | Refused above |
 | --- | --- | --- |
-| `boxer_kernel.wasm` | 519 060 bytes | 5 % more |
-| over the network | 167 059 bytes gzip, 130 986 brotli | — |
-| compiling the scripts, once | 8.21 ms | — |
-| a frame of the push-ups (45 000 frames) | p50 4.5 µs, p95 8.26 µs, p99 11.82 µs | p95 100 µs |
+| `boxer_kernel.wasm` | 613 851 bytes | 5 % more |
+| over the network | 186 273 bytes gzip, 146 851 brotli | — |
+| compiling the scripts, once | 11.54 ms | — |
+| a frame of the push-ups (45 000 frames) | p50 11.99 µs, p95 14.45 µs, p99 19.41 µs | p95 100 µs |
 <!-- boxer:derived:end scripts -->
 
 Every CI run measures again (`node scripts/wasm.mjs --measure`) and refuses a kernel over budget.
@@ -129,7 +130,8 @@ Every CI run measures again (`node scripts/wasm.mjs --measure`) and refuses a ke
 
 - **Rust**: [`crates/kernel/src/lib.rs`](../crates/kernel/src/lib.rs), tested with
   `cargo test` in CI, built by [`scripts/wasm.mjs`](../scripts/wasm.mjs) to
-  `public/wasm/boxer_kernel.wasm` (not committed; CI builds it before the tests).
+  `public/wasm/boxer_kernel.wasm` (not committed; CI builds it, and elsewhere `yarn test` and
+  `scripts/readme.mjs` fetch CI's build).
 - **TypeScript**: [`src/kernel/index.ts`](../src/kernel/index.ts) and
   [`src/kernel/biomech.ts`](../src/kernel/biomech.ts), the same maths in f64 with f32 input and
   output. [`kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) runs the built WebAssembly

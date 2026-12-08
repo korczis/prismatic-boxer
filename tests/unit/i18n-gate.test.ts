@@ -47,8 +47,8 @@ describe('the catalogue (rule project.bilingual-web)', () => {
     expect(readFileSync('src/i18n/generated.ts', 'utf8')).toBe(ts);
     const map = sitemapXml('https://x.test/', ['', 'app/', 'projekt/']);
     expect(map).toContain('<loc>https://x.test/en/app/</loc>');
-    expect(map)
-      .toContain('<xhtml:link rel="alternate" hreflang="x-default" href="https://x.test/app/"/>');
+    expect(map).toContain('<xhtml:link rel="alternate" hreflang="x-default" '
+      + 'href="https://x.test/en/app/"/>');
     expect(map.match(/<url>/g)).toHaveLength(6);
     expect(readFileSync('public/sitemap.xml', 'utf8'))
       .toContain('hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/projekt/"');
@@ -151,7 +151,8 @@ describe('the bilingual gate', () => {
   it('judges built pages page by page', () => {
     const page = (lang: string, og: string) => `<html lang="${lang}">`
       + ['cs', 'en', 'x-default'].map((h) => `<link rel="alternate" hreflang="${h}" `
-        + 'href="https://x/">').join('') + `<meta property="og:locale" content="${og}">`;
+        + `href="https://x/${h === 'cs' ? '' : 'en/'}">`)
+        .join('') + `<meta property="og:locale" content="${og}">`;
     expect(checkBuilt(tree({}))).toEqual([]);
     const ok = tree({ 'dist/index.html': page('cs', 'cs_CZ'), 'dist/en/index.html':
       page('en', 'en_GB'), 'dist/app/index.html': page('cs', 'cs_CZ'),

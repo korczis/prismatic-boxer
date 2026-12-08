@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANK_LINE",
+  "value": 160,
+  "unit": "deg",
+  "doc": "Shoulder-hip-ankle angle under which a plank is no longer a straight line: the time held grows only at this angle or straighter."
+}

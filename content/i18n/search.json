@@ -1,0 +1,47 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "search",
+  "description": "The search's own words (src/ui/search.ts and the palette and sheet of app/index.html, as {{t:search.*}}). Pages and exercises are named by the routes and labels namespaces, in both languages, so a word of either finds them.",
+  "messages": {
+    "open": {
+      "cs": "Hledat",
+      "en": "Search"
+    },
+    "title": {
+      "cs": "Hledat v aplikaci",
+      "en": "Search the app"
+    },
+    "close": {
+      "cs": "Zavřít hledání",
+      "en": "Close the search"
+    },
+    "placeholder": {
+      "cs": "Hledat: dřepy, hák, plán…",
+      "en": "Search: squats, hook, plan…"
+    },
+    "hits": {
+      "cs": "Výsledky hledání",
+      "en": "Search results"
+    },
+    "hint": {
+      "cs": "Stránky, cviky, techniky, chyby, plány i pojmy. Šipky vybírají, Enter otevře, Esc zavře.",
+      "en": "Pages, exercises, techniques, faults, plans and terms. The arrows choose, Enter opens, Esc closes."
+    },
+    "page": {
+      "cs": "Stránka",
+      "en": "Page"
+    },
+    "libraryText": {
+      "cs": "Všechny shody se stránkami, kartami a filtry",
+      "en": "Every match, with its pages, cards and filters"
+    },
+    "library": {
+      "cs": "Hledat „{q}“ v knihovně",
+      "en": "Search the library for “{q}”"
+    },
+    "count": {
+      "cs": "{n, plural, one {# výsledek} few {# výsledky} other {# výsledků}}",
+      "en": "{n, plural, one {# result} other {# results}}"
+    }
+  }
+}

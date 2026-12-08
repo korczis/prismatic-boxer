@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "SQUAT_SHALLOW",
+  "value": 135,
+  "unit": "deg",
+  "doc": "Knee angle a descent passed without reaching SQUAT_DOWN: a shallow squat, named and not counted."
+}

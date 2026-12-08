@@ -8,7 +8,7 @@
 //   pages      a `{{t:<key>}}` placeholder in a page's source that the catalogue lacks
 //   built      when dist/ exists: a page without its sibling in the other language, without
 //              `<html lang>` of its address, without an hreflang alternate for every language
-//              and x-default, or without `og:locale`
+//              and x-default (x-default the English address), or without `og:locale`
 //   literals   a Czech user-facing literal in src/**.ts or a page's source outside the catalogue
 //              (a string with Czech letters, or a hard-coded 'cs-CZ' locale). The files not yet
 //              extracted are listed in scripts/gates/i18n-allowlist.json with their count of such
@@ -22,7 +22,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { keysOf, loadCatalogue } from '../i18n.mjs';
-import { DEFAULT_LOCALE, LOCALES, OG_LOCALE, PAGES, prefixOf } from '../../src/i18n/scheme.mjs';
+import {
+  DEFAULT_LOCALE, LOCALES, OG_LOCALE, PAGES, prefixOf, X_DEFAULT_LOCALE,
+} from '../../src/i18n/scheme.mjs';
 import { read, report, ROOT, walk } from './lib.mjs';
 
 export const ALLOWLIST = 'scripts/gates/i18n-allowlist.json';
@@ -67,10 +69,14 @@ export function checkBuilt(root, dist = 'dist') {
       if (!new RegExp(`<html[^>]* lang="${l}"`).test(html)) {
         out.push({ path, message: `<html> does not say lang="${l}"` });
       }
+      const href = (h) =>
+        new RegExp(`<link rel="alternate" hreflang="${h}" href="(https://[^"]+)"`).exec(html)?.[1];
       for (const h of [...LOCALES, 'x-default']) {
-        if (!new RegExp(`<link rel="alternate" hreflang="${h}" href="https://`).test(html)) {
-          out.push({ path, message: `no hreflang="${h}" alternate` });
-        }
+        if (!href(h)) out.push({ path, message: `no hreflang="${h}" alternate` });
+      }
+      if (href('x-default') && href('x-default') !== href(X_DEFAULT_LOCALE)) {
+        out.push({ path, message: `hreflang="x-default" is not the ${X_DEFAULT_LOCALE} address `
+          + `(${href(X_DEFAULT_LOCALE)})` });
       }
       if (!html.includes(`<meta property="og:locale" content="${OG_LOCALE[l]}">`)) {
         out.push({ path, message: `no og:locale ${OG_LOCALE[l]}` });
@@ -307,7 +313,7 @@ export function selfTest() {
   const page = (lang, og) => `<html lang="${lang}"><head>`
     + `<link rel="alternate" hreflang="cs" href="https://x/">`
     + `<link rel="alternate" hreflang="en" href="https://x/en/">`
-    + `<link rel="alternate" hreflang="x-default" href="https://x/">`
+    + `<link rel="alternate" hreflang="x-default" href="https://x/en/">`
     + `<meta property="og:locale" content="${og}"></head></html>`;
   const built = { 'dist/index.html': page('cs', 'cs_CZ'),
     'dist/en/index.html': page('en', 'en_GB') };
@@ -327,6 +333,9 @@ export function selfTest() {
       'lang="en"'],
     ['a built page without hreflang', { ...built, 'dist/en/index.html': page('en', 'en_GB')
       .replace(/<link rel="alternate" hreflang="x-default"[^>]*>/, '') }, 'x-default'],
+    ['an x-default that is not English', { ...built, 'dist/en/index.html': page('en', 'en_GB')
+      .replace('"x-default" href="https://x/en/"', '"x-default" href="https://x/"') },
+    'is not the en address'],
     ['a built page without og:locale', { ...built, 'dist/en/index.html': page('en', 'cs_CZ') },
       'og:locale en_GB'],
     ['a new file with Czech', { 'src/y.ts': "export const y = 'Přehled';\n" }, 'outside the'],

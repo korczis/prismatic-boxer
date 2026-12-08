@@ -171,7 +171,9 @@ export function navbar(base: string, prefix = ''): string {
     + '<div id="nav-menu" class="hidden w-full items-center justify-between lg:order-1 '
     + 'lg:flex lg:w-auto"><ul class="mt-2 flex flex-col font-medium lg:mt-0 lg:flex-row '
     // The language switcher (ADR 0014), rendered per page by src/i18n/html.ts.
-    + `lg:space-x-2">${links.join('')}<!--i18n:switch:item--><li class="min-[375px]:hidden">`
+    // From lg to xl the gaps go to the switcher, so the row keeps one line (tests/e2e/i18n.spec).
+    + 'lg:space-x-0 xl:space-x-2">'
+    + `${links.join('')}<!--i18n:switch:item--><li class="min-[375px]:hidden">`
     + '<button type="button" '
     + 'class="flex min-h-12 w-full items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 '
     + 'dark:text-gray-300 dark:hover:bg-gray-800" data-ambient-toggle '

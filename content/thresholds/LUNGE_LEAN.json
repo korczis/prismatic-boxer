@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_LEAN",
+  "value": 25,
+  "unit": "deg",
+  "doc": "Lean of the torso from vertical, in any direction, above which the lunge leans."
+}

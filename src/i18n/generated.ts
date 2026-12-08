@@ -3,6 +3,7 @@
 import labels from '../../content/i18n/labels.json' with { type: 'json' };
 import notfound from '../../content/i18n/notfound.json' with { type: 'json' };
 import routes from '../../content/i18n/routes.json' with { type: 'json' };
+import search from '../../content/i18n/search.json' with { type: 'json' };
 import share from '../../content/i18n/share.json' with { type: 'json' };
 import shell from '../../content/i18n/shell.json' with { type: 'json' };
 import terms from '../../content/i18n/terms.json' with { type: 'json' };
@@ -14,7 +15,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { labels, notfound, routes, share, shell, terms };
+export const NAMESPACES = { labels, notfound, routes, search, share, shell, terms };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -177,6 +178,16 @@ export type MessageKey =
   | 'routes.index.blurb'
   | 'routes.settings.label'
   | 'routes.settings.blurb'
+  | 'search.open'
+  | 'search.title'
+  | 'search.close'
+  | 'search.placeholder'
+  | 'search.hits'
+  | 'search.hint'
+  | 'search.page'
+  | 'search.libraryText'
+  | 'search.library'
+  | 'search.count'
   | 'share.app'
   | 'share.index'
   | 'share.pages'
@@ -216,7 +227,6 @@ export type MessageKey =
   | 'shell.offlineSkeleton'
   | 'shell.offlineWaits'
   | 'shell.offlineNothingSent'
-  | 'shell.scriptsTitle'
   | 'shell.scriptsText'
   | 'shell.reload'
   | 'shell.close'
@@ -225,7 +235,14 @@ export type MessageKey =
   | 'shell.updateLoad'
   | 'shell.version'
   | 'shell.versionDay'
-  | 'shell.language'
+  | 'shell.more'
+  | 'shell.moreTitle'
+  | 'shell.moreClose'
+  | 'shell.morePlaces'
+  | 'shell.explainFold'
+  | 'shell.switchLabel'
+  | 'shell.langName.cs'
+  | 'shell.langName.en'
   | 'shell.brand'
   | 'terms.jab'
   | 'terms.cross'
@@ -293,7 +310,12 @@ export interface MessageParams {
   'labels.unit.plan': { n: string | number; };
   'labels.unit.day': { n: string | number; };
   'labels.unit.fault': { n: string | number; };
+  'labels.kernel.title': { list: string | number; };
+  'labels.kernel.loading': { list: string | number; };
   'notfound.lead': { hash: string | number; path: string | number; };
+  'search.library': { q: string | number; };
+  'search.count': { n: string | number; };
   'shell.version': { version: string | number; };
   'shell.versionDay': { day: string | number; };
+  'shell.switchLabel': { code: string | number; endonym: string | number; name: string | number; };
 }

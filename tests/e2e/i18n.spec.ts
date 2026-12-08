@@ -147,6 +147,35 @@ test.describe('a browser that speaks Czech', () => {
     expect(await page.evaluate(() => localStorage.getItem('boxer.lang'))).toBe('cs');
   });
 
+  test('the landing\'s switcher is in its navbar at every desktop width, and works', async ({
+    page, isMobile, flushCoverage,
+  }) => {
+    onItsDevice(isMobile, 1280);
+    for (const width of [1024, 1180, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('./');
+      const item = page.getByTestId('lang-item');
+      await expect(item, `${width} px`).toBeVisible();
+      await expect(item).toHaveText('EN', { useInnerText: true });
+      await expect(item).toHaveAccessibleName('English (EN), jazyk: angličtina');
+      const box = (await item.boundingBox())!;
+      expect(box.width, `${width} px`).toBeGreaterThanOrEqual(44);
+      expect(box.height, `${width} px`).toBeGreaterThanOrEqual(44);
+      // Its place is the gaps the links gave up: from 1180 px the bar keeps one row.
+      if (width >= 1180) {
+        const nav = page.getByRole('navigation', { name: 'Hlavní navigace' });
+        expect((await nav.boundingBox())!.height, `${width} px`).toBeLessThan(70);
+      }
+      await flushCoverage();
+      await item.click();
+      await expect(page).toHaveURL(/\/en\/$/);
+      await expect(page.getByTestId('lang-item')).toHaveText('CS', { useInnerText: true });
+      await expect(page.getByTestId('lang-item'))
+        .toHaveAccessibleName('Čeština (CS), language: Czech');
+      await page.evaluate(() => localStorage.removeItem('boxer.lang'));
+    }
+  });
+
   test('on a phone the switcher is in the drawer', async ({ page, isMobile }) => {
     onItsDevice(isMobile, 390);
     await page.goto('./app/#/nastaveni');

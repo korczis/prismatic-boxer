@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { EXERCISE_NAME } from '../../src/ui/labels';
+import { EXERCISES } from '../../src/vision/types';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
@@ -36,6 +38,11 @@ test('an empty diary offers the camera, the routine and the demo', async ({ page
     await expect(page.getByTestId(id)).toBeVisible();
   }
   await expect(page.getByTestId('no-entries')).toBeVisible();
+  // Two lines on the screen, two words to a screen reader; the lead names every exercise.
+  await expect(page.getByRole('heading', { level: 1, name: 'Tréninkový deník.' })).toBeVisible();
+  for (const ex of EXERCISES) {
+    await expect(page.getByTestId('hero-lead')).toContainText(new RegExp(EXERCISE_NAME[ex], 'i'));
+  }
   await expect(page.getByTestId('goal-done')).toHaveText('0');
   await expect(page.getByTestId('draft-card')).toHaveCount(0);
   await expect(page.getByTestId('brand')).toHaveAttribute('href', '../');
@@ -86,7 +93,9 @@ test('every place is one tap away', async ({ page, isMobile }) => {
   const nav = (id: string) => page.getByTestId(`${isMobile ? 'tab' : 'side'}-${id}`);
   await nav('historie').click();
   await expect(page.locator('h1')).toHaveText('Historie');
-  await nav('nastaveni').click();
+  // Settings are in the bar's sheet on a phone.
+  if (isMobile) await page.getByTestId('tab-more').click();
+  await page.getByTestId(`${isMobile ? 'more' : 'side'}-nastaveni`).click();
   await expect(page.getByTestId('settings-form')).toBeVisible();
   await nav('trenink').click();
   await expect(page.getByTestId('stage')).toHaveAttribute('data-mode', 'auto');

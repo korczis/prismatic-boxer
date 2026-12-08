@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANK_KNEE_LOW",
+  "value": 0.1,
+  "unit": "shins",
+  "doc": "How high over its ankle a knee may be, in shin lengths, and still rest on the floor."
+}

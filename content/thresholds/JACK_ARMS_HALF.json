@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "JACK_ARMS_HALF",
+  "value": 90,
+  "unit": "deg",
+  "doc": "Arm elevation past which a jumping jack was attempted, even when the arms never got up: an incomplete jack names what was missing."
+}

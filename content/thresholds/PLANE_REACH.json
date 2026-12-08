@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANE_REACH",
+  "value": 0.25,
+  "unit": "share",
+  "doc": "In-plane reach of the wrist from its shoulder, as a share of arm length, under which the arm's angle in that plane is noise: the wrist sits near the plane's centre and a millimetre swings the angle by half a turn."
+}

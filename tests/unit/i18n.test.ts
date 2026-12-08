@@ -21,6 +21,7 @@ const dirs: string[] = [];
 afterEach(() => {
   dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }));
   vi.unstubAllGlobals();
+  vi.resetModules();
 });
 
 describe('the message syntax', () => {
@@ -135,7 +136,9 @@ describe('the shell in English', () => {
     expect(labels.UNIT_WORDS.week).toEqual(['week', 'weeks', 'weeks']);
     expect(labels.FAULT_TEXT.shallow).toMatch(/^Go lower: elbow below \d+°$/);
     expect(labels.GROUP_TITLE.punch).toBe('Punches');
-    expect(labels.KERNEL_FAILED.loading).toBe('Loading the push-up counter…');
+    expect(labels.KERNEL_FAILED.title)
+      .toMatch(/^[A-Z][a-z].*push-ups.*\sand\s.+ are not being counted /);
+    expect(labels.KERNEL_FAILED.loading).toMatch(/^Loading the counters for .*push-ups.*…$/);
     vi.resetModules();
   });
 
@@ -145,6 +148,7 @@ describe('the shell in English', () => {
     expect(labels.UNIT_WORDS.fault).toEqual(['chybu', 'chyby', 'chyb']);
     expect(labels.countWord('plank', 2)).toBe('sekundy');
     expect(labels.DIRECTION_TEXT.forward).toBe('dopředu');
+    expect(labels.KERNEL_FAILED.title).toMatch(/^\S.*kliky.*\sa\s.+ se teď nepočítají$/);
   });
 });
 
@@ -208,13 +212,17 @@ describe('the switcher', () => {
   it('renders a link to each other language, named in it, for every place', () => {
     expect(othersOf('cs')).toEqual(['en']);
     const bar = switcherHtml('cs', (l) => `/${l}/app/`, 'bar');
-    expect(bar).toContain('href="/en/app/" hreflang="en" lang="en" title="English"');
+    expect(bar).toContain('href="/en/app/" hreflang="en" title="English" '
+      + 'aria-label="English (EN), jazyk: angličtina"');
     expect(bar).toContain('data-testid="lang-bar"');
-    expect(bar).toMatch(/>EN<\/a>$/);
-    expect(switcherHtml('en', () => '/app/', 'side')).toMatch(/>Čeština<\/a>$/);
+    expect(bar).toMatch(/<span lang="en">EN<\/span><\/a>$/);
+    const side = switcherHtml('en', () => '/app/', 'side');
+    expect(side).toContain('aria-label="Čeština (CS), language: Czech"');
+    expect(side).toMatch(/<span lang="cs">Čeština<\/span><\/a>$/);
     const item = switcherHtml('cs', () => '/en/', 'item');
     expect(item).toMatch(/^<li><a /);
-    expect(item).toContain('<span class="xl:hidden">English</span>');
+    expect(item).toContain('<span lang="en" class="lg:hidden">English</span>'
+      + '<span lang="en" class="hidden lg:inline">EN</span>');
   });
 
   it('keeps the route, query and hash, and stores a click', () => {
@@ -264,7 +272,7 @@ describe('the bilingual pages', () => {
     expect(en).toContain('<meta property="og:url" content="https://x.test/en/">');
     expect(en).toContain('<meta property="og:locale" content="en_GB">');
     expect(en).toContain('<meta property="og:locale:alternate" content="cs_CZ">');
-    expect(en).toContain('<link rel="alternate" hreflang="x-default" href="https://x.test/">');
+    expect(en).toContain('<link rel="alternate" hreflang="x-default" href="https://x.test/en/">');
     expect(en.match(/og:locale"/g)).toHaveLength(1);
     const cs = localizeHead(head, '', 'cs', 'https://x.test/');
     expect(cs).toContain('<link rel="canonical" href="https://x.test/">');
@@ -309,7 +317,7 @@ describe('the bilingual pages', () => {
     expect(en).toContain('<html lang="en"');
     expect(en).toContain('<title>Prismatic BoxER: a training journal with a camera</title>');
     expect(en).toContain('Skip to content');
-    expect(en).toContain('href="/app/" hreflang="cs" lang="cs" title="Čeština"');
+    expect(en).toContain('href="/app/" hreflang="cs" title="Čeština"');
     expect(en).toContain(`<link rel="alternate" hreflang="en" href="${SITE_URL}en/app/">`);
     expect(en).not.toMatch(/Přeskočit|Zapnout kameru/);
     expect(en).not.toMatch(/<body[^>]* lang=/);

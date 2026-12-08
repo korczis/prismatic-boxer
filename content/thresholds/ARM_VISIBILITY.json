@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "ARM_VISIBILITY",
+  "value": 0.5,
+  "unit": "share",
+  "doc": "Confidence of an arm's worst joint (shoulder, elbow, wrist) under which the arm is not read."
+}

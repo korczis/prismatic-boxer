@@ -50,9 +50,10 @@ move sideways.
 
 ## Run it from source
 
-You need Node 22 or newer and Yarn 1. The kernel is Rust: `yarn dev` and `yarn build` build or
-check it, so they also need Rust with the `wasm32-unknown-unknown` target. Outside CI the kernel
-build refuses to start with less than 38 GiB free, the owner's floor (`BOXER_DISK_FLOOR_GIB`
+You need Node 22 or newer and Yarn 1. The kernel is Rust: `yarn dev` builds it with the
+`wasm32-unknown-unknown` target when it is missing or stale, and `yarn build` only checks that it
+is current. Without Rust, `yarn wasm --fetch` downloads the kernel CI built (it needs `gh`,
+logged in). Outside CI the kernel build refuses to start with less than 38 GiB free, the owner's floor (`BOXER_DISK_FLOOR_GIB`
 lowers it on your machine; [`disk-floors`](../.ai/repo/knowledge/curated/disk-floors.md) says why).
 
 ```sh
@@ -104,7 +105,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Architecture](architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [BoxER reliability audit](audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
-| [Definitions, one file each](content.md) | A threshold or an exercise is one file under `content/`. |
+| [Definitions, one file each](content.md) | A threshold is one file under `content/thresholds/`; an exercise is its logic beside its interface (`content/exercises/<id>.rhai` and `<id>.json`). |
 | [Embedding the 3D skeleton](embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](entities.md) | Everything that can have a page has one. |
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |

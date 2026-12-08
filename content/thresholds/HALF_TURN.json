@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "HALF_TURN",
+  "value": 3.141592653589793,
+  "unit": "rad",
+  "doc": "Half a turn, pi: angles wrap to within it, and two of them are one circle."
+}

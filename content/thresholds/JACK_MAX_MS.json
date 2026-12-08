@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "JACK_MAX_MS",
+  "value": 2500,
+  "unit": "ms",
+  "doc": "The longest jumping jack, closed to closed: arms and feet open and close together. Feet that stay apart for longer are a stance (boxing, arm circles), not a jack."
+}

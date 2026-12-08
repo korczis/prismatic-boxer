@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   alternates, DEFAULT_LOCALE, isLocale, LOCALES, localeOfPath, localizedPath, localizedUrl,
-  negotiate, prefixOf, resolveLocale, SITE_URL, splitPath, switchHref,
+  negotiate, prefixOf, resolveLocale, SITE_URL, splitPath, switchHref, X_DEFAULT_LOCALE,
 } from '../../src/i18n/scheme.mjs';
 
 describe('the URL scheme (ADR 0014)', () => {
@@ -47,11 +47,12 @@ describe('the URL scheme (ADR 0014)', () => {
     expect(switchHref('/', 'en')).toBe('/en/');
   });
 
-  it('lists every language and x-default as alternates', () => {
+  it('lists every language, and x-default as the English address', () => {
+    expect(X_DEFAULT_LOCALE).toBe('en');
     expect(alternates('app/')).toEqual([
       { hreflang: 'cs', href: `${SITE_URL}app/` },
       { hreflang: 'en', href: `${SITE_URL}en/app/` },
-      { hreflang: 'x-default', href: `${SITE_URL}app/` },
+      { hreflang: 'x-default', href: `${SITE_URL}en/app/` },
     ]);
   });
 

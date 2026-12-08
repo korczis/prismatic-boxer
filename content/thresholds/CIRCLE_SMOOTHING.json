@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "CIRCLE_SMOOTHING",
+  "value": 0.25,
+  "unit": "share",
+  "doc": "Weight of each new picture in the arms' smoothed angular speed, per plane."
+}

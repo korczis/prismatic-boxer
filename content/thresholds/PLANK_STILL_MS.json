@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANK_STILL_MS",
+  "value": 2500,
+  "unit": "ms",
+  "doc": "The window over which the elbows must stay still for a plank: it tells a hold from push-ups, on the forearms or on straight arms alike."
+}

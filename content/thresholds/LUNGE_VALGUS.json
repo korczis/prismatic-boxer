@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_VALGUS",
+  "value": 0.15,
+  "unit": "share",
+  "doc": "How far the front knee may cave inside the hip-ankle line, as a share of the thigh."
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANK_KNEES",
+  "value": 170,
+  "unit": "deg",
+  "doc": "Knee angle under which a knee no higher than its ankle rests on the floor: a plank on the knees is not timed."
+}

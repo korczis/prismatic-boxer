@@ -6,9 +6,11 @@ import {
 } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
+import { EXERCISE_FILES } from '../content';
 import { scriptFailure } from '../kernel/scripts';
 import { KERNEL_FAILED_HTML } from './live';
 import { LAB_CHARTS, labOptions, runLab, type LabParams } from './lab';
+import { needsScripts } from './motions';
 import { STORY } from './story';
 import {
   circleVitals, circlesOption, elbowOption, elbowVitals, type ChartTheme,
@@ -19,16 +21,21 @@ echarts.use([
   MarkPointComponent, AriaComponent, CanvasRenderer,
 ]);
 
-/** The registry: every chart the page has, what it shows, and why it has no parameters. */
+/**
+ * The registry: every chart the page has, the exercise it shows (a scripted one draws nothing true
+ * without the kernel), what it shows, and why it has no parameters.
+ */
 export const CHARTS = [
   {
     id: 'elbow',
+    exercise: 'pushups',
     build: (t: ChartTheme) => elbowOption(elbowVitals(), t),
     // Static on purpose: the hero simulator above is the parameterised view of the same data.
     params: 'static: the hero simulator drives the same analyser live',
   },
   {
     id: 'circles',
+    exercise: 'armCircles',
     build: (t: ChartTheme) => circlesOption(circleVitals(), t),
     params: 'static: the hero simulator drives the same analyser live',
   },
@@ -65,7 +72,7 @@ function markValues(option: unknown): number[] {
   return series.flatMap((s) => (s.markLine?.data ?? []).map((d) => Number(d.yAxis)));
 }
 
-/** Without the push-up script its charts have nothing true to draw: their boxes say so. */
+/** Without the exercise scripts their charts have nothing true to draw: their boxes say so. */
 function sayKernelFailed(root: ParentNode, boxes: string): void {
   for (const el of root.querySelectorAll<HTMLElement>(boxes)) {
     echarts.getInstanceByDom(el)?.dispose();
@@ -77,11 +84,11 @@ function sayKernelFailed(root: ParentNode, boxes: string): void {
 export function renderCharts(root: ParentNode, theme: ChartTheme): number {
   let n = 0;
   for (const c of CHARTS) {
-    const option = c.build(theme);
-    if (c.id === 'elbow' && scriptFailure()) {
-      sayKernelFailed(root, '[data-chart="elbow"]');
+    if (c.exercise in EXERCISE_FILES && scriptFailure()) {
+      sayKernelFailed(root, `[data-chart="${c.id}"]`);
       continue;
     }
+    const option = c.build(theme);
     const el = root.querySelector<HTMLElement>(`[data-chart="${c.id}"]`);
     const chart = el && ecInit(el);
     if (!el || !chart) continue;
@@ -113,7 +120,7 @@ export function mountCharts(root: HTMLElement, theme: () => ChartTheme): () => v
  */
 export function renderLab(root: ParentNode, theme: ChartTheme, p: LabParams): number {
   const result = runLab(p);
-  if (scriptFailure() && p.motion.startsWith('pushups')) {
+  if (scriptFailure() && needsScripts(p.motion)) {
     sayKernelFailed(root, '[data-lab-chart]');
     return 0;
   }
