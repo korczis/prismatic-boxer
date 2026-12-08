@@ -18,6 +18,8 @@ export interface LibraryItem {
   kind: string;
   id: string;
   name: string;
+  /** The English term, when the row has one. */
+  en?: string;
   /** A short line above the text: the English term or the row's group. */
   tag: string;
   text: string;
@@ -39,6 +41,7 @@ const itemOf = (e: Entity): LibraryItem => ({
   kind: e.kind,
   id: e.id,
   name: e.title,
+  ...(e.en ? { en: e.en } : {}),
   tag: e.en ?? e.facet,
   text: e.summary,
   href: entityHref(e),
