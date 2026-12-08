@@ -7,6 +7,7 @@
 //   node scripts/replay.mjs              the report; exit 1 when a trace breaks the baseline
 //   node scripts/replay.mjs --record     record every synthetic programme (RECORDINGS) into
 //                                        <name>.trace.json
+//   node scripts/replay.mjs --definition path/to/pushup.json  replay four cycles of that variant
 //   node scripts/replay.mjs --baseline   write baseline.json from today's replay: a reviewed
 //                                        commit, never a quiet edit (docs/roadmap.md)
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,6 +29,43 @@ async function main(argv) {
   try {
     const trace = await loader.load('/src/replay/trace.ts');
     const score = await loader.load('/src/replay/score.ts');
+    const definitionArg = argv.indexOf('--definition');
+    if (definitionArg >= 0) {
+      const path = argv[definitionArg + 1];
+      if (!path || path.startsWith('--')) throw new Error('--definition requires a JSON file path');
+      const { validatePushupDefinition, DEFAULT_PUSHUP_DEFINITIONS,
+        withPushupDefinition } = await loader.load('/src/demo/pushup-definition.ts');
+      let raw;
+      try {
+        raw = JSON.parse(readFileSync(resolve(process.cwd(), path), 'utf8'));
+      } catch (error) {
+        throw new Error(`Could not read push-up definition ${path}: ${String(error)}`);
+      }
+      const definition = validatePushupDefinition(raw);
+      const definitions = withPushupDefinition(definition, DEFAULT_PUSHUP_DEFINITIONS);
+      const { CIRCLE_MS } = await loader.load('/src/demo/synth.ts');
+      const { demoTrace } = await loader.load('/src/replay/demo.ts');
+      const cycles = 4;
+      const programme = [
+        { motion: 'idle', ms: 1000 },
+        { motion: 'pushups', ms: definition.cycleMs * cycles, definitionId: definition.id },
+        { motion: 'circlesForward', ms: 2 * CIRCLE_MS },
+        { motion: 'idle', ms: 8000 },
+      ];
+      const report = score.score(demoTrace(programme, undefined, definition.id, definitions));
+      for (const exercise of ['pushups', 'armCircles']) {
+        const result = report.byExercise[exercise];
+        console.log(`${exercise.padEnd(11)} labelled ${result.labelled}  counted ${result.counted}`
+          + `  precision ${result.precision.toFixed(4)}  recall ${result.recall.toFixed(4)}`);
+      }
+      console.log(`${definition.id}: cycleMs=${definition.cycleMs}, `
+        + `bottomHeightM=${definition.bottomHeightM} m; 4 push-ups and arm-circle flow expected`);
+      return report.byExercise.pushups.labelled === cycles
+        && report.byExercise.pushups.counted === cycles
+        && report.byExercise.armCircles.labelled === 2
+        && report.byExercise.armCircles.counted > 0
+        && report.falseStarts === 0 ? 0 : 1;
+    }
     if (argv.includes('--record')) {
       const { demoTrace, RECORDINGS } = await loader.load('/src/replay/demo.ts');
       for (const [name, programme] of Object.entries(RECORDINGS)) {

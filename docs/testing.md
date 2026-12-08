@@ -54,6 +54,7 @@ a real browser after every deploy.
 | [`tests/unit/squats.test.ts`](../tests/unit/squats.test.ts) | squats · a squat is both legs, the hips going down, and more than one of them |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
 | [`tests/unit/strokes.test.ts`](../tests/unit/strokes.test.ts) | punches of a known speed · the kinetic chain · what the camera only guesses · sway · push-ups of a known work |
+| [`tests/unit/synth-definition.test.ts`](../tests/unit/synth-definition.test.ts) | the synthetic push-up definition |
 | [`tests/unit/technique-guides.test.ts`](../tests/unit/technique-guides.test.ts) | the technique guides |
 | [`tests/unit/techniques.test.ts`](../tests/unit/techniques.test.ts) | boxing techniques · combinations and stance · signal quality (R09) |
 | [`tests/unit/ui.test.ts`](../tests/unit/ui.test.ts) | frame clock · Czech plurals · days in the address · counted words |

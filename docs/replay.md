@@ -92,6 +92,29 @@ yarn replay --baseline    # write baseline.json from today's replay: a reviewed 
 trace three times with identical sessions each time, each held to its baseline, and the demo
 trace checked against what the athlete records today.
 
+## Changing the synthetic push-up
+
+The browser demo and replay use the same generator, `src/demo/synth.ts`, and the bundled
+definition [`src/demo/definitions/pushup.json`](../src/demo/definitions/pushup.json). Change
+`cycleMs` to adjust the top-to-top cycle in milliseconds, or `bottomHeightM` to adjust shoulder
+clearance at the bottom in metres. The checked range is 500–8000 ms and 0.1–0.45 m; a smaller
+bottom clearance moves the nose lower in the frame and makes the push-up deeper. Defaults (2000
+ms, 0.2 m) preserve the existing motion. The existing shallow negative remains fixed at 0.45 m.
+
+For example, save a temporary variant with `cycleMs: 1600` and `bottomHeightM: 0.14`, then run:
+
+```sh
+node scripts/replay.mjs --definition /tmp/pushup-deep-fast.json
+```
+
+The headless replay uses four complete push-ups, then arm circles and a rest. It prints the
+hand-labelled and Coach counts and exits non-zero unless Coach counts all four push-ups, sees the
+following arm-circle motion, and records no false starts. It accepts a different JSON file without changing TypeScript. To use the bundled default
+in the app, edit the JSON above and rebuild; open `app/#/trenink?mode=single&ex=pushups&src=demo&demo=pushups`
+in the built site (or run `yarn dev` and use the same fragment). A program segment ends at its
+declared duration: frames stop there, while the independent truth label counts only complete
+cycles, so an unfinished last repetition is cut off and is not labelled as a rep.
+
 ## See also
 
 - [Recognition rules](recognition.md): the rules the coach applies to a replayed trace.
