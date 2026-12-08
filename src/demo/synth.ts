@@ -157,6 +157,15 @@ export function truthCount(motion: Motion, ms: number,
   throw new Error(`no labelled truth for the drill ${motion}`);
 }
 
+/**
+ * Minimum-jerk progress from rest to rest (Flash & Hogan 1985), 0 to 1 as `u` goes 0 to 1: speed
+ * and acceleration start and end at zero, as a hand's do. A sine starts at full speed, which no
+ * hand does and which leaves a punch's acceleration without a finite peak to measure.
+ */
+export const minJerk = (u: number) => u * u * u * (10 + u * (6 * u - 15));
+/** Out and back: 0 at both ends, 1 half way, minimum-jerk each way. */
+export const bump = (p: number) => minJerk(p < 0.5 ? 2 * p : 2 - 2 * p);
+
 const UPPER = 0.28;
 const FORE = 0.27;
 const REACH = UPPER + FORE;
@@ -336,12 +345,12 @@ function hand(motion: Motion, t: number, side: 1 | -1, s: Vec): [Vec, Vec] {
     : null);
   if (side === 1) {
     const jab = punch(COMBO.jab.at, COMBO.jab.dur);
-    if (jab !== null) return [mix(guard, straight(s, side), Math.sin(Math.PI * jab)), out];
+    if (jab !== null) return [mix(guard, straight(s, side), bump(jab)), out];
     const hook = punch(COMBO.hook.at, COMBO.hook.dur);
     if (hook !== null) return [hookPath(s, side, guard, hook), v(side * 0.2, 0.5, 0.2)];
   } else {
     const cross = punch(COMBO.cross.at, COMBO.cross.dur);
-    if (cross !== null) return [mix(guard, straight(s, side), Math.sin(Math.PI * cross)), out];
+    if (cross !== null) return [mix(guard, straight(s, side), bump(cross)), out];
     const upper = punch(COMBO.upper.at, COMBO.upper.dur);
     if (upper !== null) return [uppercutPath(s, side, guard, upper), v(side * 0.2, 0.4, 0.4)];
   }
@@ -354,17 +363,17 @@ const straight = (s: Vec, side: number): Vec =>
 function hookPath(s: Vec, side: number, guard: Vec, p: number): Vec {
   const wide = add(s, v(side * 0.3, 0, -0.2));
   const inside = v(0, s.y, -0.35);
-  if (p < 0.22) return mix(guard, wide, p / 0.22);
-  if (p < 0.67) return mix(wide, inside, (p - 0.22) / 0.45);
-  return mix(inside, guard, (p - 0.67) / 0.33);
+  if (p < 0.22) return mix(guard, wide, minJerk(p / 0.22));
+  if (p < 0.67) return mix(wide, inside, minJerk((p - 0.22) / 0.45));
+  return mix(inside, guard, minJerk((p - 0.67) / 0.33));
 }
 
 function uppercutPath(s: Vec, side: number, guard: Vec, p: number): Vec {
   const low = add(s, v(-side * 0.05, 0.3, -0.2));
   const high = add(s, v(-side * 0.08, -0.2, -0.3));
-  if (p < 0.25) return mix(guard, low, p / 0.25);
-  if (p < 0.7) return mix(low, high, (p - 0.25) / 0.45);
-  return mix(high, guard, (p - 0.7) / 0.3);
+  if (p < 0.25) return mix(guard, low, minJerk(p / 0.25));
+  if (p < 0.7) return mix(low, high, minJerk((p - 0.25) / 0.45));
+  return mix(high, guard, minJerk((p - 0.7) / 0.3));
 }
 
 /** Thigh and shin, metres: hip to ankle 0.88 standing, as in `standing`. */
@@ -788,7 +797,6 @@ export function drillMoves(d: Drill, from: number, to: number): Array<{ at: numb
 }
 
 const RAD = Math.PI / 180;
-const bump = (p: number) => Math.sin(Math.PI * p);
 
 function drillPose(spec: DrillSpec, t: number): Joints {
   const cyc = t % spec.cycle;

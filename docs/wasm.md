@@ -14,7 +14,7 @@ tests hold the Rust build to. The scripts have no twin.
 ![The kernel: a jab's reach clean, with jitter, and smoothed](img/kernel.svg)
 
 <!-- boxer:derived:begin measure -->
-Still pose, 4.5× less frame-to-frame movement after the filter. A jab: peak reach 0.987 clean, 0.987 with jitter, 0.976 smoothed, against `EXTENDED` 0.85.
+Still pose, 4.5× less frame-to-frame movement after the filter. A jab: peak reach 0.989 clean, 0.99 with jitter, 0.978 smoothed, against `EXTENDED` 0.85.
 <!-- boxer:derived:end measure -->
 
 <sub>Computed by the generator through the TypeScript twin

@@ -36,7 +36,7 @@ any table has its page, its library card and its relations the day it lands, wit
 | `segment` | Segmenty těla | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) | 14 | 37 | 14 | <https://korczis.github.io/prismatic-boxer/app/#/k/segment> |
 | `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 135 | 180 | 285 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
 
-**405 pages** without a journal, joined by **2140 links** (distinct pairs of pages). The tables declare them in 2614 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **149 pages** draw a live chart of the synthetic athlete, 137 a chart of the journal; the rest have nothing that moves to draw.
+**405 pages** without a journal, joined by **2140 links** (distinct pairs of pages). The tables declare them in 2614 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **150 pages** draw a live chart of the synthetic athlete, 137 a chart of the journal; the rest have nothing that moves to draw.
 
 ```mermaid
 graph LR
