@@ -38,6 +38,9 @@ browser test keep it that way ([what they prove, and what not](docs/privacy.md))
 | **Hit AR pads** (virtual mitts over the picture; the demo athlete spars with them) | <https://korczis.github.io/prismatic-boxer/app/#/ar?src=demo> |
 | **Run the guided routine** | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=routine> |
 | **Browse the library** (exercises, plans, techniques, faults) | <https://korczis.github.io/prismatic-boxer/app/#/knihovna> |
+| **Every technique in 3D** (a transparent skeleton, turnable, with its hits) | <https://korczis.github.io/prismatic-boxer/app/#/galerie> |
+| **The 3D laboratory** (layers, live chart, the demo athlete live) | <https://korczis.github.io/prismatic-boxer/app/#/laborator?technique=cross&speed=0.5> |
+| **Embed the skeleton** (`<boxer-skeleton>`, an iframe) | [docs/embedding.md](docs/embedding.md) |
 | **Open any page** (every exercise, technique, fault, metric, threshold, plan day) | <https://korczis.github.io/prismatic-boxer/app/#/k> |
 | **The story, with a live simulator** | <https://korczis.github.io/prismatic-boxer/> |
 | **Under the hood** (features, decisions, rules, knowledge) | <https://korczis.github.io/prismatic-boxer/projekt/> |
@@ -567,6 +570,7 @@ rests on:
 | [Guided routine](.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [README figures](.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Analyser laboratory](.ai/repo/features/analyser-lab.md) | Analyzátor - each exercise done well and with each fault, counted by its real analyser and drawn by its overlay, every threshold a slider that recounts the run, the tuning in the address. | — | `stable` |
+| [3D skeleton](.ai/repo/features/biomech-3d.md) | Every technique as a glass body with its bones, joints, hand trails and hits, turnable in 3D, in a gallery, a laboratory with live charts, and any page through <boxer-skeleton> or an iframe. | [ADR 0011](.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `beta` |
 | [Release train](.ai/repo/features/release-train.md) | The version follows the conventional commits under a blocking semver gate, every release is tagged on the commit production was verified to serve, and the app and landing show the version and commit they run. | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | `stable` |
 | [Training plans](.ai/repo/features/training-plans.md) | Plans from a morning warm-up and a desk break to boxing rounds, each day with its own focus, run as guided routines and tick themselves off from the journal. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [Entity pages](.ai/repo/features/entity-pages.md) | Stránky - every exercise, technique, fault, metric, threshold, plan, plan day, term, joint and training has its own page with its relations and the way back, and a live chart where something moves. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
@@ -598,9 +602,10 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 | [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | The product speaks Czech; code, documents and records are English | `accepted` | 2026-12-07 |
 | [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | One metric table declares every biomechanical measure, and every surface is generated from it | `accepted` | 2026-12-07 |
 | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | Documentation is derived from the repository and refused in CI when stale | `accepted` | 2026-12-07 |
+| [ADR 0011](.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) | three.js draws the 3D biomechanics scenes, through one shared renderer per page | `accepted` | 2026-12-07 |
 | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, declared by a release pull request | `proposed` | 2026-12-07 |
 
-11 decisions (10 accepted, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
+12 decisions (11 accepted, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
 <!-- boxer:derived:end decisions -->
 
 ## Built on the owner's projects
@@ -657,6 +662,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [BoxER reliability audit](docs/audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](docs/biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
+| [Embedding the 3D skeleton](docs/embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](docs/entities.md) | Everything that can have a page has one. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
@@ -687,8 +693,10 @@ build of this page.
 | UI | [`tailwindcss`](https://www.npmjs.com/package/tailwindcss) | `4.3.5` | Utility CSS, theme tokens |
 | Charts | [`chart.js`](https://www.npmjs.com/package/chart.js) | `4.6.2` | The punch and session figure of this README, rendered in Chromium |
 | Charts | [`echarts`](https://www.npmjs.com/package/echarts) | `6.1.0` | History charts in the app; server-side SVG figures in this README |
+| Visuals | [`@types/three`](https://www.npmjs.com/package/@types/three) | `0.187.0` | Types for three.js |
 | Visuals | [`d3`](https://www.npmjs.com/package/d3) | `7.9.2` | The body map of this README: scales and curves in Node |
 | Visuals | [`p5`](https://www.npmjs.com/package/p5) | `2.4.0` | The landing hero athlete and the motion figures of this README |
+| Visuals | [`three`](https://www.npmjs.com/package/three) | `0.187.0` | The 3D skeleton: <boxer-skeleton>, the 3D gallery and laboratory, lazy-loaded (ADR 0011) |
 | Build | [`typescript`](https://www.npmjs.com/package/typescript) | `5.9.3` | Types across app, tests and scripts |
 | Build | [`vite`](https://www.npmjs.com/package/vite) | `8.4.1` | Dev server, production build, and the TS loader of this generator |
 | Quality | [`@axe-core/playwright`](https://www.npmjs.com/package/@axe-core/playwright) | `4.14.1` | Accessibility (axe) checks inside the end-to-end suite |

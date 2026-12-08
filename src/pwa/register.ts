@@ -79,13 +79,16 @@ const RELOADED = 'boxer.reloaded';
 
 /**
  * A chunk the server no longer has (a deploy under a page no worker serves): the page reloads
- * into the current version, at most once a minute, so a broken deploy cannot loop.
+ * into the current version, at most once a minute, so a broken deploy cannot loop. Offline a
+ * reload brings nothing back, and without a worker it would lose the page: the view says so.
  */
 export function reloadOnLostChunk(
   win: Pick<EventTarget, 'addEventListener'>, storage: Pick<Storage, 'getItem' | 'setItem'>,
   reload: () => void, now: () => number = Date.now,
+  offline: () => boolean = () => navigator.onLine === false,
 ): void {
   win.addEventListener('vite:preloadError', () => {
+    if (offline()) return;
     if (now() - Number(storage.getItem(RELOADED) ?? 0) < 60_000) return;
     storage.setItem(RELOADED, String(now()));
     reload();

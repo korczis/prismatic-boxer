@@ -11,6 +11,7 @@ export const PURPOSES = {
   '@types/alpinejs': ['UI', 'Types for Alpine.js'],
   '@types/cytoscape': ['Docs', 'Types for Cytoscape'],
   '@types/d3': ['Docs', 'Types for D3'],
+  '@types/three': ['Visuals', 'Types for three.js'],
   '@types/node': ['Quality', 'Types for the Node-side tests, gates and configs'],
   '@vitest/coverage-v8': ['Quality', 'V8 coverage of the unit suite, read by the new-code gate'],
   alpinejs: ['UI', 'Small reactive state in the pages (theme, toasts, pickers)'],
@@ -23,6 +24,8 @@ export const PURPOSES = {
   'monocart-coverage-reports': ['Quality', 'Maps browser V8 coverage back to src/** by source map'],
   p5: ['Visuals', 'The landing hero athlete and the motion figures of this README'],
   tailwindcss: ['UI', 'Utility CSS, theme tokens'],
+  three: ['Visuals', 'The 3D skeleton: <boxer-skeleton>, the 3D gallery and laboratory, '
+    + 'lazy-loaded (ADR 0011)'],
   typescript: ['Build', 'Types across app, tests and scripts'],
   vite: ['Build', 'Dev server, production build, and the TS loader of this generator'],
   vitest: ['Quality', 'Unit tests of analysers, coach, runner and journal'],
