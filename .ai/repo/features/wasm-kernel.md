@@ -19,7 +19,8 @@ tags: [wasm, rust, performance]
 ## What it does
 
 It moves the hot arithmetic of every camera frame into WebAssembly next to the pose model:
-the One Euro filter, the joint angles and the biomechanics (`crates/kernel/src/biomech.rs`).
+the One Euro filter, the joint angles, the biomechanics (`crates/kernel/src/biomech.rs`) and the
+exercise scripts of `content/` (`crates/kernel/src/scripts.rs`).
 
 ## What it does not do
 

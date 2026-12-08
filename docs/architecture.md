@@ -63,7 +63,8 @@ The site has four entry points, all static files built by Vite and served by Git
   `<iframe>` ([embedding](embedding.md)).
 
 On a visit outside localhost the app registers a service worker ([`src/pwa/`](../src/pwa/sw.ts))
-that keeps every file of the build, so the installed app works offline ([the app](app.md)).
+that keeps every file of the build (three.js and the background's sketch at their first use), so
+the installed app works offline ([the app](app.md)).
 
 The build (`yarn build`) fetches and pins the pose model, checks that the WebAssembly kernel is
 current, type-checks, bundles, and writes `revision.txt` with the commit it was built from;
@@ -75,8 +76,8 @@ production is verified against that file after every deploy ([testing](testing.m
 - **Pure where it can be.** The analysers, the coach, the kernel, the routine engine and the
   journal take data and return data; none touches the DOM. That is what lets the generator and
   the unit suite run them in Node on the demo athlete.
-- **The DOM lives in the views and the devices.** `src/ui/`, `src/biomech/`, `src/landing/` and
-  `src/viz3d/` render on Flowbite Pro (three.js for the 3D views) and wire their own events; a
+- **The DOM lives in the views and the devices.** `src/ui/`, `src/biomech/`, `src/landing/`,
+  `src/viz3d/` and `src/ambient/` render on Flowbite Pro (three.js for the 3D views) and wire their own events; a
   view returns a function that tears it down. The camera, WebXR, wake lock, full screen and the
   service worker sit behind small modules in `src/vision/`, `src/ar/`, `src/device/` and
   `src/pwa/`.
@@ -84,8 +85,9 @@ production is verified against that file after every deploy ([testing](testing.m
   ([`demo.ts`](../src/vision/demo.ts)) deliver the same `PoseFrame`
   ([`source.ts`](../src/vision/source.ts)), so nothing downstream knows which it got.
 - **Storage under named keys.** The journal ([`journal.ts`](../src/store/journal.ts)), the draft
-  ([`draft.ts`](../src/workout/draft.ts), [`adapters.ts`](../src/ui/adapters.ts)), the overlay
-  and sound preferences and the theme are all that is in `localStorage`, each under a key that
+  ([`draft.ts`](../src/workout/draft.ts), [`adapters.ts`](../src/ui/adapters.ts)), the overlay,
+  sound and background preferences, the theme and p5's empty translation table are all that is in
+  `localStorage`, each under a key that
   [privacy](privacy.md) lists from the code; delete-all removes every `boxer.*` key.
 
 ## The module graph
@@ -122,7 +124,7 @@ folder, dependencies flowing right. It shows the code as it is, not as it was pl
 
 ## Ambient background
 
-Every page (the landing, the app, the project page) has one living background:
+Every page but the embed (the landing, the app, the project page) has one living background:
 [`src/ambient/`](../src/ambient), mounted with `mountAmbient(document.body)`. It is a fixed,
 `aria-hidden` layer at `z-index: -1` that takes no pointer events, so it never covers content.
 

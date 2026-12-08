@@ -102,7 +102,8 @@ record in the history is a record you can trust.
 When a set ends, a card over the picture says what to do about it: the one most important fix, how
 the form changed against the last session of the exercise, and the next target. It shows during
 the rest, beside the closing screen after the last set, and in automatic mode once a set is saved;
-it leaves when the next set is under way, or on its close button. The rules are in
+it leaves once the next set is under way and `SUMMARY_MS` has passed since it appeared, when the
+automatic mode starts a new exercise, when its record is taken back, or on its close button. The rules are in
 [`src/workout/summary.ts`](../src/workout/summary.ts), the card in
 [`src/ui/summary.ts`](../src/ui/summary.ts).
 

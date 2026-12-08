@@ -477,9 +477,10 @@ a social card that is not a 1200 × 630 PNG, an icon or manifest entry that does
 
 ## Run it locally
 
-You need Node 22 or newer and Yarn 1. `yarn dev` builds the Rust kernel and `yarn build` checks
-that it is current, so both also need Rust with the `wasm32-unknown-unknown` target; without
-Rust, `yarn wasm --fetch` downloads the kernel CI built (it needs `gh`). The whole path,
+You need Node 22 or newer and Yarn 1. `yarn dev` and `yarn build` need a kernel built from the
+current sources: `yarn dev` builds one with Rust (`wasm32-unknown-unknown`) when it is missing or
+stale, `yarn build` only checks it. Without Rust, `yarn wasm --fetch` downloads the one CI built
+(it needs `gh`, logged in). The whole path,
 step by step: [docs/getting-started.md](docs/getting-started.md).
 
 ```sh
@@ -527,10 +528,6 @@ Running the suites in a worktree, beside another checkout, or against production
   scored against their labels; recall may not fall below the committed baseline
   ([docs/replay.md](docs/replay.md)). No trace of a real person is in the corpus yet.
 
-<!-- boxer:derived:begin demo-replay -->
-The demo athlete's recording, read as the app reads a steady camera (with its filter): 16 of 16 `armCircles`, 6 of 6 `pushups`, 20 of 20 `shadowbox`; false starts: 0. It is synthetic, so it says nothing about people. The landing page replays the same recording.
-<!-- boxer:derived:end demo-replay -->
-
 - **New code is tested.** [`scripts/coverage.mjs`](scripts/coverage.mjs) refuses any changed line
   under `src/` that no suite ran ([`project.new-code-tested`](.ai/repo/rules/project/new-code-tested.v1.md)).
 - **This page is derived.** Every figure and table is regenerated from the repository; CI refuses
@@ -540,6 +537,10 @@ The demo athlete's recording, read as the app reads a steady camera (with its fi
   the local-only rule, the head and social card check, mobile-first styles, honest claims on the
   landing, the NDA scan and semantic versioning. The browser half of mobile-first measures every page at six widths in
   both themes ([`project.mobile-first`](.ai/repo/rules/project/mobile-first.v1.md)).
+
+<!-- boxer:derived:begin demo-replay -->
+The demo athlete's recording, read as the app reads a steady camera (with its filter): 16 of 16 `armCircles`, 6 of 6 `pushups`, 20 of 20 `shadowbox`; false starts: 0. It is synthetic, so it says nothing about people. The landing page replays the same recording.
+<!-- boxer:derived:end demo-replay -->
 
 Suites, gates and the production check: [docs/testing.md](docs/testing.md).
 
@@ -692,7 +693,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [BoxER reliability audit](docs/audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](docs/biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
-| [Definitions, one file each](docs/content.md) | A threshold or an exercise is one file under `content/`. |
+| [Definitions, one file each](docs/content.md) | A threshold is one file under `content/thresholds/`; an exercise is its logic beside its interface (`content/exercises/<id>.rhai` and `<id>.json`). |
 | [Embedding the 3D skeleton](docs/embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](docs/entities.md) | Everything that can have a page has one. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
