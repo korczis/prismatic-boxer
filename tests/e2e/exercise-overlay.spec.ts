@@ -116,7 +116,7 @@ test('in a set the gauge follows the corrected reps, and a rest shows no count',
   await expect(async () => {
     await page.clock.runFor(250);
     await expect(page.getByTestId('add-rep')).toBeVisible({ timeout: 1 });
-  }).toPass();
+  }).toPass({ intervals: [10] });
   await page.clock.runFor(3000);
   for (let i = 0; i < 3; i++) {
     await page.getByTestId('add-rep').click();

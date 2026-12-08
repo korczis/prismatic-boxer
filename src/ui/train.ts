@@ -49,6 +49,10 @@ export const CAMERA_HELP: Record<string, { title: string; text: string }> = {
     title: 'Kameru používá jiná aplikace',
     text: 'Zavři videohovor nebo jinou aplikaci, která kameru drží, a zkus to znovu.',
   },
+  lost: {
+    title: 'Kamera se odpojila',
+    text: 'Připoj ji znovu, nebo jí vrať povolení v adresním řádku, a zkus to znovu.',
+  },
   unsupported: {
     title: 'Prohlížeč kameru nepodporuje',
     text: 'Otevři BoxER v aktuálním Chromu, Edgi, Firefoxu nebo Safari přes HTTPS.',
@@ -389,17 +393,30 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       source: srcKind === 'camera' ? 'camera' : 'demo',
       startedAt,
     });
-    const r = journal.save(s);
+    writeAuto(s, `${EXERCISE_NAME[e.summary.exercise]} · ${countText(e.summary.exercise,
+      e.summary.count)}`);
+  }
+
+  /** Writes a session to the journal; a refused write (full storage) stays on offer. */
+  function writeAuto(s: NewSession, what: string) {
+    let r;
+    try {
+      r = journal.save(s);
+    } catch (e) {
+      toast(`Zápis se nepodařil (${(e as Error).message}): ${what}`, {
+        action: 'Zkusit znovu', run: () => writeAuto(s, what), ms: 0,
+      });
+      return;
+    }
     if (r.status === 'conflict') return;
-    savedAuto.unshift(r.session);
+    const { session } = r;
+    savedAuto.unshift(session);
     play('done');
-    const what = `${EXERCISE_NAME[e.summary.exercise]} · ${countText(e.summary.exercise,
-      e.summary.count)}`;
     toast(`Uloženo do deníku: ${what}`, {
       action: 'Vrátit',
       run: () => {
-        journal.remove(r.session.id);
-        const i = savedAuto.findIndex((x) => x.id === r.session.id);
+        journal.remove(session.id);
+        const i = savedAuto.findIndex((x) => x.id === session.id);
         if (i >= 0) savedAuto.splice(i, 1);
         paint();
       },

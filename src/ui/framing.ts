@@ -35,7 +35,8 @@ function detailsHtml(f: Framing, over: boolean): string {
       data-seen="${n}">${esc(JOINT_TEXT[g])}${all > 1 ? ` ${n}/${all}` : ''}</span>`;
   }).join('');
   // A phone's picture is small: one line over it names what is missing, cut with an ellipsis.
-  const unseen = over ? GROUPS.filter((g) => f.seen[g] < JOINT_GROUPS[g].length)
+  // One of a pair is enough from the side, so only a pair with neither seen is missing.
+  const unseen = over ? GROUPS.filter((g) => f.seen[g] === 0)
     .map((g) => JOINT_TEXT[g].toLowerCase()).join(', ') : '';
   const fits = EXERCISES.filter((ex) => f.missing[ex].length === 0);
   const names = fits.length === EXERCISES.length ? 'všechny cviky'
