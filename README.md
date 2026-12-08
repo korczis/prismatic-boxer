@@ -507,6 +507,11 @@ Running the suites in a worktree, beside another checkout, or against production
 - **Replayed traces.** Recorded landmark traces run through the coach and are scored against
   the counts a person labelled; recall may not fall below the committed baseline
   ([docs/replay.md](docs/replay.md)).
+
+<!-- boxer:derived:begin demo-replay -->
+The demo athlete's recording, read as the app reads a steady camera (with its filter): 16 of 16 `armCircles`, 6 of 6 `pushups`, 20 of 20 `shadowbox`; false starts: 0. It is synthetic, so it says nothing about people. The landing page replays the same recording.
+<!-- boxer:derived:end demo-replay -->
+
 - **New code is tested.** [`scripts/coverage.mjs`](scripts/coverage.mjs) refuses any changed line
   under `src/` that no suite ran ([`project.new-code-tested`](.ai/repo/rules/project/new-code-tested.v1.md)).
 - **This page is derived.** Every figure and table is regenerated from the repository; CI refuses
@@ -569,6 +574,7 @@ rests on:
 | [Biomechanics HUD](.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Guided routine](.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [README figures](.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [Set summary](.ai/repo/features/set-summary.md) | When a set ends, a card names the most important fix, the change in faults against the last session and the next target. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [Analyser laboratory](.ai/repo/features/analyser-lab.md) | Analyzátor - each exercise done well and with each fault, counted by its real analyser and drawn by its overlay, every threshold a slider that recounts the run, the tuning in the address. | — | `stable` |
 | [3D skeleton](.ai/repo/features/biomech-3d.md) | Every technique as a glass body with its bones, joints, hand trails and hits, turnable in 3D, in a gallery, a laboratory with live charts, and any page through <boxer-skeleton> or an iframe. | [ADR 0011](.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `beta` |
 | [Release train](.ai/repo/features/release-train.md) | The version follows the conventional commits under a blocking semver gate, every release is tagged on the commit production was verified to serve, and the app and landing show the version and commit they run. | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | `stable` |

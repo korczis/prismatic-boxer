@@ -39,7 +39,9 @@ import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
   ROUTE_FILES,
   libraryRegion, plansRegion,
-  jitterRegion, lensRegion, namedRegion, projectsRegion, ratesRegion, recordRegion, replayRegion, signalRegion,
+  demoReplayRegion, jitterRegion, lensRegion, namedRegion, projectsRegion, ratesRegion,
+  recordRegion,
+  replayRegion, signalRegion,
   suiteCell, testGroups, viewsRegion,
 } from './readme/pages.mjs';
 import { renderChartJs, renderMotions, renderSvgs } from './readme/raster.mjs';
@@ -344,6 +346,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
     'README.md': {
       journey: journeyRegion(d),
       exercises: exercisesRegion(d),
+      'demo-replay': demoReplayRegion(replays.demo),
       news: newsRegion(family, story),
       family: familyRegion(family),
       algoglyph: algoglyphRegion(family),
@@ -542,7 +545,12 @@ async function replayReports(loader, root) {
   const trace = await loader.load('/src/replay/trace.ts');
   const score = await loader.load('/src/replay/score.ts');
   const files = readdirSync(join(root, dir)).filter((f) => f.endsWith('.trace.json')).sort();
+  const { cameraTrace, replayView } = await loader.load('/src/landing/evidence.ts');
+  const { createTsKernel } = await loader.load('/src/kernel/index.ts');
+  const demo = cameraTrace(0, trace.readTrace(JSON.parse(
+    readFileSync(join(root, dir, 'demo.trace.json'), 'utf8'))));
   return {
+    demo: replayView(score.score(demo, score.replay(demo, createTsKernel())), 0),
     reports: files.map((f) =>
       score.score(trace.readTrace(JSON.parse(readFileSync(join(root, dir, f), 'utf8'))))),
     baseline: JSON.parse(readFileSync(join(root, dir, 'baseline.json'), 'utf8')),

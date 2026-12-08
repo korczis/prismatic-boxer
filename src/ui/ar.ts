@@ -28,6 +28,7 @@ import { framingOverlay } from './framing';
 import { href, setParams, type Route } from './router';
 import { toast } from './stores';
 import { CAMERA_HELP } from './train';
+import { maxButton, maximisable } from './viz-frame';
 
 const ACCENT = '#d9f63f';
 
@@ -550,6 +551,7 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     if (ev.key === 'Escape' && stage.classList.contains('stage-max')) setMax(false);
   };
   document.addEventListener('keydown', onKey);
+  const unframe = maximisable(results);
   const boxes = new ResizeObserver(resize);
   boxes.observe(canvas);
   video.addEventListener('resize', shape);
@@ -575,6 +577,7 @@ export function renderAr(root: HTMLElement, route: Route): () => void {
     form.removeEventListener('change', onInput);
     biomech.dispose();
     charts?.dispose();
+    unframe();
     void xr?.end();
     document.removeEventListener('keydown', onKey);
     clearTimeout(xrTimer);
@@ -720,13 +723,19 @@ function skeleton(c: DrillConfig): string {
     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Grafy a karty se mění s každou
       lapou. Sloupec, kombinace i typ lapy jdou rozkliknout.</p>
     <div class="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <figure><div class="h-56 w-full" data-bind="chart-reaction" role="img"
+      <figure data-frame="ar-reaction" class="rounded-lg bg-white dark:bg-gray-800">
+        <div class="flex items-center justify-between gap-2"><h3 class="text-base font-semibold
+          text-gray-900 dark:text-white">Reakce</h3>${maxButton('ar-reaction', 'Reakce')}</div>
+        <div class="h-56 w-full" data-chart="ar-reaction" data-bind="chart-reaction" role="img"
         data-testid="ar-chart-reaction"
         aria-label="Reakce na každou lapu v milisekundách"></div><figcaption class="mt-1 text-sm
         text-gray-600 dark:text-gray-300">Reakce na každou lapu (ms): limetkový sloupec je
         zásah, šedý minutá lapa po celou dobu, čárkovaná čára doba, po kterou lapa drží.
         Popisek je pořadí lapy a číslo úderu.</figcaption></figure>
-      <figure><div class="h-56 w-full" data-bind="chart-accuracy" role="img"
+      <figure data-frame="ar-accuracy" class="rounded-lg bg-white dark:bg-gray-800">
+        <div class="flex items-center justify-between gap-2"><h3 class="text-base font-semibold
+          text-gray-900 dark:text-white">Úspěšnost</h3>${maxButton('ar-accuracy', 'Úspěšnost')}</div>
+        <div class="h-56 w-full" data-chart="ar-accuracy" data-bind="chart-accuracy" role="img"
         data-testid="ar-chart-accuracy"
         aria-label="Úspěšnost podle typu lapy v procentech"></div><figcaption class="mt-1
         text-sm text-gray-600 dark:text-gray-300">Úspěšnost podle typu lapy (%): kolik lap

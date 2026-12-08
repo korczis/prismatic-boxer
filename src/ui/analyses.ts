@@ -22,6 +22,7 @@ import { dayOf, duration, longDate, parseDay, shortDate, timeOf } from './format
 import { counted, EXERCISE_NAME, PUNCH_TEXT, SOURCE_TEXT } from './labels';
 import { href, setParams, type Route } from './router';
 import { toast } from './stores';
+import { maxButton, maximisable } from './viz-frame';
 
 /**
  * The analyses page (#/analyza): the person's own journal, or the demo athlete's, turned into
@@ -238,13 +239,6 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
       root.querySelector('[data-frame="trend"]')!.scrollIntoView();
     },
     drill: (el) => drill({ kind: el.dataset.kind as Drill['kind'], key: el.dataset.key! }),
-    max: (el) => {
-      const box = el.closest<HTMLElement>('[data-frame]')!;
-      const on = box.classList.toggle('viz-max');
-      el.setAttribute('aria-pressed', String(on));
-      el.focus();
-      setTimeout(() => charts.forEach((c) => c.chart.resize()), 50);
-    },
   });
 
   const onChange = (ev: Event) => {
@@ -280,17 +274,7 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
   root.addEventListener('focusout', onDateLeft);
   for (const type of PRESSES) document.addEventListener(type, onPress, true);
 
-  const onKey = (ev: KeyboardEvent) => {
-    if (ev.key !== 'Escape') return;
-    const max = root.querySelector<HTMLElement>('.viz-max');
-    if (!max) return;
-    max.classList.remove('viz-max');
-    const btn = max.querySelector<HTMLElement>('[data-action="max"]')!;
-    btn.setAttribute('aria-pressed', 'false');
-    btn.focus();
-    setTimeout(() => charts.forEach((c) => c.chart.resize()), 50);
-  };
-  document.addEventListener('keydown', onKey);
+  const unframe = maximisable(root);
   // The theme switch redraws the charts of the model on screen.
   const onTheme = () => {
     if (current) draw(current);
@@ -313,7 +297,7 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
     root.removeEventListener('keydown', onDateKey);
     root.removeEventListener('focusout', onDateLeft);
     for (const type of PRESSES) document.removeEventListener(type, onPress, true);
-    document.removeEventListener('keydown', onKey);
+    unframe();
     window.removeEventListener('dark-mode', onTheme);
     window.removeEventListener('storage', onStorage);
     charts.forEach((c) => c.dispose());
@@ -654,11 +638,7 @@ function frame(id: FrameId, title: string, hint: string, aria: string, body: {
       <div><h2 id="h-${id}" class="text-lg font-bold text-gray-900 dark:text-white">${esc(
         title)}</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400">${esc(hint)}</p></div>
-      ${body.empty ? '' : `<button type="button" class="glove inline-flex items-center
-        justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400
-        dark:hover:bg-gray-700" data-action="max" aria-pressed="false"
-        aria-label="Zvětšit graf ${esc(title)} (Esc vrátí)" data-testid="max-${id}">${icon(
-          'expand', 'h-5 w-5')}</button>`}
+      ${body.empty ? '' : maxButton(id, title)}
     </div>
     ${body.controls ?? ''}
     ${chart}
