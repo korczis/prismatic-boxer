@@ -71,9 +71,10 @@ change nobody can review, so the decision separates the foundation from the extr
   The one automatic redirect happens client-side, on the bare root entry only, at most once per
   session when the browser decided it, and never for a crawler (src/i18n/entry.ts). Every deeper
   address is the language it names.
-- **The switcher** is a Flowbite link in the landing's navbar and in the app's shell (top bar
-  from `sm`, the sidebar and drawer always). It keeps the route, query and hash, and stores the
-  choice.
+- **The switcher** is a Flowbite link in the landing's navbar (from `lg` the globe and the
+  two-letter code, in the row of links at every width) and in the app's shell (top bar from `sm`,
+  the sidebar and drawer always). It shows the language it leads to in that language, its
+  accessible name says it in both, and it keeps the route, query and hash and stores the choice.
 - **The head** of every page carries `<html lang>`, `<link rel="alternate" hreflang>` for each
   language and `x-default`, `og:locale` with `og:locale:alternate`; the sitemap lists every page
   with its alternates.

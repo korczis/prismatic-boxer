@@ -105,10 +105,13 @@
       "cs": "ze dne {day}",
       "en": "of {day}"
     },
-    "language": {
-      "cs": "Jazyk",
-      "en": "Language"
+    "switchLabel": {
+      "cs": "{endonym} ({code}), jazyk: {name}",
+      "en": "{endonym} ({code}), language: {name}",
+      "note": "The switcher's accessible name: the language it leads to, named in itself, by its code and in the page's language."
     },
+    "langName.cs": { "cs": "čeština", "en": "Czech" },
+    "langName.en": { "cs": "angličtina", "en": "English" },
     "brand": {
       "cs": "Prismatic BoxER",
       "en": "Prismatic BoxER",

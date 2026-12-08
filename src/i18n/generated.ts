@@ -215,7 +215,9 @@ export type MessageKey =
   | 'shell.updateLoad'
   | 'shell.version'
   | 'shell.versionDay'
-  | 'shell.language'
+  | 'shell.switchLabel'
+  | 'shell.langName.cs'
+  | 'shell.langName.en'
   | 'shell.brand'
   | 'terms.jab'
   | 'terms.cross'
@@ -286,4 +288,5 @@ export interface MessageParams {
   'notfound.lead': { hash: string | number; path: string | number; };
   'shell.version': { version: string | number; };
   'shell.versionDay': { day: string | number; };
+  'shell.switchLabel': { code: string | number; endonym: string | number; name: string | number; };
 }

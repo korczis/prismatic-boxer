@@ -81,7 +81,7 @@ What BoxER keeps about you is in `localStorage`, under these keys:
 | --- | --- | --- |
 | `boxer.ambient` | The living background: on or off, and its intensity | [`ambient/index.ts:17`](../src/ambient/index.ts#L17) |
 | `boxer.hud.v1` | The overlay switch, the open panel and the body mass, if the person set one | [`biomech/prefs.ts:4`](../src/biomech/prefs.ts#L4) |
-| `boxer.lang` | The language chosen with the switcher (cs or en); the site's bare root address follows it (ADR 0014) | [`i18n/switcher.ts:11`](../src/i18n/switcher.ts#L11) |
+| `boxer.lang` | The language chosen with the switcher (cs or en); the site's bare root address follows it (ADR 0014) | [`i18n/switcher.ts:12`](../src/i18n/switcher.ts#L12) |
 | `color-theme` | Light or dark, once the person chose one | [`landing/main.ts:251`](../src/landing/main.ts#L251) |
 | `<language>-<P5_VERSION>` | An empty p5.js translation table, stored so that p5 does not fetch one from another origin (the landing's hero and the living background) | [`landing/p5-offline.ts:8`](../src/landing/p5-offline.ts#L8) |
 | `boxer.journal.v1` | The journal: records, weekly goal, settings and routines | [`store/journal.ts:10`](../src/store/journal.ts#L10) |

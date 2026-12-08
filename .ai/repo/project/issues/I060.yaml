@@ -18,7 +18,7 @@ depends_on: []
 acceptance_criteria:
   - "src/landing/* and index.html, projekt/index.html leave scripts/gates/i18n-allowlist.json"
   - "the landing's own Intl calls read src/i18n/locale.ts, not 'cs-CZ'"
-  - "/en/ and /en/projekt/ carry no lang=\"cs\" body, and the landing's switcher has a place in the row of links between 1024 and 1279 px"
+  - "/en/ and /en/projekt/ carry no lang=\"cs\" body, and the landing's navbar keeps one row from 1024 px (it wraps there before this foundation, switcher or not)"
   - "tests/e2e/i18n.spec.ts asserts English headings on /en/ and /en/projekt/"
 validation:
   - "node scripts/gates/i18n.mjs"
