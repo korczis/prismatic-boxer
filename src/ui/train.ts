@@ -49,6 +49,10 @@ export const CAMERA_HELP: Record<string, { title: string; text: string }> = {
     title: 'Kameru používá jiná aplikace',
     text: 'Zavři videohovor nebo jinou aplikaci, která kameru drží, a zkus to znovu.',
   },
+  lost: {
+    title: 'Kamera se odpojila',
+    text: 'Připoj ji znovu, nebo jí vrať povolení v adresním řádku, a zkus to znovu.',
+  },
   unsupported: {
     title: 'Prohlížeč kameru nepodporuje',
     text: 'Otevři BoxER v aktuálním Chromu, Edgi, Firefoxu nebo Safari přes HTTPS.',
@@ -209,7 +213,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     canvas.height = Math.max(1, Math.round(r.height * dpr));
   }
 
-  /** What the journal has so far of the session, the set or the rounds; null outside of work. */
+  /** What the journal has so far of the session, the set or all the rounds; null outside of work. */
   function tally(): number | null {
     if (mode === 'auto') return sessionCount;
     if (!runner || runner.done) return null;
@@ -321,6 +325,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   /** The source failed (or never started): say why and offer the way out. */
   function failSource(code: string) {
+    closeAuto();
     stopSource();
     srcKind = 'none';
     setModel('error', 'Kamera neběží');
@@ -376,6 +381,11 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     }
   }
 
+  /** Ends automatic mode's open session, if any, and saves it. */
+  function closeAuto() {
+    if (coach && mode === 'auto') for (const e of coach.stop(frameT)) handleAuto(e);
+  }
+
   function saveAuto(e: Extract<CoachEvent, { type: 'end' }>) {
     if (e.summary.count === 0 && e.summary.durationMs < 3000) return;
     const startedAt = frames.wallOf(e.summary.startT);
@@ -383,17 +393,30 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       source: srcKind === 'camera' ? 'camera' : 'demo',
       startedAt,
     });
-    const r = journal.save(s);
+    writeAuto(s, `${EXERCISE_NAME[e.summary.exercise]} · ${countText(e.summary.exercise,
+      e.summary.count)}`);
+  }
+
+  /** Writes a session to the journal; a refused write (full storage) stays on offer. */
+  function writeAuto(s: NewSession, what: string) {
+    let r;
+    try {
+      r = journal.save(s);
+    } catch (e) {
+      toast(`Zápis se nepodařil (${(e as Error).message}): ${what}`, {
+        action: 'Zkusit znovu', run: () => writeAuto(s, what), ms: 0,
+      });
+      return;
+    }
     if (r.status === 'conflict') return;
-    savedAuto.unshift(r.session);
+    const { session } = r;
+    savedAuto.unshift(session);
     play('done');
-    const what = `${EXERCISE_NAME[e.summary.exercise]} · ${countText(e.summary.exercise,
-      e.summary.count)}`;
     toast(`Uloženo do deníku: ${what}`, {
       action: 'Vrátit',
       run: () => {
-        journal.remove(r.session.id);
-        const i = savedAuto.findIndex((x) => x.id === r.session.id);
+        journal.remove(session.id);
+        const i = savedAuto.findIndex((x) => x.id === session.id);
         if (i >= 0) savedAuto.splice(i, 1);
         paint();
       },
@@ -791,7 +814,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     camera: () => void startSource('camera'),
     demo: () => void startSource('demo'),
     stop: () => {
-      if (coach && mode === 'auto') for (const e of coach.stop(frameT)) handleAuto(e);
+      closeAuto();
       stopSource();
       srcKind = 'none';
       setModel('idle', '');
@@ -991,9 +1014,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   return () => {
     // Leaving in automatic mode closes the set in progress, as stopping would: it is saved.
-    if (mode === 'auto' && coach && srcKind !== 'none') {
-      for (const e of coach.stop(frameT)) handleAuto(e);
-    }
+    closeAuto();
     // The draft records the moment it was left, so a long absence is not counted as work.
     seen();
     disposed = true;

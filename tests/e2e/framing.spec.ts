@@ -1,3 +1,4 @@
+import { JOURNAL_KEY } from '../../src/store/journal';
 import { expectUsable, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
 import { camera, keepTrace, poseRate, startCamera, video } from './synthetic-video';
@@ -24,6 +25,39 @@ test.use(camera(video('desk-windmill', {
 })));
 
 test.describe('a person at a desk, framed well, circling the arms', () => {
+  test('a camera that goes away in automatic mode keeps what it counted, even if the first save fails', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await startCamera(page);
+    const big = page.getByTestId('rep-count');
+    await expect.poll(async () => Number(await big.getAttribute('data-count')), {
+      timeout: 60_000,
+    }).toBeGreaterThanOrEqual(2);
+    // The journal's storage is full, and the camera is unplugged.
+    await page.evaluate((key) => {
+      const { setItem } = Storage.prototype;
+      Storage.prototype.setItem = function full(k: string, v: string) {
+        if (k === key) {
+          Storage.prototype.setItem = setItem;
+          throw new Error('plno');
+        }
+        setItem.call(this, k, v);
+      };
+      const stream = document.querySelector('video')!.srcObject as MediaStream;
+      stream.getTracks()[0].dispatchEvent(new Event('ended'));
+    }, JOURNAL_KEY);
+    await expect(page.getByTestId('camera-error')).toHaveAttribute('data-code', 'lost');
+    await expect(page.getByTestId('camera-error')).toContainText('Kamera se odpojila');
+    await expect(page.getByTestId('auto-saved-item')).toHaveCount(0);
+    const refused = page.getByTestId('toast').filter({ hasText: 'Zápis se nepodařil (plno)' });
+    await refused.getByTestId('toast-action').click();
+    await expect(refused).toHaveCount(0);
+    const n = await big.getAttribute('data-count');
+    await expect(page.getByTestId('auto-saved-item')).toHaveCount(1);
+    await expect(page.getByTestId('auto-saved-item')).toContainText(new RegExp(`\\b${n}\\b`));
+  });
+
   test('the camera sees the athlete, counts arm circles and says the framing is right', async ({
     page,
   }) => {

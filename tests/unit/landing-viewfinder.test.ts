@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pose } from '../../src/demo/synth';
 import { PRESETS, VIEW_DEFAULTS } from '../../src/landing/controls';
 import { Viewfinder } from '../../src/landing/viewfinder';
 import { framingOverlay } from '../../src/ui/framing';
@@ -136,7 +137,7 @@ describe('the virtual camera\'s loop', () => {
     const { bones, details, host, status, view } = open();
     expect(status.dataset.advice).toBe('ok');
     expect(details.innerHTML).toContain('všechny cviky');
-    expect(details.innerHTML).not.toContain('hidden sm:inline');
+    expect(details.innerHTML).not.toContain('framing-unseen');
     const close = PRESETS.find((p) => p.id === 'close')!;
     view.set({ motion: 'circles', ...close.params });
     expect(status.dataset.advice).toBe(close.expect);
@@ -180,6 +181,22 @@ describe('the framing overlay', () => {
     resized();
     paint();
     expect(measure).toHaveBeenCalledTimes(4);
+  });
+
+  it('tells a phone which joints are missing, not which have only one side in view', () => {
+    const over = new El();
+    const overlay = framingOverlay(dom(over));
+    overlay.update(null, 4 / 3, true);
+    expect(over.lastElementChild.innerHTML).toMatch(/Nevidím: [^<]*ramena/);
+    // From the side the far joints are hidden: one of each pair is enough for the push-ups.
+    const side = structuredClone(pose('pushups', 0)!);
+    side.image.forEach((l, i) => {
+      if (i > 10 && i % 2 === 0) l.visibility = 0;
+    });
+    overlay.repaint();
+    overlay.update(side, 4 / 3, true);
+    expect(over.lastElementChild.innerHTML).toMatch(/data-joint="shoulders"\s+data-seen="1"/);
+    expect(over.lastElementChild.innerHTML).not.toContain('framing-unseen');
   });
 
   it('lists the joints over the picture unless given a place below, and clears both', () => {

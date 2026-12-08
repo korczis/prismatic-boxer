@@ -85,6 +85,10 @@ What the app does at the edges, each with the code or test that holds it:
 - **No camera, or the camera refused.** The refusal is explained in Czech and the demo athlete
   takes over, so the training view still shows recognition at work
   ([`camera.spec.ts`](../tests/e2e/camera.spec.ts)).
+- **The camera goes away during a training.** Unplugged, or its permission taken back, it stops
+  with a Czech explanation and a retry, and automatic mode saves what it counted. A save the
+  browser refuses (full storage) stays on offer until it succeeds or is closed
+  ([`framing.spec.ts`](../tests/e2e/framing.spec.ts)).
 - **No GPU.** The pose model starts on the GPU and falls back to the CPU
   ([`detectorFrom`](../src/vision/pose.ts)); it is slower, which the signal check below notices.
 - **No WebAssembly kernel.** The TypeScript twin computes the same numbers

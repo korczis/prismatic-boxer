@@ -71,7 +71,7 @@ interface RigOptions {
 function rig(opts: RigOptions) {
   const stopped: string[] = [];
   const callbacks: Array<() => void> = [];
-  const track = { stop: () => stopped.push('track') };
+  const track = Object.assign(new EventTarget(), { stop: () => stopped.push('track') });
   const stream = { getTracks: () => [track] } as unknown as MediaStream;
   const video = {
     readyState: opts.readyState ?? 4,
@@ -113,7 +113,7 @@ function rig(opts: RigOptions) {
     callbacks.shift()?.();
   };
   const setClock = (c: number) => (clock = c);
-  return { make, step, video, media, stopped, times, callbacks, setClock };
+  return { make, step, track, video, media, stopped, times, callbacks, setClock };
 }
 
 describe('frame clock', () => {
@@ -326,6 +326,20 @@ describe('camera source', () => {
       for (let i = 0; i < MAX_FRAME_FAILURES; i++) s.step();
     }).not.toThrow();
     expect(s.stopped).toContain('track');
+  });
+
+  it('a camera that goes away stops cleanly and says so, once', async () => {
+    const r = rig({ vfc: true });
+    const errors: string[] = [];
+    const cam = r.make({ onError: (e) => errors.push(e.code) });
+    await cam.start(() => {});
+    r.track.dispatchEvent(new Event('ended'));
+    expect(errors).toEqual(['lost']);
+    expect(r.stopped).toEqual(expect.arrayContaining(['track', 'detector']));
+    expect(r.video.srcObject).toBeNull();
+    // Already stopped: the same news changes nothing.
+    r.track.dispatchEvent(new Event('ended'));
+    expect(errors).toEqual(['lost']);
   });
 
   it('a frame that throws now and then is skipped, the count starts over', async () => {
