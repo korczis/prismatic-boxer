@@ -171,6 +171,9 @@ for (const c of CASES) {
     await page.addStyleTag({
       content: '[data-testid="framing-advice"] { width: 9rem; height: 5rem }',
     });
+    await page.setViewportSize({ width: 322, height: 640 });
+    // The observer reports the new size on a drawn frame, which the page's clock does not run.
+    await page.waitForTimeout(100);
     await page.clock.runFor(1500);
     expect((await gaps()).above).toBeGreaterThan(0);
   });

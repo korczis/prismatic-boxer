@@ -66,8 +66,12 @@ export function framingOverlay(host: HTMLElement, now: () => number = () => perf
   let paintedAt = -Infinity;
   let badge: Badge | null = null;
   let shown: { advice: string; details: string } | null = null;
+  // Measuring lays the page out, so only when the advice or the picture's size has changed.
+  new ResizeObserver(() => {
+    badge = null;
+  }).observe(host);
   return {
-    /** The advice's right and bottom edge in the picture (CSS px), measured once a paint. */
+    /** The advice's right and bottom edge in the picture (CSS px), measured when it changes. */
     get badge(): Badge | null {
       if (host.hidden || !shown) return null;
       if (!badge) {
@@ -81,7 +85,6 @@ export function framingOverlay(host: HTMLElement, now: () => number = () => perf
       const t = now();
       if (host.hidden || t - paintedAt < FRAMING_PAINT_MS) return;
       paintedAt = t;
-      badge = null;
       const f = assessFraming(frame, aspect, mirror);
       if (!shown) {
         host.innerHTML = below ? SHELL : SHELL + DETAILS;
@@ -94,6 +97,7 @@ export function framingOverlay(host: HTMLElement, now: () => number = () => perf
       svg.innerHTML = reachSvg(f);
       if (f.advice !== shown.advice) {
         shown.advice = f.advice;
+        badge = null;
         const good = f.advice === 'ok';
         const status = host.querySelector<HTMLElement>('[role="status"]')!;
         status.className = 'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm '

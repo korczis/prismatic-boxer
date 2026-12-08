@@ -45,6 +45,7 @@ const dom = (e: El) => e as unknown as HTMLElement;
 let now = 0;
 let next: ((t: number) => void) | null = null;
 let onScreen: (visible: boolean) => void;
+let resized: () => void;
 
 /** Runs the pending animation frame `ms` later; false when the loop asked for none. */
 function frame(ms = 20): boolean {
@@ -66,6 +67,13 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', class {
     constructor(then: (entries: Array<{ isIntersecting: boolean }>) => void) {
       onScreen = (isIntersecting) => then([{ isIntersecting }]);
+    }
+
+    observe() {}
+  });
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(then: () => void) {
+      resized = then;
     }
 
     observe() {}
@@ -153,6 +161,27 @@ describe('the virtual camera\'s loop', () => {
 });
 
 describe('the framing overlay', () => {
+  it('measures its advice again only when the advice or the picture changes', () => {
+    const host = new El();
+    const measure = vi.fn(() => ({ left: 0, top: 0, right: 90, bottom: 30 }));
+    const status = host.querySelector('[role="status"]');
+    Object.assign(host, { getBoundingClientRect: measure });
+    Object.assign(status, { getBoundingClientRect: measure });
+    const overlay = framingOverlay(dom(host));
+    const paint = () => {
+      overlay.repaint();
+      overlay.update(null, 4 / 3, true);
+      return overlay.badge;
+    };
+    expect(overlay.badge).toBeNull();
+    expect(paint()).toEqual({ right: 90, bottom: 30 });
+    paint();
+    expect(measure).toHaveBeenCalledTimes(2);
+    resized();
+    paint();
+    expect(measure).toHaveBeenCalledTimes(4);
+  });
+
   it('lists the joints over the picture unless given a place below, and clears both', () => {
     const over = new El();
     const overlay = framingOverlay(dom(over));
