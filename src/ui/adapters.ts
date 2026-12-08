@@ -5,7 +5,8 @@
 import type { SessionSummary } from '../analysis/coach';
 import { createCuePlayer } from '../device/audio';
 import type { CuePlayer } from '../device/types';
-import { programmeOf, PROGRAMMES } from '../demo/synth';
+import { hideJoints } from '../demo/hide';
+import { programmeAt, programmeOf, PROGRAMMES } from '../demo/synth';
 import { dayKey, Journal, type NewSession } from '../store/journal';
 import { CameraSource } from '../vision/camera';
 import { DemoSource } from '../vision/demo';
@@ -106,9 +107,11 @@ export function poseKernel(): Promise<{ kernel: Kernel; fallback: string | null 
 
 export const DEMO_NAMES = Object.keys(PROGRAMMES);
 
-/** The demo athlete; `?speed=` in the address plays it faster (tests, impatient visitors). */
-export function demoSource(name: string, speed = 1): FrameSource {
-  return new DemoSource(programmeOf(name), { speed });
+/** The demo athlete; `?speed=` in the address plays it faster (tests, impatient visitors), and
+ *  `?hide=ankles` keeps joints out of the camera's sight, to see the quality gate at work. */
+export function demoSource(name: string, speed = 1, hide: string[] = []): FrameSource {
+  const programme = programmeOf(name);
+  return new DemoSource((t) => hideJoints(programmeAt(programme, t), hide), { speed });
 }
 
 /** Sound preferences kept next to the journal. */

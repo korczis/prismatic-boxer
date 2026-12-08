@@ -9,7 +9,7 @@ summary: MediaPipe Pose Landmarker in WebAssembly gives the body's landmarks for
 status: stable
 weight: 10
 domain: training
-rules: [project.user-data-stays-local, project.new-code-tested, project.e2e-covers-ui]
+rules: [project.input-gated, project.user-data-stays-local, project.new-code-tested, project.e2e-covers-ui]
 docs: [docs/recognition.md, README.md]
 adrs: [adr-0001, adr-0005]
 related: [guided-routine, legs-and-core]
@@ -21,6 +21,10 @@ tags: [recognition, mediapipe, wasm, privacy]
 `Coach` (`src/analysis/coach.ts`) runs every analyser on every frame, recognises the exercise
 after its evidence holds, and opens and closes a session around it; the training view
 (`src/ui/train.ts`) saves each closed session to the journal.
+
+The quality gate (`src/analysis/gate.ts`) stands in front of the analysers: while a joint the
+exercise needs is unseen or jumping, or the camera is too slow for it, nothing is counted or
+corrected, the training view says why, and one prompt says what to do (rule `project.input-gated`).
 
 ## What it does not do
 

@@ -54,6 +54,15 @@ export const NEEDS: Record<Exercise, ReadonlyArray<readonly [JointGroup, number]
   plank: [['shoulders', 1], ['elbows', 1], ['hips', 1], ['ankles', 1]],
 };
 
+/** The joint groups an exercise needs and `landmarks` do not show; `seen` says what is a joint
+ *  in sight, by default its confidence alone. */
+export function missingIn(
+  landmarks: readonly Landmark[], ex: Exercise, seen: (l: Landmark | undefined) => boolean = sure,
+): JointGroup[] {
+  return NEEDS[ex].filter(([g, n]) =>
+    JOINT_GROUPS[g].filter((i) => seen(landmarks[i])).length < n).map(([g]) => g);
+}
+
 export type Advice = 'nobody' | 'back' | 'closer' | 'left' | 'right' | 'ok';
 
 /** A circle an arm sweeps around its shoulder, in display coordinates (0..1 each axis). */
@@ -82,8 +91,10 @@ export interface Framing {
 
 const inside = (l: Landmark) =>
   l.x >= EDGE && l.x <= 1 - EDGE && l.y >= EDGE && l.y <= 1 - EDGE;
-const isSeen = (l: Landmark | undefined): l is Landmark =>
-  !!l && Number.isFinite(l.visibility) && (l.visibility ?? 0) >= SEEN_VISIBILITY && inside(l);
+function sure(l: Landmark | undefined): l is Landmark {
+  return !!l && Number.isFinite(l.visibility) && (l.visibility ?? 0) >= SEEN_VISIBILITY;
+}
+const isSeen = (l: Landmark | undefined): l is Landmark => sure(l) && inside(l);
 
 /**
  * Judges one frame. `aspect` is the picture's width over its height (a 1280x720 camera: 16/9),
@@ -94,8 +105,8 @@ export function assessFraming(frame: PoseFrame | null, aspect = 4 / 3, mirror = 
   const seen = Object.fromEntries(GROUPS.map((g) => [g, 0])) as Record<JointGroup, number>;
   const img = frame?.image ?? [];
   for (const g of GROUPS) seen[g] = JOINT_GROUPS[g].filter((i) => isSeen(img[i])).length;
-  const missing = Object.fromEntries(EXERCISES.map((ex) => [ex, NEEDS[ex]
-    .filter(([g, n]) => seen[g] < n).map(([g]) => g)])) as Record<Exercise, JointGroup[]>;
+  const missing = Object.fromEntries(EXERCISES.map((ex) => [ex,
+    missingIn(img, ex, isSeen)])) as Record<Exercise, JointGroup[]>;
   if (!frame || seen.shoulders === 0) {
     return { advice: 'nobody', seen, missing, reach: [], lying: false, shoulders: null };
   }

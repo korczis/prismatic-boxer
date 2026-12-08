@@ -79,8 +79,8 @@ Everything persistent is in `localStorage`, under these keys:
 | `color-theme` | Light or dark, once the person chose one | [`landing/main.ts:221`](../src/landing/main.ts#L221) |
 | `<language>-<P5_VERSION>` | An empty p5.js translation table, stored so that p5 does not fetch one from another origin (the landing only) | [`landing/p5-offline.ts:8`](../src/landing/p5-offline.ts#L8) |
 | `boxer.journal.v1` | The journal: records, weekly goal, settings and routines | [`store/journal.ts:10`](../src/store/journal.ts#L10) |
-| `boxer.draft.ui.v1` | The training view of a draft (mode, exercise, camera or demo), so it reopens as it was | [`ui/adapters.ts:56`](../src/ui/adapters.ts#L56) |
-| `boxer.sound.v1` | Sound on or off, and spoken corrections on or off | [`ui/adapters.ts:119`](../src/ui/adapters.ts#L119) |
+| `boxer.draft.ui.v1` | The training view of a draft (mode, exercise, camera or demo), so it reopens as it was | [`ui/adapters.ts:57`](../src/ui/adapters.ts#L57) |
+| `boxer.sound.v1` | Sound on or off, and spoken corrections on or off | [`ui/adapters.ts:122`](../src/ui/adapters.ts#L122) |
 | `boxer.draft.v1` | The training in progress, so a reload resumes it | [`workout/draft.ts:11`](../src/workout/draft.ts#L11) |
 <!-- boxer:derived:end storage -->
 

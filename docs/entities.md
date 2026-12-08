@@ -34,9 +34,9 @@ any table has its page, its library card and its relations the day it lands, wit
 | `session` | Tréninky | [`src/store/journal.ts`](../src/store/journal.ts) | 0 (the journal: one per training) | 0 | 0 | <https://korczis.github.io/prismatic-boxer/app/#/k/session> |
 | `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 287 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
 | `segment` | Segmenty těla | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) | 14 | 37 | 14 | <https://korczis.github.io/prismatic-boxer/app/#/k/segment> |
-| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 131 | 183 | 285 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
+| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 140 | 183 | 285 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
 
-**401 pages** without a journal, joined by **2141 links** (distinct pairs of pages). The tables declare them in 2617 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **149 pages** draw a live chart of the synthetic athlete, 137 a chart of the journal; the rest have nothing that moves to draw.
+**410 pages** without a journal, joined by **2141 links** (distinct pairs of pages). The tables declare them in 2617 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **149 pages** draw a live chart of the synthetic athlete, 137 a chart of the journal; the rest have nothing that moves to draw.
 
 ```mermaid
 graph LR

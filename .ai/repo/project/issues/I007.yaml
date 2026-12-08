@@ -4,6 +4,21 @@ title: "R04: A quality gate in front of the analysers"
 slug: "r04-a-quality-gate-in-front-of-the-analysers"
 priority: "p1"
 profile: "implementation"
+# Frame-rate limits, decided on 2026-12-08 by the orchestrating session on the replay measurements
+# (docs/recognition.md, the quality gate). It is not an owner decision and is open to the owner's
+# change. Why: "below 15 fps" would have switched off arm circles, lunges, jumping jacks, squats
+# and planks, which count correctly at 8 fps or less. A low rate loses reps and invents cues, so
+# the two have separate limits:
+#
+#   exercise                         no cues below   no reps below
+#   shadowboxing                     15 fps          8 fps
+#   push-ups                         15 fps          10 fps
+#   lunges, jumping jacks, squats    8 fps           8 fps
+#   arm circles                      1.5 poses/s     1.5 poses/s
+#   plank                            2 poses/s       2 poses/s
+#
+# The decision named 1.5 poses/s for the plank too. The implementation uses 2, because the plank
+# analyser credits nothing across a gap over POSE_GAP (500 ms): at 1.5 it measured 0 seconds held.
 objective: "Visibility, jitter and frame-rate scores; while a key joint is unreliable, counts and cues are suppressed and one recovery prompt plays."
 why: "An unreliable joint still counts and cues today."
 scope:
@@ -15,7 +30,7 @@ scope:
 depends_on:
   - "I002"
 acceptance_criteria:
-  - "In 20 replay cases with a key joint below 0.5 visibility for at least 1 s, or below 15 fps, the analysers add 0 reps and 0 cues and play at most 1 prompt per 10 s"
+  - "In 20 replay cases with a key joint below 0.5 visibility for at least 1 s, or below the exercise's limit (0 reps below the rep limit, 0 cues below the cue limit), the analysers add 0 reps and 0 cues and play at most 1 prompt per 10 s"
   - "On clean traces the gate suppresses fewer than 2% of true reps"
 validation:
   - "yarn verify"
