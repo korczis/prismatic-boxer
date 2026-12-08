@@ -10,7 +10,7 @@ const PAGES = [
     locale: 'cs_CZ' },
   { path: 's/plany/', route: '/plany', title: /^Plány · /, locale: 'cs_CZ' },
   { path: 'en/s/k/technique/jab/', route: '/k/technique/jab', title: /^Direkt přední rukou · /,
-    locale: 'en_US' },
+    locale: 'en_GB' },
 ];
 
 /** The content of a tag of `html`, by its attribute and key. */

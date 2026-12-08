@@ -1,4 +1,9 @@
+import {
+  DEFAULT_LOCALE, LOCALES, OG_LOCALE, prefixOf, type Locale,
+} from '../i18n/scheme.mjs';
 import { esc } from './dom';
+
+export { DEFAULT_LOCALE, LOCALES, OG_LOCALE, type Locale };
 
 /**
  * Shareable addresses. A link crawler (Facebook, X, Slack, WhatsApp, iMessage) ignores the part
@@ -16,24 +21,12 @@ export const SHARE_IMAGE = 'og.png';
 /** The size Open Graph and Twitter's large card expect. */
 export const SHARE_SIZE = { width: 1200, height: 630 } as const;
 
-/**
- * The served languages: Czech at the site's own paths, English mirrored under `en/`. Every path
- * this module builds goes through localised(), the one place the URL scheme is decided, so the
- * site-wide i18n module can take it over without touching a caller.
- */
-export const LOCALES = ['cs', 'en'] as const;
-export type Locale = (typeof LOCALES)[number];
-/** The language a crawler is told about when neither is asked for: English (owner, 2026-12-08). */
-export const DEFAULT_LOCALE: Locale = 'en';
-/** Open Graph's locale of each language. */
-export const OG_LOCALE: Record<Locale, string> = { cs: 'cs_CZ', en: 'en_US' };
-
 /** Text in every served language. */
 export type Localized = Record<Locale, string>;
 
-/** A path relative to the site, in a language: Czech as it is, English under `en/`. */
-export const localised = (path: string, locale: Locale): string =>
-  (locale === 'cs' ? path : `${locale}/${path}`);
+/** A path relative to the site, in a language: the URL scheme of src/i18n/scheme.mjs (ADR 0014),
+ *  Czech at the site's own paths, every other language under its prefix. */
+export const localised = (path: string, locale: Locale): string => `${prefixOf(locale)}${path}`;
 
 /** A hash address without `#` and query: `#/plany?plan=x` -> `/plany`. */
 export const routeOnly = (route: string): string =>
@@ -51,8 +44,8 @@ export function sharePath(route: string, locale: Locale = 'cs'): string {
  *  sharePath. */
 export function routeOfShare(path: string): { route: string; locale: Locale } | null {
   const m = new RegExp(`^/?(?:(${LOCALES.join('|')})/)?${SHARE_DIR}/((?:[^/]+/)*)$`).exec(path);
-  if (!m || m[1] === 'cs') return null;
-  return { route: `/${m[2].replace(/\/$/, '')}`, locale: (m[1] ?? 'cs') as Locale };
+  if (!m || m[1] === DEFAULT_LOCALE) return null;
+  return { route: `/${m[2].replace(/\/$/, '')}`, locale: (m[1] ?? DEFAULT_LOCALE) as Locale };
 }
 
 /** The absolute address of a route's share page under `site` (ending in `/`). */
@@ -69,7 +62,7 @@ export const shareDepth = (route: string, locale: Locale = 'cs'): number =>
 
 /** The app at the route, relative to its share page, so it works under any base the site has;
  *  `appLocale` is the language of the app it opens. */
-export const appFrom = (route: string, locale: Locale = 'cs', appLocale: Locale = locale):
+export const appAddress = (route: string, locale: Locale = 'cs', appLocale: Locale = locale):
   string => `${'../'.repeat(shareDepth(route, locale))}${localised('app/', appLocale)}`
   + `#${routeOnly(route)}`;
 

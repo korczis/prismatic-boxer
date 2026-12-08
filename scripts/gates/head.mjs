@@ -25,6 +25,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { encodePng, STAMP, textOf } from '../share/png.mjs';
+import {
+  DEFAULT_LOCALE, LOCALES, OG_LOCALE, prefixOf, splitPath,
+} from '../../src/i18n/scheme.mjs';
 import { report, ROOT, walk } from './lib.mjs';
 
 /** Tags every page head must carry, as [name, test] over the head's HTML. */
@@ -118,7 +121,6 @@ export function checkFiles(root) {
 
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 const attr = (html, re) => re.exec(html)?.[1];
-const OG_LOCALE = { cs: 'cs_CZ', en: 'en_US' };
 
 /** Every <loc> of a sitemap, in order. */
 export const locs = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
@@ -130,7 +132,7 @@ export function checkSharePage(root, path, site) {
   const out = checkHead(html, [...STATIC, ...RENDERED], file);
   const say = (message) => out.push({ path: file, message });
   const url = `${site}${path}`;
-  const locale = path.startsWith('en/') ? 'en' : 'cs';
+  const { locale } = splitPath(`/${path}`);
   if (attr(html, /<meta property="og:url" content="([^"]+)"/) !== url) say(`og:url is not ${url}`);
   if (attr(html, /<link rel="canonical" href="([^"]+)"/) !== url) say(`canonical is not ${url}`);
   if (attr(html, /<meta property="og:image" content="([^"]+)"/) !== `${url}og.png`) {
@@ -139,11 +141,12 @@ export function checkSharePage(root, path, site) {
   if (attr(html, /<meta property="og:locale" content="([^"]+)"/) !== OG_LOCALE[locale]) {
     say(`og:locale is not ${OG_LOCALE[locale]}`);
   }
-  const other = OG_LOCALE[locale === 'cs' ? 'en' : 'cs'];
-  if (!html.includes(`<meta property="og:locale:alternate" content="${other}">`)) {
-    say(`the head has no og:locale:alternate ${other}`);
+  for (const other of LOCALES.filter((l) => l !== locale).map((l) => OG_LOCALE[l])) {
+    if (!html.includes(`<meta property="og:locale:alternate" content="${other}">`)) {
+      say(`the head has no og:locale:alternate ${other}`);
+    }
   }
-  for (const lang of ['cs', 'en', 'x-default']) {
+  for (const lang of [...LOCALES, 'x-default']) {
     if (!new RegExp(`<link rel="alternate" hreflang="${lang}" href="https://`).test(html)) {
       say(`the head has no hreflang ${lang}`);
     }
@@ -206,10 +209,9 @@ const SITE = 'https://example.org/boxer/';
 /** A share page that holds, as scripts/share.mjs writes one: [path, html, svg]. */
 export function fixturePage(path) {
   const url = `${SITE}${path}`;
-  const locale = path.startsWith('en/') ? 'en' : 'cs';
-  const other = locale === 'cs' ? 'en' : 'cs';
-  const route = path.replace(/^(?:en\/)?s\//, '');
-  const alt = (l) => `${SITE}${l === 'cs' ? '' : 'en/'}s/${route}`;
+  const { locale, rest } = splitPath(`/${path}`);
+  const other = LOCALES.find((l) => l !== locale);
+  const alt = (l) => `${SITE}${prefixOf(l)}${rest}`;
   const html = [
     '<!doctype html><html><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width">',
@@ -219,8 +221,8 @@ export function fixturePage(path) {
     '<link rel="manifest" href="../../site.webmanifest">',
     '<title>Dřepy</title><meta name="description" content="Celé tělo.">',
     `<link rel="canonical" href="${url}">`,
-    ...['cs', 'en'].map((l) => `<link rel="alternate" hreflang="${l}" href="${alt(l)}">`),
-    `<link rel="alternate" hreflang="x-default" href="${alt('en')}">`,
+    ...LOCALES.map((l) => `<link rel="alternate" hreflang="${l}" href="${alt(l)}">`),
+    `<link rel="alternate" hreflang="x-default" href="${alt(DEFAULT_LOCALE)}">`,
     '<meta property="og:type" content="article">',
     `<meta property="og:url" content="${url}">`,
     '<meta property="og:title" content="Dřepy">',
@@ -282,7 +284,7 @@ export const BREAKAGES = [
   ['og:url naming another page', (r, cs) => edit(r, `${cs}index.html`,
     (h) => h.replace(/(<meta property="og:url" content=")[^"]+/, '$1https://example.org/x/'))],
   ['the wrong og:locale', (r, cs, en) => edit(r, `${en}index.html`,
-    (h) => h.replace('content="en_US"', 'content="cs_CZ"'))],
+    (h) => h.replace(`content="${OG_LOCALE.en}"`, `content="${OG_LOCALE.cs}"`))],
   ['JSON-LD that does not parse', (r, cs) => edit(r, `${cs}index.html`,
     (h) => h.replace('application/ld+json">{', 'application/ld+json">{{'))],
   ['the image missing', (r, cs) => rmSync(join(r, 'dist', cs, 'og.png'))],

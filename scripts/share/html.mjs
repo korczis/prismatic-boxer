@@ -15,7 +15,7 @@ const up = (depth) => '../'.repeat(depth);
  *  opens: English until the English app is built, Czech. */
 export function sharePageHtml(page, share, { siteName, appLocale = page.locale }) {
   const depth = share.shareDepth(page.route, page.locale);
-  const app = share.appFrom(page.route, page.locale, appLocale);
+  const app = share.appAddress(page.route, page.locale, appLocale);
   const head = share.shareHead({
     url: page.url, locale: page.locale, alternates: page.alternates, title: page.headTitle,
     description: page.description, image: page.image, imageAlt: page.alt, type: page.type,

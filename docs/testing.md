@@ -34,6 +34,7 @@ a real browser after every deploy.
 | [`tests/unit/gates.test.ts`](../tests/unit/gates.test.ts) | flowbite gate · local-only gate · nda gate · published gate (at-finish) · mobile-first gate (styles) · the full Flowbite Pro verifier · head gate · gate command lines · claims gate (plan issue I014) · gate plumbing |
 | [`tests/unit/grading.test.ts`](../tests/unit/grading.test.ts) | technique score · rank · glossary |
 | [`tests/unit/guides.test.ts`](../tests/unit/guides.test.ts) | the guides |
+| [`tests/unit/i18n-scheme.test.ts`](../tests/unit/i18n-scheme.test.ts) | the URL scheme (ADR 0014) |
 | [`tests/unit/kernel-wasm.test.ts`](../tests/unit/kernel-wasm.test.ts) | kernel (Rust compiled to WebAssembly) |
 | [`tests/unit/kernel.test.ts`](../tests/unit/kernel.test.ts) | kernel (TypeScript reference) · kernel (WebAssembly wrapper) · camera smoothing stage |
 | [`tests/unit/landing-cards.test.ts`](../tests/unit/landing-cards.test.ts) | the cards come from the registries · an exercise as a clip of the 3D component · the address keeps a card · the analyses card and the threshold gauge |

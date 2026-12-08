@@ -76,9 +76,9 @@ describe('share addresses (src/ui/share.ts)', () => {
     expect(share.shareImageUrl('/plany', 'https://x.test/'))
       .toBe('https://x.test/s/plany/og.png');
     expect(share.shareDepth('/k/exercise/squats', 'en')).toBe(5);
-    expect(share.appFrom('/k/exercise/squats')).toBe('../../../../app/#/k/exercise/squats');
-    expect(share.appFrom('/', 'en', 'cs')).toBe('../../app/#/');
-    expect(share.appFrom('/plany', 'en')).toBe('../../../en/app/#/plany');
+    expect(share.appAddress('/k/exercise/squats')).toBe('../../../../app/#/k/exercise/squats');
+    expect(share.appAddress('/', 'en', 'cs')).toBe('../../app/#/');
+    expect(share.appAddress('/plany', 'en')).toBe('../../../en/app/#/plany');
   });
 
   it('writes every tag of a preview, with language alternates only where they exist', () => {
@@ -92,9 +92,9 @@ describe('share addresses (src/ui/share.ts)', () => {
     expect(head).toContain('<title>A &lt;b&gt;</title>');
     expect(head).toContain('<meta name="description" content="D &quot;q&quot;">');
     expect(head).toContain('<link rel="alternate" hreflang="x-default" '
-      + 'href="https://x.test/en/s/a/">');
+      + 'href="https://x.test/s/a/">');
     expect(head).toContain('<meta property="og:locale" content="cs_CZ">');
-    expect(head).toContain('<meta property="og:locale:alternate" content="en_US">');
+    expect(head).toContain('<meta property="og:locale:alternate" content="en_GB">');
     expect(head).toContain('{"name":"\\u003c/script>"}');
     const bare = share.shareHead({ ...meta, alternates: undefined, jsonLd: undefined },
       { text: false });
@@ -450,7 +450,7 @@ describe('head gate: the share pages', () => {
       'canonical is not https://example.org/boxer/s/a/',
       'og:image is not the page\'s own og.png',
       'og:locale is not cs_CZ',
-      'the head has no og:locale:alternate en_US',
+      'the head has no og:locale:alternate en_GB',
       'its og.svg is missing',
     ]));
     const noLang = fixtureSite([fixturePage('s/a/')]);
