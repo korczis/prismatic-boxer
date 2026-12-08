@@ -105,6 +105,39 @@ describe('a held stick', () => {
   });
 });
 
+describe('the emulator\'s controllers', () => {
+  it('drive the view as the e2e headset does: null slots, the stick on axis 2, B on button 5', () => {
+    // Meta's IWER (tests/e2e/viz3d.spec.ts) lays a Touch Plus controller out so: buttons
+    // trigger, squeeze, null, thumbstick, a/x, b/y, thumbrest; axes null, null, stick x, stick y.
+    const touch = (o: { trigger?: boolean; b?: boolean; x?: number } = {}) => ({
+      buttons: [o.trigger, false, null, false, false, o.b, false].map((p) => (p === null ? null
+        : { pressed: !!p, touched: !!p, value: +!!p })),
+      axes: [null, null, o.x ?? 0, 0],
+    }) as unknown as Gamepad;
+    let time = 29;
+    let state = 'paused';
+    const view = { info: () => ({ state, speed: 1, time, duration: 600 }) as never,
+      play: vi.fn(() => { state = 'playing'; }), pause: vi.fn(() => { state = 'paused'; }),
+      setSpeed: vi.fn(), seek: vi.fn((ms: number) => { time = ms; }) };
+    const exit = vi.fn();
+    const pads = new Map<string, X.Pad>();
+    const frame = (left: Gamepad, right: Gamepad = touch()) => X.drive(pads,
+      [{ handedness: 'left', gamepad: left }, { handedness: 'right', gamepad: right }], 13,
+      view, exit);
+    frame(touch(), touch({ trigger: true }));
+    frame(touch(), touch());
+    expect(state).toBe('playing');
+    frame(touch(), touch({ trigger: true }));
+    expect(state).toBe('paused');
+    for (let f = 0; f < 4; f++) frame(touch({ x: -1 }));
+    expect(time).toBe(0);
+    for (let f = 0; f < 15; f++) frame(touch({ x: 1 }));
+    expect(time).toBe(195);
+    frame(touch(), touch({ b: true }));
+    expect(exit).toHaveBeenCalledOnce();
+  });
+});
+
 describe('VR scene', () => {
   it('stands the person on the skeleton\'s floor, in front of its hips, at true size', async () => {
     const { stage } = await stageAt();
