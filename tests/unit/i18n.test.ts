@@ -212,17 +212,35 @@ describe('the switcher', () => {
   it('renders a link to each other language, named in it, for every place', () => {
     expect(othersOf('cs')).toEqual(['en']);
     const bar = switcherHtml('cs', (l) => `/${l}/app/`, 'bar');
-    expect(bar).toContain('href="/en/app/" hreflang="en" title="English" '
-      + 'aria-label="English (EN), jazyk: angličtina"');
+    expect(bar).toContain('href="/en/app/" hreflang="en" title="English" ');
     expect(bar).toContain('data-testid="lang-bar"');
-    expect(bar).toMatch(/<span lang="en">EN<\/span><\/a>$/);
+    expect(bar).toMatch(/<span lang="en">EN<\/span>/);
     const side = switcherHtml('en', () => '/app/', 'side');
-    expect(side).toContain('aria-label="Čeština (CS), language: Czech"');
-    expect(side).toMatch(/<span lang="cs">Čeština<\/span><\/a>$/);
+    expect(side).toMatch(/<span lang="cs">Čeština<\/span>/);
     const item = switcherHtml('cs', () => '/en/', 'item');
     expect(item).toMatch(/^<li><a /);
     expect(item).toContain('<span lang="en" class="lg:hidden">English</span>'
       + '<span lang="en" class="hidden lg:inline">EN</span>');
+  });
+
+  it('is named by the words it shows, then the language in the page\'s words (WCAG 2.5.3)', () => {
+    // No aria-label: the name is the text, which starts with what is visible (axe
+    // label-content-name-mismatch). The hidden span is out of the name where it is hidden.
+    const name = (html: string, hidden: RegExp) => html.replace(hidden, '')
+      .replace(/<span class="sr-only">/g, '').replace(/<[^>]+>/g, '');
+    for (const place of ['bar', 'side', 'item'] as const) {
+      for (const locale of ['cs', 'en'] as const) {
+        expect(switcherHtml(locale, () => '/', place)).not.toContain('aria-label');
+      }
+    }
+    expect(name(switcherHtml('cs', () => '/', 'bar'), /^$/)).toBe('EN, jazyk: angličtina');
+    expect(name(switcherHtml('en', () => '/', 'side'), /^$/)).toBe('Čeština, language: Czech');
+    const item = switcherHtml('cs', () => '/', 'item');
+    // Below lg the name shows; from lg the code.
+    expect(name(item, /<span lang="en" class="hidden lg:inline">EN<\/span>/))
+      .toBe('English, jazyk: angličtina');
+    expect(name(item, /<span lang="en" class="lg:hidden">English<\/span>/))
+      .toBe('EN, jazyk: angličtina');
   });
 
   it('keeps the route, query and hash, and stores a click', () => {
