@@ -46,17 +46,19 @@ export const othersOf = (locale: Locale): Locale[] => LOCALES.filter((l) => l !=
 /**
  * The switcher of a page in `locale` whose sibling in language `l` is at `hrefOf(l)`. It shows the
  * language it leads to in that language (its name, or its code where room is short), and its
- * accessible name says both: "English (EN), jazyk: angličtina" on a Czech page, "Čeština (CS),
- * language: Czech" on an English one, so the words shown are always part of it.
+ * accessible name is those words followed by the language in the page's own: "EN, jazyk:
+ * angličtina" on a Czech page, "Čeština, language: Czech" on an English one. No aria-label: the
+ * name always begins with the words shown.
  */
 export function switcherHtml(locale: Locale, hrefOf: (l: Locale) => string,
   place: SwitchPlace): string {
   return othersOf(locale).map((l) => {
     const name = ENDONYM[l];
     const code = l.toUpperCase();
-    const label = translate('shell.switchLabel', {
-      endonym: name, code, name: translate(`shell.langName.${l}`, undefined, locale),
-    }, locale);
+    // The accessible name is the words shown, then the language in the page's own words, hidden:
+    // it starts with what a person sees ("EN, jazyk: angličtina"), as WCAG 2.5.3 asks.
+    const suffix = `<span class="sr-only">${translate('shell.switchSuffix', {
+      name: translate(`shell.langName.${l}`, undefined, locale) }, locale)}</span>`;
     const words = place === 'bar' ? `<span lang="${l}">${code}</span>`
       : place === 'item' ? `<span lang="${l}" class="lg:hidden">${name}</span>`
         + `<span lang="${l}" class="hidden lg:inline">${code}</span>`
@@ -64,8 +66,8 @@ export function switcherHtml(locale: Locale, hrefOf: (l: Locale) => string,
     const icon = place === 'side' ? 'h-6 w-6 text-gray-500 dark:text-gray-400'
       : place === 'item' ? 'h-5 w-5 lg:h-4 lg:w-4' : 'h-5 w-5';
     const link = `<a href="${hrefOf(l)}" hreflang="${l}" title="${name}" `
-      + `aria-label="${label}" data-lang-switch="${l}" data-testid="lang-${place}" `
-      + `class="${CLASS[place]}">${globe(icon)}${words}</a>`;
+      + `data-lang-switch="${l}" data-testid="lang-${place}" `
+      + `class="${CLASS[place]}">${globe(icon)}${words}${suffix}</a>`;
     return place === 'item' ? `<li>${link}</li>` : link;
   }).join('');
 }
