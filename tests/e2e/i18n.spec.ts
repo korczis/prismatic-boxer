@@ -153,7 +153,9 @@ test.describe('a browser that speaks Czech', () => {
       const item = page.getByTestId('lang-item');
       await expect(item, `${width} px`).toBeVisible();
       await expect(item).toHaveText(/^EN\b/, { useInnerText: true });
-      await expect(item).toHaveAccessibleName('EN, jazyk: angličtina');
+      // The hidden suffix is positioned out of flow, so Chromium may join it with a space:
+      // "EN , jazyk: angličtina". The name still begins with the code shown.
+      await expect(item).toHaveAccessibleName(/^EN ?, jazyk: angličtina$/);
       const box = (await item.boundingBox())!;
       expect(box.width, `${width} px`).toBeGreaterThanOrEqual(44);
       expect(box.height, `${width} px`).toBeGreaterThanOrEqual(44);
@@ -167,7 +169,7 @@ test.describe('a browser that speaks Czech', () => {
       await expect(page).toHaveURL(/\/en\/$/);
       await expect(page.getByTestId('lang-item')).toHaveText(/^CS\b/, { useInnerText: true });
       await expect(page.getByTestId('lang-item'))
-        .toHaveAccessibleName('CS, language: Czech');
+        .toHaveAccessibleName(/^CS ?, language: Czech$/);
       await page.evaluate(() => localStorage.removeItem('boxer.lang'));
     }
   });
