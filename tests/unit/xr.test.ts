@@ -85,6 +85,26 @@ describe('VR controls', () => {
   });
 });
 
+describe('a held stick', () => {
+  it('scrubs by the clock frame after frame, back to the start and on again', () => {
+    // A paused clip at 29 ms, frames 11 ms apart on the page's clock (the loop's dt).
+    let time = 29;
+    const view = { info: () => ({ state: 'paused', speed: 1, time, duration: 400 }) as never,
+      play: vi.fn(), pause: vi.fn(), setSpeed: vi.fn(),
+      seek: vi.fn((ms: number) => { time = ms; }) };
+    const pads = new Map<string, X.Pad>();
+    const held = (x: number) => [{ handedness: 'left', gamepad: pad({ axes: [0, 0, x, 0] }) }];
+    for (let f = 0; f < 5; f++) X.drive(pads, held(-1), 11, view, vi.fn());
+    expect(time).toBe(0);
+    for (let f = 0; f < 20; f++) X.drive(pads, held(1), 11, view, vi.fn());
+    expect(time).toBeGreaterThan(150);
+    const before = time;
+    X.drive(pads, held(0.1), 11, view, vi.fn());
+    expect(time).toBe(before);
+    expect(pads.get('left')).toEqual(X.IDLE);
+  });
+});
+
 describe('VR scene', () => {
   it('stands the person on the skeleton\'s floor, in front of its hips, at true size', async () => {
     const { stage } = await stageAt();

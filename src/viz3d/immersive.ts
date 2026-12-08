@@ -105,6 +105,18 @@ export function apply(a: XrAction, view: Playback, exit: () => void): void {
   else exit();
 }
 
+/** One frame of the controllers, `dtMs` after the last: each source's new pad against the one
+ *  it had (`pads`, by hand, updated), and what it asks applied to the view. */
+export function drive(pads: Map<string, Pad>, sources: Iterable<{ handedness: string;
+  gamepad?: Pick<Gamepad, 'buttons' | 'axes'> | null }>, dtMs: number, view: Playback,
+  exit: () => void): void {
+  for (const s of sources) {
+    const p = padOf(s.gamepad);
+    for (const a of actionsOf(pads.get(s.handedness) ?? IDLE, p, dtMs)) apply(a, view, exit);
+    pads.set(s.handedness, p);
+  }
+}
+
 /** The person's place: a group that holds the XR camera and the controllers, standing on the
  *  skeleton's floor STAND_M in front of its hips, so real floor and drawn floor are one. */
 export function buildRig(stage: Stage, hands: readonly Object3D[]): { rig: Group;
@@ -293,16 +305,16 @@ export async function startXr(h: XrHost): Promise<void> {
     undo.push(() => {
       for (const k of ['xr', 'xrFrames', 'xrLabels', 'xrSpeed']) delete root.dataset[k];
     });
-    gl.setAnimationLoop((now) => {
+    gl.setAnimationLoop(() => {
       // A frame the runtime had already asked for may come after the session's end.
       if (over) return;
+      // The page's clock, not the frame's: a runtime may time its frames from its own origin or
+      // in its own unit (the emulator in tests/e2e/viz3d.spec.ts does), and the view, the scrub
+      // and the page all count in performance.now() milliseconds.
+      const now = performance.now();
       const dt = last ? now - last : 0;
       last = now;
-      for (const s of session.inputSources) {
-        const p = padOf(s.gamepad);
-        for (const a of actionsOf(pads.get(s.handedness) ?? IDLE, p, dt)) apply(a, view, exit);
-        pads.set(s.handedness, p);
-      }
+      drive(pads, session.inputSources, dt, view, exit);
       h.step(now);
       gl.xr.getCamera().getWorldPosition(eye);
       guide.put('guide', guideText(note), new Vector3(rig.position.x, rig.position.y + 1.7,
