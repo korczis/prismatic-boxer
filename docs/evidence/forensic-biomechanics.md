@@ -119,8 +119,14 @@ no mark does not appear in this document.
   300 ms punch hides the problem.
   Simulated through these defaults, a 100 ms pulse at 30 fps reads 0.58 (image units) or 0.63
   (metres) of its true peak speed. At 120–240 fps the *adaptive* cutoff makes the output catch up
-  faster than the signal, so peak speed is **over**-read by 3–15% and peak acceleration by
-  22–68% [I-sim]. The One Euro output must not feed peak-speed or acceleration readouts.
+  faster than the signal, so for punch-like pulses of 100–200 ms (both channels) and of 80 ms in
+  metres peak speed is **over**-read by 3–15% and peak acceleration by 22–68% [I-sim]. The 80 ms
+  pulse in image units still **under**-reads at 120 fps (0.957 of its peak), and a 300 ms pulse in
+  metres is over-read by only 1.7–2.1% [I-sim]. Either way the One Euro output must not feed
+  peak-speed or acceleration readouts.
+  *Corrected 2026-12-08 by the rerun in `tests/unit/evidence.test.ts`: the first text said
+  "over-read by 3–15%" for every pulse at 120–240 fps, which the simulation's own output does not
+  give for the 80 ms image-unit and the 300 ms metre pulses.*
 
 ### What BoxER must do
 

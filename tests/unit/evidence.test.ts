@@ -86,8 +86,13 @@ describe('the dossier\'s simulations', () => {
         expect(r.acc, `${ch} ${w}@${fs}`).toBeLessThanOrEqual(1.685);
       }
     }
-    expect(a.image['80@120'].mean).toBeLessThan(1);
-    expect(a.metres['300@240'].mean).toBeLessThan(1.025);
+    expect(roundsTo(a.image['80@120'].mean, '0.957')).toBe(true);
+    for (const fs of [120, 240]) {
+      expect(a.metres[`300@${fs}`].mean).toBeGreaterThanOrEqual(1.017);
+      expect(a.metres[`300@${fs}`].mean).toBeLessThanOrEqual(1.021);
+    }
+    expect(DOSSIER).toContain('under**-reads at 120 fps (0.957 of its peak)');
+    expect(DOSSIER).toContain('over-read by only 1.7–2.1%');
     // Table 8a: >= 120 fps for <= 5 % bias, 240 fps for <= 2 %, even for an 80 ms pulse.
     expect(1 - a.raw['80@120'].mean).toBeLessThanOrEqual(0.05);
     expect(1 - a.raw['80@240'].mean).toBeLessThanOrEqual(0.02);
