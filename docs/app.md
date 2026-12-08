@@ -60,9 +60,9 @@ opens the kind's own index; `#/k` lists every kind.
 | **Měření** | [`measure`](entities.md) | 9 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Známky** | [`grade`](entities.md) | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
 | **Hodnosti** | [`rank`](entities.md) | 5 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Pojmy** | [`term`](entities.md) | 15 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Plány** | [`plan`](entities.md) | 10 | [`src/workout/plans.json`](../src/workout/plans.json) |
-| **Dny plánů** | [`planDay`](entities.md) | 37 | [`src/workout/plans.json`](../src/workout/plans.json) |
+| **Pojmy** | [`term`](entities.md) | 20 | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
+| **Plány** | [`plan`](entities.md) | 13 | [`src/workout/plans.json`](../src/workout/plans.json) |
+| **Dny plánů** | [`planDay`](entities.md) | 50 | [`src/workout/plans.json`](../src/workout/plans.json) |
 | **Klouby** | [`joint`](entities.md) | 7 | [`src/vision/framing.ts`](../src/vision/framing.ts) |
 | **Segmenty těla** | [`segment`](entities.md) | 14 | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) |
 | **Prahy a konstanty** | [`constant`](entities.md) | 131 | [`src/guides/sources.json`](../src/guides/sources.json) |

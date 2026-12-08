@@ -105,21 +105,25 @@ validates it when it loads and refuses an unknown exercise, naming the plan and 
 through the same programme builder and runner as the routine above.
 
 Every plan in the catalogue, with its first and last day run through the real programme builder
-([`dayTotals`](../src/workout/plans.ts)); push-up sets are counted, not timed:
+([`dayTotals`](../src/workout/plans.ts)); push-up and squat sets are counted,
+not timed:
 
 <!-- boxer:derived:begin plans -->
 | Plan | Level | Days | Camera | First day | Last day |
 | --- | --- | --- | --- | --- | --- |
-| **Začátečník** (`zacatecnik`) | `beginner` | 3 | whole body, in a room | 4 min work, 2.3 min rest, 10 reps | 9 min work, 4.5 min rest, 20 reps |
-| **Pokročilý** (`pokrocily`) | `intermediate` | 3 | whole body, in a room | 15 min work, 5 min rest, 37 reps | 24 min work, 7.3 min rest, 62 reps |
-| **Boxerská kondice** (`boxerska-kondice`) | `advanced` | 3 | whole body, in a room | 14 min work, 4 min rest, 30 reps | 26 min work, 8 min rest, 45 reps |
+| **Začátečník** (`zacatecnik`) | `beginner` | 3 | whole body, in a room | 4 min work, 2.3 min rest, 10 push-ups | 9 min work, 4.5 min rest, 20 push-ups |
+| **Pokročilý** (`pokrocily`) | `intermediate` | 3 | whole body, in a room | 15 min work, 5 min rest, 37 push-ups | 24 min work, 7.3 min rest, 62 push-ups |
+| **Boxerská kondice** (`boxerska-kondice`) | `advanced` | 3 | whole body, in a room | 14 min work, 4 min rest, 30 push-ups | 26 min work, 8 min rest, 45 push-ups |
 | **Přestávka u stolu** (`prestavka-u-stolu`) | `break` | 2 | upper body, at a desk | 2.5 min work, 0 min rest | 3.5 min work, 0.5 min rest |
-| **Ranní rozcvička** (`ranni-rozcvicka`) | `break` | 5 | whole body, in a room | 1.8 min work, 0 min rest | 4 min work, 0.5 min rest, 8 reps |
-| **Návrat po pauze** (`navrat-po-pauze`) | `beginner` | 4 | whole body, in a room | 2 min work, 1.5 min rest, 8 reps | 6 min work, 3.3 min rest, 17 reps |
-| **Žebříček kliků** (`kliky-zebricek`) | `intermediate` | 6 | whole body, in a room | 2.5 min work, 3 min rest, 22 reps | 3 min work, 3 min rest, 31 reps |
-| **Krátké intervaly** (`intervaly`) | `intermediate` | 4 | whole body, in a room | 4 min work, 3.3 min rest, 16 reps | 7 min work, 2.5 min rest, 22 reps |
-| **Boxerská kola** (`boxerska-kola`) | `advanced` | 4 | whole body, in a room | 12 min work, 3.5 min rest, 22 reps | 21 min work, 7.5 min rest, 37 reps |
-| **Celé tělo** (`cele-telo`) | `beginner` | 3 | whole body, in a room | 2.7 min work, 1.3 min rest | 5.8 min work, 3.7 min rest, 16 reps |
+| **Ranní rozcvička** (`ranni-rozcvicka`) | `break` | 5 | whole body, in a room | 1.8 min work, 0 min rest | 4 min work, 0.5 min rest, 8 push-ups |
+| **Návrat po pauze** (`navrat-po-pauze`) | `beginner` | 4 | whole body, in a room | 2 min work, 1.5 min rest, 8 push-ups | 6 min work, 3.3 min rest, 17 push-ups |
+| **Žebříček kliků** (`kliky-zebricek`) | `intermediate` | 6 | whole body, in a room | 2.5 min work, 3 min rest, 22 push-ups | 3 min work, 3 min rest, 31 push-ups |
+| **Krátké intervaly** (`intervaly`) | `intermediate` | 4 | whole body, in a room | 4 min work, 3.3 min rest, 16 push-ups | 7 min work, 2.5 min rest, 22 push-ups |
+| **Boxerská kola** (`boxerska-kola`) | `advanced` | 4 | whole body, in a room | 12 min work, 3.5 min rest, 22 push-ups | 21 min work, 7.5 min rest, 37 push-ups |
+| **Celé tělo** (`cele-telo`) | `beginner` | 3 | whole body, in a room | 2.7 min work, 1.3 min rest | 5.8 min work, 3.7 min rest, 16 push-ups |
+| **Silné nohy** (`silne-nohy`) | `intermediate` | 4 | whole body, in a room | 2.7 min work, 2.3 min rest, 20 squats | 5.8 min work, 5.7 min rest, 52 squats |
+| **Pevný střed** (`pevny-stred`) | `beginner` | 5 | whole body, in a room | 1.7 min work, 0.7 min rest | 3.3 min work, 2.5 min rest, 12 push-ups |
+| **Boxer od hlavy k patě** (`boxer-od-hlavy-k-pate`) | `advanced` | 4 | whole body, in a room | 8.5 min work, 4.8 min rest, 20 push-ups, 27 squats | 18 min work, 7.2 min rest, 27 push-ups, 30 squats |
 <!-- boxer:derived:end plans -->
 
 The plans page and each plan's page open with an explainer

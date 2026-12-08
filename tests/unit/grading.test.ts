@@ -1,6 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Fault } from '../../src/analysis/coach';
+import { LUNGE_DOWN } from '../../src/analysis/lunges';
+import { PLANK_LINE } from '../../src/analysis/plank';
+import { PUSHUP_DOWN } from '../../src/analysis/pushups';
+import { SQUAT_DOWN } from '../../src/analysis/squats';
 import { entryById, GLOSSARY, TERMS, termOf } from '../../src/analysis/glossary';
 import {
   gradeOf, GRADES, RANKS, rankOf, SCORE_PARTS, scorePunch, sessionScore,
@@ -124,6 +128,9 @@ describe('glossary', () => {
     }
     expect(search('snimkova', 'term').map((e) => e.id)).toEqual(['fps']);
     expect(search('round', 'term').map((e) => e.id)).toEqual(['round']);
+    expect(entryById('hold')!.signal).toContain(`${PLANK_LINE}°`);
+    expect(entryById('range')!.signal).toMatch(new RegExp(`${PUSHUP_DOWN}°.*${SQUAT_DOWN}°.*${
+      LUNGE_DOWN}°`));
     expect(entryById('rep')!.signal).toMatch(/^Loket pod \d+° a potom znovu nad \d+°\.$/);
   });
 
