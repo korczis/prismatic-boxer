@@ -163,6 +163,13 @@ steps down by a fifth, to half at most. A lost WebGL context is restored for eve
 without WebGL the skeleton is drawn in 2D. Each view reports `data-frame-ms` (95th percentile),
 `data-fps`, `data-tier` and `data-dpr` on its root.
 
+## Offline
+
+The service worker stores the gallery and the laboratory with the app, but not three.js: that
+chunk is stored when a skeleton is first shown online, or when the app is installed
+(`LAZY_MODULES` in [`src/pwa/precache.ts`](../src/pwa/precache.ts)). Until then a page without a
+connection says why the skeleton is missing.
+
 ## Limits
 
 - Depth from one camera is MediaPipe's estimate. A body turned away from the lens, or an arm in

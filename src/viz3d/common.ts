@@ -19,7 +19,9 @@ export function failNote(why: unknown): HTMLElement {
   p.className = 'rounded-lg bg-gray-900 p-4 text-sm text-white';
   p.setAttribute('role', 'alert');
   p.dataset.testid = 'skeleton-failed';
-  p.textContent = `3D kostru se nepodařilo načíst. Zkontroluj připojení a obnov stránku. (${
-    why instanceof Error ? why.message : String(why)})`;
+  p.textContent = navigator.onLine ? `3D kostru se nepodařilo načíst. Zkontroluj připojení a obnov `
+    + `stránku. (${why instanceof Error ? why.message : String(why)})`
+    : 'Jsi bez připojení a 3D kostra v tomto zařízení není uložená: je velká, a tak se nestahuje '
+      + 'předem. Uloží se, když ji s připojením otevřeš nebo si aplikaci nainstaluješ.';
   return p;
 }

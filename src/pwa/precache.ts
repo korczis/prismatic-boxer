@@ -2,8 +2,8 @@
  * What the service worker stores, derived from the build and never typed by hand: every HTML
  * page of the build (the app, the landing, under the hood, and any page a later change adds)
  * with every chunk, stylesheet and asset it loads, dynamic imports included (the history's
- * charts, the MediaPipe library, any lazy 3D chunk), plus every file of public/ but the few no
- * page ever asks for. Paths are relative to the site's base, so one list serves under / (the e2e
+ * charts, the MediaPipe library), plus every file of public/ but the few no page ever asks for.
+ * The chunk with three.js is stored like the camera's files: when wanted. Paths are relative to the site's base, so one list serves under / (the e2e
  * build) and under /prismatic-boxer/ (Pages).
  */
 
@@ -40,6 +40,10 @@ export const PUBLIC_SKIP: readonly RegExp[] = [
 /** The pose model and its runtime: only the camera needs them. */
 export const LAZY = /^(?:mediapipe|models)\//;
 
+/** A chunk with one of these modules is big and only some visitors open what needs it (the 3D
+ *  skeleton): it waits with the LAZY files. */
+export const LAZY_MODULES = /\/node_modules\/three\//;
+
 /** What the camera loads besides the app; with both stored it starts offline. */
 export const CAMERA_FILES = [
   'models/pose_landmarker_full.task', 'mediapipe/wasm/vision_wasm_internal.wasm',
@@ -53,6 +57,8 @@ export interface ChunkInfo {
   facadeModuleId: string | null;
   imports: string[];
   dynamicImports: string[];
+  /** The source modules in the chunk. */
+  moduleIds?: string[];
   viteMetadata?: { importedCss: Set<string>; importedAssets: Set<string> };
 }
 export type BundleInfo = Record<string, ChunkInfo | { type: 'asset'; fileName: string }>;
@@ -125,11 +131,18 @@ export function swManifest(
     url: pageUrl(f), hash: hashOf(f, fromPublic),
   });
   const pub = publicPrecache(publicFiles);
+  const big = new Set(Object.values(bundle).filter((c) => c.type === 'chunk'
+    && c.moduleIds?.some((id) => LAZY_MODULES.test(id.replace(/\\/g, '/'))))
+    .map((c) => c.fileName));
+  const built = [...graph].sort();
   const files = [
-    ...[...all, ...[...graph].sort()].map(entry(false)),
+    ...[...all, ...built.filter((f) => !big.has(f))].map(entry(false)),
     ...pub.filter((f) => !LAZY.test(f)).map(entry(true)),
   ];
-  const lazy = pub.filter((f) => LAZY.test(f)).map(entry(true));
+  const lazy = [
+    ...built.filter((f) => big.has(f)).map(entry(false)),
+    ...pub.filter((f) => LAZY.test(f)).map(entry(true)),
+  ];
   const sum = digest([...files, ...lazy].map((f) => `${f.hash} ${f.url}`).join('\n'));
   return {
     version: `${revision.slice(0, 12)}-${sum.slice(0, 8)}`, files, lazy, shell: pageUrl(APP_PAGE),
