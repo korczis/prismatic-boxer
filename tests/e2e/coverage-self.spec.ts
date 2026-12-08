@@ -5,12 +5,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { CoverageReport, type V8CoverageEntry } from 'monocart-coverage-reports';
-import { preciseCoverage } from './fixtures';
+import { pageCoverage } from './fixtures';
 
 // The suite's browser coverage, proved through the gate itself on a page of its own: a branch
 // first taken after a goto that changes only the hash counts as run. The probe keeps its document
-// across that goto, as the app does between its views. Playwright's page.coverage, stopped and
-// started again around the goto as the suite once did, loses the branch; the spec checks that too,
+// across that goto, as the app does between its views. Coverage stopped and started again before
+// that goto, as the suite once did before every goto, loses the branch; the spec checks that too,
 // so it would notice if the probe stopped exercising the fault.
 
 const GATE = fileURLToPath(new URL('../../scripts/coverage.mjs', import.meta.url));
@@ -27,8 +27,11 @@ seen(location.hash);
 addEventListener('hashchange', () => seen(location.hash));
 `;
 
-/** A read of the page's coverage so far. */
-type Read = () => Promise<V8CoverageEntry[]>;
+/** How a spec reads the coverage: before each goto, and once at the end. */
+interface Reader {
+  beforeGoto: (url: string) => Promise<V8CoverageEntry[]>;
+  stop: () => Promise<V8CoverageEntry[]>;
+}
 
 const serve = (page: Page) => page.route('**/__coverage-probe/**', (route) => {
   const script = route.request().url().endsWith('.js');
@@ -39,15 +42,17 @@ const serve = (page: Page) => page.route('**/__coverage-probe/**', (route) => {
   });
 });
 
-/** Opens the probe, reads, takes the branch by a goto that changes only the hash, reads again. */
-async function drive(page: Page, read: Read): Promise<V8CoverageEntry[][]> {
+/** Opens the probe, then takes the branch by a goto that changes only the hash. */
+async function drive(page: Page, reader: Reader): Promise<V8CoverageEntry[][]> {
   await serve(page);
+  const reads = [await reader.beforeGoto(PAGE)];
   await page.goto(PAGE);
   await expect(page.locator('body')).toHaveAttribute('data-seen', 'start');
-  const first = await read();
+  reads.push(await reader.beforeGoto(`${PAGE}#after`));
   await page.goto(`${PAGE}#after`);
   await expect(page.locator('body')).toHaveAttribute('data-seen', 'after');
-  return [first, await read()];
+  reads.push(await reader.stop());
+  return reads.filter((list) => list.length);
 }
 
 /** The gate's exit code and output on the probe, judged from these reads of its coverage. */
@@ -88,24 +93,17 @@ test.beforeEach(({ browserName }, info) => {
 });
 
 test('the suite\'s coverage counts a branch first taken after a hash-only goto', async ({
-  page,
+  page, baseURL,
 }) => {
-  const v8 = await preciseCoverage(page, (url) => url.endsWith('/__coverage-probe/probe.js'));
-  const reads = await drive(page, v8.take);
-  await v8.stop();
-  const { status, out } = await verdict(reads);
+  const { status, out } = await verdict(await drive(page, await pageCoverage(page, baseURL)));
   expect(status, out).toBe(0);
 });
 
-test('stopped and started again around that goto, the branch is lost', async ({ page }) => {
-  const start = () => page.coverage.startJSCoverage({ resetOnNavigation: false });
-  await start();
-  const reads = await drive(page, async () => {
-    const list = await page.coverage.stopJSCoverage();
-    await start();
-    return list;
-  });
-  await page.coverage.stopJSCoverage();
+test('stopped and started again before that goto, the branch is lost', async ({
+  page, baseURL,
+}) => {
+  const cov = await pageCoverage(page, baseURL);
+  const reads = await drive(page, { beforeGoto: () => cov.read(), stop: cov.stop });
   const { status, out } = await verdict(reads);
   expect(status, out).toBe(1);
   expect(out).toContain('src/probe.ts: lines 4');

@@ -26,53 +26,52 @@ export const coverageOptions: CoverageReportOptions = {
 
 const collect = process.env.COVERAGE === '1';
 
+/** Whether a goto from `from` to `to` keeps the document: only a new fragment differs. */
+export function keepsDocument(from: string, to: string, baseURL?: string): boolean {
+  if (!/^https?:/.test(from)) return false;
+  const now = new URL(from);
+  const next = new URL(to, baseURL ?? from);
+  if (!next.hash || next.hash === now.hash) return false;
+  now.hash = '';
+  next.hash = '';
+  return now.href === next.href;
+}
+
 /**
- * Chromium's precise V8 coverage of one page: started once, then read as often as needed without
- * stopping it. Each read returns the counts since the one before, and monocart adds them up.
- *
- * Playwright's page.coverage can only stop and start again, and a restart loses V8's block counts
- * of every function compiled before it: such a function then reports its calls alone, monocart
- * keeps the block counts of the earlier read, and a branch first taken after the restart counts as
- * never run. A goto that changes only the hash keeps the document and its functions, so that is
- * where it struck (tests/e2e/coverage-self.spec.ts proves both ways).
+ * Playwright's JS coverage of one page, read (stopped and started again) before every goto that
+ * leaves the document. A restart loses V8's block counts of every function compiled before it:
+ * such a function then reports its calls alone, monocart keeps the block counts of the earlier
+ * read, and a branch first taken after the restart counts as never run. So a goto that changes
+ * only the hash, which keeps the document and its functions, reads nothing; the document's
+ * counts are read before it is left (tests/e2e/coverage-self.spec.ts proves both ways).
+ * A separate CDP session that reads without stopping would avoid restarts altogether, but it
+ * keeps Chromium from applying context.setOffline() to the page.
  */
-export async function preciseCoverage(page: Page, keep: (url: string) => boolean) {
-  const cdp = await page.context().newCDPSession(page);
-  const sources = new Map<string, Promise<string | null>>();
-  cdp.on('Debugger.scriptParsed', (e) => {
-    if (!keep(e.url)) return;
-    sources.set(e.scriptId, cdp.send('Debugger.getScriptSource', { scriptId: e.scriptId })
-      .then((r) => r.scriptSource, () => null));
-  });
-  // The debugger is on only to hand over the sources; it never stops the page.
-  cdp.on('Debugger.paused', () => void cdp.send('Debugger.resume').catch(() => {}));
-  await Promise.all([
-    cdp.send('Profiler.enable'),
-    cdp.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true }),
-    cdp.send('Debugger.enable'),
-    cdp.send('Debugger.setSkipAllPauses', { skip: true }),
-  ]);
-  /** The counts since the last read, of the scripts `keep` chose. */
-  const take = async (): Promise<V8CoverageEntry[]> => {
-    const { result } = await cdp.send('Profiler.takePreciseCoverage');
-    const entries: V8CoverageEntry[] = [];
-    for (const entry of result) {
-      const source = await sources.get(entry.scriptId);
-      if (source) entries.push({ ...entry, source } as V8CoverageEntry);
-    }
-    return entries;
+export async function pageCoverage(page: Page, baseURL?: string) {
+  const start = () => page.coverage.startJSCoverage({ resetOnNavigation: false });
+  await start();
+  /** Everything so far, for a navigation that leaves the document. */
+  const read = async (): Promise<V8CoverageEntry[]> => {
+    const list = await page.coverage.stopJSCoverage();
+    await start();
+    return list;
   };
-  return { take, stop: () => cdp.detach() };
+  return {
+    read,
+    /** What a goto to `url` would lose: nothing when it keeps the document. */
+    beforeGoto: async (url: string) => keepsDocument(page.url(), url, baseURL) ? [] : read(),
+    stop: (): Promise<V8CoverageEntry[]> => page.coverage.stopJSCoverage(),
+  };
 }
 
 /**
  * V8 drops the counts of a document's scripts once the page navigates away from it, so the
- * coverage is read before every goto and reload; a spec that navigates by a click calls
- * flushCoverage() first.
+ * coverage is read before every goto that leaves the document and every reload; a spec that
+ * leaves the document by a click calls flushCoverage() first.
  */
 export const test = base.extend<{ flushCoverage: () => Promise<void> }>({
   flushCoverage: [
-    async ({ page, browserName }, use) => {
+    async ({ page, browserName, baseURL }, use) => {
       const on = collect && browserName === 'chromium';
       // The exercise scripts load behind the page (ADR 0012). A spec starts once they have
       // settled, so one that drives a frozen clock counts the same push-ups on every run; a page
@@ -83,7 +82,7 @@ export const test = base.extend<{ flushCoverage: () => Promise<void> }>({
       const goto = page.goto.bind(page);
       const reload = page.reload.bind(page);
       page.goto = async (...args: Parameters<typeof goto>) => {
-        await flush();
+        await add(await cov?.beforeGoto(args[0]) ?? []);
         const response = await goto(...args);
         if (args[1]?.waitUntil !== 'commit') await settled();
         return response;
@@ -95,17 +94,14 @@ export const test = base.extend<{ flushCoverage: () => Promise<void> }>({
         return response;
       };
       const report = new CoverageReport(coverageOptions);
-      const v8 = on ? await preciseCoverage(page, (url) => APP_CHUNK.test(url)) : null;
+      const cov = on ? await pageCoverage(page, baseURL) : null;
       // Before the first page there is nothing to add; an empty list is logged as an error.
-      const flush = async () => {
-        const list = await v8?.take() ?? [];
+      const add = async (list: V8CoverageEntry[]) => {
         if (list.length) await report.add(list);
       };
+      const flush = async () => add(await cov?.read() ?? []);
       await use(flush);
-      if (v8) {
-        await flush();
-        await v8.stop();
-      }
+      if (cov) await add(await cov.stop());
     },
     { auto: true },
   ],
