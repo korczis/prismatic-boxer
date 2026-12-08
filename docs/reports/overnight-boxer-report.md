@@ -74,7 +74,7 @@ of the expected truth, so these numbers must not be presented as human accuracy.
 | Check | Result |
 | --- | --- |
 | `yarn install --frozen-lockfile` | **Passed:** restored dependencies from the committed lockfile; no lockfile changes. |
-| `yarn test --coverage` | **Not green:** 982 passed, 1 skipped, 6 failed. Five WASM tests cannot run because `public/wasm/boxer_kernel.wasm` is absent. A separate `viz3d` color-scale expectation fails at `tests/unit/viz3d.test.ts:625`; this is outside the replay change and was not modified. |
+| `yarn test --coverage` (before the final rebase, base `283b960`) | **Not green:** 982 passed, 1 skipped, 6 failed. Five WASM tests cannot run because `public/wasm/boxer_kernel.wasm` is absent. A separate `viz3d` color-scale expectation fails at `tests/unit/viz3d.test.ts:625`; this is outside the replay change and was not modified. |
 | Focused replay and derived-page tests | **Passed:** 53 tests in 2 files. |
 | `yarn typecheck` | **Passed** after restoring the locked `three` dependency. |
 | `yarn replay` | **Passed:** deterministic checked-in traces hold their regression baseline. |
@@ -118,3 +118,4 @@ real-world robustness, calibration and representative-device performance remain 
 - [Quality baseline](../audit/quality-baseline.md)
 - [Replay schema and metrics](../replay.md)
 - [PR #14 with the merged recognition corrections](https://github.com/korczis/prismatic-boxer/pull/14)
+- [Draft PR #86 for the replay metrics change](https://github.com/korczis/prismatic-boxer/pull/86)
