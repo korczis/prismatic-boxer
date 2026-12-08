@@ -14,7 +14,7 @@
 
 use std::cell::RefCell;
 
-use rhai::{Engine, EvalAltResult, ImmutableString, Scope, AST};
+use rhai::{Engine, EvalAltResult, ImmutableString, Scope, AST, INT};
 
 use crate::content::DEFINITIONS;
 
@@ -98,6 +98,18 @@ fn named(list: fn(&Definition) -> &'static [&'static str], kind: &str, name: &st
         .ok_or_else(|| format!("{}: {kind} {name} is not declared", d.id).into())
 }
 
+/// `count_rep(depth, duration)`: a repetition, with what the script measured of it.
+fn rep(depth: f64, duration: f64) {
+    FRAME.with(|f| f.borrow_mut().events.push((EVENT_REP, depth, duration)));
+}
+
+/// `show(gauge, value)`: the value of a gauge the interface declares, for this frame.
+fn show(name: ImmutableString, value: f64) -> Result<(), Box<EvalAltResult>> {
+    let i = named(|d| d.gauges, "gauge", &name)?;
+    FRAME.with(|f| f.borrow_mut().gauges[i] = value);
+    Ok(())
+}
+
 /// A raw engine with the sandbox's limits and the five host functions.
 pub fn engine() -> Engine {
     let mut e = Engine::new_raw();
@@ -105,8 +117,13 @@ pub fn engine() -> Engine {
     e.set_max_variables(64);
     e.set_max_string_size(64);
     e.set_strict_variables(true);
-    e.register_fn("count_rep", |depth: f64, duration: f64| {
-        FRAME.with(|f| f.borrow_mut().events.push((EVENT_REP, depth, duration)));
+    // A whole number is a number: `x = 0` holds an INT, and a script may pass it wherever a
+    // number goes (Rhai does not convert the arguments of a host function by itself).
+    e.register_fn("count_rep", rep);
+    e.register_fn("count_rep", |depth: INT, duration: f64| rep(f64::from(depth), duration));
+    e.register_fn("count_rep", |depth: f64, duration: INT| rep(depth, f64::from(duration)));
+    e.register_fn("count_rep", |depth: INT, duration: INT| {
+        rep(f64::from(depth), f64::from(duration));
     });
     e.register_fn("count_partial", || {
         FRAME.with(|f| f.borrow_mut().events.push((EVENT_PARTIAL, 0.0, 0.0)));
@@ -116,11 +133,8 @@ pub fn engine() -> Engine {
         FRAME.with(|f| f.borrow_mut().events.push((EVENT_FAULT, i as f64, 0.0)));
         Ok(())
     });
-    e.register_fn("show", |name: ImmutableString, value: f64| -> Result<(), Box<EvalAltResult>> {
-        let i = named(|d| d.gauges, "gauge", &name)?;
-        FRAME.with(|f| f.borrow_mut().gauges[i] = value);
-        Ok(())
-    });
+    e.register_fn("show", show);
+    e.register_fn("show", |name: ImmutableString, value: INT| show(name, f64::from(value)));
     e.register_fn("show_phase", |name: ImmutableString| -> Result<(), Box<EvalAltResult>> {
         let i = named(|d| d.phases, "phase", &name)?;
         FRAME.with(|f| f.borrow_mut().phase = i as f64);
@@ -402,7 +416,8 @@ mod tests {
         for i in 0..frames {
             let theta = (i as f64 * step + pi).rem_euclid(2.0 * pi) - pi;
             let mut out = [0.0; OUT_CAP];
-            host.step(h, i as f64 * 40.0, &arms(theta, elbow), &mut out).unwrap();
+            host.step(h, i as f64 * 40.0, &arms(theta, elbow), &mut out)
+                .unwrap_or_else(|e| panic!("{e:?}: {}", host.error));
             all.extend(events_of(&out, 1));
         }
         host.close(h);
@@ -559,5 +574,19 @@ mod tests {
         assert!(e.run("name_fault(\"shallow\");").is_ok());
         assert!(e.run("show(\"nothing\", 1.0);").is_err());
         assert!(e.run("show_phase(\"sideways\");").is_err());
+    }
+
+    #[test]
+    fn a_whole_number_is_a_number_to_every_host_function() {
+        let e = engine();
+        FRAME.with(|f| f.borrow_mut().begin(pushups()));
+        e.run("show(\"elbowAngle\", 0); count_rep(1, 0.5); count_rep(0.5, 1); count_rep(0, 1);")
+            .unwrap();
+        FRAME.with(|f| {
+            let f = f.borrow();
+            assert_eq!(f.gauges[0], 0.0);
+            assert_eq!(f.events, vec![(EVENT_REP, 1.0, 0.5), (EVENT_REP, 0.5, 1.0),
+                (EVENT_REP, 0.0, 1.0)]);
+        });
     }
 }
