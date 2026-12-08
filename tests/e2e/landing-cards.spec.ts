@@ -186,6 +186,8 @@ test('an exercise card has no stance, maximises, and Escape restores it', async 
 
 test('one button stops every card and the gauge, and the address remembers it', async ({ page }) => {
   await page.goto('./?cg=defence#cviky');
+  // Until the section is set up, the first visible card is an exercise.
+  await expect(page.locator('#cviky')).toHaveAttribute('data-ready', 'true');
   const shown = page.locator('#cviky [data-tile]:visible');
   const card = shown.first();
   await card.locator('[data-stage]').scrollIntoViewIfNeeded();
@@ -202,6 +204,7 @@ test('one button stops every card and the gauge, and the address remembers it', 
   expect(await gauge.getAttribute('data-t')).toBe(t);
   await page.goto('about:blank');
   await page.goto('./?cg=defence&cp=0');
+  await expect(page.locator('#cviky')).toHaveAttribute('data-ready', 'true');
   await expect(page.getByTestId('cards-motion')).toHaveText('Přehrát pohyb');
   await card.locator('[data-stage]').scrollIntoViewIfNeeded();
   await live(card);

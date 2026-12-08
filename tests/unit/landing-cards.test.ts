@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { TECHNIQUES } from '../../src/analysis/techniques';
 import { OVERLAYS } from '../../src/biomech/exercise';
+import { buildWorld } from '../../src/entities/registry';
 import { parseEntityPath } from '../../src/entities/route';
+import type { Ref } from '../../src/entities/types';
 import { GUIDES } from '../../src/guides/catalogue';
 import {
   CARD_VIEWS, exerciseFrames, hasSides, litJoints, LOOPS, readCards, readGauge, wantsCards,
@@ -35,9 +37,11 @@ describe('the cards come from the registries', () => {
   });
 
   it('renders each as one link to its page, with a still, its guide and its own address', () => {
+    const world = buildWorld({ sessions: [] });
     for (const t of all) {
       const to = tileLinks('/b/', t);
-      expect(parseEntityPath(to.page.split('#')[1])).toEqual({ kind: t.kind, id: t.id });
+      const ref = parseEntityPath(to.page.split('#')[1]) as Ref;
+      expect(world.get(ref)?.title, to.page).toBe(t.name);
       expect(page).toContain(`<a href="${esc(to.page)}" data-card data-testid="card-${t.id}"`);
       expect(page).toContain(`href="${esc(to.guide)}" data-testid="card-guide"`);
       expect(page).toContain(`href="?card=${t.id}#cviky" data-toggle`);

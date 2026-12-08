@@ -2,6 +2,7 @@
 // into index.html), so the page is complete before any script runs. Alpine directives in the
 // markup are bound by src/landing/main.ts. Class lists are adapted from the Flowbite Pro
 // marketing blocks (header, hero, feature, FAQ, footer).
+import { techniqueKindOf } from '../entities/kinds/refs';
 import { entityHref } from '../entities/route';
 import { DEMO_FPS } from '../replay/demo';
 import { weeklyLoad, type Week } from '../store/analyses';
@@ -327,11 +328,13 @@ export function pipeline(base: string): string {
 }
 
 /** The app's page, guide and (for a technique) laboratory of a live card. */
-export function tileLinks(base: string, t: Pick<Tile, 'id' | 'kind'>): { page: string;
+export function tileLinks(base: string, t: Pick<Tile, 'id' | 'group'>): { page: string;
   guide: string; lab: string | null } {
-  const technique = t.kind === 'technique';
+  // A combination, a defence and a stance have an entity kind of their own.
+  const kind = t.group === 'exercise' ? 'exercise' : techniqueKindOf({ group: t.group });
+  const technique = kind !== 'exercise';
   return {
-    page: `${base}app/${entityHref({ kind: t.kind, id: t.id })}`,
+    page: `${base}app/${entityHref({ kind, id: t.id })}`,
     guide: `${base}app/#/navody?${technique ? 't' : 'ex'}=${encodeURIComponent(t.id)}`,
     lab: technique ? `${base}app/#/laborator?technique=${encodeURIComponent(t.id)}&speed=0.5` : null,
   };
