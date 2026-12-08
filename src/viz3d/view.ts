@@ -401,6 +401,14 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     if (pageVisible) loop.wake();
   };
   document.addEventListener('visibilitychange', onVisibility);
+  // A theme switch retints the accent (src/viz3d/stage.ts, whose listener runs first): draw it
+  // again, and say the new accent.
+  const onTheme = () => {
+    dirty = true;
+    loop.wake();
+    notify(true);
+  };
+  window.addEventListener('boxer-theme', onTheme);
   resize();
 
   const shown = (): ViewState => (failure !== null ? 'error' : lost ? 'lost' : state);
@@ -425,6 +433,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     d.hits = String(track.events.length);
     d.lifted = String(track.lifted);
     d.balance = stage.balance.inside ? 'inside' : 'outside';
+    d.accent = `#${COLORS.accent.getHexString()}`;
     playBtn.textContent = state === 'playing' ? 'Pauza' : 'Přehrát';
     say(notice, failure ?? (lost ? LOST : ''));
     say(note, controlsKind === 'none' ? '' : notesOf(track, use2d));
@@ -703,6 +712,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('boxer-theme', onTheme);
       root.removeEventListener('keydown', onKey);
       orbit.dispose();
       stage.dispose();

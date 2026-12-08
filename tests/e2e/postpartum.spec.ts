@@ -207,8 +207,13 @@ test('Settings, the landing and the project page switch to every theme', async (
   expect(await page.evaluate(() => localStorage.getItem('color-theme'))).toBe('system');
   // The 3D laboratory's skeleton takes the theme's accent when the theme changes.
   await page.goto(`${APP}#/laborator`);
-  await page.getByTestId('theme-toggle').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const skeleton = page.getByTestId('lab-stage').getByTestId('skeleton').first();
+  const accent = (id: string) => THEMES.find((t) => t.id === id)!.skeleton.accent;
+  for (const id of ['dark', 'light', 'ruzova']) {
+    await page.getByTestId('theme-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', id);
+    await expect(skeleton).toHaveAttribute('data-accent', accent(id));
+  }
   for (const url of ['./?theme=dark', './projekt/?theme=dark']) {
     await page.goto(url);
     const toggle = page.getByTestId('theme-toggle').first();

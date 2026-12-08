@@ -34,6 +34,7 @@ for (const theme of THEMES) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('./');
       await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /^(?!.*dark)/);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       for (const root of SECTIONS) {
         await page.locator(root).scrollIntoViewIfNeeded();
         const r = await cardFindings(page, root);
