@@ -148,6 +148,10 @@ describe('VR scene', () => {
       const text = new X.FloatingText(() => ({ width: 0, height: 0, getContext: () => null }));
       const s = text.put('a', 'one\ntwo', new Vector3(), new Vector3(0, 0, 1));
       expect(s.scale.y).toBeCloseTo(2.25 * X.LINE_M, 6);
+      // It is turned to the eye that reads it.
+      const facing = new Vector3(0, 0, 1).applyQuaternion(s.quaternion);
+      const toEye = new Vector3(0, 0, 1).sub(s.position).normalize();
+      expect(facing.distanceTo(toEye)).toBeLessThan(1e-6);
       expect(X.guideText('model, 75 kg')).toMatch(/Spoušť[^]*B nebo Y[^]*odhad: model, 75 kg$/);
       const r = X.ray();
       expect(r.geometry.getAttribute('position').count).toBe(2);

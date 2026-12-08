@@ -1,6 +1,10 @@
+// Only what the renderer and the stage already bring: a class used here alone would be bundled
+// into the shared three.js chunk every page with a skeleton loads (the build's tree-shaking
+// keeps a module whole for every chunk that uses it).
 import {
-  BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Line, LineBasicMaterial,
-  PerspectiveCamera, Sprite, SpriteMaterial, Vector3, type Object3D, type WebGLRenderer,
+  BufferAttribute, BufferGeometry, DoubleSide, Group, Line, LineBasicMaterial, Mesh,
+  MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Texture, Vector3, type Object3D,
+  type WebGLRenderer,
 } from 'three';
 import { BTN, esc } from '../ui/dom';
 import { estimateNote } from './common';
@@ -97,17 +101,18 @@ export function buildRig(stage: Stage, hands: readonly Object3D[]): { rig: Group
 /** A ray along a controller, so the person sees where their hands are. */
 export function ray(): Line {
   const g = new BufferGeometry();
-  g.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 0, 0, -0.4], 3));
+  g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 0, 0, -0.4]), 3));
   return new Line(g, new LineBasicMaterial({ color: 0xd9f63f }));
 }
 
 type CanvasLike = { width: number; height: number; getContext(k: '2d'): CanvasRenderingContext2D
   | null };
 
-interface Floating { sprite: Sprite; text: string; canvas: CanvasLike; texture: CanvasTexture }
+interface Floating { plane: Mesh<PlaneGeometry, MeshBasicMaterial>; text: string;
+  canvas: CanvasLike; texture: Texture }
 
-/** Text that floats in the room, facing whoever looks: one sprite per label, redrawn only when
- *  its text changes. */
+/** Text that floats in the room, turned to whoever looks: one plane per label, redrawn only
+ *  when its text changes. */
 export class FloatingText {
   readonly group = new Group();
   private readonly items = new Map<string, Floating>();
@@ -116,31 +121,32 @@ export class FloatingText {
     document.createElement('canvas')) {}
 
   /** Shows `text` under `key` at `at`, its near edge `gap` metres to the right of the point as
-   *  seen from `eye`. Returns the sprite. */
-  put(key: string, text: string, at: Vector3, eye: Vector3, gap = LABEL_GAP_M): Sprite {
+   *  seen from `eye`. Returns its plane. */
+  put(key: string, text: string, at: Vector3, eye: Vector3, gap = LABEL_GAP_M): Mesh {
     let f = this.items.get(key);
     if (!f) {
       const canvas = this.makeCanvas();
-      const texture = new CanvasTexture(canvas as HTMLCanvasElement);
-      const sprite = new Sprite(new SpriteMaterial({ map: texture, depthTest: false,
-        transparent: true }));
-      sprite.renderOrder = 10;
-      f = { sprite, text: '', canvas, texture };
+      const texture = new Texture(canvas as HTMLCanvasElement);
+      const plane = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: texture,
+        depthTest: false, transparent: true, side: DoubleSide }));
+      plane.renderOrder = 10;
+      f = { plane, text: '', canvas, texture };
       this.items.set(key, f);
-      this.group.add(sprite);
+      this.group.add(plane);
     }
     if (f.text !== text) this.draw(f, text);
-    f.sprite.visible = true;
+    f.plane.visible = true;
     // To the right of the joint as the person sees it, whichever side they walked to.
     const right = new Vector3().subVectors(eye, at).cross(new Vector3(0, 1, 0)).setY(0)
       .normalize().negate();
-    f.sprite.position.copy(at).addScaledVector(right, gap + f.sprite.scale.x / 2);
-    return f.sprite;
+    f.plane.position.copy(at).addScaledVector(right, gap + f.plane.scale.x / 2);
+    f.plane.lookAt(eye);
+    return f.plane;
   }
 
   /** Hides every text whose key is not in `keep`; how many are shown. */
   keep(keep: ReadonlySet<string>): number {
-    for (const [k, f] of this.items) f.sprite.visible = keep.has(k);
+    for (const [k, f] of this.items) f.plane.visible = keep.has(k);
     return keep.size;
   }
 
@@ -161,13 +167,14 @@ export class FloatingText {
     }
     f.texture.needsUpdate = true;
     const h = (f.canvas.height / LINE_PX) * LINE_M;
-    f.sprite.scale.set((h * f.canvas.width) / f.canvas.height, h, 1);
+    f.plane.scale.set((h * f.canvas.width) / f.canvas.height, h, 1);
   }
 
   dispose(): void {
     for (const f of this.items.values()) {
       f.texture.dispose();
-      f.sprite.material.dispose();
+      f.plane.material.dispose();
+      f.plane.geometry.dispose();
     }
     this.items.clear();
     this.group.removeFromParent();
