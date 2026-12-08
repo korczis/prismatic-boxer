@@ -52,6 +52,8 @@ describe('the script host', () => {
     };
     const fake = { exports } as unknown as WebAssembly.Instance;
     expect(() => scriptHost(fake)).toThrow('does not compile: pushups: bad');
+    const bare = { exports: {} } as unknown as WebAssembly.Instance;
+    expect(() => scriptHost(bare)).toThrow('no exercise scripts');
     status = 0;
     const s = scriptHost(fake).open('pushups');
     expect(() => s.step(PLANK, 0, 2)).toThrow('pushups: a script error (pushups: bad)');
