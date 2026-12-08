@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { POSTPARTUM_KEY, PROGRAMME, statusOf } from '../../src/postpartum/programme';
-import { THEMES } from '../../src/theme/themes';
+import { switchLabel, THEMES } from '../../src/theme/themes';
 import { onItsDevice, withoutLayer } from './a11y';
 import { axeOn } from './axe';
 import { expect, test } from './fixtures';
@@ -211,9 +211,14 @@ test('Settings, the landing and the project page switch to every theme', async (
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   for (const url of ['./?theme=dark', './projekt/?theme=dark']) {
     await page.goto(url);
+    const toggle = page.getByTestId('theme-toggle').first();
+    await expect(toggle).toHaveAccessibleName(switchLabel('dark', false, 'cs'));
     for (const id of ['light', 'ruzova', 'dark']) {
-      await page.getByTestId('theme-toggle').first().click();
+      await toggle.click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', id);
+      // Its name and picture are the registry's: this theme, and the one a press goes to.
+      await expect(toggle).toHaveAccessibleName(switchLabel(id, false, 'cs'));
+      await expect(toggle.locator(`[data-theme-icon="${id}"]`)).toBeVisible();
     }
   }
 });

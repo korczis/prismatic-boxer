@@ -1,9 +1,6 @@
 import Alpine from 'alpinejs';
 import { applyChoice, currentChoice } from '../theme/dom';
-import { tr } from '../i18n/pair';
-import {
-  DEFAULT_THEME, nextChoice, SWITCH_LABEL, SYSTEM, SYSTEM_LABEL, themeById, type ThemeChoice,
-} from '../theme/themes';
+import { DEFAULT_THEME, nextChoice, switchLabel, type ThemeChoice } from '../theme/themes';
 
 /** Alpine stores for the shell's reactive state: the theme and the toasts. */
 export interface Toast {
@@ -14,12 +11,7 @@ export interface Toast {
 }
 
 /** The switch's label: the theme shown, and the one a press goes to (lower case inside it). */
-export function themeLabel(choice: ThemeChoice): string {
-  const name = (c: ThemeChoice) => tr(c === SYSTEM ? SYSTEM_LABEL : themeById(c)!.label)
-    .toLowerCase();
-  return tr(SWITCH_LABEL).replace('{now}', name(choice))
-    .replace('{next}', name(nextChoice(choice)));
-}
+export const themeLabel = (choice: ThemeChoice): string => switchLabel(choice);
 
 /** The app's theme state; the themes themselves are the registry's (src/theme/themes.ts). */
 export const theme = {

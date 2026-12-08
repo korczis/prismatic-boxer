@@ -5,8 +5,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { projectData, records as aiRecords, renderProject } from '../../src/landing/project';
 import {
   BUILD_DOMAIN, engineering, featureCard, features, postpartum, programmeFamilies, renderMain,
-  sectionCta,
+  sectionCta, themeToggle,
 } from '../../src/landing/render';
+import { DEFAULT_THEME, switchLabel, THEMES } from '../../src/theme/themes';
 import {
   copyFindings, featureGroups, landingBlock, recordAnchor, RELEASE_HEADING, repoFacts,
   rulePath, TEST_DECLARATION,
@@ -331,6 +332,22 @@ describe('the sections of the landing', () => {
     expect(own).toContain('data-cta="postpartum" data-testid="postpartum-open"');
     expect(own).toContain('href="/app/?theme=ruzova#/po-porodu"');
     expect(own.match(/data-cta="/g)).toHaveLength(1);
+  });
+});
+
+describe('the theme switch', () => {
+  it('names every theme of the registry and the next one, with the next one\'s picture', () => {
+    const html = themeToggle('cs');
+    expect(html).toContain(`aria-label="${switchLabel(DEFAULT_THEME, false, 'cs')}"`);
+    const bound = /:aria-label="\(([^"]+)\)\[theme\]"/.exec(html)![1].replaceAll('&quot;', '"');
+    expect(JSON.parse(bound)).toEqual(Object.fromEntries(THEMES.map((t) =>
+      [t.id, switchLabel(t.id, false, 'cs')])));
+    for (const t of THEMES) {
+      expect(html).toMatch(new RegExp(`x-show="theme === '${t.id}'" data-theme-icon="${t.id}"`
+        + `${t.id === DEFAULT_THEME ? '>' : ' x-cloak>'}`));
+    }
+    expect(html).not.toContain('světlý a tmavý');
+    expect(themeToggle('en')).toContain('Theme: dark (switch to: light)');
   });
 });
 

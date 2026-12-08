@@ -5,7 +5,8 @@ import { currentChoice } from '../../src/theme/dom';
 import { withThemes, THEME_MARK, themeHtml } from '../../src/theme/plugin';
 import {
   addressWithout, choiceOf, DEFAULT_THEME, isChoice, LIME, nextChoice, prePaintScript, rememberChoice, resolve,
-  storedChoice, SYSTEM, THEME_KEY, themeById, themeCss, themeErrors, THEMES, type Theme,
+  storedChoice, switchIcon, switchLabel, SYSTEM, THEME_ICONS, THEME_KEY, themeById, themeCss,
+  themeErrors, THEMES, type Theme,
 } from '../../src/theme/themes';
 
 const PAGES = ['index.html', 'app/index.html', 'projekt/index.html', 'embed/index.html'];
@@ -112,6 +113,19 @@ describe('the theme registry', () => {
     expect(nextChoice(SYSTEM)).toBe('dark');
     expect(nextChoice('ruzova', false)).toBe('dark');
   });
+
+  it('names a one-button switch and draws it from the registry: the next theme\'s name and icon',
+    () => {
+      expect(switchLabel('dark', false, 'cs')).toBe('Motiv: tmavý (přepnout: světlý)');
+      expect(switchLabel('light', false, 'cs')).toBe('Motiv: světlý (přepnout: růžová)');
+      expect(switchLabel('ruzova', false, 'en')).toBe('Theme: pink (switch to: dark)');
+      expect(switchLabel('ruzova', true, 'cs')).toBe('Motiv: růžová (přepnout: podle systému)');
+      expect(THEMES.map((t) => switchIcon(t.id))).toEqual(['sun', 'heart', 'moon']);
+      expect(switchIcon(SYSTEM)).toBe(themeById(DEFAULT_THEME)!.icon);
+      for (const t of THEMES) expect(THEME_ICONS).toContain(t.icon);
+      expect(themeErrors({ ...themeById('dark')!, icon: 'star' as never }))
+        .toEqual([`dark: icon is not one of ${THEME_ICONS}`]);
+    });
 
   it('remembers a choice under its key', () => {
     const store = new Map<string, string>();

@@ -115,7 +115,6 @@ export const STORY = {
       { href: '#faq', label: 'Otázky' },
     ],
     open: 'Otevřít deník',
-    theme: 'Přepnout světlý a tmavý vzhled',
     ambientOff: 'Vypnout živé pozadí',
     ambientOn: 'Zapnout živé pozadí',
     menu: 'Otevřít menu',

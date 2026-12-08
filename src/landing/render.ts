@@ -42,6 +42,7 @@ import { LEVEL_TEXT } from '../ui/labels';
 import { LEVELS, PLANS, type Level, type Plan } from '../workout/plans';
 import { tr as trPair } from '../i18n/pair';
 import { postpartumHref, PROGRAMME } from '../postpartum/programme';
+import { DEFAULT_THEME, switchIcon, switchLabel, THEMES } from '../theme/themes';
 
 export const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -153,6 +154,21 @@ const ambientFaces = (label: string): string => ([['on', 'pause', STORY.nav.ambi
   `<span data-when="${when}" class="inline-flex items-center gap-2"${when === 'off' ? ' hidden'
     : ''}>${icon(name)}<span class="${label}">${esc(text)}</span></span>`).join('');
 
+/**
+ * The landing's theme switch, from the registry: it cycles the themes, its name says the theme
+ * shown and the next one, and its picture is the next one's. The page's Alpine state holds
+ * `theme`; before Alpine starts, the default theme's name and picture stand.
+ */
+export function themeToggle(lang: Lang = LANG): string {
+  const names = Object.fromEntries(THEMES.map((t) => [t.id, switchLabel(t.id, false, lang)]));
+  return `<button type="button" class="${ICON_BTN}" data-testid="theme-toggle" `
+    + `@click="toggleTheme()" aria-label="${esc(names[DEFAULT_THEME])}" `
+    + `:aria-label="(${esc(JSON.stringify(names))})[theme]">`
+    + THEMES.map((t) => `<span x-show="theme === '${t.id}'" data-theme-icon="${t.id}"`
+      + `${t.id === DEFAULT_THEME ? '' : ' x-cloak'}>${icon(switchIcon(t.id))}</span>`).join('')
+    + '</button>';
+}
+
 /** The navbar; `prefix` is put before the in-page anchors (the landing's address elsewhere). */
 export function navbar(base: string, prefix = ''): string {
   const n = STORY.nav;
@@ -170,10 +186,7 @@ export function navbar(base: string, prefix = ''): string {
     // Under 375 px the bar has no room for it: the menu holds it there.
     + `<span class="hidden min-[375px]:block"><button type="button" class="${ICON_BTN}" `
     + `data-ambient-toggle data-testid="ambient-toggle">${ambientFaces('sr-only')}</button></span>`
-    + `<button type="button" class="${ICON_BTN}" data-testid="theme-toggle" `
-    + `@click="toggleTheme()" aria-label="${esc(n.theme)}">`
-    + `<span x-show="!dark">${icon('moon')}</span><span x-show="dark" x-cloak>${icon('sun')}</span>`
-    + '</button>'
+    + themeToggle()
     + `<a href="${esc(appHref(base, 'overview'))}" data-testid="nav-open" `
     + `class="${BTN_BASE} hidden sm:inline-flex">${esc(n.open)}</a>`
     + `<button type="button" data-collapse-toggle="nav-menu" aria-controls="nav-menu" `

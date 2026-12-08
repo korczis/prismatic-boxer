@@ -1,4 +1,4 @@
-import type { LocalizedText } from '../i18n/pair';
+import { tr, type Lang, type LocalizedText } from '../i18n/pair';
 
 /**
  * The themes, as data: the one place that says what dark, light and Růžová are. Every surface
@@ -38,7 +38,13 @@ export interface Theme {
   chart: ChartTokens;
   /** The 3D skeleton's highlight: the joints and bones a page is about. */
   skeleton: { accent: string };
+  /** Its picture on a one-button switch, which shows the theme a press goes to. */
+  icon: ThemeIcon;
 }
+
+/** The pictures a switch can show for a theme (the landing draws them, src/landing/render.ts). */
+export const THEME_ICONS = ['moon', 'sun', 'heart'] as const;
+export type ThemeIcon = (typeof THEME_ICONS)[number];
 
 /** The validated categorical palettes (dataviz), one for dark surfaces and one for light. */
 const PALETTE = {
@@ -70,6 +76,7 @@ export const THEMES: readonly Theme[] = [
       palette: PALETTE.dark,
     },
     skeleton: { accent: LIME[400]! },
+    icon: 'moon',
   },
   {
     id: 'light',
@@ -82,6 +89,7 @@ export const THEMES: readonly Theme[] = [
       palette: PALETTE.light,
     },
     skeleton: { accent: LIME[400]! },
+    icon: 'sun',
   },
   {
     id: 'ruzova',
@@ -98,6 +106,7 @@ export const THEMES: readonly Theme[] = [
       palette: PALETTE.light,
     },
     skeleton: { accent: PINK[400]! },
+    icon: 'heart',
   },
 ];
 
@@ -165,6 +174,24 @@ export function nextChoice(c: ThemeChoice, withSystem = true): ThemeChoice {
   return order[(order.indexOf(c) + 1) % order.length];
 }
 
+/**
+ * A one-button switch's accessible name: the theme shown and the one a press goes to, from the
+ * registry's names (lower case inside the sentence). `withSystem` is false on the landing's switch,
+ * which cycles the themes only.
+ */
+export function switchLabel(c: ThemeChoice, withSystem = true, lang?: Lang): string {
+  const name = (x: ThemeChoice) => tr(x === SYSTEM ? SYSTEM_LABEL : themeById(x)!.label, lang)
+    .toLowerCase();
+  return tr(SWITCH_LABEL, lang).replace('{now}', name(c))
+    .replace('{next}', name(nextChoice(c, withSystem)));
+}
+
+/** The picture a one-button switch shows while `c` is in force: the next theme's. */
+export function switchIcon(c: ThemeChoice, withSystem = false): ThemeIcon {
+  const next = nextChoice(c, withSystem);
+  return (themeById(next) ?? themeById(DEFAULT_THEME)!).icon;
+}
+
 /** Every reason a theme is not complete; empty when it is. */
 export function themeErrors(t: Theme): string[] {
   const hex = /^#[0-9a-f]{6}$/i;
@@ -182,6 +209,7 @@ export function themeErrors(t: Theme): string[] {
     } else colour(`chart.${k}`, v);
   }
   colour('skeleton.accent', t.skeleton?.accent);
+  if (!THEME_ICONS.includes(t.icon)) out.push(`${t.id}: icon is not one of ${THEME_ICONS}`);
   const primary = t.colors.primary;
   if (primary) {
     for (const s of Object.keys(LIME) as Shade[]) colour(`colors.primary.${s}`, primary[s]);

@@ -10,9 +10,12 @@ import { nextChoice } from '../theme/themes';
 
 Alpine.data('page', () => ({
   dark: document.documentElement.classList.contains('dark'),
+  theme: currentTheme().id,
 
   toggleTheme() {
-    this.dark = applyChoice(nextChoice(currentTheme().id, false)).dark;
+    const t = applyChoice(nextChoice(currentTheme().id, false));
+    this.dark = t.dark;
+    this.theme = t.id;
   },
 }));
 
