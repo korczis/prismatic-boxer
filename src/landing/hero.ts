@@ -1,6 +1,7 @@
 // The hero simulator: the synthetic athlete as a glowing skeleton over the portrait, judged live
 // by the app's own coach. p5 draws; LiveDiagnosis decides what the page says.
 import type P5 from 'p5';
+import { scriptsReady, watchScripts } from '../kernel/scripts';
 import { BONES, type Landmark } from '../vision/types';
 import {
   boneAlpha, framing, jointAlpha, LiveDiagnosis, place, STAGE, type Diagnosis, type Framing,
@@ -29,8 +30,10 @@ export class Hero {
   private faultAt = -Infinity;
   private lastFault: string | undefined;
   private said = '';
+  private motion: MotionId;
 
   constructor(private readonly host: HTMLElement, private readonly opts: HeroOptions) {
+    this.motion = opts.motion;
     this.live = new LiveDiagnosis(programmeOf(opts.motion));
     this.frame = framing(programmeOf(opts.motion));
     if (opts.reduced) this.clock = STILL_AT;
@@ -53,9 +56,19 @@ export class Hero {
       this.p?.redraw();
     });
     ro.observe(host);
+    // The exercise scripts load behind the page (ADR 0012): a still athlete drawn before them is
+    // judged again, and a failure is reported though the diagnosis has not changed.
+    void scriptsReady.then(() => {
+      if (opts.reduced) this.live = new LiveDiagnosis(programmeOf(this.motion));
+      this.p?.redraw();
+    });
+    watchScripts(() => {
+      this.said = '';
+    });
   }
 
   setMotion(motion: MotionId): void {
+    this.motion = motion;
     this.live = new LiveDiagnosis(programmeOf(motion));
     this.frame = framing(programmeOf(motion));
     this.clock = this.opts.reduced ? STILL_AT : 0;
