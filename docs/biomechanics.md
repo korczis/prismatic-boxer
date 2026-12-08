@@ -340,7 +340,11 @@ gauge's ticks move with it. The page compares the count and every fault with the
 the code has it, marks each count and fault on an ECharts curve of the gauge's signal over the
 programme's parts, warns when a tuning breaks the order the analyser relies on (deep below
 shallow below up, retracted below extended), and keeps the exercise, the moment and every moved
-knob in its address, so a tuned run is a link. `validateTunables()` in `src/analyser/tunables.ts`
+knob in its address, so a tuned run is a link. Below the laboratory the page explains itself for
+the chosen exercise (`src/ui/analyser-explain.ts`): its thresholds with their defaults and ranges,
+its limits, and one example tuning from `EXPERIMENTS` that a unit test proves changes the run. The page and the
+3D laboratory (`#/laborator`) link to each other for the exercise that plays.
+`validateTunables()` in `src/analyser/tunables.ts`
 refuses a knob that is not a quoted threshold, a default off its own scale, or a tunable constant
 without a knob; the unit suite runs it.
 

@@ -137,7 +137,8 @@ const minutes = (s) => `${Math.round((s / 60) * 10) / 10} min`;
 export function plansRegion(plans, dayTotals, planCamera) {
   const day = (p, i) => {
     const t = dayTotals(p, i);
-    return `${minutes(t.workS)} work, ${minutes(t.restS)} rest${t.reps ? `, ${t.reps} reps` : ''}`;
+    return `${minutes(t.workS)} work, ${minutes(t.restS)} rest${t.reps
+      ? `, ${t.reps} push-ups` : ''}${t.squats ? `, ${t.squats} squats` : ''}`;
   };
   return table(['Plan', 'Level', 'Days', 'Camera', 'First day', 'Last day'], plans.map((p) => [
     `**${cell(p.name)}** (\`${p.id}\`)`,
