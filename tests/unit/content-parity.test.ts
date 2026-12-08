@@ -1,21 +1,22 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ArmCircleAnalyzer } from '../../src/analysis/armCircles';
+import { JumpingJackAnalyzer } from '../../src/analysis/jumpingJacks';
 import { PushupAnalyzer } from '../../src/analysis/pushups';
 import { SquatAnalyzer } from '../../src/analysis/squats';
 import type { PoseFrame } from '../../src/vision/types';
 import {
-  armCircleCorpus, corpus, matrix, outcome, PUSHUP_GAUGES, RATES, squatCorpus, type CorpusAnalyser,
-  type Outcome,
+  armCircleCorpus, corpus, jackCorpus, matrix, outcome, PUSHUP_GAUGES, RATES, squatCorpus,
+  type CorpusAnalyser, type Outcome,
 } from './content-corpus';
 
 // The golden outcomes of each definition were written by its TypeScript analyser as it stood
 // before the definition moved to content/ (ADR 0012): push-ups at 3c2ea1b, with the forearm rule
 // of the plank (I037); squats at the commit that wrote tests/fixtures/content/squats*.json
-// (I042); arm circles at the commit that wrote tests/fixtures/content/armCircles*.json (I043).
-// The test holds every later analyser to them, frame by frame (the digest and the gauge sums
-// cover every frame). BOXER_GOLDEN=write rewrites every file, BOXER_GOLDEN=write:<id> those
-// of one definition, which is only right when a change of behaviour is intended and reviewed.
+// (I042); arm circles and jumping jacks at the commits that wrote
+// tests/fixtures/content/<id>*.json (I043, I045). The test holds every later analyser to them,
+// frame by frame (the digest and the gauge sums cover every frame). BOXER_GOLDEN=write rewrites
+// every file, BOXER_GOLDEN=write:<id> those of one definition, which is only right when a change of behaviour is intended and reviewed.
 
 /** Equal angles (or sums of 30 of them) on any processor: within a thousandth of a degree. */
 const near = (a: number, b: number, what: string) =>
@@ -41,6 +42,8 @@ const DEFINITIONS: readonly Definition[] = [
     counts: REPS, faults: ['shallowSquat'] },
   { id: 'armCircles', make: () => new ArmCircleAnalyzer(), corpus: armCircleCorpus,
     gauges: ['speed'], counts: ['forward', 'backward'], faults: ['bentArms', 'smallCircles'] },
+  { id: 'jumpingJacks', make: () => new JumpingJackAnalyzer(), corpus: jackCorpus,
+    gauges: ['arms', 'feet'], counts: REPS, faults: ['armsLow', 'feetNarrow'] },
 ];
 
 const writes = (id: string) => ['write', `write:${id}`].includes(process.env.BOXER_GOLDEN ?? '');
@@ -50,11 +53,13 @@ for (const d of DEFINITIONS) {
     const GOLDEN = `tests/fixtures/content/${d.id}.golden.json`;
     /** One line per trace, programme and motion at every frame rate. */
     const RATES_GOLDEN = `tests/fixtures/content/${d.id}-rates.golden.json`;
-    const runs = Object.entries(d.corpus()).map(([name, fs]) =>
+    /** Run once, by the first test that asks: a filtered run of one definition runs no other. */
+    let memo: Array<readonly [string, Outcome]> | null = null;
+    const runs = () => memo ??= Object.entries(d.corpus()).map(([name, fs]) =>
       [name, outcome(d.make(), fs, d.gauges)] as const);
 
     it('says on every frame of every trace what the TypeScript table said', () => {
-      const now: Record<string, Outcome> = Object.fromEntries(runs);
+      const now: Record<string, Outcome> = Object.fromEntries(runs());
       if (writes(d.id)) writeFileSync(GOLDEN, `${JSON.stringify(now, null, 2)}\n`);
       expect(existsSync(GOLDEN), `${GOLDEN} is missing`).toBe(true);
       const golden = JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, Outcome>;
@@ -101,11 +106,11 @@ for (const d of DEFINITIONS) {
 
     it(`reaches every outcome the machine has: ${[...d.counts, ...d.faults].join(', ')}`, () => {
       for (const k of d.counts) {
-        expect(runs.some(([, o]) => Number(o.final[k]) > 0), k).toBe(true);
+        expect(runs().some(([, o]) => Number(o.final[k]) > 0), k).toBe(true);
       }
       for (const f of d.faults) {
         const faults = (o: Outcome) => o.final.faults as Record<string, number>;
-        expect(runs.some(([, o]) => faults(o)[f] > 0), f).toBe(true);
+        expect(runs().some(([, o]) => faults(o)[f] > 0), f).toBe(true);
       }
     });
   });

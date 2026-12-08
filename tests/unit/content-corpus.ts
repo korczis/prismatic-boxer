@@ -198,6 +198,49 @@ export function armCircleCorpus(): Record<string, Array<PoseFrame | null>> {
   };
 }
 
+/**
+ * The jumping-jack corpus (I045): every committed trace and the synthetic athlete in the shapes
+ * that reach every branch of the jack machine: full jacks, low arms, narrow feet; arm circles
+ * (arms up, feet together), shadowboxing (feet apart, arms low), squats, lunges and a plank that
+ * must not count; the camera turned 45 and 90 degrees; an arm hidden, legs occluded, lost frames
+ * past POSE_GAP, a desk camera; jacks slower than JACK_MAX_MS; low frame rates and landmark noise.
+ */
+export function jackCorpus(): Record<string, Array<PoseFrame | null>> {
+  const jacks = frames('jacks', 20000);
+  return {
+    ...traces(),
+    'programme:demo': programme('demo'),
+    'programme:jacks': programme('jacks'),
+    'programme:body': programme('body'),
+    'programme:legFaults': programme('legFaults'),
+    'programme:circles': programme('circles'),
+    'programme:jacks@8fps': programme('jacks', 8),
+    'programme:jacks@15fps': programme('jacks', 15),
+    ...Object.fromEntries((['jacks', 'jacksLowArms', 'jacksNarrow', 'circlesForward',
+      'circlesSide', 'shadowbox', 'squats', 'lunges', 'plank', 'idle'] as const)
+      .map((m) => [`motion:${m}`, frames(m, 20000)])),
+    ...Object.fromEntries([45, 90].map((deg) => [`motion:jacks:yaw${deg}`, yawed(jacks, deg)])),
+    'motion:jacks:leftArmHidden': edit(jacks, (g) => {
+      for (const k of [11, 13, 15]) g.world[k].visibility = 0.1;
+    }),
+    'motion:jacks:legsOccluded': jacks.map((f) => {
+      if (!f || Math.floor(f.t / 1300) % 3 !== 1) return f;
+      const g = structuredClone(f);
+      for (const id of [23, 24, 27, 28]) g.world[id].visibility = 0.2;
+      return g;
+    }),
+    'motion:jacks:lost': jacks.map((f) => (f && f.t >= 9000 && f.t < 9600 ? null : f)),
+    'motion:jacks:desk': upperBody(jacks),
+    ...Object.fromEntries([2, 3].map((k) => [`motion:jacks:${k}xSlower`, slowed('jacks', k)])),
+    ...Object.fromEntries(SQUAT_NOISE.flatMap((cm) => [
+      [`noise:jacks:${cm}cm`, shaken(jacks, cm, 0)],
+      [`noise:jacks:${cm}cm:300ms`, shaken(jacks, cm, 300)],
+      [`noise:programme:legFaults:${cm}cm`, shaken(programme('legFaults'), cm, 300)],
+    ])),
+    'jitter:demo': jitterDemo(),
+  };
+}
+
 /** Every committed landmark trace, by name. */
 function traces(): Record<string, Array<PoseFrame | null>> {
   const dir = 'tests/fixtures/traces';
@@ -256,11 +299,11 @@ export function* matrix(): Generator<[string, Array<PoseFrame | null>]> {
 const WINDOW = 30;
 
 /**
- * What an analyser of a script reports: reps with their depth and time, circles with their
- * direction, and faults.
+ * What an analyser of a script reports: reps with their time (and depth, where it has one),
+ * circles with their direction, and faults.
  */
 export type CorpusEvent =
-  | { type: 'rep'; t: number; depth: number; durationMs: number }
+  | { type: 'rep'; t: number; depth?: number; durationMs: number }
   | { type: 'circle'; t: number; direction: string }
   | { type: 'fault'; t: number; fault: string };
 
@@ -279,7 +322,8 @@ export interface CorpusAnalyser {
 
 /** One event as the golden files write it. */
 const line = (e: CorpusEvent) => e.type === 'rep'
-  ? `rep@${Math.round(e.t)} depth ${e.depth} ${Math.round(e.durationMs)} ms`
+  ? `rep@${Math.round(e.t)}${e.depth === undefined ? '' : ` depth ${e.depth}`} `
+    + `${Math.round(e.durationMs)} ms`
   : e.type === 'circle' ? `circle@${Math.round(e.t)} ${e.direction}`
     : `${e.fault}@${Math.round(e.t)}`;
 
