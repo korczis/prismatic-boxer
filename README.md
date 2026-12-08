@@ -28,8 +28,8 @@ Everything runs in your browser. The pose model is
 [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)
 compiled to WebAssembly, the per-frame arithmetic is a Rust kernel compiled to WebAssembly, and
 the journal is `localStorage`. There is no server to send a frame to, no account and no
-telemetry; a gate reads the code and the built site to keep it that way
-([`project.user-data-stays-local`](.ai/repo/rules/project/user-data-stays-local.v1.md)).
+telemetry: the usage report MediaPipe would send to Google is refused in the page. A gate and a
+browser test keep it that way ([what they prove, and what not](docs/privacy.md)).
 
 | Try it | |
 |---|---|
@@ -355,7 +355,7 @@ What BoxER shares with them, and the file of this repository that holds it:
 - **Supervised by Majordomus** (from [Majordomus](https://majordomus.dev/)). An .ai layer of rules, gates and a task lifecycle; a task is done only when it is on main, deployed, and verified in a browser. [`.ai/README.md`](.ai/README.md)
 - **One visual system** (from [Prismatic](https://korczis.github.io/prismatic-site/)). Flowbite Pro on Tailwind, Alpine.js and ECharts: the same building blocks the Prismatic site is built from. [`.ai/repo/rules/project/flowbite-gate.v1.md`](.ai/repo/rules/project/flowbite-gate.v1.md)
 - **Derived documentation** (from [Prismatic](https://korczis.github.io/prismatic-site/)). Numbers and figures are generated from the code and CI refuses a stale copy, as the Prismatic site is mined from the platform's repository. [`scripts/readme.mjs`](scripts/readme.mjs)
-- **Data stays on the device** (from [Prismatic Pocket](https://korczis.github.io/prismatic-flipperzero/)). No server, no telemetry. Every page carries a CSP with connect-src 'self', and a browser test records every request of a whole training: none goes anywhere else. [`.ai/repo/rules/project/user-data-stays-local.v1.md`](.ai/repo/rules/project/user-data-stays-local.v1.md)
+- **Data stays on the device** (from [Prismatic Pocket](https://korczis.github.io/prismatic-flipperzero/)). No server, no telemetry. The CSP of every page blocks script requests to other sites, and a browser test watches a demo training and a camera session: nothing goes anywhere else. [`.ai/repo/rules/project/user-data-stays-local.v1.md`](.ai/repo/rules/project/user-data-stays-local.v1.md)
 - **Simulators over pictures** (from [algoglyph](https://korczis.github.io/algoglyph/)). p5.js in instance mode, state in the address, paused off screen, reduced motion respected, numbers measured from the running model. [`.ai/repo/rules/project/viz-ergonomics.v1.md`](.ai/repo/rules/project/viz-ergonomics.v1.md)
 - **Rust in WebAssembly** (from [algoglyph](https://korczis.github.io/algoglyph/)). A compute kernel in Rust compiled to WebAssembly with a TypeScript twin as its test oracle; algoglyph computes its path-finding experiment the same way. [`docs/wasm.md`](docs/wasm.md)
 <!-- boxer:derived:end family -->

@@ -1,5 +1,5 @@
 import Alpine from 'alpinejs';
-import { CUE_PATTERNS } from '../device/audio';
+import { CUE_PATTERNS, localCzechVoice } from '../device/audio';
 import { boxerKeys, deleteAll, traffic } from '../privacy/local';
 import { loadPrefs, savePrefs, validMass } from '../biomech/prefs';
 import { DEFAULT_MASS_KG, MAX_MASS_KG, MIN_MASS_KG } from '../kernel/biomech';
@@ -92,7 +92,18 @@ export function readSettings(form: HTMLFormElement): { settings?: ExerciseSettin
   };
 }
 
+/** The settings page; deleting everything draws it again, so no deleted value stays in the form. */
 export function renderSettings(root: HTMLElement): () => void {
+  let leave = () => {};
+  const draw = () => {
+    leave();
+    leave = renderForm(root, draw);
+  };
+  draw();
+  return () => leave();
+}
+
+function renderForm(root: HTMLElement, redraw: () => void): () => void {
   const s = journal.settings;
   const routine = currentRoutine();
   const sound = soundPrefs();
@@ -214,6 +225,7 @@ export function renderSettings(root: HTMLElement): () => void {
         <section class="${CARD}" data-testid="privacy-card">
           <h2 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Soukromí</h2>
           <p class="text-sm text-gray-900 dark:text-white" data-bind="sent"></p>
+          <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" data-bind="voice"></p>
           <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" data-bind="kept"></p>
           <div class="mt-4 flex flex-wrap gap-2" data-bind="delete"></div>
         </section>
@@ -258,14 +270,15 @@ export function renderSettings(root: HTMLElement): () => void {
     const files = plural(t.requests, 'načtený soubor', 'načtené soubory', 'načtených souborů');
     bind('sent').innerHTML = `<span data-testid="privacy-sent" data-off-device="${t.offDevice}"
       data-requests="${t.requests}">${t.offDevice === 0
-        ? `Mimo toto zařízení neodešel <strong>žádný bajt</strong>: ${files}, všechno
-          z tohoto webu, nic jinam.`
+        ? `Od otevření stránky prohlížeč eviduje ${files}, <strong>všechno z tohoto
+          webu</strong>, žádný požadavek jinam.`
         : `<strong>${plural(t.offDevice, 'požadavek mířil', 'požadavky mířily',
           'požadavků mířilo')}</strong> jinam než na tento web (z ${files}).`}</span>`;
     const keys = boxerKeys(localStorage);
     bind('kept').innerHTML = `<span data-testid="privacy-kept" data-count="${keys.length}">V tomto
       prohlížeči BoxER drží ${plural(keys.length, 'záznam', 'záznamy', 'záznamů')}:
-      deník, nastavení a rozpracovaný trénink. Nic z toho neopouští zařízení.</span>`;
+      deník, nastavení a rozpracovaný trénink. BoxER nic z toho neposílá. Smazání odstraní
+      všechny; zůstane jen zvolený motiv a prázdná pomocná položka úvodní stránky.</span>`;
     bind('delete').innerHTML = confirming
       ? `<button type="button" class="${BTN.danger}" data-action="delete-all"
           data-testid="delete-all-confirm">${icon('trash', 'mr-2 h-5 w-5')}Opravdu smazat
@@ -276,13 +289,26 @@ export function renderSettings(root: HTMLElement): () => void {
           data-testid="delete-all">${icon('trash', 'mr-2 h-5 w-5')}Smazat všechna data</button>`;
   };
   showPrivacy();
+  // The list of voices may arrive after the page.
+  const speech = globalThis.speechSynthesis ?? null;
+  const showVoice = () => {
+    const local = localCzechVoice(speech) !== null;
+    bind('voice').innerHTML = `<span data-testid="privacy-voice" data-local="${local}">${local
+      ? 'Opravy nahlas říká český hlas uložený v tomto zařízení.'
+      : `Tento prohlížeč nenabízí český hlas uložený v zařízení, proto BoxER opravy jen ukazuje.
+        Online hlasu by musel jejich text poslat.`}</span>`;
+  };
+  showVoice();
+  speech?.addEventListener?.('voiceschanged', showVoice);
 
   const unbind = onAction(root, {
     'delete-all-ask': () => showPrivacy(true),
     'delete-all-cancel': () => showPrivacy(),
     'delete-all': () => {
       const gone = deleteAll(localStorage);
-      showPrivacy();
+      cues().muted = soundPrefs().muted;
+      redraw();
+      root.querySelector<HTMLElement>('[data-testid="delete-all"]')!.focus();
       toast(`Smazáno: ${plural(gone.length, 'záznam', 'záznamy', 'záznamů')}.`);
     },
     preview: async (el) => {
@@ -297,6 +323,7 @@ export function renderSettings(root: HTMLElement): () => void {
   });
   return () => {
     unbind();
+    speech?.removeEventListener?.('voiceschanged', showVoice);
     form.removeEventListener('submit', onSubmit);
     themeSel.removeEventListener('change', onTheme);
   };

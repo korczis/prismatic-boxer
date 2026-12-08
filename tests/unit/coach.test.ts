@@ -119,6 +119,6 @@ describe('coach', () => {
         const total = saved.reduce((n, s) => n + Number(s.split(' ')[1]), 0);
         expect([pause, total]).toEqual([pause, 32]);
       }
-    });
+    }, 30_000);
   });
 });

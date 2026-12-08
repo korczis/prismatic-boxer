@@ -185,10 +185,11 @@ export const SHARED: Shared[] = [
     from: 'pocket',
     title: { cs: 'Data zůstávají u tebe', en: 'Data stays on the device' },
     body: {
-      cs: 'Žádný server, žádná telemetrie. Každá stránka nese CSP s connect-src \'self\' a test '
-        + 'v prohlížeči zaznamená každý požadavek celého tréninku: žádný nemíří jinam.',
-      en: 'No server, no telemetry. Every page carries a CSP with connect-src \'self\', and a '
-        + 'browser test records every request of a whole training: none goes anywhere else.',
+      cs: 'Žádný server, žádná telemetrie. CSP každé stránky blokuje požadavky skriptů '
+        + 'na jiné weby a test v prohlížeči sleduje ukázkový trénink i kameru: nic nemíří jinam.',
+      en: 'No server, no telemetry. The CSP of every page blocks script requests to other '
+        + 'sites, and a browser test watches a demo training and a camera session: nothing goes '
+        + 'anywhere else.',
     },
     path: '.ai/repo/rules/project/user-data-stays-local.v1.md',
   },
