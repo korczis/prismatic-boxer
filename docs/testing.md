@@ -18,7 +18,7 @@ a real browser after every deploy.
 | [`tests/unit/analysis.test.ts`](../tests/unit/analysis.test.ts) | geometry · body · push-ups · arm circles · shadowboxing |
 | [`tests/unit/biomech-view.test.ts`](../tests/unit/biomech-view.test.ts) | metric table · why nothing is counted · arm circles as the real pose model reads them · telemetry · live chart series · skeleton · overlay over a cropped picture · overlay preferences · HUD layers · biomechanics with the hips or the reach out of sight |
 | [`tests/unit/biomech.test.ts`](../tests/unit/biomech.test.ts) | biomechanics (mirrors the Rust module) · biomechanics (TypeScript reference) |
-| [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach |
+| [`tests/unit/coach.test.ts`](../tests/unit/coach.test.ts) | coach · saves every action once |
 | [`tests/unit/device.test.ts`](../tests/unit/device.test.ts) | cue player · wake lock · full screen |
 | [`tests/unit/entities.test.ts`](../tests/unit/entities.test.ts) | every row of every table has a page · the relation graph · a new row appears everywhere with no other edit · routes · derivations · the HTML of the pages · the library |
 | [`tests/unit/exercise-overlay.test.ts`](../tests/unit/exercise-overlay.test.ts) | the exercise overlay · the mark renderer |
@@ -39,7 +39,7 @@ a real browser after every deploy.
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) |
-| [`tests/unit/squats.test.ts`](../tests/unit/squats.test.ts) | squats |
+| [`tests/unit/squats.test.ts`](../tests/unit/squats.test.ts) | squats · a squat is both legs, the hips going down, and more than one of them |
 | [`tests/unit/store.test.ts`](../tests/unit/store.test.ts) | Journal: idempotent saving · validateSession · Journal: settings, goal, routines · Journal: export and import |
 | [`tests/unit/strokes.test.ts`](../tests/unit/strokes.test.ts) | punches of a known speed · the kinetic chain · what the camera only guesses · sway · push-ups of a known work |
 | [`tests/unit/technique-guides.test.ts`](../tests/unit/technique-guides.test.ts) | the technique guides |
