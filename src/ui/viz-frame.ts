@@ -24,8 +24,8 @@ function setMax(frame: HTMLElement, on: boolean) {
 /** Wires every frame under `root`, those drawn later too. Returns the way to unwire them. */
 export function maximisable(root: HTMLElement): () => void {
   const onClick = (ev: Event) => {
-    const button = (ev.target as Element).closest('[data-viz-max]');
-    const frame = button?.closest<HTMLElement>('[data-frame]');
+    const frame = (ev.target as Element).closest('[data-viz-max]')
+      ?.closest<HTMLElement>('[data-frame]');
     if (frame) setMax(frame, !frame.classList.contains(MAX));
   };
   // Before the page's own Escape: a chart over a maximised stage closes first, alone.
