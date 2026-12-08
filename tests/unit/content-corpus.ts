@@ -241,6 +241,56 @@ export function jackCorpus(): Record<string, Array<PoseFrame | null>> {
   };
 }
 
+/**
+ * The plank corpus (I046): every committed trace and the synthetic athlete in the shapes that
+ * reach every branch of the hold: a plank on straight arms and on the forearms, sagging and piked
+ * hips; push-ups, whose elbows move, and standing exercises that are no plank; the knees down on
+ * the floor; the camera turned 45 and 90 degrees; an arm hidden, legs occluded, a short dropout
+ * and frames lost past POSE_GAP, a desk camera; low frame rates and landmark noise.
+ */
+export function plankCorpus(): Record<string, Array<PoseFrame | null>> {
+  const plank = frames('plank', 20000);
+  return {
+    ...traces(),
+    'programme:demo': programme('demo'),
+    'programme:plank': programme('plank'),
+    'programme:body': programme('body'),
+    'programme:faults': programme('faults'),
+    'programme:pushups': programme('pushups'),
+    'programme:plank@8fps': programme('plank', 8),
+    'programme:plank@15fps': programme('plank', 15),
+    ...Object.fromEntries((['plank', 'plankHigh', 'plankSag', 'plankPike', 'pushups',
+      'pushupsSag', 'pushupsShallow', 'squats', 'jacks', 'idle'] as const)
+      .map((m) => [`motion:${m}`, frames(m, 20000)])),
+    ...Object.fromEntries([45, 90].map((deg) => [`motion:plank:yaw${deg}`, yawed(plank, deg)])),
+    ...Object.fromEntries((['plankSag', 'plankPike'] as const).map((m) =>
+      [`motion:${m}:yaw45`, yawed(frames(m, 20000), 45)])),
+    // The knees lowered to the floor, as low as the ankles: a rest, not a plank.
+    'motion:plank:knees': edit(plank, (g) => {
+      g.world[25].y = g.world[27].y;
+      g.world[26].y = g.world[28].y;
+    }),
+    'motion:plank:leftArmHidden': edit(plank, (g) => {
+      for (const k of [11, 13, 15]) g.world[k].visibility = 0.1;
+    }),
+    'motion:plank:legsOccluded': plank.map((f) => {
+      if (!f || Math.floor(f.t / 1300) % 3 !== 1) return f;
+      const g = structuredClone(f);
+      for (const id of [23, 24, 25, 26, 27, 28]) g.world[id].visibility = 0.2;
+      return g;
+    }),
+    'motion:plank:dropout': plank.map((f) => (f && f.t >= 6000 && f.t < 6200 ? null : f)),
+    'motion:plank:lost': plank.map((f) => (f && f.t >= 9000 && f.t < 9800 ? null : f)),
+    'motion:plank:desk': upperBody(plank),
+    ...Object.fromEntries(SQUAT_NOISE.flatMap((cm) => [
+      [`noise:plank:${cm}cm`, shaken(plank, cm, 0)],
+      [`noise:plankSag:${cm}cm:300ms`, shaken(frames('plankSag', 20000), cm, 300)],
+      [`noise:programme:body:${cm}cm`, shaken(programme('body'), cm, 300)],
+    ])),
+    'jitter:demo': jitterDemo(),
+  };
+}
+
 /** Every committed landmark trace, by name. */
 function traces(): Record<string, Array<PoseFrame | null>> {
   const dir = 'tests/fixtures/traces';
@@ -300,11 +350,12 @@ const WINDOW = 30;
 
 /**
  * What an analyser of a script reports: reps with their time (and depth, where it has one),
- * circles with their direction, and faults.
+ * circles with their direction, the whole seconds of a hold, and faults.
  */
 export type CorpusEvent =
   | { type: 'rep'; t: number; depth?: number; durationMs: number }
   | { type: 'circle'; t: number; direction: string }
+  | { type: 'second'; t: number; heldMs: number }
   | { type: 'fault'; t: number; fault: string };
 
 /** The counts a repetition analyser keeps; an arm-circle analyser keeps its own. */
@@ -325,7 +376,8 @@ const line = (e: CorpusEvent) => e.type === 'rep'
   ? `rep@${Math.round(e.t)}${e.depth === undefined ? '' : ` depth ${e.depth}`} `
     + `${Math.round(e.durationMs)} ms`
   : e.type === 'circle' ? `circle@${Math.round(e.t)} ${e.direction}`
-    : `${e.fault}@${Math.round(e.t)}`;
+    : e.type === 'second' ? `second@${Math.round(e.t)} ${Math.round(e.heldMs)} ms`
+      : `${e.fault}@${Math.round(e.t)}`;
 
 /**
  * What a run of an analyser said on every frame. The digest covers what is discrete: the events,
