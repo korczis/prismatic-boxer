@@ -1,14 +1,25 @@
 {
+  "ARM_CIRCLES": {
+    "path": "src/analysis/armCircles.ts",
+    "line": 42,
+    "doc": "The arm-circle definition (ADR 0012, I043): its logic is content/exercises/armCircles.rhai, run by the WebAssembly kernel; its interface content/exercises/armCircles.json; every number it decides by a file under content/thresholds/. This module reads each arm's angle and reach in the two planes of the body from a frame, and keeps the counts of what the script reports. Each wrist's position around its shoulder is read in two planes of the body. In the sagittal plane 0 points down, PI/2 forward and PI up, so forward circles turn the angle up and backward circles down, whichever way the person faces the camera. In the frontal plane 0 points down and PI/2 out to the arm's own side, so windmills that rise on the outside count as forward. An arm is read in a plane only while its wrist reaches out in that plane, and the arms' turns are averaged, never their positions, so arms circling out of step add up instead of cancelling. A circle is counted in whichever plane completes a turn first."
+  },
   "ARM_TO_SHOULDERS": {
     "path": "src/vision/framing.ts",
     "line": 18,
     "doc": "Arm length (shoulder to wrist) as a multiple of shoulder width. A forearm pointing at the camera looks short, so the reach drawn around a shoulder is never less than this; the unit suite checks it against the synthetic athlete's proportions.",
     "unit": "shoulder widths"
   },
+  "ARM_VISIBILITY": {
+    "path": "content/thresholds/ARM_VISIBILITY.json",
+    "line": 4,
+    "doc": "Confidence of an arm's worst joint (shoulder, elbow, wrist) under which the arm is not read.",
+    "unit": "share"
+  },
   "ARMS_STRAIGHT": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 25,
-    "doc": "Elbow angle under which the arms count as bent.",
+    "path": "content/thresholds/ARMS_STRAIGHT.json",
+    "line": 4,
+    "doc": "Elbow angle under which the arms count as bent while circling.",
     "unit": "degrees"
   },
   "BENT_BEST_MAX": {
@@ -90,16 +101,16 @@
     "unit": "m"
   },
   "BRIDGE_MS": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 65,
-    "doc": "How long (ms) an arm may be unreadable in a plane before its turn is no longer joined up. A wrist that crosses the chest passes close to its shoulder as the camera sees it, so each circle has a short stretch with no angle.",
+    "path": "content/thresholds/BRIDGE_MS.json",
+    "line": 4,
+    "doc": "How long an arm may be unreadable in a plane before its turn is no longer joined up: a wrist that crosses the chest passes close to its shoulder as the camera sees it.",
     "unit": "ms"
   },
   "BRIDGE_TURN": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 67,
-    "doc": "The largest turn (radians) joined up over such a stretch: near half a turn has no direction.",
-    "unit": "radians"
+    "path": "content/thresholds/BRIDGE_TURN.json",
+    "line": 4,
+    "doc": "The largest turn joined up over such a stretch: near half a turn has no direction.",
+    "unit": "rad"
   },
   "CENTRE_BAND": {
     "path": "src/vision/framing.ts",
@@ -114,21 +125,27 @@
     "unit": "ms"
   },
   "CIRCLE_RADIUS": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 27,
-    "doc": "Wrist distance from the shoulder, as a share of arm length, under which a circle is small.",
+    "path": "content/thresholds/CIRCLE_RADIUS.json",
+    "line": 4,
+    "doc": "Wrist distance from the shoulder in the circling plane, as a share of arm length, under which a circle is small.",
     "unit": "share"
   },
   "CIRCLE_REST": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 36,
-    "doc": "Angular speed (rad/s) under which the arms rest and a circle in progress is forgotten: the loops of separate punches would otherwise add up to a circle over a round.",
+    "path": "content/thresholds/CIRCLE_REST.json",
+    "line": 4,
+    "doc": "Angular speed under which the arms rest and a circle in progress is forgotten: the loops of separate punches would otherwise add up to a circle over a round.",
     "unit": "rad/s"
+  },
+  "CIRCLE_SMOOTHING": {
+    "path": "content/thresholds/CIRCLE_SMOOTHING.json",
+    "line": 4,
+    "doc": "Weight of each new picture in the arms' smoothed angular speed, per plane.",
+    "unit": "share"
   },
   "CIRCLE_TUNING": {
     "path": "src/analysis/armCircles.ts",
-    "line": 139,
-    "doc": "The arm-circle analyser's thresholds: the constants above, or a laboratory's own values."
+    "line": 69,
+    "doc": "The arm-circle analyser's thresholds: the files' values, or a laboratory's own."
   },
   "CIRCLE_TURN": {
     "path": "src/analysis/footwork.ts",
@@ -137,9 +154,9 @@
     "unit": "degrees"
   },
   "CIRCLING_SPEED": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 31,
-    "doc": "Angular speed (rad/s) above which the arms count as circling.",
+    "path": "content/thresholds/CIRCLING_SPEED.json",
+    "line": 4,
+    "doc": "Angular speed above which the arms count as circling, and their form is judged.",
     "unit": "rad/s"
   },
   "COMBO_GAP": {
@@ -250,6 +267,12 @@
     "doc": "Below this share of the arm's length in guard, the arm at a punch is foreshortened: it points at the camera and the pose model lost its depth. The punch counts; its form is not judged.",
     "unit": "share"
   },
+  "FORM_SHARE": {
+    "path": "content/thresholds/FORM_SHARE.json",
+    "line": 4,
+    "doc": "Share of a circle's circling pictures with bent arms (or a small circle) beyond which the circle is named for it.",
+    "unit": "share"
+  },
   "FROM_GUARD": {
     "path": "src/analysis/shadowbox.ts",
     "line": 102,
@@ -272,6 +295,12 @@
     "line": 69,
     "doc": "A hand is up in guard within this distance (m) of its shoulder, at the chin or higher.",
     "unit": "m"
+  },
+  "HALF_TURN": {
+    "path": "content/thresholds/HALF_TURN.json",
+    "line": 4,
+    "doc": "Half a turn, pi: angles wrap to within it, and two of them are one circle.",
+    "unit": "rad"
   },
   "HIPS_TURN": {
     "path": "src/analysis/defence.ts",
@@ -482,9 +511,9 @@
     "unit": "degrees"
   },
   "PLANE_REACH": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 41,
-    "doc": "In-plane reach, as a share of arm length, under which an arm's angle in that plane is noise: the wrist then sits near the plane's centre and a millimetre swings the angle by half a turn.",
+    "path": "content/thresholds/PLANE_REACH.json",
+    "line": 4,
+    "doc": "In-plane reach of the wrist from its shoulder, as a share of arm length, under which the arm's angle in that plane is noise: the wrist sits near the plane's centre and a millimetre swings the angle by half a turn.",
     "unit": "share"
   },
   "PLANK_GRACE": {
@@ -682,6 +711,12 @@
     "doc": "The fewest poses per second a technique score is given at.",
     "unit": "fps"
   },
+  "SECOND": {
+    "path": "content/thresholds/SECOND.json",
+    "line": 4,
+    "doc": "One second: turns per millisecond become radians per second.",
+    "unit": "ms"
+  },
   "SEEN_VISIBILITY": {
     "path": "src/vision/framing.ts",
     "line": 10,
@@ -859,10 +894,10 @@
     "doc": "Every analyser's tunable thresholds by their constant's name, as in the source: the defaults are the constants, and a laboratory may change any of them for one coach."
   },
   "TURN_BACK": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 69,
-    "doc": "How far (radians) the arms must turn back before it is a change of direction, not noise.",
-    "unit": "radians"
+    "path": "content/thresholds/TURN_BACK.json",
+    "line": 4,
+    "doc": "How far the arms must turn back before it is a change of direction, not noise; what was turned the other way is dropped.",
+    "unit": "rad"
   },
   "UPPERCUT_TOP": {
     "path": "src/analysis/shadowbox.ts",
@@ -871,9 +906,9 @@
     "unit": "m"
   },
   "UPRIGHT_TILT": {
-    "path": "src/analysis/armCircles.ts",
-    "line": 29,
-    "doc": "Torso tilt (degrees) beyond which the person is not standing, so not circling arms.",
+    "path": "content/thresholds/UPRIGHT_TILT.json",
+    "line": 4,
+    "doc": "Torso tilt beyond which the person is not standing, so not circling arms or shadowboxing.",
     "unit": "degrees"
   }
 }
