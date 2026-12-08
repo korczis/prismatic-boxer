@@ -27,7 +27,7 @@ import {
   countOf, countWord, DIRECTION_TEXT, EXERCISE_NAME, FAULT_TEXT, PHASE_TEXT,
 } from './labels';
 import { go, href, setParams, type Route } from './router';
-import { toast } from './stores';
+import { dismissToast, toast } from './stores';
 import { liveExerciseChart } from './exerciseChart';
 import { footworkTimeline } from './footwork-timeline';
 import { detailChips, techniquePanel } from './technique';
@@ -48,6 +48,10 @@ export const CAMERA_HELP: Record<string, { title: string; text: string }> = {
   'in-use': {
     title: 'Kameru používá jiná aplikace',
     text: 'Zavři videohovor nebo jinou aplikaci, která kameru drží, a zkus to znovu.',
+  },
+  lost: {
+    title: 'Kamera se odpojila',
+    text: 'Připoj ji znovu, nebo jí vrať povolení v adresním řádku, a zkus to znovu.',
   },
   unsupported: {
     title: 'Prohlížeč kameru nepodporuje',
@@ -209,7 +213,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     canvas.height = Math.max(1, Math.round(r.height * dpr));
   }
 
-  /** What the journal has so far of the session, the set or the rounds; null outside of work. */
+  /** What the journal has so far of the session, the set or all the rounds; null outside of work. */
   function tally(): number | null {
     if (mode === 'auto') return sessionCount;
     if (!runner || runner.done) return null;
@@ -321,9 +325,12 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   /** The source failed (or never started): say why and offer the way out. */
   function failSource(code: string) {
+    closeAuto();
     stopSource();
     srcKind = 'none';
     setModel('error', 'Kamera neběží');
+    setPresence(null);
+    setDetected(null);
     bind('placeholder').hidden = false;
     showError(code);
     paint();
@@ -376,6 +383,11 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     }
   }
 
+  /** Ends automatic mode's open session, if any, and saves it. */
+  function closeAuto() {
+    if (coach && mode === 'auto') for (const e of coach.stop(frameT)) handleAuto(e);
+  }
+
   function saveAuto(e: Extract<CoachEvent, { type: 'end' }>) {
     if (e.summary.count === 0 && e.summary.durationMs < 3000) return;
     const startedAt = frames.wallOf(e.summary.startT);
@@ -383,17 +395,46 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       source: srcKind === 'camera' ? 'camera' : 'demo',
       startedAt,
     });
-    const r = journal.save(s);
+    writeAuto(s, `${EXERCISE_NAME[e.summary.exercise]} · ${countText(e.summary.exercise,
+      e.summary.count)}`);
+  }
+
+  /** The sessions the journal refused, all on one toast: a phone has no room for a pile. */
+  let refused: Array<{ s: NewSession; what: string }> = [];
+  let refusedToast = 0;
+  function offerRefused(s: NewSession, what: string) {
+    refused.push({ s, what });
+    dismissToast(refusedToast);
+    refusedToast = toast(`Zápis do deníku se nepodařil: ${refused.map((x) => x.what).join(', ')}. `
+      + 'Nejspíš je plné úložiště prohlížeče.', {
+      action: 'Zkusit znovu',
+      run: () => {
+        const again = refused;
+        refused = [];
+        for (const x of again) writeAuto(x.s, x.what);
+      },
+      ms: 0,
+    });
+  }
+
+  /** Writes a session to the journal; a refused write (full storage) stays on offer. */
+  function writeAuto(s: NewSession, what: string) {
+    let r;
+    try {
+      r = journal.save(s);
+    } catch {
+      offerRefused(s, what);
+      return;
+    }
     if (r.status === 'conflict') return;
-    savedAuto.unshift(r.session);
+    const { session } = r;
+    savedAuto.unshift(session);
     play('done');
-    const what = `${EXERCISE_NAME[e.summary.exercise]} · ${countText(e.summary.exercise,
-      e.summary.count)}`;
     toast(`Uloženo do deníku: ${what}`, {
       action: 'Vrátit',
       run: () => {
-        journal.remove(r.session.id);
-        const i = savedAuto.findIndex((x) => x.id === r.session.id);
+        journal.remove(session.id);
+        const i = savedAuto.findIndex((x) => x.id === session.id);
         if (i >= 0) savedAuto.splice(i, 1);
         paint();
       },
@@ -791,7 +832,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     camera: () => void startSource('camera'),
     demo: () => void startSource('demo'),
     stop: () => {
-      if (coach && mode === 'auto') for (const e of coach.stop(frameT)) handleAuto(e);
+      closeAuto();
       stopSource();
       srcKind = 'none';
       setModel('idle', '');
@@ -918,13 +959,18 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   };
   document.addEventListener('keydown', onKey);
   window.addEventListener('resize', resize);
-  /** Saves the moment the page was last alive into the draft (closing the tab, leaving). */
-  function seen() {
+  /**
+   * The page is going away (closing the tab, a reload, another view): automatic mode's set in
+   * progress is saved, as stopping would, and a run's draft keeps the moment it was left, so a
+   * long absence is not counted as work.
+   */
+  function leaving() {
+    closeAuto();
     if (!runner || runner.done) return;
     runner.tick();
     persist();
   }
-  window.addEventListener('pagehide', seen);
+  window.addEventListener('pagehide', leaving);
   const timer = setInterval(tick, 250);
 
   // ---- start --------------------------------------------------------------------------------
@@ -990,14 +1036,9 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   begin();
 
   return () => {
-    // Leaving in automatic mode closes the set in progress, as stopping would: it is saved.
-    if (mode === 'auto' && coach && srcKind !== 'none') {
-      for (const e of coach.stop(frameT)) handleAuto(e);
-    }
-    // The draft records the moment it was left, so a long absence is not counted as work.
-    seen();
+    leaving();
     disposed = true;
-    window.removeEventListener('pagehide', seen);
+    window.removeEventListener('pagehide', leaving);
     clearInterval(timer);
     if (endArmed) clearTimeout(endArmed);
     unbind();

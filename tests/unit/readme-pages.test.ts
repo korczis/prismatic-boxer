@@ -153,12 +153,12 @@ describe('the catalogues of docs/routine.md and docs/getting-started.md', () => 
       { id: 'd', name: 'Desk', level: 'break', days: [{}] },
     ];
     const totals = (p: { id: string }, day: number) => (p.id === 'a'
-      ? { workS: 90 + day * 60, restS: 30, reps: day ? 12 : 0 }
-      : { workS: 150, restS: 0, reps: 0 });
+      ? { workS: 90 + day * 60, restS: 30, reps: day ? 12 : 0, squats: day ? 20 : 0 }
+      : { workS: 150, restS: 0, reps: 0, squats: 0 });
     const camera = (p: { id: string }) => (p.id === 'd' ? 'desk' : 'room');
     expect(plansRegion(plans, totals, camera).split('\n').slice(2)).toEqual([
       '| **A \\| b** (`a`) | `beginner` | 2 | whole body, in a room | 1.5 min work, 0.5 min rest '
-        + '| 2.5 min work, 0.5 min rest, 12 reps |',
+        + '| 2.5 min work, 0.5 min rest, 12 push-ups, 20 squats |',
       '| **Desk** (`d`) | `break` | 1 | upper body, at a desk | 2.5 min work, 0 min rest '
         + '| 2.5 min work, 0 min rest |',
     ]);

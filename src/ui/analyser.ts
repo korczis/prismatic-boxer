@@ -5,7 +5,9 @@
 import type { Fault, Tuning } from '../analysis/coach';
 import { FAULTS } from '../analysis/glossary';
 import type { LabChartTheme } from '../analyser/chart';
-import { frameIndex, LAB_FPS, LAB_SIZE, runLab, type LabRun } from '../analyser/run';
+import {
+  demoOfExercise, frameIndex, LAB_FPS, LAB_SIZE, runLab, type LabRun,
+} from '../analyser/run';
 import {
   brokenOrders, formatKnob, readTuning, TUNABLES, tuningParams, valueOf,
 } from '../analyser/tunables';
@@ -19,6 +21,8 @@ import { EXERCISES, type Exercise } from '../vision/types';
 import type { Chart } from './charts';
 import { BTN, CARD, esc, icon, pageHeader } from './dom';
 import { countOf, EXERCISE_NAME, PUNCH_TEXT } from './labels';
+import { analyserExplanation } from './analyser-explain';
+import { explainer } from './explain';
 import { href, setParams, type Route } from './router';
 
 /** How fast the run may play, relative to real time. */
@@ -156,13 +160,16 @@ function skeleton(ex: Exercise, tuning: Partial<Tuning>, duration: number): stri
             href="${href('/navody', { ex })}">Návod: ${esc(EXERCISE_NAME[ex])}</a></li>
           <li><a class="${ROW_LINK}" data-testid="analyser-train"
             href="${href('/trenink', { mode: 'single', ex })}">Trénovat před kamerou</a></li>
+          <li><a class="${ROW_LINK}" data-testid="analyser-3d" href="${href('/laborator',
+            { src: 'demo', demo: demoOfExercise(ex) })}">Pohyb ve 3D laboratoři</a></li>
           ${faultsOf(ex).map((f) => `<li><a class="${ROW_LINK}" data-testid="analyser-term-${f}"
             href="${href('/slovnik', { term: f })}">Slovník: ${esc(faultName(f))}</a></li>`)
             .join('')}
         </ul>
       </section>
     </div>
-  </div>`;
+  </div>
+  <div class="mt-6">${explainer(analyserExplanation(ex))}</div>`;
 }
 
 /** The run's result against the analyser as the code has it. */
@@ -339,6 +346,9 @@ export function renderAnalyser(root: HTMLElement, route: Route): () => void {
   maxBtn.addEventListener('click', () => maximise(!isMax()));
   document.addEventListener('keydown', onKey);
   if (route.params.get('max') === '1') maximise(true);
+
+  // The example opens this same page, so the router leaves the scroll where the link was.
+  $('explain-analyser-run').addEventListener('click', () => window.scrollTo(0, 0));
 
   let readTheme = () => {};
   const onTheme = () => {

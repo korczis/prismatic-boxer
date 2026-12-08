@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { LAB_PROGRAMMES, runLab } from '../../src/analyser/run';
+import {
+  brokenOrders, EXPERIMENTS, formatKnob, readTuning, TUNABLES,
+} from '../../src/analyser/tunables';
+import { TUNING } from '../../src/analysis/coach';
+import { faultsOf } from '../../src/guides/catalogue';
+import { analyserExplanation } from '../../src/ui/analyser-explain';
 import { explainer, SECTION_TITLE, SECTIONS, type PageExplanation } from '../../src/ui/explain';
+import { counted } from '../../src/ui/labels';
 import { exercisesUsed, plansExplanation, workMinutes } from '../../src/ui/plans-explain';
+import { EXERCISES } from '../../src/vision/types';
 import { dayTotals, PLANS, planCamera } from '../../src/workout/plans';
 
 const page: PageExplanation = {
@@ -75,7 +84,6 @@ describe('the glossary explained', () => {
 describe('the home page explained', () => {
   it('quotes the goal, the plans, the exercises and the first rank from the code', async () => {
     const { RANKS } = await import('../../src/analysis/grading');
-    const { EXERCISES } = await import('../../src/vision/types');
     const { overviewExplanation } = await import('../../src/ui/overview-explain');
     const e = overviewExplanation(4);
     expect(e.intro).toContain('Cíl je 4 dny');
@@ -89,11 +97,32 @@ describe('the home page explained', () => {
   });
 });
 
+describe('the laboratory explained', () => {
+  it.each(EXERCISES)('%s: quotes its own thresholds, and its example changes the run', (ex) => {
+    const e = analyserExplanation(ex);
+    for (const k of TUNABLES[ex]) {
+      expect(e.elements.find((x) => x.term === k.label)!.meaning)
+        .toContain(`V kódu ${formatKnob(k.name, TUNING[k.name])};`);
+    }
+    const shown = LAB_PROGRAMMES[ex].flatMap((p) => p.fault ?? []);
+    expect(e.intro).toContain(counted('fault', shown.length));
+    const unseen = faultsOf(ex).some((f) => !shown.includes(f));
+    expect(e.limits.some((x) => x.includes('nepředvádí'))).toBe(unseen);
+    // The link is a tuning the page reads back unchanged, keeps the order, and shows in the count
+    // or the faults.
+    const params = new URLSearchParams(e.example.href.split('?')[1]);
+    const tuning = readTuning(ex, params);
+    expect(tuning).toEqual({ [EXPERIMENTS[ex].name]: EXPERIMENTS[ex].value });
+    expect(brokenOrders(tuning)).toEqual([]);
+    const [a, b] = [runLab(ex), runLab(ex, tuning)];
+    expect([b.count, b.faults]).not.toEqual([a.count, a.faults]);
+  });
+});
+
 describe('the settings explained', () => {
   it('quotes every exercise default, the goal and the mass ranges from the code', async () => {
     const { settingsExplanation } = await import('../../src/ui/settings-explain');
     const { settingsLine } = await import('../../src/ui/overview');
-    const { EXERCISES } = await import('../../src/vision/types');
     const { DEFAULT_SETTINGS } = await import('../../src/workout/types');
     const { GOAL_DAYS } = await import('../../src/store/journal');
     const { MAX_MASS_KG, MIN_MASS_KG } = await import('../../src/kernel/biomech');

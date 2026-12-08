@@ -46,7 +46,7 @@ export function plansExplanation(plan?: Plan): PageExplanation {
       { term: 'Úroveň (Lehký, Střední, Náročný, Krátký)', meaning: 'Jak velký je objem: počet '
         + 'sérií, délka kol a pauz. Krátký je přestávka, ne trénink.' },
       { term: 'Stůl / Celé tělo', meaning: `Kam má kamera mířit. ${desk} z ${plans.length} `
-        + 'vystačí s horní polovinou těla u stolu; kliky potřebují celé tělo bokem.' },
+        + 'vystačí s horní polovinou těla u stolu; ostatní potřebují v záběru celé tělo.' },
       { term: 'Práce … min na trénink', meaning: `Čistý čas cvičení bez pauz, spočítaný stejným `
         + `programem, který trénink spouští: ${range(workMinutes(plans))} min.` },
       { term: 'Pruh postupu', meaning: 'Kolik tréninků plánu je splněných podle deníku.' },
@@ -56,7 +56,7 @@ export function plansExplanation(plan?: Plan): PageExplanation {
     ],
     method: 'Plán se nikam neukládá. Trénink z plánu nese v deníku značku plánu a dne; postup se '
       + 'pokaždé znovu přečte z deníku. Trénink je splněný, když jeho záznam dosáhl u každého '
-      + 'cviku plánovaných sérií a u kliků plánovaného počtu opakování. Z více pokusů platí '
+      + 'cviku plánovaných sérií a u kliků a dřepů plánovaného počtu opakování. Z více pokusů platí '
       + 'splněný, jinak poslední.',
     limits: [
       'Postup vidí jen tento prohlížeč: deník je v něm a nikam se neposílá.',
@@ -65,7 +65,7 @@ export function plansExplanation(plan?: Plan): PageExplanation {
     ],
     mistakes: [
       { mistake: 'Trénink zůstal nedotažený, i když jsi cvičil.', fix: 'Zkontroluj v deníku '
-        + 'počty: u kliků se počítají jen celá opakování; mělké se nezapočtou.' },
+        + 'počty: u kliků a dřepů se počítají jen celá opakování; mělké se nezapočtou.' },
       { mistake: 'Plán se neposouvá.', fix: 'Spouštěj trénink tlačítkem z plánu; volný trénink '
         + 'značku plánu nenese.' },
       { mistake: 'Kamera nevidí nohy u stolu.', fix: 'Vyber plán se štítkem Stůl, nebo ustup '

@@ -44,7 +44,8 @@ for (const w of WIDTHS) {
   }, info) => {
     test.skip(info.project.name !== 'desktop', 'the widths are set here, not by the project');
     await page.setViewportSize({ width: w.width, height: w.height });
-    for (const [path, id] of [['plany', 'plans'], ['slovnik', 'glossary'], ['', 'overview'], ['nastaveni', 'settings']]) {
+    for (const [path, id] of [['plany', 'plans'], ['slovnik', 'glossary'], ['', 'overview'],
+      ['nastaveni', 'settings'], ['analyzator', 'analyser']]) {
       await page.goto(`${APP}#/${path}`);
       for (const s of SECTIONS) {
         await page.getByTestId(`explain-${id}-${s}`).locator('summary').click();
@@ -92,4 +93,18 @@ test('the settings explain themselves and a wrong goal is refused with the range
   await page.getByTestId('explain-settings-example').locator('summary').click();
   await page.getByTestId('explain-settings-run').click();
   await expect(page.getByTestId('stage')).toHaveAttribute('data-mode', 'routine');
+});
+
+test('the laboratory explains the exercise and its example retunes the run, back at the top', async ({
+  page,
+}) => {
+  await page.goto(`${APP}#/analyzator?ex=squats`);
+  await expect(page.getByTestId('explain-analyser-intro')).toContainText(/^Dřepy: záznam má \d+ s/);
+  await page.getByTestId('explain-analyser-example').locator('summary').click();
+  const base = await page.getByTestId('analyser-base-count').innerText();
+  await page.getByTestId('explain-analyser-run').click();
+  await expect(page).toHaveURL(/ex=squats&SQUAT_DOWN=70/);
+  await expect(page.getByTestId('analyser-count')).not.toHaveText(base);
+  await expect(page.getByTestId('analyser-canvas')).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expectUsable, WIDTHS } from './a11y';
+import { expectUsable, onItsDevice, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
@@ -313,7 +313,8 @@ for (const w of WIDTHS) {
   test.describe(`at ${w.name}`, () => {
     test.use({ viewport: { width: w.width, height: w.height } });
 
-    test('the analyses, a drill and the explanations are usable', async ({ page }) => {
+    test('the analyses, a drill and the explanations are usable', async ({ page, isMobile }) => {
+      onItsDevice(isMobile, w.width);
       await page.goto(`${PAGE}?demo=1&drill=fault:guardDown`);
       await expect(app(page)).toHaveAttribute('data-charts', '6');
       await expect(drillCard(page)).toBeVisible();
