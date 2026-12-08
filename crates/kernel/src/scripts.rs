@@ -126,6 +126,8 @@ fn numbers_as_typescript(e: &mut Engine) {
     }
     exact!(== != > >= < <=);
     e.register_fn("/", |x: INT, y: INT| f64::from(x) / f64::from(y));
+    // Without the fast operators `!` is a function too, and the raw engine registers none.
+    e.register_fn("!", |x: bool| !x);
 }
 
 /// A raw engine with the sandbox's limits and the five host functions.
@@ -683,5 +685,6 @@ mod tests {
         assert_eq!(e.eval::<f64>("3 / 4").unwrap(), 0.75);
         assert_eq!(e.eval::<f64>("7.0 / 2").unwrap(), 3.5);
         assert!(yes("1 < 2 && 2 > 1"));
+        assert!(yes("!false && !(1 > 2)"));
     }
 }
