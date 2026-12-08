@@ -425,6 +425,63 @@ mod tests {
         // Arms that hardly move rest: no circle however long.
         assert!(circled(&mut host, 0.01, 170.0, 400).is_empty());
     }
+
+    fn jumping_jacks() -> usize {
+        index("jumpingJacks")
+    }
+
+    /// Signals of content/exercises/jumpingJacks.json: present, tilt, leftArm, leftSeen,
+    /// rightArm, rightSeen, legsSeen, hips, across; upright, both arms raised `arms` degrees from
+    /// hanging and the ankles `feet` hip widths apart, every joint well seen.
+    fn jack(arms: f64, feet: f64) -> [f64; 9] {
+        [1.0, 5.0, arms, 0.9, arms, 0.9, 0.9, 0.25, feet * 0.25]
+    }
+
+    /// The events of a fresh jumping-jack instance, frames 100 ms apart; and every output.
+    fn jacked(host: &mut Host, frames: &[[f64; 9]]) -> (Vec<(f64, f64, f64)>, Vec<[f64; OUT_CAP]>) {
+        let h = host.open(jumping_jacks(), None).unwrap();
+        let outs: Vec<_> = frames
+            .iter()
+            .enumerate()
+            .map(|(i, f)| {
+                let mut out = [0.0; OUT_CAP];
+                host.step(h, i as f64 * 100.0, f, &mut out).unwrap();
+                out
+            })
+            .collect();
+        host.close(h);
+        (outs.iter().flat_map(|o| events_of(o, 2)).collect(), outs)
+    }
+
+    #[test]
+    fn a_full_jack_counts_once_and_an_incomplete_one_names_what_was_missing() {
+        assert_eq!(DEFINITIONS[jumping_jacks()].id, "jumpingJacks");
+        let mut host = Host::new().unwrap();
+        // Closed, open (arms over the head, feet wide), closed: one jack, 200 ms, arms at 170.
+        let (all, outs) = jacked(&mut host, &[jack(30.0, 1.0), jack(170.0, 2.5), jack(30.0, 1.0)]);
+        assert_eq!(all, vec![(EVENT_REP, 170.0, 200.0)]);
+        assert_eq!(outs[1][O_PHASE], 2.0, "out");
+        assert_eq!(outs[2][O_PHASE], 1.0, "in");
+        assert_eq!(outs[1][O_GAUGES], 170.0, "the arms are shown");
+        assert_eq!(outs[1][O_GAUGES + 1], 2.5, "the feet are shown");
+        // Arms past half way, never up: incomplete, and the arms are named.
+        let (low, _) = jacked(&mut host, &[jack(30.0, 1.0), jack(120.0, 2.5), jack(30.0, 1.0)]);
+        assert_eq!(low, vec![(EVENT_PARTIAL, 0.0, 0.0), (EVENT_FAULT, 0.0, 0.0)]);
+        // Feet apart, not wide enough: incomplete, and the feet are named.
+        let (narrow, _) = jacked(&mut host, &[jack(30.0, 1.0), jack(170.0, 1.75), jack(30.0, 1.0)]);
+        assert_eq!(narrow, vec![(EVENT_PARTIAL, 0.0, 0.0), (EVENT_FAULT, 1.0, 0.0)]);
+        // Arms raised with the feet together is a stretch, and lying down is a plank: nothing.
+        let (stretch, _) = jacked(&mut host, &[jack(30.0, 1.0), jack(170.0, 1.0), jack(30.0, 1.0)]);
+        assert!(stretch.is_empty());
+        let mut lying = [jack(30.0, 1.0), jack(170.0, 2.5), jack(30.0, 1.0)];
+        for f in &mut lying {
+            f[1] = 80.0;
+        }
+        let (plank, outs) = jacked(&mut host, &lying);
+        assert!(plank.is_empty());
+        assert!(outs[1][O_GAUGES].is_nan(), "nothing is shown of a body lying down");
+    }
+
     #[test]
     fn a_full_push_up_counts_once_with_its_depth_and_duration() {
         let mut host = Host::new().unwrap();

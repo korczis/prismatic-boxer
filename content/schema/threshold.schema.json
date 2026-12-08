@@ -33,9 +33,10 @@
         "ms",
         "m",
         "rad",
-        "rad/s"
+        "rad/s",
+        "hips"
       ],
-      "description": "How a guide reads it: degrees, a share of 1, milliseconds, metres, radians, radians per second."
+      "description": "How a guide reads it: degrees, a share of 1, milliseconds, metres, radians, radians per second, hip widths."
     },
     "doc": {
       "type": "string",

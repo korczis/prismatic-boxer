@@ -197,10 +197,11 @@ Between the pose model and the analysers runs a Rust kernel
 shared memory, with a TypeScript twin ([`src/kernel/index.ts`](src/kernel/index.ts)) as fallback
 and test oracle of its maths. A camera trembles; the filter keeps a still pose still and still lets a fast
 punch through, because its cutoff rises with speed. It also measures the joint angles and
-computes the biomechanics the HUD draws. Push-ups, squats and arm circles are counted by scripts
-it runs, [`pushups.rhai`](content/exercises/pushups.rhai),
-[`squats.rhai`](content/exercises/squats.rhai) and
-[`armCircles.rhai`](content/exercises/armCircles.rhai), with every threshold in a file of its own
+computes the biomechanics the HUD draws. Push-ups, squats, arm circles and jumping jacks are
+counted by scripts it runs, [`pushups.rhai`](content/exercises/pushups.rhai),
+[`squats.rhai`](content/exercises/squats.rhai),
+[`armCircles.rhai`](content/exercises/armCircles.rhai) and
+[`jumpingJacks.rhai`](content/exercises/jumpingJacks.rhai), with every threshold in a file of its own
 ([docs/content.md](docs/content.md)). How it filters, the angle table, the ABI and
 the dated benchmark: [docs/wasm.md](docs/wasm.md); the decision:
 [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md).
