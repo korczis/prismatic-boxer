@@ -23,9 +23,10 @@ Still pose, 4.5× less frame-to-frame movement after the filter. A jab: peak rea
 
 ## The filter
 
-The One Euro filter (Casiraghi, Roussel and Vogel, 2012) is a low-pass filter whose cutoff
-rises with speed: still joints are held steady, fast ones are followed closely. The parameters
-are [`DEFAULT_PARAMS`](../src/kernel/index.ts):
+The One Euro filter (Casiez, Roussel and Vogel, CHI 2012,
+[doi:10.1145/2207676.2208639](https://doi.org/10.1145/2207676.2208639)) is a low-pass filter
+whose cutoff rises with speed: still joints are held steady, fast ones are followed closely.
+The parameters are [`DEFAULT_PARAMS`](../src/kernel/index.ts):
 
 <!-- boxer:derived:begin params -->
 | Parameter | Value | Meaning |
