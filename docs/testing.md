@@ -164,12 +164,6 @@ second as too slow, so such a runner fails as one, with its rate in the message;
 its rate (`framing: the runner delivered N poses/s`). A pose spec that fails on CI: read its
 `*.trace.json` in the evidence first; the frame times say how fast the runner was.
 
-[`pose-rate.spec.ts`](../tests/e2e/pose-rate.spec.ts) measures what the living background costs the
-pose model: the same camera with the background on, off and as a still layer under the page, in
-turns on one machine. CI runs it alone, after the suite, for a pull request that changes
-`src/ambient/`; only the rates of one run compare. Elsewhere:
-`POSE_RATE=1 npx playwright test --project=pose pose-rate`.
-
 A check on a real person is opt-in and local. `BOXER_REAL_VIDEO` names a recording for
 [`real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts), and `BOXER_REAL_LANDMARKS` a landmark
 dump. Both must lie outside the repository, and the tests refuse a path inside it. Landmarks of a
@@ -213,8 +207,8 @@ visits every route of the route table ([`src/ui/routes.ts`](../src/ui/routes.ts)
 the navigation cannot list (a plan, a guide, a glossary term, entity pages, a history day and
 session, a running training, a 404), at 375 and 1280 px, over a seeded journal. It is blocking.
 
-The contract, for every view of the app, every branch and the landing's live cards (`#cviky`; the
-rest of the landing and `projekt/` are not judged by it). The judge reads what the browser computed, not class names, after it unfolded
+The contract, for every view of the app and every branch (the landing and `projekt/` are not
+judged by it). The judge reads what the browser computed, not class names, after it unfolded
 every `<details>` and waited for late content:
 
 - **What a card is.** An element in `#main` that carries `data-card`, or looks raised: a surface
@@ -294,7 +288,11 @@ gate, `published.mjs`, runs at finish: it passes only when production serves the
 
 [`scripts/readme.mjs`](../scripts/readme.mjs) regenerates every figure and derived table of the
 README and these pages; `--check` refuses a stale one, and
-[`readme.test.ts`](../tests/unit/readme.test.ts) runs it.
+[`readme.test.ts`](../tests/unit/readme.test.ts) runs it. The frame-rate table replays the whole
+corpus at every rate, so the generator keeps it in
+[`scripts/readme/rates.json`](../scripts/readme/rates.json), named by a hash of every file
+`src/replay/rates.ts` loads and of the kernel's sources (`ratesHash`). It replays only when that
+hash changes, and a unit test refuses a cache the hash no longer names.
 
 ## CI and production
 
