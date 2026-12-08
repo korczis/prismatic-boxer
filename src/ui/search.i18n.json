@@ -59,6 +59,10 @@
     "cs": "Plány",
     "en": "Plans"
   },
+  "route./po-porodu": {
+    "cs": "Po porodu",
+    "en": "After birth"
+  },
   "route./ar": {
     "cs": "AR lapy",
     "en": "AR pads"
