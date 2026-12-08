@@ -255,7 +255,8 @@ describe('the replay report of docs/replay.md', () => {
     trace,
     falseStarts,
     negativeMinutes: 0.5,
-    byExercise: { pushups: { labelled: 10, counted: 9, precision: 1, recall: 0.9 } },
+    falseStartsPerNegativeMinute: falseStarts * 2,
+    byExercise: { pushups: { labelled: 10, counted: 9, precision: 1, recall: 0.9, f1: 0.9474 } },
   });
 
   it('shows every trace against its baseline and the slack the replay allows', () => {
@@ -264,10 +265,12 @@ describe('the replay report of docs/replay.md', () => {
       baseline: { demo: { recall: { pushups: 0.95 }, falseStarts: 1 } },
       slack: 0.02,
     });
-    expect(text).toContain('| `demo` | pushups | 10 | 9 | 100 % | 90 % | 95 % |');
-    expect(text).toContain('| `pilot` | pushups | 10 | 9 | 100 % | 90 % | none |');
-    expect(text).toContain('`demo`: 1 false start in 0.5 min of labelled idle (baseline 1); '
-      + '`pilot`: 2 false starts in 0.5 min of labelled idle (baseline none).');
+    expect(text).toContain('| `demo` | pushups | 10 | 9 | 100 % | 90 % | 94.7 % | 95 % |');
+    expect(text).toContain('| `pilot` | pushups | 10 | 9 | 100 % | 90 % | 94.7 % | none |');
+    expect(text).toContain('`demo`: 1 false start in 0.5 min of labelled idle '
+      + '(2 false-start session(s) per negative minute; baseline 1); '
+      + '`pilot`: 2 false starts in 0.5 min of labelled idle '
+      + '(4 false-start session(s) per negative minute; baseline none).');
     expect(text).toContain('more than 2 points below its baseline');
   });
 });

@@ -97,10 +97,12 @@ describe('replay harness (R02)', () => {
 
   it('scores the squats trace: every full squat, no shallow one, no squat in a plank (I022)', () => {
     const r = score(readTrace(JSON.parse(read('squats.trace.json'))));
-    expect(r.byExercise.squats).toEqual({ labelled: 6, counted: 6, matched: 6, precision: 1,
-      recall: 1 });
+    expect(r.byExercise.squats).toEqual({ labelled: 6, counted: 6, matched: 6,
+      truePositives: 6, falsePositives: 0, falseNegatives: 0,
+      precision: 1, recall: 1, f1: 1 });
     expect(r.byExercise.pushups).toMatchObject({ precision: 1, recall: 1 });
     expect(r.falseStarts).toBe(0);
+    expect(r.falseStartsPerNegativeMinute).toBe(0);
     expect(r.sessions.map((s) => s.exercise)).toEqual(['squats', 'pushups']);
   });
 
@@ -128,17 +130,28 @@ describe('replay harness (R02)', () => {
   it('scores the demo athlete: every rep, circle and punch, and no false start', () => {
     const r = score(readTrace(JSON.parse(read('demo.trace.json'))));
     expect(r.byExercise).toEqual({
-      armCircles: { labelled: 16, counted: 16, matched: 16, precision: 1, recall: 1 },
-      pushups: { labelled: 6, counted: 6, matched: 6, precision: 1, recall: 1 },
-      shadowbox: { labelled: 20, counted: 20, matched: 20, precision: 1, recall: 1 },
-      // The demo has no squats: none counted is no false squat during the other three.
-      squats: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
-      lunges: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
-      jumpingJacks: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
-      plank: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
+      armCircles: { labelled: 16, counted: 16, matched: 16, truePositives: 16,
+        falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1, f1: 1 },
+      pushups: { labelled: 6, counted: 6, matched: 6, truePositives: 6,
+        falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1, f1: 1 },
+      shadowbox: { labelled: 20, counted: 20, matched: 20, truePositives: 20,
+        falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1, f1: 1 },
+      squats: { labelled: 0, counted: 0, matched: 0, truePositives: 0,
+        falsePositives: 0, falseNegatives: 0,
+        precision: null, recall: null, f1: null },
+      lunges: { labelled: 0, counted: 0, matched: 0, truePositives: 0,
+        falsePositives: 0, falseNegatives: 0,
+        precision: null, recall: null, f1: null },
+      jumpingJacks: { labelled: 0, counted: 0, matched: 0, truePositives: 0,
+        falsePositives: 0, falseNegatives: 0,
+        precision: null, recall: null, f1: null },
+      plank: { labelled: 0, counted: 0, matched: 0, truePositives: 0,
+        falsePositives: 0, falseNegatives: 0,
+        precision: null, recall: null, f1: null },
     });
     expect(r.falseStarts).toBe(0);
     expect(r.negativeMinutes).toBe(0.43);
+    expect(r.falseStartsPerNegativeMinute).toBe(0);
     expect(r.sessions.map((s) => s.exercise)).toEqual(['pushups', 'armCircles', 'shadowbox']);
   });
 
@@ -148,7 +161,9 @@ describe('replay harness (R02)', () => {
     const r = score(relabelled);
     expect(r.falseStarts).toBe(1);
     expect(r.byExercise.pushups).toMatchObject({ labelled: 0, counted: 4, matched: 0,
-      precision: 0, recall: 1 });
+      truePositives: 0, falsePositives: 4, falseNegatives: 0,
+      precision: 0, recall: null, f1: 0 });
+    expect(r.falseStartsPerNegativeMinute).toBeCloseTo(6.67, 2);
   });
 
   it('a session over two labelled stretches is matched once, never more than it counted', () => {
@@ -174,15 +189,39 @@ describe('replay harness (R02)', () => {
   it('fails a recall drop of more than two points and any rise in false starts', () => {
     const r = score(demoTrace([{ motion: 'pushups', ms: 6000 }]));
     const held = baselineOf(r);
+    const recall = r.byExercise.pushups.recall;
+    expect(recall).not.toBeNull();
+    const measuredRecall = recall!;
     expect(regressions(r, held)).toEqual([]);
     expect(regressions(r, { ...held,
-      recall: { ...held.recall, pushups: r.byExercise.pushups.recall + RECALL_SLACK } }))
+      recall: { ...held.recall, pushups: measuredRecall + RECALL_SLACK } }))
       .toEqual([]);
     expect(regressions(r, { ...held,
-      recall: { ...held.recall, pushups: r.byExercise.pushups.recall + RECALL_SLACK + 0.01 } }))
+      recall: { ...held.recall, pushups: measuredRecall + RECALL_SLACK + 0.01 } }))
       .toEqual([expect.stringMatching(/demo: pushups recall 1 is more than 0.02 below/)]);
     expect(regressions(r, { ...held, falseStarts: -1 }))
       .toEqual(['demo: 0 false starts, the baseline allows -1']);
+  });
+
+  it('marks empty class metrics as undefined instead of perfect', () => {
+    const r = score(demoTrace([{ motion: 'idle', ms: 1000 }]));
+    expect(r.byExercise.pushups).toMatchObject({
+      labelled: 0, counted: 0, precision: null, recall: null, f1: null,
+    });
+    expect(r.falseStartsPerNegativeMinute).toBe(0);
+    expect(baselineOf(r).recall.pushups).toBeNull();
+  });
+
+  it('reports a labelled exercise with no predictions as missed, not undefined', () => {
+    const idle = demoTrace([{ motion: 'idle', ms: 6000 }]);
+    const missed = {
+      ...idle,
+      labels: [{ exercise: 'pushups' as const, from: 0, to: 6000, count: 3 }],
+    };
+    expect(score(missed).byExercise.pushups).toMatchObject({
+      labelled: 3, counted: 0, truePositives: 0, falsePositives: 0, falseNegatives: 3,
+      precision: null, recall: 0, f1: 0,
+    });
   });
 });
 

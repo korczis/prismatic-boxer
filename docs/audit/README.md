@@ -43,6 +43,10 @@ WebAssembly kernel and the browser suite run in CI.
 - The biomechanics kernel and its TypeScript twin read a missing or non-finite confidence as 0
   since #19 (see R-01).
 
+The current replay report now treats empty exercise classes as undefined and reports count-based
+F1. Its synthetic results and remaining measurement limits are recorded in the
+[engineering progress report](../reports/overnight-boxer-report.md).
+
 ## See also
 
 - [Technical assessment](technical-assessment.md): architecture, contracts and assumptions.

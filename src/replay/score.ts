@@ -44,10 +44,15 @@ export interface ExerciseScore {
   counted: number;
   /** Counted inside a labelled stretch of the same exercise, at most what that stretch holds. */
   matched: number;
-  /** matched / counted, 1 when nothing was counted. */
-  precision: number;
-  /** matched / labelled, 1 when nothing was labelled. */
-  recall: number;
+  /** Count-based true positives inferred by the trace's aggregate labels. */
+  truePositives: number;
+  falsePositives: number;
+  falseNegatives: number;
+  /** Null when the trace has no prediction/label denominator for this measure. */
+  precision: number | null;
+  recall: number | null;
+  /** Count-based F1; null when neither labels nor predictions contain this exercise. */
+  f1: number | null;
 }
 
 export interface Report {
@@ -57,13 +62,16 @@ export interface Report {
   falseStarts: number;
   /** Minutes of negative (exercise: null) labels: the exposure the false starts are rated on. */
   negativeMinutes: number;
+  /** False-start sessions per minute of labelled idle; null without negative exposure. */
+  falseStartsPerNegativeMinute: number | null;
   sessions: ReplaySession[];
 }
 
 const overlaps = (a: { from: number; to: number }, b: { from: number; to: number }) =>
   a.from < b.to && b.from < a.to;
 
-const ratio = (n: number, d: number) => (d === 0 ? 1 : Math.round((n / d) * 10000) / 10000);
+const ratio = (n: number, d: number) =>
+  (d === 0 ? null : Math.round((n / d) * 10000) / 10000);
 
 /** Scores the sessions of a replay against the trace's labels. */
 export function score(trace: Trace, sessions: ReplaySession[] = replay(trace)): Report {
@@ -86,21 +94,35 @@ export function score(trace: Trace, sessions: ReplaySession[] = replay(trace)): 
     }
     const labelled = labels.reduce((n, l) => n + l.count, 0);
     const counted = mine.reduce((n, s) => n + s.count, 0);
-    byExercise[ex] = { labelled, counted, matched, precision: ratio(matched, counted),
-      recall: ratio(matched, labelled) };
+    const truePositives = Math.min(matched, counted, labelled);
+    const falsePositives = counted - truePositives;
+    const falseNegatives = labelled - truePositives;
+    const f1Denominator = 2 * truePositives + falsePositives + falseNegatives;
+    byExercise[ex] = {
+      labelled, counted, matched, truePositives, falsePositives, falseNegatives,
+      precision: ratio(truePositives, truePositives + falsePositives),
+      recall: ratio(truePositives, truePositives + falseNegatives),
+      f1: f1Denominator === 0 ? null
+        : Math.round((2 * truePositives / f1Denominator) * 10000) / 10000,
+    };
   }
   const falseStarts = sessions.filter((s) =>
     !trace.labels.some((l) => l.exercise === s.exercise && overlaps(s, l))).length;
   const negativeMs = trace.labels.filter((l) => l.exercise === null)
     .reduce((n, l) => n + l.to - l.from, 0);
-  return { trace: trace.name, byExercise, falseStarts,
-    negativeMinutes: Math.round((negativeMs / 60000) * 100) / 100, sessions };
+  const negativeMinutes = Math.round((negativeMs / 60000) * 100) / 100;
+  return {
+    trace: trace.name, byExercise, falseStarts, negativeMinutes,
+    falseStartsPerNegativeMinute: negativeMs === 0 ? null
+      : Math.round((falseStarts * 60000 / negativeMs) * 100) / 100,
+    sessions,
+  };
 }
 
 /** The committed numbers a replay may not fall below (recall, by more than RECALL_SLACK) or
  *  rise above (false starts). */
 export interface Baseline {
-  recall: Record<Exercise, number>;
+  recall: Record<Exercise, number | null>;
   falseStarts: number;
 }
 
@@ -108,7 +130,7 @@ export interface Baseline {
 export const RECALL_SLACK = 0.02;
 
 export function baselineOf(r: Report): Baseline {
-  const recall = {} as Record<Exercise, number>;
+  const recall = {} as Record<Exercise, number | null>;
   for (const ex of EXERCISES) recall[ex] = r.byExercise[ex].recall;
   return { recall, falseStarts: r.falseStarts };
 }
@@ -118,7 +140,8 @@ export function regressions(r: Report, b: Baseline): string[] {
   const out: string[] = [];
   for (const ex of EXERCISES) {
     const now = r.byExercise[ex].recall;
-    if (now < b.recall[ex] - RECALL_SLACK) {
+    const baseline = b.recall[ex];
+    if (now !== null && baseline !== null && now < baseline - RECALL_SLACK) {
       out.push(`${r.trace}: ${ex} recall ${now} is more than ${RECALL_SLACK} below the `
         + `baseline ${b.recall[ex]}`);
     }

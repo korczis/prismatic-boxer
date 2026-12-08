@@ -13,7 +13,7 @@ flowchart LR
   demo[Demo athlete<br/>src/demo/synth.ts] -->|"yarn replay --record"| trace
   pilot[A person's recording<br/>pilot, R01] -->|labelled by hand| trace
   trace[(Trace<br/>boxer.trace/v1)] --> coach[Coach<br/>the app's own]
-  coach --> score[Score<br/>precision · recall · false starts]
+  coach --> score[Score<br/>precision · recall · F1 · false-start rate]
   base[(baseline.json<br/>a reviewed commit)] --> gate{Within the baseline?}
   score --> gate
   gate -->|yes| ok[Vitest passes]
@@ -40,39 +40,48 @@ per exercise, compares what it counted inside each labelled stretch with the lab
 
 - **Precision** is what was counted inside a matching stretch over everything counted.
 - **Recall** is what was counted inside a matching stretch over everything labelled.
+- **F1** is the harmonic mean of the count-based precision and recall. A metric is `—` when
+  the trace has no labels or predictions for that exercise; an empty class is not a perfect score.
 - **False starts** are sessions that overlap no labelled stretch of their own exercise, rated on
   the minutes of negative stretches.
+- **False-start sessions per negative minute** divides those session starts by labelled idle
+  exposure. This is a session-level proxy, not an event-level false-positive rate.
+
+Trace labels contain exercise intervals and aggregate counts, not event boundaries or punch
+classes. The current traces therefore cannot produce an event-level confusion matrix, punch-class
+F1, event timing error, or a calibrated confidence score. Those metrics require independently
+annotated event labels; they are not inferred from synthetic motion labels.
 
 ## Today's replay
 
 Every committed trace, replayed by the generator through the same scorer:
 
 <!-- boxer:derived:begin replay -->
-| Trace | Exercise | Labelled | Counted | Precision | Recall | Baseline recall |
-| --- | --- | --- | --- | --- | --- | --- |
-| `body` | armCircles | 0 | 0 | 100 % | 100 % | 100 % |
-| `body` | pushups | 0 | 0 | 100 % | 100 % | 100 % |
-| `body` | shadowbox | 0 | 0 | 100 % | 100 % | 100 % |
-| `body` | squats | 0 | 0 | 100 % | 100 % | 100 % |
-| `body` | lunges | 4 | 4 | 100 % | 100 % | 100 % |
-| `body` | jumpingJacks | 8 | 8 | 100 % | 100 % | 100 % |
-| `body` | plank | 10 | 9 | 100 % | 90 % | 90 % |
-| `demo` | armCircles | 16 | 16 | 100 % | 100 % | 100 % |
-| `demo` | pushups | 6 | 6 | 100 % | 100 % | 100 % |
-| `demo` | shadowbox | 20 | 20 | 100 % | 100 % | 100 % |
-| `demo` | squats | 0 | 0 | 100 % | 100 % | 100 % |
-| `demo` | lunges | 0 | 0 | 100 % | 100 % | 100 % |
-| `demo` | jumpingJacks | 0 | 0 | 100 % | 100 % | 100 % |
-| `demo` | plank | 0 | 0 | 100 % | 100 % | 100 % |
-| `squats` | armCircles | 0 | 0 | 100 % | 100 % | 100 % |
-| `squats` | pushups | 3 | 3 | 100 % | 100 % | 100 % |
-| `squats` | shadowbox | 0 | 0 | 100 % | 100 % | 100 % |
-| `squats` | squats | 6 | 6 | 100 % | 100 % | 100 % |
-| `squats` | lunges | 0 | 0 | 100 % | 100 % | 100 % |
-| `squats` | jumpingJacks | 0 | 0 | 100 % | 100 % | 100 % |
-| `squats` | plank | 0 | 0 | 100 % | 100 % | 100 % |
+| Trace | Exercise | Labelled | Counted | Precision | Recall | F1 | Baseline recall |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `body` | armCircles | 0 | 0 | — | — | — | — |
+| `body` | pushups | 0 | 0 | — | — | — | — |
+| `body` | shadowbox | 0 | 0 | — | — | — | — |
+| `body` | squats | 0 | 0 | — | — | — | — |
+| `body` | lunges | 4 | 4 | 100 % | 100 % | 100 % | 100 % |
+| `body` | jumpingJacks | 8 | 8 | 100 % | 100 % | 100 % | 100 % |
+| `body` | plank | 10 | 9 | 100 % | 90 % | 94.7 % | 90 % |
+| `demo` | armCircles | 16 | 16 | 100 % | 100 % | 100 % | 100 % |
+| `demo` | pushups | 6 | 6 | 100 % | 100 % | 100 % | 100 % |
+| `demo` | shadowbox | 20 | 20 | 100 % | 100 % | 100 % | 100 % |
+| `demo` | squats | 0 | 0 | — | — | — | — |
+| `demo` | lunges | 0 | 0 | — | — | — | — |
+| `demo` | jumpingJacks | 0 | 0 | — | — | — | — |
+| `demo` | plank | 0 | 0 | — | — | — | — |
+| `squats` | armCircles | 0 | 0 | — | — | — | — |
+| `squats` | pushups | 3 | 3 | 100 % | 100 % | 100 % | 100 % |
+| `squats` | shadowbox | 0 | 0 | — | — | — | — |
+| `squats` | squats | 6 | 6 | 100 % | 100 % | 100 % | 100 % |
+| `squats` | lunges | 0 | 0 | — | — | — | — |
+| `squats` | jumpingJacks | 0 | 0 | — | — | — | — |
+| `squats` | plank | 0 | 0 | — | — | — | — |
 
-`body`: 0 false starts in 0.4 min of labelled idle (baseline 0); `demo`: 0 false starts in 0.43 min of labelled idle (baseline 0); `squats`: 0 false starts in 0.42 min of labelled idle (baseline 0). A replay fails when recall falls more than 2 points below its baseline or false starts rise above it.
+`body`: 0 false starts in 0.4 min of labelled idle (0 false-start session(s) per negative minute; baseline 0); `demo`: 0 false starts in 0.43 min of labelled idle (0 false-start session(s) per negative minute; baseline 0); `squats`: 0 false starts in 0.42 min of labelled idle (0 false-start session(s) per negative minute; baseline 0). A replay fails when recall falls more than 2 points below its baseline or false starts rise above it.
 <!-- boxer:derived:end replay -->
 
 Every committed trace (`demo`, `body`, `squats`) is the synthetic athlete, labelled from the
