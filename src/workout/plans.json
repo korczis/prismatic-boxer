@@ -348,6 +348,40 @@
           ]
         }
       ]
+    },
+    {
+      "id": "cele-telo",
+      "name": "Celé tělo",
+      "level": "beginner",
+      "summary": "Nohy, střed těla a kondice bez vybavení: panáky na zahřátí, výpady na obě nohy a plank na závěr.",
+      "confirmBetween": false,
+      "days": [
+        {
+          "focus": "Seznámení: kratší série, ať najdeš správnou hloubku výpadu a místo, kde tě kamera vidí celého.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 2, "workS": 30, "restS": 20 },
+            { "exercise": "lunges", "sets": 2, "workS": 30, "restS": 30 },
+            { "exercise": "plank", "sets": 2, "workS": 20, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Objem: třetí série všech tří cviků, delší výpady a výdrž.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 3, "workS": 30, "restS": 20 },
+            { "exercise": "lunges", "sets": 3, "workS": 40, "restS": 30 },
+            { "exercise": "plank", "sets": 3, "workS": 25, "restS": 30 }
+          ]
+        },
+        {
+          "focus": "Celé tělo: přibudou kliky mezi výpady a plankem, plank na 30 s.",
+          "steps": [
+            { "exercise": "jumpingJacks", "sets": 3, "workS": 40, "restS": 20 },
+            { "exercise": "lunges", "sets": 3, "workS": 45, "restS": 30 },
+            { "exercise": "pushups", "sets": [8, 8], "restS": 60 },
+            { "exercise": "plank", "sets": 3, "workS": 30, "restS": 30 }
+          ]
+        }
+      ]
     }
   ]
 }

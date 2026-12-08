@@ -5,11 +5,14 @@
  */
 
 /**
- * Every page's policy. `connect-src 'self'` is the promise itself: no script on the page can
- * open a connection to another origin. The rest keeps every other load on this site too;
- * `data:` and `blob:` are memory of this page, not places. Scripts need `'unsafe-inline'` for
- * the theme script in each page's head and `'unsafe-eval'` for Alpine's expressions; neither
- * lets a script reach another origin.
+ * Every page's policy. `connect-src 'self'` stops every request, socket and beacon a script
+ * sends to another origin; the rest keeps images, fonts, styles, frames and forms on this site
+ * too. `data:` and `blob:` are memory of this page, not places.
+ *
+ * It does not stop WebRTC, a navigation, a new window, or a worker loaded from a file of this site
+ * (a policy in a meta element does not reach it). BoxER uses no WebRTC, new window or worker;
+ * scripts/gates/local-only.mjs refuses them in src/. Nor does it stop injected script: the theme
+ * script in each page's head needs `'unsafe-inline'` and Alpine's expressions `'unsafe-eval'`.
  */
 export const CSP = [
   "default-src 'self'",

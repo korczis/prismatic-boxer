@@ -49,6 +49,9 @@ export const NEEDS: Record<Exercise, ReadonlyArray<readonly [JointGroup, number]
   shadowbox: [['shoulders', 2], ['elbows', 1], ['wrists', 1]],
   pushups: [['shoulders', 1], ['elbows', 1], ['wrists', 1], ['hips', 1], ['ankles', 1]],
   squats: [['shoulders', 1], ['hips', 1], ['knees', 1], ['ankles', 1]],
+  lunges: [['shoulders', 1], ['hips', 2], ['knees', 2], ['ankles', 2]],
+  jumpingJacks: [['shoulders', 2], ['wrists', 2], ['hips', 2], ['ankles', 2]],
+  plank: [['shoulders', 1], ['elbows', 1], ['hips', 1], ['ankles', 1]],
 };
 
 export type Advice = 'nobody' | 'back' | 'closer' | 'left' | 'right' | 'ok';

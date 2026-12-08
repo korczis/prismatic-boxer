@@ -76,6 +76,24 @@
   overflow: auto;
 }
 
+/* The AR pads' picture keeps its source's own shape, and fills the screen when maximised. */
+#ar-stage [data-picture] {
+  max-height: 80vh;
+}
+#ar-stage:fullscreen {
+  overflow: auto;
+}
+#ar-stage.stage-max [data-layout],
+#ar-stage:fullscreen [data-layout] {
+  display: block;
+}
+#ar-stage.stage-max [data-picture],
+#ar-stage:fullscreen [data-picture] {
+  aspect-ratio: auto !important;
+  height: calc(100dvh - 4.5rem);
+  max-height: none;
+}
+
 /* A chart frame maximised to the viewport by the viz layer. */
 .viz-max {
   position: fixed;

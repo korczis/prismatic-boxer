@@ -37,8 +37,10 @@ import { checkLinks } from './readme/links.mjs';
 import { openLoader } from './readme/load.mjs';
 import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
+  ROUTE_FILES,
   libraryRegion, plansRegion,
-  projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups, viewsRegion,
+  jitterRegion, lensRegion, namedRegion, projectsRegion, recordRegion, replayRegion, signalRegion,
+  suiteCell, testGroups, viewsRegion,
 } from './readme/pages.mjs';
 import { renderChartJs, renderMotions, renderSvgs } from './readme/raster.mjs';
 import {
@@ -55,6 +57,7 @@ const IMG = 'docs/img';
 
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
+  ar: 'AR pads: targets placed from the body, the hit judge, the sparring demo, WebXR',
   analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
     + 'recognises the exercise',
   analyser: 'The analyser laboratory: each exercise replayed through its tuned analyser and '
@@ -65,13 +68,15 @@ export const FOLDERS = {
     + 'plan, term, session ...) as derived page data, and the relation graph between them',
   device: 'Sound cues, wake lock, full screen',
   guides: 'In-app guides: camera, form, faults, overlay tips; every number from the code',
-  privacy: 'The promise that nothing leaves the device, as code: the page policy, the count '
-    + 'of requests sent elsewhere, delete-all (roadmap R07)',
+  privacy: 'The promise that nothing leaves the device, as code: the page policy, MediaPipe\'s usage '
+    + 'report refused, the count of requests sent elsewhere, delete-all (roadmap R07)',
   replay: 'Landmark traces and the replay harness that scores the coach against their '
     + 'labels (roadmap R02)',
   kernel: 'The pose kernel: One Euro filter, joint angles and biomechanics, Rust→WASM with a '
     + 'TypeScript twin',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
+  pwa: 'The installable, offline app: the service worker, its build-derived precache list and '
+    + 'the build plugin that writes sw.js',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
   ui: 'The app\'s views on Flowbite Pro: overview, training, plans, library, guides, glossary, '
     + 'history, settings, the analyser laboratory',
@@ -196,7 +201,8 @@ export function journeyRegion({ m, kern, analysers }, b = '') {
       + `(\`minCutoff\` ${p.minCutoff} Hz, \`beta\` ${p.beta}, \`dCutoff\` ${p.dCutoff} Hz) and `
       + `measures ${m.kernel.ANGLES.length} joint angles. On a still pose it cuts frame-to-frame `
       + `jitter ${kern.factor}×. Its TypeScript twin ${file('src/kernel/index.ts')} is the `
-      + `fallback and the test oracle ([docs/wasm.md](${wasmDoc})).`,
+      + `fallback and the test oracle ([docs/wasm.md](${wasmDoc})). Punches are read from the pose `
+      + 'before the filter, which would flatten one thrown at the lens.',
     `4. **Analysers.** ${analysers.length} pure functions, one per exercise, read only the `
       + `landmarks they need (${joints}) and report counts and faults: `
       + analysers.map((a) => file(a.file)).join(', ') + '.',
@@ -387,6 +393,9 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         `[${a.title}](../${a.file})`,
         a.readNames.map((n) => `${jointLabel(n)} (${m.types.LM[n]})`).join(', '),
       ])),
+      lens: lensRegion(m.lens),
+      jitter: jitterRegion(m.lens, m.lab.shake),
+      named: namedRegion(m.lens, m.lab.shake),
     },
     'docs/ml.md': {
       corpus: table(['Programme', 'Segments', 'Length', 'Frames', 'Rules count today'],
@@ -537,12 +546,21 @@ async function replayReports(loader, root) {
   };
 }
 
+const SOURCES = 'src/guides/sources.json';
+
+/** The app's modules with the constants' source lines derived now: the registry reads them, and
+ *  the committed file does not know a constant added since it was written. */
+export async function openApp(root, files) {
+  const sources = `${JSON.stringify(constantSources(files), null, 2)}\n`;
+  return { sources, loader: await openLoader(root, { [SOURCES]: sources }) };
+}
+
 /** Every file the generator owns, as {path: content}, plus the raster inputs. */
 export async function build(root = ROOT) {
-  const loader = await openLoader(root);
+  const files = sourceFiles(root);
+  const { sources, loader } = await openApp(root, files);
   try {
     const m = await loadModules(loader.load);
-    const files = sourceFiles(root);
     const analysisModules = {};
     for (const f of files.filter((x) => isThresholdFile(x.path))) {
       analysisModules[f.path] = await loader.load(`/${f.path}`);
@@ -551,13 +569,14 @@ export async function build(root = ROOT) {
     const out = {};
 
     // The guides: where each constant they quote is defined, and their figures.
-    const sources = constantSources(files);
-    out['src/guides/sources.json'] = `${JSON.stringify(sources, null, 2)}\n`;
+    out[SOURCES] = sources;
     m.framing = await loader.load('/src/vision/framing.ts');
     m.guides = await loader.load('/src/guides/catalogue.ts');
+    m.lens = await loader.load('/src/replay/lens.ts');
+    m.lab = await loader.load('/src/landing/lab.ts');
     m.labels = await loader.load('/src/ui/labels.ts');
     m.ecosystem = await loader.load('/src/landing/ecosystem.ts');
-    Object.assign(out, guideFigures(m, sources));
+    Object.assign(out, guideFigures(m));
 
     // How each motion is looked at: turned so the movement is visible, not foreshortened.
     const VIEW = { pushups: [25, 12], circlesForward: [62, 8], shadowbox: [48, 8] };
@@ -653,7 +672,8 @@ export async function build(root = ROOT) {
     }
     m.library = await loader.load('/src/ui/library.ts');
     m.plans = await loader.load('/src/workout/plans.ts');
-    const views = appViews(readFileSync(join(root, 'src/main.ts'), 'utf8'));
+    const views = appViews(ROUTE_FILES.map((f) => readFileSync(join(root, f), 'utf8'))
+      .join('\n'), 'src/ui');
     const replays = await replayReports(loader, root);
     const pages = regionsOf({
       acc,

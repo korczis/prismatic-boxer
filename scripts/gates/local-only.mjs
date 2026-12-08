@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Rule project.user-data-stays-local: camera frames, landmarks and the journal never leave the
 // device. The app's own code makes no network request: no fetch, XMLHttpRequest, WebSocket,
-// EventSource or sendBeacon under src/, except a line that says why on itself or alone on the
+// EventSource or sendBeacon under src/, and nothing the page's policy cannot stop
+// (RTCPeerConnection, new Worker, window.open), except a line that says why on itself or alone on the
 // line above (`// network: <reason>`, e.g. loading the pose model from the same origin). The
 // built site loads no script or stylesheet from another origin.
 //
@@ -13,6 +14,10 @@ import { read, report, ROOT, walk } from './lib.mjs';
 
 const NETWORK =
   /\bfetch\s*\(|\bXMLHttpRequest\b|\bnew\s+WebSocket\b|\bEventSource\b|\bsendBeacon\b/;
+// What the page's policy (src/privacy/local.ts) does not stop: peer connections, workers loaded
+// from a file, new windows.
+const PAST_POLICY =
+  /\b(webkit)?RTCPeerConnection\b|\bnew\s+(Shared)?Worker\b|\bwindow\s*\.\s*open\s*\(/;
 const REASON = /\/\/\s*network:\s*(\S.*)?$/;
 const TAG = /<(script|link)\b[^>]*>/gi;
 const FOREIGN = /\b(src|href)=["']https?:\/\//i;
@@ -34,6 +39,9 @@ export function check(root) {
       }
       if (NETWORK.test(l) && !own?.[1] && !above?.[1]) {
         findings.push({ path: f, line: i + 1, message: 'a network request from the app' });
+      }
+      if (PAST_POLICY.test(l) && !own?.[1] && !above?.[1]) {
+        findings.push({ path: f, line: i + 1, message: 'a way out the page policy does not stop' });
       }
     });
   }

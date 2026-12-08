@@ -1,8 +1,10 @@
 import tailwindcss from '@tailwindcss/vite';
 import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+import { buildInfo } from './scripts/release/build-info.mjs';
 import { landingHtml } from './src/landing/html';
 import { withCsp } from './src/privacy/local';
+import { serviceWorker } from './src/pwa/plugin';
 
 // GitHub Pages serves the project under /prismatic-boxer/; BASE overrides it (e2e uses /).
 const base = process.env.BASE ?? '/prismatic-boxer/';
@@ -12,12 +14,20 @@ const input: Record<string, string> = { main: 'index.html' };
 if (existsSync('app/index.html')) input.app = 'app/index.html';
 if (existsSync('projekt/index.html')) input.projekt = 'projekt/index.html';
 
+// The version, commit and commit date of this build (ADR 0013), for src/ui/version.ts: injected into
+// the browser's code, and set on globalThis for the landing, which renders here in Node.
+const BUILD = buildInfo();
+(globalThis as { __BUILD__?: unknown }).__BUILD__ = BUILD;
+
 export default defineConfig({
   base,
+  define: { __BUILD__: JSON.stringify(BUILD) },
   // Every built page carries the Content Security Policy (roadmap R07); the dev server does not,
-  // so its module reloading keeps working.
+  // so its module reloading keeps working. serviceWorker() writes dist/sw.js, the installable,
+  // offline app (src/pwa), from the pages as they are written.
   plugins: [landingHtml(), tailwindcss(),
-    { name: 'boxer-csp', apply: 'build', transformIndexHtml: (html: string) => withCsp(html) }],
+    { name: 'boxer-csp', apply: 'build', transformIndexHtml: (html: string) => withCsp(html) },
+    serviceWorker()],
   build: {
     target: 'es2022',
     rollupOptions: { input },

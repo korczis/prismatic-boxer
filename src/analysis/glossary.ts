@@ -3,6 +3,7 @@ import { GRADES, RANKS, RANK_RECENT, SCORE_PARTS } from './grading';
 import { PUSHUP_DOWN, PUSHUP_UP } from './pushups';
 import { SCORE_MAX_LATENCY, SCORE_MIN_FPS } from './quality';
 import { TECHNIQUES, type Reliability, type Technique } from './techniques';
+import { LM } from '../vision/types';
 
 /**
  * The glossary: one entry per technique, fault, metric, grade and rank, built from the tables
@@ -49,11 +50,15 @@ const DOC = {
   shadowbox: `${REC}#shadowboxing-shadowboxts`,
   techniques: `${REC}#boxing-techniques-techniquests`,
   defence: `${REC}#defence-defencets`,
+  footwork: `${REC}#footwork-and-pivots-footworkts`,
   stance: `${REC}#stance-stancets`,
   grading: `${REC}#grading-gradingts`,
   pushups: `${REC}#push-ups-pushupsts`,
   circles: `${REC}#arm-circles-armcirclests`,
   squats: `${REC}#squats-squatsts`,
+  lunges: `${REC}#lunges-lungests`,
+  jacks: `${REC}#jumping-jacks-jumpingjacksts`,
+  plank: `${REC}#plank-plankts`,
 } as const;
 
 /** Form faults: what each one means, and where it is decided. */
@@ -83,7 +88,36 @@ export const FAULTS: ReadonlyArray<{ id: Fault; name: string; text: string; sour
   { id: 'bentPunch', name: 'Nedopnutý úder', text: 'Přímý úder na plném dosahu s lokty pod '
       + 'hranicí propnutí.',
     source: 'src/analysis/shadowbox.ts', constants: ['STRAIGHT_ELBOW'], doc: DOC.shadowbox },
+  { id: 'lungeShallow', name: 'Mělký výpad', text: 'Přední koleno se ve výpadu neohnulo až '
+      + 'k pravému úhlu, nebo zadní koleno nesjelo k zemi.',
+    source: 'src/analysis/lunges.ts',
+    constants: ['LUNGE_SHALLOW', 'LUNGE_DOWN', 'LUNGE_KNEE_DROP'], doc: DOC.lunges },
+  { id: 'kneeForward', name: 'Koleno daleko před kotníkem', text: 'Ve spodní pozici výpadu je přední '
+      + 'koleno daleko před kotníkem: krok byl krátký a váha jde na koleno.',
+    source: 'src/analysis/lunges.ts', constants: ['LUNGE_KNEE_AHEAD'], doc: DOC.lunges },
+  { id: 'kneeValgus', name: 'Koleno padá dovnitř', text: 'Přední koleno uhýbá ve spodní pozici '
+      + 'dovnitř od spojnice kyčle a kotníku (valgozita). Posuzuje se jen čelem ke kameře.',
+    source: 'src/analysis/lunges.ts', constants: ['LUNGE_VALGUS'], doc: DOC.lunges },
+  { id: 'torsoLean', name: 'Náklon trupu ve výpadu', text: 'Trup se ve spodní pozici výpadu '
+      + 'odklání od svislice, kterýmkoli směrem, víc, než je tolerance.',
+    source: 'src/analysis/lunges.ts', constants: ['LUNGE_LEAN'], doc: DOC.lunges },
+  { id: 'armsLow', name: 'Ruce nedošly nad hlavu', text: 'Panák, při kterém se ruce zvedly, '
+      + 'ale nedostaly se nad hlavu: nepočítá se.',
+    source: 'src/analysis/jumpingJacks.ts', constants: ['JACK_ARMS_UP', 'JACK_ARMS_HALF'],
+    doc: DOC.jacks },
+  { id: 'feetNarrow', name: 'Nohy zůstaly u sebe', text: 'Panák, při kterém se chodidla '
+      + 'nerozjela do stran dost daleko: nepočítá se.',
+    source: 'src/analysis/jumpingJacks.ts', constants: ['JACK_FEET_OPEN', 'JACK_FEET_CLOSED'],
+    doc: DOC.jacks },
+  { id: 'plankSag', name: 'Propadlé boky v planku', text: 'Boky klesly pod linii ramena–kotníky '
+      + 'na déle, než je tolerance; výdrž se mezitím nepočítá.',
+    source: 'src/analysis/plank.ts', constants: ['PLANK_LINE', 'PLANK_GRACE'], doc: DOC.plank },
+  { id: 'plankPike', name: 'Zvednuté boky v planku', text: 'Boky jsou nad linií ramena–kotníky '
+      + 'déle, než je tolerance; výdrž se mezitím nepočítá.',
+    source: 'src/analysis/plank.ts', constants: ['PLANK_LINE', 'PLANK_GRACE'], doc: DOC.plank },
 ];
+
+const FEET = (t: Technique) => t.group === 'footwork' || t.group === 'pivot';
 
 const ROUTINE = 'docs/routine.md';
 
@@ -133,7 +167,8 @@ export const TERMS: readonly GlossaryEntry[] = [
     docs: [`${REC}#which-exercise-coachts`], related: ['landmark', 'journal'] },
   { id: 'landmark', group: 'term', name: 'Bod těla', en: 'landmark',
     text: 'Jeden z 33 bodů, které model MediaPipe Pose najde na těle: nos, ramena, lokty, '
-      + 'zápěstí, boky, kolena, kotníky a další. Analyzátory čtou 13 z nich.',
+      + 'zápěstí, boky, kolena, kotníky, paty, špičky a další. Analyzátory čtou '
+      + `${Object.keys(LM).length} z nich.`,
     constants: [], source: 'src/vision/types.ts', docs: [`${REC}#presence-bodyts`],
     related: ['visibility', 'framing', 'oneEuro'] },
   { id: 'visibility', group: 'term', name: 'Viditelnost', en: 'visibility',
@@ -160,7 +195,8 @@ export const TERMS: readonly GlossaryEntry[] = [
     docs: [DOC.grading], related: ['fps', 'score'] },
   { id: 'oneEuro', group: 'term', name: 'Filtr One Euro', en: 'One Euro filter',
     text: 'Vyhlazení polohy bodů: když se bod hýbe pomalu, filtr potlačí chvění; když rychle, '
-      + 'pustí pohyb skoro bez zpoždění. Běží v jádře psaném v Rustu.',
+      + 'pustí pohyb skoro bez zpoždění. Běží v jádře psaném v Rustu. Údery se čtou ještě před '
+      + 'filtrem, protože úder přímo do kamery by zploštil.',
     constants: [], source: 'src/kernel/index.ts', docs: ['docs/wasm.md#the-filter'],
     related: ['landmark', 'latency'] },
   { id: 'progression', group: 'term', name: 'Progrese', en: 'progression',
@@ -177,18 +213,25 @@ export const TERMS: readonly GlossaryEntry[] = [
 
 const sourceOf = (t: Technique): string => (t.group === 'defence'
   ? 'src/analysis/defence.ts'
-  : t.group === 'stance' ? 'src/analysis/stance.ts' : 'src/analysis/shadowbox.ts');
+  : t.group === 'stance' ? 'src/analysis/stance.ts'
+    : FEET(t) ? 'src/analysis/footwork.ts' : 'src/analysis/shadowbox.ts');
 
 const docOf = (t: Technique): string => (t.group === 'defence'
-  ? DOC.defence : t.group === 'stance' ? DOC.stance : DOC.techniques);
+  ? DOC.defence : t.group === 'stance' ? DOC.stance : FEET(t) ? DOC.footwork : DOC.techniques);
 
 const relatedOf = (t: Technique): string[] => {
   if (t.seq) {
-    return [...new Set(t.seq.map((n) => TECHNIQUES.find((x) => Object.values(x.numbers ?? {})
-      .includes(n))!.id))];
+    // A number is the first technique that carries it (1 is the jab); footwork is its own entry.
+    return [...new Set(t.seq.map((n) => (typeof n === 'string' ? n : TECHNIQUES
+      .find((x) => Object.values(x.numbers ?? {}).includes(n))!.id)))];
   }
-  if (t.group === 'punch') return ['score', ...(t.kind === 'straight' ? ['bentPunch'] : [])];
+  if (t.group === 'punch') {
+    return ['score', ...(t.kind === 'straight' || t.kind === 'bodyStraight' ? ['bentPunch'] : [])];
+  }
   if (t.group === 'stance') return TECHNIQUES.filter((x) => x.numbers).map((x) => x.id);
+  if (t.footwork === 'switchStance') return ['orthodox', 'southpaw'];
+  if (t.footwork === 'checkHook') return ['hook', 'leadPivot'];
+  if (FEET(t)) return TECHNIQUES.filter((x) => x.seq?.includes(t.footwork!)).map((x) => x.id);
   return ['guardDown'];
 };
 
@@ -216,7 +259,8 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     constants: f.constants,
     source: f.source,
     docs: [f.doc],
-    related: f.source.endsWith('shadowbox.ts') ? ['score'] : [],
+    related: f.source.endsWith('shadowbox.ts') ? ['score']
+      : f.source.endsWith('plank.ts') ? ['heldS'] : [],
   })),
   {
     id: 'score',
@@ -267,6 +311,20 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     source: 'src/analysis/shadowbox.ts',
     docs: [DOC.shadowbox],
     related: ['guardDown', 'cover'],
+  },
+  {
+    id: 'heldS',
+    group: 'metric',
+    name: 'Výdrž v planku',
+    en: 'plank hold time',
+    text: 'Sekundy, kdy ramena, boky a kotníky drží jednu linii. Když se linie zlomí, čas stojí '
+      + 'a po toleranci padne chyba; s rovnou linií čas zase běží.',
+    signal: 'Úhel rameno–bok–kotník na straně, kterou kamera vidí lépe.',
+    limits: 'Mezera mezi snímky se započítá nejvýš do limitu; zaseklá kamera plank nedrží.',
+    constants: ['PLANK_LINE', 'PLANK_PROOF'],
+    source: 'src/analysis/plank.ts',
+    docs: [DOC.plank],
+    related: ['plankSag', 'plankPike'],
   },
   ...GRADES.map((g, i): GlossaryEntry => ({
     id: `grade-${g.grade}`,

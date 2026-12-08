@@ -5,7 +5,7 @@ import { restoreState } from '../workout/runner';
 import { activePlan, dayTotals, planProgress, PLANS, type Plan } from '../workout/plans';
 import type { ExerciseSettings } from '../workout/types';
 import { currentRoutine, journal, loadMeta } from './adapters';
-import { BTN, CARD, esc, icon } from './dom';
+import { BTN, CARD, CARD_LINK, esc, icon } from './dom';
 import { explainer } from './explain';
 import { overviewExplanation } from './overview-explain';
 import { clock, duration, longDate, parseDay, plural, shortDate, timeOf } from './format';
@@ -28,6 +28,10 @@ export function settingsLine(ex: Exercise, s: ExerciseSettings): string {
     // The counted word agrees with the last number read: "12 + 8 kliků", "3 + 2 kliky".
     return `${sets.join(' + ')} ${countWord(ex, sets[sets.length - 1] ?? 0)} · pauza `
       + `${restS} s`;
+  }
+  if (ex !== 'shadowbox') {
+    const { sets, workS, restS } = s[ex];
+    return `${counted('set', sets)} · ${workS} s · pauza ${restS} s`;
   }
   const b = s.shadowbox;
   return `${counted('round', b.rounds)} · ${clock(b.roundS * 1000)} min`;
@@ -76,9 +80,8 @@ export function renderOverview(root: HTMLElement): () => void {
     : '';
 
   const quick = EXERCISES.map((ex) => `
-    <a href="${href('/trenink', { mode: 'single', ex })}" data-testid="quick-${ex}"
-      class="${CARD} group flex min-h-32 flex-col justify-between hover:border-primary-400
-        dark:hover:border-primary-400">
+    <a href="${href('/trenink', { mode: 'single', ex })}" data-testid="quick-${ex}" data-card
+      class="${CARD_LINK} group flex min-h-32 flex-col justify-between">
       <span class="text-xs font-semibold tracking-widest text-primary-800 uppercase
         dark:text-primary-400">— ${esc(EXERCISE_TAG[ex])}</span>
       <span class="mt-3 text-xl font-bold text-gray-900 dark:text-white">${esc(EXERCISE_NAME[ex])}
@@ -205,7 +208,7 @@ export function renderOverview(root: HTMLElement): () => void {
     </section>
 
     <section class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div class="${CARD}" data-testid="week-stats">
+      <a href="#/historie" class="${CARD_LINK} block" data-testid="week-stats" data-card>
         <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">Tento týden</h2>
         <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
           ${stat('Tréninky', String(week.trainings), 'stat-trainings')}
@@ -214,7 +217,7 @@ export function renderOverview(root: HTMLElement): () => void {
           ${week.squats ? stat('Dřepy', String(week.squats), 'stat-squats') : ''}
           ${stat('Údery', String(week.punches), 'stat-punches')}
         </dl>
-      </div>
+      </a>
       ${rankCard(sessions)}
       <div class="${CARD}">
         <div class="mb-2 flex items-center justify-between">

@@ -2,6 +2,7 @@ import { entryById } from '../../analysis/glossary';
 import { TECHNIQUES, type Technique } from '../../analysis/techniques';
 import { METRICS } from '../../biomech/metrics';
 import { DRILLS, type Drill } from '../../demo/synth';
+import { stepTechnique } from '../../guides/techniques';
 import { EXERCISE_NAME, PUNCH_TEXT } from '../../ui/labels';
 import { href } from '../../ui/router';
 import { JOINT_GROUPS } from '../../vision/framing';
@@ -19,21 +20,21 @@ import { demoOf } from './training';
 
 /**
  * The technique kinds, all from TECHNIQUES: a combination, a defence and a stance have a kind of
- * their own; every other group (punches today, footwork and pivots when they land) is a
- * technique. The coaching guides of src/guides/techniques.ts (feat/footwork-pivots) are not on
- * main yet; once they are, a technique page derives its guide from `guideOf(id)` and links to
+ * their own; every other group (punches, footwork and pivots) is a technique. How to do it, step
+ * by step, is the technique's guide (src/guides/techniques.ts): the page links to
  * `#/navody?t=<id>` instead of describing the technique a second time.
  */
 
 const ROLE = { lead: 'přední ruka', rear: 'zadní ruka' } as const;
 
-/** The techniques a combination is made of, by boxing number. */
-const partsOf = (t: Technique): Technique[] => [...new Set((t.seq ?? []).map((n) => TECHNIQUES
-  .find((x) => Object.values(x.numbers ?? {}).includes(n))!))].filter(Boolean);
+/** The techniques a combination is made of: its punches and the footwork that closes it. */
+const partsOf = (t: Technique): Technique[] => [...new Set((t.seq ?? []).map(stepTechnique))];
 
-/** The landmark a technique's figure follows: the working wrist, or the nose. */
-const tipOf = (t: Technique): number => (t.figure.hand === 'left' ? LM.lWrist
-  : t.figure.hand === 'right' ? LM.rWrist : LM.nose);
+/** The landmark a technique's figure follows: the moving ankle, the working wrist, or the nose. */
+const tipOf = ({ figure: { foot, hand } }: Technique): number => {
+  if (foot) return foot === 'left' ? LM.lAnkle : LM.rAnkle;
+  return hand === 'left' ? LM.lWrist : hand === 'right' ? LM.rWrist : LM.nose;
+};
 
 /** How often the journal saw a technique. A stance is not stored; a straight punch is stored
  *  without its hand, so the jab and the cross share one series and say so. */
@@ -43,7 +44,7 @@ function journalOf(t: Technique): ChartSpec[] {
   const shared = same.length > 1;
   return [{
     type: 'journal',
-    title: shared ? `${PUNCH_TEXT[t.kind!]} údery v deníku` : `${t.name} v deníku`,
+    title: shared ? `Údery v deníku: ${PUNCH_TEXT[t.kind!].toLowerCase()}` : `${t.name} v deníku`,
     unit: 'krát',
     points: (s) => series(s, (x) => techniqueCount(x, t)),
     ...(shared ? { note: `Deník je ukládá dohromady a nerozliší: ${same.map((x) => x.name)
@@ -84,7 +85,7 @@ function techniqueEntity(t: Technique): Entity {
           ['Prahy', commas(t.constants.filter(isConstant).map(constantPiece))],
           ...(numbers.length ? [['Číslo v boxu', [numbers.map(([r, n]) => `${n} (${ROLE[r]})`)
             .join(', ')]] as [string, string[]]] : []),
-          ...(t.seq ? [['Sled úderů', commas(partsOf(t).map((p) => ({
+          ...(t.seq ? [['Skládá se z', commas(partsOf(t).map((p) => ({
             ref: { kind: techniqueKindOf(p), id: p.id }, text: p.name })))] as [string, never[]]]
             : []),
           ['Cvik', ex ? [{ ref: { kind: 'exercise', id: ex }, text: EXERCISE_NAME[ex] }]
@@ -115,17 +116,20 @@ function techniqueEntity(t: Technique): Entity {
     ],
     figure: t.figure,
     hook: { key: `${kind}:${t.id}`, motion: t.figure.motion, joints: [tip] },
-    pages: [{ label: 'Heslo ve slovníku', href: href('/slovnik', { term: t.id }) }],
+    pages: [
+      { label: 'Návod krok za krokem', href: href('/navody', { t: t.id }) },
+      { label: 'Heslo ve slovníku', href: href('/slovnik', { term: t.id }) },
+    ],
     demo: demoOf(t.figure.motion),
     keywords: [t.id, t.en, t.group, ...t.constants],
   });
 }
 
 const KIND_TEXT: Record<string, Pick<Kind, 'title' | 'one' | 'intro'>> = {
-  technique: { title: 'Techniky', one: 'Technika', intro: 'Údery a další techniky, které '
+  technique: { title: 'Techniky', one: 'Technika', intro: 'Údery, kroky a otočky, které '
     + 'shadowbox pozná z bodů těla: jak je provést, podle čeho je aplikace pozná, s jakými '
     + 'prahy, co nerozliší a jak je vidí ukázkový sportovec.' },
-  combo: { title: 'Kombinace', one: 'Kombinace', intro: 'Sledy úderů, které aplikace '
+  combo: { title: 'Kombinace', one: 'Kombinace', intro: 'Sledy úderů a kroků, které aplikace '
     + 'pojmenuje, když po sobě přijdou dost rychle. Stránka ukazuje, z čeho se kombinace '
     + 'skládá a jak často ji děláš.' },
   defence: { title: 'Obrana', one: 'Obrana', intro: 'Úhyby, krytí a odrazy, které aplikace '
@@ -135,7 +139,7 @@ const KIND_TEXT: Record<string, Pick<Kind, 'title' | 'one' | 'intro'>> = {
 };
 
 const HOW_TO: Step[] = [
-  'Pusť si obrázek: šedě celý pohyb, zeleně dráha ruky nebo hlavy, posuvníkem projdeš okamžik.',
+  'Pusť si obrázek: šedě celý pohyb, zeleně dráha ruky, nohy nebo hlavy, posuvníkem projdeš okamžik.',
   { needs: 'demo', text: 'Na živém grafu sleduj, jak techniku čte jádro (rychlost zápěstí, úhel '
     + 'lokte …).' },
   'Rozbal „Jak to aplikace pozná“: pravidlo s prahy, na které klepnutím otevřeš jejich stránku.',

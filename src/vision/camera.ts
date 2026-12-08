@@ -226,7 +226,7 @@ export class CameraSource implements FrameSource {
         this.detectMs = performance.now() - d0;
         const frame = raw && this.opts.smooth ? this.opts.smooth(raw) : raw;
         this.measure(t);
-        this.onFrame(frame, this.video, t);
+        this.onFrame(frame, this.video, t, raw);
         this.failures = 0;
       } catch (e) {
         // One frame that throws is skipped (a busy GPU can drop one); a run of them stops the

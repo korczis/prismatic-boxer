@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Coach } from '../../src/analysis/coach';
 import { CIRCLE_RADIUS } from '../../src/analysis/armCircles';
+import { JACK_ARMS_UP } from '../../src/analysis/jumpingJacks';
+import { LUNGE_DOWN } from '../../src/analysis/lunges';
+import { PLANK_LINE } from '../../src/analysis/plank';
 import { PUSHUP_DOWN } from '../../src/analysis/pushups';
 import { SQUAT_DOWN } from '../../src/analysis/squats';
 import { drawMarks, gaugeBox, gaugeX, TONE_CLASS, TONE_COLOR } from '../../src/biomech/exercise/draw';
@@ -11,7 +14,7 @@ import {
   betterSide, depthTone, jointArc, type ExerciseInput, type Mark,
 } from '../../src/biomech/exercise/marks';
 import { reachShare } from '../../src/biomech/exercise/shadowbox';
-import { pose, PUSHUP_MS, SQUAT_MS, type Motion } from '../../src/demo/synth';
+import { JACK_MS, LUNGE_MS, pose, PUSHUP_MS, SQUAT_MS, type Motion } from '../../src/demo/synth';
 import { EXERCISES, LM, type Exercise, type PoseFrame } from '../../src/vision/types';
 import { upperBody } from './helpers';
 
@@ -107,6 +110,60 @@ describe('the exercise overlay', () => {
     expect(gauge(marks).value).toBeNull();
     expect(gauge(marks).tone).toBe('muted');
     expect(marks.filter((m) => m.kind !== 'gauge')).toEqual([]);
+  });
+
+  it('reads the front knee of a lunge and leaves the rear one muted', () => {
+    const { input } = run('lunges', 2 * LUNGE_MS + LUNGE_MS / 2, 'lunges');
+    const { exercise, marks } = exerciseMarks(input);
+    expect(exercise).toBe('lunges');
+    const g = gauge(marks);
+    expect(g.value).toBeLessThanOrEqual(LUNGE_DOWN);
+    expect(g.tone).toBe('ok');
+    expect(g.status).toBe('2 · dole');
+    expect(g.ticks.map((t) => t.name)).toEqual(['LUNGE_DOWN', 'LUNGE_SHALLOW', 'LUNGE_UP']);
+    expect(tones(marks, 'arc').sort()).toEqual(['muted', 'ok']);
+    expect(tones(marks, 'label')).toEqual(['ok']);
+    const desk = exerciseMarks(run('lunges', 3000, 'lunges', (f) => upperBody([f])[0]!).input);
+    expect(desk.marks.filter((m) => m.kind !== 'gauge')).toEqual([]);
+    expect(gauge(desk.marks)).toMatchObject({ value: null, tone: 'muted' });
+  });
+
+  it('shows the arms and the feet of a jumping jack against their thresholds', () => {
+    const open = exerciseMarks(run('jacks', 4 * JACK_MS + JACK_MS / 2, 'jumpingJacks').input);
+    expect(open.exercise).toBe('jumpingJacks');
+    expect(gauge(open.marks).value).toBeGreaterThanOrEqual(JACK_ARMS_UP);
+    expect(gauge(open.marks).status).toMatch(/^4 · \d+\/min · roznožení$/);
+    expect(gauge(open.marks).ticks.map((t) => t.name)).toEqual(['JACK_ARMS_DOWN',
+      'JACK_ARMS_HALF', 'JACK_ARMS_UP']);
+    // Two arms and the line between the ankles.
+    expect(tones(open.marks, 'line')).toEqual(['ok', 'ok', 'ok']);
+    const closed = exerciseMarks(run('jacks', 4 * JACK_MS, 'jumpingJacks').input).marks;
+    expect(tones(closed, 'line')).toEqual(['info', 'info', 'info']);
+    const low = exerciseMarks(run('jacksLowArms', JACK_MS / 2, 'jumpingJacks').input).marks;
+    expect(gauge(low).tone).toBe('warn');
+    const desk = exerciseMarks(run('jacks', 3000, 'jumpingJacks', (f) => upperBody([f])[0]!)
+      .input).marks;
+    expect(tones(desk, 'line')).toHaveLength(2);
+  });
+
+  it('keeps the plank line green while it holds and turns it red when the hips drop', () => {
+    const held = exerciseMarks(run('plank', 5500, 'plank').input);
+    expect(held.exercise).toBe('plank');
+    expect(gauge(held.marks).value).toBeGreaterThanOrEqual(PLANK_LINE);
+    expect(gauge(held.marks).status).toBe('5 · drží');
+    expect(gauge(held.marks).ticks.map((t) => t.name)).toEqual(['PLANK_LINE']);
+    expect(tones(held.marks, 'line')).toEqual(['ok', 'ok', 'ok']);
+    const sag = exerciseMarks(run('plankSag', 1000, 'plank').input).marks;
+    expect(tones(sag, 'line')).toEqual(['bad', 'bad', 'bad']);
+    expect(gauge(sag).status).toBe('0 · čas stojí');
+    // Straight, with the arms hanging in the air: nothing carries the body.
+    const lying = exerciseMarks(run('plank', 1000, 'plank', (f) => {
+      for (const k of [LM.lElbow, LM.lWrist, LM.rElbow, LM.rWrist]) {
+        f.world[k].y = f.world[LM.lShoulder].y;
+      }
+      return f;
+    }).input).marks;
+    expect(tones(lying, 'line')).toEqual(['warn', 'warn', 'warn']);
   });
 
   it('draws the smallest accepted circle and the wrist reach for arm circles, with the turn', () => {

@@ -26,6 +26,9 @@ export const CUE_PATTERNS: Record<Cue, Tone[]> = {
     { at: 0.22, dur: 0.15, from: 990, to: 990 },
   ],
   countdown: [{ at: 0, dur: 0.06, from: 1000, to: 1000 }],
+  // AR pads: short, so the next pad's call is not covered.
+  padHit: [{ at: 0, dur: 0.1, from: 1400, to: 1900 }],
+  padMiss: [{ at: 0, dur: 0.18, from: 240, to: 180 }],
   done: [
     { at: 0, dur: 0.18, from: 660, to: 660 },
     { at: 0.24, dur: 0.18, from: 880, to: 880 },
@@ -37,6 +40,15 @@ export const CUE_PATTERNS: Record<Cue, Tone[]> = {
 export const CUE_DEBOUNCE = 250;
 /** At most one spoken correction per this many ms. */
 export const SPEECH_GAP = 2500;
+
+/**
+ * A Czech voice the browser says runs on this device. An online voice would be sent the text it
+ * speaks, so without a local one the corrections stay on the screen.
+ */
+export function localCzechVoice(speech: SpeechSynthesis | null): SpeechSynthesisVoice | null {
+  // Android writes cs_CZ.
+  return speech?.getVoices().find((v) => v.localService && /^cs([-_]|$)/i.test(v.lang)) ?? null;
+}
 
 export interface CuePlayerOptions {
   /** Creates the AudioContext on first use; defaults to window.AudioContext. */
@@ -52,6 +64,8 @@ export function createCuePlayer(opts: CuePlayerOptions = {}): CuePlayer {
   let ctx: AudioContext | null = null;
   const lastPlayed = new Map<Cue, number>();
   let lastSpoken = -Infinity;
+  // The first call only starts loading the list in some browsers: ask long before a correction.
+  localCzechVoice(speech);
 
   const context = (): AudioContext | null => {
     try {
@@ -98,10 +112,13 @@ export function createCuePlayer(opts: CuePlayerOptions = {}): CuePlayer {
       if (player.muted || !speech) return;
       const t = now();
       if (t - lastSpoken < SPEECH_GAP) return;
+      const voice = localCzechVoice(speech);
+      if (!voice) return;
       lastSpoken = t;
       speech.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'cs-CZ';
+      u.voice = voice;
       u.rate = 1.1;
       speech.speak(u);
     },

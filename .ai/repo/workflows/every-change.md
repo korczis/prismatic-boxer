@@ -14,7 +14,7 @@ verified there (rules `fleet.done-means-deployed-and-verified`, `project.product
    yarn test --coverage
    BASE=/ yarn build && COVERAGE=1 yarn test:e2e
    node scripts/coverage.mjs
-   node scripts/gates/run.mjs          # Flowbite signals, data stays local, no NDA name
+   node scripts/gates/run.mjs          # Flowbite signals, data stays local, no NDA name, semver
    node scripts/readme.mjs --check
    node ~/.claude/skills/flowbite-pro/verify.mjs .    # the full Flowbite Pro check, owner's machine
    ```
@@ -24,10 +24,15 @@ verified there (rules `fleet.done-means-deployed-and-verified`, `project.product
 6. **Pages workflow** (`.github/workflows/pages.yml`): `CI` (the whole gate) → `Deploy` (refuses
    an artefact whose `revision.txt` is not the commit) → `Verify production` (waits until
    `revision.txt` serves the commit, then runs `tests/e2e/prod.spec.ts` in Chromium against it).
+   → `Release` (`project.semver-enforced`, ADR 0013: tags the verified commit when package.json
+   declares a new version, else names the version that is due).
    Read every job of the run; a red or cancelled run is this task's work until production moves.
 7. **Finish.** `node scripts/gates/published.mjs` must exit 0, then
    `majordomus finish --outcome completed --verify-command "yarn verify" --note "<what, evidence>"`.
    A refusal is reported as it is, never worked around.
 8. **Close the records** the trunk proves done (issues, intents) in one records-only change.
+9. **Release.** When the Release job or `majordomus run release.currency` says a release is due,
+   open a release pull request: `node scripts/release/release.mjs prepare`, commit
+   `chore(release): vX.Y.Z`; merging it publishes the release.
 
 See also: `.ai/repo/ci/gates.yaml`, `.ai/repo/workflows/task-lifecycle.md`, `docs/testing.md`.

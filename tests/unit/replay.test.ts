@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pose, truthCount } from '../../src/demo/synth';
+import { createTsKernel } from '../../src/kernel/index';
 import { demoTrace, RECORDINGS } from '../../src/replay/demo';
 import {
   baselineOf, RECALL_SLACK, regressions, replay, score, type Baseline,
@@ -36,7 +37,7 @@ describe('trace format', () => {
       'an unknown confidence is recorded as unseen (#19)').toEqual([0, 0]);
     expect(encodeFrame(null, 33.4)).toEqual([33]);
     expect(decodeFrame([33])).toBeNull();
-    expect(() => decodeFrame([1, 2, 3])).toThrow(/1 or 92 values, not 3/);
+    expect(() => decodeFrame([1, 2, 3])).toThrow(/1 or 120 values, not 3/);
   });
 
   it('refuses a trace of another format or another set of joints', () => {
@@ -45,6 +46,21 @@ describe('trace format', () => {
     expect(() => readTrace({ ...t, format: 'x' })).toThrow(`not a ${TRACE_FORMAT} trace`);
     expect(() => readTrace(null)).toThrow(/not a/);
     expect(() => readTrace({ ...t, joints: [0, 11] })).toThrow(/keeps joints 0,11/);
+  });
+
+  it('replays a trace recorded before the feet were kept, with the feet unseen', () => {
+    const t = demoTrace([{ motion: 'idle', ms: 100 }, { motion: 'absent', ms: 100 }]);
+    const kept = TRACE_JOINTS.indexOf(LM.rAnkle) + 1;
+    const per = (t.frames[0].length - 1) / TRACE_JOINTS.length;
+    const old = { ...t, joints: t.joints.slice(0, kept),
+      frames: t.frames.map((r) => r.slice(0, 1 + kept * per)) };
+    const back = readTrace(old);
+    expect(back.joints).toEqual(TRACE_JOINTS);
+    expect(back.frames.at(-1), 'nobody in view stays nobody').toEqual(t.frames.at(-1));
+    const f = decodeFrame(back.frames[0])!;
+    expect(f.world[LM.rAnkle]).toEqual(decodeFrame(t.frames[0])!.world[LM.rAnkle]);
+    expect([LM.lHeel, LM.rHeel, LM.lFootIndex, LM.rFootIndex].map((j) => f.image[j].visibility))
+      .toEqual([0, 0, 0, 0]);
   });
 
   it('serialises one frame per line and parses back to the same trace', () => {
@@ -97,6 +113,11 @@ describe('replay harness (R02)', () => {
       expect(runs[2]).toEqual(runs[0]);
     });
 
+    it(`${file}: holds the baseline through the camera's filter, as the app reads it (#53)`, () => {
+      const r = score(trace, replay(trace, createTsKernel()));
+      expect(regressions(r, BASELINE[trace.name])).toEqual([]);
+    });
+
     it(`${file}: holds the committed baseline`, () => {
       const r = score(trace);
       expect(BASELINE[trace.name], 'run node scripts/replay.mjs --baseline').toBeDefined();
@@ -112,6 +133,9 @@ describe('replay harness (R02)', () => {
       shadowbox: { labelled: 20, counted: 20, matched: 20, precision: 1, recall: 1 },
       // The demo has no squats: none counted is no false squat during the other three.
       squats: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
+      lunges: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
+      jumpingJacks: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
+      plank: { labelled: 0, counted: 0, matched: 0, precision: 1, recall: 1 },
     });
     expect(r.falseStarts).toBe(0);
     expect(r.negativeMinutes).toBe(0.43);
@@ -125,6 +149,18 @@ describe('replay harness (R02)', () => {
     expect(r.falseStarts).toBe(1);
     expect(r.byExercise.pushups).toMatchObject({ labelled: 0, counted: 4, matched: 0,
       precision: 0, recall: 1 });
+  });
+
+  it('a session over two labelled stretches is matched once, never more than it counted', () => {
+    const trace = demoTrace([{ motion: 'circlesForward', ms: 8500 },
+      { motion: 'circlesBackward', ms: 8500 }]);
+    const circles = (...sessions: Array<[from: number, to: number, count: number]>) =>
+      score(trace, sessions.map(([from, to, count]) =>
+        ({ exercise: 'armCircles' as const, from, to, count }))).byExercise.armCircles;
+    expect(circles([1000, 16000, 12])).toMatchObject({ labelled: 16, counted: 12, matched: 12,
+      precision: 1, recall: 0.75 });
+    expect(circles([0, 4000, 4], [4000, 17000, 12]).matched).toBe(16);
+    expect(circles([0, 8000, 12]).matched).toBe(8);
   });
 
   it('a session that ends before the trace does is still scored', () => {
@@ -147,5 +183,17 @@ describe('replay harness (R02)', () => {
       .toEqual([expect.stringMatching(/demo: pushups recall 1 is more than 0.02 below/)]);
     expect(regressions(r, { ...held, falseStarts: -1 }))
       .toEqual(['demo: 0 false starts, the baseline allows -1']);
+  });
+});
+
+describe('replay harness: lunges, jumping jacks and plank', () => {
+  it('scores the body trace: every lunge and jack, nine of ten plank seconds, no false start', () => {
+    const r = score(readTrace(JSON.parse(read('body.trace.json'))));
+    expect(r.byExercise.lunges).toMatchObject({ labelled: 4, counted: 4, recall: 1 });
+    expect(r.byExercise.jumpingJacks).toMatchObject({ labelled: 8, counted: 8, recall: 1 });
+    // The first picture of a hold credits no time: 9.97 s held is nine whole seconds.
+    expect(r.byExercise.plank).toMatchObject({ labelled: 10, counted: 9, precision: 1 });
+    expect(r.falseStarts).toBe(0);
+    expect(r.sessions.map((s) => s.exercise)).toEqual(['lunges', 'jumpingJacks', 'plank']);
   });
 });

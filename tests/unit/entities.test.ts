@@ -29,7 +29,7 @@ import {
 } from '../../src/ui/entity-html';
 import { find, kindNames, library, SHELF } from '../../src/ui/library';
 import { JOINT_GROUPS } from '../../src/vision/framing';
-import { EXERCISES } from '../../src/vision/types';
+import { EXERCISES, LM } from '../../src/vision/types';
 import { planRoutineId, PLANS, type Plan } from '../../src/workout/plans';
 
 /** Two trainings: a graded shadowboxing one that followed a plan day, and push-ups. */
@@ -160,6 +160,21 @@ describe('the relation graph', () => {
     const lonely = w().kinds.flatMap((k) => w().rows(k.id))
       .filter((e) => w().out(e).length + w().back(e).length === 0).map(keyOf);
     expect(lonely).toEqual([]);
+    // A constant no technique names leads to the techniques read with the rest of its file.
+    const read = (id: string) => w().out(row('constant', id)).map((r) => r.id);
+    expect(read('HIPS_TURN')).toEqual(['slip', 'roll', 'duck', 'block', 'parry']);
+    expect(read('FOOT_GAP')).toEqual(expect.arrayContaining(['stepLeft', 'leadPivot', '1-back']));
+    expect(read('FOOT_GAP')).not.toContain('jab');
+  });
+
+  it('builds a combination of its punches and footwork, and follows the foot that moves', () => {
+    const via = (kind: string, id: string, label: string) => w().out(row(kind, id))
+      .filter((r) => r.via === label).map((r) => r.id);
+    expect(via('combo', '1-2-pivot', 'skládá se z')).toEqual(['jab', 'cross', 'leadPivot']);
+    expect(via('combo', '1-back', 'skládá se z')).toEqual(['jab', 'stepBack']);
+    expect(via('technique', 'stepLeft', 'sleduje kloub')).toEqual(['ankles']);
+    expect(row('technique', 'stepLeft').hook?.joints).toEqual([LM.lAnkle]);
+    expect(row('technique', 'leadPivot').hook?.joints).toEqual([LM.rAnkle]);
   });
 
   it('derives the relations the brief names', () => {
@@ -181,6 +196,11 @@ describe('the relation graph', () => {
       `planDay/${planDayId(PLANS[0], 0)}`, 'fault/hipsSag', 'technique/jab', 'technique/cross',
       'defence/slip',
       'combo/1-2', 'grade/grade-2']));
+    // Raised arms are the shoulder's angle; a knee ahead or inside and a lean are no joint's.
+    expect(faultMetric('armsLow')?.id).toBe('shoulderAngle');
+    for (const f of ['kneeForward', 'kneeValgus', 'torsoLean']) expect(faultMetric(f), f).toBeNull();
+    expect(out('constant', 'LUNGE_SPLIT')).toEqual(['exercise/lunges']);
+    expect(out('exercise', 'plank')).not.toContain('metric/reps');
     expect(faultMetric('guardDown')).toBeNull();
     expect(faultMetric('nothing')).toBeNull();
   });
@@ -190,10 +210,11 @@ describe('the relation graph', () => {
     expect(neighbours(w(), ex[0])!.prev.id).toBe(ex[ex.length - 1].id);
     expect(neighbours(w(), { kind: 'exercise', id: 'nothing' })).toBeNull();
     expect(facets(w(), 'technique').map(([f]) => f)).toEqual(['Spolehlivé', 'Experimentální']);
-    expect(facets(w(), 'technique', 'jab').map(([, n]) => n)).toEqual([1, 0]);
+    expect(facets(w(), 'technique', 'jab').map(([, n]) => n)).toEqual([1, 1]);
     expect(search(w(), 'fault', 'kliky', null).map((e) => e.id)).toContain('shallow');
     expect(search(w(), 'technique', '', 'Experimentální').map((e) => e.id))
-      .toEqual(['bodyUppercut']);
+      .toEqual(TECHNIQUES.filter((t) => techniqueKindOf(t) === 'technique'
+        && t.reliability === 'experimental').map((t) => t.id));
     expect(search(w(), 'technique', 'nesmysl', null)).toEqual([]);
   });
 });
@@ -264,11 +285,12 @@ describe('derivations', () => {
       'BENT_BEST_MIN', 'BENT_BEST_MAX', 'PUNCH_WINDOW', 'SWING'].map(unitOf))
       .toEqual(['m', '°', 'ms', 'm', 'ms', '°', '°', 'ms', 'm']);
     expect(constantText('BLOCK_ELBOW')).toBe('110°');
-    expect(constantText('BLOCK_HOLD')).toBe('250 ms');
+    expect(constantText('BLOCK_HOLD')).toBe('0,25 s');
     expect(constantText('DEFENCE_GUARD')).toBe('50 %');
     for (const n of constantNames()) expect(constantText(n), n).not.toContain('undefined');
     // The derived unit and the guides' own agree; a multiple of a body length is a share there.
-    const same: Record<string, string> = { degrees: 'deg', 'shoulder widths': 'share' };
+    const same: Record<string, string> = { degrees: 'deg', 'shoulder widths': 'share',
+      'heights of the neck': 'share', 'torso lengths': 'share', 'hip widths': 'hips' };
     for (const [n, t] of Object.entries(THRESHOLDS)) {
       const unit = sourceOf(n).unit!;
       expect(same[unit] ?? unit, n).toBe(t.unit);
@@ -281,7 +303,11 @@ describe('derivations', () => {
     expect(roleOf('BLOCK_HOLD')).toBe('Podle něj aplikace pozná: Kryt.');
     expect(roleOf('RETURN_FAST')).toBe('Stojí na něm heslo: Návrat do gardy.');
     expect(roleOf('HOME_SPEED')).toBe('Počítá s ním analyzátor cviku Shadowboxing.');
+    expect(roleOf('POSE_GAP')).toContain('výpadů, panáků a planku');
+    expect(constantText('JACK_FEET_OPEN')).toBe('2× šířka boků');
+    expect(unitOf('JACK_FEET_OPEN')).toBe('šířky boků');
     expect(roleOf('LYING_TILT')).toContain('záběr kamery');
+    expect(roleOf('FOOT_GAP')).toBe('Patří k rozpoznání práce nohou.');
     // The English comment stays in its code block, never in the summary; every file has a role.
     for (const n of constantNames()) {
       expect(row('constant', n).summary, n).not.toContain(sourceOf(n).doc);
@@ -385,7 +411,7 @@ describe('derivations', () => {
     expect([jab.id, cross.id]).toEqual(['jab', 'cross']);
     expect([techniqueCount(s, jab), techniqueCount(s, cross)]).toEqual([20, 20]);
     for (const id of ['jab', 'cross']) {
-      expect(journalOf('technique', id)!.title).toBe('Přímé údery v deníku');
+      expect(journalOf('technique', id)!.title).toBe('Údery v deníku: přímé');
       expect(journalOf('technique', id)!.note).toContain(cross.name);
     }
     expect(journalOf('technique', 'hook')!.title).toBe('Hák v deníku');

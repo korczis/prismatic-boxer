@@ -20,6 +20,9 @@ async function open(page: Page, q: string) {
 const CASES = [
   { demo: 'pushups', exercise: 'pushups', marks: /arc:\w+ .*line:ok/ },
   { demo: 'squats', exercise: 'squats', marks: /line:\w+ dot:\w+ arc:\w+/ },
+  { demo: 'lunges', exercise: 'lunges', marks: /arc:\w+ .*arc:\w+/ },
+  { demo: 'jacks', exercise: 'jumpingJacks', marks: /line:\w+ line:\w+ line:\w+ label:\w+/ },
+  { demo: 'plank', exercise: 'plank', marks: /line:ok line:ok line:ok dot:ok/ },
   { demo: 'circles', exercise: 'armCircles', marks: /circle:muted circle:ok/ },
   { demo: 'shadowbox', exercise: 'shadowbox', marks: /circle:\w+ line:\w+ label:\w+/ },
 ] as const;
@@ -82,7 +85,7 @@ async function openSet(page: Page, q: string) {
   }).toPass({ intervals: [50] });
 }
 
-for (const demo of ['circles', 'squats']) {
+for (const demo of ['circles', 'squats', 'lunges', 'jacks', 'plank']) {
   test(`the gauge counts the ${demo} the big number and the journal count`, async ({ page }) => {
     await open(page, `&demo=${demo}`);
     await stopClock(page);
@@ -173,6 +176,9 @@ for (const c of CASES) {
     await page.addStyleTag({
       content: '[data-testid="framing-advice"] { width: 9rem; height: 5rem }',
     });
+    await page.setViewportSize({ width: 322, height: 640 });
+    // The observer reports the new size on a drawn frame, which the page's clock does not run.
+    await page.waitForTimeout(100);
     await page.clock.runFor(1500);
     expect((await gaps()).above).toBeGreaterThan(0);
   });

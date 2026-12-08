@@ -44,6 +44,14 @@ describe('squats', () => {
     expect(kneeAngle(pose('squats', SQUAT_MS / 2)!)).toBeLessThanOrEqual(SQUAT_DOWN);
   });
 
+  it('keeps the feet on the floor in the picture while the hips drop', () => {
+    const y = (t: number, j: number) => pose('squats', t)!.image[j].y;
+    for (const ankle of [LM.lAnkle, LM.rAnkle]) {
+      expect(Math.abs(y(SQUAT_MS / 2, ankle) - y(0, ankle))).toBeLessThan(0.005);
+    }
+    expect(y(SQUAT_MS / 2, LM.lHip) - y(0, LM.lHip)).toBeGreaterThan(0.08);
+  });
+
   it('counts nothing when the legs are not seen, nor in a plank', () => {
     expect(kneeAngle(upperBody([pose('squats', 0)])[0]!)).toBeNull();
     const desk = new SquatAnalyzer();
@@ -187,9 +195,12 @@ describe('a squat is both legs, the hips going down, and more than one of them',
   });
 
   it('needs two squats again after a set that another exercise ended', () => {
-    const scenes: Scene[] = [idle(1000), reps(3, 2500), { ms: 2000, motion: 'pushups' },
+    const scenes = (ms: number): Scene[] => [idle(1000), reps(3, 2500), { ms, motion: 'pushups' },
       reps(1, 2400), END];
-    expect(savedCounts(play(scenes)).filter((s) => s.startsWith('squats'))).toEqual(['squats 3']);
+    expect(savedCounts(play(scenes(6000))).filter((s) => s.startsWith('squats')))
+      .toEqual(['squats 3']);
+    // Lying down for one unfinished push-up ends no set: the next squat continues it.
+    expect(savedCounts(play(scenes(2000)))).toEqual(['squats 4']);
   });
 
   it('counts the first squat of a set done with the guard up', () => {

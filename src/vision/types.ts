@@ -29,6 +29,10 @@ export const LM = {
   rKnee: 26,
   lAnkle: 27,
   rAnkle: 28,
+  lHeel: 29,
+  rHeel: 30,
+  lFootIndex: 31,
+  rFootIndex: 32,
 } as const;
 
 export const LANDMARK_COUNT = 33;
@@ -40,9 +44,24 @@ export const BONES: ReadonlyArray<readonly [number, number]> = [
   [0, 11], [0, 12],
 ];
 
-export type Exercise = 'armCircles' | 'pushups' | 'shadowbox' | 'squats';
+export type Exercise =
+  | 'armCircles'
+  | 'pushups'
+  | 'shadowbox'
+  | 'squats'
+  | 'lunges'
+  | 'jumpingJacks'
+  | 'plank';
 
-export const EXERCISES: readonly Exercise[] = ['armCircles', 'pushups', 'shadowbox', 'squats'];
+export const EXERCISES: readonly Exercise[] = [
+  'armCircles',
+  'pushups',
+  'shadowbox',
+  'squats',
+  'lunges',
+  'jumpingJacks',
+  'plank',
+];
 
 /** The exercises counted in reps, set by set to a target, with the work not timed. */
 export type RepExercise = 'pushups' | 'squats';
