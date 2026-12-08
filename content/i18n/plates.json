@@ -1,0 +1,19 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "plates",
+  "description": "The algoglyph plates panel on entity pages and in the glossary (src/ui/plates.ts).",
+  "messages": {
+    "title": {
+      "cs": "Vysvětlení na algoglyphu",
+      "en": "Explained on algoglyph"
+    },
+    "lead": {
+      "cs": "Živé simulace v sesterské galerii, na syntetických datech; z tvé kamery nevidí nic.",
+      "en": "Live simulations in the sister gallery, on synthetic data; they see nothing from your camera."
+    },
+    "newTab": {
+      "cs": "(algoglyph, otevře se v nové záložce)",
+      "en": "(algoglyph, opens in a new tab)"
+    }
+  }
+}

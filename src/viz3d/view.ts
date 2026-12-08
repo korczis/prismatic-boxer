@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Ring } from '../biomech/telemetry';
 import { BONES, LANDMARK_COUNT, type PoseFrame } from '../vision/types';
 import { clipOf, techniqueById, Track, type Sample } from './clip';
+import { t } from '../i18n/t';
 import { estimateNote } from './common';
 import { N3, SEEN } from './geometry';
 import { placeBoxes } from './labels';
@@ -100,7 +101,7 @@ export interface ViewOptions {
 }
 
 /** Why a view is not shown in VR: it draws in 2D, or the page has no WebGL. */
-export const XR_REFUSED = 'tato kostra se kreslí bez WebGL, proto ji nejde ukázat ve VR';
+export const XR_REFUSED = t('xr.refused');
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 

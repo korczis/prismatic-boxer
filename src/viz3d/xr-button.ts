@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 import type { SkeletonView, XrMode } from './view';
 
 /**
@@ -34,7 +35,7 @@ export async function xrButton(viewOf: () => SkeletonView | null, className: str
   b.type = 'button';
   b.className = className;
   b.dataset.testid = 'skeleton-xr';
-  b.textContent = 'Prohlédnout ve VR';
+  b.textContent = t('xr.open');
   b.addEventListener('click', async () => {
     const view = viewOf();
     if (!view) return;

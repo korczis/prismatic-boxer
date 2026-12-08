@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { currentTheme } from '../theme/dom';
 import { DEFAULT_THEME, themeById } from '../theme/themes';
+import { t } from '../i18n/t';
 import { BTN, esc } from '../ui/dom';
 import { estimateNote } from './common';
 import type { Stage } from './stage';
@@ -204,8 +205,7 @@ export class FloatingText {
 /** The text that hangs beside the skeleton: how to use the controllers, and that its forces are
  *  a model's estimate. */
 export function guideText(note: string): string {
-  return ['Spoušť: přehrát a zastavit', `Úchop: zpomalit (${speedsText()})`,
-    'Páčka do strany: posun v čase', 'B nebo Y: odejít', `≈ je odhad: ${note}`].join('\n');
+  return t('xr.guide', { speeds: speedsText(), note });
 }
 
 /** The labels of the stage's joints, beside them in the room; how many are shown. */
@@ -329,25 +329,25 @@ export function openSheet(view: SkeletonView, modes: readonly XrMode[], from: HT
   const ar = modes.includes('immersive-ar');
   d.innerHTML = `<div class="flex items-center justify-between rounded-t border-b
       border-gray-200 p-4 dark:border-gray-700">
-      <h2 id="xr-title" class="text-xl font-semibold text-gray-900 dark:text-white">Prohlédnout
-        ve VR</h2></div>
+      <h2 id="xr-title" class="text-xl font-semibold text-gray-900 dark:text-white"
+        >${esc(t('xr.open'))}</h2></div>
     <div class="space-y-3 p-4 text-base text-gray-700 dark:text-gray-300">
-      <p>Nasaď si brýle: kostra stojí ve skutečné velikosti kousek před tebou a můžeš ji obejít.
-        Hodnoty kloubů visí vedle nich.</p>
+      <p>${esc(t('xr.lead'))}</p>
       <ul class="list-disc space-y-1 ps-5" data-testid="xr-controls">
-        <li>Spoušť přehraje a zastaví pohyb.</li><li>Úchop ho zpomalí (${speedsText()}).</li>
-        <li>Páčka do strany posune čas.</li><li>Tlačítko B nebo Y tě vrátí sem.</li></ul>
-      <p class="text-sm text-gray-600 dark:text-gray-400" data-testid="xr-note">Síly a energie
-        jsou odhad, ne měření: ${esc(estimateNote(view.track))}.${ar ? ' V režimu AR stojí kostra'
-        + ` na podlaze tvého pokoje, ${metres(STAND_M)} před místem, kde začínáš.` : ''}</p>
+        <li>${esc(t('xr.trigger'))}</li><li>${esc(t('xr.grip', { speeds: speedsText() }))}</li>
+        <li>${esc(t('xr.stick'))}</li><li>${esc(t('xr.exit'))}</li></ul>
+      <p class="text-sm text-gray-600 dark:text-gray-400" data-testid="xr-note">${esc(
+        t('xr.estimate', { note: estimateNote(view.track) }))}${ar ? ` ${esc(
+        t('xr.arFloor', { distance: metres(STAND_M) }))}` : ''}</p>
       <p class="text-sm text-red-700 dark:text-red-400" role="alert" data-testid="xr-error"
         hidden></p></div>
     <div class="flex flex-wrap gap-2 border-t border-gray-200 p-4 dark:border-gray-700">
-      <button type="button" class="${BTN.primary}" data-testid="xr-enter-vr">Vstoupit do
-        VR</button>
-      ${ar ? `<button type="button" class="${BTN.secondary}" data-testid="xr-enter-ar">Postavit
-        do pokoje (AR)</button>` : ''}
-      <button type="button" class="${BTN.secondary}" data-testid="xr-cancel">Zrušit</button>
+      <button type="button" class="${BTN.primary}" data-testid="xr-enter-vr"
+        >${esc(t('xr.enterVr'))}</button>
+      ${ar ? `<button type="button" class="${BTN.secondary}" data-testid="xr-enter-ar"
+        >${esc(t('xr.enterAr'))}</button>` : ''}
+      <button type="button" class="${BTN.secondary}" data-testid="xr-cancel"
+        >${esc(t('xr.cancel'))}</button>
     </div>`;
   const q = (id: string) => d.querySelector<HTMLElement>(`[data-testid="${id}"]`);
   const close = () => d.close();
@@ -359,8 +359,8 @@ export function openSheet(view: SkeletonView, modes: readonly XrMode[], from: HT
   const enter = (mode: XrMode) => view.enterXr(mode).then(close, (e: unknown) => {
     const why = q('xr-error')!;
     why.hidden = false;
-    why.textContent = `Do ${mode === 'immersive-ar' ? 'AR' : 'VR'} se nepodařilo vstoupit: ${
-      e instanceof Error ? e.message : String(e)}`;
+    why.textContent = t('xr.failed', { mode: mode === 'immersive-ar' ? 'AR' : 'VR',
+      why: e instanceof Error ? e.message : String(e) });
   });
   q('xr-enter-vr')!.addEventListener('click', () => void enter('immersive-vr'));
   q('xr-enter-ar')?.addEventListener('click', () => void enter('immersive-ar'));

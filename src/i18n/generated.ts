@@ -2,6 +2,7 @@
 // `node scripts/content.mjs --write` rewrites it; `--check` refuses a hand edit.
 import labels from '../../content/i18n/labels.json' with { type: 'json' };
 import notfound from '../../content/i18n/notfound.json' with { type: 'json' };
+import plates from '../../content/i18n/plates.json' with { type: 'json' };
 import postpartum from '../../content/i18n/postpartum.json' with { type: 'json' };
 import routes from '../../content/i18n/routes.json' with { type: 'json' };
 import search from '../../content/i18n/search.json' with { type: 'json' };
@@ -9,6 +10,7 @@ import shell from '../../content/i18n/shell.json' with { type: 'json' };
 import showcase from '../../content/i18n/showcase.json' with { type: 'json' };
 import terms from '../../content/i18n/terms.json' with { type: 'json' };
 import theme from '../../content/i18n/theme.json' with { type: 'json' };
+import xr from '../../content/i18n/xr.json' with { type: 'json' };
 
 /** A text in every language the site speaks: content/schema/localized-text.schema.json. */
 export interface LocalizedText {
@@ -17,7 +19,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { labels, notfound, postpartum, routes, search, shell, showcase, terms, theme };
+export const NAMESPACES = { labels, notfound, plates, postpartum, routes, search, shell, showcase, terms, theme, xr };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -152,6 +154,9 @@ export type MessageKey =
   | 'notfound.notLoaded'
   | 'notfound.notLoadedText'
   | 'notfound.reload'
+  | 'plates.title'
+  | 'plates.lead'
+  | 'plates.newTab'
   | 'postpartum.ui.days'
   | 'postpartum.ui.day'
   | 'postpartum.ui.allDays'
@@ -442,7 +447,21 @@ export type MessageKey =
   | 'theme.light'
   | 'theme.ruzova'
   | 'theme.system'
-  | 'theme.switch';
+  | 'theme.switch'
+  | 'xr.open'
+  | 'xr.lead'
+  | 'xr.trigger'
+  | 'xr.grip'
+  | 'xr.stick'
+  | 'xr.exit'
+  | 'xr.estimate'
+  | 'xr.arFloor'
+  | 'xr.enterVr'
+  | 'xr.enterAr'
+  | 'xr.cancel'
+  | 'xr.failed'
+  | 'xr.guide'
+  | 'xr.refused';
 
 /** The parameters of each message that takes any. */
 export interface MessageParams {
@@ -483,4 +502,9 @@ export interface MessageParams {
   'showcase.build.stats.kernel': { files: string | number; scripts: string | number; };
   'showcase.build.majordomus.body': { blocking: string | number; total: string | number; };
   'theme.switch': { next: string | number; now: string | number; };
+  'xr.grip': { speeds: string | number; };
+  'xr.estimate': { note: string | number; };
+  'xr.arFloor': { distance: string | number; };
+  'xr.failed': { mode: string | number; why: string | number; };
+  'xr.guide': { note: string | number; speeds: string | number; };
 }

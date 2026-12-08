@@ -82,11 +82,6 @@ export type AppRoute = keyof typeof APP_ROUTES;
 
 const RULES = 'docs/recognition.md';
 
-/**
- * The navbar's way to the feature grid, as a {cs, en} pair for the bilingual site. Here and not in
- * content/i18n/showcase.json: STORY is in the landing's bundle, and that file need not be.
- */
-export const NAV_FEATURES = { cs: 'Funkce', en: 'Features' } as const;
 
 export const STORY = {
   brand: { name: 'Prismatic', box: 'Box', er: 'ER' },
@@ -106,7 +101,7 @@ export const STORY = {
   },
   nav: {
     links: [
-      { href: '#funkce', label: NAV_FEATURES.cs },
+      { href: '#funkce', label: 'Funkce' },
       { href: '#zaber', label: 'Záběr' },
       { href: '#metoda', label: 'Metoda' },
       { href: '#cviky', label: 'Techniky' },

@@ -1,5 +1,6 @@
 import type { Ref } from '../entities/types';
 import { platesAbout, plateTitle, plateUrl, type Plate } from '../landing/family';
+import { t } from '../i18n/t';
 import { CARD, CARD_LINK, esc } from './dom';
 
 /**
@@ -19,7 +20,7 @@ function plateCard(p: Plate): string {
         dark:bg-yellow-900 dark:text-yellow-300" data-testid="plate-model">model</span>` : ''}
     </span>
     <span class="mt-1 block text-sm text-gray-600 dark:text-gray-300">${esc(p.body.cs)}</span>
-    <span class="sr-only">(algoglyph, otevře se v nové záložce)</span></a></li>`;
+    <span class="sr-only">${esc(t('plates.newTab'))}</span></a></li>`;
 }
 
 /** The panel for a row, or nothing when no plate explains it. `heading` is the level the
@@ -31,10 +32,9 @@ export function platesHtml(r: Ref, heading: 2 | 3): string {
   const size = heading === 2 ? 'text-xl font-bold' : 'text-sm font-semibold';
   return `<section class="${heading === 2 ? CARD : 'mt-4'}" aria-labelledby="plates-title"
     data-testid="plates" data-ref="${esc(`${r.kind}/${r.id}`)}">
-    <${h} id="plates-title" class="${size} text-gray-900 dark:text-white">Vysvětlení na
-      algoglyphu</${h}>
-    <p class="mt-1 mb-3 text-sm text-gray-600 dark:text-gray-400">Živé simulace v sesterské
-      galerii, na syntetických datech; z tvé kamery nevidí nic.</p>
+    <${h} id="plates-title" class="${size} text-gray-900 dark:text-white"
+      >${esc(t('plates.title'))}</${h}>
+    <p class="mt-1 mb-3 text-sm text-gray-600 dark:text-gray-400">${esc(t('plates.lead'))}</p>
     <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">${plates.map(plateCard).join('')}</ul>
   </section>`;
 }

@@ -12,7 +12,7 @@ import {
   copyFindings, featureGroups, landingBlock, recordAnchor, RELEASE_HEADING, repoFacts,
   rulePath, TEST_DECLARATION,
 } from '../../src/landing/showcase';
-import { fill, LANGS, STRINGS, tr } from '../../src/landing/showcase-i18n';
+import { LANGS, STRINGS, tr } from '../../src/landing/showcase-i18n';
 import { routeOf } from '../../src/ui/routes';
 import { LEVELS, PLANS } from '../../src/workout/plans';
 import { EXERCISES } from '../../src/vision/types';
@@ -383,7 +383,7 @@ describe('the words in both languages', () => {
   });
 
   it('refuses a slot without a value', () => {
-    expect(fill('{a} and {b}', { a: 1, b: 'x' })).toBe('1 and x');
-    expect(() => fill('{a}', {})).toThrow(/no value for \{a\}/);
+    expect(tr('features.count', { n: 3 })).toBe('Funkcí: 3');
+    expect(() => tr('features.count')).toThrow(/no value for \{n\}/);
   });
 });
