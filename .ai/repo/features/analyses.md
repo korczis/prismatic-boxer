@@ -30,10 +30,4 @@ training saves the kernel's summary, and it never sends the journal anywhere.
 
 ## On the landing
 
-- Title: "Analýzy"
-- Title (en): "Analyses"
-- Line: "Trendy cviků, skladba úderů, známky, chyby s opravou, týdenní zátěž a osobní rekordy; každý graf vede k tréninkům za ním."
-- Line (en): "Trends per exercise, punch mix, grades, faults with their fixes, weekly load and personal bests; every chart leads to the workouts behind it."
 - Opens: `app/#/analyza?demo=1`
-- Action: "Analýzy na ukázkovém deníku"
-- Action (en): "Analyses on a demo journal"

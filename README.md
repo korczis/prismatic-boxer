@@ -417,9 +417,10 @@ Two sections sell the product from the repository itself
 stable or draft [feature record](.ai/repo/features), grouped by the record's `domain` (train,
 learn, analyse, 3D and AR, install), each card one link to where the feature is used, with its
 status badge and call to action; the plan catalogue follows by family. The words and the address
-of a card are the record's `## On the landing` block, Czech with its English, so a new record is
-a new card with no edit of the page. "Jak je BoxER postavený" (`#jak-je-postaveny`) shows the
-`.ai` layer, Majordomus supervision, the Rust kernel with its Rhai scripts and local-only
+of a card are `{cs, en}` pairs keyed by the record in
+[`src/landing/showcase.strings.json`](src/landing/showcase.strings.json) (the records stay
+English) and the record's `Opens` line, so a new record is a new card with no edit of the page.
+"Jak je BoxER postavený" (`#jak-je-postaveny`) shows the `.ai` layer, Majordomus supervision, the Rust kernel with its Rhai scripts and local-only
 privacy, with every number (rules, decisions, features, gates, tests, releases, plan issues,
 kernel tests) counted from the repository at build time beside the file it was counted in.
 Every section of the landing ends with one call to action (`data-cta`).

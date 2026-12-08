@@ -40,10 +40,4 @@ A labelled landmark trace of real punches, from a person who consented, replayed
 
 ## On the landing
 
-- Title: "AR lapy"
-- Title (en): "AR pads"
-- Line: "Virtuální lapy podle tvých ramen; trefí je jen úder, který kamera pozná, a celé kolo se uloží jako trénink."
-- Line (en): "Virtual pads placed from your own shoulders; only a punch the camera recognises hits them, and the round is saved as a workout."
 - Opens: `app/#/ar?src=demo`
-- Action: "Vyzkoušet na ukázce"
-- Action (en): "Try it on the demo"

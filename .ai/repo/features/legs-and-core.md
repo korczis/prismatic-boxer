@@ -38,10 +38,4 @@ as a high plank.
 
 ## On the landing
 
-- Title: "Nohy a střed těla"
-- Title (en): "Legs and core"
-- Line: "Dřepy do hloubky, výpady na každou nohu, panáky s tempem a plank, který se měří, jen dokud drží linie těla."
-- Line (en): "Squats counted to depth, lunges per leg, jumping jacks with their tempo, and a plank timed only while your body line holds."
 - Opens: `app/#/navody?ex=squats`
-- Action: "Návod na dřep"
-- Action (en): "Squat guide"

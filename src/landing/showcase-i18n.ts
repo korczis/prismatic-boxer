@@ -1,6 +1,8 @@
 // The words of the landing's feature grid and engineering section, each a {cs, en} pair in
-// src/landing/showcase.strings.json: the served web is bilingual, and these pairs move into the
-// site's catalogue as they are. `tr` renders one key in a language, its `{name}` slots filled.
+// src/landing/showcase.strings.json, the cards' words keyed by their .ai record
+// (`feature.<id>.title`): the served web is bilingual while the records stay English, and these
+// pairs move into the site's catalogue as they are. `tr` renders one key in a language, its
+// `{name}` slots filled.
 import strings from './showcase.strings.json' with { type: 'json' };
 
 export const LANGS = ['cs', 'en'] as const;
@@ -24,5 +26,5 @@ export function fill(text: string, vars: Record<string, string | number> = {}): 
 export const tr = (key: Key, vars: Record<string, string | number> = {}, lang: Lang = LANG):
   string => fill((strings as Record<Key, Pair>)[key][lang], vars);
 
-/** Every key with its pair, for the tests. */
-export const STRINGS = strings as Record<Key, Pair>;
+/** Every key with its pair, the cards' copy included (src/landing/showcase.ts). */
+export const STRINGS: Readonly<Record<string, Pair>> = strings;

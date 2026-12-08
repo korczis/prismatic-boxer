@@ -12,10 +12,3 @@ weight: 40
 # 3D and AR
 
 The 3D skeleton (gallery, laboratory, embed) and the AR pads.
-
-## On the landing
-
-- Title: "Prohlédni ve 3D a AR"
-- Title (en): "See it in 3D and AR"
-- Line: "Průhledná kostra, kterou otočíš a zpomalíš, a virtuální lapy nad obrazem z kamery."
-- Line (en): "A see-through skeleton you can turn and slow down, and virtual pads over the camera picture."

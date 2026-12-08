@@ -13,10 +13,3 @@ weight: 90
 
 The landing page at https://korczis.github.io/prismatic-boxer/, the README and docs on GitHub,
 the WebAssembly kernel, and the gates that keep each of them true.
-
-## On the landing
-
-- Title: "Jak je postavený"
-- Title (en): "How it is built"
-- Line: "Funkce, které drží projekt poctivý: jádro, obsah po souborech, odvozené obrázky a vydání."
-- Line (en): "The features that keep the project honest: the kernel, content in files, derived figures and releases."

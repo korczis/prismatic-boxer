@@ -35,10 +35,4 @@ It does not count circles whose wrists leave the picture; it asks the person to 
 
 ## On the landing
 
-- Title: "Návody a záběr"
-- Title (en): "Guides and framing"
-- Line: "Návod ke každému cviku a technice s prahy, které používá kód, a překryv, který řekne, jestli ustoupit, přijít blíž nebo se posunout."
-- Line (en): "A guide for every exercise and technique with the thresholds the code uses, and an overlay that tells you to step back, come closer or move over."
 - Opens: `app/#/navody`
-- Action: "Otevřít návody"
-- Action (en): "Open the guides"

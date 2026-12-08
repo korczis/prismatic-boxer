@@ -94,10 +94,12 @@ projects BoxER is built on, from `src/landing/ecosystem.ts`.
   `.ai/repo/features`, grouped by the record's `domain` in the domains' weight order
   (`src/landing/showcase.ts`, `featureGroups`). A card is one link (`data-card`) to the
   record's `Opens` address, with its status badge (`stable`, `draft`; a `deprecated` record is
-  listed nowhere) and its `Action`. The words are the record's `## On the landing` block, Czech
-  with its English (`Title (en)`), so a new record is a new card with no landing edit; a record
-  without the block still appears, in its English words, linked to its anchor on the "under
-  the hood" page, and `tests/unit/landing-showcase.test.ts` refuses that in this repository.
+  listed nowhere) and its call to action. The address is the record's `## On the landing`
+  line `Opens`; the words are `{cs, en}` pairs keyed by the record in
+  `src/landing/showcase.strings.json` (`feature.<id>.title`), since the records stay English. A
+  new record is a new card with no landing edit; without its pairs it still appears, in its
+  English words, linked to its anchor on the "under the hood" page, and
+  `tests/unit/landing-showcase.test.ts` (`copyFindings`) refuses that in this repository.
   The plan catalogue follows, by family (`programmeFamilies`, the levels of `PLANS`).
 - "Jak je BoxER postavený" (`#jak-je-postaveny`) tells the `.ai` layer, Majordomus supervision,
   the Rust kernel with its Rhai scripts and local-only privacy; every number in it
@@ -123,10 +125,4 @@ noise; on a real camera light, clothing and gloves matter too.
 
 ## On the landing
 
-- Title: "Tahle stránka"
-- Title (en): "This page"
-- Line: "Příběh s živým sportovcem a skutečnými analyzátory; každá sekce odkazuje na kód, který popisuje."
-- Line (en): "The story with a live athlete and the real analysers; every section links to the code it describes."
 - Opens: `projekt/#f-landing`
-- Action: "Záznam funkce"
-- Action (en): "Feature record"

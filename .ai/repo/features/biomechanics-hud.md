@@ -30,10 +30,4 @@ and estimates are marked as such.
 
 ## On the landing
 
-- Title: "Biomechanika živě"
-- Title (en): "Live biomechanics"
-- Line: "Úhly kloubů, rychlost úderu, výkyv, energie a tempo přes živý obraz, s grafy a vysvětlením vzorce i jeho mezí."
-- Line (en): "Joint angles, punch speed, sway, energy and tempo over the live picture, charted, with each formula and its limits explained."
 - Opens: `app/#/trenink?mode=auto&src=demo&demo=shadowbox&panel=charts&go=1`
-- Action: "Ukázka s grafy"
-- Action (en): "Demo with charts"

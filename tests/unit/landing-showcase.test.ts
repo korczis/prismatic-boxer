@@ -2,13 +2,13 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { projectData, renderProject } from '../../src/landing/project';
+import { projectData, records as aiRecords, renderProject } from '../../src/landing/project';
 import {
   BUILD_DOMAIN, engineering, featureCard, features, programmeFamilies, renderMain, sectionCta,
 } from '../../src/landing/render';
 import {
-  featureGroups, landingBlock, recordAnchor, RELEASE_HEADING, repoFacts, rulePath,
-  TEST_DECLARATION,
+  copyFindings, featureGroups, landingBlock, recordAnchor, RELEASE_HEADING, repoFacts,
+  rulePath, TEST_DECLARATION,
 } from '../../src/landing/showcase';
 import { fill, LANGS, STRINGS, tr } from '../../src/landing/showcase-i18n';
 import { routeOf } from '../../src/ui/routes';
@@ -41,30 +41,33 @@ const domain = (id: string, weight: number, body = '') => `---\nschema: domain/v
   + `kind: domain\ntitle: ${id} title\nheadline: The ${id} domain.\nproblem: p\nstatus: stable\n`
   + `weight: ${weight}\n---\n\n# ${id}\n${body}`;
 const block = (lines: string[]) => `\n## On the landing\n\n${lines.join('\n')}\n`;
-const FULL = block(['- Title: "Kamera"', '- Title (en): "Camera"', '- Line: "Pozná cvik."',
-  '- Line (en): "Knows the exercise."', '- Opens: `app/#/trenink`', '- Action: "Trénovat"',
-  '- Action (en): "Train"']);
+const OPENS = block(['- Opens: `app/#/trenink`']);
+/** The cards' words of the fixture, as the strings file holds them. */
+const COPY = {
+  'feature.camera.title': { cs: 'Kamera', en: 'Camera' },
+  'feature.camera.line': { cs: 'Pozná cvik.', en: 'Knows the exercise.' },
+  'feature.camera.action': { cs: 'Trénovat', en: 'Train' },
+  'domain.train.title': { cs: 'Trénuj', en: 'Train' },
+  'domain.train.line': { cs: 'Cvič.', en: 'Work out.' },
+  'features.title': { cs: 'Not a card', en: 'Not a card' },
+};
 
 describe('the landing block of a record', () => {
-  it('reads Czech, its English and the address, and stops at the next heading', () => {
-    expect(landingBlock(`# X\n${FULL}\n## Later\n\n- Title: "no"\n`)).toEqual({
-      Title: { cs: 'Kamera', en: 'Camera' },
-      Line: { cs: 'Pozná cvik.', en: 'Knows the exercise.' },
-      Opens: { cs: 'app/#/trenink' }, Action: { cs: 'Trénovat', en: 'Train' },
-    });
-    expect(landingBlock('# No block\n\n- Title: "x"\n')).toEqual({});
-    expect(landingBlock(block(['- lower: "x"', 'Title: "not a list item"']))).toEqual({});
+  it('reads the address, and stops at the next heading', () => {
+    expect(landingBlock(`# X\n${OPENS}\n## Later\n\n- Title: "no"\n`))
+      .toEqual({ Opens: 'app/#/trenink' });
+    expect(landingBlock('# No block\n\n- Opens: "x"\n')).toEqual({});
+    expect(landingBlock(block(['- lower: "x"', 'Opens: "not a list item"']))).toEqual({});
   });
 });
 
 describe('the feature grid, derived from the records', () => {
   const files = {
-    '.ai/repo/features/domains/train.md': domain('train', 10, block(['- Title: "Trénuj"',
-      '- Title (en): "Train"', '- Line: "Cvič."', '- Line (en): "Work out."'])),
+    '.ai/repo/features/domains/train.md': domain('train', 10),
     '.ai/repo/features/domains/learn.md': domain('learn', 5),
     '.ai/repo/features/domains/empty.md': domain('empty', 1),
     '.ai/repo/features/camera.md': feature('camera', 'status: stable\nweight: 20\ndomain: train\n',
-      FULL),
+      OPENS),
     '.ai/repo/features/plans.md': feature('plans', 'status: draft\nweight: 10\ndomain: train\n'),
     '.ai/repo/features/glossary.md': feature('glossary', 'status: stable\ndomain: learn\n'),
     '.ai/repo/features/old.md': feature('old', 'status: deprecated\ndomain: train\n'),
@@ -72,31 +75,56 @@ describe('the feature grid, derived from the records', () => {
   };
 
   it('groups records by domain, both in weight order; a deprecated one is listed nowhere', () => {
-    const groups = featureGroups(repo(files));
+    const groups = featureGroups(repo(files), COPY);
     expect(groups.map((g) => [g.id, g.features.map((f) => f.id)])).toEqual([
       ['learn', ['glossary']], ['train', ['plans', 'camera']],
     ]);
     expect(groups[1].title).toEqual({ cs: 'Trénuj', en: 'Train' });
-    // A domain without its block speaks its record's English in both languages.
+    // A domain without its copy speaks its record's English in both languages.
     expect(groups[0].title).toEqual({ cs: 'learn title', en: 'learn title' });
     expect(groups[0].line.en).toBe('The learn domain.');
   });
 
-  it('takes a card from the block, and a record without one still appears, at its record', () => {
+  it('takes a card\'s words from its copy, and a record without them still appears', () => {
     const root = repo(files);
-    const [plans, camera] = featureGroups(root)[1].features;
+    const [plans, camera] = featureGroups(root, COPY)[1].features;
     expect(camera).toMatchObject({ title: { cs: 'Kamera', en: 'Camera' }, opens: 'app/#/trenink',
-      action: { cs: 'Trénovat', en: 'Train' }, status: 'stable', complete: true });
+      action: { cs: 'Trénovat', en: 'Train' }, status: 'stable' });
     expect(plans).toMatchObject({ title: { cs: 'plans short', en: 'plans short' },
       line: { en: 'The plans headline.' }, opens: recordAnchor('plans'), status: 'draft',
       action: { cs: tr('features.fallbackAction', {}, 'cs'),
-        en: tr('features.fallbackAction', {}, 'en') }, complete: false });
+        en: tr('features.fallbackAction', {}, 'en') } });
     // A new record is a new card, with no edit of the landing.
     writeFileSync(join(root, '.ai/repo/features/new.md'),
       feature('new', 'status: stable\ndomain: learn\n'));
-    expect(featureGroups(root)[0].features.map((f) => f.id)).toEqual(['glossary', 'new']);
-    const html = features('/base/', featureGroups(root));
+    expect(featureGroups(root, COPY)[0].features.map((f) => f.id)).toEqual(['glossary', 'new']);
+    const html = features('/base/', featureGroups(root, COPY));
     expect(html).toContain('href="/base/projekt/#f-new" data-card data-feature="new"');
+  });
+
+  it('refuses a record without its copy pairs, and a pair that names no record', () => {
+    const root = repo(files);
+    expect(copyFindings(root, {
+      ...COPY,
+      'feature.camera.action': { cs: 'Trénovat', en: '' },
+      'feature.gone.title': { cs: 'x', en: 'x' },
+      'domain.nowhere.line': { cs: 'x', en: 'x' },
+      'feature.old.title': { cs: 'Starý', en: 'Old' },
+      'feature.camera.colour': { cs: 'x', en: 'x' },
+    })).toEqual([
+      '.ai/repo/features/camera.md: no action in both languages (feature.camera.action)',
+      ...['title', 'line', 'action'].map((f) => '.ai/repo/features/glossary.md: no '
+        + `${f} in both languages (feature.glossary.${f})`),
+      ...['title', 'line', 'action'].map((f) => '.ai/repo/features/plans.md: no '
+        + `${f} in both languages (feature.plans.${f})`),
+      ...['empty', 'learn'].flatMap((d) => ['title', 'line'].map((f) => `.ai/repo/features/`
+        + `domains/${d}.md: no ${f} in both languages (domain.${d}.${f})`)),
+      '.ai/repo/features/glossary.md: names no place (Opens)',
+      '.ai/repo/features/plans.md: names no place (Opens)',
+      'feature.gone.title: names no feature record',
+      'domain.nowhere.line: names no domain record',
+      'feature.camera.colour: colour is no field of a feature card',
+    ]);
   });
 
   it('refuses a feature whose domain has no record', () => {
@@ -106,7 +134,7 @@ describe('the feature grid, derived from the records', () => {
   });
 
   it('renders each card as one link with its status, words and action', () => {
-    const [, train] = featureGroups(repo(files));
+    const [, train] = featureGroups(repo(files), COPY);
     const card = featureCard('/b/', train.features[1]);
     expect(card).toMatch(/^<li class="flex"><a href="\/b\/app\/#\/trenink" data-card /);
     expect(card).toContain(`>${tr('features.status.stable')}</span>`);
@@ -125,7 +153,11 @@ describe('the feature records of this repository', () => {
   it('puts every stable and draft record on the landing, each in Czech and English', () => {
     const records = projectData().features.filter((f) => f.meta.status !== 'deprecated');
     expect(cards.map((c) => c.id).sort()).toEqual(records.map((r) => r.meta.id).sort());
-    expect(cards.filter((c) => !c.complete).map((c) => c.id)).toEqual([]);
+    // Every record has its copy pairs, every pair names a record, every feature a place.
+    expect(copyFindings()).toEqual([]);
+    // The records stay English: their landing block holds an address and no words.
+    for (const r of [...projectData().features, ...aiRecords('.', '.ai/repo/features/domains',
+      'domain')]) expect(Object.keys(landingBlock(r.body)), r.path).not.toContain('Title');
     for (const c of cards) {
       for (const lang of LANGS) {
         expect(c.title[lang], c.id).not.toBe('');

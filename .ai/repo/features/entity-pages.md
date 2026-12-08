@@ -37,10 +37,4 @@ it.
 
 ## On the landing
 
-- Title: "Stránka pro každou věc"
-- Title (en): "A page for everything"
-- Line: "Každý cvik, technika, chyba, veličina, práh, plán a trénink má vlastní stránku se vztahy, cestou zpět a živým grafem."
-- Line (en): "Every exercise, technique, fault, measure, threshold, plan and workout has its own page, with its relations, the way back and a live chart."
 - Opens: `app/#/k`
-- Action: "Otevřít rejstřík"
-- Action (en): "Open the index"

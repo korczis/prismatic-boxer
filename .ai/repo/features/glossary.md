@@ -27,10 +27,4 @@ It defines nothing the code does not recognise: an entry comes from the analyser
 
 ## On the landing
 
-- Title: "Slovník"
-- Title (en): "Glossary"
-- Line: "Každá technika, chyba, veličina, známka i pojem tréninku, s obrázkem ze sportovce a s tím, co kamera nerozliší."
-- Line (en): "Every technique, fault, measure, grade and training term, with a figure drawn from the athlete and what the camera cannot tell apart."
 - Opens: `app/#/slovnik`
-- Action: "Otevřít slovník"
-- Action (en): "Open the glossary"

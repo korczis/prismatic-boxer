@@ -42,10 +42,4 @@ a measured impact.
 
 ## On the landing
 
-- Title: "3D kostra"
-- Title (en): "3D skeleton"
-- Line: "Každá technika jako průhledné tělo s kostmi, klouby a stopou rukou; otočíš ji, zpomalíš a zapneš vrstvy biomechaniky."
-- Line (en): "Every technique as a see-through body with bones, joints and hand trails; turn it, slow it down and switch biomechanics layers on."
 - Opens: `app/#/laborator`
-- Action: "Otevřít 3D laboratoř"
-- Action (en): "Open the 3D lab"

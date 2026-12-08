@@ -31,10 +31,4 @@ live in the journal of one device (`#/k/session` lists them there).
 
 ## On the landing
 
-- Title: "Knihovna"
-- Title (en): "Library"
-- Line: "Cviky, plány, techniky, chyby, veličiny, prahy i pojmy na jedné polici; hledání bez diakritiky, každá karta vede na svou stránku."
-- Line (en): "Exercises, plans, techniques, faults, measures, thresholds and terms on one shelf; search ignores accents and every card leads to its page."
 - Opens: `app/#/knihovna`
-- Action: "Otevřít knihovnu"
-- Action (en): "Open the library"

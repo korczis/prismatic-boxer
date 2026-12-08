@@ -6,33 +6,46 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { records, type AiRecord } from './ai-records';
-import { tr, type Lang, type Pair } from './showcase-i18n';
+import { STRINGS, tr, type Pair } from './showcase-i18n';
 
-/** The heading of a record's body that carries its Czech words for the landing (ADR 0008). */
+/** The heading of a record's body that names where the feature is used. */
 export const LANDING_HEADING = '## On the landing';
 
 /**
- * The `- Key: value` lines under `## On the landing` of a record's body, quotes and backticks
- * stripped: `Title`, `Line`, and for a feature `Opens` (an address under the site's base) and
- * `Action` (the call to action). A plain key is the Czech text; `Key (en):` is its English. The
- * records stay English (ADR 0008) and quote the product's words, as the names they are.
+ * The `- Key: value` lines under `## On the landing` of a record's body, backticks and quotes
+ * stripped. A feature names one, `Opens`: the address under the site's base where it is used
+ * (`app/#/…`, or another page of the site). The record holds no product words: those are the
+ * card's copy pairs (`COPY_FIELDS`).
  */
-export function landingBlock(body: string): Record<string, Partial<Pair>> {
+export function landingBlock(body: string): Record<string, string> {
   const at = body.indexOf(`${LANDING_HEADING}\n`);
   if (at < 0) return {};
   const section = body.slice(at + LANDING_HEADING.length).split(/\n#{1,6} /)[0];
-  const out: Record<string, Partial<Pair>> = {};
+  const out: Record<string, string> = {};
   for (const line of section.split('\n')) {
-    const m = /^- ([A-Z][a-z]+)(?: \((cs|en)\))?: (.+)$/.exec(line.trim());
-    if (!m) continue;
-    (out[m[1]] ??= {})[(m[2] ?? 'cs') as Lang] = m[3].trim().replace(/^(["`])(.*)\1$/, '$2');
+    const m = /^- ([A-Z][a-z]+): (.+)$/.exec(line.trim());
+    if (m) out[m[1]] = m[2].trim().replace(/^(["`])(.*)\1$/, '$2');
   }
   return out;
 }
 
-/** A pair from a landing key, each language falling back to `fallback` (the record's English). */
-const pairOf = (p: Partial<Pair> | undefined, fallback: string): Pair =>
-  ({ cs: p?.cs ?? fallback, en: p?.en ?? fallback });
+/**
+ * The words of each card, `{cs, en}` pairs in src/landing/showcase.strings.json keyed by the
+ * record: `feature.<id>.title|line|action`, `domain.<id>.title|line`. The .ai records stay
+ * English only; only the served web is bilingual.
+ */
+export const COPY_FIELDS = {
+  feature: ['title', 'line', 'action'], domain: ['title', 'line'],
+} as const;
+export type CopyKind = keyof typeof COPY_FIELDS;
+export type Copy = Readonly<Record<string, Pair>>;
+
+const copyKey = (kind: CopyKind, id: string, field: string): string => `${kind}.${id}.${field}`;
+
+/** The pair of one field, or `fallback` (the record's English) in both languages. */
+const pairOf = (copy: Copy, kind: CopyKind, id: string, field: string, fallback: Pair): Pair =>
+  copy[copyKey(kind, id, field)] ?? fallback;
+const both = (text: string): Pair => ({ cs: text, en: text });
 
 /** The statuses a landing card shows; a deprecated record is listed nowhere (feature/v1). */
 export const SHOWN = ['stable', 'draft'] as const;
@@ -48,8 +61,6 @@ export interface FeatureCard {
   status: Shown;
   weight: number;
   path: string;
-  /** False when the record lacks a word of its landing block in either language. */
-  complete: boolean;
 }
 
 export interface FeatureGroup {
@@ -70,28 +81,33 @@ const byWeight = <T extends { weight: number; id: string }>(a: T, b: T) =>
 /** Where a card leads when its record names no place: its record on the "under the hood" page. */
 export const recordAnchor = (id: string): string => `projekt/#f-${id}`;
 
-/** One card per stable or draft feature record. */
-export function featureCards(root = process.cwd()): Array<FeatureCard & { domain: string }> {
-  return records(root, '.ai/repo/features', 'feature')
-    .filter((r) => (SHOWN as readonly string[]).includes(one(r.meta.status)))
-    .map((r) => {
-      const id = one(r.meta.id);
-      const l = landingBlock(r.body);
-      return {
-        id,
-        domain: one(r.meta.domain),
-        title: pairOf(l.Title, one(r.meta.short_title) || one(r.meta.title)),
-        line: pairOf(l.Line, one(r.meta.headline)),
-        opens: l.Opens?.cs ?? recordAnchor(id),
-        action: { cs: l.Action?.cs ?? tr('features.fallbackAction', {}, 'cs'),
-          en: l.Action?.en ?? tr('features.fallbackAction', {}, 'en') },
-        status: one(r.meta.status) as Shown,
-        weight: weightOf(r),
-        path: r.path,
-        complete: ['Title', 'Line', 'Action'].every((k) => l[k]?.cs && l[k]?.en)
-          && Boolean(l.Opens?.cs),
-      };
-    }).sort(byWeight);
+const shownFeatures = (root: string) => records(root, '.ai/repo/features', 'feature')
+  .filter((r) => (SHOWN as readonly string[]).includes(one(r.meta.status)));
+const liveDomains = (root: string) => records(root, '.ai/repo/features/domains', 'domain')
+  .filter((d) => one(d.meta.status) !== 'deprecated');
+
+/**
+ * One card per stable or draft feature record. A record without its copy still appears, in its
+ * English, linked to its record; `copyFindings` refuses that in this repository.
+ */
+export function featureCards(root = process.cwd(), copy: Copy = STRINGS):
+  Array<FeatureCard & { domain: string }> {
+  return shownFeatures(root).map((r) => {
+    const id = one(r.meta.id);
+    const pair = (field: string, fallback: Pair) => pairOf(copy, 'feature', id, field, fallback);
+    return {
+      id,
+      domain: one(r.meta.domain),
+      title: pair('title', both(one(r.meta.short_title) || one(r.meta.title))),
+      line: pair('line', both(one(r.meta.headline))),
+      opens: landingBlock(r.body).Opens ?? recordAnchor(id),
+      action: pair('action', { cs: tr('features.fallbackAction', {}, 'cs'),
+        en: tr('features.fallbackAction', {}, 'en') }),
+      status: one(r.meta.status) as Shown,
+      weight: weightOf(r),
+      path: r.path,
+    };
+  }).sort(byWeight);
 }
 
 /**
@@ -99,25 +115,61 @@ export function featureCards(root = process.cwd()): Array<FeatureCard & { domain
  * feature names is left out; a feature whose domain has no record is a build error, as it is for
  * `majordomus product validate`.
  */
-export function featureGroups(root = process.cwd()): FeatureGroup[] {
-  const cards = featureCards(root);
-  const domains = records(root, '.ai/repo/features/domains', 'domain')
-    .filter((d) => one(d.meta.status) !== 'deprecated');
+export function featureGroups(root = process.cwd(), copy: Copy = STRINGS): FeatureGroup[] {
+  const cards = featureCards(root, copy);
+  const domains = liveDomains(root);
   const known = new Set(domains.map((d) => one(d.meta.id)));
   const orphan = cards.find((c) => !known.has(c.domain));
   if (orphan) throw new Error(`${orphan.path}: domain "${orphan.domain}" has no record`);
   return domains.map((d) => {
     const id = one(d.meta.id);
-    const l = landingBlock(d.body);
     return {
       id,
-      title: pairOf(l.Title, one(d.meta.title)),
-      line: pairOf(l.Line, one(d.meta.headline)),
+      title: pairOf(copy, 'domain', id, 'title', both(one(d.meta.title))),
+      line: pairOf(copy, 'domain', id, 'line', both(one(d.meta.headline))),
       weight: weightOf(d),
       path: d.path,
       features: cards.filter((c) => c.domain === id).map(({ domain: _, ...c }) => c),
     };
   }).filter((g) => g.features.length > 0).sort(byWeight);
+}
+
+/**
+ * What is wrong between the records and their copy: a shown feature or a live domain without a
+ * pair for each of its fields (or with a pair missing a language), a pair that names no record,
+ * and a feature that names no place. Empty when every card speaks both languages.
+ */
+export function copyFindings(root = process.cwd(), copy: Copy = STRINGS): string[] {
+  const out: string[] = [];
+  const ids: Record<CopyKind, Set<string>> = {
+    feature: new Set(records(root, '.ai/repo/features', 'feature').map((r) => one(r.meta.id))),
+    domain: new Set(records(root, '.ai/repo/features/domains', 'domain')
+      .map((r) => one(r.meta.id))),
+  };
+  const need = (kind: CopyKind, rs: AiRecord[]) => {
+    for (const r of rs) {
+      for (const field of COPY_FIELDS[kind]) {
+        const key = copyKey(kind, one(r.meta.id), field);
+        const p = copy[key];
+        if (!p?.cs || !p?.en) out.push(`${r.path}: no ${field} in both languages (${key})`);
+      }
+    }
+  };
+  need('feature', shownFeatures(root));
+  need('domain', liveDomains(root));
+  for (const r of shownFeatures(root)) {
+    if (!landingBlock(r.body).Opens) out.push(`${r.path}: names no place (Opens)`);
+  }
+  for (const key of Object.keys(copy)) {
+    const m = /^(feature|domain)\.([^.]+)\.(\w+)$/.exec(key);
+    if (!m) continue;
+    const kind = m[1] as CopyKind;
+    if (!ids[kind].has(m[2])) out.push(`${key}: names no ${kind} record`);
+    else if (!(COPY_FIELDS[kind] as readonly string[]).includes(m[3])) {
+      out.push(`${key}: ${m[3]} is no field of a ${kind} card`);
+    }
+  }
+  return out;
 }
 
 /** Every file under `dir` (recursively), as paths relative to `root`. */

@@ -66,10 +66,4 @@ it registers only when asked (`docs/testing.md`).
 
 ## On the landing
 
-- Title: "Instalace a offline"
-- Title (en): "Install and offline"
-- Line: "Aplikace se nainstaluje z prohlížeče a trénink zvládne bez sítě; každá verze má vlastní mezipaměť."
-- Line (en): "The app installs from the browser and runs a whole workout offline; each release has its own cache."
 - Opens: `app/#/`
-- Action: "Otevřít a nainstalovat"
-- Action (en): "Open and install"

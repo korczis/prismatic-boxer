@@ -202,5 +202,329 @@
   "next.news": {
     "cs": "Otevřít aplikaci",
     "en": "Open the app"
+  },
+  "feature.ambient-background.title": {
+    "cs": "Živé pozadí",
+    "en": "Living background"
+  },
+  "feature.ambient-background.line": {
+    "cs": "Rozmazané pole za každou stránkou se hýbe s ukázkovým sportovcem a ustoupí tréninku; vypneš ho v nastavení.",
+    "en": "A blurred field behind every page moves with the demo athlete and makes way for training; switch it off in the settings."
+  },
+  "feature.ambient-background.action": {
+    "cs": "Otevřít nastavení",
+    "en": "Open the settings"
+  },
+  "feature.analyser-lab.title": {
+    "cs": "Analyzátor",
+    "en": "Analyser"
+  },
+  "feature.analyser-lab.line": {
+    "cs": "Každý cvik dobře i s každou chybou, spočítaný skutečným analyzátorem; každý práh je posuvník, který běh přepočítá.",
+    "en": "Each exercise done well and with each fault, counted by the real analyser; every threshold is a slider that recounts the run."
+  },
+  "feature.analyser-lab.action": {
+    "cs": "Posunout prahy",
+    "en": "Tune the thresholds"
+  },
+  "feature.analyses.title": {
+    "cs": "Analýzy",
+    "en": "Analyses"
+  },
+  "feature.analyses.line": {
+    "cs": "Trendy cviků, skladba úderů, známky, chyby s opravou, týdenní zátěž a osobní rekordy; každý graf vede k tréninkům za ním.",
+    "en": "Trends per exercise, punch mix, grades, faults with their fixes, weekly load and personal bests; every chart leads to the workouts behind it."
+  },
+  "feature.analyses.action": {
+    "cs": "Analýzy na ukázkovém deníku",
+    "en": "Analyses on a demo journal"
+  },
+  "feature.ar-targets.title": {
+    "cs": "AR lapy",
+    "en": "AR pads"
+  },
+  "feature.ar-targets.line": {
+    "cs": "Virtuální lapy podle tvých ramen; trefí je jen úder, který kamera pozná, a celé kolo se uloží jako trénink.",
+    "en": "Virtual pads placed from your own shoulders; only a punch the camera recognises hits them, and the round is saved as a workout."
+  },
+  "feature.ar-targets.action": {
+    "cs": "Vyzkoušet na ukázce",
+    "en": "Try it on the demo"
+  },
+  "feature.biomech-3d.title": {
+    "cs": "3D kostra",
+    "en": "3D skeleton"
+  },
+  "feature.biomech-3d.line": {
+    "cs": "Každá technika jako průhledné tělo s kostmi, klouby a stopou rukou; otočíš ji, zpomalíš a zapneš vrstvy biomechaniky.",
+    "en": "Every technique as a see-through body with bones, joints and hand trails; turn it, slow it down and switch biomechanics layers on."
+  },
+  "feature.biomech-3d.action": {
+    "cs": "Otevřít 3D laboratoř",
+    "en": "Open the 3D lab"
+  },
+  "feature.biomechanics-hud.title": {
+    "cs": "Biomechanika živě",
+    "en": "Live biomechanics"
+  },
+  "feature.biomechanics-hud.line": {
+    "cs": "Úhly kloubů, rychlost úderu, výkyv, energie a tempo přes živý obraz, s grafy a vysvětlením vzorce i jeho mezí.",
+    "en": "Joint angles, punch speed, sway, energy and tempo over the live picture, charted, with each formula and its limits explained."
+  },
+  "feature.biomechanics-hud.action": {
+    "cs": "Ukázka s grafy",
+    "en": "Demo with charts"
+  },
+  "feature.boxing-techniques.title": {
+    "cs": "Boxerské techniky",
+    "en": "Boxing techniques"
+  },
+  "feature.boxing-techniques.line": {
+    "cs": "Každý základní úder na hlavu i na tělo, kryty, práce nohou a kombinace, rozpoznané ve stínovém boxu a oznámkované.",
+    "en": "Every basic punch to the head and body, defences, footwork and combinations, recognised while you shadowbox and graded."
+  },
+  "feature.boxing-techniques.action": {
+    "cs": "Ukázka shadowboxu",
+    "en": "Shadowboxing demo"
+  },
+  "feature.camera-recognition.title": {
+    "cs": "Rozpoznání kamerou",
+    "en": "Camera recognition"
+  },
+  "feature.camera-recognition.line": {
+    "cs": "Kamera pozná kliky, točení rukama, shadowbox, dřepy, výpady, panáky i plank, spočítá je a pojmenuje chyby. Všechno v prohlížeči.",
+    "en": "The camera recognises push-ups, arm circles, shadowboxing, squats, lunges, jumping jacks and the plank, counts them and names your form faults, all in the browser."
+  },
+  "feature.camera-recognition.action": {
+    "cs": "Trénovat s kamerou",
+    "en": "Train with the camera"
+  },
+  "feature.content-per-file.title": {
+    "cs": "Cvik jako soubor",
+    "en": "An exercise is a file"
+  },
+  "feature.content-per-file.line": {
+    "cs": "Jeden soubor na každý práh a cvik; kliky jsou skript v Rhai, který spouští jádro ve WebAssembly.",
+    "en": "One file per threshold and per exercise; push-ups are a Rhai script the WebAssembly kernel runs."
+  },
+  "feature.content-per-file.action": {
+    "cs": "Záznam funkce",
+    "en": "Feature record"
+  },
+  "feature.entity-pages.title": {
+    "cs": "Stránka pro každou věc",
+    "en": "A page for everything"
+  },
+  "feature.entity-pages.line": {
+    "cs": "Každý cvik, technika, chyba, veličina, práh, plán a trénink má vlastní stránku se vztahy, cestou zpět a živým grafem.",
+    "en": "Every exercise, technique, fault, measure, threshold, plan and workout has its own page, with its relations, the way back and a live chart."
+  },
+  "feature.entity-pages.action": {
+    "cs": "Otevřít rejstřík",
+    "en": "Open the index"
+  },
+  "feature.exercise-guides.title": {
+    "cs": "Návody a záběr",
+    "en": "Guides and framing"
+  },
+  "feature.exercise-guides.line": {
+    "cs": "Návod ke každému cviku a technice s prahy, které používá kód, a překryv, který řekne, jestli ustoupit, přijít blíž nebo se posunout.",
+    "en": "A guide for every exercise and technique with the thresholds the code uses, and an overlay that tells you to step back, come closer or move over."
+  },
+  "feature.exercise-guides.action": {
+    "cs": "Otevřít návody",
+    "en": "Open the guides"
+  },
+  "feature.glossary.title": {
+    "cs": "Slovník",
+    "en": "Glossary"
+  },
+  "feature.glossary.line": {
+    "cs": "Každá technika, chyba, veličina, známka i pojem tréninku, s obrázkem ze sportovce a s tím, co kamera nerozliší.",
+    "en": "Every technique, fault, measure, grade and training term, with a figure drawn from the athlete and what the camera cannot tell apart."
+  },
+  "feature.glossary.action": {
+    "cs": "Otevřít slovník",
+    "en": "Open the glossary"
+  },
+  "feature.guided-routine.title": {
+    "cs": "Vedená sestava",
+    "en": "Guided routine"
+  },
+  "feature.guided-routine.line": {
+    "cs": "Točení rukama, kliky a shadowbox jako jedna sestava se zvukovými signály, ovladatelná v rukavicích, s jedním záznamem na konci.",
+    "en": "Arm circles, push-ups and shadowboxing as one routine with sound cues, run with gloves on, saved as one record at the end."
+  },
+  "feature.guided-routine.action": {
+    "cs": "Spustit sestavu",
+    "en": "Start the routine"
+  },
+  "feature.installable-app.title": {
+    "cs": "Instalace a offline",
+    "en": "Install and offline"
+  },
+  "feature.installable-app.line": {
+    "cs": "Aplikace se nainstaluje z prohlížeče a trénink zvládne bez sítě; každá verze má vlastní mezipaměť.",
+    "en": "The app installs from the browser and runs a whole workout offline; each release has its own cache."
+  },
+  "feature.installable-app.action": {
+    "cs": "Otevřít a nainstalovat",
+    "en": "Open and install"
+  },
+  "feature.journal-history.title": {
+    "cs": "Deník a historie",
+    "en": "Journal and history"
+  },
+  "feature.journal-history.line": {
+    "cs": "Každý trénink je jeden záznam na tomhle zařízení; týdenní cíl i historie se počítají jen z těch záznamů.",
+    "en": "Every workout is one record on this device; the weekly goal and the history are worked out from those records alone."
+  },
+  "feature.journal-history.action": {
+    "cs": "Otevřít historii",
+    "en": "Open the history"
+  },
+  "feature.landing.title": {
+    "cs": "Tahle stránka",
+    "en": "This page"
+  },
+  "feature.landing.line": {
+    "cs": "Příběh s živým sportovcem a skutečnými analyzátory; každá sekce odkazuje na kód, který popisuje.",
+    "en": "The story with a live athlete and the real analysers; every section links to the code it describes."
+  },
+  "feature.landing.action": {
+    "cs": "Záznam funkce",
+    "en": "Feature record"
+  },
+  "feature.legs-and-core.title": {
+    "cs": "Nohy a střed těla",
+    "en": "Legs and core"
+  },
+  "feature.legs-and-core.line": {
+    "cs": "Dřepy do hloubky, výpady na každou nohu, panáky s tempem a plank, který se měří, jen dokud drží linie těla.",
+    "en": "Squats counted to depth, lunges per leg, jumping jacks with their tempo, and a plank timed only while your body line holds."
+  },
+  "feature.legs-and-core.action": {
+    "cs": "Návod na dřep",
+    "en": "Squat guide"
+  },
+  "feature.library.title": {
+    "cs": "Knihovna",
+    "en": "Library"
+  },
+  "feature.library.line": {
+    "cs": "Cviky, plány, techniky, chyby, veličiny, prahy i pojmy na jedné polici; hledání bez diakritiky, každá karta vede na svou stránku.",
+    "en": "Exercises, plans, techniques, faults, measures, thresholds and terms on one shelf; search ignores accents and every card leads to its page."
+  },
+  "feature.library.action": {
+    "cs": "Otevřít knihovnu",
+    "en": "Open the library"
+  },
+  "feature.readme-figures.title": {
+    "cs": "Odvozené obrázky",
+    "en": "Derived figures"
+  },
+  "feature.readme-figures.line": {
+    "cs": "Každý obrázek v README a dokumentaci se kreslí z repozitáře; CI odmítne zastaralý.",
+    "en": "Every figure in the README and the docs is drawn from the repository, and CI refuses a stale one."
+  },
+  "feature.readme-figures.action": {
+    "cs": "Záznam funkce",
+    "en": "Feature record"
+  },
+  "feature.release-train.title": {
+    "cs": "Vydání na ověřeném commitu",
+    "en": "Releases on a verified commit"
+  },
+  "feature.release-train.line": {
+    "cs": "Verze plyne z konvenčních commitů pod blokující bránou; vydání se označí na commitu, který produkce prokazatelně servíruje.",
+    "en": "The version follows the conventional commits under a blocking gate, and a release is tagged on the commit production is proven to serve."
+  },
+  "feature.release-train.action": {
+    "cs": "Záznam funkce",
+    "en": "Feature record"
+  },
+  "feature.set-summary.title": {
+    "cs": "Shrnutí série",
+    "en": "Set summary"
+  },
+  "feature.set-summary.line": {
+    "cs": "Po sérii karta řekne nejdůležitější opravu, jak se chyby změnily proti minule a jaký je další cíl.",
+    "en": "After a set, a card names the one fix that matters most, how your faults changed since last time, and the next target."
+  },
+  "feature.set-summary.action": {
+    "cs": "Ukázka sestavy",
+    "en": "Routine demo"
+  },
+  "feature.training-plans.title": {
+    "cs": "Tréninkové plány",
+    "en": "Training plans"
+  },
+  "feature.training-plans.line": {
+    "cs": "Plány od ranní rozcvičky a přestávky u stolu po boxerská kola; každý den se spustí jako sestava a odškrtne se z deníku.",
+    "en": "Plans from a morning warm-up and a desk break to boxing rounds; each day runs as a routine and ticks itself off from the journal."
+  },
+  "feature.training-plans.action": {
+    "cs": "Vybrat plán",
+    "en": "Pick a plan"
+  },
+  "feature.wasm-kernel.title": {
+    "cs": "Jádro v Rustu",
+    "en": "Rust kernel"
+  },
+  "feature.wasm-kernel.line": {
+    "cs": "Vyhlazení, úhly kloubů a biomechanika běží v jádře z Rustu ve WebAssembly; test ho drží shodné s dvojčetem v TypeScriptu.",
+    "en": "Smoothing, joint angles and biomechanics run in a Rust kernel compiled to WebAssembly, kept equal to its TypeScript twin by a test."
+  },
+  "feature.wasm-kernel.action": {
+    "cs": "Záznam funkce",
+    "en": "Feature record"
+  },
+  "domain.analysis.title": {
+    "cs": "Analyzuj",
+    "en": "Analyse"
+  },
+  "domain.analysis.line": {
+    "cs": "Deník v grafech, chyby s opravou a prahy, které si posuneš: co ti trénink řekl a proč.",
+    "en": "Your journal in charts, faults with their fixes, and thresholds you can move: what a workout told you, and why."
+  },
+  "domain.install.title": {
+    "cs": "Nainstaluj",
+    "en": "Install"
+  },
+  "domain.install.line": {
+    "cs": "Aplikace se nainstaluje z prohlížeče a celý trénink zvládne bez sítě, bez účtu.",
+    "en": "The app installs from the browser and runs a whole workout offline, with no account."
+  },
+  "domain.learning.title": {
+    "cs": "Uč se",
+    "en": "Learn"
+  },
+  "domain.learning.line": {
+    "cs": "Návody, slovník a knihovna: jak cvik provést, co znamená každá chyba a podle čeho ji kamera pozná.",
+    "en": "Guides, a glossary and a library: how to do each exercise, what every fault means and how the camera spots it."
+  },
+  "domain.project.title": {
+    "cs": "Jak je postavený",
+    "en": "How it is built"
+  },
+  "domain.project.line": {
+    "cs": "Funkce, které drží projekt poctivý: jádro, obsah po souborech, odvozené obrázky a vydání.",
+    "en": "The features that keep the project honest: the kernel, content in files, derived figures and releases."
+  },
+  "domain.spatial.title": {
+    "cs": "Prohlédni ve 3D a AR",
+    "en": "See it in 3D and AR"
+  },
+  "domain.spatial.line": {
+    "cs": "Průhledná kostra, kterou otočíš a zpomalíš, a virtuální lapy nad obrazem z kamery.",
+    "en": "A see-through skeleton you can turn and slow down, and virtual pads over the camera picture."
+  },
+  "domain.training.title": {
+    "cs": "Trénuj",
+    "en": "Train"
+  },
+  "domain.training.line": {
+    "cs": "Zapni kameru, nebo spusť ukázku: BoxER pozná cvik, spočítá ho a řekne, co opravit.",
+    "en": "Turn on the camera or start the demo: BoxER recognises the exercise, counts it and tells you what to fix."
   }
 }

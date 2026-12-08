@@ -52,10 +52,11 @@ An empty section is a valid one. This section starts empty on purpose.
 ## On the landing
 
 The landing page (`src/landing/showcase.ts`) shows every stable or draft feature as a card,
-grouped by its `domain`. The schema has no field for the product's own words, so a record
-carries them in its body, under `## On the landing`, as `- Key: value` lines: `Title`, `Line`
-and `Action` in Czech, each followed by its English (`Title (en): ...`), and `Opens`, the
-address under the site's base where the feature is used (`app/#/...`, or another page of the
-site). A domain record carries `Title` and `Line` the same way. The records stay English
-(ADR 0008); the Czech lines are quoted product strings.
+grouped by its `domain`. The schema has no field for the address where a feature is used, so
+a record names it in its body, under `## On the landing`, as one line: `- Opens: `app/#/...``
+(or another page of the site, under its base). The records stay English only; the card's words
+(title, line and call to action of a feature, title and line of a domain) are `{cs, en}` pairs
+in `src/landing/showcase.strings.json`, keyed `feature.<id>.<field>` and `domain.<id>.<field>`.
+`tests/unit/landing-showcase.test.ts` refuses a record without its pairs and a pair that names
+no record.
 

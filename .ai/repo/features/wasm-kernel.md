@@ -28,10 +28,4 @@ state machines are still TypeScript.
 
 ## On the landing
 
-- Title: "Jádro v Rustu"
-- Title (en): "Rust kernel"
-- Line: "Vyhlazení, úhly kloubů a biomechanika běží v jádře z Rustu ve WebAssembly; test ho drží shodné s dvojčetem v TypeScriptu."
-- Line (en): "Smoothing, joint angles and biomechanics run in a Rust kernel compiled to WebAssembly, kept equal to its TypeScript twin by a test."
 - Opens: `projekt/#f-wasm-kernel`
-- Action: "Záznam funkce"
-- Action (en): "Feature record"

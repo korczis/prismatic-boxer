@@ -101,10 +101,4 @@ measures the same on production after every deploy.
 
 ## On the landing
 
-- Title: "Živé pozadí"
-- Title (en): "Living background"
-- Line: "Rozmazané pole za každou stránkou se hýbe s ukázkovým sportovcem a ustoupí tréninku; vypneš ho v nastavení."
-- Line (en): "A blurred field behind every page moves with the demo athlete and makes way for training; switch it off in the settings."
 - Opens: `app/#/nastaveni`
-- Action: "Otevřít nastavení"
-- Action (en): "Open the settings"

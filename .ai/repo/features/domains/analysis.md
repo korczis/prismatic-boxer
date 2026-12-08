@@ -12,10 +12,3 @@ weight: 30
 # Analysis
 
 The analyses of the journal, the history, the analyser laboratory and the live biomechanics: what the person reads about their own training.
-
-## On the landing
-
-- Title: "Analyzuj"
-- Title (en): "Analyse"
-- Line: "Deník v grafech, chyby s opravou a prahy, které si posuneš: co ti trénink řekl a proč."
-- Line (en): "Your journal in charts, faults with their fixes, and thresholds you can move: what a workout told you, and why."

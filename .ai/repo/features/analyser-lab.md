@@ -28,10 +28,4 @@ coach of a real training always uses the constants in the code.
 
 ## On the landing
 
-- Title: "Analyzátor"
-- Title (en): "Analyser"
-- Line: "Každý cvik dobře i s každou chybou, spočítaný skutečným analyzátorem; každý práh je posuvník, který běh přepočítá."
-- Line (en): "Each exercise done well and with each fault, counted by the real analyser; every threshold is a slider that recounts the run."
 - Opens: `app/#/analyzator`
-- Action: "Posunout prahy"
-- Action (en): "Tune the thresholds"

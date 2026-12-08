@@ -27,10 +27,4 @@ It does not sync between devices: the data never leaves the one it was recorded 
 
 ## On the landing
 
-- Title: "Deník a historie"
-- Title (en): "Journal and history"
-- Line: "Každý trénink je jeden záznam na tomhle zařízení; týdenní cíl i historie se počítají jen z těch záznamů."
-- Line (en): "Every workout is one record on this device; the weekly goal and the history are worked out from those records alone."
 - Opens: `app/#/historie`
-- Action: "Otevřít historii"
-- Action (en): "Open the history"
