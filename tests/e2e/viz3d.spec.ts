@@ -1196,6 +1196,12 @@ test('a figure offers VR in full screen; AR stands it in the room; a refusal is 
   await expect(vr).toBeHidden();
   await figure.getByTestId('figure-max').click();
   await expect(vr).toBeVisible();
+  // Escape closes the sheet, not the full screen under it.
+  await vr.click();
+  await expect(page.getByTestId('xr-sheet')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('xr-sheet')).toHaveCount(0);
+  await expect(figure).toHaveAttribute('data-max', 'true');
   // A session the device refuses is said, and nothing on the page changes.
   await page.evaluate(() => {
     const xr = navigator.xr!;

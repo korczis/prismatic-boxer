@@ -35,7 +35,8 @@ export function maximisable(root: HTMLElement, changed?: (on: boolean) => void):
   };
   // Before the page's own Escape: a chart over a maximised stage closes first, alone.
   const onKey = (ev: KeyboardEvent) => {
-    if (ev.key !== 'Escape') return;
+    // A dialog over the frame takes its Escape for itself.
+    if (ev.key !== 'Escape' || document.querySelector('dialog[open]')) return;
     const button = root.querySelector(`.${MAX}:not([hidden]) [data-viz-max]`);
     if (!button) return;
     ev.stopPropagation();
