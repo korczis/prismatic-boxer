@@ -14,6 +14,7 @@ export const REPORTS = {
   name_fault: 'a fault of the interface',
   show: 'a gauge of the interface and its value on this frame',
   show_phase: 'the phase the exercise is in',
+  floor: 'the largest whole number not above a number, as Math.floor gives it',
   keep: 'a row of a window: every column of the interface named once, with its value',
   rows: 'how many rows a window holds',
   first: 'a column of the oldest row of a window, which must hold one',

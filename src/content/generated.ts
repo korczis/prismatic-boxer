@@ -38,6 +38,16 @@ import thresholds_LUNGE_VALGUS from '../../content/thresholds/LUNGE_VALGUS.json'
 import thresholds_MEDIAN from '../../content/thresholds/MEDIAN.json' with { type: 'json' };
 import thresholds_OTHER_LEG_VISIBILITY from '../../content/thresholds/OTHER_LEG_VISIBILITY.json' with { type: 'json' };
 import thresholds_PLANE_REACH from '../../content/thresholds/PLANE_REACH.json' with { type: 'json' };
+import thresholds_PLANK_ELBOW_SMOOTHING from '../../content/thresholds/PLANK_ELBOW_SMOOTHING.json' with { type: 'json' };
+import thresholds_PLANK_GRACE from '../../content/thresholds/PLANK_GRACE.json' with { type: 'json' };
+import thresholds_PLANK_KNEES from '../../content/thresholds/PLANK_KNEES.json' with { type: 'json' };
+import thresholds_PLANK_KNEE_LOW from '../../content/thresholds/PLANK_KNEE_LOW.json' with { type: 'json' };
+import thresholds_PLANK_KNEE_SMOOTHING from '../../content/thresholds/PLANK_KNEE_SMOOTHING.json' with { type: 'json' };
+import thresholds_PLANK_LINE from '../../content/thresholds/PLANK_LINE.json' with { type: 'json' };
+import thresholds_PLANK_PROOF from '../../content/thresholds/PLANK_PROOF.json' with { type: 'json' };
+import thresholds_PLANK_STILL_MS from '../../content/thresholds/PLANK_STILL_MS.json' with { type: 'json' };
+import thresholds_PLANK_STILL_RANGE from '../../content/thresholds/PLANK_STILL_RANGE.json' with { type: 'json' };
+import thresholds_PLANK_STILL_TRIM from '../../content/thresholds/PLANK_STILL_TRIM.json' with { type: 'json' };
 import thresholds_PLANK_TILT from '../../content/thresholds/PLANK_TILT.json' with { type: 'json' };
 import thresholds_POSE_GAP from '../../content/thresholds/POSE_GAP.json' with { type: 'json' };
 import thresholds_PUSHUP_DOWN from '../../content/thresholds/PUSHUP_DOWN.json' with { type: 'json' };
@@ -60,6 +70,7 @@ import thresholds_UPRIGHT_TILT from '../../content/thresholds/UPRIGHT_TILT.json'
 import exercises_armCircles from '../../content/exercises/armCircles.json' with { type: 'json' };
 import exercises_jumpingJacks from '../../content/exercises/jumpingJacks.json' with { type: 'json' };
 import exercises_lunges from '../../content/exercises/lunges.json' with { type: 'json' };
+import exercises_plank from '../../content/exercises/plank.json' with { type: 'json' };
 import exercises_pushups from '../../content/exercises/pushups.json' with { type: 'json' };
 import exercises_squats from '../../content/exercises/squats.json' with { type: 'json' };
 import type { ExerciseFile, ThresholdFile } from './types';
@@ -104,6 +115,16 @@ export const THRESHOLD_LIST = [
   thresholds_MEDIAN,
   thresholds_OTHER_LEG_VISIBILITY,
   thresholds_PLANE_REACH,
+  thresholds_PLANK_ELBOW_SMOOTHING,
+  thresholds_PLANK_GRACE,
+  thresholds_PLANK_KNEES,
+  thresholds_PLANK_KNEE_LOW,
+  thresholds_PLANK_KNEE_SMOOTHING,
+  thresholds_PLANK_LINE,
+  thresholds_PLANK_PROOF,
+  thresholds_PLANK_STILL_MS,
+  thresholds_PLANK_STILL_RANGE,
+  thresholds_PLANK_STILL_TRIM,
   thresholds_PLANK_TILT,
   thresholds_POSE_GAP,
   thresholds_PUSHUP_DOWN,
@@ -130,6 +151,7 @@ export const EXERCISE_LIST = [
   exercises_armCircles,
   exercises_jumpingJacks,
   exercises_lunges,
+  exercises_plank,
   exercises_pushups,
   exercises_squats,
 ] as ExerciseFile[];

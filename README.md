@@ -200,11 +200,13 @@ shared memory, with a TypeScript twin ([`src/kernel/index.ts`](src/kernel/index.
 and test oracle of its maths. A camera trembles; the filter keeps a still pose still and still lets a fast
 punch through, because its cutoff rises with speed. It also measures the joint angles and
 computes the biomechanics the HUD draws. Push-ups, squats, arm circles, jumping jacks and lunges
-are counted by scripts it runs, [`pushups.rhai`](content/exercises/pushups.rhai),
+are counted, and the plank timed, by scripts it runs,
+[`pushups.rhai`](content/exercises/pushups.rhai),
 [`squats.rhai`](content/exercises/squats.rhai),
 [`armCircles.rhai`](content/exercises/armCircles.rhai),
-[`jumpingJacks.rhai`](content/exercises/jumpingJacks.rhai) and
-[`lunges.rhai`](content/exercises/lunges.rhai), with every threshold in a file of its own
+[`jumpingJacks.rhai`](content/exercises/jumpingJacks.rhai),
+[`lunges.rhai`](content/exercises/lunges.rhai) and
+[`plank.rhai`](content/exercises/plank.rhai), with every threshold in a file of its own
 ([docs/content.md](docs/content.md)). How it filters, the angle table, the ABI and
 the dated benchmark: [docs/wasm.md](docs/wasm.md); the decision:
 [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md).

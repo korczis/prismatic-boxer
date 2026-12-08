@@ -1,0 +1,103 @@
+{
+  "$schema": "../schema/exercise.schema.json",
+  "id": "plank",
+  "doc": "The plank, timed: lying (the torso tilted at least PLANK_TILT), carried by the arms and off the knees, the time held grows only while the shoulder-hip-ankle line holds at PLANK_LINE or straighter, and every whole second is reported. A line broken for longer than PLANK_GRACE is a fault, named once per break: sagging hips below the line, piked hips above it; getting into the plank and out of it is no fault, because the line must have held first. Elbows still over PLANK_STILL_MS tell a hold from push-ups, and the time held and the faults when they went still are where a plank is counted from.",
+  "constants": [
+    "PLANK_TILT",
+    "POSE_GAP",
+    "LINE_VISIBILITY",
+    "PLANK_LINE",
+    "PLANK_GRACE",
+    "PLANK_STILL_MS",
+    "PLANK_STILL_RANGE",
+    "PLANK_STILL_TRIM",
+    "PLANK_PROOF",
+    "PLANK_KNEES",
+    "PLANK_KNEE_LOW",
+    "PLANK_ELBOW_SMOOTHING",
+    "PLANK_KNEE_SMOOTHING",
+    "SMOOTHING_FRAME_MS",
+    "SECOND"
+  ],
+  "signals": [
+    "present",
+    "tilt",
+    "armSeen",
+    "supports",
+    "elbow",
+    "forearm",
+    "lineSeen",
+    "line",
+    "lineSign",
+    "kneeSeen",
+    "kneeAngle",
+    "kneeHeight",
+    "restart"
+  ],
+  "state": {
+    "began": false,
+    "prevT": 0,
+    "sinceSet": false,
+    "sinceT": 0,
+    "dt": 0,
+    "heldMs": 0,
+    "runMs": 0,
+    "holding": false,
+    "hasLine": false,
+    "lineV": 0,
+    "quiet": false,
+    "still": false,
+    "quietNow": false,
+    "onForearm": false,
+    "settled": false,
+    "offSet": false,
+    "offT": 0,
+    "brokenSet": false,
+    "brokenT": 0,
+    "named": false,
+    "sag": 0,
+    "pike": 0,
+    "fromHeld": 0,
+    "fromSag": 0,
+    "fromPike": 0,
+    "k": 0,
+    "gap": 0,
+    "eHas": false,
+    "eV": 0,
+    "eT": 0,
+    "kHas": false,
+    "kA": 0,
+    "kH": 0,
+    "kT": 0,
+    "carried": false,
+    "before": 0
+  },
+  "phases": [
+    "rest",
+    "hold",
+    "still",
+    "stillHold"
+  ],
+  "gauges": [
+    "bodyLine",
+    "heldMs",
+    "runMs",
+    "forearm",
+    "fromHeld",
+    "fromSag",
+    "fromPike"
+  ],
+  "faults": [
+    "plankSag",
+    "plankPike"
+  ],
+  "windows": {
+    "elbows": [
+      "t",
+      "a",
+      "held",
+      "sag",
+      "pike"
+    ]
+  }
+}

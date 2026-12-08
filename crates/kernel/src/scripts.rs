@@ -6,7 +6,8 @@
 //! its signals as inputs, its state as variables that persist between frames, and `t`, the
 //! frame's time in ms. The script reports through five host functions: `count_rep(depth,
 //! duration)`, `count_partial()`, `name_fault(fault)`, `show(gauge, value)` and
-//! `show_phase(phase)`; every name it passes must be one its interface declares.
+//! `show_phase(phase)`; every name it passes must be one its interface declares. `floor(x)`
+//! takes whole numbers of a number as Math.floor does.
 //!
 //! A script keeps rows between frames in the windows its interface declares, each a table of
 //! named columns: `keep(window, column, value, ...)` appends a row naming every column once,
@@ -340,6 +341,9 @@ pub fn engine() -> Engine {
     });
     e.register_fn("show", show);
     e.register_fn("show", |name: ImmutableString, value: INT| show(name, f64::from(value)));
+    // `floor(x)`: whole seconds of a time, as Math.floor gives them (I046).
+    e.register_fn("floor", f64::floor);
+    e.register_fn("floor", |x: INT| f64::from(x));
     e.register_fn("show_phase", |name: ImmutableString| -> Result<(), Box<EvalAltResult>> {
         let i = named(|d| d.phases, "phase", &name)?;
         FRAME.with(|f| f.borrow_mut().phase = i as f64);
@@ -1050,6 +1054,65 @@ mod tests {
             assert_eq!(f.events, vec![(EVENT_REP, 1.0, 0.5), (EVENT_REP, 0.5, 1.0),
                 (EVENT_REP, 0.0, 1.0)]);
         });
+    }
+
+    /// Signals of content/exercises/plank.json: present, tilt, armSeen, supports, elbow,
+    /// forearm, lineSeen, line, lineSign, kneeSeen, kneeAngle, kneeHeight, restart; lying on the
+    /// forearms, the arm well seen and carrying, the knees straight and off the floor.
+    fn plank_frame(line: f64, sign: f64, knee: f64, height: f64, restart: f64) -> [f64; 13] {
+        [1.0, 80.0, 0.9, 1.0, 90.0, 1.0, 1.0, line, sign, 1.0, knee, height, restart]
+    }
+
+    /// Every event of a fresh plank instance, frames 100 ms apart, and every output.
+    fn planked(host: &mut Host, frames: &[[f64; 13]])
+        -> (Vec<(f64, f64, f64)>, Vec<[f64; OUT_CAP]>) {
+        let h = host.open(index("plank"), None).unwrap();
+        let outs: Vec<_> = frames
+            .iter()
+            .enumerate()
+            .map(|(i, f)| {
+                let mut out = [0.0; OUT_CAP];
+                host.step(h, i as f64 * 100.0, f, &mut out)
+                    .unwrap_or_else(|e| panic!("{e:?}: {}", host.error));
+                out
+            })
+            .collect();
+        host.close(h);
+        (outs.iter().flat_map(|o| events_of(o, 7)).collect(), outs)
+    }
+
+    #[test]
+    fn a_plank_counts_whole_seconds_names_a_sag_and_restarts_a_set() {
+        let mut host = Host::new().unwrap();
+        // In line for 3.1 s, sagging for 0.8 s, then a new set in line again.
+        let mut frames = vec![plank_frame(175.0, 1.0, 175.0, 0.5, 0.0); 32];
+        frames.extend(vec![plank_frame(150.0, 1.0, 175.0, 0.5, 0.0); 8]);
+        frames.push(plank_frame(175.0, 1.0, 175.0, 0.5, 1.0));
+        let (all, outs) = planked(&mut host, &frames);
+        assert_eq!(all, vec![(EVENT_REP, 1000.0, 0.0), (EVENT_REP, 2000.0, 0.0),
+            (EVENT_REP, 3000.0, 0.0), (EVENT_FAULT, 0.0, 0.0)]);
+        assert_eq!(outs[31][O_GAUGES + 1], 3100.0, "held");
+        assert_eq!(outs[31][O_PHASE], 3.0, "the elbows are still and the line holds");
+        assert_eq!(outs[10][O_PHASE], 1.0, "held, the elbows not yet still for long enough");
+        assert_eq!(outs[35][O_PHASE], 2.0, "still, the line broken");
+        assert_eq!(outs[31][O_GAUGES + 3], 1.0, "on the forearms");
+        assert_eq!(outs[40][O_GAUGES + 1], 3100.0, "the new set starts from 3000 ms");
+        assert_eq!(outs[40][O_GAUGES + 2], 100.0, "and its unbroken hold from nothing");
+        assert_eq!(outs[40][O_GAUGES + 5], 0.0, "no sag before the elbows went still");
+        // On the knees (bent, as low as the ankle): nothing is timed and nothing is a fault.
+        let knees = vec![plank_frame(150.0, 1.0, 90.0, 0.0, 0.0); 20];
+        let (none, outs) = planked(&mut host, &knees);
+        assert!(none.is_empty(), "{none:?}");
+        assert_eq!(outs[19][O_GAUGES + 1], 0.0);
+    }
+
+    #[test]
+    fn floor_takes_whole_numbers_as_math_floor() {
+        let e = engine();
+        for (src, want) in [("floor(2.5)", 2.0), ("floor(-0.5)", -1.0), ("floor(3)", 3.0),
+            ("floor(19999.99999999999 / 1000)", 19.0)] {
+            assert_eq!(e.eval::<f64>(src).unwrap(), want, "{src}");
+        }
     }
 
     /// The jumping-jack analyser ended a jack 2500.0000000000005 ms after it began (frame 152 of

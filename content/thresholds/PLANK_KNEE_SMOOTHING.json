@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANK_KNEE_SMOOTHING",
+  "value": 0.1,
+  "unit": "share",
+  "doc": "Weight of each new picture of the knee angle and height at the reference frame rate (SMOOTHING_FRAME_MS) when the plank judges whether the knees rest on the floor."
+}

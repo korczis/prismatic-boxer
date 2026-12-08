@@ -5,6 +5,7 @@ import { SQUAT_TUNING, SquatAnalyzer, SQUATS } from '../../src/analysis/squats';
 import { ARM_CIRCLES } from '../../src/analysis/armCircles';
 import { JUMPING_JACKS } from '../../src/analysis/jumpingJacks';
 import { LUNGES } from '../../src/analysis/lunges';
+import { PLANK } from '../../src/analysis/plank';
 import { threshold } from '../../src/content';
 import {
   failScripts, scriptFailure, scriptHost, scripts, scriptsReady,
@@ -35,7 +36,7 @@ describe('the script host', () => {
 
   it('holds the squats and steps an instance (I042)', () => {
     expect(scripts()!.ids)
-      .toEqual(['armCircles', 'jumpingJacks', 'lunges', 'pushups', 'squats']);
+      .toEqual(['armCircles', 'jumpingJacks', 'lunges', 'plank', 'pushups', 'squats']);
     const frame = scripts()!.open('squats').step(STAND, 0, SQUATS.gauges.length);
     expect(frame).toEqual({ phase: 1, gauges: [170], events: [] });
   });
@@ -57,6 +58,12 @@ describe('the script host', () => {
     const frame = scripts()!.open('jumpingJacks')
       .step([1, 5, 30, 0.9, 30, 0.9, 0.9, 0.25, 0.25], 0, JUMPING_JACKS.gauges.length);
     expect(frame).toEqual({ phase: 1, gauges: [30, 1], events: [] });
+  });
+
+  it('holds the plank and steps an instance (I046): in line on the forearms, held from 0', () => {
+    const frame = scripts()!.open('plank')
+      .step([1, 80, 0.9, 1, 90, 1, 1, 175, 1, 1, 175, 0.5, 0], 0, PLANK.gauges.length);
+    expect(frame).toEqual({ phase: 1, gauges: [175, 0, 0, 1, 0, 0, 0], events: [] });
   });
 
   it('refuses an unknown script, wrong inputs and a wrong number of thresholds', () => {
@@ -150,7 +157,7 @@ async function onPage(kernel: (url: string, init: { signal: AbortSignal }) => Pr
 const KERNEL = readFileSync('public/wasm/boxer_kernel.wasm');
 
 /** Runs the coach over a programme of the synthetic athlete; what it counted, per exercise. */
-async function counted(name: 'pushups' | 'squats' | 'lunges' | 'plank') {
+async function counted(name: 'pushups' | 'squats' | 'lunges' | 'plank' | 'shadowbox') {
   const { Coach } = await import('../../src/analysis/coach');
   const { PROGRAMMES, programmeAt, programmeLength } = await import('../../src/demo/synth');
   const coach = new Coach();
@@ -162,7 +169,7 @@ async function counted(name: 'pushups' | 'squats' | 'lunges' | 'plank') {
 /** The exports of a kernel whose scripts fail on every frame. */
 const broken = () => {
   const memory = new WebAssembly.Memory({ initial: 1 });
-  const ids = 'pushupssquatsarmCirclesjumpingJackslunges';
+  const ids = 'pushupssquatsarmCirclesjumpingJackslungesplank';
   new Uint8Array(memory.buffer).set(new TextEncoder().encode(ids), 64);
   return { exports: {
     memory,
@@ -170,9 +177,9 @@ const broken = () => {
     kernel_script_error_ptr: () => 64,
     kernel_script_error_len: () => 7,
     kernel_script_caps: () => 16 << 8 | 32,
-    kernel_script_count: () => 5,
-    kernel_script_id_ptr: (i: number) => [64, 71, 77, 87, 99][i],
-    kernel_script_id_len: (i: number) => [7, 6, 10, 12, 6][i],
+    kernel_script_count: () => 6,
+    kernel_script_id_ptr: (i: number) => [64, 71, 77, 87, 99, 105][i],
+    kernel_script_id_len: (i: number) => [7, 6, 10, 12, 6, 5][i],
     kernel_script_input_ptr: () => 128,
     kernel_script_open: () => 0,
     kernel_script_step: () => -2,
@@ -180,13 +187,14 @@ const broken = () => {
 };
 
 describe('on a page', () => {
-  it('nothing waits for the kernel: a plank counts while it loads, nothing fails', async () => {
+  it('nothing waits for the kernel: shadowboxing counts, nothing fails', async () => {
     const page = await onPage(() => new Promise(() => undefined));
     expect(page.root.dataset.scripts).toBe('loading');
     expect(page.fetched).toHaveBeenCalledWith(expect.stringMatching(/wasm\/boxer_kernel\.wasm$/),
       expect.objectContaining({ signal: expect.any(AbortSignal) }));
     expect(page.scripts()).toBeNull();
-    expect(await counted('plank')).toBeGreaterThan(0);
+    expect(await counted('shadowbox')).toBeGreaterThan(0);
+    expect(await counted('plank')).toBe(0);
     expect(await counted('lunges')).toBe(0);
     expect(await counted('pushups')).toBe(0);
     expect(await counted('squats')).toBe(0);
@@ -218,7 +226,8 @@ describe('on a page', () => {
     expect(tell).toHaveBeenCalledTimes(2);
     expect(late).toHaveBeenCalledTimes(2);
     expect(page.scriptFailure()).toBe('again');
-    expect(await counted('plank')).toBeGreaterThan(0);
+    expect(await counted('shadowbox')).toBeGreaterThan(0);
+    expect(await counted('plank')).toBe(0);
     expect(await counted('lunges')).toBe(0);
     expect(await counted('pushups')).toBe(0);
     expect(await counted('squats')).toBe(0);
@@ -229,16 +238,17 @@ describe('on a page', () => {
     const page = await onPage(async () => new Response(KERNEL));
     await page.scriptsReady;
     expect(page.root.dataset.scripts).toBe('ready');
-    expect(await counted('plank')).toBeGreaterThan(0);
+    expect(await counted('shadowbox')).toBeGreaterThan(0);
+    expect(await counted('plank')).toBe(0);
     expect(await counted('lunges')).toBe(0);
     expect(page.root.dataset.scripts).toBe('failed');
-    // The coach runs the push-ups, the arm circles, the squats, the lunges, then the jumping
-    // jacks: the last failure is what the page shows.
-    expect(page.scriptFailure()).toBe('jumpingJacks: over its operation budget (pushups)');
+    // The coach runs the push-ups, the arm circles, the squats, the lunges, the jumping jacks,
+    // then the plank: the last failure is what the page shows.
+    expect(page.scriptFailure()).toBe('plank: over its operation budget (pushups)');
     expect(page.logged.mock.calls.map(([m]) => String(m).split(':')[1].trim()))
-      .toEqual(['pushups', 'armCircles', 'squats', 'lunges', 'jumpingJacks']);
+      .toEqual(['pushups', 'armCircles', 'squats', 'lunges', 'jumpingJacks', 'plank']);
     // Once per analyser, not once per frame.
-    expect(page.logged).toHaveBeenCalledTimes(5);
+    expect(page.logged).toHaveBeenCalledTimes(6);
   });
 
   it('a kernel that is here and does not compile is not downloaded again', async () => {

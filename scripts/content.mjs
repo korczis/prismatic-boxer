@@ -54,7 +54,7 @@ export const WINDOW_FUNCTIONS = {
   forget_before: { arity: 2, columns: [] },
 };
 export const HOST_FUNCTIONS = ['count_rep', 'count_partial', 'name_fault', 'show', 'show_phase',
-  ...Object.keys(WINDOW_FUNCTIONS)];
+  'floor', ...Object.keys(WINDOW_FUNCTIONS)];
 /** The most windows one script may declare (crates/kernel/src/scripts.rs MAX_WINDOWS). */
 export const MAX_WINDOWS = 4;
 const KEYWORDS = new Set(['if', 'else', 'true', 'false', 'while', 'loop', 'break', 'continue']);
