@@ -27,3 +27,13 @@ number belongs on a page it derives, such as the plan catalogue in `docs/routine
 
 GitHub runs no script in Markdown, so the figures are files, not live widgets; the live versions
 are on the landing page.
+
+## On the landing
+
+- Title: "Odvozené obrázky"
+- Title (en): "Derived figures"
+- Line: "Každý obrázek v README a dokumentaci se kreslí z repozitáře; CI odmítne zastaralý."
+- Line (en): "Every figure in the README and the docs is drawn from the repository, and CI refuses a stale one."
+- Opens: `projekt/#f-readme-figures`
+- Action: "Záznam funkce"
+- Action (en): "Feature record"

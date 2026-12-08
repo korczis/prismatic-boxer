@@ -8,7 +8,7 @@ headline: Knihovna - every exercise, plan, technique, fault, metric, threshold a
 summary: src/ui/library.ts builds the shelf from the entity world of src/entities/, so it describes nothing itself and every card is an entity page; the search and the chosen kind live in the address (#/knihovna?q=&kind=).
 status: stable
 weight: 27
-domain: training
+domain: learning
 rules: [project.everything-interlinked, project.new-code-tested, project.e2e-covers-ui]
 docs: [docs/app.md, docs/architecture.md, docs/glossary.md, docs/entities.md]
 adrs: [adr-0010]
@@ -28,3 +28,13 @@ phone's bottom bar has no room (`tests/e2e/library.spec.ts`, `tests/unit/entitie
 
 It holds no text of its own and no item without a page; trainings stay off the shelf, since they
 live in the journal of one device (`#/k/session` lists them there).
+
+## On the landing
+
+- Title: "Knihovna"
+- Title (en): "Library"
+- Line: "Cviky, plány, techniky, chyby, veličiny, prahy i pojmy na jedné polici; hledání bez diakritiky, každá karta vede na svou stránku."
+- Line (en): "Exercises, plans, techniques, faults, measures, thresholds and terms on one shelf; search ignores accents and every card leads to its page."
+- Opens: `app/#/knihovna`
+- Action: "Otevřít knihovnu"
+- Action (en): "Open the library"

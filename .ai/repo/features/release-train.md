@@ -31,3 +31,13 @@ Playwright checks they equal package.json and revision.txt, locally and on produ
 It does not open the release pull request itself: CI may not, and a pull request made with
 `GITHUB_TOKEN` would never be checked (see the decision this record names). It records no
 release from before the train: v1.0.0 and v1.1.0 carry no site asset to take a digest of.
+
+## On the landing
+
+- Title: "Vydání na ověřeném commitu"
+- Title (en): "Releases on a verified commit"
+- Line: "Verze plyne z konvenčních commitů pod blokující bránou; vydání se označí na commitu, který produkce prokazatelně servíruje."
+- Line (en): "The version follows the conventional commits under a blocking gate, and a release is tagged on the commit production is proven to serve."
+- Opens: `projekt/#f-release-train`
+- Action: "Záznam funkce"
+- Action (en): "Feature record"

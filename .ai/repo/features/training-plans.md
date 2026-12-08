@@ -26,3 +26,13 @@ and no plan ends easier than it starts (a test holds both).
 ## What it does not do
 
 It does not adapt targets to the person, and it keeps no state outside the journal.
+
+## On the landing
+
+- Title: "Tréninkové plány"
+- Title (en): "Training plans"
+- Line: "Plány od ranní rozcvičky a přestávky u stolu po boxerská kola; každý den se spustí jako sestava a odškrtne se z deníku."
+- Line (en): "Plans from a morning warm-up and a desk break to boxing rounds; each day runs as a routine and ticks itself off from the journal."
+- Opens: `app/#/plany`
+- Action: "Vybrat plán"
+- Action (en): "Pick a plan"

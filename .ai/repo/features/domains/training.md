@@ -13,3 +13,10 @@ weight: 10
 
 What the person meets with the phone leaning on a bottle: automatic recognition through the
 camera, the guided routine with sound cues, and the journal that keeps only what was measured.
+
+## On the landing
+
+- Title: "Trénuj"
+- Title (en): "Train"
+- Line: "Zapni kameru, nebo spusť ukázku: BoxER pozná cvik, spočítá ho a řekne, co opravit."
+- Line (en): "Turn on the camera or start the demo: BoxER recognises the exercise, counts it and tells you what to fix."

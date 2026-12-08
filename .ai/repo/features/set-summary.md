@@ -27,3 +27,13 @@ card over the picture in the routine, a single exercise and the automatic mode
 
 It stores no targets and changes no setting or plan. It does not compare rep counts of single sets
 across sessions, because the journal keeps totals.
+
+## On the landing
+
+- Title: "Shrnutí série"
+- Title (en): "Set summary"
+- Line: "Po sérii karta řekne nejdůležitější opravu, jak se chyby změnily proti minule a jaký je další cíl."
+- Line (en): "After a set, a card names the one fix that matters most, how your faults changed since last time, and the next target."
+- Opens: `app/#/trenink?mode=routine&src=demo&go=1`
+- Action: "Ukázka sestavy"
+- Action (en): "Routine demo"

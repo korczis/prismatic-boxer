@@ -26,3 +26,13 @@ each push-up slider is a parameter of the script and links to its threshold's fi
 
 A script has no fallback: when it does not load or fails, the app says so, push-ups are not counted
 and everything else goes on. The other exercises are still TypeScript (I038).
+
+## On the landing
+
+- Title: "Cvik jako soubor"
+- Title (en): "An exercise is a file"
+- Line: "Jeden soubor na každý práh a cvik; kliky jsou skript v Rhai, který spouští jádro ve WebAssembly."
+- Line (en): "One file per threshold and per exercise; push-ups are a Rhai script the WebAssembly kernel runs."
+- Opens: `projekt/#f-content-per-file`
+- Action: "Záznam funkce"
+- Action (en): "Feature record"

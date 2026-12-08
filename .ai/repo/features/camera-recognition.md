@@ -26,3 +26,13 @@ after its evidence holds, and opens and closes a session around it; the training
 
 It has not yet been measured against real trainings; its thresholds are tuned on the kinematic
 athlete (`.ai/repo/knowledge/curated/recognition-tuned-on-a-model.md`).
+
+## On the landing
+
+- Title: "Rozpoznání kamerou"
+- Title (en): "Camera recognition"
+- Line: "Kamera pozná kliky, točení rukama, shadowbox, dřepy, výpady, panáky i plank, spočítá je a pojmenuje chyby. Všechno v prohlížeči."
+- Line (en): "The camera recognises push-ups, arm circles, shadowboxing, squats, lunges, jumping jacks and the plank, counts them and names your form faults, all in the browser."
+- Opens: `app/#/trenink?mode=auto&src=camera`
+- Action: "Trénovat s kamerou"
+- Action (en): "Train with the camera"

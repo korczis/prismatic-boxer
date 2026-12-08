@@ -8,7 +8,7 @@ headline: Every technique as a glass body with its bones, joints, hand trails an
 summary: src/viz3d/ turns landmarks (a technique of the table through the demo athlete, a recording, or frames given as data) into an animated `three.js` scene; layers select their metrics from the metric table, and one shared WebGL renderer draws every skeleton on a page.
 status: stable
 weight: 25
-domain: training
+domain: spatial
 rules: [project.viz-ergonomics, project.new-code-tested, project.e2e-covers-ui]
 docs: [docs/embedding.md, docs/biomechanics.md]
 adrs: [adr-0011, adr-0009]
@@ -39,3 +39,13 @@ tags: [biomechanics, viz3d, threejs, embed]
 Depth from one camera is an estimate: a body turned away from the lens is drawn as MediaPipe
 guesses it. The force of a hit is a mean over the stroke from the forearm and hand's energy, not
 a measured impact.
+
+## On the landing
+
+- Title: "3D kostra"
+- Title (en): "3D skeleton"
+- Line: "Každá technika jako průhledné tělo s kostmi, klouby a stopou rukou; otočíš ji, zpomalíš a zapneš vrstvy biomechaniky."
+- Line (en): "Every technique as a see-through body with bones, joints and hand trails; turn it, slow it down and switch biomechanics layers on."
+- Opens: `app/#/laborator`
+- Action: "Otevřít 3D laboratoř"
+- Action (en): "Open the 3D lab"

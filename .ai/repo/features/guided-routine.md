@@ -24,3 +24,13 @@ journal refuses a second record for the same run.
 ## What it does not do
 
 It does not time push-up work; the record says so (`workIncomplete`).
+
+## On the landing
+
+- Title: "Vedená sestava"
+- Title (en): "Guided routine"
+- Line: "Točení rukama, kliky a shadowbox jako jedna sestava se zvukovými signály, ovladatelná v rukavicích, s jedním záznamem na konci."
+- Line (en): "Arm circles, push-ups and shadowboxing as one routine with sound cues, run with gloves on, saved as one record at the end."
+- Opens: `app/#/trenink?mode=routine`
+- Action: "Spustit sestavu"
+- Action (en): "Start the routine"

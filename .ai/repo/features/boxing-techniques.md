@@ -45,3 +45,13 @@ It marks techniques the camera cannot tell apart reliably as experimental, and g
 before a punch was graded. It reads no footwork without both feet in view (a desk camera), never
 grades footwork, and accuracy on people is not measured: every rule is held by the synthetic
 athlete's drills.
+
+## On the landing
+
+- Title: "Boxerské techniky"
+- Title (en): "Boxing techniques"
+- Line: "Každý základní úder na hlavu i na tělo, kryty, práce nohou a kombinace, rozpoznané ve stínovém boxu a oznámkované."
+- Line (en): "Every basic punch to the head and body, defences, footwork and combinations, recognised while you shadowbox and graded."
+- Opens: `app/#/trenink?mode=auto&src=demo&demo=shadowbox`
+- Action: "Ukázka shadowboxu"
+- Action (en): "Shadowboxing demo"

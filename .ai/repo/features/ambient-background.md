@@ -98,3 +98,13 @@ frame time and the main-thread share with the layer on and off.
 `tests/e2e/pose-rate.spec.ts` logs the pose rate with the background on, off and as a still layer,
 on one runner, for every pull request that changes `src/ambient/`. `tests/e2e/prod.spec.ts`
 measures the same on production after every deploy.
+
+## On the landing
+
+- Title: "Živé pozadí"
+- Title (en): "Living background"
+- Line: "Rozmazané pole za každou stránkou se hýbe s ukázkovým sportovcem a ustoupí tréninku; vypneš ho v nastavení."
+- Line (en): "A blurred field behind every page moves with the demo athlete and makes way for training; switch it off in the settings."
+- Opens: `app/#/nastaveni`
+- Action: "Otevřít nastavení"
+- Action (en): "Open the settings"

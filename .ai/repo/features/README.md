@@ -48,3 +48,14 @@ majordomus product validate     # schema, references with the nearest candidate,
 ```
 
 An empty section is a valid one. This section starts empty on purpose.
+
+## On the landing
+
+The landing page (`src/landing/showcase.ts`) shows every stable or draft feature as a card,
+grouped by its `domain`. The schema has no field for the product's own words, so a record
+carries them in its body, under `## On the landing`, as `- Key: value` lines: `Title`, `Line`
+and `Action` in Czech, each followed by its English (`Title (en): ...`), and `Opens`, the
+address under the site's base where the feature is used (`app/#/...`, or another page of the
+site). A domain record carries `Title` and `Line` the same way. The records stay English
+(ADR 0008); the Czech lines are quoted product strings.
+
