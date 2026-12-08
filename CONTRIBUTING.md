@@ -1,7 +1,8 @@
 # Contributing
 
 Short version: a change is done when it is merged on `main`, deployed by the Pages workflow and
-verified in production by the browser checks. A green branch is not done.
+verified in production by the browser checks. A green branch is not done; `yarn published` says
+whether your head is there (0 done, 10 not yet, 12 cannot tell).
 
 New to the code? [docs/getting-started.md](docs/getting-started.md) gets it running and points to
 the page that explains each part. Before you push, `yarn quick` runs the checks that need no
@@ -11,7 +12,7 @@ everything CI runs.
 1. Read [AGENTS.md](AGENTS.md) (people too): this repository is supervised by
    [Majordomus](https://majordomus.dev); its rules live in [`.ai/repo/rules/`](.ai/repo/rules).
 2. Start work in a worktree, `majordomus worktree create <branch>`, on a branch named after
-   the commit type (`feat/`, `fix/`, `docs/`, `refactor/`); commit in the conventional format
+   the commit type (`feat/`, `fix/`, `docs/`, `refactor/`; `integrate/` for an integration train); commit in the conventional format
    `type(scope): description`.
 3. Every line you add or change in `src/**` runs under a test. Unit tests are Vitest
    (`tests/unit`), UI is covered end to end by Playwright in a real Chromium (`tests/e2e`). The
@@ -36,7 +37,8 @@ everything CI runs.
 8. Versions are derived, never typed
    ([ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md)).
    A release is a pull request of its own: `node scripts/release/release.mjs prepare` raises
-   `package.json` and writes the CHANGELOG section from the commits since the last tag; commit
+   `package.json`, writes the CHANGELOG section from the commits since the last tag and adds the
+   last release's record under `.ai/repo/releases/` when it is missing; commit
    it as `chore(release): vX.Y.Z`. The Release job tags it once production serves it. Mark a
    breaking change with `type!:` or a `BREAKING CHANGE:` footer: the semver gate refuses a
    release that raises less than its commits demand.

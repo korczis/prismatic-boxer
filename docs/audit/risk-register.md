@@ -1,7 +1,8 @@
 # BoxER risk register
 
 Found at the audit baseline `06962a4`; every status, file and line below was re-checked against
-`main` at `093c6ef` with this branch's corrections applied. The register separates **verified**
+`main` at `093c6ef` with the corrections of PR #14 applied; links to a line are permalinks to
+that commit, so they show the code the finding describes. The register separates **verified**
 code behaviour from **hypotheses** about real-world failure. Severity is the impact if the
 behaviour occurs; confidence is confidence in the finding, not recognition confidence. No
 frequency estimate exists without human-labelled observations.
@@ -10,19 +11,19 @@ frequency estimate exists without human-labelled observations.
 
 ### R-01 — Missing or malformed landmark evidence could be accepted as visible
 
-- **Status / severity / finding confidence:** Corrected on this branch and regression-tested /
+- **Status / severity / finding confidence:** Corrected in PR #14 and regression-tested /
   High / High. How often MediaPipe omits a confidence is unmeasured.
 - **User impact:** Before the correction, an absent or non-finite confidence counted as full
   visibility, and non-finite world coordinates could enter the geometry.
 - **Root cause:** `visibility(l)` defaulted a missing confidence to `1`; the framing guide and the
   guide shots had the same fallback. Push-up state could advance from a model-guessed arm, and
   the guard timer treated occluded wrists as a dropped guard.
-- **Evidence:** [`geometry.ts:40-47`](../../src/analysis/geometry.ts#L40-L47),
-  [`pushups.ts:52-58`](../../src/analysis/pushups.ts#L52-L58),
-  [`shadowbox.ts:342-366`](../../src/analysis/shadowbox.ts#L342-L366),
-  [`framing.ts:81-82`](../../src/vision/framing.ts#L81-L82),
-  [`catalogue.ts:106-108`](../../src/guides/catalogue.ts#L106-L108),
-  [`draw.ts:28-37`](../../src/vision/draw.ts#L28-L37); regressions in
+- **Evidence:** [`geometry.ts:40-47`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/geometry.ts#L40-L47),
+  [`pushups.ts:52-58`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/pushups.ts#L52-L58),
+  [`shadowbox.ts:342-366`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/shadowbox.ts#L342-L366),
+  [`framing.ts:81-82`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/vision/framing.ts#L81-L82),
+  [`catalogue.ts:106-108`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/guides/catalogue.ts#L106-L108),
+  [`draw.ts:28-37`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/vision/draw.ts#L28-L37); regressions in
   [`analysis.test.ts`](../../tests/unit/analysis.test.ts),
   [`framing.test.ts`](../../tests/unit/framing.test.ts) and
   [`vision.test.ts`](../../tests/unit/vision.test.ts).
@@ -37,21 +38,21 @@ frequency estimate exists without human-labelled observations.
   guard-down timer.
 - **Kernel follow-up (#19, done):** The biomechanics kernel and its TypeScript twin read a
   missing or non-finite confidence of a placed joint as 0, through one `confidence()` each
-  ([`biomech.rs:184-192`](../../crates/kernel/src/biomech.rs#L184-L192),
-  [`biomech.ts:207-213`](../../src/kernel/biomech.ts#L207-L213)); the biomechanics skeleton
-  ([`skeleton.ts:95`](../../src/biomech/skeleton.ts#L95)) and the replay trace encoder use
+  ([`biomech.rs:184-192`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/crates/kernel/src/biomech.rs#L184-L192),
+  [`biomech.ts:207-213`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/kernel/biomech.ts#L207-L213)); the biomechanics skeleton
+  ([`skeleton.ts:95`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/biomech/skeleton.ts#L95)) and the replay trace encoder use
   `visibility()`. Parity tests on the same frames: `an_unknown_confidence_is_not_seen` in
   `biomech.rs` and "an unknown confidence is not seen" in
   [`biomech.test.ts`](../../tests/unit/biomech.test.ts).
-- **Remaining:** the landing hero and the landing live demo still draw a missing confidence as
-  visible (`src/landing/hero.ts`, `src/landing/live.ts`); they feed displays only.
+- **Remaining:** none. The landing hero and the live demo read confidence through `visibility()`
+  since PR #27 (`src/landing/live.ts`, `src/landing/hero.ts`).
 - **Acceptance evidence:** The unit suite, the type check and the changed-line coverage gate
   pass. This verifies the input contract on synthetic data only; it says nothing about how often
   MediaPipe omits a confidence or about real-world accuracy.
 
 ### R-02 — Push-up phase crosses unobserved or non-plank intervals
 
-- **Status / severity / finding confidence:** Corrected on this branch and regression-tested /
+- **Status / severity / finding confidence:** Corrected in PR #14 and regression-tested /
   High / High.
 - **User impact:** A descent stayed pending while the athlete left the view, lost the required
   joints or changed posture; a later extended-arm plank then completed a full repetition with no
@@ -59,9 +60,9 @@ frequency estimate exists without human-labelled observations.
 - **Root cause:** `PushupAnalyzer.update` returned early at its eligibility check without
   resetting `phase`, the elbow filter, the minima or the start time; completion is `phase ===
   'down'` followed by an extended elbow.
-- **Evidence:** [`pushups.ts:47-58`](../../src/analysis/pushups.ts#L47-L58) (the checks, now
-  resetting), [`pushups.ts:64-96`](../../src/analysis/pushups.ts#L64-L96) (the state machine),
-  [`pushups.ts:100-109`](../../src/analysis/pushups.ts#L100-L109) (`resetTracking`).
+- **Evidence:** [`pushups.ts:47-58`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/pushups.ts#L47-L58) (the checks, now
+  resetting), [`pushups.ts:64-96`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/pushups.ts#L64-L96) (the state machine),
+  [`pushups.ts:100-109`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/pushups.ts#L100-L109) (`resetTracking`).
 - **Reproduction:** `does not complete a repetition across a lost-pose interval` in
   [`analysis.test.ts`](../../tests/unit/analysis.test.ts) feeds a descent to the bottom, then
   `null`, then the top. Before the fix it failed with one rep (expected none); after it, it
@@ -79,15 +80,15 @@ frequency estimate exists without human-labelled observations.
 
 - **Status / severity / finding confidence:** Partly addressed on `main` / High / High.
 - **What `main` changed:** Punches are now `straight`, `hook`, `uppercut`, `bodyHook`,
-  `bodyUppercut` or `overhand`, with a lead/rear role, a combination number and a technique
+  `bodyUppercut`, `overhand` or `bodyStraight`, with a lead/rear role, a combination number and a technique
   grade. The grade abstains: no technique score is given while the signal meter reads under
   `SCORE_MIN_FPS` poses per second or a 95th-percentile pose latency over `SCORE_MAX_LATENCY`
   ([`quality.ts`](../../src/analysis/quality.ts)), and the UI says so.
 - **Remaining impact:** The punch *count* still cannot abstain: a punch class is emitted as soon
   as its geometric thresholds match, with no unknown outcome, input-quality field, reasons or
   algorithm version, so users may infer more certainty than the implementation supports.
-- **Evidence:** [`shadowbox.ts:16-22`](../../src/analysis/shadowbox.ts#L16-L22) (the event
-  type), [`shadowbox.ts:191-264`](../../src/analysis/shadowbox.ts#L191-L264) (the per-hand
+- **Evidence:** [`shadowbox.ts:16-22`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/shadowbox.ts#L16-L22) (the event
+  type), [`shadowbox.ts:191-264`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/shadowbox.ts#L191-L264) (the per-hand
   classification).
 - **Reproduction:** Type-level inspection: no event variant or field carries unknown, abstention,
   quality, evidence, reasons, version or confidence semantics. The tests in
@@ -104,16 +105,18 @@ frequency estimate exists without human-labelled observations.
 
 - **Status / severity / finding confidence:** Verified code behaviour / Medium / High.
 - **User impact:** Simultaneous or ambiguous evidence is silently assigned to push-ups, then arm
-  circles, then shadowboxing. A stationary raised guard is enough shadowboxing evidence, and
+  circles, then shadowboxing. With four more exercises since, the order is longer but still
+  fixed: a lying torso (push-ups or plank), lunges, jumping jacks, arm circles, squats,
+  shadowboxing ([`coach.ts`](../../src/analysis/coach.ts)). A stationary raised guard is enough shadowboxing evidence, and
   torso tilt wins before any other signal.
 - **Root cause:** `Coach.evidence` returns from a hard-coded priority sequence. The hold interval
   stabilises an already selected label but does not compare evidence strength or expose a
   conflict or an unknown reason. Arm circles win only while the arms still turn at
-  `CIRCLING_SPEED`, which narrows but does not remove the ordering. With this branch, occluded
+  `CIRCLING_SPEED`, which narrows but does not remove the ordering. Since PR #14, occluded
   wrists make `guardUp` unknown, so they no longer count as guard evidence.
-- **Evidence:** [`coach.ts:203-210`](../../src/analysis/coach.ts#L203-L210),
-  [`coach.ts:8-9`](../../src/analysis/coach.ts#L8-L9),
-  [`coach.ts:109-131`](../../src/analysis/coach.ts#L109-L131).
+- **Evidence:** [`coach.ts:203-210`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/coach.ts#L203-L210),
+  [`coach.ts:8-9`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/coach.ts#L8-L9),
+  [`coach.ts:109-131`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/coach.ts#L109-L131).
 - **Reproduction:** Feed a standing pose with the synthetic raised guard past `DETECT_HOLD`: the
   shadowboxing snapshot reports guard up and the last branch accepts it. The tests prove stable
   generated exercises but not a stationary raised guard as an adversarial case.
@@ -134,9 +137,9 @@ frequency estimate exists without human-labelled observations.
   shoulders fall under the threshold reads “Nikdo v záběru” (“Nobody in frame”).
 - **Root cause:** `present` returns a boolean from the array length and one shoulder threshold;
   `Coach` emits only `present: boolean`; the UI maps `false` to the generic no-person text.
-- **Evidence:** [`body.ts:63-66`](../../src/analysis/body.ts#L63-L66),
-  [`coach.ts:29`](../../src/analysis/coach.ts#L29),
-  [`train.ts:167-172`](../../src/ui/train.ts#L167-L172).
+- **Evidence:** [`body.ts:63-66`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/body.ts#L63-L66),
+  [`coach.ts:29`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/coach.ts#L29),
+  [`train.ts:167-172`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/ui/train.ts#L167-L172).
 - **Reproduction:** A frame with valid landmarks but both shoulder confidences under 0.5:
   `present` is false and the badge reads “Nikdo v záběru”.
 - **Proposed correction:** Separate detector person presence, tracking, pose usability and
@@ -148,15 +151,15 @@ frequency estimate exists without human-labelled observations.
 
 - **Status / severity / finding confidence:** Partly addressed on `main` / Medium / High.
 - **What `main` changed:** Frames are stamped on the stream's own clock, spaced as the camera
-  spaced them ([`camera.ts:40-62`](../../src/vision/camera.ts#L40-L62)); each detection's
-  duration is recorded as `detectMs` ([`camera.ts:206-220`](../../src/vision/camera.ts#L206-L220))
+  spaced them ([`camera.ts:40-62`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/vision/camera.ts#L40-L62)); each detection's
+  duration is recorded as `detectMs` ([`camera.ts:206-220`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/vision/camera.ts#L206-L220))
   and shown in the biomechanics developer panel; the training view's signal meter reads the frame
   rate in source time and the 95th-percentile pose latency, and gates technique scores on them
-  ([`train.ts:211`](../../src/ui/train.ts#L211), [`quality.ts`](../../src/analysis/quality.ts)).
+  ([`train.ts:211`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/ui/train.ts#L211), [`quality.ts`](../../src/analysis/quality.ts)).
 - **Remaining impact:** Callbacks skipped while a detection runs are not counted, render and
   update time is not measured, and no harness reports percentiles per device. `CameraSource.fps`
   is still accepted detections per second
-  ([`camera.ts:238-243`](../../src/vision/camera.ts#L238-L243)).
+  ([`camera.ts:238-243`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/vision/camera.ts#L238-L243)).
 - **Proposed correction:** Bounded diagnostics for skipped/busy frames and render duration; no
   telemetry, no camera data leaves the device.
 - **Acceptance criteria:** A documented benchmark harness reports p50/p95/p99 and drop rates with
@@ -166,10 +169,10 @@ frequency estimate exists without human-labelled observations.
 
 | ID | Severity | Confidence | User impact / root-cause hypothesis | Evidence and reproduction needed | Proposed correction and acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| H-01 | Medium | Low | `main` now joins an arm's turn over a gap only within `BRIDGE_MS` and `BRIDGE_TURN` ([`armCircles.ts:60-67`](../../src/analysis/armCircles.ts#L60-L67)) and resets the windings when nobody boxes. A frame with neither arm readable skips the winding step ([`armCircles.ts:154`](../../src/analysis/armCircles.ts#L154)) without advancing its last time, so the `neighbours` exemption ([`armCircles.ts:95`](../../src/analysis/armCircles.ts#L95)) may still join samples across a longer whole-arm dropout (at most half a turn, by `wrapPi`). | A dropout regression at several durations with both arms under 0.5 visibility. | Advance the winding's clock on an unreadable frame, or bound the exemption by time; a test shows no turn joined across a dropout longer than `BRIDGE_MS`. |
+| H-01 | Medium | Low | `main` now joins an arm's turn over a gap only within `BRIDGE_MS` and `BRIDGE_TURN` ([`armCircles.ts:60-67`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/armCircles.ts#L60-L67)) and resets the windings when nobody boxes. A frame with neither arm readable skips the winding step ([`armCircles.ts:154`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/armCircles.ts#L154)) without advancing its last time, so the `neighbours` exemption ([`armCircles.ts:95`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/analysis/armCircles.ts#L95)) may still join samples across a longer whole-arm dropout (at most half a turn, by `wrapPi`). | A dropout regression at several durations with both arms under 0.5 visibility. | Advance the winding's clock on an unreadable frame, or bound the exemption by time; a test shows no turn joined across a dropout longer than `BRIDGE_MS`. |
 | H-02 | High | Low | Waving, face-scratching, adjusting glasses or a bent guard may satisfy a punch rule. `main` excludes some cases: punches only while upright, no hook from winding outwards, no uppercut from raising straight arms. | Independent adversarial trajectories, then consented human annotations. | Temporally coherent per-hand trajectory and adequate quality; abstain on out-of-distribution motion; precision/recall on held-out subjects. |
 | H-03 | Medium | Medium | Rapid hand crossing may pair an observed wrist with the wrong side or alias a direction. | Single-person model; no hand-crossing or mirrored dataset. Reproduce with transformed and occluded sequences. | Keep anatomical labels and mark ambiguity when side evidence is weak; test only label-invariant transformations. |
-| H-04 | Medium | Medium | A malformed pose may cause exceptions or nonsense geometry. With this branch, non-finite coordinates and confidences read as unseen in the analysers, but `toPoseFrame` ([`pose.ts:19-24`](../../src/vision/pose.ts#L19-L24)) still accepts any non-empty arrays. | Tests with short or unequal arrays, negative timestamps. | Validate the shape at the pose boundary; an invalid frame becomes an explicit tracking failure and counts nothing. |
+| H-04 | Medium | Medium | A malformed pose may cause exceptions or nonsense geometry. Since PR #14, non-finite coordinates and confidences read as unseen in the analysers, but `toPoseFrame` ([`pose.ts:19-24`](https://github.com/korczis/prismatic-boxer/blob/093c6effa256ebb983137fe6da62662c16b97bfe/src/vision/pose.ts#L19-L24)) still accepts any non-empty arrays. | Tests with short or unequal arrays, negative timestamps. | Validate the shape at the pose boundary; an invalid frame becomes an explicit tracking failure and counts nothing. |
 | H-05 | High | High | Synthetic-only recognition tests cannot establish validity on new people: the generator and the recogniser share assumptions. The biomechanics metrics are measured against analytically known motion ([`strokes.ts`](../../tests/unit/strokes.ts)); the recognisers still are not. | No labelled human recording or annotation manifest in the repository. | Keep synthetic metrics separate; a consent-aware, subject-disjoint protocol before any real-world accuracy claim. |
 | H-06 | Medium | Medium | `main` reads orthodox/southpaw from shoulder and guard depth and labels punches lead/rear ([`stance.ts`](../../src/analysis/stance.ts)), experimental by its own note: depth is the pose model's weakest axis. A wrong stance swaps every lead/rear label. | Stance fixtures with turned and mirrored athletes; a field check of the depth signal. | An explicit stance setting beside the inferred one; tests for anatomical versus display labels. |
 | H-07 | Medium | Medium | Licence and attribution obligations for the bundled model and runtime may be incomplete. | MIT app licence; no dependency-wide licence inventory or SBOM. No violation established. | Inventory direct and transitive dependency and asset licences; record the notices. |
@@ -177,13 +180,13 @@ frequency estimate exists without human-labelled observations.
 
 ## Prioritisation
 
-1. **Done on this branch:** push-up discontinuity reset (R-02), missing-confidence and occlusion
+1. **Done in PR #14:** push-up discontinuity reset (R-02), missing-confidence and occlusion
    semantics (R-01), each with adversarial unit regressions.
-2. **Next:** the landing's confidence default (R-01 remaining), the H-01 dropout
-   regression, the presence badge (R-05).
+2. **Next:** the H-01 dropout regression, the presence badge (R-05). The landing's confidence
+   default (R-01) was corrected in PR #27.
 3. Pose quality and a versioned event/decision-trace contract (R-03, R-04).
-4. A deterministic replay and evaluation harness with synthetic metrics, kept apart from human
-   validation (H-05).
+4. **Done:** the replay harness scores the coach on labelled synthetic traces against a committed
+   baseline ([replay](../replay.md)); human validation stays separate (H-05).
 5. Human data collection, the licence inventory and on-device measurement need consented data or
    hardware; none may be simulated as done.
 
