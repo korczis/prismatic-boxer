@@ -22,7 +22,7 @@ A threshold is changed in one JSON file, an exercise's logic in one script. The 
 the guides and the documentation follow. In the analyser laboratory (`#/analyzator?ex=pushups`)
 each push-up and squat slider is a parameter of its script and links to its threshold's file.
 Each script is held to the golden outcomes its TypeScript analyser wrote before it was deleted, on
-every trace, programme and motion at 10, 30 and 60 fps (`tests/unit/content-parity.test.ts`).
+every trace, programme and motion at every frame rate of `RATES` (`tests/unit/content-parity.test.ts`).
 
 ## What it does not do
 
