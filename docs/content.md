@@ -23,6 +23,8 @@ gives the same share as in TypeScript.
 | --- | --- | --- | --- | --- |
 | `armCircles` | [`content/exercises/armCircles.rhai`](../content/exercises/armCircles.rhai) | [`content/exercises/armCircles.json`](../content/exercises/armCircles.json) | `present`, `tilt`, `leftSeen`, `leftSagTheta`, `leftSagRadius`, `leftFroTheta`, `leftFroRadius`, `leftElbow`, `rightSeen`, `rightSagTheta`, `rightSagRadius`, `rightFroTheta`, `rightFroRadius`, `rightElbow` | `bentArms`, `smallCircles` |
 | `jumpingJacks` | [`content/exercises/jumpingJacks.rhai`](../content/exercises/jumpingJacks.rhai) | [`content/exercises/jumpingJacks.json`](../content/exercises/jumpingJacks.json) | `present`, `tilt`, `leftArm`, `leftSeen`, `rightArm`, `rightSeen`, `legsSeen`, `hips`, `across` | `armsLow`, `feetNarrow` |
+| `lunges` | [`content/exercises/lunges.rhai`](../content/exercises/lunges.rhai) | [`content/exercises/lunges.json`](../content/exercises/lunges.json) | `present`, `tilt`, `leftKnee`, `leftSeen`, `rightKnee`, `rightSeen`, `frontLeft`, `drop`, `height`, `facing`, `split`, `ahead`, `valgus`, `lean` | `lungeShallow`, `kneeForward`, `kneeValgus`, `torsoLean` |
+| `plank` | [`content/exercises/plank.rhai`](../content/exercises/plank.rhai) | [`content/exercises/plank.json`](../content/exercises/plank.json) | `present`, `tilt`, `armSeen`, `supports`, `elbow`, `forearm`, `lineSeen`, `line`, `lineSign`, `kneeSeen`, `kneeAngle`, `kneeHeight`, `restart` | `plankSag`, `plankPike` |
 | `pushups` | [`content/exercises/pushups.rhai`](../content/exercises/pushups.rhai) | [`content/exercises/pushups.json`](../content/exercises/pushups.json) | `present`, `tilt`, `armVisibility`, `elbow`, `forearm`, `line`, `lineSign` | `shallow`, `hipsSag`, `hipsPike` |
 | `squats` | [`content/exercises/squats.rhai`](../content/exercises/squats.rhai) | [`content/exercises/squats.json`](../content/exercises/squats.json) | `present`, `tilt`, `knee`, `kneeSeen`, `otherKnee`, `otherSeen`, `hipY`, `torso`, `stride` | `shallowSquat` |
 <!-- boxer:derived:end exercises -->
@@ -52,19 +54,43 @@ gives the same share as in TypeScript.
 | [`KERNEL_RETRY`](../content/thresholds/KERNEL_RETRY.json#L4) | 2000 ms | The wait before a failed download of the kernel is tried again; it doubles with every try. | — |
 | [`KERNEL_RETRY_MAX`](../content/thresholds/KERNEL_RETRY_MAX.json#L4) | 60000 ms | The longest wait between two tries to download the kernel, and for a download that brings nothing. | — |
 | [`KERNEL_STALL`](../content/thresholds/KERNEL_STALL.json#L4) | 15000 ms | How long the download of the kernel with the exercise scripts may bring nothing before it is asked for again; every further try waits twice as long. | — |
-| [`LEG_VISIBILITY`](../content/thresholds/LEG_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which a leg is not judged at all: a camera at a desk sees no legs, and a guessed knee would count squats nobody did. | `jumpingJacks`, `squats` |
-| [`LINE_VISIBILITY`](../content/thresholds/LINE_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which the body line is not judged and an arm does not drive a rep. | `pushups` |
-| [`LUNGE_SPLIT`](../content/thresholds/LUNGE_SPLIT.json#L4) | 0.7 share | How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level. | `squats` |
+| [`LEG_VISIBILITY`](../content/thresholds/LEG_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which a leg is not judged at all: a camera at a desk sees no legs, and a guessed knee would count squats nobody did. | `jumpingJacks`, `lunges`, `squats` |
+| [`LINE_VISIBILITY`](../content/thresholds/LINE_VISIBILITY.json#L4) | 0.5 share | Landmark confidence below which the body line is not judged and an arm does not drive a rep. | `plank`, `pushups` |
+| [`LUNGE_DOWN`](../content/thresholds/LUNGE_DOWN.json#L4) | 105 deg | Front knee angle at or below which the lunge is deep enough, about a right angle. | `lunges` |
+| [`LUNGE_FACING`](../content/thresholds/LUNGE_FACING.json#L4) | 0.6 share | How much of the hip line must lie across the picture for the knee caving in to be judged: side on it would be read from depth, which the pose model guesses worst. | `lunges` |
+| [`LUNGE_HIPS`](../content/thresholds/LUNGE_HIPS.json#L4) | 0.9 share | Hip height above the floor, as a share of the leg, at or below which the body is lowered: in a walk, whose steps split the feet and bend the knees too, the hips stay up. | `lunges` |
+| [`LUNGE_KNEE_AHEAD`](../content/thresholds/LUNGE_KNEE_AHEAD.json#L4) | 0.3 share | How far the front knee may travel ahead of its ankle, as a share of the shin. | `lunges` |
+| [`LUNGE_KNEE_DROP`](../content/thresholds/LUNGE_KNEE_DROP.json#L4) | 0.5 share | Rear knee height above the floor, as a share of its shin, at or below which it is down. | `lunges` |
+| [`LUNGE_LEAN`](../content/thresholds/LUNGE_LEAN.json#L4) | 25 deg | Lean of the torso from vertical, in any direction, above which the lunge leans. | `lunges` |
+| [`LUNGE_LOW_MS`](../content/thresholds/LUNGE_LOW_MS.json#L4) | 120 ms | How long the body must be lowered in a split stance for a lunge or an attempt at one. | `lunges` |
+| [`LUNGE_MAX_MS`](../content/thresholds/LUNGE_MAX_MS.json#L4) | 6000 ms | The longest lunge, standing to standing: longer is kneeling, to tie a shoe. | `lunges` |
+| [`LUNGE_SHALLOW`](../content/thresholds/LUNGE_SHALLOW.json#L4) | 135 deg | A descent that bent the front knee past this but not to LUNGE_DOWN is a shallow lunge. | `lunges` |
+| [`LUNGE_SMOOTHING`](../content/thresholds/LUNGE_SMOOTHING.json#L4) | 0.5 share | Weight of each new picture of a knee angle at the reference frame rate (SMOOTHING_FRAME_MS): a longer gap weighs more, a shorter one less. | `lunges` |
+| [`LUNGE_SPLIT`](../content/thresholds/LUNGE_SPLIT.json#L4) | 0.7 share | How far one foot must be ahead of the other, across the hip line, as a share of the shin: the split stance that makes a knee bend a lunge. In a squat, however wide, the feet stay level. | `lunges`, `squats` |
+| [`LUNGE_UP`](../content/thresholds/LUNGE_UP.json#L4) | 160 deg | Knee angle above which both legs count as straight: standing between lunges. | `lunges` |
+| [`LUNGE_VALGUS`](../content/thresholds/LUNGE_VALGUS.json#L4) | 0.15 share | How far the front knee may cave inside the hip-ankle line, as a share of the thigh. | `lunges` |
+| [`MEDIAN`](../content/thresholds/MEDIAN.json#L4) | 0.5 share | The middle of a window's values: half lie below it. | `lunges` |
 | [`OTHER_LEG_VISIBILITY`](../content/thresholds/OTHER_LEG_VISIBILITY.json#L4) | 0.7 share | Confidence from which the other leg has a say too: below it, its knee is partly a guess. | `squats` |
 | [`PLANE_REACH`](../content/thresholds/PLANE_REACH.json#L4) | 0.25 share | In-plane reach of the wrist from its shoulder, as a share of arm length, under which the arm's angle in that plane is noise: the wrist sits near the plane's centre and a millimetre swings the angle by half a turn. | `armCircles` |
-| [`PLANK_TILT`](../content/thresholds/PLANK_TILT.json#L4) | 55 deg | Torso tilt from vertical from which the person counts as lying in a plank. | `jumpingJacks`, `pushups`, `squats` |
-| [`POSE_GAP`](../content/thresholds/POSE_GAP.json#L4) | 500 ms | How long a joint may drop out of view, or a frame be missing, before a movement in progress is forgotten: the model loses a far leg for a frame or two all the time. | `jumpingJacks` |
+| [`PLANK_ELBOW_SMOOTHING`](../content/thresholds/PLANK_ELBOW_SMOOTHING.json#L4) | 0.3 share | Weight of each new picture of the elbow angle at the reference frame rate (SMOOTHING_FRAME_MS) when the plank judges whether the arms are still. | `plank` |
+| [`PLANK_GRACE`](../content/thresholds/PLANK_GRACE.json#L4) | 600 ms | How long the line of a plank may be broken before it is a fault, and how long it must have held before a break counts: a wobble is not a sag, and the way into a plank is no fault. | `plank` |
+| [`PLANK_KNEES`](../content/thresholds/PLANK_KNEES.json#L4) | 170 deg | Knee angle under which a knee no higher than its ankle rests on the floor: a plank on the knees is not timed. | `plank` |
+| [`PLANK_KNEE_LOW`](../content/thresholds/PLANK_KNEE_LOW.json#L4) | 0.1 shins | How high over its ankle a knee may be, in shin lengths, and still rest on the floor. | `plank` |
+| [`PLANK_KNEE_SMOOTHING`](../content/thresholds/PLANK_KNEE_SMOOTHING.json#L4) | 0.1 share | Weight of each new picture of the knee angle and height at the reference frame rate (SMOOTHING_FRAME_MS) when the plank judges whether the knees rest on the floor. | `plank` |
+| [`PLANK_LINE`](../content/thresholds/PLANK_LINE.json#L4) | 160 deg | Shoulder-hip-ankle angle under which a plank is no longer a straight line: the time held grows only at this angle or straighter. | `plank` |
+| [`PLANK_PROOF`](../content/thresholds/PLANK_PROOF.json#L4) | 1000 ms | How long the line must have held since the elbows went still before it is a plank, not the set-up of a push-up or lying down. | `plank` |
+| [`PLANK_STILL_MS`](../content/thresholds/PLANK_STILL_MS.json#L4) | 2500 ms | The window over which the elbows must stay still for a plank: it tells a hold from push-ups, on the forearms or on straight arms alike. | `plank` |
+| [`PLANK_STILL_RANGE`](../content/thresholds/PLANK_STILL_RANGE.json#L4) | 15 deg | The range of the elbow angle within the window, its extreme shares (PLANK_STILL_TRIM) left out, above which the arms move and it is no plank. | `plank` |
+| [`PLANK_STILL_TRIM`](../content/thresholds/PLANK_STILL_TRIM.json#L4) | 0.1 share | The share of the lowest and of the highest elbow angles in the window left out of its range, so one noisy picture does not make the arms move. | `plank` |
+| [`PLANK_TILT`](../content/thresholds/PLANK_TILT.json#L4) | 55 deg | Torso tilt from vertical from which the person counts as lying in a plank. | `jumpingJacks`, `lunges`, `plank`, `pushups`, `squats` |
+| [`POSE_GAP`](../content/thresholds/POSE_GAP.json#L4) | 500 ms | How long a joint may drop out of view, or a frame be missing, before a movement in progress is forgotten: the model loses a far leg for a frame or two all the time. | `jumpingJacks`, `lunges`, `plank` |
 | [`PUSHUP_DOWN`](../content/thresholds/PUSHUP_DOWN.json#L4) | 100 deg | Elbow angle below which a push-up is deep enough to count. | `pushups` |
 | [`PUSHUP_LINE`](../content/thresholds/PUSHUP_LINE.json#L4) | 165 deg | Shoulder-hip-ankle angle under which the body is no longer a straight plank: the hips sag or pike. | `pushups` |
 | [`PUSHUP_SHALLOW`](../content/thresholds/PUSHUP_SHALLOW.json#L4) | 130 deg | A descent that passed this elbow angle but not PUSHUP_DOWN is a shallow rep: not counted, and said so. | `pushups` |
 | [`PUSHUP_SMOOTHING`](../content/thresholds/PUSHUP_SMOOTHING.json#L4) | 0.5 share | Share of the distance to each new elbow angle the push-up reading moves per frame: it steadies the angle a rep is counted from. | `pushups` |
 | [`PUSHUP_UP`](../content/thresholds/PUSHUP_UP.json#L4) | 150 deg | Elbow angle above which the arms count as locked out: a rep ends, or a new one may start, at this angle. | `pushups` |
-| [`SECOND`](../content/thresholds/SECOND.json#L4) | 1000 ms | One second: turns per millisecond become radians per second. | `armCircles` |
+| [`SECOND`](../content/thresholds/SECOND.json#L4) | 1000 ms | One second: turns per millisecond become radians per second. | `armCircles`, `plank` |
+| [`SMOOTHING_FRAME_MS`](../content/thresholds/SMOOTHING_FRAME_MS.json#L4) | 33.333333333333336 ms | One picture at the reference rate of 30 a second: a smoothing weight per picture is scaled to the time that really passed. | `lunges`, `plank` |
 | [`SQUAT_DOWN`](../content/thresholds/SQUAT_DOWN.json#L4) | 100 deg | Knee angle at or below which a squat is deep: thighs about parallel to the floor. | `squats` |
 | [`SQUAT_DROP`](../content/thresholds/SQUAT_DROP.json#L4) | 0.2 share | How far the hips must go down in the picture for a squat, as a share of the torso's height standing: knees that bend on a chair or in a run stay above. | `squats` |
 | [`SQUAT_DROP_SHALLOW`](../content/thresholds/SQUAT_DROP_SHALLOW.json#L4) | 0.1 share | How far the hips must go down for a shallow squat, half of SQUAT_DROP: a knee bent less is judged only when the hips went down too. | `squats` |
@@ -108,6 +134,14 @@ It reports through the kernel's host functions and keeps its windows with them:
 | `name_fault` | a fault of the interface |
 | `show` | a gauge of the interface and its value on this frame |
 | `show_phase` | the phase the exercise is in |
+| `floor` | the largest whole number not above a number, as Math.floor gives it |
+| `keep` | a row of a window: every column of the interface named once, with its value |
+| `rows` | how many rows a window holds |
+| `first` | a column of the oldest row of a window, which must hold one |
+| `quantile` | a quantile of a column of a window, which must hold a row |
+| `quantile_where` | a quantile of a column over the rows whose other column is at most a limit |
+| `forget` | every row of a window dropped |
+| `forget_before` | the oldest rows of a window dropped while their time is before a limit |
 <!-- boxer:derived:end host -->
 
 It declares no variable and no function, and writes no number but 0 and 1.

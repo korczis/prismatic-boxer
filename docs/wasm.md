@@ -113,14 +113,14 @@ kernel with the first install, so push-ups count offline
 [ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md).
 
 <!-- boxer:derived:begin scripts -->
-Measured on 2026-12-08 in [CI run 48056588628](https://github.com/korczis/prismatic-boxer/actions/runs/48056588628):
+Measured on 2026-12-08 in [CI run 48059090114](https://github.com/korczis/prismatic-boxer/actions/runs/48059090114):
 
 | What | Measured | Refused above |
 | --- | --- | --- |
-| `boxer_kernel.wasm` | 561 293 bytes | 5 % more |
-| over the network | 172 797 bytes gzip, 135 589 brotli | — |
-| compiling the scripts, once | 5.26 ms | — |
-| a frame of the push-ups (45 000 frames) | p50 6.36 µs, p95 9.04 µs, p99 13.29 µs | p95 100 µs |
+| `boxer_kernel.wasm` | 613 851 bytes | 5 % more |
+| over the network | 186 273 bytes gzip, 146 851 brotli | — |
+| compiling the scripts, once | 11.54 ms | — |
+| a frame of the push-ups (45 000 frames) | p50 11.99 µs, p95 14.45 µs, p99 19.41 µs | p95 100 µs |
 <!-- boxer:derived:end scripts -->
 
 Every CI run measures again (`node scripts/wasm.mjs --measure`) and refuses a kernel over budget.

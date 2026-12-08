@@ -526,25 +526,25 @@ Přímý úder na plném dosahu s lokty pod hranicí propnutí.
 
 Přední koleno se ve výpadu neohnulo až k pravému úhlu, nebo zadní koleno nesjelo k zemi.
 
-[`LUNGE_SHALLOW` = 135](../src/analysis/lunges.ts#L36), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L34), [`LUNGE_KNEE_DROP` = 0.5](../src/analysis/lunges.ts#L38) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_SHALLOW` = 135](../content/thresholds/LUNGE_SHALLOW.json#L4), [`LUNGE_DOWN` = 105](../content/thresholds/LUNGE_DOWN.json#L4), [`LUNGE_KNEE_DROP` = 0.5](../content/thresholds/LUNGE_KNEE_DROP.json#L4) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="kneeForward"></a>Koleno daleko před kotníkem
 
 Ve spodní pozici výpadu je přední koleno daleko před kotníkem: krok byl krátký a váha jde na koleno.
 
-[`LUNGE_KNEE_AHEAD` = 0.3](../src/analysis/lunges.ts#L46) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_KNEE_AHEAD` = 0.3](../content/thresholds/LUNGE_KNEE_AHEAD.json#L4) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="kneeValgus"></a>Koleno padá dovnitř
 
 Přední koleno uhýbá ve spodní pozici dovnitř od spojnice kyčle a kotníku (valgozita). Posuzuje se jen čelem ke kameře.
 
-[`LUNGE_VALGUS` = 0.15](../src/analysis/lunges.ts#L48) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_VALGUS` = 0.15](../content/thresholds/LUNGE_VALGUS.json#L4) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="torsoLean"></a>Náklon trupu ve výpadu
 
 Trup se ve spodní pozici výpadu odklání od svislice, kterýmkoli směrem, víc, než je tolerance.
 
-[`LUNGE_LEAN` = 25](../src/analysis/lunges.ts#L50) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_LEAN` = 25](../content/thresholds/LUNGE_LEAN.json#L4) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="armsLow"></a>Ruce nedošly nad hlavu
 
@@ -562,13 +562,13 @@ Panák, při kterém se chodidla nerozjela do stran dost daleko: nepočítá se.
 
 Boky klesly pod linii ramena–kotníky na déle, než je tolerance; výdrž se mezitím nepočítá.
 
-[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L35) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
+[`PLANK_LINE` = 160](../content/thresholds/PLANK_LINE.json#L4), [`PLANK_GRACE` = 600](../content/thresholds/PLANK_GRACE.json#L4) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
 
 ### <a id="plankPike"></a>Zvednuté boky v planku
 
 Boky jsou nad linií ramena–kotníky déle, než je tolerance; výdrž se mezitím nepočítá.
 
-[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L35) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
+[`PLANK_LINE` = 160](../content/thresholds/PLANK_LINE.json#L4), [`PLANK_GRACE` = 600](../content/thresholds/PLANK_GRACE.json#L4) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
 
 ## Měření
 
@@ -646,7 +646,7 @@ Sekundy, kdy ramena, boky a kotníky drží jednu linii. Když se linie zlomí, 
 
 **Co nerozliší:** Mezera mezi snímky se započítá nejvýš do limitu; zaseklá kamera plank nedrží.
 
-[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_PROOF` = 1000](../src/analysis/plank.ts#L42) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike)
+[`PLANK_LINE` = 160](../content/thresholds/PLANK_LINE.json#L4), [`PLANK_PROOF` = 1000](../content/thresholds/PLANK_PROOF.json#L4) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike)
 
 ## Známky
 
@@ -824,7 +824,7 @@ Práce bez pohybu: svaly drží polohu, třeba plank. Nepočítají se opakován
 
 **Jak se pozná:** Linie ramena–boky–kotníky nad 160°.
 
-[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L35) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike) · [Série](#set)
+[`PLANK_LINE` = 160](../content/thresholds/PLANK_LINE.json#L4), [`PLANK_GRACE` = 600](../content/thresholds/PLANK_GRACE.json#L4) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike) · [Série](#set)
 
 ### <a id="range"></a>Rozsah pohybu (range of motion)
 
@@ -832,7 +832,7 @@ Jak daleko se kloub v opakování ohne a zase natáhne. Aplikace počítá jen o
 
 **Jak se pozná:** Dole nejvýš: klik loket 100°, dřep koleno 100°, výpad přední koleno 105°.
 
-[`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4), [`SQUAT_DOWN` = 100](../content/thresholds/SQUAT_DOWN.json#L4), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L34) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts) · [lunges-lungests](recognition.md#lunges-lungests) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Opakování](#rep) · [Mělký klik](#shallow) · [Mělký dřep](#shallowSquat) · [Mělký výpad](#lungeShallow)
+[`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4), [`SQUAT_DOWN` = 100](../content/thresholds/SQUAT_DOWN.json#L4), [`LUNGE_DOWN` = 105](../content/thresholds/LUNGE_DOWN.json#L4) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts) · [lunges-lungests](recognition.md#lunges-lungests) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Opakování](#rep) · [Mělký klik](#shallow) · [Mělký dřep](#shallowSquat) · [Mělký výpad](#lungeShallow)
 
 ### <a id="deload"></a>Odlehčený den (deload)
 
