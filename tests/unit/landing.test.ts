@@ -347,21 +347,17 @@ describe('p5 offline translations', () => {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => void store.set(k, v),
     };
-    preventTranslationFetch(storage, 'cs-CZ');
+    preventTranslationFetch(() => storage, 'cs-CZ');
     expect(store.get(translationKey('cs-CZ'))).toBe('{}');
     store.set(translationKey('cs-CZ'), '{"a":1}');
-    preventTranslationFetch(storage, 'cs-CZ');
+    preventTranslationFetch(() => storage, 'cs-CZ');
     expect(store.get(translationKey('cs-CZ'))).toBe('{"a":1}');
   });
 
   it('survives storage that refuses access', () => {
-    const storage = {
-      getItem: () => {
-        throw new Error('denied');
-      },
-      setItem: () => undefined,
-    };
-    expect(() => preventTranslationFetch(storage, 'en')).not.toThrow();
+    expect(() => preventTranslationFetch(() => {
+      throw new Error('denied');
+    }, 'en')).not.toThrow();
   });
 });
 

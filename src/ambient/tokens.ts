@@ -22,12 +22,13 @@ export function cssRgb(value: string): Rgb | null {
 
 /** A Tailwind colour token (`red-400`, `white`) as the page's stylesheet defines it. */
 export function token(name: string): Rgb | null {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
-  return cssRgb(v || name);
+  return cssRgb(getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`)
+    .trim() || name);
 }
 
-export const themeOf = (): Theme =>
-  (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+export function themeOf(): Theme {
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+}
 
 /**
  * The palette of a colour family on the current theme, over the body's own background. A family

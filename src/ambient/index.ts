@@ -71,6 +71,8 @@ export class Ambient {
   private learned: Plan | null = null;
   private idle = false;
   private sketch: Sketch | null = null;
+  /** The sketch's code is on its way. */
+  private loading = false;
   private hidden = false;
 
   /** A page sets what the background shows; unset keys keep their value. */
@@ -125,6 +127,12 @@ export class Ambient {
     new MutationObserver(() => this.repaint()).observe(document.documentElement, {
       attributeFilter: ['class'],
     });
+    // The app reloads itself when a chunk is lost (src/pwa/register.ts); decoration is no reason.
+    // Listening from the start matters: on window, Chromium calls listeners in the order they
+    // were added, capturing or not, and the app adds its own after this one.
+    window.addEventListener('vite:preloadError', (e) => {
+      if (this.loading) e.stopImmediatePropagation();
+    }, true);
     // Another tab of the site changed the choice (a null key: it cleared the storage).
     window.addEventListener('storage', (e) => {
       if (e.key !== null && e.key !== AMBIENT_KEY) return;
@@ -212,16 +220,15 @@ export class Ambient {
     return this.plan.mode === 'live' || this.plan.mode === 'still';
   }
 
-  /** Fetches and starts the sketch, unless it runs already or is no longer wanted. */
+  /** Fetches and starts the sketch, unless it runs, is on its way or is no longer wanted. */
   private async load(): Promise<void> {
-    // The app reloads itself when a chunk is lost (src/pwa/register.ts); decoration is no reason.
-    const keepPage = (e: Event) => e.stopImmediatePropagation();
-    window.addEventListener('vite:preloadError', keepPage, true);
+    if (this.sketch || this.loading) return;
+    this.loading = true;
     // A lazy chunk the service worker stores on first use, not on install (src/pwa/precache.ts).
     const code = await import('./sketch').catch(() => null);
-    window.removeEventListener('vite:preloadError', keepPage, true);
+    this.loading = false;
     if (!code) return this.learn(missing());
-    if (this.sketch || !this.draws()) return;
+    if (!this.draws()) return;
     this.sketch = code.startSketch(this.host!, this);
     this.pause();
   }

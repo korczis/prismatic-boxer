@@ -644,6 +644,8 @@ test.describe('the living background', () => {
     // Past the layer's and the charts' own transitions.
     await page.waitForTimeout(1500);
     const model = await worstContrast(page);
+    // A phone's cards cover nearly all of it: without the content the whole layer is on screen.
+    await page.locator('#app').evaluate((e) => { e.style.visibility = 'hidden'; });
     const on = (await page.screenshot()).toString('base64');
     const off = await withoutLayer(page, async () => (await page.screenshot()).toString('base64'));
     const real = await page.evaluate(async ({ shots, surface }) => {
