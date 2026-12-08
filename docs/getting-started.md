@@ -12,7 +12,7 @@ Nothing to install, no account. Open one of these on a phone or a laptop:
 
 | You want to | Open |
 | --- | --- |
-| Train in front of the camera | [`app/#/trenink?mode=auto&src=camera`](https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera&go=1) |
+| Train in front of the camera | [`app/#/trenink?mode=auto&src=camera&go=1`](https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera&go=1) |
 | See it work without a camera | [`app/#/trenink?mode=auto&src=demo&demo=demo`](https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=demo&demo=demo) (the demo athlete) |
 | Follow the guided routine | [`app/#/trenink?mode=routine`](https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=routine) |
 | Find an exercise, plan or technique | [`app/#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) (the library) |
@@ -39,7 +39,8 @@ While the camera runs, an overlay over the picture says whether to step back, co
 move sideways.
 
 - **What it keeps.** The camera picture never leaves the browser; the journal lives in this
-  browser's storage until you export it ([privacy](privacy.md)).
+  browser's storage until you delete it (Nastavení → Smazat všechna data); Historie → Stáhnout
+  zálohu writes a copy to a file ([privacy](privacy.md)).
 - **What it cannot do yet.** The thresholds are tuned on a synthetic athlete, and no count has
   been compared with a real person ([recognition rules](recognition.md#how-the-rules-are-tested),
   [the replay harness](replay.md), [the reliability audit](audit/README.md)).
@@ -47,9 +48,9 @@ move sideways.
 ## Run it from source
 
 You need Node 22 or newer and Yarn 1. The kernel is Rust: `yarn dev` and `yarn build` build or
-check it, so they also need Rust with the `wasm32-unknown-unknown` target. On the owner's machine
-the kernel build refuses to start below a disk floor (`BOXER_DISK_FLOOR_GIB` overrides it for
-another machine; [`disk-floors`](../.ai/repo/knowledge/curated/disk-floors.md) says why).
+check it, so they also need Rust with the `wasm32-unknown-unknown` target. Outside CI the kernel
+build refuses to start with less than 38 GiB free, the owner's floor (`BOXER_DISK_FLOOR_GIB`
+lowers it on your machine; [`disk-floors`](../.ai/repo/knowledge/curated/disk-floors.md) says why).
 
 ```sh
 git clone https://github.com/korczis/prismatic-boxer.git

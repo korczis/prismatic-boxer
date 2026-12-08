@@ -10,8 +10,8 @@ thing ([`src/ui/router.ts`](../src/ui/router.ts)).
 
 ## The views
 
-Read from `NAV` and `VIEWS` in [`src/main.ts`](../src/main.ts), in the order the navigation shows
-them. On a phone the bottom bar holds the views a training needs at hand; the others are in the
+Read from `ROUTES` in [`src/ui/routes.ts`](../src/ui/routes.ts) and `VIEWS` in
+[`src/ui/places.ts`](../src/ui/places.ts), in the order the navigation shows them. On a phone the bottom bar holds the views a training needs at hand; the others are in the
 drawer and linked from the overview.
 
 <!-- boxer:derived:begin views -->
@@ -34,8 +34,11 @@ drawer and linked from the overview.
 <!-- boxer:derived:end views -->
 
 The training view takes its mode from the address: `mode=auto` recognises whatever you do,
-`mode=routine` runs the guided routine ([the routine and its accounting](routine.md)), `src=camera`
-or `src=demo` picks the camera or the demo athlete, and `go=1` starts at once. Over the picture it
+`mode=routine` runs the guided routine ([the routine and its accounting](routine.md)), and
+`mode=single&ex=<exercise>` one exercise. `plan=<id>&day=<n>` starts that day of a plan.
+`src=camera` or `src=demo` picks the camera or the demo athlete, `demo=<programme>` the motion the
+demo plays, and `go=1` starts at once. `overlay=0` hides the overlay, and `record=1` keeps the
+poses in the tab ([privacy](privacy.md)). Over the picture it
 draws the [biomechanics](biomechanics.md) overlay and, while the camera runs, the framing hints
 ([recognition rules](recognition.md#framing-srcvisionframingts)). When a set ends, a card over
 the picture sums it up ([after a set](routine.md#after-a-set)).
@@ -112,8 +115,12 @@ Below `SCORE_MIN_FPS` (24 poses a second), or above `SCORE_MAX_LATENCY` (100 ms 
 - **Reduced motion.** Under `prefers-reduced-motion` the charts do not animate, the overlay's
   trails and eased meter are off, and the landing's carousel does not play by itself
   ([biomechanics](biomechanics.md#the-overlay)).
-- **Offline.** Not supported yet: the pages, the pose model and its runtime are loaded from the
-  site on each visit. An installable app is on the plan (roadmap R14).
+- **Offline.** The app installs (its install button, or the browser's own offer). A service
+  worker stores every page and file of the build, so the app opens and the demo runs without a
+  connection; the camera works offline once the pose model and its runtime are stored, at the
+  first camera start online or at once on installing. Offline, a notice says whether they are.
+  A new version is offered and loads only when accepted ([`src/pwa/`](../src/pwa/register.ts),
+  [`offline.spec.ts`](../tests/e2e/offline.spec.ts)).
 - **A reload mid-training.** The routine resumes where it was from its draft
   ([the routine and its accounting](routine.md#the-runner)).
 

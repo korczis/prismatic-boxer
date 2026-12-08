@@ -5,7 +5,7 @@
 **Dataset class:** deterministic synthetic and software integration only; no human accuracy result.
 
 A record of the baseline, kept as measured: its numbers and scores describe `06962a4`, not later
-`main`. Which findings `main` and this branch have since addressed is in the
+`main`. Which findings `main` and PR #14 have since addressed is in the
 [risk register](risk-register.md).
 
 ## Reproducible checks and measurements
@@ -13,7 +13,7 @@ A record of the baseline, kept as measured: its numbers and scores describe `069
 | Check | Command / evidence | Result | Interpretation |
 | --- | --- | --- | --- |
 | Unit suite with V8 coverage | `yarn test --coverage` | All unit tests passed. 57.48% line, 57.11% statement, 52.31% branch, 52.66% function coverage over all measured source. | Aggregate repository coverage is not recognition accuracy; project gate checks changed executable lines separately. |
-| Rust/WASM artifact equivalence | `yarn test tests/unit/kernel-wasm.test.ts --silent=false` | Passed; artifact present; TS/WASM output equivalence checked on 300 jittered poses with worst coordinate error under 1e-4 and joint-angle tolerance under 1e-3. | Tests the checked-in/current artifact wrapper against the TS implementation; local Rust build/tests were not rerun due repository disk floor. |
+| Rust/WASM artifact equivalence | `yarn test tests/unit/kernel-wasm.test.ts --silent=false` | Passed; artifact present; TS/WASM output equivalence checked on 300 jittered poses with worst coordinate error under 1e-4 and joint-angle tolerance under 1e-3. | Tests the locally built artifact through its wrapper against the TS implementation; local Rust build/tests were not rerun due repository disk floor. |
 | Kernel microbenchmark | Same command; existing test loops 10,000 frames over 200 pre-generated jittered poses in Node with `process.hrtime.bigint()`. | WASM 3,471 ns/frame; TypeScript 3,679 ns/frame in this run. | A single short Node run; ~5.6% lower observed time for WASM in this sample. Not a stable benchmark, not detector/inference, and not browser/device performance. |
 | Runtime/toolchain | `node --version`, `yarn --version`, `rustc --version`, `cargo --version` | Node v22.20.7; Yarn 1.22.22; rustc 1.90.0; cargo 1.90.0. | macOS runner/workstation context; no device model/CPU description was captured. |
 | Available disk / Rust restriction | `df -h .`; `.ai/repo/knowledge/curated/disk-floors.md` | 37 GiB free; local Rust build floor 38 GiB and cargo test/pre-push floor 45 GiB. | Rust tests/build were intentionally not run locally; exact baseline commit had CI Rust/Pages verification evidence from the prior task. |

@@ -75,22 +75,23 @@ Every committed trace, replayed by the generator through the same scorer:
 `body`: 0 false starts in 0.4 min of labelled idle (baseline 0); `demo`: 0 false starts in 0.43 min of labelled idle (baseline 0); `squats`: 0 false starts in 0.42 min of labelled idle (baseline 0). A replay fails when recall falls more than 2 points below its baseline or false starts rise above it.
 <!-- boxer:derived:end replay -->
 
-The first trace is the demo athlete (`demo.trace.json`), labelled from the motion's own truth, so
-its perfect score says only that the coach still counts what the synthetic athlete does. It is
-the floor, not a measurement of people; the pilot's traces (roadmap R01) are what will measure
+Every committed trace (`demo`, `body`, `squats`) is the synthetic athlete, labelled from the
+motion's own truth, so a perfect score says only that the coach still counts what the synthetic
+athlete does. They are the floor, not a measurement of people; the pilot's traces (roadmap R01) are what will measure
 them.
 
 ## Running it
 
 ```bash
 yarn replay               # precision, recall and false starts of every trace; exit 1 on a regression
-yarn replay --record      # re-record the demo athlete into demo.trace.json
+yarn replay --record      # re-record every synthetic programme (demo, body, squats) into tests/fixtures/traces/
 yarn replay --baseline    # write baseline.json from today's replay: a reviewed commit, never a quiet edit
 ```
 
 [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) runs the same replay in CI: every
-trace three times with identical sessions each time, each held to its baseline, and the demo
-trace checked against what the athlete records today.
+trace three times with identical sessions each time, each held to its baseline as recorded and
+through the camera's filter, and every committed recording checked against what the athlete
+records today.
 
 ## Changing the synthetic push-up
 
