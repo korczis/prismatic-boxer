@@ -236,8 +236,11 @@ export async function startXr(h: XrHost): Promise<void> {
   const exit = () => void session.end();
   let last = 0;
   let frames = 0;
+  let over = false;
   root.dataset.xr = h.mode;
   gl.setAnimationLoop((now) => {
+    // A frame the runtime had already asked for may come after the session's end.
+    if (over) return;
     const dt = last ? now - last : 0;
     last = now;
     for (const s of session.inputSources) {
@@ -255,6 +258,7 @@ export async function startXr(h: XrHost): Promise<void> {
     root.dataset.xrFrames = String(++frames);
   });
   session.addEventListener('end', () => {
+    over = true;
     gl.setAnimationLoop(null);
     gl.xr.enabled = false;
     for (const r of rays) r.removeFromParent();
