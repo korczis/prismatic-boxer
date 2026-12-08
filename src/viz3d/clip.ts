@@ -2,7 +2,7 @@ import { Coach } from '../analysis/coach';
 import { TECHNIQUES, type Technique } from '../analysis/techniques';
 import { metric as metricById, METRICS, type Metric } from '../biomech/metrics';
 import { EMPTY, type Telemetry } from '../biomech/telemetry';
-import { pose } from '../demo/synth';
+import { pose, travelAt } from '../demo/synth';
 import {
   at as scalar, createTsBiomech, DEFAULT_MASS_KG, OUT, OUT_LEN, S, type Biomech,
 } from '../kernel/biomech';
@@ -181,6 +181,8 @@ const ARMS = [
   { wrist: LM.rWrist, elbow: LM.rElbow, shoulder: LM.rShoulder, hip: LM.rHip },
 ] as const;
 
+const LEGS = [[LM.lHip, LM.lKnee, LM.lAnkle], [LM.rHip, LM.rKnee, LM.rAnkle]] as const;
+
 /** The hit of the punch the kernel counted at the newest sample: its arm force (the metric
  *  table's punchForce), at the furthest reach of the stroke that just ended. */
 function hitOf(samples: readonly Sample[], side: number): Hit {
@@ -226,39 +228,47 @@ export function eventsFrom(input: readonly EventInput[], track: Track): Hit[] {
 }
 
 /** The active chain of a motion's hits: hip, shoulder, elbow and wrist of every arm that hit
- *  (or that the motion names, `wrists`); for a movement of neither (a slip, a duck), the head and
- *  shoulders that carry it. */
-export function chainOf(events: readonly Hit[], wrists: readonly number[] = []): number[] {
+ *  (or that the motion names in `tips`), hip, knee and ankle of every foot it names; for a
+ *  movement of neither (a slip, a duck), the head and shoulders that carry it. */
+export function chainOf(events: readonly Hit[], tips: readonly number[] = []): number[] {
   const arms = ARMS.filter((a) => events.some((e) => e.joint === a.wrist)
-    || wrists.includes(a.wrist));
-  if (!arms.length) return [LM.nose, LM.lShoulder, LM.rShoulder];
-  return arms.flatMap((a) => [a.hip, a.shoulder, a.elbow, a.wrist]);
+    || tips.includes(a.wrist)).map((a) => [a.hip, a.shoulder, a.elbow, a.wrist]);
+  const legs = LEGS.filter((l) => tips.includes(l[2]));
+  if (!arms.length && !legs.length) return [LM.nose, LM.lShoulder, LM.rShoulder];
+  return [...new Set([...arms, ...legs].flat())];
 }
 
 export const techniqueById = (id: string): Technique | undefined =>
   TECHNIQUES.find((t) => t.id === id);
 
 /** A technique's frames: its drill window from the synthetic athlete, with the guard before
- *  and after, at TECHNIQUE_FPS, in the clip's own time from 0. */
+ *  and after, at TECHNIQUE_FPS, in the clip's own time from 0. World landmarks are centred on the
+ *  hips, so a step would slide under a body that stays: the drill's travel is added, measured
+ *  from the middle of the move, which keeps the body in the picture. */
 export function techniqueFrames(tech: Technique, offset = 0): PoseFrame[] {
   const { motion, from, to } = tech.figure;
   const a = Math.max(0, from - LEAD_MS);
   const b = to + TAIL_MS;
+  const mid = travelAt(motion, (from + to) / 2);
   const out: PoseFrame[] = [];
   for (let t = a; t <= b; t += 1000 / TECHNIQUE_FPS) {
     const f = pose(motion, t, t);
-    if (f) out.push({ ...f, t: offset + t - a });
+    const go = travelAt(motion, t);
+    const world = f?.world.map((l) => ({ ...l, x: l.x + go.x - mid.x, z: l.z + go.z - mid.z }));
+    if (f && world) out.push({ ...f, world, t: offset + t - a });
   }
   return out;
 }
 
-/** Where in its clip a technique's own move is (ms) and the wrist it strikes with, if one. */
+/** Where in its clip a technique's own move is (ms), the wrist it strikes with and the ankle it
+ *  moves, if any. */
 export function windowOf(tech: Technique, offset = 0): { from: number; to: number;
-  joint: number | null } {
-  const { from, to, hand } = tech.figure;
+  joint: number | null; foot: number | null } {
+  const { from, to, hand, foot } = tech.figure;
   const a = Math.max(0, from - LEAD_MS);
   return { from: offset + from - a, to: offset + to - a + HIT_SLACK_MS,
-    joint: hand === 'left' ? LM.lWrist : hand === 'right' ? LM.rWrist : null };
+    joint: hand === 'left' ? LM.lWrist : hand === 'right' ? LM.rWrist : null,
+    foot: foot === 'left' ? LM.lAnkle : foot === 'right' ? LM.rAnkle : null };
 }
 /** A hit may land this long after a technique's window closes (ms). */
 export const HIT_SLACK_MS = 60;
@@ -337,7 +347,8 @@ export async function clipOf(spec: SkeletonSpec, opts: {
   }
   const h = spec.style?.highlight;
   track.highlight = Array.isArray(h) ? h : h === 'none' ? []
-    : chainOf(track.events, windows.flatMap((w) => (w.joint === null ? [] : [w.joint])));
+    : chainOf(track.events, windows.flatMap((w) => [w.joint, w.foot])
+      .filter((j): j is number => j !== null));
   return track;
 }
 

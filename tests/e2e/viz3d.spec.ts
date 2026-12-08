@@ -81,7 +81,91 @@ test('the gallery shows every technique as a 3D skeleton, one renderer for all',
   await expect(page.getByTestId('snippet-iframe')).toContainText('embed/?technique=cross');
   await page.locator('[data-testid="gallery-card"][data-technique="hook"]').click();
   await expect(page).toHaveURL(/#\/laborator\?technique=hook/);
-  await drawn(page, skeleton(page));
+  // The address changes before the page does: until then the first skeleton is a gallery card.
+  await drawn(page, skeleton(page, page.getByTestId('lab-stage')));
+});
+
+test('every group of the table has its cards, footwork and pivots too', async ({ page }) => {
+  await page.goto(`${APP}#/galerie?group=footwork&motion=0`);
+  for (const group of new Set(TECHNIQUES.map((t) => t.group))) {
+    await page.getByTestId(`gallery-group-${group}`).click();
+    const ids = TECHNIQUES.filter((t) => t.group === group).map((t) => t.id);
+    await expect.poll(() => page.getByTestId('gallery-card').evaluateAll((l) =>
+      l.map((e) => (e as HTMLElement).dataset.technique))).toEqual(ids);
+  }
+  await page.getByTestId('gallery-group-footwork').click();
+  await expect(page).toHaveURL(/group=footwork/);
+  await drawn(page, skeleton(page, page.locator('[data-technique="stepLeft"]')));
+});
+
+for (const [name, url] of [['gallery', `${APP}#/galerie`], ['laboratory', `${APP}#/laborator`]]) {
+  test(`scrolling the ${name} replaces nothing on it`, async ({ page }) => {
+    await page.goto(url);
+    const count = name === 'gallery' ? TECHNIQUES.length : 1;
+    await expect(page.getByTestId('skeleton')).toHaveCount(count, { timeout: 20_000 });
+    await drawn(page, skeleton(page));
+    const removed = await page.evaluate(async () => {
+      const gone: string[] = [];
+      const seen = new MutationObserver((l) => {
+        for (const m of l) for (const n of m.removedNodes) {
+          if (n instanceof Element && (n.matches('[data-testid="skeleton"], boxer-skeleton, section')
+            || n.querySelector('[data-testid="skeleton"]'))) gone.push(n.outerHTML.slice(0, 80));
+        }
+      });
+      seen.observe(document.getElementById('app')!, { childList: true, subtree: true });
+      for (let y = 0; y <= document.documentElement.scrollHeight; y += 400) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      window.scrollTo(0, 0);
+      await new Promise((r) => setTimeout(r, 300));
+      seen.disconnect();
+      return gone;
+    });
+    expect(removed).toEqual([]);
+    await expect(page.getByTestId('skeleton')).toHaveCount(count);
+  });
+}
+
+for (const [name, url] of [['guide', `${APP}#/navody?t=leadPivot`],
+  ['entity page', `${APP}#/k/technique/leadPivot`]]) {
+  test(`a technique's ${name} shows it in 3D, loaded when it comes near`, async ({ page }, info) => {
+    const loaded: string[] = [];
+    page.on('request', (r) => {
+      if (/\/assets\/view-/.test(r.url())) loaded.push(r.url());
+    });
+    // On a phone the guide's card is far below the first screen.
+    await page.goto(url);
+    const card = page.getByTestId('skeleton-card');
+    await expect(card).toBeAttached();
+    if (info.project.name === 'mobile' && name === 'guide') {
+      await page.waitForTimeout(500);
+      expect(loaded).toEqual([]);
+    }
+    await card.scrollIntoViewIfNeeded();
+    const s = skeleton(page, card);
+    await drawn(page, s);
+    expect(loaded.length).toBeGreaterThan(0);
+    await expect(s).toHaveAttribute('data-state', 'playing');
+    await s.getByTestId('skeleton-play').click();
+    await expect(s).toHaveAttribute('data-state', 'paused');
+    await page.getByTestId('skeleton-card-lab').click();
+    await expect(page).toHaveURL(/laborator\?technique=leadPivot/);
+    await drawn(page, skeleton(page, page.getByTestId('lab-stage')));
+  });
+}
+
+test('a guide says when the skeleton\'s code does not load', async ({ page }) => {
+  await page.goto(`${APP}#/navody`);
+  await expect(page.getByTestId('technique-guides')).toBeVisible();
+  await page.route(/\/assets\/.+\.js/, (route) => route.abort());
+  await page.evaluate(() => {
+    location.hash = '#/navody?t=jab';
+  });
+  const card = page.getByTestId('skeleton-card');
+  await card.scrollIntoViewIfNeeded();
+  await expect(card.getByTestId('skeleton-failed')).toBeVisible();
+  await expect(page.getByTestId('tg-steps')).toBeVisible();
 });
 
 test('reduced motion: the cards hold the moment of the hit, still', async ({ page }) => {
@@ -577,7 +661,10 @@ test('an attribute replaces the JSON source; guessed depth and the 2D drawing ar
   const s = skeleton(page, page.locator('#attr'));
   await expect(s).toHaveAttribute('data-hits', '1');
   await expect(s.getByTestId('skeleton-note')).toBeHidden();
-  // A frame with image points and no world points: the depth is lifted, and said to be.
+  // A frame with image points and no world points: the depth is lifted, and said to be, also by
+  // a skeleton that is scrolled away and not drawn.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(s).not.toBeInViewport();
   await page.evaluate(() => {
     const image = Array.from({ length: 33 }, (_, j) => ({ x: 0.5 + (j % 2 ? 0.1 : -0.1),
       y: j / 33, z: 0, visibility: 1 }));

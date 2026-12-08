@@ -100,9 +100,11 @@ export interface JournalPoint {
   session?: string;
 }
 
-/** Where the generic three.js component (<boxer-skeleton>) will mount: keyed, never drawn here. */
+/** What the three.js component (<boxer-skeleton>) can show of a row. */
 export interface Hook3d {
   key: string;
+  /** A row of TECHNIQUES: its page shows the skeleton doing it (src/viz3d/panel.ts). */
+  technique?: string;
   motion?: Motion;
   /** Landmark indices the view should highlight. */
   joints?: readonly number[];

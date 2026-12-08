@@ -1,7 +1,7 @@
 import type { Fault } from '../analysis/coach';
 import { PUSHUP_DOWN } from '../analysis/pushups';
 import { SQUAT_DOWN } from '../analysis/squats';
-import { TECHNIQUES } from '../analysis/techniques';
+import { TECHNIQUES, type Technique } from '../analysis/techniques';
 import type { Exercise } from '../vision/types';
 import type { Cue, PhaseKind } from '../workout/types';
 
@@ -138,6 +138,21 @@ export const JOINT_TEXT = {
   knees: 'Kolena',
   ankles: 'Kotníky',
 } as const;
+
+/** The technique groups in Czech: the guides, the 3D gallery and the footwork chart. */
+export const GROUP_TITLE: Record<Technique['group'], string> = {
+  punch: 'Údery',
+  combo: 'Kombinace',
+  defence: 'Obrana',
+  footwork: 'Práce nohou',
+  pivot: 'Otočky',
+  stance: 'Postoj',
+};
+
+/** The order the groups are listed in. */
+export const GROUP_ORDER: readonly Technique['group'][] = [
+  'punch', 'combo', 'defence', 'footwork', 'pivot', 'stance',
+];
 
 /** What the framing overlay tells the person. */
 export const ADVICE_TEXT = {

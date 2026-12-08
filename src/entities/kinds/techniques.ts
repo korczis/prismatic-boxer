@@ -115,7 +115,7 @@ function techniqueEntity(t: Technique): Entity {
       ...journalOf(t),
     ],
     figure: t.figure,
-    hook: { key: `${kind}:${t.id}`, motion: t.figure.motion, joints: [tip] },
+    hook: { key: `${kind}:${t.id}`, technique: t.id, motion: t.figure.motion, joints: [tip] },
     pages: [
       { label: 'Návod krok za krokem', href: href('/navody', { t: t.id }) },
       { label: 'Heslo ve slovníku', href: href('/slovnik', { term: t.id }) },

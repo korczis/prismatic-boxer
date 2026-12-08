@@ -5,10 +5,11 @@ import { loadPrefs, massOf } from '../biomech/prefs';
 import { format, GROUP_NOTES, METRICS, type Metric } from '../biomech/metrics';
 import { ecInit, themeTokens, type Chart, type EChartsOption } from '../ui/charts';
 import { esc, pageHeader } from '../ui/dom';
+import { GROUP_TITLE } from '../ui/labels';
 import { readTrace } from '../replay/trace';
 import { href, parse, setParams, type Route } from '../ui/router';
 import { jointSpeed, type Track } from './clip';
-import { failNote, GROUP_NAMES } from './common';
+import { failNote, groupsOf } from './common';
 import { mountSkeleton } from './index';
 import { availableLayers, defaultLayers, readoutMetrics } from './registry';
 import { cameraText, specFromAttributes, type SkeletonSpec } from './spec';
@@ -190,8 +191,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   const programme = params.get('demo') ?? 'shadowbox';
   let source: DemoSource | null = null;
 
-  const groups = [...new Set(TECHNIQUES.map((t) => t.group))];
-  const techOptions = groups.map((g) => `<optgroup label="${esc(GROUP_NAMES[g] ?? g)}">${TECHNIQUES
+  const techOptions = groupsOf().map((g) => `<optgroup label="${esc(GROUP_TITLE[g])}">${TECHNIQUES
     .filter((t) => t.group === g).map((t) => `<option value="${esc(t.id)}" ${t.id === spec.technique
       ? 'selected' : ''}>${esc(t.name)} · ${esc(t.en)}</option>`).join('')}</optgroup>`).join('');
   const colourOptions = colourChoices().map(([v, l]) =>
@@ -386,7 +386,8 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
         v.dispose();
         return;
       }
-      stage.replaceChildren(v.root);
+      // Everything but the new skeleton goes; the skeleton itself never leaves the page.
+      for (const old of [...stage.children]) if (old !== v.root) old.remove();
       view = v;
     } catch (e) {
       if (mine === gen) stage.replaceChildren(failNote(e));

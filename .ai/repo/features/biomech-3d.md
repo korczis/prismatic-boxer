@@ -24,6 +24,8 @@ tags: [biomechanics, 3d, three.js, embed]
   mouse, touch and keyboard, maximise and back by a button or Escape), the layers explained, a live chart of the
   clip that seeks the skeleton when clicked, the values of the shown layers in a table, and its
   whole state in the address. `?src=demo` shows the demo athlete live.
+- Every technique's guide (`#/navody?t=`) and entity page (`#/k/technique/<id>`) show it in a card
+  that loads when it comes near the screen. Footwork carries the body through the room.
 - `<boxer-skeleton>`, `mountSkeleton()` and `embed/?technique=…`: the same view on any page.
   Hits come with a flash, a shockwave, a force arrow and the target pad; a hit is a punch
   the kernel counted, and its force is the kernel's estimate.

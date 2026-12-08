@@ -56,6 +56,12 @@ load; the place of the skeleton then says so.
 A page that plays skeletons with `controls="none"` gives its reader a way to stop them
 (WCAG 2.2.2), as the gallery does with one button that calls `el.view.pause()` and `play()`.
 
+### A card for a technique
+
+`skeletonCard(technique)` of [`src/viz3d/panel.ts`](../src/viz3d/panel.ts) is the card the
+technique guides and entity pages show, and `loadSkeleton(root)` loads the element when the card
+comes near the screen. Importing the module loads no three.js.
+
 ### The module
 
 ```ts

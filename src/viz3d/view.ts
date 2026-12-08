@@ -184,6 +184,8 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
 
   let track: Track;
   let failure: string | null = null;
+  // A page of cards mounts them all at once: one task each, so a tap or a scroll gets in between.
+  await new Promise((next) => setTimeout(next));
   try {
     track = opts.live ? new Track({ live: true, name: 'live', massKg: opts.massKg })
       : await clipOf(spec, { fetchJson: opts.fetchJson, massKg: opts.massKg });
@@ -605,6 +607,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     },
     push(frame, at = frame?.t ?? performance.now()) {
       const now = performance.now();
+      const guessed = track.lifted;
       if (track.push(frame, at)) {
         const off = now - at;
         offset = Number.isNaN(offset) || Math.abs(off - offset) > 500 ? off
@@ -612,6 +615,9 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
         if (lastFrame > -Infinity) gap = clamp(gap + (now - lastFrame - gap) * 0.1, 10, 120);
         lastFrame = now;
         loop.wake();
+        // Scrolled away it is not drawn, but its values and what it says of itself go on.
+        if (opts.live) advance(now);
+        notify(track.lifted !== guessed);
       }
     },
     onChange(cb) {

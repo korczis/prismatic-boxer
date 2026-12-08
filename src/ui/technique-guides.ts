@@ -7,6 +7,7 @@ import { FIGURE_AT, figureSvg, type FigureSpec } from './figure';
 import { docUrl } from './glossary';
 import { richText } from './guides';
 import { href, setParams } from './router';
+import { loadSkeleton, skeletonCard } from '../viz3d/panel';
 
 /**
  * The technique guides of the app: one page per row of TECHNIQUES (#/navody?t=<id>), and the
@@ -23,7 +24,7 @@ const specOf = (g: TechniqueGuide): FigureSpec => ({
   ...(g.motion.foot ? { foot: g.motion.foot } : {}),
 });
 
-/** The data a three.js skeleton (or any other view) needs to animate the guide's drill. */
+/** The guide's drill as data: what its figure draws. */
 const skeletonAttrs = (g: TechniqueGuide): string => `data-skeleton="${esc(g.motion.motion)}"
   data-from="${g.motion.from}" data-to="${g.motion.to}" data-hand="${g.motion.hand ?? ''}"
   data-foot="${g.motion.foot ?? ''}" data-feet="${g.motion.feet}"`;
@@ -205,7 +206,8 @@ export function guideBody(g: TechniqueGuide, at: number): string {
           : 'Kombinace, které otevírá', related) : ''}
         ${fold('links', 'Souvisí', links)}
       </div>
-      <aside class="lg:col-span-2">
+      <aside class="flex flex-col gap-4 lg:col-span-2">
+        ${skeletonCard(g)}
         <figure class="${CARD} lg:sticky lg:top-20" data-testid="tg-skeleton"
           ${skeletonAttrs(g)}>
           <div data-bind="tg-figure" class="mx-auto w-full max-w-sm text-gray-900
@@ -241,9 +243,10 @@ export function renderTechniqueGuide(root: HTMLElement, g: TechniqueGuide, at0: 
     <p class="mb-4 max-w-3xl text-sm text-gray-600 dark:text-gray-300" data-testid="tg-how">Jak
       číst tuhle stránku: nahoře je, co technika je a jak ji udělat; pod tím, co se pokazí a
       jak to spravit, cvičení a cesta k mistrovství. Zelená čísla jsou prahy, se kterými
-      aplikace opravdu běží, a vedou na řádek kódu. Obrázek vpravo (na telefonu dole) je
-      kostra syntetického boxera; tlačítko ukázky ho pustí v tréninku.</p>
+      aplikace opravdu běží, a vedou na řádek kódu. Vpravo (na telefonu dole) ho
+      předvádí 3D kostra a obrázek s dráhou pohybu; tlačítko ukázky ho pustí v tréninku.</p>
     ${guideBody(g, at)}</article>`);
+  loadSkeleton(root);
   const slider = root.querySelector<HTMLInputElement>('[data-testid="tg-at"]')!;
   const fig = root.querySelector<HTMLElement>('[data-bind="tg-figure"]')!;
   slider.addEventListener('input', () => {

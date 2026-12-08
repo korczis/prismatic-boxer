@@ -2,9 +2,10 @@ import 'flowbite';
 import '../styles.css';
 import { TECHNIQUES } from '../analysis/techniques';
 import { esc } from '../ui/dom';
+import { GROUP_TITLE } from '../ui/labels';
 import { keepSidebarHonest } from '../ui/shell';
 import { techniqueById } from './clip';
-import { failNote, GROUP_NAMES } from './common';
+import { failNote, groupsOf } from './common';
 import { mountSkeleton } from './index';
 import { attributesOf, embedParams, specFromAttributes } from './spec';
 
@@ -30,8 +31,8 @@ const open = document.querySelector<HTMLAnchorElement>('[data-testid="embed-open
 open.hash = `/laborator?${new URLSearchParams(attributesOf(spec)).toString()}`;
 
 const list = document.querySelector('[data-testid="embed-techniques"]')!;
-list.innerHTML = [...new Set(TECHNIQUES.map((t) => t.group))].map((g) => `<li class="pt-2 text-sm
-  font-semibold text-gray-500 dark:text-gray-400">${esc(GROUP_NAMES[g] ?? g)}</li>${TECHNIQUES
+list.innerHTML = groupsOf().map((g) => `<li class="pt-2 text-sm
+  font-semibold text-gray-500 dark:text-gray-400">${esc(GROUP_TITLE[g])}</li>${TECHNIQUES
   .filter((t) => t.group === g).map((t) => {
     const p = new URLSearchParams({ ...Object.fromEntries(params), technique: t.id });
     p.delete('sequence');

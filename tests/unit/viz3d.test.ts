@@ -292,14 +292,29 @@ describe('viz3d tracks and clips', () => {
     expect(coach.samples.some((s) => s.boxing === 1)).toBe(true);
   });
 
-  it('lands every punch of the table once, every combination blow by blow, no defence', async () => {
+  it('lands every punch of the table once, every combination blow by blow, no defence or step', async () => {
     for (const t of TECHNIQUES) {
       const { events } = await clipOf({ technique: t.id });
-      const blows = t.group === 'punch' ? 1 : t.group === 'combo' ? t.id.split('-').length : 0;
+      const blows = t.group === 'punch' ? 1 : t.group === 'combo'
+        ? t.seq!.filter((n) => typeof n === 'number').length : t.id === 'checkHook' ? 1 : 0;
       expect(events.length, t.id).toBe(blows);
       expect(events.every((h) => h.force > 0 && h.force < 120
         && Math.abs(Math.hypot(...h.dir) - 1) < 1e-6), t.id).toBe(true);
     }
+  });
+
+  it('carries a step through the room: the hips travel, the standing foot does not slide', async () => {
+    const hips = (s: { pos: Float32Array }) => (s.pos[LM.lHip * 3] + s.pos[LM.rHip * 3]) / 2;
+    const tr = await clipOf({ technique: 'stepLeft' });
+    const first = tr.samples[0];
+    const last = tr.samples[tr.samples.length - 1];
+    expect(Math.abs(hips(last) - hips(first))).toBeGreaterThan(0.2);
+    expect(tr.highlight).toEqual([LM.lHip, LM.lKnee, LM.lAnkle]);
+    // The left foot goes first; until it lands the right ankle stays where it was.
+    const early = tr.samples[tr.index(200)];
+    expect(Math.abs(early.pos[LM.rAnkle * 3] - first.pos[LM.rAnkle * 3])).toBeLessThan(0.03);
+    const jab = await clipOf({ technique: 'jab' });
+    expect(jab.samples.every((s) => Math.abs(hips(s)) < 0.05)).toBe(true);
   });
 
   it('hits are the punches the kernel counted: as many as a recording is labelled with', async () => {
@@ -405,6 +420,10 @@ describe('viz3d tracks and clips', () => {
     expect(chainOf([e], [LM.rWrist])).toHaveLength(8);
     expect(windowOf(techniqueById('cross')!).joint).toBe(LM.rWrist);
     expect(windowOf(techniqueById('slip')!).joint).toBeNull();
+    expect([windowOf(techniqueById('stepLeft')!).foot, windowOf(techniqueById('leadPivot')!).foot])
+      .toEqual([LM.lAnkle, LM.rAnkle]);
+    expect(chainOf([], [LM.lAnkle])).toEqual([LM.lHip, LM.lKnee, LM.lAnkle]);
+    expect(chainOf([e], [LM.lAnkle])).toHaveLength(6);
     expect(techniqueById('nothing')).toBeUndefined();
     const f = frameOf(0, [[1, 2, 3]]);
     expect([f.world[0].visibility, f.world[1].visibility, f.image[0].x]).toEqual([1, 0, 0.95]);
@@ -750,7 +769,7 @@ describe('viz3d pages: what they derive', () => {
       });
     };
     expect(heavy('src/viz3d/view.ts')).toBe(true);
-    for (const f of ['gallery', 'lab', 'embed', 'index']) {
+    for (const f of ['gallery', 'lab', 'embed', 'index', 'panel']) {
       expect(heavy(`src/viz3d/${f}.ts`), f).toBe(false);
     }
   });
@@ -777,14 +796,19 @@ describe('viz3d pages: what they derive', () => {
 
   it('builds the gallery from the technique table', async () => {
     const G2 = await import('../../src/viz3d/gallery');
-    expect(G2.groupsOf()).toEqual([...new Set(TECHNIQUES.map((t) => t.group))]);
-    const extra = { ...TECHNIQUES[0], id: 'pivot', group: 'footwork' as never };
-    expect(G2.groupsOf([...TECHNIQUES, extra])).toContain('footwork');
+    const { groupsOf } = await import('../../src/viz3d/common');
+    expect(new Set(groupsOf())).toEqual(new Set(TECHNIQUES.map((t) => t.group)));
+    expect(groupsOf(TECHNIQUES.filter((t) => t.group !== 'pivot'))).not.toContain('pivot');
     const spec = G2.cardSpec(TECHNIQUES[0]);
     expect(parseSpec(spec).errors).toEqual([]);
     expect([spec.controls, spec.playback!.autoplay]).toEqual(['none', true]);
     expect(G2.cardSpec(TECHNIQUES[0], false).playback!.autoplay).toBe(false);
-    expect(G2.labHref(TECHNIQUES[1])).toBe('#/laborator?technique=cross&speed=0.5');
+    const { labHref } = await import('../../src/viz3d/panel');
+    expect(labHref(TECHNIQUES[1])).toBe('#/laborator?technique=cross&speed=0.5');
+    const { skeletonCard } = await import('../../src/viz3d/panel');
+    for (const t of TECHNIQUES) {
+      expect(skeletonCard(t)).toContain(`<boxer-skeleton technique="${t.id}"`);
+    }
     const s = G2.snippets('https://x.test/');
     expect(s.iframe).toContain('https://x.test/embed/?technique=cross');
     expect(s.element).toContain('<boxer-skeleton');

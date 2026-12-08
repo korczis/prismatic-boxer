@@ -1,10 +1,12 @@
 import { TECHNIQUES, type Technique } from '../analysis/techniques';
 import { PUNCH_MASS_PCT, PUNCH_OFF, PUNCH_ON, PUNCH_REFRACTORY_MS } from '../kernel/biomech';
 import { esc, pageHeader } from '../ui/dom';
+import { GROUP_TITLE } from '../ui/labels';
 import { href, setParams, type Route } from '../ui/router';
 import { TECHNIQUE_FPS } from './clip';
-import { BODY_DENSITY, GROUP_NAMES } from './common';
+import { BODY_DENSITY, groupsOf } from './common';
 import { defineBoxerSkeleton, TAG, type BoxerSkeleton } from './element';
+import { labHref } from './panel';
 import { LAYERS } from './registry';
 import { attributesOf, type SkeletonSpec } from './spec';
 import type { SkeletonView } from './view';
@@ -15,9 +17,6 @@ import type { SkeletonView } from './view';
  * counts come from TECHNIQUES: a technique added there appears here with no edit.
  */
 
-export const groupsOf = (list: readonly Technique[] = TECHNIQUES): string[] =>
-  [...new Set(list.map((t) => t.group))];
-
 /** The spec of a technique's card: a small picture without controls, playing by itself unless
  *  the gallery is paused; paused, it shows the hit. */
 export const cardSpec = (t: Technique, autoplay = true): SkeletonSpec => ({
@@ -25,10 +24,6 @@ export const cardSpec = (t: Technique, autoplay = true): SkeletonSpec => ({
   playback: { autoplay, loop: true, speed: 0.5 },
   label: `3D: ${t.name}`,
 });
-
-/** The laboratory address of a technique. */
-export const labHref = (t: Technique): string =>
-  href('/laborator', { technique: t.id, speed: '0.5' });
 
 const LINK = 'font-medium text-primary-800 underline dark:text-primary-400';
 const DETAILS = 'rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 '
@@ -75,10 +70,10 @@ export function snippets(origin: string): { iframe: string; element: string; mod
 
 export function renderGallery(root: HTMLElement, route: Route): () => void {
   defineBoxerSkeleton();
-  const want = route.params.get('group');
   const groups = groupsOf();
-  const group = want && groups.includes(want) ? want : null;
-  const shown = TECHNIQUES.filter((t) => !group || t.group === group);
+  const group = groups.find((g) => g === route.params.get('group')) ?? null;
+  const shown = (group ? [group] : groups).flatMap((g) => TECHNIQUES.filter((t) => t.group === g));
+  const names = groups.map((g) => GROUP_TITLE[g].toLowerCase()).join(', ');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let moving = !still && route.params.get('motion') !== '0';
   /** A group keeps the choice of motion; reduced motion is the system's, not the address's. */
@@ -93,7 +88,7 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
       rounded-full border px-4 text-sm font-medium focus:ring-4 focus:ring-primary-300
       focus:outline-none ${on ? 'border-primary-400 bg-primary-400 text-gray-900'
       : 'border-gray-300 text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:text-white '
-        + 'dark:hover:bg-gray-700'}">${esc(g ? GROUP_NAMES[g] ?? g : 'Vše')}
+        + 'dark:hover:bg-gray-700'}">${esc(g ? GROUP_TITLE[g] : 'Vše')}
       <span class="ms-2 text-sm opacity-75">${n}</span></a>`;
   }).join('');
   const code = snippets(new URL('../', location.href.split('#')[0]).href);
@@ -103,16 +98,16 @@ export function renderGallery(root: HTMLElement, route: Route): () => void {
 
   root.innerHTML = `${pageHeader('3D galerie technik', [['3D galerie', '#/galerie']])}
     <div class="max-w-3xl space-y-3 text-base text-gray-700 dark:text-gray-300">
-      <p>Každý úder, kryt, kombinace a postoj, který aplikace rozpozná, jako průhledná 3D kostra v
-        pohybu. Vidíš, kudy jde pěst, které klouby úder nesou a kde zasáhne. Je pro každého, kdo se
+      <p>Každá technika, kterou aplikace rozpozná (${esc(names)}), jako průhledná 3D kostra v
+        pohybu. Vidíš, kudy jde pěst nebo noha, které klouby pohyb nesou a kde úder zasáhne. Je pro každého, kdo se
         učí techniku nebo chce pochopit, co kamera při tréninku měří.</p>
-      <p>Ukazuje ${TECHNIQUES.length} technik ve ${groups.length} skupinách. Pohyb předvádí
+      <p>Technik je tu ${TECHNIQUES.length}, skupin ${groups.length}. Pohyb předvádí
         syntetický sportovec, ze kterého se učí i rozpoznávání, takže vidíš přesně to, na čem
         aplikace stojí.</p>
     </div>
     <ol class="mt-4 max-w-3xl list-decimal space-y-1 ps-6 text-sm text-gray-700
       dark:text-gray-300" data-testid="gallery-steps">
-      <li>Vyber skupinu (údery, kryty, kombinace, postoje) nebo nech všechny.</li>
+      <li>Vyber skupinu, nebo nech všechny.</li>
       <li>Karty se přehrávají samy ve zpomalení 0,5×; když je v systému zapnuté omezení pohybu,
         ukážou jen okamžik zásahu. Tlačítko nad kartami pohyb všech zastaví a zase spustí.</li>
       <li>Klepni na kartu: otevře se 3D laboratoř, kde můžeš kostrou otáčet prstem nebo myší,

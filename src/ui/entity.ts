@@ -13,6 +13,7 @@ import {
 } from './entity-html';
 import { FIGURE_AT, figureSlotClass, figureSvg } from './figure';
 import { go, setParams, type Route } from './router';
+import { loadSkeleton } from '../viz3d/panel';
 
 /**
  * The entity pages' view (#/k, #/k/<kind>, #/k/<kind>/<id>): it mounts the text of
@@ -260,6 +261,7 @@ function renderPage(root: HTMLElement, w: World, e: Entity, route: Route): () =>
   };
 
   root.innerHTML = pageHtml(w, e, s);
+  loadSkeleton(root);
   setCrumbs([LIBRARY, [k.title, kindHref(k.id)], [e.title, entityHref(e)]]);
   titled(root, e.title);
 
