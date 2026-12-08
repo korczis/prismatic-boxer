@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { expectUsable, onItsDevice } from './a11y';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
@@ -7,6 +8,11 @@ async function freeze(page: Page) {
   await page.clock.install({ time: new Date('2026-12-07T07:00:00') });
   await page.clock.pauseAt(new Date('2026-12-07T07:00:01'));
 }
+
+const refuseCamera = (page: Page) => page.addInitScript(() => {
+  navigator.mediaDevices.getUserMedia = () =>
+    Promise.reject(new DOMException('denied by test', 'NotAllowedError'));
+});
 
 // The real camera path: Chromium's fake device feeds getUserMedia, the MediaPipe pose model
 // loads from this site and runs on every frame. The fake picture has nobody in it.
@@ -34,19 +40,64 @@ test('the camera starts, the model loads, nobody is in view, and it stops', asyn
 });
 
 test('a refused camera is explained in Czech and the demo takes over', async ({ page }) => {
-  await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = () =>
-      Promise.reject(new DOMException('denied by test', 'NotAllowedError'));
-  });
+  await refuseCamera(page);
   await page.goto(`${APP}#/trenink?mode=auto&src=camera&go=1`);
   const err = page.getByTestId('camera-error');
   await expect(err).toHaveAttribute('data-code', 'denied');
   await expect(err).toContainText('Kamera není povolená');
   await expect(page.getByTestId('model-status')).toHaveAttribute('data-state', 'error');
+  await page.getByTestId('stage-demo').click();
+  await expect(page.getByTestId('camera-error')).toHaveCount(0);
+  await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true');
+});
+
+test('a refused camera in a run offers the demo over the picture', async ({ page }) => {
+  await refuseCamera(page);
+  await page.goto(`${APP}#/trenink?mode=single&ex=pushups&src=camera`);
+  await expect(page.getByTestId('camera-error')).toHaveAttribute('data-code', 'denied');
   await page.getByTestId('fallback-demo').click();
   await expect(page.getByTestId('camera-error')).toHaveCount(0);
   await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true');
 });
+
+for (const [width, height] of [[360, 640], [375, 812], [412, 915]]) {
+  test(`both start buttons need no scrolling at ${width}x${height}, also after a refused camera`,
+    async ({ page, isMobile }) => {
+      onItsDevice(isMobile, width);
+      await page.setViewportSize({ width, height });
+      await refuseCamera(page);
+      await page.goto(`${APP}#/trenink`);
+      /** Between the header and the bottom bar, on a page nobody scrolled. */
+      const inReach = async (what: Locator) => {
+        await expect(what).toBeVisible();
+        const box = (await what.boundingBox())!;
+        const top = (await page.getByRole('navigation', { name: 'Hlavní' }).boundingBox())!;
+        const bar = (await page.getByRole('navigation', { name: 'Dolní navigace' })
+          .boundingBox())!;
+        expect(box.y).toBeGreaterThanOrEqual(top.y + top.height);
+        expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        return box.y;
+      };
+      const camera = page.getByTestId('stage-camera');
+      const demo = page.getByTestId('stage-demo');
+      const before = [await inReach(camera), await inReach(demo)];
+      await expect(page.getByTestId('stage')).toHaveAttribute('data-idle', 'true');
+      await camera.click();
+      const error = page.getByTestId('camera-error');
+      await expect(error).toHaveAttribute('data-code', 'denied');
+      // The message says why under the buttons, which stay where the thumb left them.
+      expect([await inReach(camera), await inReach(demo)]).toEqual(before);
+      await inReach(error.getByText('Kamera není povolená'));
+      await expectUsable(page);
+      // Once something runs the picture comes first again.
+      await demo.click();
+      await expect(page.getByTestId('stage')).toHaveAttribute('data-idle', 'false');
+      const picture = (await page.getByTestId('overlay').boundingBox())!;
+      expect((await page.getByTestId('current-exercise').boundingBox())!.y)
+        .toBeGreaterThan(picture.y + picture.height);
+    });
+}
 
 test('a deep link without go waits for a tap', async ({ page }) => {
   await page.goto(`${APP}#/trenink?mode=auto&src=camera`);

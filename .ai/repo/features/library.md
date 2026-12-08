@@ -21,8 +21,8 @@ tags: [library, search, glossary, plans, guides]
 The shelf holds one item per page of the entity world (`src/entities/registry.ts`): exercises,
 techniques, faults, metrics, constants, plans, plan days, terms and the rest, each shelf capped at
 `SHELF` cards with a card that opens the kind's own index. `find` matches every word of the query with
-case and accents ignored (`matches` in `src/ui/format.ts`). The overview links to it, since the
-phone's bottom bar has no room (`tests/e2e/library.spec.ts`, `tests/unit/entities.test.ts`).
+case and accents ignored (`matches` in `src/ui/format.ts`). On a phone it is in the
+sheet Víc of the bottom bar, and the overview links to it (`tests/e2e/library.spec.ts`, `tests/unit/entities.test.ts`).
 
 ## What it does not do
 

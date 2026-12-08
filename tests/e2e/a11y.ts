@@ -16,6 +16,13 @@ export function onItsDevice(isMobile: boolean, width: number): void {
   test.skip(isMobile !== width < 768, 'this width runs in the other project');
 }
 
+/** Opens the row a phone folds a page's explanation into; a wide page has no such row. */
+export async function unfold(page: Page, id: string): Promise<void> {
+  const row = page.getByTestId(`explain-${id}-all`).locator('> summary');
+  await expect(row).toHaveCount(1);
+  if (await row.isVisible()) await row.click();
+}
+
 /** Controls a thumb must hit: buttons, button-like links and the shell's glove targets. */
 const CONTROLS = '#app button:visible, #app a[role="button"]:visible, #app .glove:visible';
 

@@ -61,14 +61,14 @@ export const ROUTES = [
     blurb: 'Každý cvik, technika, chyba, veličina i práh na vlastní stránce, provázané odkazy.',
   },
   {
-    path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: true, group: 2,
+    path: '/nastaveni', label: 'Nastavení', icon: 'settings', tab: false, group: 2,
     blurb: 'Série a opakování cviků, sestava, týdenní cíl, údaje o těle, zvuk a vzhled.',
   },
 ] as const satisfies readonly RouteInfo[];
 
 /** One place: its address and name (title, breadcrumb, navigation, announcement), one sentence
- *  of what it is for, its icon, the phone's bottom bar (`tab`) and the sidebar list (`group`,
- *  null keeps it out of the menu: an embed, a deep tool). */
+ *  of what it is for, its icon, the phone's bottom bar (`tab`; its sheet Víc holds the others)
+ *  and the sidebar list (`group`, null keeps it out of the menu: an embed, a deep tool). */
 export interface RouteInfo {
   path: string;
   label: string;
