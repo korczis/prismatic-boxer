@@ -19,6 +19,8 @@ import { EXERCISES, type Exercise } from '../vision/types';
 import type { Chart } from './charts';
 import { BTN, CARD, esc, icon, pageHeader } from './dom';
 import { countOf, EXERCISE_NAME, PUNCH_TEXT } from './labels';
+import { analyserExplanation } from './analyser-explain';
+import { explainer } from './explain';
 import { href, setParams, type Route } from './router';
 
 /** How fast the run may play, relative to real time. */
@@ -162,7 +164,8 @@ function skeleton(ex: Exercise, tuning: Partial<Tuning>, duration: number): stri
         </ul>
       </section>
     </div>
-  </div>`;
+  </div>
+  <div class="mt-6">${explainer(analyserExplanation(ex))}</div>`;
 }
 
 /** The run's result against the analyser as the code has it. */
@@ -339,6 +342,9 @@ export function renderAnalyser(root: HTMLElement, route: Route): () => void {
   maxBtn.addEventListener('click', () => maximise(!isMax()));
   document.addEventListener('keydown', onKey);
   if (route.params.get('max') === '1') maximise(true);
+
+  // The example opens this same page, so the router leaves the scroll where the link was.
+  $('explain-analyser-run').addEventListener('click', () => window.scrollTo(0, 0));
 
   let readTheme = () => {};
   const onTheme = () => {
