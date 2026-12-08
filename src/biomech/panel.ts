@@ -2,7 +2,7 @@ import * as K from '../kernel/biomech';
 import { SEGMENTS } from '../kernel/biomech';
 import { esc } from '../ui/dom';
 import { DIAGNOSES } from './diagnose';
-import { evidenceOf, evidenceText, LABELS, type Label } from './evidence';
+import { evidenceOf, evidenceText, LABELS, versusAverage, type Label } from './evidence';
 import { TONE_CLASS } from './exercise/draw';
 import { OVERLAY_LIST } from './exercise/index';
 import { LAYERS } from './hud';
@@ -55,8 +55,11 @@ export function evidenceBadge(m: Metric): string {
 
 /** A metric's value for the panel: both sides when it has two. */
 export function panelValue(m: Metric, out: ArrayLike<number>, tel: Telemetry): string {
-  if (!m.sided) return format(m, m.value(out, 0, tel));
-  return `${format(m, m.value(out, 0, tel))} / ${format(m, m.value(out, 1, tel))}`;
+  // A number whose error carries no information is only compared with the session's own.
+  const one = evidenceOf(m).uninformative
+    ? (side: number) => versusAverage(m, side, m.value(out, side, tel))?.cs ?? '–'
+    : (side: number) => format(m, m.value(out, side, tel));
+  return m.sided ? `${one(0)} / ${one(1)}` : one(0);
 }
 
 /** The developer panel: every metric of the table, grouped, each with its value. */

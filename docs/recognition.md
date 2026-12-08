@@ -403,8 +403,13 @@ Every biomechanical number carries one of the dossier's four classes (section 8b
 30 fps phone never shows as measured are matched verbatim by a test. A number whose values a
 quality file measured is hidden below the rate that file shows it from. In its place, *the camera
 is too slow for this measurement (needs ≥ N fps)*. Above that rate it states *±X at N fps*, the
-95th-percentile error at the highest measured rate not above the current one. Every budget is a
-page of the library, with its sources and the gauges held to it.
+95th-percentile error at the highest measured rate not above the current one. Where that error
+is more than `UNINFORMATIVE_BUDGETS` times the budget, or more than `UNINFORMATIVE_SHARE` of the
+value, or the runs lost the events, the number carries no information. Then no number is shown,
+anywhere: only *faster / slower than your average* within the session, labelled Indicative,
+with the rate the dossier's simulation needs (a punch's peak speed: 120 fps for a 5 % bias). This
+is how a punch's peak speed reads from a phone at every rate the quality file measured. Every
+budget is a page of the library, with its sources and the gauges held to it.
 
 The limits, from [`content/quality/`](../content/quality/) through
 [`COUNT_MIN_FPS` and `CUES_MIN_FPS`](../src/analysis/gate.ts). It is the synthetic athlete on the

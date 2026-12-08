@@ -24,7 +24,7 @@ any table has its page, its library card and its relations the day it lands, wit
 | `combo` | Kombinace | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 7 | 96 | 13 | <https://korczis.github.io/prismatic-boxer/app/#/k/combo> |
 | `stance` | Postoje | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 2 | 32 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/stance> |
 | `fault` | Chyby | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 16 | 95 | 37 | <https://korczis.github.io/prismatic-boxer/app/#/k/fault> |
-| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 643 | 863 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
+| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 643 | 865 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
 | `measure` | Měření | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 9 | 35 | 35 | <https://korczis.github.io/prismatic-boxer/app/#/k/measure> |
 | `grade` | Známky | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 5 | 1 | <https://korczis.github.io/prismatic-boxer/app/#/k/grade> |
 | `rank` | Hodnosti | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 14 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/rank> |
@@ -35,14 +35,14 @@ any table has its page, its library card and its relations the day it lands, wit
 | `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 289 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
 | `segment` | Segmenty těla | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) | 14 | 37 | 14 | <https://korczis.github.io/prismatic-boxer/app/#/k/segment> |
 | `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 145 | 190 | 289 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
-| `budget` | Rozpočty chyby | [`content/budgets`](../content/budgets) | 11 | 36 | 11 | <https://korczis.github.io/prismatic-boxer/app/#/k/budget> |
+| `budget` | Rozpočty chyby | [`content/budgets`](../content/budgets) | 11 | 38 | 11 | <https://korczis.github.io/prismatic-boxer/app/#/k/budget> |
 
-**427 pages** without a journal, joined by **2191 links** (distinct pairs of pages). The tables declare them in 2681 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **149 pages** draw a live chart of the synthetic athlete, 137 a chart of the journal; the rest have nothing that moves to draw.
+**427 pages** without a journal, joined by **2193 links** (distinct pairs of pages). The tables declare them in 2683 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **147 pages** draw a live chart of the synthetic athlete, 137 a chart of the journal; the rest have nothing that moves to draw.
 
 ```mermaid
 graph LR
   budget -->|23| exercise
-  budget -->|2| metric
+  budget -->|4| metric
   budget -->|11| term
   combo -->|11| constant
   combo -->|7| exercise

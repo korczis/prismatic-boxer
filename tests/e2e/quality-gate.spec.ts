@@ -118,8 +118,8 @@ test('between the two limits lunges count, and the view says it does not correct
 // quality file is within its error from (content/quality/), and then with its class and error.
 const CIRCLE_SPEED_FROM = shownFrom(QUALITY_FILES[GAUGE_OF.circlingSpeed]).fps!;
 
-async function metricsOf(page: Page, query: string) {
-  await open(page, `mode=auto&demo=circles&panel=metrics&${query}`);
+async function metricsOf(page: Page, query: string, demo = 'circles') {
+  await open(page, `mode=auto&demo=${demo}&panel=metrics&${query}`);
   const panel = page.getByTestId('bio-panel');
   // The kernel loads beside the demo; the panel fills once it is in and the clock moves.
   await expect(async () => {
@@ -144,6 +144,12 @@ test('a camera too slow for a biomechanical number hides it and says why, and co
     await expect(page.getByTestId('counting-paused')).not.toHaveAttribute('data-why', 'slow');
     // Force stays a model, whatever the rate.
     await expect(page.locator('[data-ev="punchForce"]')).toHaveText(LABELS.hypothetical.cs);
+    // The live chart of the circles leaves the speed out, and says why.
+    await expect(async () => {
+      await page.clock.runFor(1000);
+      await expect(page.getByTestId('exercise-live-evidence'))
+        .toContainText(`Rychlost: ${slowText(CIRCLE_SPEED_FROM).cs}`, { timeout: 1 });
+    }).toPass();
   });
 
 test('at the demo\'s rate the number shows with its class and its error at that rate',
@@ -154,6 +160,31 @@ test('at the demo\'s rate the number shows with its class and its error at that 
     await expect(value).toHaveAttribute('data-slow', '');
     await expect(note)
       .toHaveText(new RegExp(`^(Odhad|Měřeno) ±\\d+ % při ${DEMO_FPS} snímcích/s$`));
+    await expect(async () => {
+      await page.clock.runFor(1000);
+      await expect(page.getByTestId('exercise-live-evidence')).toContainText(
+        new RegExp(`Rychlost: (Odhad|Měřeno) ±\\d+ % při ${DEMO_FPS} snímcích/s`), { timeout: 1 });
+    }).toPass();
+  });
+
+test('no punch speed is written as a number at the demo\'s 30 fps, only against the average',
+  async ({ page }) => {
+    await metricsOf(page, '', 'shadowbox');
+    const panel = page.getByTestId('bio-panel');
+    const why = 'Orientačně · kamera je na toto měření pomalá (potřeba ≥ 120 snímků/s)';
+    // Two punches a hand make an average to compare with.
+    await expect(async () => {
+      await page.clock.runFor(1000);
+      await expect(panel.locator('[data-m="punchSpeed"]'))
+        .toHaveText(/(rychlejší|pomalejší) než tvůj průměr|jako tvůj průměr/, { timeout: 1 });
+    }).toPass();
+    for (const id of ['punchSpeed', 'peakSpeed', 'sessionPeak']) {
+      await expect(panel.locator(`[data-m="${id}"]`)).not.toHaveText(/\d/);
+      await expect(panel.locator(`[data-ev="${id}"]`)).toHaveText(why);
+    }
+    await page.getByTestId('bio-tab-charts').click();
+    await page.clock.runFor(1000);
+    await expect(page.getByTestId('chart-evidence-bio-speed')).toContainText(why);
   });
 
 // I007 item 6: every budget is a page with its sources, reached from the quality gate's term.

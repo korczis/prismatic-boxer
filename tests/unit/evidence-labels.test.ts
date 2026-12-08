@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
+import { Coach } from '../../src/analysis/coach';
 import { CHARTS, chartEvidence, chartMetrics, seriesFor } from '../../src/biomech/charts';
 import {
-  errorText, evidenceOf, evidenceText, GAUGE_OF, LABELS, NEVER_MEASURED, poseRate, setPoseRate,
-  slowText,
+  coarseText, errorText, evidenceOf, evidenceText, GAUGE_OF, LABELS, NEVER_MEASURED, peakRecovery,
+  poseRate, PULSES_MS, setPoseRate, SIMULATED_FPS, simulatedRate, slowText, UNINFORMATIVE_BUDGETS,
+  UNINFORMATIVE_SHARE, versusAverage, VERSUS,
 } from '../../src/biomech/evidence';
 import { format, metric, METRICS } from '../../src/biomech/metrics';
 import { devPanelHtml, evidenceBadge, helpHtml, updateDevPanel } from '../../src/biomech/panel';
@@ -15,6 +17,7 @@ import {
 import { buildWorld } from '../../src/entities/registry';
 import { OUT_LEN } from '../../src/kernel/biomech';
 import { GAUGES, gaugeId } from '../../src/replay/accuracy';
+import { LIVE, LiveSeries, liveEvidence } from '../../src/ui/exerciseChart';
 
 afterEach(() => setPoseRate(0));
 
@@ -116,26 +119,89 @@ describe('the measured error and the slowest rate, from the quality files', () =
         expect(ev.error).toEqual({ value: q.byFps[at].p95abs, relative: true, unit: 'rad/s',
           fps: at });
         const pct = Math.round(q.byFps[at].p95abs * 100);
-        expect(evidenceText(ev)).toEqual({
+        const b = BUDGET_FILES[q.budget];
+        // An error over twice the budget, or over half the value, carries no information.
+        const coarse = q.byFps[at].p95abs > UNINFORMATIVE_BUDGETS * b.value
+          || q.byFps[at].p95abs > UNINFORMATIVE_SHARE || q.byFps[at].max === null;
+        expect(ev.uninformative, `${fps}`).toBe(coarse);
+        expect(evidenceText(ev)).toEqual(coarse ? {
+          cs: `${LABELS.indicative.cs} · ${coarseText(ev).cs}`,
+          en: `${LABELS.indicative.en} · ${coarseText(ev).en}`,
+        } : {
           cs: `${LABELS[ev.label!].cs} ±${pct} % při ${at} snímcích/s`,
           en: `${LABELS[ev.label!].en} ±${pct} % at ${at} fps`,
         });
+        if (coarse) expect(format(m, 3.2, fps)).toBe('–');
       }
       // Its file has no rate within budget, so it is an estimate wherever it shows.
-      expect(evidenceOf(m, rates.at(-1)!).label).toBe(shownFrom(q).measured ? 'measured'
-        : 'estimate');
+      expect(evidenceOf(m, from).label).toBe(shownFrom(q).measured ? 'measured' : 'estimate');
+      // No simulation gives circles a rate, so the note says the error is too large.
+      expect(coarseText(evidenceOf(m, 1000)).en).toBe('the error at this rate is larger than the '
+        + 'number can carry');
     });
 
-  it('shows a punch peak at every rate, indicative, with the error its file measured', () => {
-    const q = QUALITY_FILES[GAUGE_OF.punchSpeed];
-    expect(shownFrom(q).fps).toBeNull();
-    const ev = evidenceOf(metric('punchSpeed'), 30);
-    expect(ev.slow).toBe(false);
-    expect(ev.label).toBe('indicative');
-    expect(ev.error?.value).toBe(q.byFps[30].p95abs);
-    expect(BUDGET_FILES[q.budget].mode).toBe('relative');
-    // Below every measured rate there is no error to state.
-    expect(evidenceOf(metric('punchSpeed'), 1).error).toBeNull();
+  it('never writes a punch peak as a number: its error carries nothing at any measured rate',
+    () => {
+      const q = QUALITY_FILES[GAUGE_OF.punchSpeed];
+      const b = BUDGET_FILES[q.budget];
+      expect(b.mode).toBe('relative');
+      // The quality file itself: at every rate, lost events or an error over 2 budgets or 50 %.
+      for (const r of ratesOf(q)) {
+        const c = q.byFps[r];
+        expect(c.max === null || c.p95abs > UNINFORMATIVE_BUDGETS * b.value
+          || c.p95abs > UNINFORMATIVE_SHARE, `${r} fps`).toBe(true);
+      }
+      expect(q.byFps[30].p95abs).toBeGreaterThan(1);
+      for (const id of ['punchSpeed', 'peakSpeed', 'sessionPeak']) {
+        for (const fps of [0, 1, ...ratesOf(q), 240]) {
+          const ev = evidenceOf(metric(id), fps);
+          expect(ev.uninformative, `${id} at ${fps}`).toBe(true);
+          expect(ev.label).toBe('indicative');
+          expect(format(metric(id), 6.1, fps)).toBe('–');
+        }
+      }
+      // The rate it would need is the dossier's: 120 fps for a 5 % bias.
+      const at30 = evidenceOf(metric('punchSpeed'), 30);
+      expect(at30.needs).toBe(120);
+      expect(evidenceText(at30)).toEqual({
+        cs: 'Orientačně · kamera je na toto měření pomalá (potřeba ≥ 120 snímků/s)',
+        en: 'Indicative · the camera is too slow for this measurement (needs ≥ 120 fps)',
+      });
+    });
+
+  it('takes the rate a punch peak needs from the dossier\'s simulation', () => {
+    const sim = readFileSync(new URL('../../scripts/evidence/sim-output.txt', import.meta.url),
+      'utf8');
+    const rows = peakRecovery(sim);
+    expect(rows.find((r) => r.pulseMs === 80 && r.fps === 30)?.mean).toBe(0.569);
+    for (const [name, fps] of Object.entries(SIMULATED_FPS)) {
+      expect(simulatedRate(BUDGET_FILES[name], sim), name).toBe(fps);
+    }
+    expect(Object.keys(SIMULATED_FPS)).toEqual(Object.keys(PULSES_MS));
+    expect(simulatedRate(BUDGET_FILES.BUDGET_REP_COUNT, sim)).toBeNull();
+  });
+
+  it('compares an uninformative number with the session\'s average only', () => {
+    const m = metric('punchSpeed');
+    setPoseRate(0);
+    expect(versusAverage(m, 0, null)).toBeNull();
+    expect(versusAverage(m, 0, 6)).toBeNull();
+    // The same value again is the same punch, held: still one to compare with.
+    expect(versusAverage(m, 0, 6)).toBeNull();
+    // Within the budget's 5 % of the average: the same.
+    expect(versusAverage(m, 0, 6.1)).toEqual(VERSUS.same);
+    expect(versusAverage(m, 0, 8)).toEqual(VERSUS.above);
+    expect(versusAverage(m, 0, 4)).toEqual(VERSUS.below);
+    // The other hand has its own average; a new source forgets both.
+    expect(versusAverage(m, 1, 9)).toBeNull();
+    setPoseRate(30);
+    setPoseRate(0);
+    expect(versusAverage(m, 0, 8)).toBeNull();
+    expect(VERSUS.above).toEqual({ cs: 'rychlejší než tvůj průměr',
+      en: 'faster than your average' });
+    // A metric with no budget behind it compares exactly.
+    expect(versusAverage(metric('wristSpeed'), 0, 1)).toBeNull();
+    expect(versusAverage(metric('wristSpeed'), 0, 2)).toEqual(VERSUS.above);
   });
 
   it('writes an absolute error in the unit, two digits', () => {
@@ -201,7 +267,13 @@ describe('where the numbers are shown', () => {
       'punchSpeed', 'punchForce']));
     expect(chartEvidence(speed, 30)).toContain(`${metric('punchForce').label}: `
       + LABELS.hypothetical.cs);
-    expect(chartEvidence(speed, 30)).toMatch(/Orientačně ±\d+ % při 30 snímcích\/s/);
+    expect(chartEvidence(speed, 30)).toContain(`${metric('punchSpeed').label}: Orientačně · `
+      + 'kamera je na toto měření pomalá (potřeba ≥ 120 snímků/s)');
+    // No punch is drawn at a rate its speed carries nothing at, so no speed is plotted.
+    const punched = new Recorder();
+    setPoseRate(30);
+    expect((seriesFor(speed, punched) as Array<{ id: string; data: unknown[] }>)
+      .find((x) => x.id === 'punches')?.data).toEqual([]);
     const phase = CHARTS.find((c) => c.role === 'phase')!;
     expect(chartMetrics(phase).map((m) => m.id)).toEqual(['elbowAngle', 'elbowOmega']);
     const rec = new Recorder();
@@ -240,5 +312,23 @@ describe('the error budgets as pages (I007 item 6)', () => {
     // A budget behind a metric leads to it.
     expect(world.out({ kind: 'budget', id: QUALITY_FILES[GAUGE_OF.punchSpeed].budget })
       .some((r) => r.kind === 'metric' && r.id === 'punchSpeed')).toBe(true);
+  });
+});
+
+describe('the live exercise chart (I007)', () => {
+  it('labels the circle-speed line, and leaves it empty where the camera cannot carry it', () => {
+    const spec = LIVE.armCircles;
+    const from = shownFrom(QUALITY_FILES[GAUGE_OF.circlingSpeed]).fps!;
+    expect(liveEvidence(spec, from - 1)).toBe(`Rychlost: ${slowText(from).cs}`);
+    expect(liveEvidence(spec, from)).toMatch(new RegExp(`^Rychlost: Odhad ±\\d+ % při ${from} `));
+    expect(liveEvidence(LIVE.squats, from)).toBe('');
+    const series = new LiveSeries(spec);
+    setPoseRate(from - 1);
+    series.push(new Coach(), 0);
+    setPoseRate(from);
+    series.push(new Coach(), 1000);
+    const speed = spec.lines.findIndex((l) => l.metric === 'circlingSpeed');
+    expect(series.values[speed][0]).toBeNull();
+    expect(series.values[speed][1]).not.toBeNull();
   });
 });

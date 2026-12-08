@@ -7,7 +7,7 @@
 export type PageKind = 'brand' | 'overview' | 'training' | 'library' | 'session' | 'settings';
 export type EntityKind = 'exercise' | 'technique' | 'combo' | 'defence' | 'stance' | 'fault'
   | 'metric' | 'measure' | 'grade' | 'rank' | 'term' | 'plan' | 'planDay' | 'joint'
-  | 'segment' | 'constant';
+  | 'segment' | 'constant' | 'budget';
 export type AmbientKind = EntityKind | PageKind;
 
 /**

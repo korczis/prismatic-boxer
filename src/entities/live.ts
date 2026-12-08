@@ -1,9 +1,11 @@
 import { TECHNIQUES } from '../analysis/techniques';
+import { evidenceOf } from '../biomech/evidence';
 import { metric, METRICS, type Metric } from '../biomech/metrics';
 import { EXERCISE_FILES } from '../content';
 import type { Motion } from '../demo/synth';
 import { GUIDES } from '../guides/catalogue';
 import { EXERCISE_NAME } from '../ui/labels';
+import { DEMO_FPS } from '../vision/demo';
 import { EXERCISES, type Exercise } from '../vision/types';
 import { spans } from './demo';
 import {
@@ -78,7 +80,9 @@ export function demoChart(title: string, motion: Motion, metrics: readonly strin
 }
 
 /** A chart of metrics wherever the first that moves at all moves best. */
-export function metricChart(label: string, metrics: readonly string[]): ChartSpec[] {
+export function metricChart(label: string, all: readonly string[]): ChartSpec[] {
+  // What carries no information at the demo's rate is not drawn as a curve of numbers.
+  const metrics = all.filter((id) => !evidenceOf(metric(id), DEMO_FPS).uninformative);
   for (const id of metrics) {
     const motion = motionFor(id, metricExercises(metric(id)));
     const ex = motion && exerciseOfMotion(motion);

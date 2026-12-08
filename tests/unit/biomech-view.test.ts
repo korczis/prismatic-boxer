@@ -239,8 +239,10 @@ describe('live chart series', () => {
       formatter(p: { value: number[] }): string } }> };
     const mark = speed.series.find((s) => s.id === 'punches')!;
     // Each number with its class (src/biomech/evidence.ts): the peak indicative, the force a model.
-    expect(mark.tooltip.formatter({ value: [1, 3.44, 22.6, 1] })).toBe('úder P: 3.4 m/s '
-      + '(Orientačně), ≈ 23 N (Hypotetické: model, předpokládaná hmotnost)');
+    // A punch's speed carries no information at any measured rate: no number, only why.
+    expect(mark.tooltip.formatter({ value: [1, 3.44, 22.6, 1] })).toBe('úder P: – (Orientačně · '
+      + 'kamera je na toto měření pomalá (potřeba ≥ 120 snímků/s)), ≈ 23 N (Hypotetické: model, '
+      + 'předpokládaná hmotnost)');
   });
 });
 

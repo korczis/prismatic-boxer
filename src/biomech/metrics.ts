@@ -2,7 +2,7 @@ import { ANGLES } from '../kernel';
 import * as K from '../kernel/biomech';
 import { at, OUT, S, SEGMENTS } from '../kernel/biomech';
 import { CIRCLING_SPEED, PLANE_REACH } from '../analysis/armCircles';
-import { evidenceOf, poseRate } from './evidence';
+import { evidenceOf, informative, poseRate } from './evidence';
 import type { Telemetry } from './telemetry';
 
 /**
@@ -565,10 +565,11 @@ export const metric = (id: string): Metric => {
 /**
  * A metric's value as text: digits, unit, '≈' for an estimate; '–' when it means nothing yet, and
  * when the pose rate (`fps`, the source's now unless given) is below the rate its quality file
- * shows it from (src/biomech/evidence.ts says why, beside it, where there is room).
+ * shows it from, or its error there carries no information (src/biomech/evidence.ts says why,
+ * beside it, where there is room).
  */
 export function format(m: Metric, v: number | null, fps = poseRate()): string {
-  if (v === null || !Number.isFinite(v) || evidenceOf(m, fps).slow) return '–';
+  if (v === null || !Number.isFinite(v) || !informative(evidenceOf(m, fps), v)) return '–';
   // A rounded zero carries no sign: -0.04 reads 0.0, -0.5 stays -0.5.
   const n = v.toFixed(m.digits).replace(/^-(?=0(\.0*)?$)/, '');
   return `${m.estimate ? '≈' : ''}${n}${m.unit ? ` ${m.unit}` : ''}`;

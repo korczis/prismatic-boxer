@@ -28,8 +28,11 @@ Every number carries the dossier's class (`src/biomech/evidence.ts`, from
 Hypothetical ("model, assumed mass") for force, energy, work and power. A number whose values a
 quality file measured (`content/quality/`) is hidden below the pose rate that file shows it from,
 with "the camera is too slow for this measurement (needs ≥ N fps)". Above that rate it states its
-95th-percentile error at the highest measured rate not above the current one. The panel and the
-charts show both; the HUD hides the number through `format()` and shows no label yet.
+95th-percentile error at the highest measured rate not above the current one. Where that error
+carries no information (over twice the budget, or over half the value), no number is shown, only
+a comparison with the session's average, labelled Indicative, with the rate the dossier needs:
+a punch's peak speed is never a number from a phone. The panel, the charts and the live exercise
+chart show all of this; the HUD hides the number through `format()` and shows no label yet.
 
 ## What it does not do
 

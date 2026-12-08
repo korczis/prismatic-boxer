@@ -13,7 +13,7 @@
  */
 import { ecInit, themeTokens, type Chart, type EChartsOption } from '../ui/charts';
 import { evidenceOf, evidenceText, poseRate } from './evidence';
-import { metric, type ChartRole, type Metric } from './metrics';
+import { format, metric, type ChartRole, type Metric } from './metrics';
 import { CHART_HZ, channels, Recorder, WINDOW_S } from './series';
 
 /** One chart of the panel. */
@@ -54,8 +54,8 @@ export function chartEvidence(spec: ChartSpec, fps = poseRate()): string {
   }).filter(Boolean).join(' · ');
 }
 
-/** Whether a metric's line is hidden at the pose rate now. */
-const slow = (m: Metric) => evidenceOf(m).slow;
+/** Whether a metric's line is hidden at the pose rate now: too slow, or no information. */
+const slow = (m: Metric) => evidenceOf(m).slow || evidenceOf(m).uninformative;
 
 const axis = (t: Tokens, name: string, extra: Record<string, unknown> = {}) => ({
   name,
@@ -128,7 +128,8 @@ export function optionFor(spec: ChartSpec, rec: Recorder, t: Tokens): EChartsOpt
         itemStyle: { color: t.accent, borderColor: t.ink, borderWidth: 1 },
         tooltip: { trigger: 'item', formatter: (p: { value: number[] }) => {
           const said = (id: string) => evidenceText(evidenceOf(metric(id)))?.cs ?? '';
-          return `úder ${p.value[3] ? 'P' : 'L'}: ${p.value[1].toFixed(1)} m/s `
+          // format() writes no speed whose error carries no information.
+          return `úder ${p.value[3] ? 'P' : 'L'}: ${format(metric('punchSpeed'), p.value[1])} `
             + `(${said('punchSpeed')}), ≈ ${p.value[2].toFixed(0)} N (${said('punchForce')})`;
         } },
         z: 5,

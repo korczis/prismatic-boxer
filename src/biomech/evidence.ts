@@ -1,4 +1,6 @@
-import { BUDGET_FILES, QUALITY_FILES, ratesOf, shownFrom, type QualityFile } from '../content';
+import {
+  BUDGET_FILES, QUALITY_FILES, ratesOf, shownFrom, type BudgetFile, type QualityFile,
+} from '../content';
 import type { Metric } from './metrics';
 
 /**
@@ -72,8 +74,51 @@ export const NEVER_MEASURED: readonly NeverMeasured[] = [
  */
 export const GAUGE_OF: Readonly<Record<string, string>> = {
   punchSpeed: 'shadowbox.punch.peakSpeed',
+  // The held and the session's peak are the same central-difference peak of the wrist's speed.
+  peakSpeed: 'shadowbox.punch.peakSpeed',
+  sessionPeak: 'shadowbox.punch.peakSpeed',
   circlingSpeed: 'armCircles.circle.speed',
 };
+
+/** A number whose error at the rate is larger than this many budgets carries no information. */
+export const UNINFORMATIVE_BUDGETS = 2;
+/** Nor does one whose error is larger than this share of the value itself. */
+export const UNINFORMATIVE_SHARE = 0.5;
+
+/**
+ * The speed pulses a budget's simulation is read at (ms): a straight punch's extension, 80 to
+ * 100 ms (atha1985, as content/budgets/BUDGET_PEAK_SPEED.json cites it).
+ */
+export const PULSES_MS: Readonly<Record<string, readonly number[]>> = {
+  BUDGET_PEAK_SPEED: [80, 100],
+};
+
+/**
+ * The rate each simulated budget needs, as simulatedRate() reads it from the dossier's
+ * simulation. The page cannot load that text (the build's config imports this module), so the
+ * value is kept here and tests/unit/evidence-labels.test.ts derives it again from
+ * scripts/evidence/sim-output.txt and holds the two equal.
+ */
+export const SIMULATED_FPS: Readonly<Record<string, number>> = { BUDGET_PEAK_SPEED: 120 };
+
+/** Section A of the dossier's simulation (scripts/evidence/sim-output.txt, sim-peak-recovery):
+ *  the mean share of a pulse's true peak that central differences read, by pulse and rate. */
+export function peakRecovery(text: string):
+  Array<{ pulseMs: number; fps: number; mean: number }> {
+  const part = text.slice(text.indexOf('## A'), text.indexOf('\n## ', text.indexOf('## A') + 4));
+  return [...part.matchAll(/^\s*(\d+)\s+(\d+)\s+\|\s+([\d.]+)/gm)].map((r) => ({
+    pulseMs: Number(r[1]), fps: Number(r[2]), mean: Number(r[3]) }));
+}
+
+/** The lowest simulated rate at which every pulse of a budget reads within it, or null. */
+export function simulatedRate(b: BudgetFile, simulation: string): number | null {
+  const pulses = PULSES_MS[b.name];
+  if (!pulses || b.mode !== 'relative') return null;
+  const rows = peakRecovery(simulation);
+  const ok = (fps: number) => pulses.every((d) => rows.some((r) => r.pulseMs === d
+    && r.fps === fps && r.mean >= 1 - b.value));
+  return [...new Set(rows.map((r) => r.fps))].sort((x, y) => x - y).find(ok) ?? null;
+}
 
 /** What may be said of a metric's number at a pose rate. */
 export interface Evidence {
@@ -89,6 +134,11 @@ export interface Evidence {
   slow: boolean;
   /** The 95th percentile of its error at the highest measured rate not above the current one. */
   error: { value: number; relative: boolean; unit: string; fps: number } | null;
+  /** Its error there exceeds the budget UNINFORMATIVE_BUDGETS times, or (as a share)
+   *  UNINFORMATIVE_SHARE of the value: no number is shown, only a comparison with the session. */
+  uninformative: boolean;
+  /** The rate the dossier's simulation needs for it to read within its budget, if it gives one. */
+  needs: number | null;
 }
 
 /** The pose rate the numbers are shown at; 0 while it is unknown (no camera yet, warm-up). */
@@ -97,6 +147,8 @@ let rate = 0;
 /** Tells the metric layer how many poses a second of movement the source delivers now. */
 export function setPoseRate(fps: number): void {
   rate = Number.isFinite(fps) && fps > 0 ? fps : 0;
+  // No rate: no source, or a new one warming up; its comparisons start afresh.
+  if (rate === 0) forgetSession();
 }
 
 export const poseRate = (): number => rate;
@@ -128,22 +180,80 @@ function judge(m: Metric, fps: number): Evidence {
   if (!q) {
     const instrument = m.group === 'detection' || m.group === 'kernel';
     return { label: never?.label ?? (instrument ? null : 'estimate'), never: never?.bullet ?? null,
-      gauge: null, minFps: null, slow: false, error: null };
+      gauge: null, minFps: null, slow: false, error: null, uninformative: false, needs: null };
   }
   const shown = shownFrom(q);
   const slow = fps > 0 && shown.fps !== null && fps < shown.fps;
   const within = shown.measured && shown.fps !== null && fps >= shown.fps;
   const measured = fps > 0 ? cellAt(q, fps) : null;
   const b = BUDGET_FILES[q.budget];
+  // A rate below every measured one, or one whose runs lost the events, carries nothing; at an
+  // unknown rate, a number is withheld only when no measured rate carries it.
+  const carries = (cell: QualityFile['byFps'][string] | undefined) => cell !== undefined
+    && cell.max !== null && cell.p95abs <= UNINFORMATIVE_BUDGETS * b.value
+    && !(b.mode === 'relative' && cell.p95abs > UNINFORMATIVE_SHARE);
+  const uninformative = !slow && (fps > 0 ? !carries(measured?.cell)
+    : !ratesOf(q).some((r) => carries(q.byFps[r])));
   return {
-    label: never?.label ?? (within ? 'measured' : 'estimate'),
+    label: uninformative ? 'indicative' : never?.label ?? (within ? 'measured' : 'estimate'),
     never: never?.bullet ?? null,
     gauge: id,
     minFps: shown.fps,
     slow,
     error: measured && !slow ? { value: measured.cell.p95abs, relative: b.mode === 'relative',
       unit: m.unit, fps: measured.fps } : null,
+    uninformative,
+    needs: SIMULATED_FPS[b.name] ?? null,
   };
+}
+
+/** Whether a value may be shown as a number: not too slow, and its error carries information,
+ *  also against the value itself where the error is absolute. */
+export function informative(ev: Evidence, v: number): boolean {
+  if (ev.slow || ev.uninformative) return false;
+  return !(ev.error && !ev.error.relative && ev.error.value > UNINFORMATIVE_SHARE * Math.abs(v));
+}
+
+/** What an uninformative number says instead: a comparison within the session. */
+export const VERSUS: Readonly<Record<'above' | 'below' | 'same', Bilingual>> = {
+  above: { cs: 'rychlejší než tvůj průměr', en: 'faster than your average' },
+  below: { cs: 'pomalejší než tvůj průměr', en: 'slower than your average' },
+  same: { cs: 'jako tvůj průměr', en: 'as your average' },
+};
+
+/** The values seen this session, per metric and side: each new value once. */
+const session = new Map<string, { last: number; sum: number; n: number }>();
+
+/** Forgets the session's values (a new source starts a new session). */
+export const forgetSession = (): void => session.clear();
+
+/**
+ * How a value compares with the session's average of the same metric and side, within the
+ * budget's tolerance (a camera's bias cancels in the comparison, its noise does not): null
+ * until there are two values to compare.
+ */
+export function versusAverage(m: Metric, side: number, v: number | null): Bilingual | null {
+  if (v === null || !Number.isFinite(v)) return null;
+  const key = `${m.id}:${side}`;
+  const x = Math.abs(v);
+  let s = session.get(key);
+  if (!s || s.last !== x) {
+    s = { last: x, sum: (s?.sum ?? 0) + x, n: (s?.n ?? 0) + 1 };
+    session.set(key, s);
+  }
+  if (s.n < 2) return null;
+  const mean = s.sum / s.n;
+  const q = GAUGE_OF[m.id] ? QUALITY_FILES[GAUGE_OF[m.id]] : undefined;
+  const b = q ? BUDGET_FILES[q.budget] : undefined;
+  const tol = !b ? 0 : b.mode === 'relative' ? b.value * mean : b.value;
+  return x > mean + tol ? VERSUS.above : x < mean - tol ? VERSUS.below : VERSUS.same;
+}
+
+/** Why an uninformative number is not shown: the rate the dossier needs, else its error. */
+export function coarseText(ev: Evidence): Bilingual {
+  if (ev.needs !== null) return slowText(ev.needs);
+  return { cs: 'chyba při této frekvenci je větší, než číslo unese',
+    en: 'the error at this rate is larger than the number can carry' };
 }
 
 const decimal = (v: number, lang: 'cs' | 'en') =>
@@ -170,6 +280,10 @@ export function slowText(minFps: number): Bilingual {
 export function evidenceText(ev: Evidence): Bilingual | null {
   if (ev.slow && ev.minFps !== null) return slowText(ev.minFps);
   if (!ev.label) return null;
+  if (ev.uninformative) {
+    const why = coarseText(ev);
+    return { cs: `${LABELS.indicative.cs} · ${why.cs}`, en: `${LABELS.indicative.en} · ${why.en}` };
+  }
   const label = LABELS[ev.label];
   if (!ev.error) return label;
   const err = errorText(ev.error);
