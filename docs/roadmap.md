@@ -17,8 +17,8 @@ The thresholds in the acceptance tests are starting targets, set before any real
 The first pilot (R01) confirms or revises them. A change to a threshold is a reviewed commit to
 this page, never a quiet edit to a test.
 
-The plan this page became is in [`.ai/repo/project/`](../.ai/repo/project/): seven milestones and
-one issue per roadmap item, each titled with its `Rnn`, with the dependency edges that decide
+The plan this page became is in [`.ai/repo/project/`](../.ai/repo/project/): milestones and
+issues (the roadmap items titled with their `Rnn`, later owner requests beside them), with the dependency edges that decide
 what may be worked on next. That plan, not this page, says where an item stands:
 `majordomus plan status` for the milestones, `majordomus plan next` for the one issue that is
 ready, `majordomus plan show I0nn` for an item's acceptance and evidence. This page keeps the
@@ -43,7 +43,7 @@ Each item names the branch that was in flight when the consultation ran (2026-12
 *new*. "Backed by" lists the reviewers whose final round kept the item, with the rank each gave
 it.
 
-### Where it stands on 2026-12-07
+### Where it stands on 2026-12-08
 
 `feat/plans-guides`, `feat/boxing-techniques`, `docs/axon-nx-plan` and the arm-circle fixes are
 merged to `main`; the biomechanics HUD is on `main` too. So:
@@ -58,7 +58,13 @@ merged to `main`; the biomechanics HUD is on `main` too. So:
 - **R13** is the accepted direction of
   [ADR 0004](../.ai/repo/adrs/0004-learned-recognition-trained-with-axon-on-nx-run-in-the-depen.md);
   nothing of it runs yet.
-- Everything else is open; **R14** is the only branch still in flight (`feat/landing-v2`).
+- **R02** is done: [the replay harness](replay.md) (plan I002).
+- **R07** is in part: the page policy, the request audit (`local-only.spec.ts`) and delete-all
+  ship ([privacy](privacy.md)); consent before trace capture waits for the recorder.
+- **R14** is in part: `feat/landing-v2` is merged (PR #13); method and sample size, the claims
+  gate, the framing check on the visitor's camera and the installable offline app ship.
+- Everything else is open, and no roadmap branch is in flight. `majordomus plan list` is the
+  current status.
 
 ### 1. R07: Local-only you can verify, and consent before any recording (new)
 
@@ -102,8 +108,9 @@ capture exists.
 
 ### 4. R03: A guard before a session opens (new)
 
-Today a torso tilt of `PLANK_TILT` or more opens a push-up session for any lying posture, such as
-someone on a sofa, and that session writes a journal record. PR #3 (`fix/arm-circles-any-plane`)
+Until 4a84c69 a torso tilt of `PLANK_TILT` or more opened a push-up session for any lying
+posture, such as someone on a sofa; now a session opens only on a whole rep. The rest of R03 is
+open: arming on visible hands and feet after a stand-to-plank, and the minimum-session rule. PR #3 (`fix/arm-circles-any-plane`)
 accepts a person who is in view without their hips. That makes the guard more urgent, so its
 negative clips must include a person sitting at a desk.
 
@@ -258,8 +265,9 @@ simulations of algorithms and physics, in which every number is measured from th
   field and seeing exactly what the card holds. No frame and no landmarks go on a card.
 - An open library for the trace format and the analyser API: freezing a format before the corpus
   exists would fix the wrong one.
-- Symmetry, fatigue drift and confidence intervals: shown only as observations, never as
-  diagnoses, and only after R01 shows that the landmarks support them.
+- Confidence intervals, and any reading of symmetry or fatigue drift as a diagnosis: only after
+  R01 shows that the landmarks support them. The symmetry and punch-fatigue readouts already in
+  the biomechanics panel are observations, not judgements.
 - The kinetic-energy HUD (`feat/biomechanics-hud`): recommended as an optional view, not the
   default training screen, with its cost measured in R08. On `main` the overlay is on by default
   (`?hud=0` or the switch turns it off) and the charts are opt-in; R08 decides whether the

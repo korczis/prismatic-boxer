@@ -6,14 +6,14 @@ title: A transparent 3D skeleton of every technique, embeddable, data driven and
 short_title: 3D skeleton
 headline: Every technique as a glass body with its bones, joints, hand trails and hits, turnable in 3D, in a gallery, a laboratory with live charts, and any page through <boxer-skeleton> or an iframe.
 summary: src/viz3d/ turns landmarks (a technique of the table through the demo athlete, a recording, or frames given as data) into an animated `three.js` scene; layers select their metrics from the metric table, and one shared WebGL renderer draws every skeleton on a page.
-status: beta
+status: stable
 weight: 25
 domain: training
 rules: [project.viz-ergonomics, project.new-code-tested, project.e2e-covers-ui]
 docs: [docs/embedding.md, docs/biomechanics.md]
 adrs: [adr-0011, adr-0009]
 related: [biomechanics-hud, boxing-techniques]
-tags: [biomechanics, 3d, three.js, embed]
+tags: [biomechanics, viz3d, threejs, embed]
 ---
 
 ## What it does
