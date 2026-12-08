@@ -92,9 +92,9 @@ const FRAME_MS = 1000 / 30;
 const exerciseCache = new Map<Motion, Exercise | null>();
 
 /** The exercise the real coach recognises in a motion of the synthetic athlete, or null (also
- *  when the kernel's scripts did not load: the coach then recognises nothing). */
+ *  for push-ups whose script failed). Call it once `scriptsReady` has settled. */
 export function exerciseOfMotion(motion: Motion): Exercise | null {
-  if (scriptFailure()) return null;
+  if (scriptFailure() && motion.startsWith('pushups')) return null;
   if (exerciseCache.has(motion)) return exerciseCache.get(motion)!;
   const coach = new Coach();
   const seen = new Map<Exercise, number>();

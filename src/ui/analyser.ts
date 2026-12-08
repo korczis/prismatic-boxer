@@ -13,13 +13,12 @@ import { drawMarks, TONE_COLOR } from '../biomech/exercise/draw';
 import { OVERLAYS } from '../biomech/exercise';
 import { TUNING } from '../analysis/coach';
 import { faultsOf, SOURCES } from '../guides/catalogue';
-import { scriptFailure } from '../kernel/scripts';
 import { sourceUrl } from '../landing/story';
 import { drawPose } from '../vision/draw';
 import { EXERCISES, type Exercise } from '../vision/types';
 import type { Chart } from './charts';
 import { BTN, CARD, esc, icon, pageHeader } from './dom';
-import { countOf, EXERCISE_NAME, KERNEL_FAILED, PUNCH_TEXT } from './labels';
+import { countOf, EXERCISE_NAME, PUNCH_TEXT } from './labels';
 import { href, setParams, type Route } from './router';
 
 /** How fast the run may play, relative to real time. */
@@ -201,15 +200,6 @@ function eventsList(run: LabRun): string {
 }
 
 export function renderAnalyser(root: HTMLElement, route: Route): () => void {
-  if (scriptFailure()) {
-    // Nothing recounts without the kernel's scripts (ADR 0012): say so, draw nothing made up.
-    root.innerHTML = `${pageHeader('Analyzátor cviku', [['Analyzátor', '#/analyzator']])}
-      <div class="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800
-        dark:border-red-800 dark:bg-gray-800 dark:text-red-400" role="alert"
-        data-testid="kernel-failed"><p class="font-semibold">${esc(KERNEL_FAILED.title)}</p>
-        <p class="mt-1">${esc(KERNEL_FAILED.text)}</p></div>`;
-    return () => {};
-  }
   const raw = route.params.get('ex');
   const ex: Exercise = isExercise(raw) ? raw : EXERCISES[0];
   let tuning = readTuning(ex, route.params);

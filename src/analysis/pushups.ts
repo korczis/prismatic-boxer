@@ -1,5 +1,7 @@
 import { exercise, threshold, thresholds } from '../content';
-import { EVENT, scripts, type ScriptInstance } from '../kernel/scripts';
+import {
+  EVENT, failScripts, scripts, type ScriptFrame, type ScriptInstance,
+} from '../kernel/scripts';
 import { LM, type PoseFrame } from '../vision/types';
 import { arm, bestSide, onForearm, present, torsoTilt } from './body';
 import { angleDeg, visibility } from './geometry';
@@ -40,8 +42,9 @@ export type PushupTuning = typeof PUSHUP_TUNING;
 
 /**
  * The signals of one frame, by the names of the interface: whether a shoulder is seen, the
- * torso's tilt, the confidence and the elbow angle of the arm the camera sees best, and the body
- * line with the side of it the hips are on (0 when the line is not judged).
+ * torso's tilt, the confidence and the elbow angle of the arm the camera sees best, whether its
+ * forearm lies on the floor, and the body line with the side of it the hips are on (0 when the
+ * line is not judged).
  */
 export function signals(f: PoseFrame | null): Record<string, number> {
   if (!present(f)) {
@@ -66,6 +69,8 @@ const shown = (v: number): number | null => (Number.isNaN(v) ? null : v);
 export class PushupAnalyzer {
   /** Opened on the first frame, so that building an analyser needs no kernel. */
   private script: ScriptInstance | null = null;
+  /** The script failed on a frame: this analyser counts no more, and the page says so. */
+  private off = false;
   private reps = 0;
   private partials = 0;
   private faults = Object.fromEntries(FAULTS.map((k) => [k, 0])) as Record<PushupFault, number>;
@@ -77,11 +82,9 @@ export class PushupAnalyzer {
   constructor(readonly tuning: PushupTuning = PUSHUP_TUNING) {}
 
   update(f: PoseFrame | null): PushupEvent[] {
-    this.script ??= scripts().open(PUSHUPS.id,
-      PUSHUPS.constants.map((n) => this.tuning[n as keyof PushupTuning] ?? threshold(n)));
-    const s = signals(f);
     const t = f?.t ?? 0;
-    const frame = this.script.step(PUSHUPS.signals.map((n) => s[n]), t, PUSHUPS.gauges.length);
+    const frame = this.step(f, t);
+    if (!frame) return [];
     this.phase = PHASES[frame.phase];
     this.elbow = shown(frame.gauges[ELBOW]);
     this.line = shown(frame.gauges[LINE]);
@@ -100,6 +103,24 @@ export class PushupAnalyzer {
       }
     }
     return events;
+  }
+
+  /** One frame of the script; null while the kernel loads and once the script has failed. */
+  private step(f: PoseFrame | null, t: number): ScriptFrame | null {
+    const host = this.off ? null : scripts();
+    if (!host) return null;
+    const s = signals(f);
+    try {
+      this.script ??= host.open(PUSHUPS.id,
+        PUSHUPS.constants.map((n) => this.tuning[n as keyof PushupTuning] ?? threshold(n)));
+      return this.script.step(PUSHUPS.signals.map((n) => s[n]), t, PUSHUPS.gauges.length);
+    } catch (e) {
+      this.off = true;
+      this.phase = 'unknown';
+      this.elbow = this.line = null;
+      failScripts(e);
+      return null;
+    }
   }
 
   snapshot(): PushupSnapshot {

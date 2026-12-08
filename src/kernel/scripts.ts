@@ -1,14 +1,15 @@
 /**
  * The exercise scripts of content/ (ADR 0012), run by the Rust kernel compiled to WebAssembly
  * (crates/kernel/src/scripts.rs): one Rhai script per exercise, embedded in the kernel at build
- * time. There is no TypeScript twin of a script: when the kernel does not load, the analysers
- * that need it say so (`scripts()` throws with the reason) instead of counting with something
- * else. The golden outcomes of tests/fixtures/content/ hold the scripts to what they must say.
+ * time. There is no TypeScript twin of a script; the golden outcomes of tests/fixtures/content/
+ * hold the scripts to what they must say.
  *
- * This module loads its own instance of the kernel when it is first imported (top-level await),
- * so every analyser that imports it can step synchronously: from the site in a browser, from
- * public/wasm/boxer_kernel.wasm in Node, for the tests and the generators (`node scripts/wasm.mjs
- * --fetch` puts it there without a Rust build).
+ * In a browser the kernel loads behind the page: nothing waits for it but the views that run the
+ * analysers while they draw (`scriptsReady`). A kernel that does not load, or a script that
+ * fails on a frame, is recorded (`failScripts`) and shown by the page; the exercises without a
+ * script, the timer and the journal go on. In Node (the tests and the generators) the kernel is
+ * read from public/wasm/ at its first use and every failure throws, so no test or document is
+ * ever made of reps nobody counted (`node scripts/wasm.mjs --fetch` gets it without Rust).
  */
 
 /** Why the kernel refused a frame (crates/kernel/src/scripts.rs, StepError). */
@@ -123,17 +124,11 @@ export function scriptHost(instance: WebAssembly.Instance): ScriptHost {
   };
 }
 
-/** How long a page waits for the kernel before it goes on without counting. */
+/** How long a page waits for the kernel before it says that the scripts do not run. */
 const KERNEL_TIMEOUT_MS = 15_000;
 
-/** The kernel's bytes: the built file in Node, the site's copy in a browser. */
-export async function kernelBytes(): Promise<BufferSource> {
-  if (typeof window === 'undefined') {
-    const fs = 'node:fs';
-    const { readFileSync } = (await import(/* @vite-ignore */ fs)) as typeof import('node:fs');
-    return readFileSync('public/wasm/boxer_kernel.wasm');
-  }
-  // The page waits for this module, so a request that hangs gives up and the page says so.
+/** The site's copy of the kernel. */
+export async function fetchKernel(): Promise<ArrayBuffer> {
   // network: the kernel, a static file of this same site; nothing of the user is sent
   const response = await fetch(`${import.meta.env.BASE_URL}wasm/boxer_kernel.wasm`,
     { signal: AbortSignal.timeout(KERNEL_TIMEOUT_MS) });
@@ -141,28 +136,48 @@ export async function kernelBytes(): Promise<BufferSource> {
   return response.arrayBuffer();
 }
 
-/** Instantiates the kernel's scripts, or says why it could not. */
-export async function loadScripts(
-  bytes: Promise<BufferSource>,
-): Promise<{ host: ScriptHost | null; failure: string | null }> {
+const page = typeof document === 'undefined' ? null : document.documentElement;
+const watchers = new Set<() => void>();
+let host: ScriptHost | null = null;
+let failure: string | null = null;
+
+/** Why the exercise scripts do not run on this page, or null. */
+export const scriptFailure = (): string | null => failure;
+
+/** Records that the scripts failed and tells the page; in Node it throws. */
+export function failScripts(e: unknown): void {
+  if (!page) throw e;
+  failure = e instanceof Error ? e.message : String(e);
+  page.dataset.scripts = 'failed';
+  console.error(`exercise scripts (ADR 0012): ${failure}`);
+  for (const tell of watchers) tell();
+}
+
+/** Calls `tell` when the scripts fail, at once if they already have; returns the unsubscribe. */
+export function watchScripts(tell: () => void): () => void {
+  if (failure) tell();
+  watchers.add(tell);
+  return () => void watchers.delete(tell);
+}
+
+/** The kernel's scripts, or null while the page loads them and when they did not load. */
+export function scripts(): ScriptHost | null {
+  if (!page && !host) {
+    const bytes = process.getBuiltinModule('node:fs').readFileSync('public/wasm/boxer_kernel.wasm');
+    host = scriptHost(new WebAssembly.Instance(new WebAssembly.Module(bytes), {}));
+  }
+  return host;
+}
+
+async function load(root: HTMLElement): Promise<void> {
+  root.dataset.scripts = 'loading';
   try {
-    const { instance } = await WebAssembly.instantiate(await bytes, {});
-    return { host: scriptHost(instance), failure: null };
+    host = scriptHost((await WebAssembly.instantiate(await fetchKernel(), {})).instance);
+    root.dataset.scripts = 'ready';
   } catch (e) {
-    return { host: null, failure: e instanceof Error ? e.message : String(e) };
+    failScripts(e);
   }
 }
 
-const loaded = await loadScripts(kernelBytes());
-
-/** Why the kernel's scripts are not available, or null when they are. */
-export const scriptFailure = (): string | null => loaded.failure;
-
-/** The kernel's scripts; throws, saying why, when the kernel did not load. */
-export function scripts(): ScriptHost {
-  if (!loaded.host) {
-    throw new Error('exercise scripts run in the WebAssembly kernel (ADR 0012), which did not '
-      + `load: ${loaded.failure}`);
-  }
-  return loaded.host;
-}
+/** Settles once the scripts run or have failed; it never rejects. */
+export const scriptsReady: Promise<void> = page ? load(page) : Promise.resolve();

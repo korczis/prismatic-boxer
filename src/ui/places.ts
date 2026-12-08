@@ -1,3 +1,4 @@
+import { scriptsReady } from '../kernel/scripts';
 import { renderAnalyser } from './analyser';
 import { renderGlossary } from './glossary';
 import { renderGuides } from './guides';
@@ -28,6 +29,10 @@ const lazy = (load: () => Promise<View>): View => (root, r) => {
   };
 };
 
+/** A view that runs the analysers while it draws: it waits for the exercise scripts (ADR 0012),
+ *  and opens all the same when they fail, under the page's alert. */
+const simulated = (load: () => Promise<View>): View => lazy(() => scriptsReady.then(load));
+
 /** The view of every route of src/ui/routes.ts: a route without one does not compile. */
 const VIEWS: Record<RoutePath, View> = {
   '/': (root) => renderOverview(root),
@@ -36,12 +41,12 @@ const VIEWS: Record<RoutePath, View> = {
   '/ar': lazy(() => import('./ar').then((m) => m.renderAr)),
   // The history, the analyses and the entity pages pull in ECharts.
   '/historie': lazy(() => import('./history').then((m) => m.renderHistory)),
-  '/analyza': lazy(() => import('./analyses').then((m) => m.renderAnalyses)),
-  '/knihovna': renderLibrary,
+  '/analyza': simulated(() => import('./analyses').then((m) => m.renderAnalyses)),
+  '/knihovna': simulated(async () => renderLibrary),
   '/navody': renderGuides,
   '/slovnik': renderGlossary,
-  '/analyzator': renderAnalyser,
-  '/k': lazy(() => import('./entity').then((m) => m.renderEntities)),
+  '/analyzator': simulated(async () => renderAnalyser),
+  '/k': simulated(() => import('./entity').then((m) => m.renderEntities)),
   '/nastaveni': (root) => renderSettings(root),
 };
 

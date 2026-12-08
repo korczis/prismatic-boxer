@@ -24,5 +24,5 @@ each push-up slider is a parameter of the script and links to its threshold's fi
 
 ## What it does not do
 
-It has no fallback: without the kernel the app says so and counts nothing. Arm circles,
-shadowboxing and squats are still TypeScript (I038).
+A script has no fallback: when it does not load or fails, the app says so, push-ups are not counted
+and everything else goes on. The other exercises are still TypeScript (I038).

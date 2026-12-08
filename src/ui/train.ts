@@ -4,7 +4,7 @@ import { SignalMeter } from '../analysis/quality';
 import { PUNCH_KINDS } from '../analysis/techniques';
 import { isFullscreen, toggleFullscreen } from '../device/fullscreen';
 import { keepAwake } from '../device/wakelock';
-import { scriptFailure } from '../kernel/scripts';
+import { watchScripts } from '../kernel/scripts';
 import { sessionFromRun, type NewSession } from '../store/journal';
 import type { Session } from '../store/types';
 import type { CameraSource } from '../vision/camera';
@@ -58,7 +58,6 @@ export const CAMERA_HELP: Record<string, { title: string; text: string }> = {
     title: 'Model pro rozpoznání se nenačetl',
     text: 'Zkontroluj připojení a obnov stránku. Trénink s časomírou funguje i bez kamery.',
   },
-  'kernel-failed': KERNEL_FAILED,
 };
 
 const ACCENT = '#d9f63f';
@@ -164,6 +163,11 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   void cues().unlock().catch(() => undefined);
   cues().muted = soundPrefs().muted;
 
+  // The stage says it too: in full screen the page's own alert is out of sight.
+  const unwatchScripts = watchScripts(() => {
+    bind('scripts').hidden = false;
+  });
+
   // ---- frames -------------------------------------------------------------------------------
 
   function setModel(state: 'idle' | 'loading' | 'ready' | 'error', text: string) {
@@ -196,13 +200,10 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
       ${icon('alert', 'h-5 w-5 shrink-0')}
       <div class="flex-1"><p class="font-semibold">${esc(help.title)}</p>
         <p class="mt-1">${esc(help.text)}</p>
-        <div class="mt-3 flex flex-wrap gap-2">${code === 'kernel-failed'
-    ? `<button type="button" class="${BTN.secondary}" data-action="reload"
-            >Obnovit stránku</button>`
-    : `<button type="button" class="${BTN.secondary}" data-action="camera"
+        <div class="mt-3 flex flex-wrap gap-2"><button type="button" class="${BTN.secondary}" data-action="camera"
             >Zkusit znovu</button>
           <button type="button" class="${BTN.secondary}" data-action="demo"
-            data-testid="fallback-demo">Pustit ukázku</button>`}
+            data-testid="fallback-demo">Pustit ukázku</button>
         </div></div></div>`;
   }
 
@@ -257,11 +258,6 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
 
   async function startSource(kind: 'camera' | 'demo') {
     stopSource();
-    // Nothing counts without the kernel's scripts, so no source starts and the view says why.
-    if (scriptFailure()) {
-      failSource('kernel-failed');
-      return;
-    }
     // A newer start (a double tap with gloves on) or a stop makes this one give up after its
     // next await, closing whatever it opened.
     const gen = ++startGen;
@@ -799,7 +795,6 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
   const unbind = onAction(stage, {
     camera: () => void startSource('camera'),
     demo: () => void startSource('demo'),
-    reload: () => location.reload(),
     stop: () => {
       if (coach && mode === 'auto') for (const e of coach.stop(frameT)) handleAuto(e);
       stopSource();
@@ -1011,6 +1006,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     clearInterval(timer);
     if (endArmed) clearTimeout(endArmed);
     unbind();
+    unwatchScripts();
     stopSource();
     biomech.dispose();
     exerciseLive.dispose();
@@ -1150,6 +1146,9 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
             px-3 text-sm font-semibold text-primary-400 underline hover:bg-gray-800"
             data-testid="stage-guide">Kam s kamerou: návod</a>
         </div>
+        <p data-bind="scripts" data-testid="stage-scripts" class="absolute inset-x-3 top-3 w-fit
+          rounded-sm bg-red-900 px-2.5 py-0.5 text-sm font-medium text-red-100" hidden
+          >${esc(KERNEL_FAILED.title)}</p>
         <div data-bind="error" class="absolute inset-x-3 bottom-3"></div>
       </div>
       <div class="flex flex-col gap-4 p-4 sm:p-6 lg:col-span-2" data-bind="panel">

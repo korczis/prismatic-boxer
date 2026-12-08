@@ -62,13 +62,17 @@ test('with the network cut, the installed app still serves a training session', 
   await context.setOffline(true);
   await expect(page.getByTestId('offline')).toBeVisible();
   // A new document, not a hash change: the page itself comes from the worker.
-  const res = await page.goto('app/?offline=1#/trenink?mode=auto&src=demo&demo=demo&speed=3');
+  const res = await page.goto('app/?offline=1#/trenink?mode=auto&src=demo&demo=pushups&speed=3');
   expect(res?.fromServiceWorker()).toBe(true);
   await page.getByTestId('offline').locator('summary').click();
   await expect(page.locator('[data-offline-camera="stored"]')).toBeVisible();
   await expect(page.locator('[data-offline-camera="missing"]')).toBeHidden();
   await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true', {
     timeout: 20_000,
+  });
+  // Push-ups: their script runs in the kernel, stored with the first install (ADR 0012).
+  await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise', 'pushups', {
+    timeout: 45_000,
   });
   const count = page.getByTestId('rep-count');
   await expect.poll(async () => Number(await count.getAttribute('data-count')), {

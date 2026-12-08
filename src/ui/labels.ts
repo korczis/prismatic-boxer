@@ -177,8 +177,8 @@ export const ADVICE_TEXT = {
   ok: 'Záběr sedí',
 } as const;
 
-/** Shown wherever the kernel that runs the exercise scripts did not load (ADR 0012). */
+/** Shown when the push-up script did not load or failed (ADR 0012); app/index.html says more. */
 export const KERNEL_FAILED = {
-  title: 'Jádro pro počítání se nenačetlo',
-  text: 'Bez něj BoxER cviky nepočítá, a nic neodhaduje. Zkontroluj připojení a obnov stránku.',
+  title: 'Kliky se teď nepočítají',
+  text: 'Jejich skript se nenačetl nebo selhal. Ostatní cviky běží dál. Obnov stránku.',
 } as const;

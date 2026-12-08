@@ -66,9 +66,19 @@ twin, with Rhai only where a machine would not do. The owner was asked (AskUserQ
   thresholds are parameters of the instance, so the analyser laboratory recounts with its own.
 - **Sandbox.** A raw engine (no packages, modules, time or print), five host functions, strict
   variables, 10 000 operations a frame, and a WebAssembly module that imports nothing.
-- **No TypeScript twin of a script.** When the kernel does not load, training, the laboratory and
-  the landing say so and count nothing. The golden outcomes in `tests/fixtures/content/`, written
-  by the TypeScript analyser before it was deleted, take over as the oracle.
+- **No TypeScript twin of a script.** The golden outcomes in `tests/fixtures/content/`, written by
+  the TypeScript analyser before it was deleted, take over as the oracle: every trace, programme
+  and motion of the synthetic athlete, at 10, 30 and 60 fps.
+- **A failure is shown, and the rest counts.** When the kernel does not load, or a script fails on
+  a frame, the app shows an alert and that exercise is not counted. The exercises without a
+  script, the timer and the manual count go on. In Node a failure throws, so no test or document
+  is made of reps nobody counted.
+- **The app does not wait for the kernel.** It loads behind the page; only the views that run the
+  analysers while they draw wait for it, 15 s at most. A first version waited with a top-level
+  await, which delayed the whole app and lost the simulated time of the browser tests
+  ([run 47939050307](https://github.com/korczis/prismatic-boxer/actions/runs/47939050307)).
+- **Offline.** The service worker stores the kernel, with the scripts inside, on the first
+  install; the thresholds are in the app's chunks.
 - **Gate.** `scripts/content.mjs --check` (CI and `yarn build`) refuses a file outside a known
   kind, a broken schema, a name the interface does not declare or never uses, a number in a
   script, and a derived file that is stale or edited by hand. Rule `project.content-per-file`.
@@ -97,19 +107,20 @@ Rhai, pinned exactly.
   sources>`, and `node scripts/readme.mjs` and `yarn test` fetch the matching one
   ([docs/wasm.md](../../../docs/wasm.md#building-it)). A change to the kernel's sources has to
   be pushed and built by CI first.
-- Every page that counts waits for the kernel before it runs, 15 s at most.
+- Push-ups made in the moment before the kernel has loaded are not counted.
 - A new kind of signal or report needs Rust or TypeScript; a changed rule or number does not.
 
 ## Migration plan (I038)
 
-One domain per pull request, after the open pull requests that touch it land. Each starts with a
+One domain per pull request. Each starts with a
 commit of golden outcomes written by the code it replaces, and ends with that code deleted.
 
-1. Squats: the push-ups' cycle over the knee angle; the same host functions.
-2. Arm circles: the winding angle stays a signal computed in TypeScript, the script counts turns.
+1. Squats (I042): the push-ups' cycle over the knee angle; the same host functions.
+2. Arm circles (I043): the winding angle stays a signal computed in TypeScript, the script counts turns.
    Adds a host function that counts with a direction.
-3. Lunges, jumping jacks and the plank (I027), once merged.
-4. Shadowboxing and techniques: one script per technique over the stroke's features. The largest
+3. Lunges (I044), jumping jacks (I045) and the plank (I046), which adds a host function that
+   reports time held.
+4. Shadowboxing and techniques (I047): one script per technique over the stroke's features. The largest
    step; measure the cost per frame before choosing how many scripts run on each one.
-5. The remaining thresholds: framing, signal quality and grading.
-6. Guides, glossary, plans and labels: data without logic, a JSON file each, no script.
+5. The remaining thresholds (I038): framing, signal quality and grading.
+6. Guides, glossary, plans and labels (I038): data without logic, a JSON file each, no script.

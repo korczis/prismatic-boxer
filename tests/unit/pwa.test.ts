@@ -65,7 +65,7 @@ const PUBLIC = [
   'wasm/boxer_kernel.wasm', 'models/pose_landmarker_full.task',
   'mediapipe/wasm/vision_wasm_internal.js', 'mediapipe/wasm/vision_wasm_internal.wasm',
   'mediapipe/wasm/vision_wasm_module_internal.wasm', 'og/og.png', 'fig/journey.svg', 'robots.txt',
-  'sitemap.xml', 'humans.txt', 'icons/.DS_Store',
+  'sitemap.xml', 'humans.txt', 'icons/.DS_Store', 'wasm/source.txt',
 ];
 
 describe('precache list', () => {
