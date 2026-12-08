@@ -223,19 +223,19 @@ export const STORY = {
       + `telefonech a ${b.negatives} úseků bez cviku. Teprve potom číslo přesnosti.`,
     roadmap: { label: 'Plán pilotu', path: 'docs/roadmap.md' },
     replay: 'Přehraj si to',
-    replayLead: (fps: number) => 'Označený syntetický záznam projde filtrem třesu a trenérem '
-      + 'aplikace přímo v tvém prohlížeči. Přidej třes kamery a sleduj, jak se počty změní. '
-      + `Chybět může i něco bez třesu: záznam má ${fps} snímků za sekundu a filtr při tom `
-      + 'uhlazuje i rychlé údery. Na lidech budou počty jiné.',
+    replayLead: (fps: number) => 'Označený syntetický záznam projde trenérem aplikace přímo '
+      + 'v tvém prohlížeči: údery čte před filtrem třesu, všechno ostatní po něm. '
+      + `Záznam má ${fps} snímků za sekundu a bez třesu v něm trenér napočítá všechno. Přidej `
+      + 'třes kamery a sleduj, co mu uteče. Na lidech budou počty jiné.',
     useTitle: 'Jak číst vzorek a přehrání',
     use: [
       'Vzorek říká, z kolika označených opakování pochází každé číslo na stránce. n je jejich '
         + 'počet: kolik kliků, kruhů a úderů člověk (u syntetického sportovce samotný pohyb) '
         + 'spočítal ručně.',
-      'Přehrání pustí ten záznam snímek po snímku stejnou cestou jako kamera: filtr třesu, '
-        + 'potom trenér. Napočítáno je, co trenér uznal; ve správném úseku je to, co padlo '
-        + 'do úseku stejného '
-        + 'cviku.',
+      'Přehrání pustí ten záznam snímek po snímku stejnou cestou jako kamera: údery čte '
+        + 'trenér ještě před filtrem třesu, protože ten by rychlý úder do kamery zploštil, '
+        + 'všechno ostatní až po něm. Napočítáno je, co trenér uznal; ve správném úseku je to, '
+        + 'co padlo do úseku stejného cviku.',
       'Třes kamery je celý rozkmit v centimetrech: v každé ose se bod těla náhodně posune '
         + 'nejvýš o polovinu na každou stranu. Počty neklesají plynule, některý úder se při '
         + 'větším třesu zase vejde přes práh. Ukazuje to, jak citlivé jsou prahy na neklidný '
