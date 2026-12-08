@@ -1,6 +1,6 @@
 import { LM } from '../../vision/types';
 import {
-  betterSide, depthTone, jointArc, PHASE, type ExerciseOverlay, type Mark,
+  betterSide, depthTone, jointArc, PHASE, statusOf, type ExerciseOverlay, type Mark,
 } from './marks';
 
 const ARM_L = [LM.lShoulder, LM.lElbow, LM.lWrist];
@@ -57,7 +57,7 @@ export const pushupsOverlay: ExerciseOverlay = {
         { at: PUSHUP_DOWN, name: 'PUSHUP_DOWN' }, { at: PUSHUP_SHALLOW, name: 'PUSHUP_SHALLOW' },
         { at: PUSHUP_UP, name: 'PUSHUP_UP' },
       ],
-      status: `${s.reps} · ${PHASE[s.phase]}`, tone,
+      status: statusOf(i, PHASE[s.phase]), tone,
     });
     return out;
   },

@@ -18,7 +18,9 @@ storage. The site is static: GitHub Pages serves files and receives nothing back
   [Rust kernel](wasm.md) compiled to WebAssembly, or in its TypeScript twin, in the same tab.
 - **Sound cues** are synthesised locally (Web Audio); spoken corrections use the browser's own
   speech synthesis (see [the limits](#what-this-does-not-protect) for what that can mean).
-- **No analytics, no accounts, no third-party scripts, no cookies.**
+- **No analytics, no accounts, no cookies, no script loaded from elsewhere.** MediaPipe, which
+  the site serves itself, would report its own usage to Google; BoxER refuses that
+  ([below](#the-usage-report-of-mediapipe)).
 
 ## The network, file by file
 
@@ -37,14 +39,27 @@ The pose model is `pose_landmarker_full.task`. The build downloads it from <http
 That is all. No request carries anything about you: they are requests for files, the same for
 everyone.
 
+### The usage report of MediaPipe
+
+`@mediapipe/tasks-vision` posts metrics about its own use to `odml.pa.googleapis.com`: which task
+ran, on what kind of system, how many frames and how long they took; by its privacy notice never
+a picture. The first report is due a minute after the pose model starts, the last when it closes.
+The package has no switch for it.
+
+BoxER answers that request inside the page before it is sent
+([`refuseMetrics`](../src/privacy/metrics.ts)), and the page's policy would block it if that
+failed. **v1.0.0, v1.1.0 and every build served before the policy did neither**, so a
+training in front of the camera could send that report to Google.
+
 ## How the promise is held
 
 A promise in a README is worth what checks it. These do, on every change:
 
 - **The code.** [`scripts/gates/local-only.mjs`](../scripts/gates/local-only.mjs) refuses any
-  `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or `sendBeacon` under `src/` that does not
-  say why on the line (`// network: <reason>`), and any script or stylesheet of the built site
-  loaded from another origin. It runs in `yarn gates` and in CI.
+  `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, `RTCPeerConnection`,
+  `new Worker` or `window.open` under `src/` that does not say why on the line
+  (`// network: <reason>`), and any script or stylesheet of the built site loaded from another
+  origin. It runs in `yarn gates` and in CI.
 - **The browser.** The end-to-end suite fails a page that requests anything from another origin
   ([`landing.spec.ts`](../tests/e2e/landing.spec.ts)), in a real Chromium.
 - **The rule.** [`project.user-data-stays-local`](../.ai/repo/rules/project/user-data-stays-local.v1.md)
@@ -63,7 +78,7 @@ Everything persistent is in `localStorage`, under these keys:
 | `boxer.hud.v1` | The overlay switch, the open panel and the body mass, if the person set one | [`biomech/prefs.ts:4`](../src/biomech/prefs.ts#L4) |
 | `color-theme` | Light or dark, once the person chose one | [`landing/main.ts:221`](../src/landing/main.ts#L221) |
 | `<language>-<P5_VERSION>` | An empty p5.js translation table, stored so that p5 does not fetch one from another origin (the landing only) | [`landing/p5-offline.ts:8`](../src/landing/p5-offline.ts#L8) |
-| `boxer.journal.v1` | The journal: records, weekly goal, settings and routines | [`store/journal.ts:8`](../src/store/journal.ts#L8) |
+| `boxer.journal.v1` | The journal: records, weekly goal, settings and routines | [`store/journal.ts:10`](../src/store/journal.ts#L10) |
 | `boxer.draft.ui.v1` | The training view of a draft (mode, exercise, camera or demo), so it reopens as it was | [`ui/adapters.ts:56`](../src/ui/adapters.ts#L56) |
 | `boxer.sound.v1` | Sound on or off, and spoken corrections on or off | [`ui/adapters.ts:119`](../src/ui/adapters.ts#L119) |
 | `boxer.draft.v1` | The training in progress, so a reload resumes it | [`workout/draft.ts:11`](../src/workout/draft.ts#L11) |
@@ -71,7 +86,8 @@ Everything persistent is in `localStorage`, under these keys:
 
 Export and import are JSON files you download and choose yourself. **Settings → Soukromí →
 Smazat všechna data** deletes every `boxer.*` key after a second confirming tap
-([`deleteAll`](../src/privacy/local.ts)); clearing the site's data in the browser does the same.
+([`deleteAll`](../src/privacy/local.ts)). The theme and the empty p5.js table stay, as does a
+backup you downloaded; clearing the site's data in the browser removes those two keys as well.
 
 The body mass is optional. It is set in Settings, kept only under `boxer.hud.v1`, and used
 only for the estimates with a mass in them ([biomechanics](biomechanics.md)).
@@ -137,16 +153,22 @@ counts by kind under `detail` and `faults` of a block.
 - **Import** reads such a file back; each record is validated, and a record that is already
   there is not duplicated.
 - **Delete one record** in its detail in the history; the button asks twice.
-- **Delete everything** by clearing this site's data in the browser's settings.
+- **Delete everything BoxER recorded** with Settings → Soukromí → Smazat všechna data, or every
+  key by clearing this site's data in the browser's settings.
 
 ## What this does not protect
 
 - **The host sees the visit.** Like any web server, GitHub Pages sees that a file was requested,
   from which address and with which browser. It sees nothing of what happens after the files
   have loaded.
-- **Spoken corrections.** The browser picks the Czech voice. Some browsers offer online voices,
-  which receive the text they speak (a short correction such as a fault's name), never a picture
-  or a landmark. Turning speech off in Settings keeps the beeps and avoids it.
+- **Spoken corrections.** An online voice is sent the text it speaks, so BoxER speaks only with a
+  Czech voice the browser marks as local (`localService`) and otherwise only shows the
+  correction; Settings say which. Whether that mark is right is up to the browser.
+- **What a page policy cannot stop.** It does not cover WebRTC, following a link, `window.open`,
+  or a worker loaded from a file of this site, and it does not stop a script injected into the
+  page. BoxER's own code uses no WebRTC, `window.open` or worker; its links to other sites open
+  only when you follow them.
+- **Browser extensions** can read and send whatever a page shows.
 - **Anyone at this browser.** `localStorage` is readable by whoever uses this browser profile, and
   a private window forgets the journal when it closes. There is no password and no encryption.
 - **No backup and no sync.** If the browser's data is cleared, the journal is gone unless you
@@ -157,23 +179,28 @@ counts by kind under `detail` and `faults` of a block.
 
 ## How it is proved
 
-The promise is a test, not a sentence (roadmap R07):
+What the tests and the policy show, and no more (roadmap R07):
 
 - **A policy on every page.** The build writes one Content Security Policy
-  ([`CSP`](../src/privacy/local.ts)) into each page's head. `connect-src 'self'` means no script
-  on the page can open a connection to another origin; every other load is limited to this site,
-  `data:` and `blob:`.
+  ([`CSP`](../src/privacy/local.ts)) into each page's head. `connect-src 'self'` stops
+  `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and `sendBeacon` to another origin; images,
+  fonts, styles, frames and forms are limited to this site, `data:` and `blob:`. What it leaves
+  open is [above](#what-this-does-not-protect). After a deploy, `prod.spec.ts` reads the policy
+  from every served page.
 - **A request audit in a real browser.**
-  [`tests/e2e/local-only.spec.ts`](../tests/e2e/local-only.spec.ts) records every request of the
-  landing page, the project page, the whole demo routine with `?record=1` keeping every pose, and
-  the camera path loading the pose model, on desktop and phone. Each must be this site's own, the
-  policy must be on the page, and the browser must report no violation of it.
-- **What left the device, on screen.** Settings show how many of the files the page loaded went
-  anywhere but this site, from the browser's own resource timing: zero, so not a byte left.
+  [`tests/e2e/local-only.spec.ts`](../tests/e2e/local-only.spec.ts) records every request,
+  WebSocket, popup and peer connection of the landing page, the project page, the demo athlete's
+  training with `?record=1` keeping every pose, and a camera session that runs past MediaPipe's
+  first report and closes the model, in Chromium at desktop and phone size. Each must be this
+  site's own, and the policy must have had nothing to block. A control runs the same camera
+  session without the protection and must catch the report.
+- **The requests, on screen.** Settings show how many files the page has loaded since it was
+  opened and how many came from anywhere but this site, from the browser's own resource timing.
+  That list holds no WebSocket, WebRTC or speech, so it is a view, not the proof.
 - **Delete-all, proved.** The same suite saves data, deletes it, reloads, and finds no `boxer.*`
   key and no IndexedDB database.
-- **The source, too.** The offline gate `scripts/gates/local-only.mjs` refuses a network call in
-  `src/` and a page that loads a script or stylesheet from another origin.
+- **The source, too.** The offline gate `scripts/gates/local-only.mjs` refuses an unexplained
+  network call in `src/` and a page that loads a script or stylesheet from another origin.
 
 ## See also
 

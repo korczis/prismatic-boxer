@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   boxerKeys, CSP, cspMeta, deleteAll, KEY_PREFIX, traffic, withCsp,
 } from '../../src/privacy/local';
+import { METRICS_URL, refuseMetrics } from '../../src/privacy/metrics';
 
 /** A storage like the browser's, over a Map. */
 function storage(entries: Record<string, string>) {
@@ -34,6 +36,33 @@ describe('content security policy (R07)', () => {
     expect(out).toContain(`<meta charset="utf-8">\n    ${cspMeta()}\n    <title>`);
     expect(withCsp(out)).toBe(out);
     expect(() => withCsp('<html><head></head></html>')).toThrow(/without <meta charset>/);
+  });
+});
+
+describe('the usage report of MediaPipe', () => {
+  it('is refused before it is a request; every other request passes', async () => {
+    const sent: unknown[] = [];
+    const scope = { fetch: (async (input: unknown) => {
+      sent.push(input);
+      return new Response('ok');
+    }) as typeof fetch };
+    refuseMetrics(scope);
+    const once = scope.fetch;
+    refuseMetrics(scope);
+    expect(scope.fetch, 'guarded once, however often the camera starts').toBe(once);
+    const post = { method: 'POST', body: 'x' };
+    for (const input of [METRICS_URL, new URL(METRICS_URL), new Request(METRICS_URL, post)]) {
+      expect((await scope.fetch(input, post)).status).toBe(403);
+    }
+    expect(sent).toEqual([]);
+    expect(await (await scope.fetch('/models/pose.task')).text()).toBe('ok');
+    expect(sent).toEqual(['/models/pose.task']);
+  });
+
+  it('goes to the address the installed package holds', () => {
+    const bundle = readFileSync('node_modules/@mediapipe/tasks-vision/vision_bundle.mjs', 'utf8');
+    const hosts = new Set(bundle.match(/https?:\/\/[\w./-]+/g));
+    expect([...hosts]).toEqual([METRICS_URL]);
   });
 });
 

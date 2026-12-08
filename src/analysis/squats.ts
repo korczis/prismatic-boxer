@@ -1,6 +1,7 @@
 import { LM, type PoseFrame } from '../vision/types';
-import { present, torsoTilt } from './body';
+import { footSplit, present, torsoTilt } from './body';
 import { angleDeg, Ema, mid, visibility } from './geometry';
+import { LUNGE_SPLIT } from './lunges';
 import { PLANK_TILT } from './pushups';
 
 export type SquatFault = 'shallowSquat';
@@ -86,6 +87,8 @@ export class SquatAnalyzer {
   /** Pictures of the bend in progress, and those of them with only one knee bent. */
   private bent = 0;
   private oneLeg = 0;
+  /** Those of them with one foot ahead of the other. */
+  private split = 0;
   /** The hips at the top, and the lowest they got since. */
   private top = { y: 0, torso: 0 };
   private low = 0;
@@ -118,13 +121,17 @@ export class SquatAnalyzer {
     if (a <= t.SQUAT_SHALLOW) {
       this.bent++;
       if (oneLegged(f, t.SQUAT_SHALLOW)) this.oneLeg++;
+      if (footSplit(f) >= LUNGE_SPLIT) this.split++;
     }
     if (this.phase === 'up' && a <= t.SQUAT_DOWN) {
       this.phase = 'down';
     } else if (a >= t.SQUAT_UP) {
       // Down from the top and up again: someone who sat down and stretched the legs stays low.
       const drop = (this.low - Math.max(this.top.y, y)) / this.top.torso;
-      const squat = this.oneLeg * 2 <= this.bent && f.t - this.repStart <= SQUAT_MAX_MS
+      // A bend in a split stance is a lunge (or a step), also when the far leg is badly seen and
+      // the lunge analyser counts nothing.
+      const squat = Math.max(this.oneLeg, this.split) * 2 <= this.bent
+        && f.t - this.repStart <= SQUAT_MAX_MS
         && drop >= (this.phase === 'down' ? SQUAT_DROP : SQUAT_DROP / 2);
       if (squat && this.phase === 'down') {
         this.reps++;
@@ -147,6 +154,7 @@ export class SquatAnalyzer {
     this.minKnee = 180;
     this.bent = 0;
     this.oneLeg = 0;
+    this.split = 0;
     this.top = hips(f);
     this.low = this.top.y;
     this.repStart = f.t;

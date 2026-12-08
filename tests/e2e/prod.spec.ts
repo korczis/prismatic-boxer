@@ -1,4 +1,5 @@
 import { ECOSYSTEM } from '../../src/landing/ecosystem';
+import { cspMeta } from '../../src/privacy/local';
 import { expect, test } from './fixtures';
 import { expectVersion } from './version';
 
@@ -13,6 +14,12 @@ test('production serves the expected commit', async ({ request }) => {
   const res = await request.get(`revision.txt?nocache=${sha}`);
   expect(res.ok()).toBe(true);
   expect((await res.text()).trim()).toBe(sha);
+});
+
+test('every page is served with the content security policy', async ({ request }) => {
+  for (const path of ['./', './app/', './projekt/']) {
+    expect(await (await request.get(path)).text(), path).toContain(cspMeta());
+  }
 });
 
 test('the landing page diagnoses its live athlete and leads into the app', async ({ page }) => {
@@ -51,6 +58,19 @@ test('the demo athlete is recognised and counted', async ({ page }) => {
   }).toBeGreaterThan(0);
 });
 
+test('AR pads go up at the demo athlete and its punches hit them', async ({ page }) => {
+  await page.goto('./app/#/ar?src=demo&rounds=2');
+  const score = page.getByTestId('ar-score');
+  await expect(score).toHaveAttribute('data-live', /[1-9]/, { timeout: 15_000 });
+  await expect.poll(async () => Number(await score.getAttribute('data-hits')), {
+    timeout: 20_000,
+  }).toBeGreaterThan(0);
+  await expect(page.getByTestId('ar-stage')).toHaveAttribute('data-state', 'done', {
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId('ar-saved')).toBeVisible();
+});
+
 test('every kind has pages, and a page draws its live chart and leads on', async ({ page }) => {
   await page.goto('./app/#/k');
   const kinds = page.getByTestId('kind-card');
@@ -87,6 +107,38 @@ test('the social card, the figures and the project page are served', async ({ pa
   expect((await request.get(figure!)).ok()).toBe(true);
   await page.goto('./projekt/');
   await expect(page.getByTestId('knowledge-recognition-tuned-on-a-model')).toBeVisible();
+});
+
+test('the installed app serves a training offline, scoped to the site, cached per build', async ({
+  page, context, baseURL,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto('./app/');
+  const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+  // Scope is the Pages subpath (/prismatic-boxer/), read from production, not assumed.
+  expect(scope).toBe(new URL('./', baseURL).href);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const names = await page.evaluate(async () => (await caches.keys())
+    .filter((k) => k.startsWith('boxer-')));
+  expect(names).toHaveLength(1);
+  const sha = process.env.EXPECTED_SHA;
+  if (sha) expect(names[0].startsWith(`boxer-${sha.slice(0, 12)}-`)).toBe(true);
+  // A missing page stays a 404 while the worker controls the site.
+  const dead = await page.goto('./no-such-page/');
+  expect(dead?.status()).toBe(404);
+  await page.goto('./app/');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  const res = await page.goto('./app/?offline=1#/trenink?mode=auto&src=demo&demo=demo&speed=3');
+  expect(res?.fromServiceWorker()).toBe(true);
+  await expect(page.getByTestId('offline')).toBeVisible();
+  // Offline the app still says which build it is.
+  if (sha) await expect(page.getByTestId('build-version')).toHaveAttribute('data-sha', sha);
+  const count = page.getByTestId('rep-count');
+  await expect.poll(async () => Number(await count.getAttribute('data-count')), {
+    timeout: 45_000,
+  }).toBeGreaterThan(0);
+  await context.setOffline(false);
 });
 
 test('production shows the version package.json declares and the commit it serves',

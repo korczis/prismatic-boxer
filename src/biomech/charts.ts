@@ -154,7 +154,7 @@ export function mountBiomechCharts(
   opts: { hz?: number; windowS?: number } = {},
 ): BiomechCharts {
   const rec = new Recorder(opts.hz ?? CHART_HZ, opts.windowS ?? WINDOW_S);
-  host.innerHTML = `<section class="rounded-lg border border-gray-200 bg-white p-3 shadow-sm
+  host.innerHTML = `<section class="rounded-lg border border-gray-200 bg-white p-3
     sm:p-4 dark:border-gray-700 dark:bg-gray-800" data-frame="bio-charts"
     data-testid="bio-charts" data-paused="false" data-updates="0">
     <div class="mb-3 flex flex-wrap items-center gap-2">

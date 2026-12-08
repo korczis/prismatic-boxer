@@ -28,7 +28,7 @@ describe('the plan catalogue', () => {
   it('is valid, and every plan names only recognised exercises', () => {
     expect(validatePlans(catalogue)).toEqual([]);
     expect(PLANS.map((p) => p.level)).toEqual(['beginner', 'intermediate', 'advanced', 'break',
-      'break', 'beginner', 'intermediate', 'intermediate', 'advanced']);
+      'break', 'beginner', 'intermediate', 'intermediate', 'advanced', 'beginner']);
     for (const p of PLANS) {
       for (const d of p.days) for (const s of d.steps) expect(EXERCISES).toContain(s.exercise);
     }

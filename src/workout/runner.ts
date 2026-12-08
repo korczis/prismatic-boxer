@@ -1,6 +1,6 @@
-import { countsReps, type Exercise } from '../vision/types';
+import type { Exercise } from '../vision/types';
 import { totalsOf } from './totals';
-import type { Block, Cue, Phase, Totals } from './types';
+import { COUNTS_REPS, type Block, type Cue, type Phase, type Totals } from './types';
 
 export type RunStatus = 'running' | 'paused' | 'finished' | 'abandoned';
 
@@ -293,7 +293,7 @@ export class Runner {
         sets: 0,
         workMs: p.measured ? 0 : null,
         restMs: 0,
-        reps: countsReps(p.exercise) ? 0 : null,
+        reps: COUNTS_REPS.includes(p.exercise) ? 0 : null,
       };
       blocks.set(p.exercise, b);
       if (b.workMs !== null) b.workMs += ms;

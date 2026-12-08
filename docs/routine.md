@@ -119,6 +119,7 @@ Every plan in the catalogue, with its first and last day run through the real pr
 | **Žebříček kliků** (`kliky-zebricek`) | `intermediate` | 6 | whole body, in a room | 2.5 min work, 3 min rest, 22 reps | 3 min work, 3 min rest, 31 reps |
 | **Krátké intervaly** (`intervaly`) | `intermediate` | 4 | whole body, in a room | 4 min work, 3.3 min rest, 16 reps | 7 min work, 2.5 min rest, 22 reps |
 | **Boxerská kola** (`boxerska-kola`) | `advanced` | 4 | whole body, in a room | 12 min work, 3.5 min rest, 22 reps | 21 min work, 7.5 min rest, 37 reps |
+| **Celé tělo** (`cele-telo`) | `beginner` | 3 | whole body, in a room | 2.7 min work, 1.3 min rest | 5.8 min work, 3.7 min rest, 16 reps |
 <!-- boxer:derived:end plans -->
 
 The plans page and each plan's page open with an explainer

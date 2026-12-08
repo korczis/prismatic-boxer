@@ -6,7 +6,7 @@ import { GLOSSARY, type GlossaryGroup } from '../analysis/glossary';
 import { createTsKernel } from '../kernel/index';
 import { DEMO, programmeLength, truthCount, type Segment } from '../demo/synth';
 import { demoTrace } from '../replay/demo';
-import { score, type Report } from '../replay/score';
+import { replay, score, type Report } from '../replay/score';
 import { decodeFrame, encodeFrame, type Trace } from '../replay/trace';
 import { EXERCISES, type Exercise } from '../vision/types';
 import { countWord } from '../ui/labels';
@@ -85,17 +85,16 @@ export const mayClaimAccuracy = (real: Real = REAL): boolean =>
 let clean: Trace | null = null;
 
 /**
- * The demo trace as the camera path delivers it: every frame a person is in gets jitter (`cm`
- * centimetres from peak to peak on each axis) and then the One Euro filter that stands between
- * the model and the coach in the app (src/vision/camera.ts), here the kernel's TypeScript twin.
+ * The demo trace as the pose model would return it from a shaky camera: every frame a person is
+ * in gets jitter (`cm` centimetres from peak to peak on each axis). The filter comes after it, in
+ * runReplay.
  */
 export function cameraTrace(cm: number, base: Trace = (clean ??= demoTrace())): Trace {
-  const kernel = createTsKernel();
   return {
     ...base,
     frames: base.frames.map((row) => {
       const f = decodeFrame(row);
-      return f ? encodeFrame(kernel.smooth(shake(f, row[0], cm)), row[0]) : row;
+      return f ? encodeFrame(shake(f, row[0], cm), row[0]) : row;
     }),
   };
 }
@@ -162,9 +161,12 @@ export const pendingHtml = (): string => replayHtml({ noise: 0, falseStarts: 0,
   rows: EXERCISES.filter((e) => SYNTHETIC.byExercise[e] > 0).map((exercise) => ({ exercise,
     labelled: SYNTHETIC.byExercise[exercise], counted: 0, matched: 0 })) }, true);
 
-/** Replays the labelled synthetic trace through the app's filter and coach, with the noise. */
-export const runReplay = (noise: number): ReplayView =>
-  replayView(score(cameraTrace(noise)), noise);
+/** Replays the labelled synthetic trace, with the noise, the way the training view reads the
+ *  camera: the punches before the filter (the kernel's TypeScript twin), the rest after it. */
+export function runReplay(noise: number): ReplayView {
+  const trace = cameraTrace(noise);
+  return replayView(score(trace, replay(trace, createTsKernel())), noise);
+}
 
 /** The training plans the app ships, for the count the page links. */
 export const PLAN_COUNT = PLANS.length;
