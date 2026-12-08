@@ -10,12 +10,12 @@ import {
 import { GUARD_GRACE, STRAIGHT_ELBOW } from '../analysis/shadowbox';
 import { CHANNELS, ANGLES } from '../kernel/index';
 import { plural } from '../ui/format';
-import { ADVICE_TEXT, JOINT_TEXT } from '../ui/labels';
+import { ADVICE_TEXT, EXERCISE_NAME, JOINT_TEXT } from '../ui/labels';
 import {
   ARM_TO_SHOULDERS, CENTRE_BAND, EDGE, GROUPS, LYING_TILT, MIN_SHOULDERS, REACH_SLACK,
   SEEN_VISIBILITY,
 } from '../vision/framing';
-import { EXERCISES, LANDMARK_COUNT } from '../vision/types';
+import { EXERCISES, LANDMARK_COUNT, type Exercise } from '../vision/types';
 
 export const STORY_STATUS = 'draft' as const;
 
@@ -443,7 +443,9 @@ export const STORY = {
   techniques: {
     title: 'Technika v pohybu',
     lead:
-      'Ukázky pohybů, které BoxER umí rozpoznat. Každý nákres ukazuje jednoduchý průběh; '
+      `BoxER umí rozpoznat ${EXERCISES.length} ${exerciseWord()}: `
+      + `${EXERCISES.map((e) => EXERCISE_NAME[e].toLowerCase()).join(', ')}. Tady jsou ukázky; `
+      + 'klepnutím na kartu otevřeš stránku cviku. Každý nákres ukazuje jednoduchý průběh; '
       + 'kamera sleduje klouby, sílu nevidí.',
     label: 'Schematické znázornění',
     try: 'Ukázat v simulátoru',
@@ -464,6 +466,7 @@ export const STORY = {
         ],
         source: { label: 'Analyzátor kliků', path: 'src/analysis/pushups.ts' },
         motion: 'pushups',
+        exercise: 'pushups' satisfies Exercise,
       },
       {
         id: 'circles',
@@ -481,6 +484,7 @@ export const STORY = {
         ],
         source: { label: 'Analyzátor kroužení', path: 'src/analysis/armCircles.ts' },
         motion: 'circles',
+        exercise: 'armCircles' satisfies Exercise,
       },
       {
         id: 'shadowbox',
@@ -497,6 +501,7 @@ export const STORY = {
         ],
         source: { label: 'Analyzátor úderů', path: 'src/analysis/shadowbox.ts' },
         motion: 'shadowbox',
+        exercise: 'shadowbox' satisfies Exercise,
       },
     ],
   },

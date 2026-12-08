@@ -2,7 +2,9 @@
 // into index.html), so the page is complete before any script runs. Alpine directives in the
 // markup are bound by src/landing/main.ts. Class lists are adapted from the Flowbite Pro
 // marketing blocks (header, hero, feature, FAQ, footer).
+import { entityHref } from '../entities/route';
 import { DEMO_FPS } from '../replay/demo';
+import type { Exercise } from '../vision/types';
 import { byRole, ROLE_NAME } from './ecosystem';
 import { pipelines } from './pipeline';
 import { MOTIONS } from './motions';
@@ -33,6 +35,10 @@ export const appHref = (base: string, route: AppRoute): string => `${base}app/${
 /** The app's glossary opened at one term. */
 export const termHref = (base: string, id: string): string =>
   `${base}app/#/slovnik?term=${encodeURIComponent(id)}`;
+
+/** The app's own page of an exercise. */
+export const exerciseHref = (base: string, id: Exercise): string =>
+  `${base}app/${entityHref({ kind: 'exercise', id })}`;
 
 const ICON = {
   camera: 'M3 7h3l2-3h8l2 3h3v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
@@ -315,9 +321,13 @@ export function pipeline(base: string): string {
     + tech() + '</div></section>';
 }
 
-export function techniques(): string {
+/**
+ * The technique cards. The name links to the exercise's page in the app and its hit area covers
+ * the card; the source and the simulator button lie above it.
+ */
+export function techniques(base: string): string {
   const t = STORY.techniques;
-  const cards = t.items.map((x) => '<article class="flex flex-col overflow-hidden rounded-xl border '
+  const cards = t.items.map((x) => '<article class="relative flex flex-col overflow-hidden rounded-xl border '
     + 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900" '
     + `data-testid="technique-${x.id}"><figure class="bg-gray-950 p-3 sm:p-4" `
     + `data-skeleton-slot="technique-${x.id}">`
@@ -326,14 +336,20 @@ export function techniques(): string {
     + '<div class="flex flex-1 flex-col p-5 sm:p-6">'
     + `<p class="mb-2 font-mono text-xs font-semibold uppercase tracking-widest `
     + `text-primary-800 dark:text-primary-400">${esc(x.position)}</p>`
-    + `<h3 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">${esc(x.name)}</h3>`
+    + `<h3 class="mb-1 text-xl font-bold text-gray-900 dark:text-white">`
+    + `<a href="${esc(exerciseHref(base, x.exercise))}" data-testid="technique-page-${x.id}" `
+    + 'class="inline-flex min-h-12 min-w-12 items-center gap-2 hover:underline '
+    + 'focus:outline-none after:absolute after:inset-0 after:rounded-xl focus:after:ring-4 '
+    + 'focus:after:ring-inset focus:after:ring-primary-700 dark:focus:after:ring-primary-400">'
+    + `${esc(x.name)}${icon('right', 'h-5 w-5')}</a></h3>`
     + `<p class="mb-4 text-gray-600 dark:text-gray-300">${esc(x.summary)}</p>`
     + '<ol class="mb-5 space-y-3 text-sm text-gray-600 dark:text-gray-300">'
     + x.phases.map((phase, i) => '<li class="flex gap-3"><span class="mt-0.5 flex h-6 '
       + 'w-6 shrink-0 items-center justify-center rounded-full bg-primary-100 font-mono text-xs '
       + 'font-bold text-primary-900 dark:bg-primary-950 dark:text-primary-300">'
       + `${i + 1}</span><span>${esc(phase)}</span></li>`).join('')
-    + '</ol><div class="mt-auto border-t border-gray-200 pt-2 dark:border-gray-800">'
+    + '</ol><div class="relative z-10 mt-auto border-t border-gray-200 pt-2 '
+    + 'dark:border-gray-800">'
     + `${sourceChip(x.source)}<button type="button" class="mt-2 inline-flex min-h-12 w-full `
     + 'items-center justify-center gap-2 rounded-lg bg-primary-400 px-4 py-3 font-semibold '
     + 'text-gray-950 hover:bg-primary-300 focus:ring-4 focus:ring-primary-300 '
@@ -870,7 +886,7 @@ export function ecosystem(): string {
 export function renderMain(base: string): string {
   return `<main id="prijem-top">${hero(base)}${teaser()}${framingCheck(base)}${method(base)}`
     + `${why()}${chart()}${vitals()}`
-    + techniques() + pipeline(base) + laboratory() + carousel(base) + news(base) + family(base)
+    + techniques(base) + pipeline(base) + laboratory() + carousel(base) + news(base) + family(base)
     + `${algoglyph(base)}${faq()}${cta(base)}</main>`;
 }
 

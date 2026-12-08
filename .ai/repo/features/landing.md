@@ -46,6 +46,8 @@ projects BoxER is built on, from `src/landing/ecosystem.ts`.
 - The hero athlete and the virtual camera read a joint's confidence by the app's one rule
   (`visibility` in `src/analysis/geometry.ts`): a missing, NaN or infinite confidence is unseen,
   so it is neither drawn nor counted in the framing.
+- Each technique card opens its exercise's page in the app (`#/k/exercise/<id>`); the number and
+  the names of the exercises in the copy come from `EXERCISES`.
 - The plan count and the glossary (count and one term per group) are whole-card links
   (`data-card`) into the app, derived from `PLANS` and `GLOSSARY`.
 - The gate `scripts/gates/claims.mjs` (run by `scripts/gates/run.mjs`, so by gate `gates`)
