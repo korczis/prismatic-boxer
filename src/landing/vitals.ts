@@ -5,6 +5,7 @@ import {
 } from '../analysis/pushups';
 import { pose, type Motion } from '../demo/synth';
 import { STORY } from './story';
+import { themeById } from '../theme/themes';
 
 /** [seconds, value] points; events as [seconds, value, label]. */
 export type Point = [number, number];
@@ -72,21 +73,25 @@ export function circleVitals(msEach = 5200, fps = 30): CircleVitals {
   return { series, circles };
 }
 
-/** Colours the charts take from the page theme (dataviz palette slots and ink tokens). */
+/** The theme a chart is drawn in: dark or not, and which theme of the registry. */
 export interface ChartTheme {
   dark: boolean;
+  /** A theme of src/theme/themes.ts; without one, the dark or the light theme. */
+  theme?: string;
 }
 
+/** The theme's ECharts tokens (src/theme/themes.ts): ink, axes, the accent line, palette slots
+ *  1-3. */
 export function tokens(t: ChartTheme) {
-  const ink = t.dark
-    ? { ink: '#e4e4e7', muted: '#a1a1aa', grid: '#3f3f46', line: '#d9f63f' }
-    : { ink: '#141416', muted: '#52525b', grid: '#e4e4e7', line: '#5d6c16' };
-  // Palette slots 1-3 of the validated dataviz palette, light and dark.
-  const slots = t.dark
-    ? { a: '#3987e5', b: '#d95926', c: '#199e70' }
-    : { a: '#2a78d6', b: '#eb6834', c: '#1baf7a' };
-  return { ...ink, ...slots };
+  const c = (themeById(t.theme ?? '') ?? themeById(t.dark ? 'dark' : 'light')!).chart;
+  return {
+    ink: c.ink, muted: c.muted, grid: c.grid, line: c.accent,
+    a: c.palette[0], b: c.palette[1], c: c.palette[2],
+  };
 }
+
+/** The name a chart box records for the theme it drew. */
+export const renderedAs = (t: ChartTheme): string => t.theme ?? (t.dark ? 'dark' : 'light');
 
 const axisStyle = (k: ReturnType<typeof tokens>) => ({
   axisLine: { lineStyle: { color: k.grid } },

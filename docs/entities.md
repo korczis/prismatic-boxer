@@ -132,6 +132,15 @@ and the actions; the figure and the live charts; the row's own sections; *how to
 *what the elements mean*, *method and limits* and *common mistakes and fixes*; the relations and
 the backlinks as cards, grouped by kind; and the previous and next row of the kind.
 
+A row that a plate of the sister gallery [algoglyph](https://korczis.github.io/algoglyph/)
+explains also shows that plate as a card, after its own sections
+([`src/ui/plates.ts`](../src/ui/plates.ts)); the glossary entry of the row shows the same cards.
+Which plate explains which row is declared once, in the `about` list of each plate in `PLATES`
+([`src/landing/family.ts`](../src/landing/family.ts)); the README, `docs/glossary.md` and the
+*Explained on algoglyph* section of each document a plate names are generated from it. A plate
+that simulates physics a camera cannot measure (a punch's impact, the kinetic chain) carries a
+*model* badge.
+
 ## Derivations
 
 [`src/entities/derive.ts`](../src/entities/derive.ts) holds what every kind shares.

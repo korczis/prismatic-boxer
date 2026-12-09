@@ -3,6 +3,7 @@
  * Content Security Policy every page carries, the count of requests that went anywhere but this
  * site, and the deletion of everything BoxER keeps.
  */
+import { THEME_KEY } from '../theme/themes';
 
 /**
  * Every page's policy. `connect-src 'self'` stops every request, socket and beacon a script
@@ -64,17 +65,23 @@ export function traffic(entries: ReadonlyArray<{ name: string }>, origin: string
 /** The prefix of every key BoxER writes to the browser's storage. */
 export const KEY_PREFIX = 'boxer.';
 
+/** BoxER's keys without the prefix: the theme (its name is the convention Flowbite's switch
+ *  reads). A remembered Růžová would hint that the Po porodu programme was opened, so it goes
+ *  with the rest. */
+export const UNPREFIXED_KEYS: readonly string[] = [THEME_KEY];
+
 /** The keys BoxER holds in a storage, sorted. */
 export function boxerKeys(storage: Pick<Storage, 'length' | 'key'>): string[] {
   const out: string[] = [];
   for (let i = 0; i < storage.length; i++) {
     const k = storage.key(i);
-    if (k?.startsWith(KEY_PREFIX)) out.push(k);
+    if (k && (k.startsWith(KEY_PREFIX) || UNPREFIXED_KEYS.includes(k))) out.push(k);
   }
   return out.sort();
 }
 
-/** Deletes everything BoxER keeps in a storage; returns the keys it removed. */
+/** Deletes everything BoxER keeps in a storage, the theme included; returns the keys it
+ *  removed. */
 export function deleteAll(storage: Pick<Storage, 'length' | 'key' | 'removeItem'>): string[] {
   const keys = boxerKeys(storage);
   for (const k of keys) storage.removeItem(k);

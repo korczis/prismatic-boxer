@@ -37,6 +37,10 @@ export const PUBLIC_SKIP: readonly RegExp[] = [
   /^mediapipe\/wasm\/vision_wasm_module_internal\./,
   /^wasm\/source\.txt$/,
   /^(?:robots\.txt|sitemap\.xml|humans\.txt)$/,
+  // The share pages and their cards (src/ui/share.ts) are for link crawlers; a visitor's browser
+  // leaves them for the app at once. scripts/share.mjs writes them after the build, so no
+  // manifest lists them; this keeps it so if they ever come from public/.
+  /^(?:[a-z]{2}\/)?s\//,
   /(?:^|\/)\.[^/]+$/,
 ];
 
@@ -63,9 +67,31 @@ export interface ChunkInfo {
   dynamicImports: string[];
   /** The source modules in the chunk. */
   moduleIds?: string[];
+  /** An HTML page's entry that Vite folded into the page and removed from the output: its file
+   *  is never written, the chunks it imports are (see withInlinedEntries). */
+  inlined?: boolean;
   viteMetadata?: { importedCss: Set<string>; importedAssets: Set<string> };
 }
 export type BundleInfo = Record<string, ChunkInfo | { type: 'asset'; fileName: string }>;
+
+/** The entry chunks of a bundle, as they are before Vite's HTML plugin writes the pages. */
+export function entryChunks(bundle: BundleInfo): ChunkInfo[] {
+  return Object.values(bundle).filter((c): c is ChunkInfo => c.type === 'chunk' && c.isEntry);
+}
+
+/**
+ * The bundle with the page entries Vite removed put back, marked `inlined`. An HTML page whose
+ * entry chunk is nothing but imports (two pages sharing one app, as `app/` and its English
+ * mirror `en/app/` do, leave the app in a shared chunk) gets those imports as its own script
+ * tags, and Vite deletes the entry chunk before writeBundle; without it the page has no graph.
+ * `entries` is entryChunks() taken in generateBundle before Vite's own (order 'pre').
+ */
+export function withInlinedEntries(bundle: BundleInfo, entries: readonly ChunkInfo[]):
+  BundleInfo {
+  const out: BundleInfo = { ...bundle };
+  for (const e of entries) if (!(e.fileName in out)) out[e.fileName] = { ...e, inlined: true };
+  return out;
+}
 
 /** The app's page: a navigation under its directory falls back to it offline. */
 export const APP_PAGE = 'app/index.html';
@@ -94,9 +120,12 @@ export function pageGraph(bundle: BundleInfo, root: string, page = APP_PAGE): st
   if (!entry) throw new Error(`service worker: the bundle has no entry for ${page}`);
   const byName = new Map(chunks.map((c) => [c.fileName, c]));
   const out = new Set<string>();
+  const seen = new Set<string>();
   const walk = (c: ChunkInfo) => {
-    if (out.has(c.fileName)) return;
-    out.add(c.fileName);
+    if (out.has(c.fileName) || seen.has(c.fileName)) return;
+    // An inlined entry is not a file of the build; what it imports is.
+    if (c.inlined) seen.add(c.fileName);
+    else out.add(c.fileName);
     for (const f of c.viteMetadata?.importedCss ?? []) out.add(f);
     for (const f of c.viteMetadata?.importedAssets ?? []) out.add(f);
     for (const f of [...c.imports, ...c.dynamicImports]) {

@@ -90,8 +90,8 @@ describe('the evidence the page states', () => {
     for (const r of clean.rows) expect([r.counted, r.matched]).toEqual([r.labelled, r.labelled]);
     // What every slider position counts (circles, push-ups, punches).
     expect(at.map((v) => v.rows.map((r) => r.counted).join(' '))).toEqual([
-      '16 6 20', '16 6 20', '16 6 20', '16 6 20', '16 6 19', '16 6 19', '16 6 19',
-      '16 5 20', '16 5 20', '16 5 20', '16 5 20',
+      '16 6 20', '16 6 20', '16 6 20', '16 6 20', '16 6 20', '16 6 20', '16 6 19',
+      '16 5 19', '16 5 19', '16 5 19', '16 5 19',
     ]);
     for (const v of at) {
       expect(v.falseStarts).toBe(0);

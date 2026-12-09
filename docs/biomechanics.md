@@ -379,6 +379,16 @@ area, the punch force, the shoulder-hip separation), and a chart of the clip und
 skeleton when clicked. The [3D gallery](https://korczis.github.io/prismatic-boxer/app/#/galerie)
 plays every technique. The component, its spec and its layers: [Embedding](embedding.md).
 
+## Explained on algoglyph
+
+<!-- boxer:derived:begin algoglyph -->
+Live simulations in the sister gallery [algoglyph](https://korczis.github.io/algoglyph/), on synthetic data; none of them sees a camera. Written by `scripts/readme.mjs` from `PLATES` in [`src/landing/family.ts`](../src/landing/family.ts).
+
+- [A joint angle from three noisy landmarks](https://korczis.github.io/algoglyph/#/p/joint-angle): Every joint angle in BoxER is the angle between three points from the camera. The plate shows how far a few pixels of noise move it, why a straight arm never reads 180° and why the picture's angle is not the joint's when the body turns. Here: [Joints](#joints).
+- [A punch as impulse and contact](https://korczis.github.io/algoglyph/#/p/punch-impulse) *(model)*: A model, not a measurement: a punch landing as two bodies with a spring and a damper. Contact is over within one camera frame, so a camera does not see the impact force. BoxER's force is an estimate from the body mass set in Settings (a default until then) and a mean over the whole stroke. Here: [Punches](#punches).
+- [The kinetic chain of a punch](https://korczis.github.io/algoglyph/#/p/kinetic-chain) *(model)*: A model: the punch starts in the hips, goes on through the shoulders and ends in the fist. BoxER measures how many milliseconds before the wrist's peak speed the hip and shoulder lines turn fastest; the plate shows why that order matters. Here: [Punches](#punches).
+<!-- boxer:derived:end algoglyph -->
+
 ## See also
 
 - [The pose kernel](wasm.md): the filter, the ABI and the build.

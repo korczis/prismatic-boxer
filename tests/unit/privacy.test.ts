@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  boxerKeys, CSP, cspMeta, deleteAll, KEY_PREFIX, traffic, withCsp,
+  boxerKeys, CSP, cspMeta, deleteAll, KEY_PREFIX, traffic, UNPREFIXED_KEYS, withCsp,
 } from '../../src/privacy/local';
 import { METRICS_URL, refuseMetrics } from '../../src/privacy/metrics';
+import { THEME_KEY } from '../../src/theme/themes';
 
 /** A storage like the browser's, over a Map. */
 function storage(entries: Record<string, string>) {
@@ -82,12 +83,13 @@ describe('what left the device', () => {
 });
 
 describe('delete-all', () => {
-  it('removes every key BoxER wrote and nothing else', () => {
-    const s = storage({ 'boxer.journal.v1': '{}', 'boxer.hud.v1': '{}', 'color-theme': 'dark',
+  it('removes every key BoxER wrote, the theme included, and nothing else', () => {
+    const s = storage({ 'boxer.journal.v1': '{}', 'boxer.hud.v1': '{}', 'color-theme': 'ruzova',
       other: '1' });
-    expect(boxerKeys(s)).toEqual(['boxer.hud.v1', 'boxer.journal.v1']);
-    expect(deleteAll(s)).toEqual(['boxer.hud.v1', 'boxer.journal.v1']);
-    expect(s.keys()).toEqual(['color-theme', 'other']);
+    expect(boxerKeys(s)).toEqual(['boxer.hud.v1', 'boxer.journal.v1', 'color-theme']);
+    expect(deleteAll(s)).toEqual(['boxer.hud.v1', 'boxer.journal.v1', 'color-theme']);
+    expect(s.keys()).toEqual(['other']);
+    expect(UNPREFIXED_KEYS).toEqual([THEME_KEY]);
     expect(boxerKeys(s)).toEqual([]);
     expect(deleteAll(s)).toEqual([]);
     expect(KEY_PREFIX).toBe('boxer.');

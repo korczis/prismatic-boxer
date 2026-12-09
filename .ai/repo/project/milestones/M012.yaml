@@ -1,0 +1,18 @@
+id: "M012"
+title: "The served web speaks Czech and English, every page and every word"
+slug: "bilingual-web"
+order: 12
+priority: "p1"
+problem: "The owner ordered on 2026-12-08: \"cely web od ted navzdy ( .ai / majordomus ) musi byt dvoujazycne ( cz + eng ) + prepinac + automaticka detekce jazyka\". The foundation (ADR 0014, rule project.bilingual-web, the gate and its shrinking allowlist) extracts the app's shell; thousands of lines of Czech remain in the landing, the views, the guides, the entities, the content definitions and the spoken cues."
+outcome: "Every page and every word the web shows or speaks is in the catalogue in both languages, scripts/gates/i18n-allowlist.json is empty, every English page is English throughout (no lang=\"cs\" part left), and the social cards exist per language."
+acceptance_criteria:
+  - "I060 to I066 are each done or cancelled with a reason"
+  - "scripts/gates/i18n-allowlist.json lists no file"
+  - "src/i18n/html.ts EXTRACTED_PAGES lists every page and src/i18n/views.ts EXTRACTED_VIEWS every route"
+validation:
+  - "majordomus plan status --milestone M012"
+  - "node scripts/gates/i18n.mjs"
+evidence_required:
+  - "milestone_verified"
+depends_on: []
+created_at: "2026-12-08"

@@ -1,0 +1,22 @@
+id: "I053"
+milestone: "M011"
+title: "Phase 2: yoga holds recognised by Rhai scripts"
+slug: "postpartum-yoga-holds-rhai"
+priority: "p3"
+profile: "implementation"
+objective: "Child's pose, warrior II and tree as timed holds, each recognised by a Rhai script under content/exercises/ with a demo motion; the hold time counts only while the pose is seen."
+why: "The owner asked for yoga in the programme; phase 1 times these holds without recognising them."
+scope:
+  - "content/exercises"
+  - "content/thresholds"
+  - "src/demo"
+  - "tests"
+depends_on:
+  - "I051"
+acceptance_criteria:
+  - "Each hold has a script and golden outcomes on its demo motion"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

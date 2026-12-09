@@ -9,6 +9,8 @@ import { BTN, CARD, esc, icon, INPUT, pageHeader } from './dom';
 import { explainer } from './explain';
 import type { FigureSpec } from './figure';
 import { glossaryExplanation } from './glossary-explain';
+import { glossaryRef } from '../entities/kinds/refs';
+import { platesHtml } from './plates';
 import { matches } from './format';
 import { href, setParams, type Route } from './router';
 import { INSET, momentOf, mountPanel, panelHtml, type Panel } from '../viz3d/panel';
@@ -127,6 +129,7 @@ export function detail(e: GlossaryEntry, at: number, max: boolean): string {
       <th scope="col" class="py-2 text-right">Hodnota</th></tr></thead>
       <tbody>${rows}</tbody></table></div>` : ''}
     <div class="mt-4 flex flex-wrap gap-1">${links}</div>
+    ${platesHtml(glossaryRef(e.id)!, 3)}
     ${related ? `<h3 class="mt-4 text-sm font-semibold text-gray-900 dark:text-white">Souvisí
       </h3><div class="mt-2 flex flex-wrap gap-2">${related}</div>` : ''}
   </article>`;

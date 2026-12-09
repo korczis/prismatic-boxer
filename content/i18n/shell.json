@@ -1,0 +1,199 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "shell",
+  "description": "The app's shell: app/index.html (as {{t:shell.*}} placeholders), the toasts and the theme button of src/ui/stores.ts and src/main.ts, the breadcrumb's root (src/ui/dom.ts) and the version line (src/ui/version.ts).",
+  "messages": {
+    "title": {
+      "cs": "Prismatic BoxER: tréninkový deník s kamerou",
+      "en": "Prismatic BoxER: a training journal with a camera"
+    },
+    "description": {
+      "cs": "Zapni kameru a cvič. Prismatic BoxER pozná, co cvičíš, počítá opakování a hlídá techniku. Rozpoznávání běží jen v prohlížeči.",
+      "en": "Turn on the camera and train. Prismatic BoxER recognises what you are doing, counts your reps and watches your form. Recognition runs only in your browser."
+    },
+    "skip": {
+      "cs": "Přeskočit na obsah",
+      "en": "Skip to content"
+    },
+    "navMain": {
+      "cs": "Hlavní",
+      "en": "Main"
+    },
+    "navBottom": {
+      "cs": "Dolní navigace",
+      "en": "Bottom navigation"
+    },
+    "menuOpen": {
+      "cs": "Otevřít menu",
+      "en": "Open menu"
+    },
+    "menuClose": {
+      "cs": "Zavřít menu",
+      "en": "Close menu"
+    },
+    "brandTitle": {
+      "cs": "Prismatic BoxER: úvodní stránka",
+      "en": "Prismatic BoxER: home page"
+    },
+    "installTitle": {
+      "cs": "Nainstalovat BoxER jako aplikaci, která funguje i bez připojení",
+      "en": "Install BoxER as an app that works offline too"
+    },
+    "install": {
+      "cs": "Nainstalovat",
+      "en": "Install"
+    },
+    "installApp": {
+      "cs": "Nainstalovat aplikaci",
+      "en": "Install the app"
+    },
+    "installOffer": {
+      "cs": "Nainstaluj si BoxER jako aplikaci: otevře se ve vlastním okně bez lišty prohlížeče a trénink běží i bez připojení.",
+      "en": "Install BoxER as an app: it opens in its own window without the browser's bar, and training works offline too."
+    },
+    "installWhat": {
+      "cs": "Co instalace znamená",
+      "en": "What installing means"
+    },
+    "installExplain": {
+      "cs": "Prohlížeč uloží aplikaci do zařízení: ikonu na plochu nebo do nabídky, stránky, model pro rozpoznání pózy a jeho běhové prostředí. Nic se nikam neposílá, deník zůstává v tomto zařízení. S připojením aplikace sama hledá novou verzi, když ji spustíš nebo se k ní vrátíš, a nabídne ti ji k načtení. Odinstaluješ ji jako kteroukoli jinou aplikaci.",
+      "en": "The browser stores the app on this device: an icon on the home screen or in the menu, the pages, the pose model and its runtime. Nothing is sent anywhere; the journal stays on this device. When online, the app looks for a new version whenever you start it or come back to it, and offers to load it. You uninstall it like any other app."
+    },
+    "camera": {
+      "cs": "Zapnout kameru",
+      "en": "Turn on the camera"
+    },
+    "themeToggle": {
+      "cs": "Přepnout motiv",
+      "en": "Switch theme"
+    },
+    "themeDark": {
+      "cs": "Motiv: tmavý (přepnout na světlý)",
+      "en": "Theme: dark (switch to light)"
+    },
+    "themeLight": {
+      "cs": "Motiv: světlý (přepnout na systémový)",
+      "en": "Theme: light (switch to the system's)"
+    },
+    "themeSystem": {
+      "cs": "Motiv: podle systému (přepnout na tmavý)",
+      "en": "Theme: the system's (switch to dark)"
+    },
+    "local": {
+      "cs": "Rozpoznávání běží jen ve tvém prohlížeči. Obraz z kamery nikam neodchází.",
+      "en": "Recognition runs only in your browser. The camera picture goes nowhere."
+    },
+    "offlineTitle": {
+      "cs": "Jsi offline.",
+      "en": "You are offline."
+    },
+    "offlineText": {
+      "cs": "Trénink, deník i návody běží dál z tohoto zařízení.",
+      "en": "Training, the journal and the guides keep running from this device."
+    },
+    "offlineWhat": {
+      "cs": "Co funguje bez připojení",
+      "en": "What works offline"
+    },
+    "offlineDemo": {
+      "cs": "Ukázka tréninku bez kamery.",
+      "en": "The training demo without a camera."
+    },
+    "offlineCameraStored": {
+      "cs": "Trénink s kamerou: model pro rozpoznání pózy a jeho běhové prostředí jsou v tomto zařízení uložené.",
+      "en": "Training with the camera: the pose model and its runtime are stored on this device."
+    },
+    "offlineCameraMissing": {
+      "cs": "Trénink s kamerou zatím ne: model pro rozpoznání pózy tu ještě není uložený. Uloží se, když s připojením zapneš kameru nebo si aplikaci nainstaluješ.",
+      "en": "Not yet training with the camera: the pose model is not stored here yet. It is stored when you turn on the camera while online, or install the app."
+    },
+    "offlineJournal": {
+      "cs": "Deník, historie, plány, návody, knihovna a slovník.",
+      "en": "The journal, history, plans, guides, library and glossary."
+    },
+    "offlineSkeleton": {
+      "cs": "3D kostra, když jsi ji už s připojením otevřel nebo máš aplikaci nainstalovanou.",
+      "en": "The 3D skeleton, once you have opened it while online or installed the app."
+    },
+    "offlineWaits": {
+      "cs": "Co čeká na připojení: nová verze aplikace. Až se síť vrátí, aplikace se po ní podívá a nabídne ti ji k načtení.",
+      "en": "What waits for a connection: a new version of the app. When the network is back, the app looks for it and offers to load it."
+    },
+    "offlineNothingSent": {
+      "cs": "Odesílat není co: obraz z kamery ani deník zařízení neopouštějí nikdy.",
+      "en": "There is nothing to send: neither the camera picture nor the journal ever leaves the device."
+    },
+    "scriptsText": {
+      "cs": "Skript, který je počítá, se nenačetl nebo selhal, a nic se místo něj neodhaduje. Ostatní cviky, časomíra i ruční zápis běží dál. Když za to může připojení, aplikace to zkouší znovu sama; jinak obnov stránku.",
+      "en": "The script that counts them did not load or failed, and nothing guesses in its place. The other exercises, the timer and manual entry keep running. If the connection is to blame, the app retries on its own; otherwise reload the page."
+    },
+    "reload": {
+      "cs": "Obnovit stránku",
+      "en": "Reload the page"
+    },
+    "close": {
+      "cs": "Zavřít",
+      "en": "Close"
+    },
+    "crumbRoot": {
+      "cs": "Aplikace",
+      "en": "App"
+    },
+    "updateReady": {
+      "cs": "Nová verze aplikace je připravená. Běžící trénink nejdřív dokonči.",
+      "en": "A new version of the app is ready. Finish a running training first."
+    },
+    "updateLoad": {
+      "cs": "Načíst znovu",
+      "en": "Reload"
+    },
+    "version": {
+      "cs": "Verze {version}",
+      "en": "Version {version}"
+    },
+    "versionDay": {
+      "cs": "ze dne {day}",
+      "en": "of {day}"
+    },
+    "more": {
+      "cs": "Víc",
+      "en": "More"
+    },
+    "moreTitle": {
+      "cs": "Víc z aplikace",
+      "en": "More of the app"
+    },
+    "moreClose": {
+      "cs": "Zavřít nabídku",
+      "en": "Close the menu"
+    },
+    "morePlaces": {
+      "cs": "Další místa",
+      "en": "More places"
+    },
+    "explainFold": {
+      "cs": "Jak stránka funguje",
+      "en": "How this page works",
+      "note": "The one row that holds a page's explanation on a phone (src/ui/explain.ts)."
+    },
+    "langName.cs": {
+      "cs": "čeština",
+      "en": "Czech"
+    },
+    "langName.en": {
+      "cs": "angličtina",
+      "en": "English"
+    },
+    "brand": {
+      "cs": "Prismatic BoxER",
+      "en": "Prismatic BoxER",
+      "same": true,
+      "note": "The product's name, never translated."
+    },
+    "switchSuffix": {
+      "cs": ", jazyk: {name}",
+      "en": ", language: {name}",
+      "note": "Read after the switcher's visible words (English, EN), so its accessible name starts with what it shows: \"EN, jazyk: angličtina\"."
+    }
+  }
+}

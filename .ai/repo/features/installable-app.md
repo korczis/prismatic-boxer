@@ -8,7 +8,7 @@ headline: Nainstalovat - the app installs from the browser and serves a whole tr
 summary: src/pwa/plugin.ts writes dist/sw.js at build time with a precache list derived from the build (every HTML page and every chunk it loads, lazy ones too, plus public/ but the files no page asks for) and a cache named after the commit; the worker answers from the cache first, a new version waits until the visitor accepts it, an open page keeps the build it was loaded with, and the shell says when it is offline and offers installing.
 status: stable
 weight: 12
-domain: training
+domain: install
 rules: [project.new-code-tested, project.e2e-covers-ui, project.user-data-stays-local, project.production-verified, project.cards-clickable, project.mobile-first]
 docs: [docs/testing.md, docs/architecture.md]
 related: [camera-recognition, wasm-kernel, landing]
@@ -63,3 +63,7 @@ it registers only when asked (`docs/testing.md`).
 
 "With the network cut, the installed app still serves a training session":
 `tests/e2e/offline.spec.ts` locally and in CI (with `tests/e2e/update.spec.ts` for a deploy), `tests/e2e/prod.spec.ts` on production.
+
+## On the landing
+
+- Opens: `app/#/`

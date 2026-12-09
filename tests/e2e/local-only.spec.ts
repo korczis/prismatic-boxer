@@ -143,7 +143,9 @@ test('settings show what left the device, and delete-all leaves nothing behind',
     await page.getByTestId('f-muted').check();
     await page.getByTestId('save-settings').click();
     await expect(page.getByTestId('toast')).toContainText('Nastavení uloženo');
+    await page.getByTestId('f-theme').selectOption('ruzova');
     await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'ruzova');
     const sent = page.getByTestId('privacy-sent');
     await expect(sent).toHaveAttribute('data-off-device', '0');
     expect(Number(await sent.getAttribute('data-requests'))).toBeGreaterThan(1);
@@ -162,13 +164,17 @@ test('settings show what left the device, and delete-all leaves nothing behind',
     await expect(page.getByTestId('f-bodyMass')).toHaveValue('');
     await expect(page.getByTestId('f-muted')).not.toBeChecked();
     await expect(page.getByTestId('delete-all')).toBeFocused();
+    // The theme goes too: a remembered Růžová would hint at the Po porodu programme.
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
     await page.reload();
     const left = await page.evaluate(async () => ({
       keys: Object.keys(localStorage).filter((k) => k.startsWith('boxer.')),
+      theme: localStorage.getItem('color-theme'),
       databases: (await indexedDB.databases()).length,
     }));
-    expect(left).toEqual({ keys: [], databases: 0 });
+    expect(left).toEqual({ keys: [], theme: null, databases: 0 });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
 test('a recorded training is gone after delete-all and a reload', async ({ page }) => {

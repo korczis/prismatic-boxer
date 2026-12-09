@@ -10,6 +10,7 @@ import { sourceUrl } from '../landing/story';
 import { BTN, CARD, CARD_LINK as CARD_BASE, esc, icon, INPUT } from './dom';
 import { panelHtml, type Panel } from '../viz3d/panel';
 import { plural } from './format';
+import { platesHtml } from './plates';
 
 /**
  * The entity pages as HTML text: the hub of every kind, a kind's index, one row's page. Pure
@@ -336,6 +337,7 @@ export function pageHtml(w: World, e: Entity, s: PageState): string {
       ${e.charts.map((c, i) => chartHtml(c, i, s)).join('')}
     </div>
     ${e.sections.map((x, i) => sectionHtml(x, open(x.id, i))).join('')}
+    ${platesHtml(e, 2)}
     ${kindFolds(k, [e], (id) => open(id))}
     <section class="${CARD}" aria-labelledby="rel-title" data-testid="entity-related">
       <h2 id="rel-title" class="mb-3 text-xl font-bold text-gray-900 dark:text-white">Souvisí

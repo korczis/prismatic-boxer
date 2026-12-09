@@ -62,7 +62,7 @@ Rychlý přímý úder přední rukou: otevírá kombinace a drží soupeře na 
 
 **Co nerozliší:** Vidíme ruku, ne zásah: rychlé natažení paže pro něco před tebou vypadá stejně. Čelem ke kameře se úder počítá, ale nehodnotí, když model ztratí hloubku paže.
 
-[`RETRACTED` = 0.6](../src/analysis/shadowbox.ts#L52), [`EXTENDED` = 0.85](../src/analysis/shadowbox.ts#L53), [`REACH_GROWTH` = 0.24](../src/analysis/shadowbox.ts#L84), [`STRAIGHT_ELBOW` = 150](../src/analysis/shadowbox.ts#L60), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score) · [Nedopnutý úder](#bentPunch)
+[`RETRACTED` = 0.6](../src/analysis/shadowbox.ts#L52), [`EXTENDED` = 0.85](../src/analysis/shadowbox.ts#L53), [`REACH_GROWTH` = 0.24](../src/analysis/shadowbox.ts#L84), [`STRAIGHT_ELBOW` = 150](../src/analysis/shadowbox.ts#L60), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score) · [Nedopnutý úder](#bentPunch) · algoglyph: [A hand on the mouse](https://korczis.github.io/algoglyph/#/p/human-pointing)
 
 ### <a id="cross"></a>Direkt zadní rukou (cross (2))
 
@@ -580,7 +580,7 @@ Body 0 až 100 za každý úder, vážený součet pěti částí. Úder se hodn
 
 **Co nerozliší:** Měří formu, jak ji vidí kamera, ne sílu ani zásah. Při nízké snímkové frekvenci, pomalé odezvě nebo úderu přímo do kamery se úder počítá, ale nehodnotí.
 
-[`SCORE_MIN_FPS` = 24](../src/analysis/quality.ts#L8), [`SCORE_MAX_LATENCY` = 100](../src/analysis/quality.ts#L10), [`FORESHORTENED` = 0.7](../src/analysis/shadowbox.ts#L96) · [`src/analysis/grading.ts`](../src/analysis/grading.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Známka 1: výborně](#grade-1)
+[`SCORE_MIN_FPS` = 24](../src/analysis/quality.ts#L8), [`SCORE_MAX_LATENCY` = 100](../src/analysis/quality.ts#L10), [`FORESHORTENED` = 0.7](../src/analysis/shadowbox.ts#L96) · [`src/analysis/grading.ts`](../src/analysis/grading.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Známka 1: výborně](#grade-1) · algoglyph: [Grading a movement with dynamic time warping](https://korczis.github.io/algoglyph/#/p/dynamic-time-warping)
 
 ### <a id="extension"></a>Propnutí
 
@@ -720,13 +720,13 @@ Jeden klik: z horní polohy dolů, dokud loket dost neklesne, a zpátky nahoru d
 
 **Jak se pozná:** Loket pod 100° a potom znovu nad 150°.
 
-[`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4), [`PUSHUP_UP` = 150](../content/thresholds/PUSHUP_UP.json#L4) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Mělký klik](#shallow) · [Série](#set)
+[`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4), [`PUSHUP_UP` = 150](../content/thresholds/PUSHUP_UP.json#L4) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Mělký klik](#shallow) · [Série](#set) · algoglyph: [Counting repetitions with hysteresis](https://korczis.github.io/algoglyph/#/p/rep-counting)
 
 ### <a id="circle"></a>Kruh (arm circle)
 
 Jedna celá otáčka natažené paže kolem ramene, dopředu nebo dozadu. Počítá se, až zápěstí oběhne celý kruh.
 
-[`CIRCLE_RADIUS` = 0.6](../content/thresholds/CIRCLE_RADIUS.json#L4), [`CIRCLING_SPEED` = 2](../content/thresholds/CIRCLING_SPEED.json#L4), [`ARMS_STRAIGHT` = 145](../content/thresholds/ARMS_STRAIGHT.json#L4) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Série](#set)
+[`CIRCLE_RADIUS` = 0.6](../content/thresholds/CIRCLE_RADIUS.json#L4), [`CIRCLING_SPEED` = 2](../content/thresholds/CIRCLING_SPEED.json#L4), [`ARMS_STRAIGHT` = 145](../content/thresholds/ARMS_STRAIGHT.json#L4) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Série](#set) · algoglyph: [Lissajous figures and phase](https://korczis.github.io/algoglyph/#/p/lissajous)
 
 ### <a id="set"></a>Série (set)
 
@@ -764,7 +764,7 @@ Trenér pozná cvik sám: když důkaz pro jeden cvik chvíli vydrží, otevře 
 
 Jeden z 33 bodů, které model MediaPipe Pose najde na těle: nos, ramena, lokty, zápěstí, boky, kolena, kotníky, paty, špičky a další. Analyzátory čtou 17 z nich.
 
-[`src/vision/types.ts`](../src/vision/types.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Viditelnost](#visibility) · [Záběr](#framing) · [Filtr One Euro](#oneEuro)
+[`src/vision/types.ts`](../src/vision/types.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Viditelnost](#visibility) · [Záběr](#framing) · [Filtr One Euro](#oneEuro) · algoglyph: [Filtering a tracked landmark, compared](https://korczis.github.io/algoglyph/#/p/landmark-filters)
 
 ### <a id="visibility"></a>Viditelnost (visibility)
 
@@ -798,7 +798,7 @@ Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, 
 
 Vyhlazení polohy bodů: když se bod hýbe pomalu, filtr potlačí chvění; když rychle, pustí pohyb skoro bez zpoždění. Běží v jádře psaném v Rustu. Údery se čtou ještě před filtrem, protože úder přímo do kamery by zploštil.
 
-[`src/kernel/index.ts`](../src/kernel/index.ts) · [the-filter](wasm.md#the-filter) · [Bod těla](#landmark) · [Odezva](#latency)
+[`src/kernel/index.ts`](../src/kernel/index.ts) · [the-filter](wasm.md#the-filter) · [Bod těla](#landmark) · [Odezva](#latency) · algoglyph: [Biquad filters, poles and zeros](https://korczis.github.io/algoglyph/#/p/biquad-filters) · algoglyph: [The One Euro filter](https://korczis.github.io/algoglyph/#/p/one-euro-filter) · algoglyph: [Filtering a tracked landmark, compared](https://korczis.github.io/algoglyph/#/p/landmark-filters)
 
 ### <a id="progression"></a>Progrese (progression)
 
@@ -832,7 +832,7 @@ Jak daleko se kloub v opakování ohne a zase natáhne. Aplikace počítá jen o
 
 **Jak se pozná:** Dole nejvýš: klik loket 100°, dřep koleno 100°, výpad přední koleno 105°.
 
-[`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4), [`SQUAT_DOWN` = 100](../content/thresholds/SQUAT_DOWN.json#L4), [`LUNGE_DOWN` = 105](../content/thresholds/LUNGE_DOWN.json#L4) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts) · [lunges-lungests](recognition.md#lunges-lungests) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Opakování](#rep) · [Mělký klik](#shallow) · [Mělký dřep](#shallowSquat) · [Mělký výpad](#lungeShallow)
+[`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4), [`SQUAT_DOWN` = 100](../content/thresholds/SQUAT_DOWN.json#L4), [`LUNGE_DOWN` = 105](../content/thresholds/LUNGE_DOWN.json#L4) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts) · [lunges-lungests](recognition.md#lunges-lungests) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Opakování](#rep) · [Mělký klik](#shallow) · [Mělký dřep](#shallowSquat) · [Mělký výpad](#lungeShallow) · algoglyph: [A joint angle from three noisy landmarks](https://korczis.github.io/algoglyph/#/p/joint-angle)
 
 ### <a id="deload"></a>Odlehčený den (deload)
 

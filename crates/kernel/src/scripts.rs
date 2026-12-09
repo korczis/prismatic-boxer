@@ -9,6 +9,10 @@
 //! `show_phase(phase)`; every name it passes must be one its interface declares. `floor(x)`
 //! takes whole numbers of a number as Math.floor does.
 //!
+//! A script times an event between frames with four more: `cross_time` and `cross_sigma` place a
+//! threshold crossing inside the frame interval and give its standard uncertainty, `peak3` and
+//! `peak3_sigma` do the same for the extreme of three samples (see `cross_time` for the models).
+//!
 //! A script keeps rows between frames in the windows its interface declares, each a table of
 //! named columns: `keep(window, column, value, ...)` appends a row naming every column once,
 //! `rows`, `first`, `quantile` and `quantile_where` read, `forget` and `forget_before` drop. A
@@ -304,6 +308,106 @@ fn show(name: ImmutableString, value: f64) -> Result<(), Box<EvalAltResult>> {
     Ok(())
 }
 
+/// The standard uncertainty of an instant known only to lie within one frame interval `dt`:
+/// a rectangular distribution of width `dt`, u = dt/sqrt(12) (GUM, JCGM 100:2008, 4.3.7). A
+/// frame's pose is an exposure of unknown phase within its interval, so no timing a script
+/// derives from frames claims less than this: it is the floor of both sigmas.
+pub fn frame_sigma(dt: f64) -> f64 {
+    dt / 12f64.sqrt()
+}
+
+/// `cross_time(prev, cur, thr, dt)`: how long before the current frame, in the unit of `dt`, a
+/// signal that read `prev` one frame interval `dt` ago and `cur` now crossed `thr`, by linear
+/// interpolation between the two samples: (cur - thr) / (cur - prev) * dt, from 0 (it crossed
+/// on this frame) to `dt` (on the previous one). Whichever way the signal crosses. A script
+/// back-dates an event to `t - cross_time(...)` rather than to the frame that saw it, which
+/// removes the frame's systematic lag of dt/2 on average.
+///
+/// Defined everywhere: when the samples do not bracket `thr`, are equal, or are not finite, it
+/// is 0, the frame's own time, which is what a script without it reports.
+pub fn cross_time(prev: f64, cur: f64, thr: f64, dt: f64) -> f64 {
+    let (lo, hi) = if prev <= cur { (prev, cur) } else { (cur, prev) };
+    let span = cur - prev;
+    if !(lo <= thr && thr <= hi) || span == 0.0 || !span.is_finite() || !dt.is_finite() {
+        return 0.0;
+    }
+    (cur - thr) / span * dt
+}
+
+/// `cross_sigma(prev, cur, prev2, thr, dt)`: the standard uncertainty of `cross_time`, with
+/// `prev2` the sample one interval before `prev`. Linear interpolation of a signal whose second
+/// difference over the interval is d2 = cur - 2 prev + prev2 misses its value at the fraction f
+/// = (thr - prev) / (cur - prev) by f (1 - f) |d2| / 2 (the remainder of linear interpolation,
+/// e.g. Burden and Faires, Numerical Analysis, 3.1), which the slope (cur - prev) / dt turns
+/// into time: f (1 - f) |d2| / (2 |cur - prev|) dt. The result is never below `frame_sigma(dt)`
+/// and never above `dt`: the samples bracket the crossing, so it lies within the interval.
+///
+/// Defined everywhere: without a crossing, or on samples that are not finite, it is the floor.
+pub fn cross_sigma(prev: f64, cur: f64, prev2: f64, thr: f64, dt: f64) -> f64 {
+    let floor = frame_sigma(dt);
+    let span = cur - prev;
+    let f = (thr - prev) / span;
+    if !(0.0..=1.0).contains(&f) {
+        return floor;
+    }
+    let curvature = f * (1.0 - f) * (cur - 2.0 * prev + prev2).abs() / (2.0 * span.abs()) * dt;
+    bounded(curvature, floor, dt)
+}
+
+/// A timing error between the floor and one interval; one that is not a number is the floor.
+fn bounded(error: f64, floor: f64, dt: f64) -> f64 {
+    if error.is_finite() { error.min(dt).max(floor) } else { floor }
+}
+
+/// `peak3(a, b, c)`: where, in frame intervals from `b` and positive towards `c`, the extreme of
+/// three consecutive samples lies, by the vertex of the parabola through them:
+/// (a - c) / (2 (a - 2 b + c)) (quadratic peak interpolation; Smith, Spectral Audio Signal
+/// Processing, "Quadratic Interpolation of Spectral Peaks"). A script calls it when `b` is the
+/// extreme of the three, and the vertex then lies within half an interval of it; the result is
+/// held to [-0.5, 0.5]. Defined everywhere: on three samples on a line (no curvature) or not
+/// finite it is 0, the time of `b` itself.
+pub fn peak3(a: f64, b: f64, c: f64) -> f64 {
+    let bend = a - 2.0 * b + c;
+    let offset = (a - c) / (2.0 * bend);
+    if bend == 0.0 || !offset.is_finite() {
+        return 0.0;
+    }
+    offset.clamp(-0.5, 0.5)
+}
+
+/// `peak3_sigma(a, b, c, before, dt)`: the standard uncertainty of `peak3(a, b, c) * dt`, with
+/// `before` the sample one interval before `a`. A parabola cannot see the cubic part of the
+/// peak, which the third difference d3 = c - 3 b + 3 a - before measures (d3 = 6 p3 for x(t) =
+/// p0 + p1 t + p2 t^2 + p3 t^3 on unit steps). The parabola through a, b, c of that cubic has
+/// p1 + p3 for its slope and p2 for its bend, so its vertex misses the true one t* (where p1 + 2
+/// p2 t* + 3 p3 t*^2 = 0) by exactly p3 (1 - 3 t*^2) / (2 p2); with |t*| unknown that is at
+/// most |p3| / |2 p2| = |d3| / (6 |a - 2 b + c|), times `dt`. Never below `frame_sigma(dt)` nor
+/// above `dt`; on samples without curvature, or not finite, it is the floor.
+pub fn peak3_sigma(a: f64, b: f64, c: f64, before: f64, dt: f64) -> f64 {
+    let cubic = (c - 3.0 * b + 3.0 * a - before).abs() / (6.0 * (a - 2.0 * b + c).abs()) * dt;
+    bounded(cubic, frame_sigma(dt), dt)
+}
+
+/// The four timing functions with one body: each argument may be a whole number or not, and
+/// the name the script called says which one it is (registered once per name, every argument
+/// `Dynamic`, so the kernel carries no copy per combination of argument types).
+fn timing(ctx: NativeCallContext, args: &mut [&mut Dynamic]) -> Result<f64, Fail> {
+    let mut x = [0.0; 5];
+    for (slot, arg) in x.iter_mut().zip(args.iter()) {
+        *slot = number(arg)?;
+    }
+    Ok(match ctx.fn_name() {
+        "cross_time" => cross_time(x[0], x[1], x[2], x[3]),
+        "cross_sigma" => cross_sigma(x[0], x[1], x[2], x[3], x[4]),
+        "peak3" => peak3(x[0], x[1], x[2]),
+        _ => peak3_sigma(x[0], x[1], x[2], x[3], x[4]),
+    })
+}
+
+/// The timing functions by name and number of arguments.
+const TIMING: [(&str, usize); 4] =
+    [("cross_time", 4), ("cross_sigma", 5), ("peak3", 3), ("peak3_sigma", 5)];
+
 /// Arithmetic as the TypeScript analysers did it, so that a script says on every frame what its
 /// analyser said: without its `unchecked` feature (which would also drop the operation budget)
 /// Rhai compares floats within a relative epsilon, so `2500.0000000000005 > 2500` reads false,
@@ -385,6 +489,9 @@ pub fn engine() -> Engine {
     );
     e.register_fn("forget", |w: ImmutableString| forget(&w));
     e.register_fn("forget_before", |w: ImmutableString, t: Dynamic| forget_before(&w, &t));
+    for (name, arity) in TIMING {
+        e.register_raw_fn(name, vec![TypeId::of::<Dynamic>(); arity], timing);
+    }
     e
 }
 
@@ -1139,5 +1246,101 @@ mod tests {
         assert_eq!(e.eval::<f64>("7.0 / 2").unwrap(), 3.5);
         assert!(yes("1 < 2 && 2 > 1"));
         assert!(yes("!false && !(1 > 2)"));
+    }
+
+    const DT: f64 = 40.0;
+
+    #[test]
+    fn cross_time_places_a_crossing_on_a_line_exactly() {
+        // x(t) = 2 t + 1 per frame: 1 at the previous frame, 3 at this one; 2.5 is crossed a
+        // quarter of an interval before this frame, whichever way the line runs.
+        assert_eq!(cross_time(1.0, 3.0, 2.5, DT), 10.0);
+        assert_eq!(cross_time(3.0, 1.0, 1.5, DT), 10.0);
+        assert_eq!(cross_time(0.0, 10.0, 2.5, DT), 30.0);
+        assert_eq!(cross_time(0.0, 10.0, 10.0, DT), 0.0, "on this frame");
+        assert_eq!(cross_time(0.0, 10.0, 0.0, DT), DT, "on the previous one");
+    }
+
+    #[test]
+    fn cross_time_is_the_frame_itself_without_a_crossing() {
+        assert_eq!(cross_time(0.0, 1.0, 5.0, DT), 0.0, "not bracketed");
+        assert_eq!(cross_time(3.0, 3.0, 3.0, DT), 0.0, "flat");
+        assert_eq!(cross_time(f64::NAN, 1.0, 0.5, DT), 0.0);
+        assert_eq!(cross_time(0.0, f64::INFINITY, 0.5, DT), 0.0);
+        assert_eq!(cross_time(0.0, 1.0, 0.5, f64::NAN), 0.0);
+    }
+
+    #[test]
+    fn a_line_is_timed_to_the_frame_floor() {
+        let floor = DT / 12f64.sqrt();
+        assert!((frame_sigma(DT) - 11.547_005_383_792_516).abs() < 1e-12);
+        assert_eq!(cross_sigma(1.0, 3.0, -1.0, 2.5, DT), floor, "no curvature: the floor");
+    }
+
+    #[test]
+    fn cross_sigma_grows_with_curvature_and_bounds_a_parabolas_error() {
+        // x(t) = 2.5 t^2 - 1.5 t on unit steps: 4, 0, 1 at t = -1, 0, 1. Linear interpolation
+        // puts 0.5 at t = 0.5; the parabola crosses it at t = (1.5 + sqrt 7.25) / 5.
+        let truth = (1.5 + 7.25f64.sqrt()) / 5.0;
+        let sigma = cross_sigma(0.0, 1.0, 4.0, 0.5, DT);
+        assert!((sigma - 0.625 * DT).abs() < 1e-12, "f (1 - f) |d2| / (2 |span|) dt: {sigma}");
+        assert!(sigma >= (truth - 0.5) * DT, "it bounds the interpolation's real miss");
+        assert_eq!(cross_sigma(0.0, 1.0, 100.0, 0.5, DT), DT, "never more than an interval");
+    }
+
+    #[test]
+    fn cross_sigma_is_the_floor_without_a_crossing() {
+        let floor = frame_sigma(DT);
+        assert_eq!(cross_sigma(0.0, 1.0, 0.0, 5.0, DT), floor);
+        assert_eq!(cross_sigma(2.0, 2.0, 0.0, 2.0, DT), floor);
+        assert_eq!(cross_sigma(0.0, 1.0, f64::NAN, 0.5, DT), floor);
+        assert_eq!(cross_sigma(f64::NAN, 1.0, 0.0, 0.5, DT), floor);
+    }
+
+    #[test]
+    fn peak3_finds_a_parabolas_vertex() {
+        // -(t - 0.3)^2 at t = -1, 0, 1, and (t + 0.2)^2: a maximum and a minimum.
+        let x = |t: f64| -(t - 0.3) * (t - 0.3);
+        assert!((peak3(x(-1.0), x(0.0), x(1.0)) - 0.3).abs() < 1e-12);
+        let y = |t: f64| (t + 0.2) * (t + 0.2);
+        assert!((peak3(y(-1.0), y(0.0), y(1.0)) + 0.2).abs() < 1e-12);
+        assert_eq!(peak3(1.0, 2.0, 1.0), 0.0, "symmetric");
+    }
+
+    #[test]
+    fn peak3_is_the_middle_sample_without_a_peak() {
+        assert_eq!(peak3(1.0, 2.0, 3.0), 0.0, "a line");
+        assert_eq!(peak3(2.0, 2.0, 2.0), 0.0, "flat");
+        assert_eq!(peak3(f64::NAN, 2.0, 1.0), 0.0);
+        assert_eq!(peak3(0.0, 1.0, 1.9), 0.5, "held to half an interval");
+        assert_eq!(peak3(1.9, 1.0, 0.0), -0.5);
+    }
+
+    #[test]
+    fn peak3_sigma_is_the_floor_on_a_parabola_and_bounds_a_cubics_miss() {
+        let floor = frame_sigma(DT);
+        let x = |t: f64| -(t - 0.3) * (t - 0.3);
+        assert_eq!(peak3_sigma(x(-1.0), x(0.0), x(1.0), x(-2.0), DT), floor, "d3 = 0");
+        // -t^2 + 0.8 t^3 peaks at t = 0; the parabola through t = -1, 0, 1 puts it at 0.4.
+        let y = |t: f64| -t * t + 0.8 * t * t * t;
+        let (a, b, c, before) = (y(-1.0), y(0.0), y(1.0), y(-2.0));
+        assert!((peak3(a, b, c) - 0.4).abs() < 1e-12);
+        let sigma = peak3_sigma(a, b, c, before, DT);
+        assert!((sigma - 0.4 * DT).abs() < 1e-9, "|d3| / (6 |bend|) dt: {sigma}");
+        assert_eq!(peak3_sigma(1.0, 2.0, 3.0, 0.0, DT), floor, "no bend");
+        assert_eq!(peak3_sigma(f64::NAN, 2.0, 1.0, 0.0, DT), floor);
+        assert_eq!(peak3_sigma(0.0, 1.0, 0.0, 100.0, DT), DT, "never more than an interval");
+    }
+
+    #[test]
+    fn scripts_call_the_timing_functions_with_whole_numbers_or_not() {
+        let e = engine();
+        let eval = |src: &str| e.eval::<f64>(src).unwrap_or_else(|err| panic!("{src}: {err}"));
+        assert_eq!(eval("cross_time(1, 3, 2.5, 40)"), 10.0);
+        assert_eq!(eval("cross_time(1.0, 3.0, 2.5, 40.0)"), 10.0);
+        assert_eq!(eval("cross_sigma(1, 3, -1, 2.5, 40)"), frame_sigma(40.0));
+        assert!((eval("peak3(-1.69, -0.09, -0.49)") - 0.3).abs() < 1e-12);
+        assert_eq!(eval("peak3_sigma(1, 2, 3, 0, 40)"), frame_sigma(40.0));
+        assert!(e.eval::<f64>("peak3(\"a\", 1, 2)").is_err(), "a text is no number");
     }
 }

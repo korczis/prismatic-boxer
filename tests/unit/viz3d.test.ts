@@ -8,7 +8,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TECHNIQUES } from '../../src/analysis/techniques';
 import { METRICS, type Metric } from '../../src/biomech/metrics';
 import { pose, programmeAt, PROGRAMMES } from '../../src/demo/synth';
-import { at, OUT, S, SEGMENTS } from '../../src/kernel/biomech';
+import {
+  at, OUT, S, SAMPLING_MAX, sampledShare, SEGMENTS,
+}
+  from '../../src/kernel/biomech';
 import { demoTrace } from '../../src/replay/demo';
 import { EXERCISES, LM, type PoseFrame } from '../../src/vision/types';
 import {
@@ -311,13 +314,19 @@ describe('viz3d tracks and clips', () => {
     expect(coach.samples.some((s) => s.boxing === 1)).toBe(true);
   });
 
+  // F̄ ≈ 2·Eₚ/s is the mean force that speeds the forearm and hand up and stops them, never an
+  // impact force (thousands of newtons). The minimum-jerk straights read 40-75 N and the hooks and
+  // uppercuts 170-200 N, their wrists being the fastest; 250 N bounds a synthetic arm, not a hit.
+  // The kernel raises a punch's speed by the share of its peak a frame averages away (#111), at
+  // most 1/sampledShare(SAMPLING_MAX, SAMPLING_MAX), and its energy and force with the square.
+  const MAX_MEAN_FORCE = 250 / sampledShare(SAMPLING_MAX, SAMPLING_MAX) ** 2;
   it('lands every punch of the table once, every combination blow by blow, no defence or step', async () => {
     for (const t of TECHNIQUES) {
       const { events } = await clipOf({ technique: t.id });
       const blows = t.group === 'punch' ? 1 : t.group === 'combo'
         ? t.seq!.filter((n) => typeof n === 'number').length : t.id === 'checkHook' ? 1 : 0;
       expect(events.length, t.id).toBe(blows);
-      expect(events.every((h) => h.force > 0 && h.force < 120
+      expect(events.every((h) => h.force > 0 && h.force < MAX_MEAN_FORCE
         && Math.abs(Math.hypot(...h.dir) - 1) < 1e-6), t.id).toBe(true);
     }
   });
@@ -342,7 +351,7 @@ describe('viz3d tracks and clips', () => {
     const box = trace.labels.find((l) => l.exercise === 'shadowbox')!;
     const tr = await clipOf({ trace });
     expect(tr.events).toHaveLength(box.count);
-    expect(tr.events.every((e) => e.t >= box.from && e.t < box.to && e.force < 120)).toBe(true);
+    expect(tr.events.every((e) => e.t >= box.from && e.t < box.to && e.force < MAX_MEAN_FORCE)).toBe(true);
     // Nobody labelled it: the coach says when it is boxing, a few punches in.
     const unlabelled = await clipOf({ trace: { ...trace, labels: undefined } });
     expect(unlabelled.events.length).toBeGreaterThan(box.count / 2);
@@ -795,6 +804,23 @@ describe('viz3d shared renderer', () => {
     frame();
     s.dispose();
     expect(said).toEqual([true, false, true, false, true, false]);
+  });
+
+  it('stands still while the renderer is in a VR session, and goes on after it', () => {
+    const frames: Array<(t: number) => void> = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => frames.push(cb));
+    const s = new Shared(QUALITY.low, () => fakeGl() as never);
+    const v = { active: true, tick: () => true, draw: vi.fn(), lost: vi.fn(), failed: vi.fn() };
+    s.add(v);
+    s.presenting = true;
+    frames.shift()!(16);
+    expect([v.draw.mock.calls.length, frames.length]).toEqual([0, 0]);
+    s.wake();
+    expect(frames).toHaveLength(0);
+    s.presenting = false;
+    s.wake();
+    frames.shift()!(32);
+    expect(v.draw).toHaveBeenCalledOnce();
   });
 
   it('a view that throws is told, and the others and the loop go on', () => {

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content/schema/localized-text.schema.json",
+  "title": "A text in every language the site speaks (ADR 0014)",
+  "description": "The one declaration of a bilingual text. A definition file that carries words a person reads (a name, a cue, a description) gives each as this object, both languages side by side; the catalogue under content/i18n/ gives every message so. scripts/i18n.mjs derives the TypeScript type LocalizedText from the required keys, which are the languages of src/i18n/scheme.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cs",
+    "en"
+  ],
+  "properties": {
+    "cs": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Czech, the language served without a prefix."
+    },
+    "en": {
+      "type": "string",
+      "minLength": 1,
+      "description": "English, served under en/."
+    }
+  }
+}

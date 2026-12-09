@@ -74,11 +74,14 @@ export const APP_ROUTES = {
   /** The analyses on the demo athlete's journal; without `demo` on the visitor's own. */
   analyses: '#/analyza?demo=1',
   technique: '#/trenink?mode=auto&src=demo&demo=shadowbox',
+  lab3d: '#/laborator',
+  analyser: '#/analyzator',
 } as const;
 
 export type AppRoute = keyof typeof APP_ROUTES;
 
 const RULES = 'docs/recognition.md';
+
 
 export const STORY = {
   brand: { name: 'Prismatic', box: 'Box', er: 'ER' },
@@ -98,16 +101,15 @@ export const STORY = {
   },
   nav: {
     links: [
+      { href: '#funkce', label: 'Funkce' },
       { href: '#zaber', label: 'Záběr' },
       { href: '#metoda', label: 'Metoda' },
       { href: '#cviky', label: 'Techniky' },
       { href: '#technika', label: 'Jak to funguje' },
       { href: '#laborator', label: 'Laboratoř' },
-      { href: '#novinky', label: 'Novinky' },
       { href: '#faq', label: 'Otázky' },
     ],
     open: 'Otevřít deník',
-    theme: 'Přepnout světlý a tmavý vzhled',
     ambientOff: 'Vypnout živé pozadí',
     ambientOn: 'Zapnout živé pozadí',
     menu: 'Otevřít menu',

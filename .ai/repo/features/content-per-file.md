@@ -29,3 +29,7 @@ every trace, programme and motion at every frame rate of `RATES` (`tests/unit/co
 A script has no fallback: when it does not load or fails, the app says so, push-ups, squats, arm
 circles, jumping jacks and lunges are not counted, their landing charts say why, and everything
 else goes on. The plank and shadowboxing are still TypeScript (I046, I047).
+
+## On the landing
+
+- Opens: `projekt/#f-content-per-file`

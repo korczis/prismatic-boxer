@@ -1,0 +1,22 @@
+id: "I052"
+milestone: "M011"
+title: "Phase 2: floor and pilates moves recognised by Rhai scripts"
+slug: "postpartum-floor-moves-rhai"
+priority: "p2"
+profile: "implementation"
+objective: "Glute bridge, cat-cow, bird-dog, dead bug, clamshell, pelvic tilt and side-lying leg lift, each recognised by a Rhai script under content/exercises/ with its interface and a demo motion of the synthetic athlete; the Po porodu programme counts each one the day its script lands, with no other edit."
+why: "Phase 1 shows these moves as coming; a camera-first trainer should count what it can see."
+scope:
+  - "content/exercises"
+  - "content/thresholds"
+  - "src/demo"
+  - "tests"
+depends_on:
+  - "I051"
+acceptance_criteria:
+  - "Each move has a script, golden outcomes on its demo motion, and its guide in the programme data"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

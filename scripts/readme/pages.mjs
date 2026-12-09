@@ -3,7 +3,9 @@
 // suites' groups (docs/testing.md). Everything is read from the source or computed by the app's
 // own modules; the only words typed here are what each view is for, and a view without them
 // stops the build.
-import { posix } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { frontmatter } from './ai.mjs';
 import { table } from './regions.mjs';
 
@@ -14,6 +16,9 @@ export const VIEW_TEXT = {
   '/trenink': 'The training view: the camera (or the demo athlete), the live diagnosis, the '
     + 'biomechanics overlay, and the guided routine',
   '/plany': 'Training plans: a series of days with targets, ticked off from the journal',
+  '/po-porodu': 'After birth: a calm programme of breathing, pelvic floor, mobility, callanetics, '
+    + 'yoga and pilates, behind a one-time confirmation of a clinician\'s clearance; it times '
+    + 'what the camera cannot count ([postpartum](postpartum.md))',
   '/analyza': 'Analyses of the journal: trends per exercise, punch mix, grades, faults with their '
     + 'fixes, weekly load, personal bests, biomechanics and inferred insights, each drilling to '
     + 'its trainings ([analyses](analyses.md))',
@@ -70,21 +75,32 @@ export function suiteCell(text) {
 /** The files the app's views are read from: the route table, then the views it maps to. */
 export const ROUTE_FILES = ['src/ui/routes.ts', 'src/ui/places.ts'];
 
+/** The Czech text of every route message (content/i18n/routes.json, ADR 0014), by full key. */
+export function routeMessages(root = join(dirname(fileURLToPath(import.meta.url)), '../..')) {
+  const file = JSON.parse(readFileSync(join(root, 'content/i18n/routes.json'), 'utf8'));
+  return Object.fromEntries(Object.entries(file.messages).map(([k, e]) => [`routes.${k}`, e.cs]));
+}
+
 /**
  * The views of the app, read from the route table's entries (`path`, `label`, `tab`) and from
  * `VIEWS`, each with its module; `dir` is the folder the sources' relative imports start from
- * (src/ui for ROUTE_FILES).
+ * (src/ui for ROUTE_FILES). A label is a literal or a catalogue key (`t('routes.x.label')`),
+ * named here in Czech, as the app's own addresses are.
  */
-export function appViews(main, dir = 'src') {
+export function appViews(main, dir = 'src', labels = {}, messages = routeMessages()) {
   const imports = Object.fromEntries([...main.matchAll(
     /^import \{([^}]+)\} from '\.\/([^']+)';/gm,
   )].flatMap((m) => m[1].split(',').map((n) => [n.trim(), `${dir}/${m[2]}.ts`])));
   const views = /const VIEWS\b[^\n]*= \{\n([\s\S]*?)\n\};/.exec(main)?.[1] ?? '';
-  const nav = [...main.matchAll(
-    /\bpath: '([^']+)', label: '([^']+)', icon: '[^']*', tab: (true|false)\b(?:, group: (\w+))?/g,
-  )];
+  const nav = [...main.matchAll(new RegExp("\\bpath: '([^']+)', label: (?:'([^']+)'|([^,]+?)), "
+    + "icon: '[^']*', tab: (true|false)\\b(?:, group: (\\w+))?", 'g'))];
   if (!nav.length) throw new Error('the route table: no NAV entries found');
-  return nav.map(([, path, label, tab, group]) => {
+  // A label is a literal, a catalogue key (`t('routes.x.label')`, named here in Czech, as the
+  // app's own addresses are) or computed from data, which `labels`, the real table's, names.
+  return nav.map(([, path, literal, computed, tab, group]) => {
+    const key = /^t\('([\w.-]+)'\)$/.exec(computed?.trim() ?? '')?.[1];
+    const label = literal ?? labels[path] ?? (key ? messages[key] : computed.trim());
+    if (!label) throw new Error(`the route table: ${path} names ${key}, which the catalogue lacks`);
     const at = views.indexOf(`'${path}':`);
     if (at < 0) throw new Error(`the route table: ${path} is in NAV but not in VIEWS`);
     // The next key may be computed (`[ENTITY_ROOT]:`); its module is not this view's.

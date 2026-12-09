@@ -1,0 +1,27 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "theme",
+  "description": "The themes' names and the one-button switch (src/theme/themes.ts reads them; the registry keeps only colours).",
+  "messages": {
+    "dark": {
+      "cs": "Tmavý",
+      "en": "Dark"
+    },
+    "light": {
+      "cs": "Světlý",
+      "en": "Light"
+    },
+    "ruzova": {
+      "cs": "Růžová",
+      "en": "Pink"
+    },
+    "system": {
+      "cs": "Podle systému",
+      "en": "As the system"
+    },
+    "switch": {
+      "cs": "Motiv: {now} (přepnout: {next})",
+      "en": "Theme: {now} (switch to: {next})"
+    }
+  }
+}

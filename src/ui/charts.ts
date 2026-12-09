@@ -10,6 +10,8 @@ import {
 } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
+import { currentTheme } from '../theme/dom';
+import { themeById } from '../theme/themes';
 
 echarts.use([
   BarChart, HeatmapChart, LineChart, ScatterChart, AriaComponent, CalendarComponent,
@@ -183,23 +185,16 @@ export const REGISTRY = [
   },
 ] as const;
 
-/** The validated 8-slot palette (dark, light). */
+/** The validated 8-slot palette (dark, light), as the theme registry holds it. */
 export const PALETTE = {
-  dark: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'],
-  light: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
+  dark: [...themeById('dark')!.chart.palette],
+  light: [...themeById('light')!.chart.palette],
 };
 
+/** The ECharts tokens of the theme in force, from the registry (src/theme/themes.ts). */
 export function themeTokens() {
-  const dark = document.documentElement.classList.contains('dark');
-  return {
-    dark,
-    ink: dark ? '#e5e7e6' : '#1c1f1d',
-    muted: dark ? '#9ca29e' : '#6b716d',
-    grid: dark ? '#2f3431' : '#e5e7e6',
-    surface: dark ? '#1c1f1d' : '#ffffff',
-    accent: dark ? '#d9f63f' : '#728414',
-    palette: dark ? PALETTE.dark : PALETTE.light,
-  };
+  const t = currentTheme();
+  return { dark: t.dark, ...t.chart, palette: [...t.chart.palette] };
 }
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

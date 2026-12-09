@@ -4,9 +4,13 @@
      outside them. -->
 
 The app is one page with a view for each place, chosen by the address after `#`. It speaks
-Czech, so this page names each view in Czech and says in English what it is for. A view keeps
-its state in the address (`#/knihovna?q=hák`, `#/historie?day=…`), so a copied link opens the same
-thing ([`src/ui/router.ts`](../src/ui/router.ts)).
+Czech at `app/` and English at `en/app/`
+([ADR 0014](../.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md));
+the address after `#` is the same in both. Most views are still Czech on the English pages until
+their words reach the catalogue (`content/i18n/`), so this page names each view in Czech and says
+in English what it is for. A view keeps its state in the address (`#/knihovna?q=hák`,
+`#/historie?day=…`), so a copied link opens the same thing
+([`src/ui/router.ts`](../src/ui/router.ts)).
 
 ## The views
 
@@ -32,6 +36,7 @@ entity registry, so nothing is listed for it by hand.
 | **Přehled** | [`#/`](https://korczis.github.io/prismatic-boxer/app/#/) | The overview: the weekly goal, a quick start, this week, the latest records, the active plan and the rank, with the way into everything else | [`ui/overview.ts`](../src/ui/overview.ts) | bottom bar |
 | **Trénink** | [`#/trenink`](https://korczis.github.io/prismatic-boxer/app/#/trenink) | The training view: the camera (or the demo athlete), the live diagnosis, the biomechanics overlay, and the guided routine | [`ui/train.ts`](../src/ui/train.ts) | bottom bar |
 | **Plány** | [`#/plany`](https://korczis.github.io/prismatic-boxer/app/#/plany) | Training plans: a series of days with targets, ticked off from the journal | [`ui/plans.ts`](../src/ui/plans.ts) | bottom bar |
+| **Po porodu** | [`#/po-porodu`](https://korczis.github.io/prismatic-boxer/app/#/po-porodu) | After birth: a calm programme of breathing, pelvic floor, mobility, callanetics, yoga and pilates, behind a one-time confirmation of a clinician's clearance; it times what the camera cannot count ([postpartum](postpartum.md)) | [`ui/postpartum.ts`](../src/ui/postpartum.ts) (loaded when opened) | sheet Víc |
 | **AR lapy** | [`#/ar`](https://korczis.github.io/prismatic-boxer/app/#/ar) | AR pads: targets placed from the shoulders, hit only by a recognised punch, scored live with charts per pad and saved as one training; WebXR where the browser offers it | [`ui/ar.ts`](../src/ui/ar.ts) (loaded when opened) | sheet Víc |
 | **Historie** | [`#/historie`](https://korczis.github.io/prismatic-boxer/app/#/historie) | The history: a calendar and weekly bars of the journal, down to one session; backup export and import, deleting a record | [`ui/history.ts`](../src/ui/history.ts) (loaded when opened) | bottom bar |
 | **Analýzy** | [`#/analyza`](https://korczis.github.io/prismatic-boxer/app/#/analyza) | Analyses of the journal: trends per exercise, punch mix, grades, faults with their fixes, weekly load, personal bests, biomechanics and inferred insights, each drilling to its trainings ([analyses](analyses.md)) | [`ui/analyses.ts`](../src/ui/analyses.ts) (loaded when opened) | sheet Víc |

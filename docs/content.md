@@ -137,6 +137,10 @@ It reports through the kernel's host functions and keeps its windows with them:
 | `show` | a gauge of the interface and its value on this frame |
 | `show_phase` | the phase the exercise is in |
 | `floor` | the largest whole number not above a number, as Math.floor gives it |
+| `cross_time` | how long before this frame a signal crossed a threshold, by linear interpolation between its last two samples; 0 without a crossing |
+| `cross_sigma` | the standard uncertainty of that time, from the signal's curvature, never below the frame interval over √12 nor above the interval |
+| `peak3` | where the extreme of three samples lies, in frame intervals from the middle one, by the vertex of their parabola; within half an interval |
+| `peak3_sigma` | the standard uncertainty of that place in time, from the cubic part a parabola cannot see, never below the frame interval over √12 nor above the interval |
 | `keep` | a row of a window: every column of the interface named once, with its value |
 | `rows` | how many rows a window holds |
 | `first` | a column of the oldest row of a window, which must hold one |
@@ -145,6 +149,18 @@ It reports through the kernel's host functions and keeps its windows with them:
 | `forget` | every row of a window dropped |
 | `forget_before` | the oldest rows of a window dropped while their time is before a limit |
 <!-- boxer:derived:end host -->
+
+The four timing functions place an event between two frames rather than on the frame that saw
+it, and say how well. `cross_time(prev, cur, thr, dt)` interpolates linearly where a signal
+crossed a threshold between its last two samples, so an event back-dated to
+`t - cross_time(...)` loses the half interval of lag that frame-quantised timing carries on
+average. `peak3(a, b, c)` puts the extreme of three samples at the vertex of their parabola.
+Their companions `cross_sigma` and `peak3_sigma` give the standard uncertainty of each: the
+curvature, or the cubic part, the interpolation cannot see, never less than the interval over
+√12 (an instant known only to lie within one frame, GUM 4.3.7, since a frame is an exposure of
+unknown phase) and never more than one interval. The formulas and their sources are in
+[`crates/kernel/src/scripts.rs`](../crates/kernel/src/scripts.rs), proved there on lines,
+parabolas and cubics with known answers.
 
 It declares no variable and no function, and writes no number but 0 and 1.
 [`scripts/content.mjs`](../scripts/content.mjs) refuses the rest, in CI and in `yarn build`. What

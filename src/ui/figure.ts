@@ -96,6 +96,8 @@ export interface FigureOptions {
   /** The pose drawn solid, 0..1 of the window. */
   at?: number;
   title?: string;
+  /** Landmarks of the solid pose to ring: the joints a page is about (a share card's figure). */
+  marks?: readonly number[];
 }
 
 /**
@@ -121,7 +123,10 @@ export function figureSvg(spec: FigureSpec, o: FigureOptions = {}): string {
     : spec.hand === 'left' ? LM.lWrist : spec.hand === 'right' ? LM.rWrist : LM.nose;
   const path = trailFrames.map(project1).map((ps) => f(ps[tip]));
   const trail = `<polyline class="fig-trail" points="${path.map((p) => p.join(',')).join(' ')}"/>`;
-  const solid = skeleton(project1(now).map(f), bones, 'fig-pose');
+  const solidPts = project1(now).map(f);
+  const solid = skeleton(solidPts, bones, 'fig-pose');
+  const marks = (o.marks ?? []).map((k) =>
+    `<circle class="fig-mark" cx="${solidPts[k][0]}" cy="${solidPts[k][1]}" r="11"/>`).join('');
   const title = o.title ? `<title>${o.title.replace(/[<&]/g, '')}</title>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" `
     + `height="${h}" role="img" data-at="${r1(at)}">${title}<style>`
@@ -129,5 +134,6 @@ export function figureSvg(spec: FigureSpec, o: FigureOptions = {}): string {
     + '.fig-trail{stroke:#65a30d;stroke-width:4;fill:none;stroke-linecap:round;'
     + 'stroke-linejoin:round}'
     + '.fig-pose{stroke:currentColor;stroke-width:5;fill:none;stroke-linecap:round}'
-    + `</style>${ghosts}${trail}${solid}</svg>`;
+    + (marks ? '.fig-mark{stroke:#d95926;stroke-width:4;fill:none}' : '')
+    + `</style>${ghosts}${trail}${solid}${marks}</svg>`;
 }

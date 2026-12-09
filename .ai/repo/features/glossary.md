@@ -8,7 +8,7 @@ headline: Slovník - every technique, fault, metric, grade, rank and training te
 summary: src/analysis/glossary.ts holds the entries; the app's #/slovnik view and docs/glossary.md are both generated from it, so the app and the documentation define each term once.
 status: stable
 weight: 40
-domain: project
+domain: learning
 rules: [project.everything-interlinked, project.readme-derived, project.e2e-covers-ui]
 docs: [docs/glossary.md]
 adrs: [adr-0010]
@@ -24,3 +24,7 @@ behind it and what the camera confuses it with.
 ## What it does not do
 
 It defines nothing the code does not recognise: an entry comes from the analysers' own tables.
+
+## On the landing
+
+- Opens: `app/#/slovnik`

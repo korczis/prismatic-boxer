@@ -31,12 +31,24 @@ export interface Shared {
   path: string;
 }
 
-/** A plate of algoglyph that explains a piece of BoxER's mechanics (its title: the catalogue). */
+/**
+ * A plate of algoglyph that explains a piece of BoxER's mechanics (its title: the catalogue).
+ * This list is the one declaration of which plate explains what: the landing's algoglyph
+ * section, the README, the entity pages (src/ui/plates.ts), the glossary, docs/glossary.md and
+ * the `algoglyph` region of every document it names are all written from it.
+ */
 export interface Plate {
   id: string;
   /** The file of this repository whose mechanics the plate draws. */
   path: string;
   body: Bilingual;
+  /** The rows of the app whose subject the plate explains (`#/k/<kind>/<id>`); a glossary entry
+   *  is the row its glossary id resolves to (src/entities/kinds/refs.ts). */
+  about: readonly Ref[];
+  /** The sections of docs/*.md (`path#anchor`) where its subject is explained. */
+  docs: readonly string[];
+  /** The plate simulates physics a camera does not measure, so BoxER cites it as a model. */
+  model?: boolean;
 }
 
 /** A capability that landed lately: what it does, where to use it and where it is explained. */
@@ -53,6 +65,7 @@ export interface News {
   image?: { path: string; alt: string };
 }
 
+import type { Ref } from '../entities/types';
 import { ALGOGLYPH_CATALOGUE } from './algoglyph-catalogue';
 
 export const ALGOGLYPH_URL = 'https://korczis.github.io/algoglyph/';
@@ -219,6 +232,11 @@ export const SHARED: Shared[] = [
   },
 ];
 
+const REC = 'docs/recognition.md';
+const metric = (id: string): Ref => ({ kind: 'metric', id });
+const term = (id: string): Ref => ({ kind: 'term', id });
+const constant = (id: string): Ref => ({ kind: 'constant', id });
+
 export const PLATES: Plate[] = [
   {
     id: 'driven-oscillator',
@@ -229,6 +247,8 @@ export const PLATES: Plate[] = [
       en: 'The demo athlete\'s push-ups are an oscillation: the shoulders rise and fall as a '
         + 'cosine. The plate integrates the equation of such motion, damped and driven.',
     },
+    about: [],
+    docs: [],
   },
   {
     id: 'lissajous',
@@ -240,6 +260,8 @@ export const PLATES: Plate[] = [
         + 'quarter period apart, the 1 : 1 Lissajous figure. A circle from the side, a line from '
         + 'the front.',
     },
+    about: [{ kind: 'exercise', id: 'armCircles' }, term('circle')],
+    docs: [`${REC}#arm-circles-armcirclests`],
   },
   {
     id: 'human-pointing',
@@ -250,6 +272,8 @@ export const PLATES: Plate[] = [
       en: 'A real hand reaches along a minimum-jerk profile. The demo jab is a simpler half sine; '
         + 'the figure below draws the two side by side.',
     },
+    about: [{ kind: 'technique', id: 'jab' }, metric('jerk')],
+    docs: [],
   },
   {
     id: 'biquad-filters',
@@ -260,8 +284,137 @@ export const PLATES: Plate[] = [
       en: 'BoxER\'s kernel calms camera jitter with a One Euro filter, an adaptive low-pass. The '
         + 'plate shows what a low-pass does to a signal, pole by pole.',
     },
+    about: [term('oneEuro')],
+    docs: ['docs/wasm.md#the-filter'],
+  },
+  {
+    id: 'one-euro-filter',
+    path: 'src/kernel/index.ts',
+    body: {
+      cs: 'Přesně ten filtr, který jádro BoxERu pouští na každou souřadnici každého bodu: při '
+        + 'pomalém pohybu nízká mezní frekvence a klid, při rychlém vysoká a skoro žádné '
+        + 'zpoždění. Na tabuli si jeho dva parametry nastavíš sám.',
+      en: 'The very filter BoxER\'s kernel runs over every coordinate of every landmark: a low '
+        + 'cutoff and calm when the motion is slow, a high one and hardly any lag when it is '
+        + 'fast. The plate lets you set its two parameters yourself.',
+    },
+    about: [term('oneEuro')],
+    docs: ['docs/wasm.md#the-filter'],
+  },
+  {
+    id: 'landmark-filters',
+    path: 'src/kernel/index.ts',
+    body: {
+      cs: 'Klouzavý průměr, One Euro a Kalman na jedné nahrávce direktů, měřené na tom, na čem '
+        + 'záleží: chvění v klidu, zpoždění při výpadu a špičková rychlost. Ukazuje zpoždění, '
+        + 'kvůli kterému BoxER čte údery ještě před filtrem.',
+      en: 'An exponential average, One Euro and a Kalman filter on one recording of jabs, measured '
+        + 'on what matters: the jitter at rest, the lag on the way out and the peak speed. It '
+        + 'shows the lag for which BoxER reads punches before the filter.',
+    },
+    about: [term('oneEuro'), term('landmark')],
+    docs: ['docs/wasm.md#the-filter', `${REC}#punches-and-the-filter`],
+  },
+  {
+    id: 'joint-angle',
+    path: 'src/kernel/index.ts',
+    body: {
+      cs: 'Každý úhel kloubu v BoxERu je úhel mezi třemi body z kamery. Tabule ukazuje, o kolik '
+        + 'ho pohne pár pixelů šumu, proč natažená paže nikdy nevyjde na 180° a proč úhel v '
+        + 'obraze není úhel kloubu, když se tělo natočí.',
+      en: 'Every joint angle in BoxER is the angle between three points from the camera. The plate '
+        + 'shows how far a few pixels of noise move it, why a straight arm never reads 180° and '
+        + 'why the picture\'s angle is not the joint\'s when the body turns.',
+    },
+    about: [metric('elbowAngle'), metric('shoulderAngle'), metric('hipAngle'),
+      metric('kneeAngle'), metric('bodyLineAngle'), term('range')],
+    docs: ['docs/wasm.md#the-angles', 'docs/biomechanics.md#joints'],
+  },
+  {
+    id: 'rep-counting',
+    path: 'src/analysis/pushups.ts',
+    body: {
+      cs: 'BoxER počítá klik a dřep dvěma prahy a stavem: dolů pod jeden, zpátky nad druhý. '
+        + 'Tabule staví vedle sebe jeden práh, který napočítá i šum, a takovou hysterezi, která '
+        + 'napočítá každé opakování jednou.',
+      en: 'BoxER counts a push-up and a squat with two thresholds and a state: down past one, back '
+        + 'past the other. The plate puts one threshold, which counts the noise too, beside such '
+        + 'a hysteresis, which counts each repetition once.',
+    },
+    about: [term('rep'), { kind: 'exercise', id: 'pushups' }, { kind: 'exercise', id: 'squats' },
+      constant('PUSHUP_DOWN'), constant('PUSHUP_UP'), constant('SQUAT_DOWN'),
+      constant('SQUAT_UP'), metric('reps')],
+    docs: [`${REC}#push-ups-pushupsts`, `${REC}#squats-squatsts`],
+  },
+  {
+    id: 'punch-impulse',
+    path: 'src/biomech/metrics.ts',
+    model: true,
+    body: {
+      cs: 'Model, ne měření: dopad úderu jako dvě tělesa s pružinou a tlumičem. Kontakt skončí '
+        + 'dřív než jeden snímek kamery, takže sílu nárazu kamera nevidí. Síla v BoxERu je odhad '
+        + 'z hmotnosti zadané v nastavení (do té doby výchozí) a průměr přes celý úder.',
+      en: 'A model, not a measurement: a punch landing as two bodies with a spring and a damper. '
+        + 'Contact is over within one camera frame, so a camera does not see the impact force. '
+        + 'BoxER\'s force is an estimate from the body mass set in Settings (a default until '
+        + 'then) and a mean over the whole stroke.',
+    },
+    about: [metric('punchForce'), metric('punchEnergy'), metric('punchMass')],
+    docs: ['docs/biomechanics.md#punches'],
+  },
+  {
+    id: 'kinetic-chain',
+    path: 'src/kernel/biomech.ts',
+    model: true,
+    body: {
+      cs: 'Model: úder začíná v kyčlích, pokračuje rameny a končí pěstí. BoxER měří, o kolik '
+        + 'milisekund se před vrcholem rychlosti zápěstí nejrychleji točí linie kyčlí a ramen; '
+        + 'tabule ukazuje, proč na tom pořadí záleží.',
+      en: 'A model: the punch starts in the hips, goes on through the shoulders and ends in the '
+        + 'fist. BoxER measures how many milliseconds before the wrist\'s peak speed the hip and '
+        + 'shoulder lines turn fastest; the plate shows why that order matters.',
+    },
+    about: [metric('chainHip'), metric('chainShoulder'), metric('trunkRotation')],
+    docs: ['docs/biomechanics.md#punches'],
+  },
+  {
+    id: 'dynamic-time-warping',
+    path: 'src/analysis/grading.ts',
+    body: {
+      cs: 'BoxER úder se vzorem trenéra nesrovnává: známku skládá z prahů na částech úderu. '
+        + 'Tabule ukazuje metodu, která by to uměla bez ohledu na tempo, a kde selže.',
+      en: 'BoxER does not compare a punch with a coach\'s template: it scores each punch with '
+        + 'thresholds on its parts. The plate shows the method that would, whatever the tempo, '
+        + 'and where it fails.',
+    },
+    about: [{ kind: 'measure', id: 'score' }],
+    docs: [`${REC}#grading-gradingts`],
+  },
+  {
+    id: 'reaction-time',
+    path: 'src/ar/judge.ts',
+    body: {
+      cs: 'Reakce v drilu s lapami se měří od objevení lapy po dopad úderu, který rozpoznávání '
+        + 'uzná. Je v ní tedy i pohyb a zpoždění rozpoznávání; tabule ukazuje, jak práh '
+        + 'detektoru a snímková frekvence takový čas posunou.',
+      en: 'The pads drill times a reaction from the pad going up to the landing of the punch '
+        + 'recognition accepts, so the time holds the movement and the recogniser\'s delay too; '
+        + 'the plate shows how a detector\'s threshold and the frame rate shift such a time.',
+    },
+    about: [],
+    docs: ['docs/ar.md#how-a-hit-is-judged'],
   },
 ];
+
+const sameRef = (a: Ref, b: Ref): boolean => a.kind === b.kind && a.id === b.id;
+
+/** The plates that explain a row of the app, in the order PLATES lists them. */
+export const platesAbout = (r: Ref): Plate[] =>
+  PLATES.filter((p) => p.about.some((a) => sameRef(a, r)));
+
+/** The plates whose subject a document (`docs/<name>.md`) explains. */
+export const platesInDoc = (file: string): Plate[] =>
+  PLATES.filter((p) => p.docs.some((d) => d.split('#')[0] === file));
 
 export const NEWS: News[] = [
   {
