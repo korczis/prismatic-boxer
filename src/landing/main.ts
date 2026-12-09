@@ -17,6 +17,9 @@ import { scriptFailure, scriptsReady, watchScripts } from '../kernel/scripts';
 import { KERNEL_FAILED } from '../ui/labels';
 import { STORY } from './story';
 import { maximisable } from '../ui/viz-frame';
+import { mountSwitcher } from '../i18n/switcher';
+import { applyChoice, currentTheme } from '../theme/dom';
+import { nextChoice } from '../theme/themes';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** How long a slide stays before the carousel moves on by itself. */
@@ -51,6 +54,7 @@ Alpine.data('landing', () => ({
   maximised: readMaximised(location.search),
   paused: false,
   dark: document.documentElement.classList.contains('dark'),
+  theme: currentTheme().id,
   detectedLabel: STORY.simulator.nothing as string,
   count: 0,
   faults: [] as string[],
@@ -87,7 +91,7 @@ Alpine.data('landing', () => ({
     }
     // ECharts loads when its charts come near the screen, not with the first paint.
     whenNear(vitals, () => void withScripts(import('./charts')).then(({ mountCharts }) => {
-      refreshCharts = mountCharts(vitals, () => ({ dark: this.dark }));
+      refreshCharts = mountCharts(vitals, () => ({ dark: this.dark, theme: this.theme }));
     }), '600px');
     const vf = document.getElementById('viewfinder')!;
     if (this.viewMax) document.body.style.overflow = 'hidden';
@@ -161,7 +165,7 @@ Alpine.data('landing', () => ({
     void withScripts(Promise.all([import('./charts'), import('./bio')])).then(([
       { renderLab }, { LiveBio },
     ]) => {
-      renderLab(root, { dark: this.dark }, { ...this.lab });
+      renderLab(root, { dark: this.dark, theme: this.theme }, { ...this.lab });
       bio ??= new LiveBio(document.getElementById('lab-live')!, reducedMotion);
       bio.run({ ...this.lab }, this.dark);
     });
@@ -245,9 +249,10 @@ Alpine.data('landing', () => ({
   },
 
   toggleTheme() {
-    this.dark = !this.dark;
-    document.documentElement.classList.toggle('dark', this.dark);
-    localStorage.setItem('color-theme', this.dark ? 'dark' : 'light');
+    // Every theme of the registry in turn: dark, light, Růžová.
+    const t = applyChoice(nextChoice(currentTheme().id, false));
+    this.dark = t.dark;
+    this.theme = t.id;
     refreshCharts?.();
     this.drawLab();
   },
@@ -256,6 +261,7 @@ Alpine.data('landing', () => ({
 window.Alpine = Alpine;
 Alpine.start();
 mountAmbient(document.body);
+mountSwitcher(document, window, import.meta.env.BASE_URL);
 
 declare global {
   interface Window {

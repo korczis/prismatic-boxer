@@ -1,3 +1,4 @@
+import { voiceTag } from '../i18n/locale';
 import type { Cue } from '../workout/types';
 import type { CuePlayer } from './types';
 
@@ -117,7 +118,8 @@ export function createCuePlayer(opts: CuePlayerOptions = {}): CuePlayer {
       lastSpoken = t;
       speech.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'cs-CZ';
+      // The language the cues are spoken in (src/i18n/locale.ts): Czech until they are extracted.
+      u.lang = voiceTag();
       u.voice = voice;
       u.rate = 1.1;
       speech.speak(u);

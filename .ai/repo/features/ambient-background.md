@@ -98,3 +98,7 @@ frame time and the main-thread share with the layer on and off.
 `tests/e2e/pose-rate.spec.ts` logs the pose rate with the background on, off and as a still layer,
 on one runner, for every pull request that changes `src/ambient/`. `tests/e2e/prod.spec.ts`
 measures the same on production after every deploy.
+
+## On the landing
+
+- Opens: `app/#/nastaveni`

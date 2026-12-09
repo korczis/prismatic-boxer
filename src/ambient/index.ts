@@ -131,9 +131,10 @@ export class Ambient {
       this.hidden = !e.isIntersecting;
       this.pause();
     }).observe(host);
-    // The theme is a class on <html>: its colours are read again when it changes.
+    // The theme is a class and a data-theme on <html> (src/theme/themes.ts): its colours are read
+    // again when either changes.
     new MutationObserver(() => this.repaint()).observe(document.documentElement, {
-      attributeFilter: ['class'],
+      attributeFilter: ['class', 'data-theme'],
     });
     // The app reloads itself when a chunk is lost (src/pwa/register.ts); decoration is no reason.
     // Listening from the start matters: on window, Chromium calls listeners in the order they

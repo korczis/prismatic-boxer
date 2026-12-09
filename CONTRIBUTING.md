@@ -35,10 +35,14 @@ everything CI runs.
    [`.ai/repo/knowledge/curated/`](.ai/repo/knowledge/curated). Both registers are listed in
    [docs/ai.md](docs/ai.md).
 8. Versions are derived, never typed
-   ([ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md)).
-   A release is a pull request of its own: `node scripts/release/release.mjs prepare` raises
-   `package.json`, writes the CHANGELOG section from the commits since the last tag and adds the
-   last release's record under `.ai/repo/releases/` when it is missing; commit
-   it as `chore(release): vX.Y.Z`. The Release job tags it once production serves it. Mark a
-   breaking change with `type!:` or a `BREAKING CHANGE:` footer: the semver gate refuses a
-   release that raises less than its commits demand.
+   ([ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md),
+   amended 2026-12-08). There is no release pull request and no version to bump: the last tag
+   and the conventional commits since it decide the version (`feat` a minor, `fix` and `perf` a
+   patch, a breaking change a major, `chore`, `docs`, `test`, `ci`, `build`, `refactor` and
+   `style` nothing), every build shows it, and the Release job tags the verified commit with it
+   after every merge that releases something. So the commit type is the release decision: mark
+   a breaking change with `type!:` or a `BREAKING CHANGE:` footer. `package.json` carries no
+   `"version"`, and the semver gate refuses one, a `chore(release)` commit and a hand-edited
+   CHANGELOG. When a run's notice says CHANGELOG.md trails a release, run
+   `node scripts/release/release.mjs sync` in your pull request: it derives the CHANGELOG again
+   and writes the missing records under `.ai/repo/releases/`.

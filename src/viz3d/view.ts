@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Ring } from '../biomech/telemetry';
 import { BONES, LANDMARK_COUNT, type PoseFrame } from '../vision/types';
 import { clipOf, techniqueById, Track, type Sample } from './clip';
+import { t } from '../i18n/t';
 import { estimateNote } from './common';
 import { N3, SEEN } from './geometry';
 import { placeBoxes } from './labels';
@@ -12,7 +13,7 @@ import {
   CAMERA_PRESETS, DIST_RANGE, PITCH_RANGE, PRESET_VIEWS, SPEED_RANGE, type CameraPreset,
   type CameraState, GHOST_MAX, type SkeletonSpec, type StyleSpec,
 } from './spec';
-import { HIT_MS, Stage } from './stage';
+import { COLORS, HIT_MS, Stage } from './stage';
 
 /**
  * One 3D skeleton on the page: a 2D canvas the shared renderer draws into, the camera and its
@@ -24,6 +25,7 @@ import { HIT_MS, Stage } from './stage';
 /** What a page that brings its own clip needs, in the one chunk that holds three.js. */
 export { clipOf, motionTrack } from './clip';
 export { shared } from './renderer';
+export { xrButton, xrModes } from './xr-button';
 
 /** The scene's background: an x-ray lightbox in both themes. */
 export const BACKGROUND = '#0b1120';
@@ -33,6 +35,9 @@ export const NOTIFY_MS = 250;
 export const KEY_YAW = 15;
 export const KEY_PITCH = 10;
 export const KEY_ZOOM = 1.15;
+
+/** The immersive sessions of WebXR the skeleton can be shown in. */
+export type XrMode = 'immersive-vr' | 'immersive-ar';
 
 export type ViewState = 'playing' | 'paused' | 'live' | 'lost' | 'error';
 
@@ -69,6 +74,12 @@ export interface SkeletonView {
   push(frame: PoseFrame | null, t?: number, raw?: PoseFrame | null): void;
   /** Called with the view's state at most every NOTIFY_MS, and at once on a user's change. */
   onChange(cb: (i: ViewInfo) => void): void;
+  /** Shows this skeleton in VR or AR through the page's one renderer; resolves when the session
+   *  runs. Its code (src/viz3d/immersive.ts) loads now, not with the view. */
+  enterXr(mode: XrMode): Promise<void>;
+  /** Whether this view can be shown in VR or AR: it draws with WebGL and is still on the page. A
+   *  2D view, or a page without WebGL, is never offered a session. */
+  xrReady(): boolean;
   dispose(): void;
 }
 
@@ -88,6 +99,9 @@ export interface ViewOptions {
   /** prefers-reduced-motion, unless a test says. */
   reducedMotion?: boolean;
 }
+
+/** Why a view is not shown in VR: it draws in 2D, or the page has no WebGL. */
+export const XR_REFUSED = t('xr.refused');
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -388,6 +402,14 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     if (pageVisible) loop.wake();
   };
   document.addEventListener('visibilitychange', onVisibility);
+  // A theme switch retints the accent (src/viz3d/stage.ts, whose listener runs first): draw it
+  // again, and say the new accent.
+  const onTheme = () => {
+    dirty = true;
+    loop.wake();
+    notify(true);
+  };
+  window.addEventListener('boxer-theme', onTheme);
   resize();
 
   const shown = (): ViewState => (failure !== null ? 'error' : lost ? 'lost' : state);
@@ -412,6 +434,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     d.hits = String(track.events.length);
     d.lifted = String(track.lifted);
     d.balance = stage.balance.inside ? 'inside' : 'outside';
+    d.accent = `#${COLORS.accent.getHexString()}`;
     playBtn.textContent = state === 'playing' ? 'Pauza' : 'Přehrát';
     say(notice, failure ?? (lost ? LOST : ''));
     say(note, controlsKind === 'none' ? '' : notesOf(track, use2d));
@@ -577,7 +600,7 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     c.stroke();
     for (let j = 0; j < LANDMARK_COUNT; j++) {
       if (vis[j] < SEEN || !on.includes('skeleton')) continue;
-      c.fillStyle = track.highlight.includes(j) ? '#d9f63f' : '#e5e7eb';
+      c.fillStyle = track.highlight.includes(j) ? `#${COLORS.accent.getHexString()}` : '#e5e7eb';
       c.beginPath();
       c.arc(...px(pts[j]), c.lineWidth * 1.6, 0, Math.PI * 2);
       c.fill();
@@ -664,12 +687,33 @@ export async function createSkeletonView(host: HTMLElement, spec: SkeletonSpec,
     onChange(cb) {
       listeners.push(cb);
     },
+    xrReady: () => !use2d && !!loop.gl && !disposed,
+    async enterXr(mode) {
+      if (!api.xrReady()) throw new Error(XR_REFUSED);
+      const { startXr } = await import('./immersive');
+      // Time goes on from the session's first frame, not from the page's last.
+      last = 0;
+      await startXr({ mode, gl: loop.gl!, loop, stage, root, view: api, background: BACKGROUND,
+        step(now) {
+          advance(now);
+          last = now;
+          sample = track.sample(t, pos, vis);
+          if (sample) stage.update({ track, t, pos, vis, sample });
+          notify();
+        },
+        ended() {
+          last = 0;
+          dirty = true;
+          notify(true);
+        } });
+    },
     dispose() {
       disposed = true;
       loop.remove(view);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('boxer-theme', onTheme);
       root.removeEventListener('keydown', onKey);
       orbit.dispose();
       stage.dispose();

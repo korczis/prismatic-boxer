@@ -45,3 +45,7 @@ It marks techniques the camera cannot tell apart reliably as experimental, and g
 before a punch was graded. It reads no footwork without both feet in view (a desk camera), never
 grades footwork, and accuracy on people is not measured: every rule is held by the synthetic
 athlete's drills.
+
+## On the landing
+
+- Opens: `app/#/trenink?mode=auto&src=demo&demo=shadowbox`

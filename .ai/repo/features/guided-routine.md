@@ -24,3 +24,7 @@ journal refuses a second record for the same run.
 ## What it does not do
 
 It does not time push-up work; the record says so (`workIncomplete`).
+
+## On the landing
+
+- Opens: `app/#/trenink?mode=routine`

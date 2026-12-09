@@ -12,6 +12,10 @@
 @source '../viz3d/view.ts';
 @source '../viz3d/common.ts';
 @source '../biomech/exercise/draw.ts';
+/* The language switcher in the navbar (ADR 0014). */
+@source '../i18n/switcher.ts';
+/* The version badge beside the brand (versionBadge). */
+@source '../ui/version.ts';
 @source '../../node_modules/flowbite/lib/esm/components';
 
 @plugin 'flowbite/plugin';

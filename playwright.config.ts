@@ -29,6 +29,9 @@ export default defineConfig({
     baseURL: prod ?? local,
     trace: 'on-first-retry',
     permissions: ['camera'],
+    // A Czech browser: the bare root stays Czech (ADR 0014). tests/e2e/i18n.spec.ts says
+    // `en-US` where it means an English one.
+    locale: 'cs-CZ',
     launchOptions: { args: cameraArgs() },
     // The app's service worker (src/pwa) would answer the suite's requests from its cache and
     // hide them from page.route; tests/e2e/offline.spec.ts and production allow it.

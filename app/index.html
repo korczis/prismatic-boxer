@@ -3,25 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Prismatic BoxER: tréninkový deník s kamerou</title>
-    <meta
-      name="description"
-      content="Zapni kameru a cvič. Prismatic BoxER pozná, co cvičíš, počítá opakování a hlídá
-      techniku. Rozpoznávání běží jen v prohlížeči."
+    <title>{{t:shell.title}}</title>
+    <meta name="description" content="{{t:shell.description}}"
     />
     <meta name="theme-color" content="#111312" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <script>
-      // Three-state theme before the first paint: 'dark', 'light', or absent = dark by default.
-      (function () {
-        var t = localStorage.getItem('color-theme');
-        var sys = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        var dark = t === 'dark' || (t !== 'light' && (t === 'system' ? sys === 'dark' : true));
-        document.documentElement.classList.toggle('dark', dark);
-      })();
-    </script>
+    <!-- share:head -->
+    <!-- The theme: the registry (src/theme/themes.ts) writes it here, before the first paint. -->
+    <!--theme:head-->
   </head>
   <body class="bg-gray-50 antialiased dark:bg-gray-900">
     <a
@@ -30,15 +21,15 @@
       data-behind-drawer
       class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70]
         focus:rounded-lg focus:bg-primary-400 focus:px-4 focus:py-2 focus:text-gray-900"
-      >Přeskočit na obsah</a
+      >{{t:shell.skip}}</a
     >
     <nav
       class="fixed top-0 right-0 left-0 z-50 border-b border-gray-200 bg-white px-4 py-2.5
         dark:border-gray-700 dark:bg-gray-800"
-      aria-label="Hlavní"
+      aria-label="{{t:shell.navMain}}"
       data-behind-drawer
     >
-      <div class="flex flex-wrap items-center justify-between">
+      <div id="navbar-row" class="flex flex-wrap items-center justify-between">
         <div class="flex items-center justify-start">
           <button
             type="button"
@@ -47,7 +38,7 @@
             aria-controls="sidebar"
             data-testid="menu"
             class="glove mr-2 inline-flex items-center justify-center rounded-lg text-gray-600
-              hover:bg-gray-100 hover:text-gray-900 focus:ring-2 focus:ring-gray-100 md:hidden
+              hover:bg-gray-100 hover:text-gray-900 focus:ring-2 focus:ring-gray-100 lg:hidden
               dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white
               dark:focus:ring-gray-700"
           >
@@ -56,10 +47,10 @@
                 d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h6a1 1 0
                 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" />
             </svg>
-            <span class="sr-only">Otevřít menu</span>
+            <span class="sr-only">{{t:shell.menuOpen}}</span>
           </button>
           <a href="../" class="mr-4 flex min-h-12 items-center" data-testid="brand"
-            title="Prismatic BoxER: úvodní stránka">
+            title="{{t:shell.brandTitle}}">
             <svg class="mr-2 h-7 w-7 text-primary-700 dark:text-primary-400" viewBox="0 0 32 32"
               aria-hidden="true" fill="currentColor">
               <path d="M3 26 13 6h5L8 26zm9 0 10-20h5L17 26z" />
@@ -69,6 +60,7 @@
                 >Box<span class="brand-er">ER</span></span></span
             >
           </a>
+          <a id="version-badge"></a>
         </div>
         <div class="flex items-center gap-1">
           <button
@@ -86,7 +78,7 @@
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
               <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            <span data-search-text="open"></span>
+            <span>{{t:search.open}}</span>
             <kbd data-testid="search-keys" class="ms-auto rounded border border-gray-300 px-1.5
               font-sans text-xs text-gray-600 dark:border-gray-500 dark:text-gray-300"
               >Ctrl K</kbd>
@@ -96,7 +88,7 @@
             hidden
             data-install
             data-install-offer
-            title="Nainstalovat BoxER jako aplikaci, která funguje i bez připojení"
+            title="{{t:shell.installTitle}}"
             data-testid="install"
             class="glove hidden items-center justify-center rounded-lg border border-gray-300
               bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:ring-4
@@ -107,7 +99,7 @@
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
               <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Nainstalovat
+            {{t:shell.install}}
           </button>
           <a
             href="#/trenink?mode=auto&src=camera"
@@ -123,8 +115,9 @@
                 002-2V8a2
                 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
             </svg>
-            Zapnout kameru
+            {{t:shell.camera}}
           </a>
+          <!--i18n:switch:bar-->
           <button
             id="theme-toggle"
             type="button"
@@ -136,7 +129,7 @@
               hover:bg-gray-100 focus:ring-4 focus:ring-gray-200 focus:outline-none
               dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-700"
           >
-            <span class="sr-only" x-text="$store.theme.label">Přepnout motiv</span>
+            <span class="sr-only" x-text="$store.theme.label">{{t:shell.themeToggle}}</span>
             <svg x-show="$store.theme.dark" x-cloak class="h-5 w-5" fill="currentColor"
               viewBox="0 0 20 20" aria-hidden="true">
               <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
@@ -162,11 +155,11 @@
     <aside
       id="sidebar"
       class="fixed top-0 left-0 z-40 h-screen w-64 -translate-x-full border-r border-gray-200
-        bg-white pt-16 transition-transform md:translate-x-0 dark:border-gray-700
+        bg-white pt-16 transition-transform lg:translate-x-0 dark:border-gray-700
         dark:bg-gray-800"
       aria-label="Sidebar"
     >
-      <div class="h-full overflow-y-auto bg-white px-3 py-5 dark:bg-gray-800">
+      <div class="h-full overflow-y-auto bg-white px-3 pt-5 pb-20 lg:pb-5 dark:bg-gray-800">
         <div data-nav="sidebar"></div>
         <button
           type="button"
@@ -175,19 +168,18 @@
           data-testid="menu-close"
           class="glove mt-5 flex w-full items-center rounded-lg px-2 text-base font-medium
             text-gray-900 hover:bg-gray-100 focus:ring-2 focus:ring-gray-300 focus:outline-none
-            md:hidden dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-600"
+            lg:hidden dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-600"
         >
           <svg class="h-6 w-6 text-gray-500 dark:text-gray-400" aria-hidden="true" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24">
             <path d="M6 18L18 6M6 6l12 12" />
           </svg>
-          <span class="ml-3">Zavřít menu</span>
+          <span class="ml-3">{{t:shell.menuClose}}</span>
         </button>
         <div class="mt-5 border-t border-gray-200 pt-5 dark:border-gray-700">
           <div hidden data-install-offer data-testid="install-offer" class="mb-5 px-2">
             <p class="mb-3 text-sm text-gray-700 dark:text-gray-300">
-              Nainstaluj si BoxER jako aplikaci: otevře se ve vlastním okně bez lišty prohlížeče
-              a trénink běží i bez připojení.</p>
+              {{t:shell.installOffer}}</p>
             <button
               type="button"
               data-install
@@ -201,28 +193,24 @@
                 viewBox="0 0 24 24">
                 <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              Nainstalovat aplikaci
+              {{t:shell.installApp}}
             </button>
             <details class="mt-2">
               <summary class="flex min-h-11 cursor-pointer items-center text-sm font-medium
-                text-gray-900 dark:text-white">Co instalace znamená</summary>
-              <p class="text-sm text-gray-700 dark:text-gray-300">Prohlížeč uloží aplikaci do
-                zařízení: ikonu na plochu nebo do nabídky, stránky, model pro rozpoznání pózy
-                a jeho běhové prostředí. Nic se nikam neposílá, deník zůstává v tomto zařízení.
-                S připojením aplikace sama hledá novou verzi, když ji spustíš nebo se k ní
-                vrátíš, a nabídne ti ji k načtení. Odinstaluješ ji jako kteroukoli jinou
-                aplikaci.</p>
+                text-gray-900 dark:text-white">{{t:shell.installWhat}}</summary>
+              <p class="text-sm text-gray-700 dark:text-gray-300">{{t:shell.installExplain}}</p>
             </details>
           </div>
+          <div class="mb-3"><!--i18n:switch:side--></div>
           <p class="px-2 text-xs text-gray-500 dark:text-gray-400">
-            Rozpoznávání běží jen ve tvém prohlížeči. Obraz z kamery nikam neodchází.
+            {{t:shell.local}}
           </p>
           <p id="build-version"></p>
         </div>
       </div>
     </aside>
 
-    <main id="main" class="min-h-screen px-4 pt-20 pb-28 md:ml-64 md:pb-8" tabindex="-1"
+    <main id="main" class="min-h-screen px-4 pt-20 pb-28 lg:ml-64 lg:pb-8" tabindex="-1"
       data-behind-drawer>
       <div
         id="offline"
@@ -238,24 +226,19 @@
             3.86a2 2 0 00-3.42 0z" />
         </svg>
         <div>
-          <p><span class="font-semibold">Jsi offline.</span> Trénink, deník i návody běží dál
-            z tohoto zařízení.</p>
+          <p><span class="font-semibold">{{t:shell.offlineTitle}}</span>
+            {{t:shell.offlineText}}</p>
           <details>
             <summary class="flex min-h-11 cursor-pointer items-center font-medium"
-              >Co funguje bez připojení</summary>
+              >{{t:shell.offlineWhat}}</summary>
             <ul class="list-disc space-y-1 ps-5">
-              <li>Ukázka tréninku bez kamery.</li>
-              <li hidden data-offline-camera="stored">Trénink s kamerou: model pro rozpoznání
-                pózy a jeho běhové prostředí jsou v tomto zařízení uložené.</li>
-              <li hidden data-offline-camera="missing">Trénink s kamerou zatím ne: model pro
-                rozpoznání pózy tu ještě není uložený. Uloží se, když s připojením zapneš kameru
-                nebo si aplikaci nainstaluješ.</li>
-              <li>Deník, historie, plány, návody, knihovna a slovník.</li>
-              <li>3D kostra, když jsi ji už s připojením otevřel nebo máš aplikaci
-                nainstalovanou.</li>
-              <li>Co čeká na připojení: nová verze aplikace. Až se síť vrátí, aplikace se po ní
-                podívá a nabídne ti ji k načtení.</li>
-              <li>Odesílat není co: obraz z kamery ani deník zařízení neopouštějí nikdy.</li>
+              <li>{{t:shell.offlineDemo}}</li>
+              <li hidden data-offline-camera="stored">{{t:shell.offlineCameraStored}}</li>
+              <li hidden data-offline-camera="missing">{{t:shell.offlineCameraMissing}}</li>
+              <li>{{t:shell.offlineJournal}}</li>
+              <li>{{t:shell.offlineSkeleton}}</li>
+              <li>{{t:shell.offlineWaits}}</li>
+              <li>{{t:shell.offlineNothingSent}}</li>
             </ul>
           </details>
         </div>
@@ -268,12 +251,10 @@
         class="mb-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800
           dark:border-red-800 dark:bg-gray-800 dark:text-red-400"
       >
-        <p><span class="font-semibold" data-scripted>Kliky a dřepy se teď nepočítají.</span> Skript, který je počítá, se
-          nenačetl nebo selhal, a nic se místo něj neodhaduje. Ostatní cviky, časomíra i ruční
-          zápis běží dál. Když za to může připojení, aplikace to zkouší znovu sama; jinak obnov
-          stránku.</p>
+        <p><span class="font-semibold" data-scripted></span>
+          {{t:shell.scriptsText}}</p>
         <button type="button" class="glove mt-2 rounded-lg px-3 font-semibold underline
-          hover:bg-red-100 dark:hover:bg-gray-700">Obnovit stránku</button>
+          hover:bg-red-100 dark:hover:bg-gray-700">{{t:shell.reload}}</button>
       </div>
       <nav class="mb-4 flex" aria-label="Breadcrumb" data-testid="breadcrumb">
         <ol id="crumbs" class="flex min-w-0 flex-wrap items-center gap-x-1 md:gap-x-2"></ol>
@@ -283,9 +264,9 @@
     </main>
 
     <nav
-      class="fixed right-0 bottom-0 left-0 z-50 h-16 border-t border-gray-200 bg-white md:hidden
+      class="fixed right-0 bottom-0 left-0 z-50 h-16 border-t border-gray-200 bg-white lg:hidden
         dark:border-gray-700 dark:bg-gray-800"
-      aria-label="Dolní navigace"
+      aria-label="{{t:shell.navBottom}}"
       data-behind-drawer
     >
       <div class="mx-auto grid h-full max-w-lg grid-cols-5 font-medium">
@@ -305,7 +286,7 @@
             stroke-width="3" stroke-linecap="round" viewBox="0 0 24 24">
             <path d="M5 12h.01M12 12h.01M19 12h.01" />
           </svg>
-          <span class="text-xs">Víc</span>
+          <span class="text-xs">{{t:shell.more}}</span>
         </button>
       </div>
     </nav>
@@ -317,13 +298,13 @@
       data-testid="more"
       class="fixed right-0 bottom-0 left-0 z-[55] max-h-[85dvh] translate-y-full overflow-y-auto
         rounded-t-lg border-t border-gray-200 bg-white p-4
-        pb-[max(1rem,env(safe-area-inset-bottom))] transition-transform md:hidden
+        pb-[max(1rem,env(safe-area-inset-bottom))] transition-transform lg:hidden
         dark:border-gray-700 dark:bg-gray-800"
     >
       <div class="mx-auto max-w-lg">
         <div class="mb-2 flex items-center justify-between">
           <p id="more-title" class="text-base font-semibold text-gray-900 dark:text-white"
-            >Víc z aplikace</p>
+            >{{t:shell.moreTitle}}</p>
           <button
             type="button"
             data-drawer-hide="more"
@@ -338,11 +319,11 @@
               stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24">
               <path d="M6 18L18 6M6 6l12 12" />
             </svg>
-            <span class="sr-only">Zavřít nabídku</span>
+            <span class="sr-only">{{t:shell.moreClose}}</span>
           </button>
         </div>
         <div class="mb-3" data-search="sheet"></div>
-        <nav data-nav="more" aria-label="Další místa"></nav>
+        <nav data-nav="more" aria-label="{{t:shell.morePlaces}}"></nav>
       </div>
     </div>
 
@@ -361,7 +342,7 @@
           <div class="flex items-center justify-between border-b border-gray-200 px-4 py-2
             dark:border-gray-700">
             <h2 id="search-title" class="text-lg font-semibold text-gray-900 dark:text-white"
-              data-search-text="title"></h2>
+              >{{t:search.title}}</h2>
             <button
               type="button"
               data-modal-hide="search"
@@ -374,18 +355,18 @@
                 stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24">
                 <path d="M6 18L18 6M6 6l12 12" />
               </svg>
-              <span class="sr-only" data-search-text="close"></span>
+              <span class="sr-only">{{t:search.close}}</span>
             </button>
           </div>
           <div class="p-4">
             <div data-search="palette"></div>
-            <p class="mt-3 text-sm text-gray-600 dark:text-gray-300" data-search-text="hint"></p>
+            <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">{{t:search.hint}}</p>
           </div>
         </div>
       </div>
     </div>
 
-    <div id="toasts" x-data class="fixed right-4 bottom-20 z-[65] flex flex-col gap-2 md:bottom-4"
+    <div id="toasts" x-data class="fixed right-4 bottom-20 z-[65] flex flex-col gap-2 lg:bottom-4"
       aria-live="polite">
       <template x-for="t in $store.toasts.items" :key="t.id">
         <div
@@ -402,7 +383,7 @@
                   hover:bg-gray-100 dark:text-primary-400 dark:hover:bg-gray-700"
                 @click="$store.toasts.act(t.id)" x-text="t.action"></button>
             </template>
-            <button type="button" aria-label="Zavřít"
+            <button type="button" aria-label="{{t:shell.close}}"
               class="glove inline-flex items-center justify-center rounded-lg text-gray-400
                 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
               @click="$store.toasts.dismiss(t.id)">

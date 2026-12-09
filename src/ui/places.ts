@@ -1,8 +1,11 @@
+import { GLOSSARY } from '../analysis/glossary';
+import { TECHNIQUES } from '../analysis/techniques';
 import { scriptFailure, scriptsReady, watchScripts } from '../kernel/scripts';
+import { PLANS } from '../workout/plans';
 import { renderAnalyser } from './analyser';
 import { renderGlossary } from './glossary';
 import { renderGuides } from './guides';
-import { renderLibrary } from './library';
+import { library, renderLibrary } from './library';
 import { renderOverview } from './overview';
 import { renderPlans } from './plans';
 import { renderLost } from './notfound';
@@ -54,10 +57,12 @@ const VIEWS: Record<RoutePath, View> = {
   '/': (root) => renderOverview(root),
   '/trenink': renderTraining,
   '/plany': renderPlans,
+  '/po-porodu': lazy(() => import('./postpartum').then((m) => m.renderPostpartum)),
   '/ar': lazy(() => import('./ar').then((m) => m.renderAr)),
   // The history, the analyses and the entity pages pull in ECharts.
   '/historie': lazy(() => import('./history').then((m) => m.renderHistory)),
   '/analyza': simulated(() => import('./analyses').then((m) => m.renderAnalyses)),
+  '/akademie': simulated(() => import('./academy').then((m) => m.renderAcademy)),
   '/knihovna': simulated(async () => renderLibrary),
   '/navody': renderGuides,
   '/slovnik': renderGlossary,
@@ -65,15 +70,40 @@ const VIEWS: Record<RoutePath, View> = {
   '/laborator': lazy(() => import('../viz3d/lab').then((m) => m.renderLab)),
   '/analyzator': simulated(async () => renderAnalyser),
   '/k': simulated(() => import('./entity').then((m) => m.renderEntities)),
+  '/zmeny': lazy(() => import('./changelog').then((m) => m.renderChangelog)),
   '/nastaveni': (root) => renderSettings(root),
+};
+
+/** What a place holds, shown as its badge in the navigation: a count of the rows its page lists,
+ *  or `new` for a place that has just arrived. Derived from the same data the page draws. */
+export type Badge = number | 'new';
+
+/** A count that costs a walk over every table is taken once, when first drawn. */
+function once(count: () => number): () => number {
+  let n: number | undefined;
+  return () => (n ??= count());
+}
+
+/** Each count is read from the data its page lists, so it cannot drift from what the page shows.
+ *  A place with nothing to count has no badge. */
+const BADGES: Partial<Record<RoutePath, () => Badge>> = {
+  '/plany': () => PLANS.length,
+  '/po-porodu': () => 'new',
+  '/knihovna': once(() => library().length),
+  '/slovnik': () => GLOSSARY.length,
+  '/galerie': () => TECHNIQUES.length,
 };
 
 export interface Place extends RouteInfo {
   view: View;
+  /** Its badge, or null: read when the navigation is drawn (src/ui/sidebar.ts). */
+  badge: () => Badge | null;
 }
 
 /** The route table with its views, in the navigation's order. */
-export const PLACES: readonly Place[] = ROUTES.map((r) => ({ ...r, view: VIEWS[r.path] }));
+export const PLACES: readonly Place[] = ROUTES.map((r) => ({
+  ...r, view: VIEWS[r.path], badge: () => BADGES[r.path]?.() ?? null,
+}));
 
 /** The place an address leads to, or undefined when none does. */
 export function placeOf(path: string): Place | undefined {

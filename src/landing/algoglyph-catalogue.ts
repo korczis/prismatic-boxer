@@ -2,8 +2,8 @@
 // `node scripts/algoglyph.mjs` refreshes it, `--check` proves the links against the site.
 export const ALGOGLYPH_CATALOGUE = {
   "source": "https://korczis.github.io/algoglyph/catalogue.json",
-  "live": 416,
-  "wings": 12,
+  "live": 428,
+  "wings": 14,
   "plates": [
     {
       "id": "driven-oscillator",
@@ -23,6 +23,46 @@ export const ALGOGLYPH_CATALOGUE = {
     {
       "id": "biquad-filters",
       "title": "Biquad filters, poles and zeros",
+      "status": "live"
+    },
+    {
+      "id": "one-euro-filter",
+      "title": "The One Euro filter",
+      "status": "live"
+    },
+    {
+      "id": "landmark-filters",
+      "title": "Filtering a tracked landmark, compared",
+      "status": "live"
+    },
+    {
+      "id": "joint-angle",
+      "title": "A joint angle from three noisy landmarks",
+      "status": "live"
+    },
+    {
+      "id": "rep-counting",
+      "title": "Counting repetitions with hysteresis",
+      "status": "live"
+    },
+    {
+      "id": "punch-impulse",
+      "title": "A punch as impulse and contact",
+      "status": "live"
+    },
+    {
+      "id": "kinetic-chain",
+      "title": "The kinetic chain of a punch",
+      "status": "live"
+    },
+    {
+      "id": "dynamic-time-warping",
+      "title": "Grading a movement with dynamic time warping",
+      "status": "live"
+    },
+    {
+      "id": "reaction-time",
+      "title": "Reaction time through a camera",
       "status": "live"
     }
   ]

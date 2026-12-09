@@ -1,0 +1,111 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "postpartum",
+  "description": "The Po porodu page's chrome (src/ui/postpartum.ts through src/postpartum/programme.ts): its buttons, the player, the move statuses and the landing's section. The programme itself (days, moves, safety, sources) is a definition with LocalizedText fields in content/postpartum/.",
+  "messages": {
+    "ui.days": {
+      "cs": "Dny programu",
+      "en": "Days of the programme"
+    },
+    "ui.day": {
+      "cs": "Den",
+      "en": "Day"
+    },
+    "ui.allDays": {
+      "cs": "Všechny dny",
+      "en": "All days"
+    },
+    "ui.rules": {
+      "cs": "Pravidla",
+      "en": "Rules"
+    },
+    "ui.source": {
+      "cs": "Zdroj",
+      "en": "Source"
+    },
+    "ui.newTab": {
+      "cs": "otevře se v nové záložce",
+      "en": "opens in a new tab"
+    },
+    "ui.guides": {
+      "cs": "Návody ke cvikům",
+      "en": "Exercise guides"
+    },
+    "ui.appearance": {
+      "cs": "Nastavení vzhledu",
+      "en": "Appearance settings"
+    },
+    "player.start": {
+      "cs": "Začít den",
+      "en": "Start the day"
+    },
+    "player.pause": {
+      "cs": "Pozastavit",
+      "en": "Pause"
+    },
+    "player.resume": {
+      "cs": "Pokračovat",
+      "en": "Resume"
+    },
+    "player.next": {
+      "cs": "Další cvik",
+      "en": "Next move"
+    },
+    "player.stop": {
+      "cs": "Ukončit",
+      "en": "Stop"
+    },
+    "player.done": {
+      "cs": "Hotovo. Den je za tebou; na nic nespěchej.",
+      "en": "Done. That was the day; there is no rush."
+    },
+    "player.left": {
+      "cs": "zbývá",
+      "en": "left"
+    },
+    "player.camera": {
+      "cs": "Počítat kamerou",
+      "en": "Count with the camera"
+    },
+    "player.guide": {
+      "cs": "Celý návod",
+      "en": "Full guide"
+    },
+    "player.locked": {
+      "cs": "Den spustíš, až potvrdíš, že ti cvičení povolil lékař nebo fyzioterapeut.",
+      "en": "You can start a day once you confirm that a doctor or physiotherapist has said you can exercise."
+    },
+    "player.notSaved": {
+      "cs": "Dny programu se zatím do deníku neukládají.",
+      "en": "Days of the programme are not saved to the journal yet."
+    },
+    "status.timed": {
+      "cs": "Měří čas",
+      "en": "Timed"
+    },
+    "status.counted": {
+      "cs": "Počítá kamera",
+      "en": "Counted by the camera"
+    },
+    "status.coming": {
+      "cs": "Připravujeme",
+      "en": "Coming"
+    },
+    "landing.kicker": {
+      "cs": "Nový program",
+      "en": "New programme"
+    },
+    "landing.title": {
+      "cs": "Po porodu, v klidu a v růžové",
+      "en": "After birth, calmly and in pink"
+    },
+    "landing.body": {
+      "cs": "Dech, pánevní dno, jemná mobilita, kalanetika, jóga a pilates v krátkých dnech. Začíná se až po souhlasu lékaře nebo fyzioterapeuta a program nic neslibuje.",
+      "en": "Breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. It starts only once a doctor or physiotherapist agrees, and it promises nothing."
+    },
+    "landing.open": {
+      "cs": "Otevřít program Po porodu",
+      "en": "Open the After birth programme"
+    }
+  }
+}

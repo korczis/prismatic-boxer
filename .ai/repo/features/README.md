@@ -48,3 +48,15 @@ majordomus product validate     # schema, references with the nearest candidate,
 ```
 
 An empty section is a valid one. This section starts empty on purpose.
+
+## On the landing
+
+The landing page (`src/landing/showcase.ts`) shows every stable or draft feature as a card,
+grouped by its `domain`. The schema has no field for the address where a feature is used, so
+a record names it in its body, under `## On the landing`, as one line: `- Opens: `app/#/...``
+(or another page of the site, under its base). The records stay English only; the card's words
+(title, line and call to action of a feature, title and line of a domain) are `{cs, en}` pairs
+in `src/landing/showcase.strings.json`, keyed `feature.<id>.<field>` and `domain.<id>.<field>`.
+`tests/unit/landing-showcase.test.ts` refuses a record without its pairs and a pair that names
+no record.
+

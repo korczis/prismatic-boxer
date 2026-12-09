@@ -24,15 +24,17 @@ verified there (rules `fleet.done-means-deployed-and-verified`, `project.product
 6. **Pages workflow** (`.github/workflows/pages.yml`): `CI` (the whole gate) → `Deploy` (refuses
    an artefact whose `revision.txt` is not the commit) → `Verify production` (waits until
    `revision.txt` serves the commit, then runs `tests/e2e/prod.spec.ts` in Chromium against it).
-   → `Release` (`project.semver-enforced`, ADR 0013: tags the verified commit when package.json
-   declares a new version, else names the version that is due).
+   → `Release` (`project.semver-enforced`, ADR 0013 as amended: tags the verified commit with
+   the version derived from the last tag and the commits since it when they release anything,
+   else says why nothing is tagged).
    Read every job of the run; a red or cancelled run is this task's work until production moves.
 7. **Finish.** `node scripts/gates/published.mjs` must exit 0, then
    `majordomus finish --outcome completed --verify-command "yarn verify" --note "<what, evidence>"`.
    A refusal is reported as it is, never worked around.
 8. **Close the records** the trunk proves done (issues, intents) in one records-only change.
-9. **Release.** When the Release job or `majordomus run release.currency` says a release is due,
-   open a release pull request: `node scripts/release/release.mjs prepare`, commit
-   `chore(release): vX.Y.Z`; merging it publishes the release.
+9. **Release.** Nothing to do: the version is derived and never typed (no `"version"` in
+   package.json, no `chore(release)` commit; the semver gate refuses both). When the run's
+   notice says CHANGELOG.md trails a release, run `node scripts/release/release.mjs sync` in the
+   next pull request (it also writes the release records).
 
 See also: `.ai/repo/ci/gates.yaml`, `.ai/repo/workflows/task-lifecycle.md`, `docs/testing.md`.

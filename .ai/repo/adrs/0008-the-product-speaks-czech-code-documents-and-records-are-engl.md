@@ -3,8 +3,9 @@ schema: adr/v1
 id: adr-0008
 kind: adr
 title: The product speaks Czech; code, documents and records are English
-status: accepted
-date: 2026-12-07
+status: superseded
+date: 2026-12-08
+superseded_by: adr-0014
 tags:
   - ui
   - language
@@ -15,6 +16,10 @@ provenance:
 ---
 
 # 8. The product speaks Czech; code, documents and records are English
+
+> Superseded on 2026-12-08 by [ADR 0014](0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md):
+> the served web speaks Czech and English. The half about code, documents and records stands
+> there unchanged.
 
 ## Context
 

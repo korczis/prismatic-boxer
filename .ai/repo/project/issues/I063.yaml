@@ -1,0 +1,24 @@
+id: "I063"
+milestone: "M012"
+title: "The entity pages and the glossary in English"
+slug: "entities-glossary-in-english"
+priority: "p2"
+profile: "implementation"
+objective: "Extract src/entities (every kind's page data and relations) and src/analysis/glossary.ts into content/i18n or LocalizedText, with entity names and glossary terms following content/i18n/terms.json."
+why: "Every row of every table has a page; on /en/app/#/k they are still Czech."
+scope:
+  - "src/entities"
+  - "src/analysis/glossary.ts"
+  - "content/i18n"
+  - "scripts/gates/i18n-allowlist.json"
+  - "tests"
+depends_on: []
+acceptance_criteria:
+  - "src/entities/* and src/analysis/glossary.ts leave scripts/gates/i18n-allowlist.json"
+  - "the glossary's English terms equal content/i18n/terms.json where both name a term"
+validation:
+  - "node scripts/gates/i18n.mjs"
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"
