@@ -1,5 +1,6 @@
 import type { Coach } from '../analysis/coach';
 import { arm } from '../analysis/body';
+import { t } from '../i18n/t';
 import type { Kernel } from '../kernel';
 import { at, createTsBiomech, S, type Biomech } from '../kernel/biomech';
 import { drawPose } from '../vision/draw';
@@ -99,7 +100,8 @@ function markup(hud: boolean, debug: boolean): string {
           after:start-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:border
           after:border-gray-300 after:bg-white after:content-[''] peer-checked:after:translate-x-5
           dark:bg-gray-700 dark:peer-focus-visible:ring-primary-800"></span>
-        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-white">Surová jistota</span>
+        <span class="ms-3 text-sm font-medium text-gray-900 dark:text-white"
+          >${t('diagnostics.rawToggle')}</span>
       </label>
       <div class="flex flex-wrap gap-1" role="group" aria-label="Biomechanika">
         ${PANELS.map((id) => `<button type="button" class="${TAB}" data-panel="${id}"

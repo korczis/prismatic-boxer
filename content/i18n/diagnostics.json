@@ -1,0 +1,41 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "diagnostics",
+  "description": "The live-input diagnostics (docs/live-input-diagnostics.md): the raw-confidence HUD layer and its legend (src/biomech/hud.ts), its switch (src/biomech/view.ts), and the hand readiness and model confidence of the framing overlay (src/ui/framing.ts).",
+  "messages": {
+    "rawLayer": {
+      "cs": "Surové body MediaPipe: průhlednost ukazuje jistotu před vyhlazením",
+      "en": "Raw MediaPipe points: opacity shows the confidence before smoothing"
+    },
+    "rawToggle": { "cs": "Surová jistota", "en": "Raw confidence" },
+    "legendSkeleton": {
+      "cs": "RAW + vyhlazená kostra · kosti i body",
+      "en": "RAW + smoothed skeleton · bones and points"
+    },
+    "legendAlpha": {
+      "cs": "α = jistota · tyrkys ≥50 % · jantar <50 %",
+      "en": "α = confidence · teal ≥50 % · amber <50 %"
+    },
+    "waitingFps": { "cs": "čekám na FPS", "en": "waiting for FPS" },
+    "sizePending": { "cs": "rozměry čekají", "en": "size pending" },
+    "sideLeft": { "cs": "L", "en": "L", "same": true },
+    "sideRight": { "cs": "P", "en": "R" },
+    "sideUnknown": { "cs": "WORLD {side} neznámé", "en": "WORLD {side} unknown" },
+    "gate": {
+      "cs": "{source} {side} SH/LO/ZA {scores} {state}",
+      "en": "{source} {side} SH/EL/WR {scores} {state}"
+    },
+    "gateOpen": { "cs": "OK", "en": "OK", "same": true },
+    "gateBlocked": { "cs": "BLOK", "en": "BLOCK" },
+    "modelConfidence": { "cs": "Jistota modelu: {value}", "en": "Model confidence: {value}" },
+    "noData": { "cs": "bez dat", "en": "no data" },
+    "handsMissing": {
+      "cs": "Ruce teď nejdou rozpoznat: chybí {joints}. Bez těchto bodů se údery ani kruhy nezapočítají.",
+      "en": "The hands cannot be recognised now: {joints} missing. Without these points neither punches nor circles count."
+    },
+    "handsReady": {
+      "cs": "Lokty a zápěstí jsou pro údery i kruhy vidět.",
+      "en": "Elbows and wrists are visible for punches and circles."
+    }
+  }
+}

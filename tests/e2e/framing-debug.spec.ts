@@ -34,7 +34,7 @@ test('explains missing hand landmarks and exposes raw confidence and detector pe
   await expect(wrists).toHaveAttribute('data-seen', /[0-2]/);
   // The fixture can show no wrist landmarks at all. In that case the truthful
   // diagnostic is “bez dat”, not a fabricated numeric confidence.
-  await expect(wrists).toHaveAttribute('title', /Jistota modelu: (bez dat|\d\.\d+)/);
+  await expect(wrists).toHaveAttribute('title', /^Jistota modelu: (bez dat|\d+ %)$/);
 
   const toggle = page.getByTestId('raw-pose-toggle');
   await expect(toggle).toBeChecked();

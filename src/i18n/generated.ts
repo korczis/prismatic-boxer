@@ -3,6 +3,7 @@
 import academy from '../../content/i18n/academy.json' with { type: 'json' };
 import analyses from '../../content/i18n/analyses.json' with { type: 'json' };
 import changelog from '../../content/i18n/changelog.json' with { type: 'json' };
+import diagnostics from '../../content/i18n/diagnostics.json' with { type: 'json' };
 import labels from '../../content/i18n/labels.json' with { type: 'json' };
 import notfound from '../../content/i18n/notfound.json' with { type: 'json' };
 import plates from '../../content/i18n/plates.json' with { type: 'json' };
@@ -23,7 +24,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { academy, analyses, changelog, labels, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
+export const NAMESPACES = { academy, analyses, changelog, diagnostics, labels, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -76,6 +77,22 @@ export type MessageKey =
   | 'changelog.badgeMore'
   | 'changelog.announce'
   | 'changelog.coming'
+  | 'diagnostics.rawLayer'
+  | 'diagnostics.rawToggle'
+  | 'diagnostics.legendSkeleton'
+  | 'diagnostics.legendAlpha'
+  | 'diagnostics.waitingFps'
+  | 'diagnostics.sizePending'
+  | 'diagnostics.sideLeft'
+  | 'diagnostics.sideRight'
+  | 'diagnostics.sideUnknown'
+  | 'diagnostics.gate'
+  | 'diagnostics.gateOpen'
+  | 'diagnostics.gateBlocked'
+  | 'diagnostics.modelConfidence'
+  | 'diagnostics.noData'
+  | 'diagnostics.handsMissing'
+  | 'diagnostics.handsReady'
   | 'labels.exercise.armCircles'
   | 'labels.exercise.pushups'
   | 'labels.exercise.shadowbox'
@@ -556,6 +573,10 @@ export interface MessageParams {
   'changelog.unreleased': { version: string | number; };
   'changelog.count': { releases: string | number; shown: string | number; total: string | number; };
   'changelog.badge': { version: string | number; };
+  'diagnostics.sideUnknown': { side: string | number; };
+  'diagnostics.gate': { scores: string | number; side: string | number; source: string | number; state: string | number; };
+  'diagnostics.modelConfidence': { value: string | number; };
+  'diagnostics.handsMissing': { joints: string | number; };
   'labels.count.pushups': { n: string | number; };
   'labels.count.armCircles': { n: string | number; };
   'labels.count.shadowbox': { n: string | number; };

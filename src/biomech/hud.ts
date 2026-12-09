@@ -1,6 +1,7 @@
 import { ANGLES } from '../kernel';
 import { at, OUT, S, SEEN } from '../kernel/biomech';
 import type { Coach } from '../analysis/coach';
+import { t } from '../i18n/t';
 import { arm } from '../analysis/body';
 import { visibility } from '../analysis/geometry';
 import { project } from '../vision/draw';
@@ -185,7 +186,7 @@ export const LAYERS: readonly Layer[] = [
   },
   {
     id: 'raw-confidence',
-    label: 'Surové body MediaPipe: průhlednost ukazuje jistotu před vyhlazením',
+    get label() { return t('diagnostics.rawLayer'); },
     motion: false,
     draw(_h, c) {
       const { raw, ctx, view, s } = c;
@@ -224,29 +225,31 @@ export const LAYERS: readonly Layer[] = [
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      const rate = view.fps && view.fps > 0 ? `${view.fps} fps` : 'čekám na FPS';
+      const rate = view.fps && view.fps > 0 ? `${view.fps} fps` : t('diagnostics.waitingFps');
       const latency = view.detectMs === null || view.detectMs === undefined
         ? 'model —' : `model ${Math.round(view.detectMs)} ms`;
       const delegate = view.delegate ? ` · ${view.delegate}` : '';
       const dimensions = view.videoWidth && view.videoHeight
-        ? `${view.videoWidth}×${view.videoHeight}` : 'rozměry čekají';
+        ? `${view.videoWidth}×${view.videoHeight}` : t('diagnostics.sizePending');
       const captureRate = view.captureFps && view.captureFps > 0
         ? ` @${Math.round(view.captureFps)} fps` : '';
       const gatePose = view.gatePose ?? raw;
       const side = (name: string, sideName: 'left' | 'right') => {
-        if (!gatePose) return `WORLD ${name} neznámé`;
+        if (!gatePose) return t('diagnostics.sideUnknown', { side: name });
         const limb = arm(gatePose, sideName);
         const scores = [limb.shoulder, limb.elbow, limb.wrist].map(visibility);
         const open = limb.visibility >= 0.5;
         const source = view.gateSource === 'filtered' ? 'FIL' : 'RAW';
-        return `${source} ${name} SH/LO/ZA ${scores.map((v) => Math.round(v * 100)).join('/')}`
-          + ` ${open ? 'OK' : 'BLOK'}`;
+        return t('diagnostics.gate', { source, side: name,
+          scores: scores.map((v) => Math.round(v * 100)).join('/'),
+          state: t(open ? 'diagnostics.gateOpen' : 'diagnostics.gateBlocked') });
       };
       pill(c, view.width - 8 * s, 8 * s,
-        ['RAW + vyhlazená kostra · kosti i body', 'α = jistota · tyrkys ≥50 % · jantar <50 %',
+        [t('diagnostics.legendSkeleton'), t('diagnostics.legendAlpha'),
           `${dimensions} · pose ${rate} · ${latency}${delegate}`,
           `capture${captureRate} · inference p95 ${Math.round(c.tel.detect.p95)} ms`,
-          `${side('L', 'left')} · ${side('P', 'right')}`], false, true);
+          `${side(t('diagnostics.sideLeft'), 'left')} · `
+            + `${side(t('diagnostics.sideRight'), 'right')}`], false, true);
     },
   },
   {

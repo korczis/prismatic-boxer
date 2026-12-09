@@ -1,4 +1,6 @@
 import type { Badge } from '../biomech/exercise/draw';
+import { intlTag } from '../i18n/locale';
+import { t } from '../i18n/t';
 import { assessFraming, GROUPS, JOINT_GROUPS, REACH_SLACK, type Framing } from '../vision/framing';
 import { FULL, type Fit } from '../vision/fit';
 import { EXERCISES, type PoseFrame } from '../vision/types';
@@ -32,9 +34,11 @@ function detailsHtml(f: Framing, over: boolean): string {
     const confidence = f.confidence[g];
     const all = JOINT_GROUPS[g].length;
     const tone = n === all ? TONE.ok : n > 0 ? TONE.warn : TONE.off;
+    const value = confidence === null ? t('diagnostics.noData')
+      : `${Math.round(confidence * 100)} %`;
     return `<span class="rounded-md px-2 py-0.5 text-xs font-medium ${tone}" data-joint="${g}"
       data-seen="${n}" data-confidence="${confidence === null ? '' : confidence.toFixed(2)}"
-      title="Jistota modelu: ${confidence === null ? 'bez dat' : `${Math.round(confidence * 100)} %`}">
+      title="${esc(t('diagnostics.modelConfidence', { value }))}">
       ${esc(JOINT_TEXT[g])}${all > 1 ? ` ${n}/${all}` : ''}${confidence === null ? ''
         : ` · ${Math.round(confidence * 100)} %`}</span>`;
   }).join('');
@@ -48,9 +52,9 @@ function detailsHtml(f: Framing, over: boolean): string {
     ...f.missing.shadowbox,
   ])];
   const handReadiness = handMissing.length
-    ? `Ruce teď nejdou rozpoznat: chybí ${handMissing.map((g) => JOINT_TEXT[g].toLowerCase())
-      .join(' a ')}. Bez těchto bodů se údery ani kruhy nezapočítají.`
-    : 'Lokty a zápěstí jsou pro údery i kruhy vidět.';
+    ? t('diagnostics.handsMissing', { joints: new Intl.ListFormat(intlTag(), {
+      type: 'conjunction' }).format(handMissing.map((g) => JOINT_TEXT[g].toLowerCase())) })
+    : t('diagnostics.handsReady');
   const names = fits.length === EXERCISES.length ? 'všechny cviky'
     : fits.map((ex) => EXERCISE_NAME[ex]).join(', ');
   return `<p class="w-fit max-w-full rounded-md bg-gray-900/70 px-2 py-0.5 text-xs text-white${
