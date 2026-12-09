@@ -77,8 +77,9 @@ test('the changes page lists every release and change, and its filters live in t
     await page.getByTestId('changelog-search').fill('I042');
     await expect(page).toHaveURL(/q=I042/);
     await expect(page.getByTestId('change').first()).toContainText('I042');
-    await expect(page.getByTestId('change-ref').first()).toHaveAttribute('href',
-      /\.ai\/repo\/project\/issues\/I042\.yaml$/);
+    // A change may name several issues: the one searched for leads to its own record.
+    await expect(page.getByTestId('change-ref').filter({ hasText: /^I042$/ }).first())
+      .toHaveAttribute('href', /\.ai\/repo\/project\/issues\/I042\.yaml$/);
     await page.getByTestId('changelog-search').fill('zzzz-nothing');
     await expect(page.getByTestId('changelog-empty')).toBeVisible();
 
