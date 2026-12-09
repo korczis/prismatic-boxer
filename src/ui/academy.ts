@@ -3,7 +3,9 @@ import {
 } from '../academy/curriculum';
 import { buildWorld } from '../entities/registry';
 import { entityHref } from '../entities/route';
+import { pageLocale } from '../i18n/locale';
 import { t } from '../i18n/t';
+import { rowLangAttr } from '../i18n/views';
 import { journal } from './adapters';
 import { BTN, esc, icon, PANEL, pageHeader } from './dom';
 import { FIGURE_AT, figureSvg } from './figure';
@@ -16,6 +18,10 @@ import { href, type Route } from './router';
  */
 
 const STEP = `${BTN.secondary} min-h-12 gap-2 px-4 text-sm`;
+
+/** Most words of the registry are still Czech on an English page: say so; `titleOf` a row's
+ *  kind for its title, which some kinds take from the catalogue. */
+const rows = (titleOf?: string): string => rowLangAttr(pageLocale(), titleOf);
 
 function bar(label: string, done: number, all: number, pct: number, testid: string): string {
   return `<div class="h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700" role="progressbar"
@@ -51,7 +57,8 @@ function lesson(l: Lesson, n: number, names: ReadonlyMap<string, string>): strin
   const first = l.after.map((r) => `<a href="${esc(entityHref(r))}" class="inline-flex min-h-11
     items-center rounded-full border border-gray-300 px-3 text-sm font-medium text-gray-900
     hover:bg-gray-100 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700"
-    data-testid="lesson-after">${esc(names.get(`${r.kind}/${r.id}`) ?? r.id)}</a>`).join('');
+    data-testid="lesson-after"${rows(r.kind)}>${esc(names.get(`${r.kind}/${r.id}`) ?? r.id)}</a>`)
+    .join('');
   const state = l.done === 'journal'
     ? `<span class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-100 px-3
         text-sm font-semibold text-primary-900 dark:bg-primary-900 dark:text-primary-100"
@@ -69,8 +76,9 @@ function lesson(l: Lesson, n: number, names: ReadonlyMap<string, string>): strin
     <div class="min-w-0">
       <p class="text-xs font-semibold tracking-wide text-primary-800 uppercase
         dark:text-primary-400">${esc(t('academy.lessonNo', { n }))}</p>
-      <h3 class="text-lg font-bold wrap-anywhere text-gray-900 dark:text-white">${esc(l.title)}</h3>
-      <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">${esc(l.summary)}</p>
+      <h3 class="text-lg font-bold wrap-anywhere text-gray-900 dark:text-white"${rows(l.kind)}
+        >${esc(l.title)}</h3>
+      <p class="mt-1 text-sm text-gray-700 dark:text-gray-300"${rows()}>${esc(l.summary)}</p>
       ${first ? `<div class="mt-3 flex flex-wrap items-center gap-2"><span class="text-sm
         text-gray-600 dark:text-gray-300">${esc(t('academy.after'))}</span>${first}</div>` : ''}
       <div class="mt-3 flex flex-wrap gap-2">
@@ -91,12 +99,13 @@ function course(c: Course, names: ReadonlyMap<string, string>): string {
       data-testid="course" data-course="${esc(c.id)}">
     <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
       <h2 id="course-${esc(c.id)}" class="text-xl font-bold text-gray-900 dark:text-white"
-        >${esc(c.title)}</h2>
+        ${rows()}>${esc(c.title)}</h2>
       <span class="digits text-sm text-gray-600 dark:text-gray-300" data-testid="course-count"
         >${esc(t('academy.count', { done: p.done, all: p.all }))}</span></div>
     ${bar(t('academy.courseProgress', { name: c.title }), p.done, p.all, p.pct,
       'course-progress')}
-    <p class="mt-3 mb-4 max-w-3xl text-sm text-gray-700 dark:text-gray-300">${esc(c.intro)}</p>
+    <p class="mt-3 mb-4 max-w-3xl text-sm text-gray-700 dark:text-gray-300"${rows()}
+      >${esc(c.intro)}</p>
     <ol class="grid gap-4">${c.lessons.map((l, i) => lesson(l, i + 1, names)).join('')}</ol>
   </section>`;
 }
@@ -130,8 +139,9 @@ export function renderAcademy(root: HTMLElement, route: Route): () => void {
       <div class="${PANEL} mb-4" data-testid="academy-next">
         <h2 class="text-sm font-semibold tracking-wide text-gray-600 uppercase
           dark:text-gray-400">${esc(t('academy.next.title'))}</h2>
-        ${next ? `<p class="mt-1 text-lg font-bold text-gray-900 dark:text-white">${esc(
-          next.title)}</p><a href="${esc(next.understand)}" class="${BTN.primary} mt-3 gap-2"
+        ${next ? `<p class="mt-1 text-lg font-bold text-gray-900 dark:text-white"
+          ${rows(next.kind)}>${esc(next.title)}</p><a href="${esc(next.understand)}"
+          class="${BTN.primary} mt-3 gap-2"
           data-testid="academy-next-go">${icon('play', 'h-5 w-5')}${esc(
           t('academy.next.go'))}</a>`
           : `<p class="mt-1 text-base text-gray-900 dark:text-white">${esc(
@@ -146,7 +156,8 @@ export function renderAcademy(root: HTMLElement, route: Route): () => void {
           class="inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium ${on
           ? 'border-primary-400 bg-primary-400 text-gray-900'
           : 'border-gray-300 text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:text-white '
-            + 'dark:hover:bg-gray-700'}">${esc(c ? c.title : t('academy.all'))}<span
+            + 'dark:hover:bg-gray-700'}">${c ? `<span${rows()}>${esc(c.title)}</span>`
+          : esc(t('academy.all'))}<span
           class="digits ms-2 text-xs">${p.done}/${p.all}</span></a>`;
       }).join('')}</nav>
       ${(chosen ? [chosen] : courses).map((c) => course(c, names)).join('')}`;

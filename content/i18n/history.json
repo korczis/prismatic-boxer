@@ -1,0 +1,19 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "history",
+  "description": "The history (src/ui/history.ts): the words written from its data, such as the span of weeks its two charts cover (WEEKS). The rest of the view is extracted by plan issue I061.",
+  "messages": {
+    "calendar.title": {
+      "cs": "{weeks, plural, one {# týden} few {# týdny} other {# týdnů}}",
+      "en": "{weeks, plural, one {# week} other {# weeks}}"
+    },
+    "calendar.label": {
+      "cs": "Kalendář tréninků za {weeks, plural, one {poslední týden} few {poslední # týdny} other {posledních # týdnů}}, minuty práce po dnech",
+      "en": "Training calendar of the last {weeks, plural, one {week} other {# weeks}}, minutes of work per day"
+    },
+    "weekly.label": {
+      "cs": "Počet cviků po týdnech za {weeks, plural, one {poslední týden} few {poslední # týdny} other {posledních # týdnů}}",
+      "en": "Exercises per week over the last {weeks, plural, one {week} other {# weeks}}"
+    }
+  }
+}

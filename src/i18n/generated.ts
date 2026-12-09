@@ -4,6 +4,7 @@ import academy from '../../content/i18n/academy.json' with { type: 'json' };
 import analyses from '../../content/i18n/analyses.json' with { type: 'json' };
 import changelog from '../../content/i18n/changelog.json' with { type: 'json' };
 import diagnostics from '../../content/i18n/diagnostics.json' with { type: 'json' };
+import history from '../../content/i18n/history.json' with { type: 'json' };
 import labels from '../../content/i18n/labels.json' with { type: 'json' };
 import news from '../../content/i18n/news.json' with { type: 'json' };
 import notfound from '../../content/i18n/notfound.json' with { type: 'json' };
@@ -25,7 +26,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { academy, analyses, changelog, diagnostics, labels, news, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
+export const NAMESPACES = { academy, analyses, changelog, diagnostics, history, labels, news, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -94,6 +95,9 @@ export type MessageKey =
   | 'diagnostics.noData'
   | 'diagnostics.handsMissing'
   | 'diagnostics.handsReady'
+  | 'history.calendar.title'
+  | 'history.calendar.label'
+  | 'history.weekly.label'
   | 'labels.exercise.armCircles'
   | 'labels.exercise.pushups'
   | 'labels.exercise.shadowbox'
@@ -605,6 +609,9 @@ export interface MessageParams {
   'diagnostics.gate': { scores: string | number; side: string | number; source: string | number; state: string | number; };
   'diagnostics.modelConfidence': { value: string | number; };
   'diagnostics.handsMissing': { joints: string | number; };
+  'history.calendar.title': { weeks: string | number; };
+  'history.calendar.label': { weeks: string | number; };
+  'history.weekly.label': { weeks: string | number; };
   'labels.count.pushups': { n: string | number; };
   'labels.count.armCircles': { n: string | number; };
   'labels.count.shadowbox': { n: string | number; };

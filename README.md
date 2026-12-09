@@ -34,8 +34,9 @@ browser test keep it that way ([what they prove, and what not](docs/privacy.md))
 The web speaks Czech and English ([ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md)): Czech at the addresses below, English under
 [`/en/`](https://korczis.github.io/prismatic-boxer/en/). The address decides, then the language
 you chose with the switcher on every page, then your browser's (Czech or Slovak stay Czech).
-The app's shell, its navigation and the not-found page are in English already; the views, the
-guides and the landing's story follow ([milestone M012](.ai/repo/project/milestones/M012.yaml)),
+The app's shell, its navigation, the not-found page and the academy are in English already
+(the views extracted so far are listed in [`src/i18n/views.ts`](src/i18n/views.ts)); the other
+views, the guides and the landing's story follow ([milestone M012](.ai/repo/project/milestones/M012.yaml)),
 and a gate lets no new Czech word in without its English
 ([`project.bilingual-web`](.ai/repo/rules/project/bilingual-web.v1.md)).
 

@@ -1,0 +1,24 @@
+id: "I070"
+milestone: "M006"
+title: "How it works and the tech list tell the truth: counts, labels and links derived"
+slug: "landing-pipeline-truthful"
+priority: "p2"
+profile: "implementation"
+objective: "Take the pipeline's count and aria-label from its steps (src/landing/pipeline.ts) and link each node to its app route or glossary term; make the Technika list and the analyser prose name the Rhai scripts in content/exercises run by the kernel, derive the stack from package.json and the registries, and stop calling static figures live."
+why: "Audit rows #5 and #6 (the liveness audit of 2026-12-09 at bcd31589): the lead says 'Pět stanic' while 6 render, the aria-label lists 5 names and leaves out Jádro, the journey says 'Šest stanic' with another set; the analysers are described as pure functions though six are Rhai scripts; 'Každý graf je živý výpočet' is false for the figureImg figures. No spec names pipeline-h, pipeline-v or explainer."
+scope:
+  - "src/landing/pipeline.ts"
+  - "src/landing/story.ts"
+  - "src/landing/render.ts"
+  - "tests/e2e"
+  - "tests/unit"
+depends_on: []
+acceptance_criteria:
+  - "a Playwright test counts the pipeline nodes on / and finds that number in the section's lead and every node's name in its aria-label, at 390 and 1280 px (pipeline-v and pipeline-h)"
+  - "a Playwright test clicks each pipeline node and lands on an app route's h1 or a glossary term, never only on GitHub"
+  - "a Playwright test finds content/exercises (the Rhai scripts) named and linked in the Technika list"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-09"

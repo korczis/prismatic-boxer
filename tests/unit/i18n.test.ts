@@ -14,7 +14,9 @@ import {
 import { negotiate, SITE_URL } from '../../src/i18n/scheme.mjs';
 import { LANG_KEY, mountSwitcher, othersOf, switcherHtml } from '../../src/i18n/switcher';
 import { html, MESSAGES, t, translate } from '../../src/i18n/t';
-import { EXTRACTED_VIEWS, viewLang } from '../../src/i18n/views';
+import {
+  CATALOGUE_TITLES, EXTRACTED_VIEWS, rowLangAttr, viewLang, viewLocale,
+} from '../../src/i18n/views';
 import { fillLanding } from '../../src/landing/html';
 
 const dirs: string[] = [];
@@ -109,10 +111,56 @@ describe('the page language', () => {
   });
 
   it('marks a view not yet extracted as Czech on an English page', () => {
-    expect([...EXTRACTED_VIEWS]).toEqual([null]);
+    expect([...EXTRACTED_VIEWS]).toEqual([null, '/akademie']);
     expect(viewLang('cs', '/trenink')).toBe('');
     expect(viewLang('en', '/trenink')).toBe('cs');
     expect(viewLang('en', null)).toBe('');
+    expect(viewLang('en', '/akademie')).toBe('');
+    // A view marked Czech reads its catalogue words in Czech; an extracted one in the page's.
+    expect(viewLocale('en', '/historie')).toBe('cs');
+    expect(viewLocale('en', '/akademie')).toBe('en');
+    expect(viewLocale('cs', '/historie')).toBe('cs');
+    // The registry's words stay Czech inside an extracted view, and say so on an English page,
+    // but for the titles of the kinds that take them from the catalogue.
+    expect(rowLangAttr('en')).toBe(' lang="cs"');
+    expect(rowLangAttr('en', 'technique-punch')).toBe(' lang="cs"');
+    expect(rowLangAttr('en', 'exercise')).toBe('');
+    expect(rowLangAttr('cs')).toBe('');
+  });
+
+  it('writes the history\'s span of weeks from the number, in each language\'s plural', () => {
+    const title = (weeks: number, l: 'cs' | 'en') =>
+      translate('history.calendar.title', { weeks }, l);
+    expect([1, 3, 6].map((n) => title(n, 'cs'))).toEqual(['1 týden', '3 týdny', '6 týdnů']);
+    expect([1, 6].map((n) => title(n, 'en'))).toEqual(['1 week', '6 weeks']);
+    expect(translate('history.calendar.label', { weeks: 6 }, 'cs'))
+      .toBe('Kalendář tréninků za posledních 6 týdnů, minuty práce po dnech');
+    expect(translate('history.weekly.label', { weeks: 1 }, 'cs'))
+      .toBe('Počet cviků po týdnech za poslední týden');
+    expect(translate('history.weekly.label', { weeks: 4 }, 'en'))
+      .toBe('Exercises per week over the last 4 weeks');
+  });
+
+  it('lists a view as extracted only once its own module has left the allowlist', () => {
+    // The module of each route's view, read from src/ui/places.ts: an import() or a render*
+    // function imported by name.
+    const places = readFileSync('src/ui/places.ts', 'utf8');
+    const imports = new Map([...places.matchAll(/import \{([^}]*)\} from '(\.[^']+)'/g)]
+      .flatMap(([, names, from]) => names.split(',').map((n) => [n.trim(), from] as const)));
+    const moduleOf = (path: string): string => {
+      const line = places.split('\n').find((l) => l.trimStart().startsWith(`'${path}':`))!;
+      const from = /import\('(\.[^']+)'\)/.exec(line)?.[1]
+        ?? imports.get(/(render\w+)/.exec(line)![1])!;
+      return join('src/ui', `${from}.ts`);
+    };
+    const allowed = Object.keys(JSON.parse(readFileSync('scripts/gates/i18n-allowlist.json',
+      'utf8')).files as Record<string, number>);
+    const views = [...EXTRACTED_VIEWS].filter((v): v is string => v !== null);
+    expect(views.length).toBeGreaterThan(0);
+    for (const v of views) expect(allowed, v).not.toContain(moduleOf(v));
+    // The parser reads both forms: a route still on the allowlist is found there.
+    expect(allowed).toContain(moduleOf('/historie'));
+    expect(allowed).toContain(moduleOf('/plany'));
   });
 });
 
@@ -141,6 +189,26 @@ describe('the shell in English', () => {
     expect(labels.KERNEL_FAILED.loading).toMatch(/^Loading the counters for .*push-ups.*…$/);
     vi.resetModules();
   });
+
+  it('takes from the catalogue the titles of exactly the CATALOGUE_TITLES kinds', async () => {
+    /** Every row's title by kind, from the registry built on a page in `lang`. */
+    const titles = async (lang: 'cs' | 'en') => {
+      vi.resetModules();
+      await import('../../src/kernel/scripts');
+      vi.stubGlobal('document', { documentElement: { lang } });
+      const { buildWorld } = await import('../../src/entities/registry');
+      const w = buildWorld({ sessions: [] });
+      vi.unstubAllGlobals();
+      return new Map(w.kinds.map((k) => [k.id, w.rows(k.id).map((e) => e.title)]));
+    };
+    const cs = await titles('cs');
+    const en = await titles('en');
+    const changed = [...cs].filter(([k, list]) => list.some((x, i) => x !== en.get(k)![i]))
+      .map(([k]) => k);
+    expect(changed.sort()).toEqual([...CATALOGUE_TITLES].sort());
+    vi.resetModules();
+    // The whole registry is loaded twice, instrumented under --coverage: give it the time.
+  }, 120_000);
 
   it('keeps the Czech tables as they were', async () => {
     const labels = await import('../../src/ui/labels');
