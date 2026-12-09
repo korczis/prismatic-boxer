@@ -1,0 +1,28 @@
+id: "I051"
+milestone: "M011"
+title: "Phase 1: the Po porodu programme, safe and honest"
+slug: "postpartum-programme-phase-1"
+priority: "p2"
+profile: "implementation"
+objective: "A Po porodu page (#/po-porodu) with an explainer, a one-time confirmation that a doctor or physiotherapist cleared the person, and a programme built from data: existing exercises that fit, guided timed blocks (breathing, pelvic floor, gentle mobility, kalanetika) that the app times and does not claim to recognise, and the phase 2 exercises shown with their guides as coming. A landing section links to it in the pink theme."
+why: "The owner asked for a programme for mothers after birth with kalanetika, yoga and pilates. A camera cannot count kalanetika's tiny pulses honestly, and the phase 2 moves are not recognised yet, so phase 1 times what it cannot count and says so."
+scope:
+  - "src/postpartum"
+  - "src/ui/postpartum.ts"
+  - "src/ui/routes.ts"
+  - "src/ui/places.ts"
+  - "src/landing"
+  - "docs"
+  - "tests"
+depends_on:
+  - "I050"
+acceptance_criteria:
+  - "No crunches or sit-ups; the page names what is left out and says the reason is caution"
+  - "The programme does not start before the confirmation; it is asked once and kept on the device"
+  - "A phase 2 exercise is counted exactly when content/exercises/<id>.rhai exists, otherwise shown as coming"
+  - "The claims gate passes"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

@@ -1,0 +1,23 @@
+id: "I065"
+milestone: "M012"
+title: "Spoken cues in English with an English voice"
+slug: "speech-in-english"
+priority: "p2"
+profile: "implementation"
+objective: "Extract every spoken cue and spoken correction into content/i18n, add 'en' to SPOKEN in src/i18n/locale.ts, and pick a local voice of the page's language in src/device/audio.ts (a local English voice on /en/, a local Czech one on Czech pages; none, no speech)."
+why: "Cues are spoken mid-set; on an English page a Czech voice reads Czech sentences until this lands."
+scope:
+  - "src/device"
+  - "src/ui/train.ts"
+  - "src/workout"
+  - "src/i18n/locale.ts"
+  - "content/i18n"
+  - "tests"
+depends_on: []
+acceptance_criteria:
+  - "voiceTag('en') is en-GB, and a browser test on /en/app/ hears an English cue through a stubbed speechSynthesis"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

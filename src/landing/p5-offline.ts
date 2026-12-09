@@ -7,15 +7,17 @@ export const P5_VERSION = '2.4.0';
 
 export const translationKey = (language: string): string => `${language}-${P5_VERSION}`;
 
-export function preventTranslationFetch(storage: Pick<Storage, 'getItem' | 'setItem'>,
+/** `open` gives the storage: where it is blocked, reading the property itself throws. */
+export function preventTranslationFetch(open: () => Pick<Storage, 'getItem' | 'setItem'>,
   language: string): void {
   try {
+    const storage = open();
     if (storage.getItem(translationKey(language)) === null) {
       storage.setItem(translationKey(language), '{}');
     }
   } catch {
-    // Storage disabled: p5 will try its fetches, which only cost a failed request.
+    // Storage disabled: p5 will try its fetches; the one to the CDN the page's policy refuses.
   }
 }
 
-preventTranslationFetch(globalThis.localStorage, globalThis.navigator?.language ?? 'en-US');
+preventTranslationFetch(() => globalThis.localStorage, globalThis.navigator?.language ?? 'en-US');

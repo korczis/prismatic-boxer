@@ -1,0 +1,22 @@
+id: "I049"
+milestone: "M010"
+title: "A plank held for whole seconds reads them all"
+slug: "plank-whole-seconds"
+priority: "p3"
+profile: "implementation"
+objective: "The time held is exact: a 20-second plank reads 20 s and twenty second events, in the plank script and in every TypeScript mirror of it, changed together with its golden outcomes."
+why: "Found writing the plank golden outcomes (I046): the time held is a floating-point sum of frame intervals, so 20 s at 30 fps sums to 19999.99999999999 ms and the twentieth second event never fires (motion plank: 19 events); the first frame of a hold also credits nothing. The goldens of I046 record the behaviour as it stands, so the script is proved equal first; this issue then changes both, with a reviewed rewrite of the goldens."
+scope:
+  - "content"
+  - "src/analysis"
+  - "tests"
+depends_on:
+  - "I046"
+acceptance_criteria:
+  - "The motion and the programme 'plank' yield as many second events as whole seconds held, at every frame rate of RATES and at 8 and 15 fps"
+  - "The plank golden outcomes are rewritten with BOXER_GOLDEN=write:plank in the same change, and the diff shows only the seconds and times held"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

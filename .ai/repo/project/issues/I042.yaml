@@ -1,0 +1,40 @@
+id: "I042"
+milestone: "M010"
+title: "Squats as a Rhai script"
+slug: "squats-as-a-script"
+priority: "p2"
+profile: "implementation"
+objective: "The squat analyser becomes content/exercises/squats.rhai with its thresholds as files: the push-ups' cycle over the knee angle, with the same host functions."
+why: "Owner decision 2026-12-07, Rhai v kernelu (ADR 0012): exercise logic runs as scripts in the kernel, one file per definition. Push-ups went first (I037)."
+scope:
+  - "content"
+  - "crates/kernel"
+  - "src"
+  - "scripts"
+  - "tests"
+depends_on:
+  - "I037"
+acceptance_criteria:
+  - "The script says what the TypeScript analyser said on every trace, programme and motion at 10, 30 and 60 fps, by golden outcomes the analyser wrote before it was deleted"
+  - "The kernel stays in the budget of node scripts/wasm.mjs --measure"
+  - "When the script fails the page says so and the other exercises count on"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"
+started_at: 2026-12-08T17:10:46Z
+started_event: sha256:e3506977c4c4d728fceb97a234a667ce031eae0b3c81903a48143f4502362cb7
+updated_at: 2026-12-08T17:10:53Z
+verified_at: 2026-12-08T17:10:48Z
+verified_event: sha256:502b7e0a17c621d4250a82e0d50f6582e93c0569e79e68002e6978da9d55b7d9
+completed_at: 2026-12-08T17:10:53Z
+completed_event: sha256:3a458e31b143e628311cd0ae6d6719b3ca00d3e22047dfbe42f39cab7558d112
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "Pages run 48094982872"
+    result: "CI Verify (unit, e2e desktop and mobile, content parity at 10/30/60 fps, kernel size) passed on 3d965ad; Deploy and Verify production passed; production serves 3d965ad (v1.3.0); local production Playwright suite 11/11 on the live site"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/48094982872"
+    commit: 3d965ad42d40eae791a9aa5abe6baf6c4d225870
+    recorded_at: 2026-12-08T17:10:51Z

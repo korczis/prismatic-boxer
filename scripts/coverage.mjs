@@ -12,6 +12,12 @@
 // Untracked src files count whole. Only executable lines count: a line where a statement of
 // either report starts. Comments, blank lines and type-only code never count.
 //
+// The two converters do not always agree where a statement starts: the unit one makes the body
+// of an arrow written on the line after it a statement, and the e2e one, reading the minified
+// bundle back through its source map, may put a declaration a line lower. A line that a suite
+// which ran the file has no record of is judged by that suite's narrowest statement, function or
+// branch range around it; every line credited that way is listed in every run.
+//
 // A line that cannot run under the tests says why, on itself or alone on the line above:
 //   // untested: <reason>
 // and a block between `// untested-begin: <reason>` and `// untested-end`. Every exemption is
@@ -115,24 +121,72 @@ function loadCoverage(paths) {
   for (const file of files) {
     const seen = perReport.map((r) => r.get(file)).filter(Boolean);
     const ran = seen.filter((e) => e.hit.size > 0);
-    const merged = { exec: new Set(), hit: new Set() };
+    const merged = { exec: new Set(), hit: new Set(), byRange: new Set() };
     for (const e of ran.length ? ran : seen) {
       for (const n of e.exec) merged.exec.add(n);
       for (const n of e.hit) merged.hit.add(n);
+    }
+    for (const n of merged.exec) {
+      if (merged.hit.has(n)) continue;
+      if (ran.some((e) => !e.exec.has(n) && narrowest(e.ranges, n)?.count > 0)) {
+        merged.hit.add(n);
+        merged.byRange.add(n);
+      }
     }
     lines.set(file, merged);
   }
   return lines;
 }
 
-/** One report: file -> { exec, hit } line sets, from its lcov.info when present. */
+/** The narrowest of `ranges` that spans line `n` (of two as wide, the one that ran more). */
+function narrowest(ranges, n) {
+  const width = (r) => (r.to.line - r.from.line) * 1e6 + (r.to.column - r.from.column);
+  let best;
+  for (const r of ranges) {
+    if (r.from.line > n || r.to.line < n) continue;
+    const d = best ? width(r) - width(best) : -1;
+    if (d < 0 || (d === 0 && r.count > best.count)) best = r;
+  }
+  return best;
+}
+
+/** The statement, function and branch ranges of an Istanbul file entry, with their counts. */
+function rangesOf(cov) {
+  const out = [];
+  const add = (loc, count) => {
+    if (!loc?.start?.line || !loc?.end?.line) return;
+    out.push({
+      from: { line: loc.start.line, column: loc.start.column ?? 0 },
+      to: { line: loc.end.line, column: loc.end.column ?? Infinity },
+      count: count ?? 0,
+    });
+  };
+  for (const [id, loc] of Object.entries(cov.statementMap || {})) add(loc, cov.s?.[id]);
+  for (const [id, fn] of Object.entries(cov.fnMap || {})) add(fn.loc, cov.f?.[id]);
+  for (const [id, branch] of Object.entries(cov.branchMap || {})) {
+    branch.locations?.forEach((loc, i) => add(loc, cov.b?.[id]?.[i]));
+  }
+  return out;
+}
+
+/** One report: file -> { exec, hit, ranges }: line sets from its lcov.info when present, else
+ *  from its Istanbul JSON, and the JSON's ranges in either case. */
 function readReport(p) {
   const lines = new Map();
   const entryOf = (file) => {
-    const entry = lines.get(file) ?? { exec: new Set(), hit: new Set() };
+    const entry = lines.get(file) ?? { exec: new Set(), hit: new Set(), ranges: [] };
     lines.set(file, entry);
     return entry;
   };
+  let data;
+  try {
+    data = JSON.parse(readFileSync(p, 'utf8'));
+  } catch (e) {
+    fail(2, `cannot read coverage report ${p}: ${e.message}`);
+  }
+  for (const [key, cov] of Object.entries(data)) {
+    entryOf(normalise(cov.path || key)).ranges = rangesOf(cov);
+  }
   const lcov = join(dirname(p), 'lcov.info');
   if (existsSync(lcov)) {
     // A function's declaration line runs when the function is called: FN names its line,
@@ -159,12 +213,6 @@ function readReport(p) {
       }
     }
     return lines;
-  }
-  let data;
-  try {
-    data = JSON.parse(readFileSync(p, 'utf8'));
-  } catch (e) {
-    fail(2, `cannot read coverage report ${p}: ${e.message}`);
   }
   for (const [key, cov] of Object.entries(data)) {
     const entry = entryOf(normalise(cov.path || key));
@@ -229,6 +277,7 @@ function run(argv) {
   let uncovered = 0;
   let badMarkers = 0;
   const listed = [];
+  const byRange = [];
   const report = [];
   for (const [file, changed] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
     const c = cov.get(file);
@@ -241,6 +290,7 @@ function run(argv) {
       uncovered += changed.size;
       continue;
     }
+    for (const n of changed) if (c.byRange?.has(n)) byRange.push(`  ${file}:${n}`);
     const missed = [...changed]
       .filter((n) => c.exec.has(n) && !c.hit.has(n) && !exempt.has(n))
       .sort((a, b) => a - b);
@@ -254,6 +304,9 @@ function run(argv) {
   );
   console.log(`coverage: ${listed.length} exemption(s)${listed.length ? ':' : ''}`);
   for (const l of listed) console.log(l);
+  console.log(`coverage: ${byRange.length} line(s) judged by the narrowest range around them`
+    + ` (a suite that ran the file has no record of the line)${byRange.length ? ':' : ''}`);
+  for (const l of byRange) console.log(l);
   if (uncovered || badMarkers) {
     console.log(`coverage: REFUSED, ${uncovered} changed line(s) no test ran:`);
     for (const l of report) console.log(l);
@@ -315,9 +368,9 @@ function selfTest() {
 
     // Line data (lcov): each suite's report in its own directory, as Vitest and the e2e write.
     write('export const a = 1;\nexport const b = 2;\nexport const c = 3;\n');
-    const lcov = (name, body) => {
+    const lcov = (name, body, json = {}) => {
       mkdirSync(join(dir, name), { recursive: true });
-      writeFileSync(join(dir, name, 'coverage-final.json'), '{}');
+      writeFileSync(join(dir, name, 'coverage-final.json'), JSON.stringify(json));
       writeFileSync(join(dir, name, 'lcov.info'), `SF:src/a.ts\n${body}end_of_record\n`);
       return join(dir, name, 'coverage-final.json');
     };
@@ -332,6 +385,26 @@ function selfTest() {
     expect('refuses a file no suite loaded', both(unused, lcov('e3', 'DA:1,0\nDA:3,0\n')), 1);
     expect('counts a called function\'s declaration line as run',
       both(lcov('u4', 'FN:1,f\nFNDA:2,f\nDA:2,2\nDA:3,2\n'), lcov('e4', 'DA:1,0\n')), 0);
+    // The unit suite calls line 2 a statement of its own; the e2e suite, which ran the file, has
+    // no record of line 2, only a function spanning it inside a statement spanning lines 1 to 3.
+    const loaded = lcov('u5', 'DA:1,1\nDA:2,0\nDA:3,1\n');
+    const around = (fnCount) => ({
+      'src/a.ts': {
+        path: 'src/a.ts',
+        statementMap: { 0: { start: { line: 1, column: 0 }, end: { line: 3, column: 19 } } },
+        s: { 0: 4 },
+        fnMap: {
+          0: { name: 'f', loc: { start: { line: 2, column: 2 }, end: { line: 2, column: 18 } } },
+        },
+        f: { 0: fnCount },
+        branchMap: {},
+        b: {},
+      },
+    });
+    expect('credits a line one suite has no record of by its narrowest range that ran',
+      both(loaded, lcov('e5', 'DA:1,4\nDA:3,4\n', around(4))), 0);
+    expect('refuses that line when the narrowest range around it did not run',
+      both(loaded, lcov('e6', 'DA:1,4\nDA:3,4\n', around(0))), 1);
     for (const c of checks) {
       console.log(`self-test: ${c.ok ? 'ok  ' : 'FAIL'} ${c.name} (exit ${c.got}, want ${c.want})`);
     }

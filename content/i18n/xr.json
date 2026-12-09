@@ -1,0 +1,63 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "xr",
+  "description": "The 3D skeleton in VR and AR (src/viz3d/immersive.ts, xr-button.ts, view.ts): the sheet that offers it, the guide that hangs beside the skeleton, and why a view cannot go there.",
+  "messages": {
+    "open": {
+      "cs": "Prohlédnout ve VR",
+      "en": "View in VR"
+    },
+    "lead": {
+      "cs": "Nasaď si brýle: kostra stojí ve skutečné velikosti kousek před tebou a můžeš ji obejít. Hodnoty kloubů visí vedle nich.",
+      "en": "Put on the headset: the skeleton stands life-size a little in front of you, and you can walk around it. The joint values hang beside them."
+    },
+    "trigger": {
+      "cs": "Spoušť přehraje a zastaví pohyb.",
+      "en": "The trigger plays and stops the motion."
+    },
+    "grip": {
+      "cs": "Úchop ho zpomalí ({speeds}).",
+      "en": "The grip slows it down ({speeds})."
+    },
+    "stick": {
+      "cs": "Páčka do strany posune čas.",
+      "en": "The stick, pushed sideways, moves through time."
+    },
+    "exit": {
+      "cs": "Tlačítko B nebo Y tě vrátí sem.",
+      "en": "The B or Y button brings you back here."
+    },
+    "estimate": {
+      "cs": "Síly a energie jsou odhad, ne měření: {note}.",
+      "en": "Forces and energies are estimates, not measurements: {note}."
+    },
+    "arFloor": {
+      "cs": "V režimu AR stojí kostra na podlaze tvého pokoje, {distance} před místem, kde začínáš.",
+      "en": "In AR the skeleton stands on the floor of your room, {distance} in front of where you start."
+    },
+    "enterVr": {
+      "cs": "Vstoupit do VR",
+      "en": "Enter VR"
+    },
+    "enterAr": {
+      "cs": "Postavit do pokoje (AR)",
+      "en": "Place it in the room (AR)"
+    },
+    "cancel": {
+      "cs": "Zrušit",
+      "en": "Cancel"
+    },
+    "failed": {
+      "cs": "Do {mode} se nepodařilo vstoupit: {why}",
+      "en": "Could not enter {mode}: {why}"
+    },
+    "guide": {
+      "cs": "Spoušť: přehrát a zastavit\nÚchop: zpomalit ({speeds})\nPáčka do strany: posun v čase\nB nebo Y: odejít\n≈ je odhad: {note}",
+      "en": "Trigger: play and stop\nGrip: slow down ({speeds})\nStick sideways: move through time\nB or Y: leave\n≈ is an estimate: {note}"
+    },
+    "refused": {
+      "cs": "tato kostra se kreslí bez WebGL, proto ji nejde ukázat ve VR",
+      "en": "this skeleton is drawn without WebGL, so it cannot be shown in VR"
+    }
+  }
+}

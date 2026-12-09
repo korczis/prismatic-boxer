@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_FACING",
+  "value": 0.6,
+  "unit": "share",
+  "doc": "How much of the hip line must lie across the picture for the knee caving in to be judged: side on it would be read from depth, which the pose model guesses worst."
+}

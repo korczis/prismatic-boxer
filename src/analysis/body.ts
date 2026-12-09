@@ -1,3 +1,4 @@
+import { threshold } from '../content';
 import { LM, type Landmark, type PoseFrame } from '../vision/types';
 import { angleDeg, dist, dot, mid, norm, scale, sub, unit, visibility } from './geometry';
 
@@ -30,8 +31,8 @@ export function arm(f: PoseFrame, side: Side): Arm {
 }
 
 /** How long (ms) a joint may drop out of view, or a frame be missing, before a movement in
- *  progress is forgotten: the model loses a far leg for a frame or two all the time. */
-export const POSE_GAP = 500;
+ *  progress is forgotten (content/thresholds/POSE_GAP.json). */
+export const POSE_GAP = threshold('POSE_GAP');
 
 /** Whether the forearm lies along the floor (a forearm plank) rather than standing on the hand. */
 export function onForearm(a: Arm): boolean {

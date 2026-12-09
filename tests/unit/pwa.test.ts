@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import type { ResolvedConfig } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  APP_PAGE, type BundleInfo, CAMERA_FILES, pageGraph, pages, pageUrl, publicPrecache,
-  type SwManifest, swManifest,
+  APP_PAGE, type BundleInfo, CAMERA_FILES, entryChunks, pageGraph, pages, pageUrl,
+  publicPrecache, type SwManifest, swManifest, withInlinedEntries,
 } from '../../src/pwa/precache';
 import {
   bundleWorker, codeOf, listFiles, revision, serviceWorker, sha256, SW_FILE,
@@ -37,12 +37,15 @@ const chunk = (fileName: string, extra: Partial<{
 const BUNDLE: BundleInfo = {
   'assets/app.js': chunk('assets/app.js', {
     isEntry: true, facadeModuleId: '/repo/app/index.html', imports: ['assets/shared.js'],
-    dynamicImports: ['assets/history.js', 'assets/vision.js', 'assets/gone.js'],
+    dynamicImports: ['assets/history.js', 'assets/vision.js', 'assets/gone.js', 'assets/sketch.js'],
     css: ['assets/app.css'],
   }),
   'assets/shared.js': chunk('assets/shared.js', { imports: ['assets/app.js'] }),
   'assets/history.js': chunk('assets/history.js', { imports: ['assets/shared.js'] }),
   'assets/vision.js': chunk('assets/vision.js', { assets: ['assets/kernel.wasm'] }),
+  // The living background: decoration, which shares p5 with the landing.
+  'assets/sketch.js': { ...chunk('assets/sketch.js', { imports: ['assets/p5.js'] }),
+    moduleIds: ['/repo/src/ambient/signal.ts', '/repo/src/ambient/sketch.ts'] },
   'assets/main.js': chunk('assets/main.js', {
     isEntry: true, facadeModuleId: '/repo/index.html', imports: ['assets/p5.js'],
   }),
@@ -65,15 +68,14 @@ const PUBLIC = [
   'wasm/boxer_kernel.wasm', 'models/pose_landmarker_full.task',
   'mediapipe/wasm/vision_wasm_internal.js', 'mediapipe/wasm/vision_wasm_internal.wasm',
   'mediapipe/wasm/vision_wasm_module_internal.wasm', 'og/og.png', 'fig/journey.svg', 'robots.txt',
-  'sitemap.xml', 'humans.txt', 'icons/.DS_Store',
+  'sitemap.xml', 'humans.txt', 'icons/.DS_Store', 'wasm/source.txt',
 ];
 
 describe('precache list', () => {
   it('walks a page\'s chunks, lazy ones and their styles and assets, not other pages\'', () => {
-    expect(pageGraph(BUNDLE, '/repo/')).toEqual([
-      'assets/app.css', 'assets/app.js', 'assets/history.js', 'assets/kernel.wasm',
-      'assets/shared.js', 'assets/vision.js',
-    ]);
+    expect(pageGraph(BUNDLE, '/repo/')).toEqual(['assets/app.css', 'assets/app.js',
+      'assets/history.js', 'assets/kernel.wasm', 'assets/p5.js', 'assets/shared.js',
+      'assets/sketch.js', 'assets/vision.js']);
     expect(pageGraph(BUNDLE, '/repo', 'index.html')).toEqual(['assets/main.js', 'assets/p5.js']);
     expect(pages(BUNDLE, '/repo/'))
       .toEqual(['app/index.html', 'embed/index.html', 'index.html']);
@@ -84,6 +86,37 @@ describe('precache list', () => {
       .toThrow(/no entry for nowhere/);
     const { 'assets/app.js': _, ...noApp } = BUNDLE;
     expect(() => swManifest(noApp, '/repo', [], 'r', () => 'h', sha256)).toThrow(/no entry for app/);
+  });
+
+  it('finds a page whose entry Vite inlined: the app and its mirror share one chunk', () => {
+    // Two pages, one app: each entry chunk is nothing but an import of the shared chunk, so
+    // Vite's HTML plugin writes the import into each page and deletes the entry chunks
+    // (vite:build-html generateBundle, isEntirelyImport) before writeBundle sees the bundle.
+    const before: BundleInfo = {
+      'assets/app.js': chunk('assets/app.js', { isEntry: true,
+        facadeModuleId: '/repo/app/index.html', imports: ['assets/main.js'] }),
+      'assets/en-app.js': chunk('assets/en-app.js', { isEntry: true,
+        facadeModuleId: '/repo/en/app/index.html', imports: ['assets/main.js'] }),
+      'assets/main.js': chunk('assets/main.js', { dynamicImports: ['assets/history.js'],
+        css: ['assets/main.css'] }),
+      'assets/history.js': chunk('assets/history.js'),
+    };
+    const { 'assets/app.js': _a, 'assets/en-app.js': _b, ...after } = before;
+    // What CI hit: the written bundle has no entry for the app's page.
+    expect(() => swManifest(after, '/repo', [], 'r', () => 'h', sha256))
+      .toThrow('service worker: the bundle has no entry for app/index.html');
+    const entries = entryChunks(before);
+    expect(entries.map((c) => c.fileName)).toEqual(['assets/app.js', 'assets/en-app.js']);
+    const all = withInlinedEntries(after, entries);
+    expect(pages(all, '/repo')).toEqual(['app/index.html', 'en/app/index.html']);
+    // The page's graph is what its scripts load; the deleted entry file is not in it.
+    expect(pageGraph(all, '/repo')).toEqual(['assets/history.js', 'assets/main.css',
+      'assets/main.js']);
+    expect(pageGraph(all, '/repo', 'en/app/index.html')).toEqual(pageGraph(all, '/repo'));
+    // An entry still in the bundle is kept as it is.
+    expect(withInlinedEntries(before, entries)['assets/app.js']).toBe(before['assets/app.js']);
+    const m = swManifest(all, '/repo', [], 'r', (f) => f, sha256);
+    expect(m.files.map((f) => f.url)).not.toContain('assets/app.js');
   });
 
   it('takes every public file a page can ask for, not the runtime\'s unused twin', () => {
@@ -116,11 +149,14 @@ describe('precache list', () => {
     expect(new Set(urls).size).toBe(urls.length);
   });
 
-  it('leaves the pose model and its runtime out of the install download', () => {
+  it('leaves the pose model, its runtime and the background\'s sketch out of the install', () => {
     const m = swManifest(BUNDLE, '/repo', PUBLIC, 'r', (f) => f, sha256);
-    expect(m.lazy.map((f) => f.url)).toEqual(['mediapipe/wasm/vision_wasm_internal.js',
-      'mediapipe/wasm/vision_wasm_internal.wasm', 'models/pose_landmarker_full.task']);
-    expect(m.files.filter((f) => /mediapipe|models/.test(f.url))).toEqual([]);
+    expect(m.lazy.map((f) => f.url)).toEqual(['assets/sketch.js',
+      'mediapipe/wasm/vision_wasm_internal.js', 'mediapipe/wasm/vision_wasm_internal.wasm',
+      'models/pose_landmarker_full.task']);
+    expect(m.files.filter((f) => /mediapipe|models|sketch/.test(f.url))).toEqual([]);
+    // What the sketch shares with a page is that page's, stored on install.
+    expect(m.files.map((f) => f.url)).toContain('assets/p5.js');
     for (const f of CAMERA_FILES) expect(m.lazy.map((x) => x.url)).toContain(f);
   });
 
@@ -130,7 +166,7 @@ describe('precache list', () => {
       const m = swManifest({ ...BUNDLE, 'assets/three.js': { ...chunk('assets/three.js'),
         moduleIds: ['/repo/src/viz3d/view.ts', id] } }, '/repo', PUBLIC, 'r', (f) => f, sha256);
       expect(m.files.map((f) => f.url)).not.toContain('assets/three.js');
-      expect(m.lazy[0]).toEqual({ url: 'assets/three.js', hash: 'assets/three.js' });
+      expect(m.lazy).toContainEqual({ url: 'assets/three.js', hash: 'assets/three.js' });
       expect(m.files.map((f) => f.url)).toContain('assets/history.js');
     }
   });
@@ -200,13 +236,23 @@ describe('build plugin', () => {
     expect(sw).toContain(`{"url":"app/","hash":"${sha256('bytes of app/index.html')}"}`);
     expect(sw).toContain(`{"url":"wasm/boxer_kernel.wasm","hash":"${sha256('wasm')}"}`);
     expect(info).toHaveBeenCalledWith(expect.stringMatching(
-      /stores 14 files on install, 0 on first use, cache \S+-\S+/));
+      /stores 14 files on install, 1 on first use, cache \S+-\S+/));
     // Without a public directory and an output directory of its own: the configured one.
     const bare = serviceWorker();
     const none = { root: '/repo', publicDir: '', build: { minify: true, outDir: out }, logger: { info } };
     (bare.configResolved as (c: ResolvedConfig) => void)(none as unknown as ResolvedConfig);
     await (bare.writeBundle as typeof write)({}, BUNDLE);
     expect(readFileSync(join(out, SW_FILE), 'utf8')).not.toContain('boxer_kernel');
+    // Vite removes the app's entry after generateBundle: the plugin noted it before.
+    const inlining = serviceWorker();
+    (inlining.configResolved as (c: ResolvedConfig) => void)(none as unknown as ResolvedConfig);
+    const gen = inlining.generateBundle as { handler: (o: unknown, b: BundleInfo) => void };
+    gen.handler({}, BUNDLE);
+    const { 'assets/app.js': _, ...inlined } = BUNDLE;
+    await (inlining.writeBundle as typeof write)({}, inlined);
+    const swNow = readFileSync(join(out, SW_FILE), 'utf8');
+    expect(swNow).toContain('"url":"assets/shared.js"');
+    expect(swNow).not.toContain('"url":"assets/app.js"');
   });
 });
 

@@ -1,6 +1,7 @@
 import { buildWorld, type World } from '../entities/registry';
 import { entityHref, kindHref } from '../entities/route';
 import type { Entity } from '../entities/types';
+import { scriptFailure } from '../kernel/scripts';
 import { CARD, esc, icon, INPUT, pageHeader } from './dom';
 import { CARD_LINK } from './entity-html';
 import { FIGURE_AT, figureSvg, type FigureSpec } from './figure';
@@ -17,6 +18,8 @@ export interface LibraryItem {
   kind: string;
   id: string;
   name: string;
+  /** The English term, when the row has one. */
+  en?: string;
   /** A short line above the text: the English term or the row's group. */
   tag: string;
   text: string;
@@ -29,13 +32,16 @@ export interface LibraryItem {
 export const SHELF = 6;
 
 let world: World | null = null;
-/** The world of the public tables (no journal), built when the library is first asked. */
-const shared = (): World => (world ??= buildWorld({ sessions: [] }));
+/** The world of the public tables (no journal), built when the library is first asked, and again
+ *  while the exercise scripts are off. */
+const shared = (): World => (scriptFailure() ? buildWorld({ sessions: [] })
+  : world ??= buildWorld({ sessions: [] }));
 
 const itemOf = (e: Entity): LibraryItem => ({
   kind: e.kind,
   id: e.id,
   name: e.title,
+  ...(e.en ? { en: e.en } : {}),
   tag: e.en ?? e.facet,
   text: e.summary,
   href: entityHref(e),
@@ -70,8 +76,9 @@ function card(i: LibraryItem): string {
         { at: FIGURE_AT })}</span>` : '';
   return `<li><a href="${esc(i.href)}" data-card data-testid="library-item" data-kind="${esc(
     i.kind)}" data-id="${esc(i.id)}" class="${CARD_LINK} flex flex-col gap-2">${art}
-    <span class="text-xs font-semibold text-primary-800 dark:text-primary-400">${esc(i.tag)}</span>
-    <span class="text-lg font-bold break-words text-gray-900 dark:text-white">${esc(i.name)}
+    <span class="text-xs font-semibold wrap-anywhere text-primary-800 dark:text-primary-400">${esc(
+      i.tag)}</span>
+    <span class="text-lg font-bold wrap-anywhere text-gray-900 dark:text-white">${esc(i.name)}
     </span><span class="text-sm text-gray-600 dark:text-gray-300">${esc(i.text)}</span></a></li>`;
 }
 

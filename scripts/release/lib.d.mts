@@ -18,6 +18,7 @@ export interface Change { type: string | null; scope: string | null; description
   breaking: boolean; release: boolean }
 export function classify(c: Commit): Change;
 export function changes(c: Commit): Change[];
+export const SHIPS: Record<string, Bump>;
 export function bumpOf(c: Commit): Bump;
 export function releasable(commits: Commit[]): Commit[];
 export function required(commits: Commit[]): Bump;
@@ -31,3 +32,6 @@ export function tags(run?: Run): string[];
 export function merged(run?: Run): string[];
 export function releaseTags(all: string[]): string[];
 export function lastTag(all: string[]): string | null;
+export interface Derived { version: string; last: string | null; range: string; bump: Bump;
+  commits: number }
+export function derive(run?: Run): Derived;

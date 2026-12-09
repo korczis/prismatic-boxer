@@ -15,7 +15,7 @@ const local = `http://127.0.0.1:${port}/`;
 
 // These specs run the pose model on a video for as long as they last. In parallel they starve
 // each other (and every other test) of the processor, so they have a project with one worker.
-const pose = /(framing|framing-close|biomech-camera|real-camera|ar-camera)\.spec\.ts/;
+const pose = /(pose-rate|framing|framing-close|biomech-camera|real-camera|ar-camera)\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -29,6 +29,9 @@ export default defineConfig({
     baseURL: prod ?? local,
     trace: 'on-first-retry',
     permissions: ['camera'],
+    // A Czech browser: the bare root stays Czech (ADR 0014). tests/e2e/i18n.spec.ts says
+    // `en-US` where it means an English one.
+    locale: 'cs-CZ',
     launchOptions: { args: cameraArgs() },
     // The app's service worker (src/pwa) would answer the suite's requests from its cache and
     // hide them from page.route; tests/e2e/offline.spec.ts and production allow it.

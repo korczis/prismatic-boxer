@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "KERNEL_STALL",
+  "value": 15000,
+  "unit": "ms",
+  "doc": "How long the download of the kernel with the exercise scripts may bring nothing before it is asked for again; every further try waits twice as long."
+}

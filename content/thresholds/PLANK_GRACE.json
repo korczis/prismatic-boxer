@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANK_GRACE",
+  "value": 600,
+  "unit": "ms",
+  "doc": "How long the line of a plank may be broken before it is a fault, and how long it must have held before a break counts: a wobble is not a sag, and the way into a plank is no fault."
+}

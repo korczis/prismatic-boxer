@@ -62,7 +62,7 @@ Rychlý přímý úder přední rukou: otevírá kombinace a drží soupeře na 
 
 **Co nerozliší:** Vidíme ruku, ne zásah: rychlé natažení paže pro něco před tebou vypadá stejně. Čelem ke kameře se úder počítá, ale nehodnotí, když model ztratí hloubku paže.
 
-[`RETRACTED` = 0.6](../src/analysis/shadowbox.ts#L52), [`EXTENDED` = 0.85](../src/analysis/shadowbox.ts#L53), [`REACH_GROWTH` = 0.24](../src/analysis/shadowbox.ts#L84), [`STRAIGHT_ELBOW` = 150](../src/analysis/shadowbox.ts#L60), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score) · [Nedopnutý úder](#bentPunch)
+[`RETRACTED` = 0.6](../src/analysis/shadowbox.ts#L52), [`EXTENDED` = 0.85](../src/analysis/shadowbox.ts#L53), [`REACH_GROWTH` = 0.24](../src/analysis/shadowbox.ts#L84), [`STRAIGHT_ELBOW` = 150](../src/analysis/shadowbox.ts#L60), [`PUNCH_WINDOW` = 350](../src/analysis/shadowbox.ts#L63) · [`src/analysis/shadowbox.ts`](../src/analysis/shadowbox.ts) · [boxing-techniques-techniquests](recognition.md#boxing-techniques-techniquests) · [shadowboxing-shadowboxts](recognition.md#shadowboxing-shadowboxts) · [Technické skóre](#score) · [Nedopnutý úder](#bentPunch) · algoglyph: [A hand on the mouse](https://korczis.github.io/algoglyph/#/p/human-pointing)
 
 ### <a id="cross"></a>Direkt zadní rukou (cross (2))
 
@@ -478,37 +478,37 @@ Přední hák a hned otočka na přední noze: soupeř, který se na tebe řít�
 
 Loket se v dolní fázi kliku neohnul dost.
 
-[`PUSHUP_SHALLOW` = 130](../src/analysis/pushups.ts#L25), [`PUSHUP_DOWN` = 100](../src/analysis/pushups.ts#L23) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
+[`PUSHUP_SHALLOW` = 130](../content/thresholds/PUSHUP_SHALLOW.json#L4), [`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
 
 ### <a id="hipsSag"></a>Propadlá záda
 
 Boky klesly pod linii ramena–kotníky.
 
-[`PUSHUP_LINE` = 165](../src/analysis/pushups.ts#L27), [`LINE_VISIBILITY` = 0.5](../src/analysis/pushups.ts#L29) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
+[`PUSHUP_LINE` = 165](../content/thresholds/PUSHUP_LINE.json#L4), [`LINE_VISIBILITY` = 0.5](../content/thresholds/LINE_VISIBILITY.json#L4) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
 
 ### <a id="hipsPike"></a>Zvednutý zadek
 
 Boky jsou nad linií ramena–kotníky.
 
-[`PUSHUP_LINE` = 165](../src/analysis/pushups.ts#L27), [`LINE_VISIBILITY` = 0.5](../src/analysis/pushups.ts#L29) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
+[`PUSHUP_LINE` = 165](../content/thresholds/PUSHUP_LINE.json#L4), [`LINE_VISIBILITY` = 0.5](../content/thresholds/LINE_VISIBILITY.json#L4) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts)
 
 ### <a id="shallowSquat"></a>Mělký dřep
 
 Kolena se v dolní fázi dřepu neohnula, až by stehna byla zhruba vodorovně.
 
-[`SQUAT_SHALLOW` = 135](../src/analysis/squats.ts#L27), [`SQUAT_DOWN` = 100](../src/analysis/squats.ts#L25) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts)
+[`SQUAT_SHALLOW` = 135](../content/thresholds/SQUAT_SHALLOW.json#L4), [`SQUAT_DOWN` = 100](../content/thresholds/SQUAT_DOWN.json#L4) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts)
 
 ### <a id="bentArms"></a>Pokrčené paže
 
 Při točení rukama se lokty ohýbají.
 
-[`ARMS_STRAIGHT` = 145](../src/analysis/armCircles.ts#L25) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests)
+[`ARMS_STRAIGHT` = 145](../content/thresholds/ARMS_STRAIGHT.json#L4) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests)
 
 ### <a id="smallCircles"></a>Malé kruhy
 
 Zápěstí opisuje menší kruh, než paže dovolí.
 
-[`CIRCLE_RADIUS` = 0.6](../src/analysis/armCircles.ts#L27) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests)
+[`CIRCLE_RADIUS` = 0.6](../content/thresholds/CIRCLE_RADIUS.json#L4) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests)
 
 ### <a id="guardDown"></a>Spadlý kryt
 
@@ -526,49 +526,49 @@ Přímý úder na plném dosahu s lokty pod hranicí propnutí.
 
 Přední koleno se ve výpadu neohnulo až k pravému úhlu, nebo zadní koleno nesjelo k zemi.
 
-[`LUNGE_SHALLOW` = 135](../src/analysis/lunges.ts#L35), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L33), [`LUNGE_KNEE_DROP` = 0.5](../src/analysis/lunges.ts#L37) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_SHALLOW` = 135](../content/thresholds/LUNGE_SHALLOW.json#L4), [`LUNGE_DOWN` = 105](../content/thresholds/LUNGE_DOWN.json#L4), [`LUNGE_KNEE_DROP` = 0.5](../content/thresholds/LUNGE_KNEE_DROP.json#L4) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="kneeForward"></a>Koleno daleko před kotníkem
 
 Ve spodní pozici výpadu je přední koleno daleko před kotníkem: krok byl krátký a váha jde na koleno.
 
-[`LUNGE_KNEE_AHEAD` = 0.3](../src/analysis/lunges.ts#L44) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_KNEE_AHEAD` = 0.3](../content/thresholds/LUNGE_KNEE_AHEAD.json#L4) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="kneeValgus"></a>Koleno padá dovnitř
 
 Přední koleno uhýbá ve spodní pozici dovnitř od spojnice kyčle a kotníku (valgozita). Posuzuje se jen čelem ke kameře.
 
-[`LUNGE_VALGUS` = 0.15](../src/analysis/lunges.ts#L46) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_VALGUS` = 0.15](../content/thresholds/LUNGE_VALGUS.json#L4) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="torsoLean"></a>Náklon trupu ve výpadu
 
 Trup se ve spodní pozici výpadu odklání od svislice, kterýmkoli směrem, víc, než je tolerance.
 
-[`LUNGE_LEAN` = 25](../src/analysis/lunges.ts#L48) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
+[`LUNGE_LEAN` = 25](../content/thresholds/LUNGE_LEAN.json#L4) · [`src/analysis/lunges.ts`](../src/analysis/lunges.ts) · [lunges-lungests](recognition.md#lunges-lungests)
 
 ### <a id="armsLow"></a>Ruce nedošly nad hlavu
 
 Panák, při kterém se ruce zvedly, ale nedostaly se nad hlavu: nepočítá se.
 
-[`JACK_ARMS_UP` = 140](../src/analysis/jumpingJacks.ts#L28), [`JACK_ARMS_HALF` = 90](../src/analysis/jumpingJacks.ts#L32) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
+[`JACK_ARMS_UP` = 140](../content/thresholds/JACK_ARMS_UP.json#L4), [`JACK_ARMS_HALF` = 90](../content/thresholds/JACK_ARMS_HALF.json#L4) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
 
 ### <a id="feetNarrow"></a>Nohy zůstaly u sebe
 
 Panák, při kterém se chodidla nerozjela do stran dost daleko: nepočítá se.
 
-[`JACK_FEET_OPEN` = 2](../src/analysis/jumpingJacks.ts#L34), [`JACK_FEET_CLOSED` = 1.5](../src/analysis/jumpingJacks.ts#L36) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
+[`JACK_FEET_OPEN` = 2](../content/thresholds/JACK_FEET_OPEN.json#L4), [`JACK_FEET_CLOSED` = 1.5](../content/thresholds/JACK_FEET_CLOSED.json#L4) · [`src/analysis/jumpingJacks.ts`](../src/analysis/jumpingJacks.ts) · [jumping-jacks-jumpingjacksts](recognition.md#jumping-jacks-jumpingjacksts)
 
 ### <a id="plankSag"></a>Propadlé boky v planku
 
 Boky klesly pod linii ramena–kotníky na déle, než je tolerance; výdrž se mezitím nepočítá.
 
-[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L35) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
+[`PLANK_LINE` = 160](../content/thresholds/PLANK_LINE.json#L4), [`PLANK_GRACE` = 600](../content/thresholds/PLANK_GRACE.json#L4) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
 
 ### <a id="plankPike"></a>Zvednuté boky v planku
 
 Boky jsou nad linií ramena–kotníky déle, než je tolerance; výdrž se mezitím nepočítá.
 
-[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L35) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
+[`PLANK_LINE` = 160](../content/thresholds/PLANK_LINE.json#L4), [`PLANK_GRACE` = 600](../content/thresholds/PLANK_GRACE.json#L4) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Výdrž v planku](#heldS)
 
 ## Měření
 
@@ -580,7 +580,7 @@ Body 0 až 100 za každý úder, vážený součet pěti částí. Úder se hodn
 
 **Co nerozliší:** Měří formu, jak ji vidí kamera, ne sílu ani zásah. Při nízké snímkové frekvenci, pomalé odezvě nebo úderu přímo do kamery se úder počítá, ale nehodnotí.
 
-[`SCORE_MIN_FPS` = 24](../src/analysis/quality.ts#L8), [`SCORE_MAX_LATENCY` = 100](../src/analysis/quality.ts#L10), [`FORESHORTENED` = 0.7](../src/analysis/shadowbox.ts#L96) · [`src/analysis/grading.ts`](../src/analysis/grading.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Známka 1: výborně](#grade-1)
+[`SCORE_MIN_FPS` = 24](../src/analysis/quality.ts#L8), [`SCORE_MAX_LATENCY` = 100](../src/analysis/quality.ts#L10), [`FORESHORTENED` = 0.7](../src/analysis/shadowbox.ts#L96) · [`src/analysis/grading.ts`](../src/analysis/grading.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Známka 1: výborně](#grade-1) · algoglyph: [Grading a movement with dynamic time warping](https://korczis.github.io/algoglyph/#/p/dynamic-time-warping)
 
 ### <a id="extension"></a>Propnutí
 
@@ -646,7 +646,7 @@ Sekundy, kdy ramena, boky a kotníky drží jednu linii. Když se linie zlomí, 
 
 **Co nerozliší:** Mezera mezi snímky se započítá nejvýš do limitu; zaseklá kamera plank nedrží.
 
-[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_PROOF` = 1000](../src/analysis/plank.ts#L42) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike)
+[`PLANK_LINE` = 160](../content/thresholds/PLANK_LINE.json#L4), [`PLANK_PROOF` = 1000](../content/thresholds/PLANK_PROOF.json#L4) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike)
 
 ## Známky
 
@@ -720,13 +720,13 @@ Jeden klik: z horní polohy dolů, dokud loket dost neklesne, a zpátky nahoru d
 
 **Jak se pozná:** Loket pod 100° a potom znovu nad 150°.
 
-[`PUSHUP_DOWN` = 100](../src/analysis/pushups.ts#L23), [`PUSHUP_UP` = 150](../src/analysis/pushups.ts#L22) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Mělký klik](#shallow) · [Série](#set)
+[`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4), [`PUSHUP_UP` = 150](../content/thresholds/PUSHUP_UP.json#L4) · [`src/analysis/pushups.ts`](../src/analysis/pushups.ts) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Mělký klik](#shallow) · [Série](#set) · algoglyph: [Counting repetitions with hysteresis](https://korczis.github.io/algoglyph/#/p/rep-counting)
 
 ### <a id="circle"></a>Kruh (arm circle)
 
 Jedna celá otáčka natažené paže kolem ramene, dopředu nebo dozadu. Počítá se, až zápěstí oběhne celý kruh.
 
-[`CIRCLE_RADIUS` = 0.6](../src/analysis/armCircles.ts#L27), [`CIRCLING_SPEED` = 2](../src/analysis/armCircles.ts#L31), [`ARMS_STRAIGHT` = 145](../src/analysis/armCircles.ts#L25) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Série](#set)
+[`CIRCLE_RADIUS` = 0.6](../content/thresholds/CIRCLE_RADIUS.json#L4), [`CIRCLING_SPEED` = 2](../content/thresholds/CIRCLING_SPEED.json#L4), [`ARMS_STRAIGHT` = 145](../content/thresholds/ARMS_STRAIGHT.json#L4) · [`src/analysis/armCircles.ts`](../src/analysis/armCircles.ts) · [arm-circles-armcirclests](recognition.md#arm-circles-armcirclests) · [Pokrčené paže](#bentArms) · [Malé kruhy](#smallCircles) · [Série](#set) · algoglyph: [Lissajous figures and phase](https://korczis.github.io/algoglyph/#/p/lissajous)
 
 ### <a id="set"></a>Série (set)
 
@@ -764,13 +764,13 @@ Trenér pozná cvik sám: když důkaz pro jeden cvik chvíli vydrží, otevře 
 
 Jeden z 33 bodů, které model MediaPipe Pose najde na těle: nos, ramena, lokty, zápěstí, boky, kolena, kotníky, paty, špičky a další. Analyzátory čtou 17 z nich.
 
-[`src/vision/types.ts`](../src/vision/types.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Viditelnost](#visibility) · [Záběr](#framing) · [Filtr One Euro](#oneEuro)
+[`src/vision/types.ts`](../src/vision/types.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Viditelnost](#visibility) · [Záběr](#framing) · [Filtr One Euro](#oneEuro) · algoglyph: [Filtering a tracked landmark, compared](https://korczis.github.io/algoglyph/#/p/landmark-filters)
 
 ### <a id="visibility"></a>Viditelnost (visibility)
 
 Jak moc si je model jistý, že bod opravdu vidí, od 0 do 1. Bod pod hranicí se bere jako neviděný a nic se z něj nesoudí.
 
-[`LINE_VISIBILITY` = 0.5](../src/analysis/pushups.ts#L29), [`SEEN_VISIBILITY` = 0.5](../src/vision/framing.ts#L10) · [`src/analysis/geometry.ts`](../src/analysis/geometry.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Bod těla](#landmark) · [Záběr](#framing)
+[`LINE_VISIBILITY` = 0.5](../content/thresholds/LINE_VISIBILITY.json#L4), [`SEEN_VISIBILITY` = 0.5](../src/vision/framing.ts#L10) · [`src/analysis/geometry.ts`](../src/analysis/geometry.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Bod těla](#landmark) · [Záběr](#framing)
 
 ### <a id="framing"></a>Záběr (framing)
 
@@ -798,7 +798,7 @@ Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, 
 
 Vyhlazení polohy bodů: když se bod hýbe pomalu, filtr potlačí chvění; když rychle, pustí pohyb skoro bez zpoždění. Běží v jádře psaném v Rustu. Údery se čtou ještě před filtrem, protože úder přímo do kamery by zploštil.
 
-[`src/kernel/index.ts`](../src/kernel/index.ts) · [the-filter](wasm.md#the-filter) · [Bod těla](#landmark) · [Odezva](#latency)
+[`src/kernel/index.ts`](../src/kernel/index.ts) · [the-filter](wasm.md#the-filter) · [Bod těla](#landmark) · [Odezva](#latency) · algoglyph: [Biquad filters, poles and zeros](https://korczis.github.io/algoglyph/#/p/biquad-filters) · algoglyph: [The One Euro filter](https://korczis.github.io/algoglyph/#/p/one-euro-filter) · algoglyph: [Filtering a tracked landmark, compared](https://korczis.github.io/algoglyph/#/p/landmark-filters)
 
 ### <a id="progression"></a>Progrese (progression)
 
@@ -824,7 +824,7 @@ Práce bez pohybu: svaly drží polohu, třeba plank. Nepočítají se opakován
 
 **Jak se pozná:** Linie ramena–boky–kotníky nad 160°.
 
-[`PLANK_LINE` = 160](../src/analysis/plank.ts#L33), [`PLANK_GRACE` = 600](../src/analysis/plank.ts#L35) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike) · [Série](#set)
+[`PLANK_LINE` = 160](../content/thresholds/PLANK_LINE.json#L4), [`PLANK_GRACE` = 600](../content/thresholds/PLANK_GRACE.json#L4) · [`src/analysis/plank.ts`](../src/analysis/plank.ts) · [plank-plankts](recognition.md#plank-plankts) · [Propadlé boky v planku](#plankSag) · [Zvednuté boky v planku](#plankPike) · [Série](#set)
 
 ### <a id="range"></a>Rozsah pohybu (range of motion)
 
@@ -832,7 +832,7 @@ Jak daleko se kloub v opakování ohne a zase natáhne. Aplikace počítá jen o
 
 **Jak se pozná:** Dole nejvýš: klik loket 100°, dřep koleno 100°, výpad přední koleno 105°.
 
-[`PUSHUP_DOWN` = 100](../src/analysis/pushups.ts#L23), [`SQUAT_DOWN` = 100](../src/analysis/squats.ts#L25), [`LUNGE_DOWN` = 105](../src/analysis/lunges.ts#L33) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts) · [lunges-lungests](recognition.md#lunges-lungests) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Opakování](#rep) · [Mělký klik](#shallow) · [Mělký dřep](#shallowSquat) · [Mělký výpad](#lungeShallow)
+[`PUSHUP_DOWN` = 100](../content/thresholds/PUSHUP_DOWN.json#L4), [`SQUAT_DOWN` = 100](../content/thresholds/SQUAT_DOWN.json#L4), [`LUNGE_DOWN` = 105](../content/thresholds/LUNGE_DOWN.json#L4) · [`src/analysis/squats.ts`](../src/analysis/squats.ts) · [squats-squatsts](recognition.md#squats-squatsts) · [lunges-lungests](recognition.md#lunges-lungests) · [push-ups-pushupsts](recognition.md#push-ups-pushupsts) · [Opakování](#rep) · [Mělký klik](#shallow) · [Mělký dřep](#shallowSquat) · [Mělký výpad](#lungeShallow) · algoglyph: [A joint angle from three noisy landmarks](https://korczis.github.io/algoglyph/#/p/joint-angle)
 
 ### <a id="deload"></a>Odlehčený den (deload)
 

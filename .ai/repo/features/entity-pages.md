@@ -8,7 +8,7 @@ headline: Stránky - every exercise, technique, fault, metric, threshold, plan, 
 summary: src/entities/ turns each source table into a kind and each row into a page at #/k/<kind>/<id>; the relations between pages are derived from the code (an analyser's constants, a fault's angle, a technique's exercise), never typed, and every one is walkable both ways.
 status: stable
 weight: 26
-domain: training
+domain: learning
 rules: [project.everything-interlinked, project.viz-ergonomics, project.mobile-first, project.new-code-tested, project.e2e-covers-ui, project.readme-derived]
 docs: [docs/entities.md, docs/architecture.md]
 adrs: [adr-0010]
@@ -25,7 +25,7 @@ journal, the joint groups, the body segments, the constants of `src/guides/sourc
 (`src/ui/entity.ts`) draws every page: the summary, sections folded open from the address
 (`open=`), a live ECharts chart of the TS kernel twin where the synthetic athlete moves the metric, and of
 the journal where it knows something (`m=`, `side=`, `max=`),
-the 2D figure (`t=`), the 3D skeleton of a technique, related pages, backlinks, breadcrumbs and
+the 3D skeleton doing the movement (`t=`; a 2D figure without WebGL), related pages, backlinks, breadcrumbs and
 the neighbours within the kind. `#/k` lists the kinds, `#/k/<kind>` searches one of them
 (`q=`, `f=`). The kinds table with page and relation counts in `docs/entities.md` is generated.
 
@@ -34,3 +34,7 @@ the neighbours within the kind. `#/k` lists the kinds, `#/k/<kind>` searches one
 It writes no page by hand: a new row in a source table is a new page, and a relation nobody can
 derive from the code is not shown. A training page exists only on the device whose journal holds
 it.
+
+## On the landing
+
+- Opens: `app/#/k`

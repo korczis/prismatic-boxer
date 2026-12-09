@@ -18,8 +18,11 @@ Nothing to install, no account. Open one of these on a phone or a laptop:
 | Find an exercise, plan or technique | [`app/#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) (the library) |
 | Read the story first | [the landing page](https://korczis.github.io/prismatic-boxer/) |
 
-The app speaks Czech ([ADR 0008](../.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md));
-[the app, view by view](app.md) says in English what each view does and where to find it.
+The app speaks Czech and English ([ADR 0014](../.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md)): the same addresses under
+[`en/`](https://korczis.github.io/prismatic-boxer/en/app/) are English, and the switcher in the
+top bar or the menu moves between them, keeping the place. Most views are still Czech on the
+English pages until their words reach the catalogue; [the app, view by view](app.md) says in
+English what each view does and where to find it.
 
 Where to put the phone, read from the guides the app shows ([`GUIDES`](../src/guides/catalogue.ts)):
 
@@ -47,9 +50,10 @@ move sideways.
 
 ## Run it from source
 
-You need Node 22 or newer and Yarn 1. The kernel is Rust: `yarn dev` and `yarn build` build or
-check it, so they also need Rust with the `wasm32-unknown-unknown` target. Outside CI the kernel
-build refuses to start with less than 38 GiB free, the owner's floor (`BOXER_DISK_FLOOR_GIB`
+You need Node 22 or newer and Yarn 1. The kernel is Rust: `yarn dev` builds it with the
+`wasm32-unknown-unknown` target when it is missing or stale, and `yarn build` only checks that it
+is current. Without Rust, `yarn wasm --fetch` downloads the kernel CI built (it needs `gh`,
+logged in). Outside CI the kernel build refuses to start with less than 38 GiB free, the owner's floor (`BOXER_DISK_FLOOR_GIB`
 lowers it on your machine; [`disk-floors`](../.ai/repo/knowledge/curated/disk-floors.md) says why).
 
 ```sh
@@ -59,9 +63,9 @@ yarn install
 yarn dev                  # pose model and runtime, the Rust kernel, then the Vite dev server
 ```
 
-Without Rust, `yarn assets && yarn vite` serves the app without the WebAssembly kernel: it
-falls back to the TypeScript twin with the same maths ([`bestKernel`](../src/kernel/index.ts),
-[the pose kernel](wasm.md)).
+Without Rust, run `yarn wasm --fetch` first: it downloads the kernel CI built from the same
+sources (it needs `gh`, logged in), and `yarn dev` then uses it. `yarn test` and
+`node scripts/readme.mjs` fetch it by themselves ([building the kernel](wasm.md#building-it)).
 
 Before a pull request, the checks that need no build:
 
@@ -101,17 +105,20 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Architecture](architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
 | [BoxER reliability audit](audit/README.md) | The entry point of the reliability audit: where it started, what it corrected, and what it still cannot claim. |
 | [Biomechanics](biomechanics.md) | The camera sees where the joints are; speeds, angles, energy and work follow from how they move. |
+| [Definitions, one file each](content.md) | A threshold is one file under `content/thresholds/`; an exercise is its logic beside its interface (`content/exercises/<id>.rhai` and `<id>.json`). |
 | [Embedding the 3D skeleton](embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](entities.md) | Everything that can have a page has one. |
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
+| [Po porodu: the programme after birth](postpartum.md) | A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. |
 | [Privacy](privacy.md) | Your camera sees you sweat; nobody else does. |
 | [Recognition rules](recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
 | [The replay harness](replay.md) | Recognition is judged on recorded landmark traces, not only on motions generated inside a test. |
 | [Roadmap](roadmap.md) | Before BoxER learns another punch, it has to show that it counts a real person correctly. |
-| [The routine and its accounting](routine.md) | A routine is arm circles, push-ups and shadowboxing run as one training and saved as one record. |
+| [The routine and its accounting](routine.md) | A routine is a row of exercises run as one training and saved as one record: arm circles, push-ups and shadowboxing by default, and every plan's day is one too. |
 | [Testing](testing.md) | A number in the journal is only as good as the test that pins it. |
+| [Themes](themes.md) | BoxER's themes, dark, light and the pink *Růžová*, are data. |
 | [The pose kernel (Rust → WebAssembly)](wasm.md) | A camera trembles; the analysers should not. |
 <!-- boxer:derived:end docs -->
 

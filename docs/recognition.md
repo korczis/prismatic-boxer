@@ -6,8 +6,8 @@
 The camera sees a body; the analysers turn it into counts and complaints. Each one reads a few
 of the pose model's landmarks, keeps a small state machine, and names a fault only when a rule
 below says so. Constant names refer to exports of the named file under
-[`src/analysis/`](../src/analysis) unless another file is named with them; their values live only
-there, and those of `src/analysis/` are listed, with the line that defines them, at the end of
+[`src/analysis/`](../src/analysis) unless another file is named with them; their values live there,
+or for push-ups in [`content/thresholds/`](../content/thresholds), and all of them are listed, with the line that defines them, at the end of
 this page.
 
 ![Which landmarks each analyser reads](img/body-map.svg)
@@ -43,7 +43,13 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
 
 ## Push-ups (`pushups.ts`)
 
+The rules below are the script [`content/exercises/pushups.rhai`](../content/exercises/pushups.rhai),
+run by the kernel ([definitions](content.md)); `pushups.ts` reads the signals it needs from a
+frame and keeps the counts.
+
 - Analysed only while the torso tilt is at least `PLANK_TILT`.
+- The elbow angle is smoothed by `PUSHUP_SMOOTHING`; forearms on the floor for longer than
+  `FOREARM_HOLD` are a plank, not a rep.
 - The better-seen arm (shoulder, elbow, wrist) must be seen at `LINE_VISIBILITY` or better: a
   guessed arm drops the rep in progress, and counting restarts from locked-out arms.
 - The elbow angle of the better-seen arm, smoothed, drives a state machine. The arms count as
@@ -59,6 +65,10 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
 ![Push-ups: elbow angle with the thresholds, body line clean and sagging](img/pushups.svg)
 
 ## Squats (`squats.ts`)
+
+The rules below are the script [`content/exercises/squats.rhai`](../content/exercises/squats.rhai),
+run by the kernel ([definitions](content.md)); `squats.ts` reads the signals it needs from a
+frame and keeps the counts.
 
 - Analysed only while the torso tilt is below `PLANK_TILT`: a plank is not a squat.
 - The knee angle (hip-knee-ankle) of the leg the camera sees better drives a state machine. A
@@ -79,6 +89,10 @@ angle of the shoulder-to-hip line from vertical in the image: 0 when standing, 9
   `SQUAT_MAX_MS`, and a deep bend to the floor facing the camera.
 
 ## Arm circles (`armCircles.ts`)
+
+The rules below are the script [`content/exercises/armCircles.rhai`](../content/exercises/armCircles.rhai),
+run by the kernel ([definitions](content.md)); `armCircles.ts` reads the signals it needs from a
+frame and keeps the counts.
 
 - Analysed only while standing (torso tilt at most `UPRIGHT_TILT`).
 - *Forward* is perpendicular to the shoulder line in the horizontal plane, towards the nose, so
@@ -177,17 +191,17 @@ standard deviation on every axis and drawn anew for every frame.
 <!-- boxer:derived:begin lens -->
 | Motion | 15 fps, 0 cm | 30 fps, 0 cm | 15 fps, 1 cm | 30 fps, 1 cm | 30 fps, 2 cm |
 | --- | --- | --- | --- | --- | --- |
-| facing the lens | 25 % → 100 %, false 0 → 0 | 25 % → 100 %, false 0 → 0 | 25 % → 63 %, false 0 → 0 | 31 % → 94 %, false 0 → 0 | 69 % → 100 %, false 0 → 0 |
-| orthodox | 81 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 88 % → 94 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 94 % → 100 %, false 0 → 0 |
-| southpaw | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 88 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
-| side on | 56 % → 75 %, false 0 → 0 | 75 % → 75 %, false 0 → 0 | 63 % → 69 %, false 0 → 0 | 75 % → 75 %, false 0 → 0 | 69 % → 75 %, false 0 → 10 |
-| side on, flat | 44 % → 63 %, false 0 → 0 | 63 % → 63 %, false 0 → 0 | 56 % → 63 %, false 0 → 0 | 69 % → 69 %, false 0 → 0 | 63 % → 75 %, false 5 → 5 |
+| facing the lens | 25 % → 100 %, false 0 → 0 | 50 % → 100 %, false 0 → 0 | 31 % → 63 %, false 0 → 0 | 56 % → 100 %, false 0 → 0 | 75 % → 100 %, false 0 → 0 |
+| orthodox | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 94 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| southpaw | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| side on | 75 % → 75 %, false 0 → 0 | 75 % → 75 %, false 0 → 0 | 69 % → 75 %, false 0 → 0 | 75 % → 75 %, false 0 → 0 | 75 % → 75 %, false 0 → 10 |
+| side on, flat | 63 % → 63 %, false 0 → 0 | 69 % → 63 %, false 0 → 0 | 63 % → 69 %, false 0 → 0 | 69 % → 69 %, false 0 → 0 | 69 % → 75 %, false 0 → 5 |
 | body shots | 75 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 80 % → 90 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
-| combinations | 94 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 97 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
-| same hand twice | 67 % → 92 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 83 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| combinations | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| same hand twice | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 92 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
 | slow, bent punches | 0 % → 30 %, false 0 → 0 | 10 % → 100 %, false 0 → 0 | 0 % → 50 %, false 0 → 0 | 40 % → 90 %, false 0 → 0 | 60 % → 90 %, false 0 → 20 |
-| slips, rolls, ducks | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 88 % → 88 %, false 0 → 0 |
-| blocks | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| slips, rolls, ducks | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 96 % → 96 %, false 0 → 0 |
+| blocks | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 10 |
 | parries | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
 | footwork | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
 | guard at rest | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 |
@@ -207,14 +221,14 @@ centimetres peak to peak. Motions without a row had no false punch in any column
 <!-- boxer:derived:begin jitter -->
 | False punches a minute | 30 fps, 4 cm | 60 fps, 4 cm | 15 fps, 6 cm | 30 fps, 6 cm | 60 fps, 6 cm | 15 fps, 10 cm | 30 fps, 10 cm | 60 fps, 10 cm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| orthodox | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 5 | 0 → 5 |
-| side on | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 10 | 0 → 0 | 0 → 10 | 0 → 20 |
-| side on, flat | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 20 | 0 → 15 | 0 → 25 | 25 → 50 |
-| body shots | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 7 | 5 → 7 | 7 → 7 |
+| orthodox | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 5 | 0 → 0 |
+| side on | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 0 | 0 → 0 | 0 → 10 | 0 → 10 |
+| side on, flat | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 20 | 0 → 10 | 5 → 20 | 25 → 50 |
+| body shots | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 2 → 2 | 7 → 7 |
 | combinations | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 3 | 0 → 3 | 0 → 0 |
 | slow, bent punches | 0 → 0 | 0 → 0 | 5 → 5 | 0 → 5 | 0 → 15 | 15 → 20 | 10 → 30 | 5 → 50 |
-| slips, rolls, ducks | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 2 | 0 → 2 |
-| blocks | 0 → 0 | 0 → 0 | 5 → 10 | 0 → 5 | 0 → 0 | 5 → 20 | 0 → 20 | 5 → 10 |
+| slips, rolls, ducks | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 2 | 0 → 3 |
+| blocks | 0 → 0 | 0 → 0 | 5 → 10 | 0 → 5 | 0 → 0 | 5 → 20 | 0 → 0 | 0 → 10 |
 | parries | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 5 | 0 → 20 |
 | arm circles | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 8 | 0 → 0 | 0 → 3 | 12 → 23 |
 <!-- boxer:derived:end jitter -->
@@ -230,12 +244,12 @@ with most of the depth lost, straights are read as hooks on both paths.
 <!-- boxer:derived:begin named -->
 | Read as the right technique | 30 fps, 0 cm | 30 fps, 4 cm | 30 fps, 10 cm |
 | --- | --- | --- | --- |
-| facing the lens | 25 % → 100 % | 25 % → 94 % | 69 % → 88 % |
+| facing the lens | 50 % → 100 % | 56 % → 100 % | 63 % → 94 % |
 | orthodox | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
-| southpaw | 100 % → 100 % | 100 % → 100 % | 94 % → 100 % |
+| southpaw | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
 | side on | 75 % → 75 % | 75 % → 75 % | 75 % → 75 % |
-| side on, flat | 25 % → 25 % | 31 % → 56 % | 56 % → 69 % |
-| body shots | 100 % → 100 % | 100 % → 100 % | 85 % → 70 % |
+| side on, flat | 25 % → 25 % | 31 % → 56 % | 63 % → 69 % |
+| body shots | 100 % → 100 % | 100 % → 100 % | 80 % → 75 % |
 | combinations | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
 | same hand twice | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
 | slow, bent punches | 10 % → 100 % | 40 % → 90 % | 50 % → 80 % |
@@ -364,6 +378,10 @@ the picture are scaled by its aspect, so a step measures the same on a wide and 
 
 ## Lunges (`lunges.ts`)
 
+The rules below are the script [`content/exercises/lunges.rhai`](../content/exercises/lunges.rhai),
+run by the kernel ([definitions](content.md)); `lunges.ts` reads the signals it needs from a
+frame and keeps the counts.
+
 Camera side on, whole body in view. Both legs must be seen (hip, knee and ankle at
 `LEG_VISIBILITY` or better) and the torso upright (tilt below `PLANK_TILT`). A leg lost for up to
 `POSE_GAP` is a dropout; a longer gap drops the lunge in progress, and counting restarts from
@@ -402,6 +420,10 @@ standing. A far leg that is never seen well enough counts nothing, neither a lun
 
 ## Jumping jacks (`jumpingJacks.ts`)
 
+The rules below are the script [`content/exercises/jumpingJacks.rhai`](../content/exercises/jumpingJacks.rhai),
+run by the kernel ([definitions](content.md)); `jumpingJacks.ts` reads the signals it needs from a
+frame and keeps the counts.
+
 Camera face on, whole body in view, arms up included. The torso must be upright (tilt below `PLANK_TILT`) and both hips
 and ankles seen; lost for longer than `POSE_GAP`, the jack in progress is forgotten.
 
@@ -424,6 +446,10 @@ and ankles seen; lost for longer than `POSE_GAP`, the jack in progress is forgot
   the arms, so `JACK_MAX_MS` runs out and nothing is counted.
 
 ## Plank (`plank.ts`)
+
+The rules below are the script [`content/exercises/plank.rhai`](../content/exercises/plank.rhai),
+run by the kernel ([definitions](content.md)); `plank.ts` reads the signals it needs from a
+frame and keeps the counts.
 
 Camera side on. A plank is a hold, so the count is **seconds held with the body in line**, not
 reps.
@@ -554,16 +580,74 @@ it.
 <!-- boxer:derived:begin constants -->
 | Constant | Value | Defined at |
 | --- | --- | --- |
-| `ARMS_STRAIGHT` | `145` | [`analysis/armCircles.ts:25`](../src/analysis/armCircles.ts#L25) |
-| `CIRCLE_RADIUS` | `0.6` | [`analysis/armCircles.ts:27`](../src/analysis/armCircles.ts#L27) |
-| `UPRIGHT_TILT` | `35` | [`analysis/armCircles.ts:29`](../src/analysis/armCircles.ts#L29) |
-| `CIRCLING_SPEED` | `2` | [`analysis/armCircles.ts:31`](../src/analysis/armCircles.ts#L31) |
-| `CIRCLE_REST` | `0.5` | [`analysis/armCircles.ts:36`](../src/analysis/armCircles.ts#L36) |
-| `PLANE_REACH` | `0.25` | [`analysis/armCircles.ts:41`](../src/analysis/armCircles.ts#L41) |
-| `BRIDGE_MS` | `400` | [`analysis/armCircles.ts:65`](../src/analysis/armCircles.ts#L65) |
-| `BRIDGE_TURN` | `2.5` | [`analysis/armCircles.ts:67`](../src/analysis/armCircles.ts#L67) |
-| `TURN_BACK` | `1.2` | [`analysis/armCircles.ts:69`](../src/analysis/armCircles.ts#L69) |
-| `POSE_GAP` | `500` | [`analysis/body.ts:34`](../src/analysis/body.ts#L34) |
+| `ARMS_STRAIGHT` | `145` | [`content/thresholds/ARMS_STRAIGHT.json:4`](../content/thresholds/ARMS_STRAIGHT.json#L4) |
+| `ARM_VISIBILITY` | `0.5` | [`content/thresholds/ARM_VISIBILITY.json:4`](../content/thresholds/ARM_VISIBILITY.json#L4) |
+| `BRIDGE_MS` | `400` | [`content/thresholds/BRIDGE_MS.json:4`](../content/thresholds/BRIDGE_MS.json#L4) |
+| `BRIDGE_TURN` | `2.5` | [`content/thresholds/BRIDGE_TURN.json:4`](../content/thresholds/BRIDGE_TURN.json#L4) |
+| `CIRCLE_RADIUS` | `0.6` | [`content/thresholds/CIRCLE_RADIUS.json:4`](../content/thresholds/CIRCLE_RADIUS.json#L4) |
+| `CIRCLE_REST` | `0.5` | [`content/thresholds/CIRCLE_REST.json:4`](../content/thresholds/CIRCLE_REST.json#L4) |
+| `CIRCLE_SMOOTHING` | `0.25` | [`content/thresholds/CIRCLE_SMOOTHING.json:4`](../content/thresholds/CIRCLE_SMOOTHING.json#L4) |
+| `CIRCLING_SPEED` | `2` | [`content/thresholds/CIRCLING_SPEED.json:4`](../content/thresholds/CIRCLING_SPEED.json#L4) |
+| `FOREARM_HOLD` | `500` | [`content/thresholds/FOREARM_HOLD.json:4`](../content/thresholds/FOREARM_HOLD.json#L4) |
+| `FORM_SHARE` | `0.5` | [`content/thresholds/FORM_SHARE.json:4`](../content/thresholds/FORM_SHARE.json#L4) |
+| `HALF_TURN` | `3.141592653589793` | [`content/thresholds/HALF_TURN.json:4`](../content/thresholds/HALF_TURN.json#L4) |
+| `JACK_ARMS_DOWN` | `50` | [`content/thresholds/JACK_ARMS_DOWN.json:4`](../content/thresholds/JACK_ARMS_DOWN.json#L4) |
+| `JACK_ARMS_HALF` | `90` | [`content/thresholds/JACK_ARMS_HALF.json:4`](../content/thresholds/JACK_ARMS_HALF.json#L4) |
+| `JACK_ARMS_UP` | `140` | [`content/thresholds/JACK_ARMS_UP.json:4`](../content/thresholds/JACK_ARMS_UP.json#L4) |
+| `JACK_FEET_CLOSED` | `1.5` | [`content/thresholds/JACK_FEET_CLOSED.json:4`](../content/thresholds/JACK_FEET_CLOSED.json#L4) |
+| `JACK_FEET_OPEN` | `2` | [`content/thresholds/JACK_FEET_OPEN.json:4`](../content/thresholds/JACK_FEET_OPEN.json#L4) |
+| `JACK_MAX_MS` | `2500` | [`content/thresholds/JACK_MAX_MS.json:4`](../content/thresholds/JACK_MAX_MS.json#L4) |
+| `KERNEL_RETRY` | `2000` | [`content/thresholds/KERNEL_RETRY.json:4`](../content/thresholds/KERNEL_RETRY.json#L4) |
+| `KERNEL_RETRY_MAX` | `60000` | [`content/thresholds/KERNEL_RETRY_MAX.json:4`](../content/thresholds/KERNEL_RETRY_MAX.json#L4) |
+| `KERNEL_STALL` | `15000` | [`content/thresholds/KERNEL_STALL.json:4`](../content/thresholds/KERNEL_STALL.json#L4) |
+| `LEG_VISIBILITY` | `0.5` | [`content/thresholds/LEG_VISIBILITY.json:4`](../content/thresholds/LEG_VISIBILITY.json#L4) |
+| `LINE_VISIBILITY` | `0.5` | [`content/thresholds/LINE_VISIBILITY.json:4`](../content/thresholds/LINE_VISIBILITY.json#L4) |
+| `LUNGE_DOWN` | `105` | [`content/thresholds/LUNGE_DOWN.json:4`](../content/thresholds/LUNGE_DOWN.json#L4) |
+| `LUNGE_FACING` | `0.6` | [`content/thresholds/LUNGE_FACING.json:4`](../content/thresholds/LUNGE_FACING.json#L4) |
+| `LUNGE_HIPS` | `0.9` | [`content/thresholds/LUNGE_HIPS.json:4`](../content/thresholds/LUNGE_HIPS.json#L4) |
+| `LUNGE_KNEE_AHEAD` | `0.3` | [`content/thresholds/LUNGE_KNEE_AHEAD.json:4`](../content/thresholds/LUNGE_KNEE_AHEAD.json#L4) |
+| `LUNGE_KNEE_DROP` | `0.5` | [`content/thresholds/LUNGE_KNEE_DROP.json:4`](../content/thresholds/LUNGE_KNEE_DROP.json#L4) |
+| `LUNGE_LEAN` | `25` | [`content/thresholds/LUNGE_LEAN.json:4`](../content/thresholds/LUNGE_LEAN.json#L4) |
+| `LUNGE_LOW_MS` | `120` | [`content/thresholds/LUNGE_LOW_MS.json:4`](../content/thresholds/LUNGE_LOW_MS.json#L4) |
+| `LUNGE_MAX_MS` | `6000` | [`content/thresholds/LUNGE_MAX_MS.json:4`](../content/thresholds/LUNGE_MAX_MS.json#L4) |
+| `LUNGE_SHALLOW` | `135` | [`content/thresholds/LUNGE_SHALLOW.json:4`](../content/thresholds/LUNGE_SHALLOW.json#L4) |
+| `LUNGE_SMOOTHING` | `0.5` | [`content/thresholds/LUNGE_SMOOTHING.json:4`](../content/thresholds/LUNGE_SMOOTHING.json#L4) |
+| `LUNGE_SPLIT` | `0.7` | [`content/thresholds/LUNGE_SPLIT.json:4`](../content/thresholds/LUNGE_SPLIT.json#L4) |
+| `LUNGE_UP` | `160` | [`content/thresholds/LUNGE_UP.json:4`](../content/thresholds/LUNGE_UP.json#L4) |
+| `LUNGE_VALGUS` | `0.15` | [`content/thresholds/LUNGE_VALGUS.json:4`](../content/thresholds/LUNGE_VALGUS.json#L4) |
+| `MEDIAN` | `0.5` | [`content/thresholds/MEDIAN.json:4`](../content/thresholds/MEDIAN.json#L4) |
+| `OTHER_LEG_VISIBILITY` | `0.7` | [`content/thresholds/OTHER_LEG_VISIBILITY.json:4`](../content/thresholds/OTHER_LEG_VISIBILITY.json#L4) |
+| `PLANE_REACH` | `0.25` | [`content/thresholds/PLANE_REACH.json:4`](../content/thresholds/PLANE_REACH.json#L4) |
+| `PLANK_ELBOW_SMOOTHING` | `0.3` | [`content/thresholds/PLANK_ELBOW_SMOOTHING.json:4`](../content/thresholds/PLANK_ELBOW_SMOOTHING.json#L4) |
+| `PLANK_GRACE` | `600` | [`content/thresholds/PLANK_GRACE.json:4`](../content/thresholds/PLANK_GRACE.json#L4) |
+| `PLANK_KNEES` | `170` | [`content/thresholds/PLANK_KNEES.json:4`](../content/thresholds/PLANK_KNEES.json#L4) |
+| `PLANK_KNEE_LOW` | `0.1` | [`content/thresholds/PLANK_KNEE_LOW.json:4`](../content/thresholds/PLANK_KNEE_LOW.json#L4) |
+| `PLANK_KNEE_SMOOTHING` | `0.1` | [`content/thresholds/PLANK_KNEE_SMOOTHING.json:4`](../content/thresholds/PLANK_KNEE_SMOOTHING.json#L4) |
+| `PLANK_LINE` | `160` | [`content/thresholds/PLANK_LINE.json:4`](../content/thresholds/PLANK_LINE.json#L4) |
+| `PLANK_PROOF` | `1000` | [`content/thresholds/PLANK_PROOF.json:4`](../content/thresholds/PLANK_PROOF.json#L4) |
+| `PLANK_STILL_MS` | `2500` | [`content/thresholds/PLANK_STILL_MS.json:4`](../content/thresholds/PLANK_STILL_MS.json#L4) |
+| `PLANK_STILL_RANGE` | `15` | [`content/thresholds/PLANK_STILL_RANGE.json:4`](../content/thresholds/PLANK_STILL_RANGE.json#L4) |
+| `PLANK_STILL_TRIM` | `0.1` | [`content/thresholds/PLANK_STILL_TRIM.json:4`](../content/thresholds/PLANK_STILL_TRIM.json#L4) |
+| `PLANK_TILT` | `55` | [`content/thresholds/PLANK_TILT.json:4`](../content/thresholds/PLANK_TILT.json#L4) |
+| `POSE_GAP` | `500` | [`content/thresholds/POSE_GAP.json:4`](../content/thresholds/POSE_GAP.json#L4) |
+| `PUSHUP_DOWN` | `100` | [`content/thresholds/PUSHUP_DOWN.json:4`](../content/thresholds/PUSHUP_DOWN.json#L4) |
+| `PUSHUP_LINE` | `165` | [`content/thresholds/PUSHUP_LINE.json:4`](../content/thresholds/PUSHUP_LINE.json#L4) |
+| `PUSHUP_SHALLOW` | `130` | [`content/thresholds/PUSHUP_SHALLOW.json:4`](../content/thresholds/PUSHUP_SHALLOW.json#L4) |
+| `PUSHUP_SMOOTHING` | `0.5` | [`content/thresholds/PUSHUP_SMOOTHING.json:4`](../content/thresholds/PUSHUP_SMOOTHING.json#L4) |
+| `PUSHUP_UP` | `150` | [`content/thresholds/PUSHUP_UP.json:4`](../content/thresholds/PUSHUP_UP.json#L4) |
+| `SECOND` | `1000` | [`content/thresholds/SECOND.json:4`](../content/thresholds/SECOND.json#L4) |
+| `SMOOTHING_FRAME_MS` | `33.333333333333336` | [`content/thresholds/SMOOTHING_FRAME_MS.json:4`](../content/thresholds/SMOOTHING_FRAME_MS.json#L4) |
+| `SQUAT_DOWN` | `100` | [`content/thresholds/SQUAT_DOWN.json:4`](../content/thresholds/SQUAT_DOWN.json#L4) |
+| `SQUAT_DROP` | `0.2` | [`content/thresholds/SQUAT_DROP.json:4`](../content/thresholds/SQUAT_DROP.json#L4) |
+| `SQUAT_DROP_SHALLOW` | `0.1` | [`content/thresholds/SQUAT_DROP_SHALLOW.json:4`](../content/thresholds/SQUAT_DROP_SHALLOW.json#L4) |
+| `SQUAT_GAP` | `1000` | [`content/thresholds/SQUAT_GAP.json:4`](../content/thresholds/SQUAT_GAP.json#L4) |
+| `SQUAT_MAX_MS` | `8000` | [`content/thresholds/SQUAT_MAX_MS.json:4`](../content/thresholds/SQUAT_MAX_MS.json#L4) |
+| `SQUAT_SHALLOW` | `135` | [`content/thresholds/SQUAT_SHALLOW.json:4`](../content/thresholds/SQUAT_SHALLOW.json#L4) |
+| `SQUAT_SMOOTHING` | `0.5` | [`content/thresholds/SQUAT_SMOOTHING.json:4`](../content/thresholds/SQUAT_SMOOTHING.json#L4) |
+| `SQUAT_UP` | `160` | [`content/thresholds/SQUAT_UP.json:4`](../content/thresholds/SQUAT_UP.json#L4) |
+| `TURN_BACK` | `1.2` | [`content/thresholds/TURN_BACK.json:4`](../content/thresholds/TURN_BACK.json#L4) |
+| `UPRIGHT_TILT` | `35` | [`content/thresholds/UPRIGHT_TILT.json:4`](../content/thresholds/UPRIGHT_TILT.json#L4) |
+| `POSE_GAP` | `500` | [`analysis/body.ts:35`](../src/analysis/body.ts#L35) |
 | `DETECT_HOLD` | `800` | [`analysis/coach.ts:13`](../src/analysis/coach.ts#L13) |
 | `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:15`](../src/analysis/coach.ts#L15) |
 | `SQUAT_PAIR` | `10000` | [`analysis/coach.ts:17`](../src/analysis/coach.ts#L17) |
@@ -610,37 +694,6 @@ it.
 | `SPEED_SLOW` | `1.5` | [`analysis/grading.ts:24`](../src/analysis/grading.ts#L24) |
 | `SPEED_FAST` | `4` | [`analysis/grading.ts:25`](../src/analysis/grading.ts#L25) |
 | `RANK_RECENT` | `5` | [`analysis/grading.ts:140`](../src/analysis/grading.ts#L140) |
-| `JACK_ARMS_UP` | `140` | [`analysis/jumpingJacks.ts:28`](../src/analysis/jumpingJacks.ts#L28) |
-| `JACK_ARMS_DOWN` | `50` | [`analysis/jumpingJacks.ts:30`](../src/analysis/jumpingJacks.ts#L30) |
-| `JACK_ARMS_HALF` | `90` | [`analysis/jumpingJacks.ts:32`](../src/analysis/jumpingJacks.ts#L32) |
-| `JACK_FEET_OPEN` | `2` | [`analysis/jumpingJacks.ts:34`](../src/analysis/jumpingJacks.ts#L34) |
-| `JACK_FEET_CLOSED` | `1.5` | [`analysis/jumpingJacks.ts:36`](../src/analysis/jumpingJacks.ts#L36) |
-| `JACK_MAX_MS` | `2500` | [`analysis/jumpingJacks.ts:40`](../src/analysis/jumpingJacks.ts#L40) |
-| `LUNGE_UP` | `160` | [`analysis/lunges.ts:31`](../src/analysis/lunges.ts#L31) |
-| `LUNGE_DOWN` | `105` | [`analysis/lunges.ts:33`](../src/analysis/lunges.ts#L33) |
-| `LUNGE_SHALLOW` | `135` | [`analysis/lunges.ts:35`](../src/analysis/lunges.ts#L35) |
-| `LUNGE_KNEE_DROP` | `0.5` | [`analysis/lunges.ts:37`](../src/analysis/lunges.ts#L37) |
-| `LUNGE_SPLIT` | `0.7` | [`analysis/lunges.ts:42`](../src/analysis/lunges.ts#L42) |
-| `LUNGE_KNEE_AHEAD` | `0.3` | [`analysis/lunges.ts:44`](../src/analysis/lunges.ts#L44) |
-| `LUNGE_VALGUS` | `0.15` | [`analysis/lunges.ts:46`](../src/analysis/lunges.ts#L46) |
-| `LUNGE_LEAN` | `25` | [`analysis/lunges.ts:48`](../src/analysis/lunges.ts#L48) |
-| `LUNGE_HIPS` | `0.9` | [`analysis/lunges.ts:51`](../src/analysis/lunges.ts#L51) |
-| `LUNGE_LOW_MS` | `120` | [`analysis/lunges.ts:53`](../src/analysis/lunges.ts#L53) |
-| `LUNGE_MAX_MS` | `6000` | [`analysis/lunges.ts:55`](../src/analysis/lunges.ts#L55) |
-| `LUNGE_FACING` | `0.6` | [`analysis/lunges.ts:58`](../src/analysis/lunges.ts#L58) |
-| `PLANK_LINE` | `160` | [`analysis/plank.ts:33`](../src/analysis/plank.ts#L33) |
-| `PLANK_GRACE` | `600` | [`analysis/plank.ts:35`](../src/analysis/plank.ts#L35) |
-| `PLANK_STILL_MS` | `2500` | [`analysis/plank.ts:37`](../src/analysis/plank.ts#L37) |
-| `PLANK_STILL_RANGE` | `15` | [`analysis/plank.ts:40`](../src/analysis/plank.ts#L40) |
-| `PLANK_PROOF` | `1000` | [`analysis/plank.ts:42`](../src/analysis/plank.ts#L42) |
-| `PLANK_KNEES` | `170` | [`analysis/plank.ts:44`](../src/analysis/plank.ts#L44) |
-| `PUSHUP_UP` | `150` | [`analysis/pushups.ts:22`](../src/analysis/pushups.ts#L22) |
-| `PUSHUP_DOWN` | `100` | [`analysis/pushups.ts:23`](../src/analysis/pushups.ts#L23) |
-| `PUSHUP_SHALLOW` | `130` | [`analysis/pushups.ts:25`](../src/analysis/pushups.ts#L25) |
-| `PUSHUP_LINE` | `165` | [`analysis/pushups.ts:27`](../src/analysis/pushups.ts#L27) |
-| `LINE_VISIBILITY` | `0.5` | [`analysis/pushups.ts:29`](../src/analysis/pushups.ts#L29) |
-| `PLANK_TILT` | `55` | [`analysis/pushups.ts:31`](../src/analysis/pushups.ts#L31) |
-| `FOREARM_HOLD` | `500` | [`analysis/pushups.ts:33`](../src/analysis/pushups.ts#L33) |
 | `SCORE_MIN_FPS` | `24` | [`analysis/quality.ts:8`](../src/analysis/quality.ts#L8) |
 | `SCORE_MAX_LATENCY` | `100` | [`analysis/quality.ts:10`](../src/analysis/quality.ts#L10) |
 | `SIGNAL_FRAMES` | `60` | [`analysis/quality.ts:12`](../src/analysis/quality.ts#L12) |
@@ -668,14 +721,6 @@ it.
 | `COMBO_GAP` | `800` | [`analysis/shadowbox.ts:90`](../src/analysis/shadowbox.ts#L90) |
 | `FORESHORTENED` | `0.7` | [`analysis/shadowbox.ts:96`](../src/analysis/shadowbox.ts#L96) |
 | `FROM_GUARD` | `700` | [`analysis/shadowbox.ts:102`](../src/analysis/shadowbox.ts#L102) |
-| `SQUAT_UP` | `160` | [`analysis/squats.ts:24`](../src/analysis/squats.ts#L24) |
-| `SQUAT_DOWN` | `100` | [`analysis/squats.ts:25`](../src/analysis/squats.ts#L25) |
-| `SQUAT_SHALLOW` | `135` | [`analysis/squats.ts:27`](../src/analysis/squats.ts#L27) |
-| `LEG_VISIBILITY` | `0.5` | [`analysis/squats.ts:29`](../src/analysis/squats.ts#L29) |
-| `OTHER_LEG_VISIBILITY` | `0.7` | [`analysis/squats.ts:31`](../src/analysis/squats.ts#L31) |
-| `SQUAT_DROP` | `0.2` | [`analysis/squats.ts:34`](../src/analysis/squats.ts#L34) |
-| `SQUAT_MAX_MS` | `8000` | [`analysis/squats.ts:36`](../src/analysis/squats.ts#L36) |
-| `SQUAT_GAP` | `1000` | [`analysis/squats.ts:38`](../src/analysis/squats.ts#L38) |
 | `STANCE_MARGIN` | `0.08` | [`analysis/stance.ts:9`](../src/analysis/stance.ts#L9) |
 | `STANCE_SMOOTH` | `0.05` | [`analysis/stance.ts:11`](../src/analysis/stance.ts#L11) |
 | `SEEN_VISIBILITY` | `0.5` | [`vision/framing.ts:10`](../src/vision/framing.ts#L10) |
@@ -686,6 +731,17 @@ it.
 | `CENTRE_BAND` | `0.22` | [`vision/framing.ts:24`](../src/vision/framing.ts#L24) |
 | `LYING_TILT` | `55` | [`vision/framing.ts:26`](../src/vision/framing.ts#L26) |
 <!-- boxer:derived:end constants -->
+
+## Explained on algoglyph
+
+<!-- boxer:derived:begin algoglyph -->
+Live simulations in the sister gallery [algoglyph](https://korczis.github.io/algoglyph/), on synthetic data; none of them sees a camera. Written by `scripts/readme.mjs` from `PLATES` in [`src/landing/family.ts`](../src/landing/family.ts).
+
+- [Lissajous figures and phase](https://korczis.github.io/algoglyph/#/p/lissajous): In arm circles the wrist orbits the shoulder: its two coordinates are two sinusoids a quarter period apart, the 1 : 1 Lissajous figure. A circle from the side, a line from the front. Here: [Arm circles (`armCircles.ts`)](#arm-circles-armcirclests).
+- [Filtering a tracked landmark, compared](https://korczis.github.io/algoglyph/#/p/landmark-filters): An exponential average, One Euro and a Kalman filter on one recording of jabs, measured on what matters: the jitter at rest, the lag on the way out and the peak speed. It shows the lag for which BoxER reads punches before the filter. Here: [Punches and the filter](#punches-and-the-filter).
+- [Counting repetitions with hysteresis](https://korczis.github.io/algoglyph/#/p/rep-counting): BoxER counts a push-up and a squat with two thresholds and a state: down past one, back past the other. The plate puts one threshold, which counts the noise too, beside such a hysteresis, which counts each repetition once. Here: [Push-ups (`pushups.ts`)](#push-ups-pushupsts), [Squats (`squats.ts`)](#squats-squatsts).
+- [Grading a movement with dynamic time warping](https://korczis.github.io/algoglyph/#/p/dynamic-time-warping): BoxER does not compare a punch with a coach's template: it scores each punch with thresholds on its parts. The plate shows the method that would, whatever the tempo, and where it fails. Here: [Grading (`grading.ts`)](#grading-gradingts).
+<!-- boxer:derived:end algoglyph -->
 
 ## See also
 

@@ -1,4 +1,5 @@
 import { ROUTES } from '../../src/ui/routes';
+import { tileGroups, tiles } from '../../src/landing/tiles';
 import { cardFindings } from './cards';
 import { expect, test } from './fixtures';
 
@@ -66,6 +67,37 @@ test.describe('cards', () => {
       expect(report).toEqual({});
       // The gate saw cards: a selector that matched nothing would pass every page.
       expect(cards).toBeGreaterThan(20);
+    });
+  }
+
+  // Plan issue I040: the landing's live cards, group by group, are judged by the same contract.
+  for (const width of WIDTHS) {
+    test(`every live card of the landing leads into the app, at ${width} px`, async ({ page }) => {
+      test.setTimeout(120_000);
+      test.skip(process.env.LANDING_ONLY === '1', 'the landing-only build has no app/');
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('./?cp=0&cg=exercise');
+      await expect(page.locator('#cviky')).toHaveAttribute('data-ready', 'true');
+      const all = tiles();
+      const report: Record<string, string[]> = {};
+      let cards = 0;
+      for (const g of tileGroups(all)) {
+        await page.getByTestId(`cards-group-${g.id}`).click();
+        await expect(page.locator('#cviky [data-tile]:visible')).toHaveCount(g.count);
+        const r = await cardFindings(page, '#cviky');
+        // The analyses card and the gauge stand under every group.
+        expect(r.cards).toBe(g.count + 2);
+        cards += g.count;
+        if (r.findings.length) report[g.id] = r.findings;
+      }
+      expect(report).toEqual({});
+      expect(cards).toBe(all.length);
+      // It judges where an app address leads from here too.
+      await page.getByTestId('landing-analyses').evaluate((a: HTMLAnchorElement) => {
+        a.href = 'app/#/k/technique/nic';
+      });
+      expect((await cardFindings(page, '#cviky')).findings)
+        .toEqual(['a dead target /k/technique/nic: a "landing-analyses"']);
     });
   }
 

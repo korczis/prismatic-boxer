@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content/schema/i18n.schema.json",
+  "title": "A namespace of the message catalogue (ADR 0014)",
+  "description": "content/i18n/<namespace>.json. The file name is the namespace; a message's key is <namespace>.<key>. Each message is a localized-text.schema.json value (cs and en side by side, in the syntax of src/i18n/message.mjs), which may add `same: true` when both languages are rightly the same text and `note` to tell a translator what the words are for. scripts/i18n.mjs validates each message against localized-text.schema.json with those two keys added.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "namespace",
+    "messages"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "../schema/i18n.schema.json"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*$",
+      "description": "Equal to the file name."
+    },
+    "description": {
+      "type": "string",
+      "description": "What the namespace holds and which code reads it."
+    },
+    "messages": {
+      "type": "object",
+      "description": "Key to message. A key is lowerCamelCase segments joined by dots."
+    }
+  }
+}

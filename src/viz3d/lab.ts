@@ -5,16 +5,17 @@ import { DemoSource } from '../vision/demo';
 import { loadPrefs, massOf } from '../biomech/prefs';
 import { format, GROUP_NOTES, METRICS, type Metric } from '../biomech/metrics';
 import { ecInit, themeTokens, type Chart, type EChartsOption } from '../ui/charts';
-import { esc, PANEL, pageHeader } from '../ui/dom';
+import { BTN, esc, PANEL, pageHeader } from '../ui/dom';
 import { EXERCISE_NAME, GROUP_TITLE } from '../ui/labels';
 import { readTrace } from '../replay/trace';
 import { href, parse, setParams, type Route } from '../ui/router';
 import { jointSpeed, type Track } from './clip';
-import { failNote, groupsOf } from './common';
+import { estimateNote, failNote, groupsOf } from './common';
 import { mountSkeleton } from './index';
 import { availableLayers, defaultLayers, readoutMetrics } from './registry';
 import { cameraText, specFromAttributes, type SkeletonSpec } from './spec';
 import type { SkeletonView, ViewInfo } from './view';
+import { placeXrButton } from './xr-button';
 
 /**
  * The 3D laboratory (#/laborator): one skeleton at full size with every control, the layers
@@ -58,10 +59,12 @@ export function timelineOption(track: Track, colorBy: string | null, t: number,
       +jointSpeed(track.samples[Math.max(0, i - 1)], s, j).toFixed(2)]),
   }));
   const m = colorBy ? METRICS.find((x) => x.id === colorBy) : undefined;
+  // An estimate says so wherever its unit stands.
+  const unit = m && (m.estimate ? `≈ ${m.unit}` : m.unit);
   if (m) {
     for (let side = 0; side < (m.sided ? 2 : 1); side++) {
       series.push({
-        name: `${m.label}${m.sided ? (side ? ' P' : ' L') : ''} (${m.unit})`, type: 'line',
+        name: `${m.label}${m.sided ? (side ? ' P' : ' L') : ''} (${unit})`, type: 'line',
         showSymbol: false, yAxisIndex: 1, color: tokens.palette[(2 + side) % 4],
         data: track.samples.map((s) => [Math.round(s.t - x0), track.value(m, s, side)]),
       });
@@ -74,7 +77,7 @@ export function timelineOption(track: Track, colorBy: string | null, t: number,
       data: [{ xAxis: Math.round(t) }] },
     markPoint: { symbol: 'pin', symbolSize: 36, itemStyle: { color: '#f97316' },
       data: track.events.map((e) => ({ coord: [Math.round(e.t - x0), 0], value: e.kind === 'hit' ? 'zásah' : 'kryt',
-        name: `${Math.round(e.force)} N` })) },
+        name: `≈${Math.round(e.force)} N (${estimateNote(track)})` })) },
   };
   return {
     grid: { left: 44, right: m ? 52 : 16, top: 36, bottom: 40 },
@@ -85,7 +88,7 @@ export function timelineOption(track: Track, colorBy: string | null, t: number,
     yAxis: [
       { type: 'value', name: 'm/s', axisLabel: { color: tokens.muted },
         splitLine: { lineStyle: { color: tokens.grid } } },
-      ...(m ? [{ type: 'value', name: m.unit, axisLabel: { color: tokens.muted },
+      ...(m ? [{ type: 'value', name: unit, axisLabel: { color: tokens.muted },
         splitLine: { show: false } }] : []),
     ],
     series,
@@ -181,6 +184,8 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   let chart: Chart | null = null;
   /** The newest mount; an older one that finishes late is thrown away. */
   let gen = 0;
+  /** The page was left: nothing that arrives after an async gap is put on it. */
+  let disposed = false;
   const address = addressWriter();
   let lastInfo: ViewInfo | null = null;
   /** The address's moment, for the first view only: a technique chosen later starts at 0. */
@@ -220,42 +225,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
       l.explain)}</span></span></label></li>`).join('');
 
   root.innerHTML = `${pageHeader('3D laboratoř', [['3D laboratoř', '#/laborator']])}
-    <p class="mb-3 max-w-3xl text-base text-gray-700 dark:text-gray-300">Technika jako průhledná
-      kostra, kterou můžeš otáčet, zpomalit a krokovat, s vrstvami biomechaniky a grafem na stejné
-      časové ose. Pro trenéry, sportovce i zvědavce, kteří chtějí vidět, co se v úderu děje.</p>
-    <details class="${PANEL} mb-3" data-testid="lab-howto">
-      <summary class="${SUMMARY}">Jak laboratoř ovládat</summary>
-      <ol class="${PROSE} list-decimal ps-5">
-        <li>Vyber techniku. Kostra ji přehrává ve smyčce; rychlost změníš pod obrazem (0,1× až 2×).</li>
-        <li>Táhni prstem do strany nebo myší pro otočení; tah nahoru a dolů posouvá stránku.
-          Přiblížíš dvěma prsty, kolečkem se stisknutým Ctrl, nebo kolečkem po klepnutí do obrazu.
-          Na klávesnici: šipky otáčejí, plus a minus přibližují, mezerník zastaví, Home vrátí na
-          začátek.</li>
-        <li>Posuvník nebo klepnutí do grafu přesune čas; graf ukazuje rychlost zápěstí a zásahy.</li>
-        <li>Vrstvy zapínej vpravo (na telefonu pod obrazem); každá má vysvětlení.</li>
-        <li>Celá obrazovka: tlačítko Maximalizovat, zpět tlačítkem Zmenšit nebo klávesou Escape.
-          Adresa stránky drží
-          všechno nastavení, takže ji můžeš poslat dál.</li>
-      </ol>
-    </details>
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div><label class="${LABEL}" for="lab-technique">Technika</label>
-        <select id="lab-technique" class="${SELECT}" data-testid="lab-technique">${techOptions}
-        </select></div>
-      <div><label class="${LABEL}" for="lab-colour">Barva kloubů podle</label>
-        <select id="lab-colour" class="${SELECT}" data-testid="lab-colour">${colourOptions}
-        </select></div>
-      <div><label class="${LABEL}" for="lab-trace">Vlastní záznam (.json)</label>
-        <input id="lab-trace" type="file" accept=".json,application/json" class="${SELECT}"
-          data-testid="lab-trace" /></div>
-      <div class="flex items-end"><button type="button" class="glove inline-flex w-full
-        items-center justify-center rounded-lg bg-primary-400 px-5 text-base font-semibold
-        text-gray-900 hover:bg-primary-300 focus:ring-4 focus:ring-primary-200 focus:outline-none"
-        data-testid="lab-max">Maximalizovat</button></div>
-    </div>
-    <p class="mt-2 text-sm text-red-700 dark:text-red-400" data-testid="lab-errors" role="status">${
-      errors.length ? esc(`Adresa obsahuje, co laboratoř nezná: ${errors.join('; ')}`) : ''}</p>
-    <div class="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <div class="lg:col-span-2" data-testid="lab-frame">
         <div class="sticky top-0 z-10 mb-2 flex justify-end bg-gray-900" data-testid="lab-bar"
           hidden><button type="button" class="glove inline-flex items-center justify-center
@@ -264,6 +234,25 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
           data-testid="lab-close">Zmenšit</button></div>
         <div class="h-[60vh] min-h-80" data-testid="lab-stage"><p class="text-sm text-gray-700
           dark:text-gray-300" data-testid="lab-loading">Načítám 3D kostru…</p></div>
+        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div><label class="${LABEL}" for="lab-technique">Technika</label>
+            <select id="lab-technique" class="${SELECT}" data-testid="lab-technique">${techOptions}
+            </select></div>
+          <div><label class="${LABEL}" for="lab-colour">Barva kloubů podle</label>
+            <select id="lab-colour" class="${SELECT}" data-testid="lab-colour">${colourOptions}
+            </select></div>
+          <div><label class="${LABEL}" for="lab-trace">Vlastní záznam (.json)</label>
+            <input id="lab-trace" type="file" accept=".json,application/json" class="${SELECT}"
+              data-testid="lab-trace" /></div>
+          <div class="flex items-end"><button type="button" class="glove inline-flex w-full
+            items-center justify-center rounded-lg bg-primary-400 px-5 text-base font-semibold
+            text-gray-900 hover:bg-primary-300 focus:ring-4 focus:ring-primary-200
+            focus:outline-none" data-testid="lab-max">Maximalizovat</button></div>
+          <div class="flex items-end empty:hidden" data-bind="xr"></div>
+        </div>
+        <p class="mt-2 text-sm text-red-700 dark:text-red-400" data-testid="lab-errors"
+          role="status">${
+          errors.length ? esc(`Adresa obsahuje, co laboratoř nezná: ${errors.join('; ')}`) : ''}</p>
         <div class="${PANEL} mt-3">
           <h2 class="text-base font-semibold text-gray-900 dark:text-white">Časová osa</h2>
           <p class="text-sm text-gray-600 dark:text-gray-400">Rychlost zápěstí (m/s) v čase;
@@ -280,6 +269,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
         <div class="${PANEL}">
           <h2 class="text-base font-semibold text-gray-900 dark:text-white">Hodnoty v tomto
             okamžiku</h2>
+          <p class="mt-1 text-sm text-gray-600 dark:text-gray-400" data-testid="lab-estimate"></p>
           <table class="mt-2 w-full text-sm text-gray-700 dark:text-gray-300"
             data-testid="lab-readouts"><caption class="sr-only">Veličiny zapnutých vrstev v
             okamžiku na kostře, levá a pravá strana</caption>
@@ -290,6 +280,24 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
         </div>
       </div>
     </div>
+    <p class="mt-4 mb-3 max-w-3xl text-base text-gray-700 dark:text-gray-300">Technika jako
+      průhledná kostra, kterou můžeš otáčet, zpomalit a krokovat, s vrstvami biomechaniky a grafem na stejné
+      časové ose. Pro trenéry, sportovce i zvědavce, kteří chtějí vidět, co se v úderu děje.</p>
+    <details class="${PANEL}" data-testid="lab-howto">
+      <summary class="${SUMMARY}">Jak laboratoř ovládat</summary>
+      <ol class="${PROSE} list-decimal ps-5">
+        <li>Vyber techniku. Kostra ji přehrává ve smyčce; rychlost změníš pod obrazem (0,1× až 2×).</li>
+        <li>Táhni prstem do strany nebo myší pro otočení; tah nahoru a dolů posouvá stránku.
+          Přiblížíš dvěma prsty, kolečkem se stisknutým Ctrl, nebo kolečkem po klepnutí do obrazu.
+          Na klávesnici: šipky otáčejí, plus a minus přibližují, mezerník zastaví, Home vrátí na
+          začátek.</li>
+        <li>Posuvník nebo klepnutí do grafu přesune čas; graf ukazuje rychlost zápěstí a zásahy.</li>
+        <li>Vrstvy zapínej vpravo (na telefonu pod obrazem); každá má vysvětlení.</li>
+        <li>Celá obrazovka: tlačítko Maximalizovat, zpět tlačítkem Zmenšit nebo klávesou Escape.
+          Adresa stránky drží
+          všechno nastavení, takže ji můžeš poslat dál.</li>
+      </ol>
+    </details>
     <details class="${DETAILS}" data-testid="lab-method">
       <summary class="${SUMMARY}">Jak se to měří</summary>
       <div class="${PROSE}">
@@ -344,6 +352,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     q('lab-stage').classList.toggle('h-[60vh]', !max);
     q('lab-stage').classList.toggle('h-[80dvh]', max);
     q('lab-bar').hidden = !max;
+    maxBtn.hidden = max;
     frame.dataset.max = String(max);
     if (max) {
       release = isolate([frame, root.querySelector('h1')!]);
@@ -396,7 +405,8 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     const stage = q('lab-stage');
     try {
       const v = await mountSkeleton(stage, { ...s, layers, style: { ...s.style,
-        colorBy: colorBy ?? undefined } }, { live, massKg: massOf(loadPrefs()) });
+        colorBy: colorBy ?? undefined } }, { live, synthetic: live,
+        massKg: massOf(loadPrefs()) });
       if (mine !== gen) {
         v.dispose();
         return;
@@ -409,6 +419,8 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
       return;
     }
     const v = view;
+    q('lab-estimate').textContent = `≈ je odhad, ne měření: ${estimateNote(v.track)}. Hmotnost
+      změníš v nastavení.`;
     if (params.get('mirror') === '1') v.setMirror(true);
     if (live) {
       source = new DemoSource(Object.hasOwn(PROGRAMMES, programme) ? PROGRAMMES[programme]
@@ -420,7 +432,13 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
     v.onChange(onChange);
     onChange(v.info());
   }
-  void mount(spec);
+  const first = mount(spec);
+  // In VR where the browser has it and the view draws with WebGL; its code loads with the click
+  // (src/viz3d/xr-button.ts). Asked once the first view is up, and placed only if the page is
+  // still here by then.
+  void placeXrButton(first.then(() => import('./view'))
+    .then(({ xrButton }) => xrButton(() => view, `${BTN.secondary} w-full`)), () => !disposed,
+  (b) => root.querySelector('[data-bind="xr"]')!.append(b));
 
   /** Plays something else: a chosen technique or a recording ends whatever played before it. */
   function play(what: Pick<SkeletonSpec, 'technique' | 'trace'>): Promise<void> {
@@ -474,6 +492,7 @@ export function renderLab(root: HTMLElement, route: Route): () => void {
   });
 
   return () => {
+    disposed = true;
     gen++;
     address.stop();
     release();

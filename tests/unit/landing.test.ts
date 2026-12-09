@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PUSHUP_DOWN, PUSHUP_SHALLOW, PUSHUP_UP } from '../../src/analysis/pushups';
-import { ARMS_STRAIGHT } from '../../src/analysis/armCircles';
 import {
   BODY_MARK, fillLanding, FOOTER_MARK, HEAD_MARK, landingHtml, NAV_MARK, renderHead,
 } from '../../src/landing/html';
@@ -13,8 +12,8 @@ import { SEEN_VISIBILITY } from '../../src/vision/framing';
 import { BONES, EXERCISES } from '../../src/vision/types';
 import { EXERCISE_NAME, FAULT_TEXT } from '../../src/ui/labels';
 import {
-  DEFAULT_MOTION, isMotion, MOTIONS, programmeOf, readMaximised, readMotion, writeMaximised,
-  writeMotion,
+  DEFAULT_MOTION, exercisesOf, isMotion, MOTIONS, needsScripts, programmeOf, readMaximised,
+  readMotion, writeMaximised, writeMotion,
 } from '../../src/landing/motions';
 import { P5_VERSION, preventTranslationFetch, translationKey } from '../../src/landing/p5-offline';
 import { byRole, ECOSYSTEM, ROLE_NAME, ROLE_ORDER } from '../../src/landing/ecosystem';
@@ -74,7 +73,6 @@ describe('story', () => {
       ...STORY.pipeline.prose.flat().flatMap((r) => (typeof r === 'string' ? [] : [
         { label: r.text, path: r.path }])),
       ...STORY.tech.items.map((t) => ({ label: t.name, path: t.path })),
-      ...STORY.techniques.items.map((t) => t.source),
       ...STORY.faq.flatMap((f) => ('link' in f && f.link ? [f.link] : [])),
     ];
     expect(links.length).toBeGreaterThan(25);
@@ -99,17 +97,16 @@ describe('story', () => {
       expect(FAULT_LABEL[f as keyof typeof FAULT_LABEL]).toBe(text);
     }
   });
+});
 
-  it('explains all three movements with technique cues and analyser-linked thresholds', () => {
-    expect(STORY.techniques.items.map((x) => x.id)).toEqual(['pushups', 'circles', 'shadowbox']);
-    for (const x of STORY.techniques.items) {
-      expect(x.summary.length).toBeGreaterThan(80);
-      expect(x.phases).toHaveLength(3);
-      expect(x.source.path).toMatch(/^src\/analysis\//);
-    }
-    expect(STORY.techniques.items[0].phases.join(' ')).toContain(`${PUSHUP_DOWN}°`);
-    expect(STORY.techniques.items[1].phases.join(' ')).toContain(`${ARMS_STRAIGHT}°`);
-    expect(STORY.techniques.items[2].phases.join(' ')).toContain(`${num(GUARD_GRACE / 1000)} s`);
+describe('the motions of the simulator', () => {
+  it('show the exercises their programmes show, and need the scripts of the scripted ones', () => {
+    expect(Object.fromEntries(MOTIONS.map((m) => [m.id, exercisesOf(m.id)]))).toEqual({
+      pushups: ['pushups'], circles: ['armCircles'], shadowbox: ['shadowbox'],
+      faults: ['pushups', 'shadowbox'],
+    });
+    expect(MOTIONS.filter((m) => needsScripts(m.id)).map((m) => m.id))
+      .toEqual(['pushups', 'circles', 'faults']);
   });
 });
 
@@ -279,11 +276,6 @@ describe('page markup', () => {
       expect(page).toContain(`data-testid="${id}"`);
     }
     for (const f of STORY.faq) expect(page).toContain(esc(f.q));
-    for (const x of STORY.techniques.items) {
-      expect(page).toContain(`data-testid="technique-${x.id}"`);
-      expect(page).toContain(`data-testid="technique-try-${x.id}"`);
-      expect(page).toContain(`aria-labelledby="${x.id}-title ${x.id}-desc"`);
-    }
     for (const l of STORY.nav.links) expect(page).toContain(`href="${l.href}"`);
   });
 
@@ -347,21 +339,17 @@ describe('p5 offline translations', () => {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => void store.set(k, v),
     };
-    preventTranslationFetch(storage, 'cs-CZ');
+    preventTranslationFetch(() => storage, 'cs-CZ');
     expect(store.get(translationKey('cs-CZ'))).toBe('{}');
     store.set(translationKey('cs-CZ'), '{"a":1}');
-    preventTranslationFetch(storage, 'cs-CZ');
+    preventTranslationFetch(() => storage, 'cs-CZ');
     expect(store.get(translationKey('cs-CZ'))).toBe('{"a":1}');
   });
 
   it('survives storage that refuses access', () => {
-    const storage = {
-      getItem: () => {
-        throw new Error('denied');
-      },
-      setItem: () => undefined,
-    };
-    expect(() => preventTranslationFetch(storage, 'en')).not.toThrow();
+    expect(() => preventTranslationFetch(() => {
+      throw new Error('denied');
+    }, 'en')).not.toThrow();
   });
 });
 
@@ -375,8 +363,8 @@ describe('index.html shell', () => {
   it('fills the shell into exactly the page renderPage gives', () => {
     const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
     const out = fillLanding(html, '/prismatic-boxer/').replace(/\s+/g, ' ');
-    const page = renderPage('/prismatic-boxer/');
-    expect(out).toContain(page.replace(/\s+/g, ' ').slice(0, 400));
+    const page = renderPage('/prismatic-boxer/').replace(/\s+/g, ' ');
+    expect(out).toContain(page.slice(0, 400));
     for (const mark of [NAV_MARK, BODY_MARK, FOOTER_MARK, HEAD_MARK]) {
       expect(out).not.toContain(mark);
     }

@@ -63,9 +63,11 @@ export function plural(n: number, one: string, few: string, many: string): strin
   return `${n} ${w}`;
 }
 
+/** A text without case and accents: "Dřepy" is "drepy". */
+export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 /** Whether a text contains every word of the query; case and accents are ignored. */
 export function matches(q: string, text: string): boolean {
-  const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const t = fold(text);
   return fold(q).split(/\s+/).filter(Boolean).every((w) => t.includes(w));
 }

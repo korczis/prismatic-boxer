@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_MAX_MS",
+  "value": 6000,
+  "unit": "ms",
+  "doc": "The longest lunge, standing to standing: longer is kneeling, to tie a shoe."
+}

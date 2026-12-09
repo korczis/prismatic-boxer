@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANK_PROOF",
+  "value": 1000,
+  "unit": "ms",
+  "doc": "How long the line must have held since the elbows went still before it is a plank, not the set-up of a push-up or lying down."
+}

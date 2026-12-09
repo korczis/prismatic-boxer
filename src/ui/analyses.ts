@@ -3,8 +3,9 @@ import { entryById, FAULTS, termOf } from '../analysis/glossary';
 import { GRADES, SCORE_PARTS } from '../analysis/grading';
 import { SCORE_MAX_LATENCY, SCORE_MIN_FPS } from '../analysis/quality';
 import type { Metric } from '../biomech/metrics';
-import { format as formatMetric, PUNCH_ERROR } from '../biomech/metrics';
+import { format as formatMetric, PUNCH_BIAS, PUNCH_ERROR } from '../biomech/metrics';
 import { FAULT_GUIDES, faultsOf } from '../guides/catalogue';
+import { t } from '../i18n/t';
 import {
   analysisMetric, ANALYSIS_METRICS, bests, biomechMetrics, drillSessions, faultFrequency,
   FLAT_PER_WEEK, goalInsight, gradeDistribution, punchMix, select, stateParams, trend,
@@ -22,6 +23,7 @@ import { dayOf, duration, longDate, parseDay, shortDate, timeOf } from './format
 import { counted, EXERCISE_NAME, PUNCH_TEXT, SOURCE_TEXT } from './labels';
 import { href, setParams, type Route } from './router';
 import { toast } from './stores';
+import { maxButton, maximisable } from './viz-frame';
 
 /**
  * The analyses page (#/analyza): the person's own journal, or the demo athlete's, turned into
@@ -238,13 +240,6 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
       root.querySelector('[data-frame="trend"]')!.scrollIntoView();
     },
     drill: (el) => drill({ kind: el.dataset.kind as Drill['kind'], key: el.dataset.key! }),
-    max: (el) => {
-      const box = el.closest<HTMLElement>('[data-frame]')!;
-      const on = box.classList.toggle('viz-max');
-      el.setAttribute('aria-pressed', String(on));
-      el.focus();
-      setTimeout(() => charts.forEach((c) => c.chart.resize()), 50);
-    },
   });
 
   const onChange = (ev: Event) => {
@@ -280,17 +275,7 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
   root.addEventListener('focusout', onDateLeft);
   for (const type of PRESSES) document.addEventListener(type, onPress, true);
 
-  const onKey = (ev: KeyboardEvent) => {
-    if (ev.key !== 'Escape') return;
-    const max = root.querySelector<HTMLElement>('.viz-max');
-    if (!max) return;
-    max.classList.remove('viz-max');
-    const btn = max.querySelector<HTMLElement>('[data-action="max"]')!;
-    btn.setAttribute('aria-pressed', 'false');
-    btn.focus();
-    setTimeout(() => charts.forEach((c) => c.chart.resize()), 50);
-  };
-  document.addEventListener('keydown', onKey);
+  const unframe = maximisable(root);
   // The theme switch redraws the charts of the model on screen.
   const onTheme = () => {
     if (current) draw(current);
@@ -313,7 +298,7 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
     root.removeEventListener('keydown', onDateKey);
     root.removeEventListener('focusout', onDateLeft);
     for (const type of PRESSES) document.removeEventListener(type, onPress, true);
-    document.removeEventListener('keydown', onKey);
+    unframe();
     window.removeEventListener('dark-mode', onTheme);
     window.removeEventListener('storage', onStorage);
     charts.forEach((c) => c.dispose());
@@ -654,11 +639,7 @@ function frame(id: FrameId, title: string, hint: string, aria: string, body: {
       <div><h2 id="h-${id}" class="text-lg font-bold text-gray-900 dark:text-white">${esc(
         title)}</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400">${esc(hint)}</p></div>
-      ${body.empty ? '' : `<button type="button" class="glove inline-flex items-center
-        justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400
-        dark:hover:bg-gray-700" data-action="max" aria-pressed="false"
-        aria-label="Zvětšit graf ${esc(title)} (Esc vrátí)" data-testid="max-${id}">${icon(
-          'expand', 'h-5 w-5')}</button>`}
+      ${body.empty ? '' : maxButton(id, title)}
     </div>
     ${body.controls ?? ''}
     ${chart}
@@ -876,9 +857,8 @@ function bioAbout(m: Metric | null): string {
   const common = p('Jádro biomechaniky počítá z bodů těla v prostoru; na konci cviku se do '
     + 'deníku uloží souhrn (u stran průměr levé a pravé). Graf ukazuje jen měření, která '
     + 'deník u tréninků opravdu drží.')
-    + p(`Rychlost úderu může být o ${PUNCH_ERROR.speedLow} % nižší až o ${PUNCH_ERROR
-      .speedHigh} % vyšší a síla o ${PUNCH_ERROR.forceLow} % nižší až o ${PUNCH_ERROR
-      .forceHigh} % vyšší než skutečnost: porovnávej trendy, ne jednotlivé hodnoty.`)
+    + p(t('analyses.punchError', { ...PUNCH_ERROR, biasSpeed: PUNCH_BIAS.speed,
+      biasForce: PUNCH_BIAS.force }))
     + next('Klesá-li rychlost nebo výkon ke konci období, zkrať série nebo přidej odpočinek; '
     + 'roste-li, technika drží.');
   return m ? p(`<strong>${esc(m.label)}</strong> (${esc(m.name)}): jednotka ${esc(m.unit)}, `

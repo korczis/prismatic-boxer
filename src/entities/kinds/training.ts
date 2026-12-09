@@ -1,12 +1,13 @@
 import { FAULTS } from '../../analysis/glossary';
 import { TECHNIQUES } from '../../analysis/techniques';
 import { METRICS } from '../../biomech/metrics';
-import { CIRCLE_MS, COMBO_MS, PUSHUP_MS, PROGRAMMES, SQUAT_MS } from '../../demo/synth';
+import { PROGRAMMES } from '../../demo/synth';
 import { FAULT_GUIDES, GUIDES } from '../../guides/catalogue';
 import {
   BODY_TEXT, COUNT_WORDS, counted, EXERCISE_NAME, EXERCISE_TAG, FACING_TEXT, FAULT_TEXT,
   JOINT_TEXT,
 } from '../../ui/labels';
+import { cycleOf } from '../../ui/figure';
 import { plural } from '../../ui/format';
 import { href } from '../../ui/router';
 import { JOINT_GROUPS, NEEDS, type JointGroup } from '../../vision/framing';
@@ -29,13 +30,6 @@ export function demoOf(motion: string, label = 'Spustit ukázku v tréninku'): L
     href: href('/trenink', { mode: 'auto', src: 'demo', demo: name, go: '1' }),
   } : undefined;
 }
-
-/** One cycle of an exercise's movement (ms): the figure's window; the synthetic athlete's own
- *  periods, two seconds for an exercise it has none for. */
-const CYCLE: Partial<Record<Exercise, number>> = {
-  pushups: PUSHUP_MS, armCircles: CIRCLE_MS, shadowbox: COMBO_MS, squats: SQUAT_MS,
-};
-export const cycleOf = (ex: Exercise): number => CYCLE[ex] ?? PUSHUP_MS;
 
 /** The page where the exercise's thresholds can be turned and the analyser watched. */
 export const laboratory = (ex: Exercise): Link =>

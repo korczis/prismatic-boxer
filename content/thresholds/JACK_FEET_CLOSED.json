@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "JACK_FEET_CLOSED",
+  "value": 1.5,
+  "unit": "hips",
+  "doc": "Ankles apart across the body, in hip widths, at or below which the feet are together: with the arms down, the jack is closed."
+}

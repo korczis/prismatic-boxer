@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "CIRCLING_SPEED",
+  "value": 2,
+  "unit": "rad/s",
+  "doc": "Angular speed above which the arms count as circling, and their form is judged."
+}

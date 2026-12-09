@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "UPRIGHT_TILT",
+  "value": 35,
+  "unit": "deg",
+  "doc": "Torso tilt beyond which the person is not standing, so not circling arms or shadowboxing."
+}

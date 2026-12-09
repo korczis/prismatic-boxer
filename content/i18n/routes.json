@@ -1,0 +1,87 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "routes",
+  "description": "Every place of the app (src/ui/routes.ts): its name in the navigation, the title, the breadcrumb and the announcement, and one sentence of what it is for. The hash routes (#/trenink) are the same in both languages; only these words change.",
+  "messages": {
+    "overview.label": { "cs": "Přehled", "en": "Overview" },
+    "overview.blurb": {
+      "cs": "Dnešní den, týdenní cíl, rychlý start a poslední tréninky.",
+      "en": "Today, the weekly goal, a quick start and your latest trainings."
+    },
+    "training.label": { "cs": "Trénink", "en": "Training" },
+    "training.blurb": {
+      "cs": "Kamera nebo ukázka bez kamery: počítá opakování a hlídá techniku.",
+      "en": "The camera, or a demo without one: it counts reps and watches your form."
+    },
+    "plans.label": { "cs": "Plány", "en": "Plans" },
+    "plans.blurb": {
+      "cs": "Vícedenní tréninkové plány, každý den s vlastním zaměřením.",
+      "en": "Training plans over several days, each day with its own focus."
+    },
+    "ar.label": { "cs": "AR lapy", "en": "AR pads" },
+    "ar.blurb": {
+      "cs": "Virtuální lapy nad obrazem z kamery: objeví se u tvého těla a ty je trefuješ.",
+      "en": "Virtual focus mitts over the camera picture: they appear next to your body and you hit them."
+    },
+    "history.label": { "cs": "Historie", "en": "History" },
+    "history.blurb": {
+      "cs": "Deník tréninků: kalendář, zápisy jednotlivých dnů a záloha deníku do souboru.",
+      "en": "The training journal: a calendar, each day's entries, and a backup of the journal to a file."
+    },
+    "analyses.label": { "cs": "Analýzy", "en": "Analyses" },
+    "analyses.blurb": {
+      "cs": "Tvůj deník v grafech: trendy, údery, známky techniky, chyby a osobní rekordy.",
+      "en": "Your journal in charts: trends, punches, form grades, faults and personal bests."
+    },
+    "academy.label": { "cs": "Akademie", "en": "Academy" },
+    "academy.blurb": {
+      "cs": "Učební plán: každý cvik a technika jako lekce, v pořadí od úderů ke kombinacím.",
+      "en": "A curriculum: every exercise and technique as a lesson, from punches to combinations."
+    },
+    "library.label": { "cs": "Knihovna", "en": "Library" },
+    "library.blurb": {
+      "cs": "Všechny cviky a boxerské techniky na jednom místě.",
+      "en": "Every exercise and boxing technique in one place."
+    },
+    "guides.label": { "cs": "Návody", "en": "Guides" },
+    "guides.blurb": {
+      "cs": "Jak cvik provést, kam postavit kameru a jaké chyby aplikace pozná.",
+      "en": "How to do an exercise, where to put the camera, and which faults the app recognises."
+    },
+    "glossary.label": { "cs": "Slovník", "en": "Glossary" },
+    "glossary.blurb": {
+      "cs": "Pojmy tréninku a měření, každý s vysvětlením a odkazy.",
+      "en": "Terms of training and measurement, each with an explanation and links."
+    },
+    "gallery.label": { "cs": "3D galerie", "en": "3D gallery" },
+    "gallery.blurb": {
+      "cs": "Každá technika jako průhledná kostra v pohybu, podle skupin.",
+      "en": "Every technique as a transparent skeleton in motion, by group."
+    },
+    "laboratory.label": { "cs": "3D laboratoř", "en": "3D laboratory" },
+    "laboratory.blurb": {
+      "cs": "Jedna kostra zblízka: otáčej ji, zpomal a zapínej vrstvy biomechaniky.",
+      "en": "One skeleton up close: turn it, slow it down and switch the biomechanics layers on and off."
+    },
+    "analyser.label": { "cs": "Analyzátor", "en": "Analyser" },
+    "analyser.blurb": {
+      "cs": "Přehraj si cvik skutečným analyzátorem a sleduj, jak jeho prahy mění výsledek.",
+      "en": "Replay an exercise through the real analyser and watch how its thresholds change the result."
+    },
+    "index.label": { "cs": "Rejstřík", "en": "Index" },
+    "index.blurb": {
+      "cs": "Každý cvik, technika, chyba, veličina i práh na vlastní stránce, provázané odkazy.",
+      "en": "Every exercise, technique, fault, measure and threshold on a page of its own, all linked."
+    },
+    "changes.label": { "cs": "Změny", "en": "Changes" },
+    "changes.blurb": {
+      "cs": "Co přinesla která verze: každá změna z commitů, s filtry a odkazy.",
+      "en": "What each version brought: every change from the commits, with filters and links."
+    },
+    "settings.label": { "cs": "Nastavení", "en": "Settings" },
+    "settings.blurb": {
+      "cs": "Série a opakování cviků, sestava, týdenní cíl, údaje o těle, zvuk a vzhled.",
+      "en": "Sets and reps of each exercise, the routine, the weekly goal, body data, sound and appearance."
+    }
+  }
+}

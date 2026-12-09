@@ -18,3 +18,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-07"
+started_at: 2026-12-08T11:51:30Z
+started_event: sha256:78138331d39f123e5714b3c1c8dc46cf2db066c8bd353f534e251f359b6f1eec
+updated_at: 2026-12-08T11:51:32Z
+completed_at: 2026-12-08T11:51:32Z
+completed_event: sha256:317e633456aaa74c17ab13f3b4f43e3356bed5b2ae69b393ef5b473314e3d8d7
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "Pages run 48028558191"
+    result: "CI ran tests/e2e/ar.spec.ts (the synthetic athlete's punches hit and miss the AR pads, hits + misses = 8, saved to the journal) in the desktop and mobile projects; Verify production passed; production serves 283b960 with /app/#/ar (a7663af via #64; released in v1.2.0)"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/48028558191"
+    commit: 283b960e46aaac4dc3a8825240784f70bee1827b
+    recorded_at: 2026-12-08T11:51:31Z

@@ -1,12 +1,15 @@
 import type { Page } from '@playwright/test';
+import { withoutLayer } from './a11y';
 import { axeOn } from './axe';
+import { THEMES as THEME_LIST } from '../../src/theme/themes';
 
 // What the mobile-first gate measures on a page (rule project.mobile-first), shared by the spec
 // that judges every page and the one that proves a bad build is refused.
 
 /** Two small phones, a common one, a tablet, Tailwind's lg and a desktop. */
 export const WIDTHS = [320, 360, 390, 768, 1024, 1440] as const;
-export const THEMES = ['dark', 'light'] as const;
+/** Every theme of the registry (src/theme/themes.ts): a theme added there is judged here. */
+export const THEMES = THEME_LIST.map((t) => t.id);
 /** Below Tailwind's lg breakpoint a pointer is a finger. */
 export const LG = 1024;
 const MIN_TARGET = 44;
@@ -64,7 +67,7 @@ async function layout(page: Page): Promise<string[]> {
 
 /** Everything wrong with the page as it stands: layout, then axe (any impact). */
 export async function findings(page: Page): Promise<string[]> {
-  const axe = await (await axeOn(page)).withTags(TAGS).analyze();
+  const axe = await withoutLayer(page, async () => (await axeOn(page)).withTags(TAGS).analyze());
   return [...new Set([
     ...await layout(page),
     ...axe.violations.flatMap((v) => v.nodes.map((n) =>

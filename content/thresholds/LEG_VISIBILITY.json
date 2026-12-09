@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LEG_VISIBILITY",
+  "value": 0.5,
+  "unit": "share",
+  "doc": "Landmark confidence below which a leg is not judged at all: a camera at a desk sees no legs, and a guessed knee would count squats nobody did."
+}

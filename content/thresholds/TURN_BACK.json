@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "TURN_BACK",
+  "value": 1.2,
+  "unit": "rad",
+  "doc": "How far the arms must turn back before it is a change of direction, not noise; what was turned the other way is dropped."
+}

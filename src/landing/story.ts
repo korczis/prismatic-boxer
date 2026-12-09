@@ -5,7 +5,7 @@
 import { ARMS_STRAIGHT, CIRCLE_RADIUS } from '../analysis/armCircles';
 import { DETECT_HOLD, END_IDLE } from '../analysis/coach';
 import {
-  PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW, PUSHUP_UP,
+  PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW,
 } from '../analysis/pushups';
 import { GUARD_GRACE, STRAIGHT_ELBOW } from '../analysis/shadowbox';
 import { CHANNELS, ANGLES } from '../kernel/index';
@@ -15,7 +15,7 @@ import {
   ARM_TO_SHOULDERS, CENTRE_BAND, EDGE, GROUPS, LYING_TILT, MIN_SHOULDERS, REACH_SLACK,
   SEEN_VISIBILITY,
 } from '../vision/framing';
-import { EXERCISES, LANDMARK_COUNT, type Exercise } from '../vision/types';
+import { EXERCISES, LANDMARK_COUNT } from '../vision/types';
 
 export const STORY_STATUS = 'draft' as const;
 
@@ -71,12 +71,17 @@ export const APP_ROUTES = {
   plans: '#/plany',
   guides: '#/navody',
   glossary: '#/slovnik',
+  /** The analyses on the demo athlete's journal; without `demo` on the visitor's own. */
+  analyses: '#/analyza?demo=1',
   technique: '#/trenink?mode=auto&src=demo&demo=shadowbox',
+  lab3d: '#/laborator',
+  analyser: '#/analyzator',
 } as const;
 
 export type AppRoute = keyof typeof APP_ROUTES;
 
 const RULES = 'docs/recognition.md';
+
 
 export const STORY = {
   brand: { name: 'Prismatic', box: 'Box', er: 'ER' },
@@ -92,20 +97,21 @@ export const STORY = {
   /** The social card's words; its numbers are added by the generator from the code. */
   card: {
     tagline: 'Kamera pozná cvik, spočítá ho a řekne, kde ti povoluje forma.',
-    sub: 'Zkus to hned. Bez instalace, bez účtu, nic neopustí tvoje zařízení.',
+    sub: 'Bez instalace a účtu. Obraz ani deník neopustí zařízení.',
   },
   nav: {
     links: [
+      { href: '#funkce', label: 'Funkce' },
       { href: '#zaber', label: 'Záběr' },
       { href: '#metoda', label: 'Metoda' },
       { href: '#cviky', label: 'Techniky' },
       { href: '#technika', label: 'Jak to funguje' },
       { href: '#laborator', label: 'Laboratoř' },
-      { href: '#novinky', label: 'Novinky' },
       { href: '#faq', label: 'Otázky' },
     ],
     open: 'Otevřít deník',
-    theme: 'Přepnout světlý a tmavý vzhled',
+    ambientOff: 'Vypnout živé pozadí',
+    ambientOn: 'Zapnout živé pozadí',
     menu: 'Otevřít menu',
   },
   hero: {
@@ -444,66 +450,31 @@ export const STORY = {
     title: 'Technika v pohybu',
     lead:
       `BoxER umí rozpoznat ${EXERCISES.length} ${exerciseWord()}: `
-      + `${EXERCISES.map((e) => EXERCISE_NAME[e].toLowerCase()).join(', ')}. Tady jsou ukázky; `
-      + 'klepnutím na kartu otevřeš stránku cviku. Každý nákres ukazuje jednoduchý průběh; '
-      + 'kamera sleduje klouby, sílu nevidí.',
-    label: 'Schematické znázornění',
-    try: 'Ukázat v simulátoru',
-    items: [
-      {
-        id: 'pushups',
-        name: 'Kliky',
-        position: 'Záběr z boku',
-        summary:
-          'Začni v pevné opoře: dlaně pod rameny, hlava, trup i nohy v jedné linii. Lokty '
-          + 'pokrč kontrolovaně a vrať se do vzporu; neprohýbej bedra ani nezvedej pánev.',
-        phases: [
-          'Nahoře paže téměř propni a tělo drž jako prkno.',
-          `Klesni tak, aby úhel lokte prošel pod ${PUSHUP_DOWN}°. Mělčí pohyb se zapíše jako `
-            + 'částečné opakování, ne jako plný klik.',
-          `Po návratu nad ${PUSHUP_UP}° se klik započítá. Kamera současně sleduje linii `
-            + 'rameno–kyčel–kotník a rozliší propadlá nebo příliš vysoko zvednutá záda.',
-        ],
-        source: { label: 'Analyzátor kliků', path: 'src/analysis/pushups.ts' },
-        motion: 'pushups',
-        exercise: 'pushups' satisfies Exercise,
-      },
-      {
-        id: 'circles',
-        name: 'Kroužení pažemi',
-        position: 'Záběr zepředu nebo z boku',
-        summary:
-          'Postav se rovně a veď obě paže plynule do celého kruhu. Dělej několik otoček '
-          + 'jedním směrem a potom změň směr; pohyb nemusí být dokonale souměrný.',
-        phases: [
-          'Drž lokty co nejvíc otevřené a opisuj kruh celou paží od ramene.',
-          'Dokončená otočka se započítá jen jednou, v rovině, kterou model vidí nejlépe.',
-          `Když zápěstí zůstává blízko ramene (méně než ${num(CIRCLE_RADIUS * 100)} % délky `
-            + `paže), kruh je malý. Loket pod ${ARMS_STRAIGHT}° po většinu otočky znamená `
-            + 'pokrčené paže.',
-        ],
-        source: { label: 'Analyzátor kroužení', path: 'src/analysis/armCircles.ts' },
-        motion: 'circles',
-        exercise: 'armCircles' satisfies Exercise,
-      },
-      {
-        id: 'shadowbox',
-        name: 'Shadowboxing',
-        position: 'Záběr zepředu',
-        summary:
-          'Stůj uvolněně, bradu chraň a mezi údery vracej ruce ke krytu. Střídej přímé údery, '
-          + 'hák a zvedák bez soupeře a bez kontaktu.',
-        phases: [
-          'Přímý úder veď přibližně ve výšce ramene a ruku vrať zpět před dalším úderem.',
-          'Hák opisuje oblouk dovnitř; zvedák vede pěst vzhůru k úrovni ramene.',
-          `BoxER rozlišuje tři druhy úderu, sleduje propnutí přímého úderu a podíl času s `
-            + `rukama u krytu. Kryt spuštěný déle než ${num(GUARD_GRACE / 1000)} s ohlásí.`,
-        ],
-        source: { label: 'Analyzátor úderů', path: 'src/analysis/shadowbox.ts' },
-        motion: 'shadowbox',
-        exercise: 'shadowbox' satisfies Exercise,
-      },
+      + `${EXERCISES.map((e) => EXERCISE_NAME[e].toLowerCase()).join(', ')}. K tomu boxerské `
+      + 'techniky od úderů po práci nohou. Každou kartu předvádí syntetický sportovec; '
+      + 'klepnutím otevřeš její stránku v aplikaci.',
+    groups: 'Skupiny karet',
+    motion: 'Pozastavit pohyb',
+    set: 'Nastavit',
+    failed: '3D kostru se nepodařilo načíst, karty proto ukazují jen jednu polohu. Zkontroluj '
+      + 'připojení a obnov stránku.',
+    guide: 'Návod',
+    lab: 'Vrstvy a volné otáčení ve 3D laboratoři',
+    helpTitle: 'Jak karty číst a co neukazují',
+    help: [
+      'Nastavit pod kartou mění rychlost, pohled a stranu, u boxu i postoj, a otevře kartu na '
+        + 'celou obrazovku; zpět vede Escape nebo tlačítko.',
+      'U cviků svítí klouby, které analyzátor potřebuje vidět; u technik ty, které pohyb nesou.',
+      'Sportovec je model s čistou technikou a průměrnými proporcemi, ne měření člověka. '
+        + 'Kamera sleduje klouby, sílu svalů nevidí.',
+      'Karty stojí? V systému máš omezený pohyb, nebo je pohyb pozastavený: spustí ho tlačítko '
+        + 'Přehrát pohyb.',
     ],
+    analyses: 'Analýzy deníku',
+    gauge: 'Měřítko prahů',
+    gaugeLead: 'Hodnota, podle které analyzátor rozhoduje, a jeho prahy. Stejné měřítko vidíš '
+      + 'při tréninku; klepnutím otevřeš analyzátor a prahy si posuneš.',
+    gaugePick: 'Cvik na měřítku',
   },
   pipeline: {
     title: 'Jak to funguje',

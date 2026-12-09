@@ -61,16 +61,23 @@ export function unitAt(name, line, doc) {
   return unit;
 }
 
-/** `export const NAME =` lines of the analysers and the framing, as {NAME: {path, line, doc}},
- *  a number with its unit. */
-export function constantSources(files) {
+/**
+ * `export const NAME =` lines of the analysers and the framing, and the files of
+ * content/thresholds/ (ADR 0012), as {NAME: {path, line, doc}}, a number with its unit.
+ */
+export function constantSources(files, thresholds = []) {
   const out = {};
+  for (const t of thresholds) {
+    out[t.name] = { path: t.path, line: t.line, doc: t.doc,
+      unit: t.unit === 'deg' ? 'degrees' : t.unit };
+  }
   const scope = (p) => p.startsWith('src/analysis/') || p === 'src/vision/framing.ts';
   for (const f of files.filter((x) => scope(x.path))) {
     const lines = f.text.split('\n');
     lines.forEach((line, i) => {
       const m = /^export const ([A-Z][A-Z_]+) = (-?[\d.]+;)?/.exec(line);
-      if (!m) return;
+      // A constant read from its threshold file has that file as its source, with its unit.
+      if (!m || (!m[2] && out[m[1]]?.path.startsWith('content/thresholds/'))) return;
       const doc = docAbove(lines, i);
       out[m[1]] = { path: f.path, line: i + 1, doc,
         ...(m[2] ? { unit: unitAt(m[1], line, doc) } : {}) };
@@ -155,12 +162,6 @@ export function guideFigures(m) {
     for (const shot of g.shots) {
       out[`${GUIDE_DIR}/${ex}-${shot.name}.svg`] = cameraSvg(m, shot);
     }
-  }
-  for (const [fault, g] of Object.entries(m.guides.FAULT_GUIDES)) {
-    if (!g.motion) continue;
-    const ex = m.types.EXERCISES.find((e) => m.guides.faultsOf(e).includes(fault));
-    out[`${GUIDE_DIR}/fault-${fault}.svg`] = formSvg(m, g.motion, m.guides.GUIDES[ex].view,
-      `Chyba: ${m.labels.FAULT_TEXT[fault]}`);
   }
   return out;
 }

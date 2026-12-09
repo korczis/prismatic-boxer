@@ -3,8 +3,9 @@
  * page of the build (the app, the landing, under the hood, and any page a later change adds)
  * with every chunk, stylesheet and asset it loads, dynamic imports included (the history's
  * charts, the MediaPipe library), plus every file of public/ but the few no page ever asks for.
- * The chunk with three.js is stored like the camera's files: when wanted. Paths are relative to
- * the site's base, so one list serves under / (the e2e build) and under /prismatic-boxer/ (Pages).
+ * The chunks with three.js and with the living background's sketch are stored like the camera's
+ * files: when wanted. Paths are relative to the site's base, so one list serves under / (the e2e
+ * build) and under /prismatic-boxer/ (Pages).
  */
 
 /** A file of the build: its path and the sha256 (hex) of its bytes. */
@@ -28,21 +29,28 @@ export interface SwManifest {
 
 /**
  * Files of public/ no page loads, never stored: the ES-module twin of the MediaPipe runtime
- * (FilesetResolver loads the classic one; the twin is another 15 MB) and the files only crawlers
- * read.
+ * (FilesetResolver loads the classic one; the twin is another 15 MB), the files only crawlers
+ * read, and the note of which sources the kernel was built from. The kernel itself is stored on
+ * install: the exercise scripts are inside it, so push-ups count offline (ADR 0012).
  */
 export const PUBLIC_SKIP: readonly RegExp[] = [
   /^mediapipe\/wasm\/vision_wasm_module_internal\./,
+  /^wasm\/source\.txt$/,
   /^(?:robots\.txt|sitemap\.xml|humans\.txt)$/,
+  // The share pages and their cards (src/ui/share.ts) are for link crawlers; a visitor's browser
+  // leaves them for the app at once. scripts/share.mjs writes them after the build, so no
+  // manifest lists them; this keeps it so if they ever come from public/.
+  /^(?:[a-z]{2}\/)?s\//,
   /(?:^|\/)\.[^/]+$/,
 ];
 
 /** The pose model and its runtime: only the camera needs them. */
 export const LAZY = /^(?:mediapipe|models)\//;
 
-/** A chunk with one of these modules is big and only some visitors open what needs it (the 3D
- *  skeleton): it waits with the LAZY files. */
-export const LAZY_MODULES = /\/node_modules\/three\//;
+/** A chunk with one of these modules waits with the LAZY files: three.js is big and only some
+ *  visitors open the 3D skeleton; the background's sketch is decoration, and offline without it
+ *  the page shows a gradient. */
+export const LAZY_MODULES = /\/node_modules\/three\/|\/src\/ambient\/sketch\.ts$/;
 
 /** What the camera loads besides the app; with both stored it starts offline. */
 export const CAMERA_FILES = [
@@ -59,9 +67,31 @@ export interface ChunkInfo {
   dynamicImports: string[];
   /** The source modules in the chunk. */
   moduleIds?: string[];
+  /** An HTML page's entry that Vite folded into the page and removed from the output: its file
+   *  is never written, the chunks it imports are (see withInlinedEntries). */
+  inlined?: boolean;
   viteMetadata?: { importedCss: Set<string>; importedAssets: Set<string> };
 }
 export type BundleInfo = Record<string, ChunkInfo | { type: 'asset'; fileName: string }>;
+
+/** The entry chunks of a bundle, as they are before Vite's HTML plugin writes the pages. */
+export function entryChunks(bundle: BundleInfo): ChunkInfo[] {
+  return Object.values(bundle).filter((c): c is ChunkInfo => c.type === 'chunk' && c.isEntry);
+}
+
+/**
+ * The bundle with the page entries Vite removed put back, marked `inlined`. An HTML page whose
+ * entry chunk is nothing but imports (two pages sharing one app, as `app/` and its English
+ * mirror `en/app/` do, leave the app in a shared chunk) gets those imports as its own script
+ * tags, and Vite deletes the entry chunk before writeBundle; without it the page has no graph.
+ * `entries` is entryChunks() taken in generateBundle before Vite's own (order 'pre').
+ */
+export function withInlinedEntries(bundle: BundleInfo, entries: readonly ChunkInfo[]):
+  BundleInfo {
+  const out: BundleInfo = { ...bundle };
+  for (const e of entries) if (!(e.fileName in out)) out[e.fileName] = { ...e, inlined: true };
+  return out;
+}
 
 /** The app's page: a navigation under its directory falls back to it offline. */
 export const APP_PAGE = 'app/index.html';
@@ -90,9 +120,12 @@ export function pageGraph(bundle: BundleInfo, root: string, page = APP_PAGE): st
   if (!entry) throw new Error(`service worker: the bundle has no entry for ${page}`);
   const byName = new Map(chunks.map((c) => [c.fileName, c]));
   const out = new Set<string>();
+  const seen = new Set<string>();
   const walk = (c: ChunkInfo) => {
-    if (out.has(c.fileName)) return;
-    out.add(c.fileName);
+    if (out.has(c.fileName) || seen.has(c.fileName)) return;
+    // An inlined entry is not a file of the build; what it imports is.
+    if (c.inlined) seen.add(c.fileName);
+    else out.add(c.fileName);
     for (const f of c.viteMetadata?.importedCss ?? []) out.add(f);
     for (const f of c.viteMetadata?.importedAssets ?? []) out.add(f);
     for (const f of [...c.imports, ...c.dynamicImports]) {

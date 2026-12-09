@@ -1,19 +1,26 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { Color, type LineSegments, type Mesh, type MeshBasicMaterial, Vector3 }
+import {
+  Color, type LineSegments, type Mesh, type MeshBasicMaterial, PerspectiveCamera, Vector3,
+}
   from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TECHNIQUES } from '../../src/analysis/techniques';
 import { METRICS, type Metric } from '../../src/biomech/metrics';
 import { pose, programmeAt, PROGRAMMES } from '../../src/demo/synth';
-import { at, OUT, S, SEGMENTS } from '../../src/kernel/biomech';
-import { demoTrace } from '../../src/replay/demo';
-import { LM, type PoseFrame } from '../../src/vision/types';
 import {
-  chainOf, clipOf, colourValues, direction, eventsFrom, frameOf, jointSpeed, LIVE_MS,
-  MAX_FRAMES, scaleOf, SPEED_FULL, techniqueById, Track, velocityOf, windowOf,
+  at, OUT, S, SAMPLING_MAX, sampledShare, SEGMENTS,
+}
+  from '../../src/kernel/biomech';
+import { demoTrace } from '../../src/replay/demo';
+import { EXERCISES, LM, type PoseFrame } from '../../src/vision/types';
+import {
+  chainOf, clipOf, colourValues, direction, eventsFrom, figureClip, frameOf, jointSpeed, LIVE_MS,
+  MAX_FRAMES, motionTrack, scaleOf, SPEED_FULL, techniqueById, Track, velocityOf, windowOf,
 } from '../../src/viz3d/clip';
+import { estimateNote } from '../../src/viz3d/common';
 import * as G from '../../src/viz3d/geometry';
+import { placeBoxes, type LabelBox, type Placed } from '../../src/viz3d/labels';
 import {
   availableLayers, defaultLayers, isSegmentMetric, knownLayers, layer, layerMetrics, LAYERS,
   readoutMetrics,
@@ -307,13 +314,19 @@ describe('viz3d tracks and clips', () => {
     expect(coach.samples.some((s) => s.boxing === 1)).toBe(true);
   });
 
+  // F̄ ≈ 2·Eₚ/s is the mean force that speeds the forearm and hand up and stops them, never an
+  // impact force (thousands of newtons). The minimum-jerk straights read 40-75 N and the hooks and
+  // uppercuts 170-200 N, their wrists being the fastest; 250 N bounds a synthetic arm, not a hit.
+  // The kernel raises a punch's speed by the share of its peak a frame averages away (#111), at
+  // most 1/sampledShare(SAMPLING_MAX, SAMPLING_MAX), and its energy and force with the square.
+  const MAX_MEAN_FORCE = 250 / sampledShare(SAMPLING_MAX, SAMPLING_MAX) ** 2;
   it('lands every punch of the table once, every combination blow by blow, no defence or step', async () => {
     for (const t of TECHNIQUES) {
       const { events } = await clipOf({ technique: t.id });
       const blows = t.group === 'punch' ? 1 : t.group === 'combo'
         ? t.seq!.filter((n) => typeof n === 'number').length : t.id === 'checkHook' ? 1 : 0;
       expect(events.length, t.id).toBe(blows);
-      expect(events.every((h) => h.force > 0 && h.force < 120
+      expect(events.every((h) => h.force > 0 && h.force < MAX_MEAN_FORCE
         && Math.abs(Math.hypot(...h.dir) - 1) < 1e-6), t.id).toBe(true);
     }
   });
@@ -338,7 +351,7 @@ describe('viz3d tracks and clips', () => {
     const box = trace.labels.find((l) => l.exercise === 'shadowbox')!;
     const tr = await clipOf({ trace });
     expect(tr.events).toHaveLength(box.count);
-    expect(tr.events.every((e) => e.t >= box.from && e.t < box.to && e.force < 120)).toBe(true);
+    expect(tr.events.every((e) => e.t >= box.from && e.t < box.to && e.force < MAX_MEAN_FORCE)).toBe(true);
     // Nobody labelled it: the coach says when it is boxing, a few punches in.
     const unlabelled = await clipOf({ trace: { ...trace, labels: undefined } });
     expect(unlabelled.events.length).toBeGreaterThan(box.count / 2);
@@ -587,7 +600,13 @@ describe('viz3d stage (three.js, no WebGL)', () => {
     const stage = new Stage({ layers: all, detail: 'low' });
     for (let t = 5000; t < 8000; t += 33) stage.update(frameOfTrack(tr, t));
     expect(stage.labels.length).toBeGreaterThan(0);
-    expect(stage.labels.length).toBeLessThanOrEqual(16);
+    // One box per joint, each value in it once, and an estimate marked as one.
+    expect(new Set(stage.labels.map((l) => l.key)).size).toBe(stage.labels.length);
+    for (const l of stage.labels) {
+      expect(new Set(l.lines).size).toBe(l.lines.length);
+      expect(l.estimate).toBe(l.lines.some((x) => x.includes('≈')));
+    }
+    expect(stage.labels.some((l) => l.lines.some((x) => /^síla ≈\d+ N$/.test(x)))).toBe(true);
     expect(stage.balance.inside).toBe(true);
     expect(stage.hipHeading).not.toBe(0);
   });
@@ -596,7 +615,7 @@ describe('viz3d stage (three.js, no WebGL)', () => {
     const tr = trackOf('pushups', 6000);
     const stage = new Stage({ layers: all });
     for (let t = 2000; t < 6000; t += 100) stage.update(frameOfTrack(tr, t));
-    expect(stage.labels.some((l) => /práce|výkon|těžiště/.test(l.text))).toBe(true);
+    expect(stage.labels.some((l) => /práce|výkon|těžiště/.test(l.lines.join()))).toBe(true);
   });
 
   it('draws nothing for joints it does not see', () => {
@@ -625,6 +644,67 @@ describe('viz3d stage (three.js, no WebGL)', () => {
     expect(scaleColour(2, c).equals(COLORS.warn)).toBe(true);
     expect(glassMaterial(COLORS.glass, 0.4).uniforms.opacity.value).toBe(0.4);
     expect(new Vector3(1, 0, 0).length()).toBe(1);
+  });
+});
+
+describe('viz3d labels on the screen', () => {
+  const overlaps = (a: LabelBox & Placed, b: LabelBox & Placed) => a.left < b.left + b.w
+    && b.left < a.left + a.w && a.top < b.top + b.h && b.top < a.top + a.h;
+
+  it('never cover each other, whatever the angle and the width of the picture', async () => {
+    const tr = await clipOf({ technique: 'jab' });
+    const stage = new Stage({ layers: LAYERS.map((l) => l.id) });
+    const camera = new PerspectiveCamera(35, 1, 0.05, 50);
+    let shown = 0;
+    for (const [W, H] of [[300, 320], [343, 400], [760, 480], [1400, 900]]) {
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+      for (let yaw = 0; yaw < 360; yaw += 30) {
+        for (const pitch of [0, 45, 85]) {
+          const a = (yaw * Math.PI) / 180;
+          const b = (pitch * Math.PI) / 180;
+          camera.position.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b))
+            .multiplyScalar(3.2);
+          camera.lookAt(0, 0, 0);
+          camera.updateMatrixWorld();
+          stage.update(frameOfTrack(tr, tr.events[0].t + 120));
+          // As wide as the text is in the app's 14 px, 18 px a line.
+          const boxes = stage.labels.map((l) => {
+            const p = l.at.clone().project(camera);
+            const lines = [...l.lines, ...(l.estimate ? [estimateNote(tr)] : [])];
+            return { x: ((p.x + 1) / 2) * W, y: ((1 - p.y) / 2) * H,
+              w: 12 + 7 * Math.max(...lines.map((x) => x.length)), h: 4 + 18 * lines.length };
+          });
+          const on = placeBoxes(boxes, W, H).flatMap((p, i) => (p ? [{ ...boxes[i], ...p }] : []));
+          on.forEach((x, i) => {
+            expect(x.left >= 0 && x.top >= 0 && x.left + x.w <= W && x.top + x.h <= H).toBe(true);
+            for (const y of on.slice(i + 1)) expect(overlaps(x, y)).toBe(false);
+          });
+          shown += on.length / boxes.length;
+        }
+      }
+    }
+    // Almost every box finds a place.
+    expect(shown / (4 * 12 * 3)).toBeGreaterThan(0.95);
+  });
+
+  it('keep their side while there is room, and leave out what does not fit', () => {
+    const b = { x: 100, y: 50, w: 60, h: 20 };
+    expect(placeBoxes([b], 300, 100)[0]).toEqual({ left: 32, top: 40, side: -1 });
+    expect(placeBoxes([b], 300, 100, [1])[0]).toEqual({ left: 108, top: 40, side: 1 });
+    expect(placeBoxes([{ ...b, w: 400 }, { ...b, h: 200 }], 300, 100)).toEqual([null, null]);
+    expect(placeBoxes([b, b, b], 70, 40)).toEqual([expect.anything(), null, null]);
+  });
+
+  it('a force never looks measured: the mass and the model stand by it', async () => {
+    expect(estimateNote(await clipOf({ technique: 'jab' }, { massKg: 82 })))
+      .toBe('syntetický model, tělo 82 kg');
+    expect(estimateNote(await clipOf({ trace: demoTrace() }))).toBe('odhad modelu, tělo 75 kg');
+    const { timelineOption } = await import('../../src/viz3d/lab');
+    const o = timelineOption(await clipOf({ technique: 'jab' }), 'punchForce', 0) as unknown as {
+      yAxis: Array<{ name: string }>; series: Array<{ name: string }> };
+    expect(o.yAxis[1].name).toBe('≈ N');
+    expect(o.series.at(-1)!.name).toBe('síla P (≈ N)');
   });
 });
 
@@ -685,6 +765,62 @@ describe('viz3d shared renderer', () => {
     expect(frames).toHaveLength(0);
     s.dispose();
     expect(gl.dispose).toHaveBeenCalled();
+  });
+
+  it('says when the first view comes on screen and when the last one leaves it', () => {
+    const frames: Array<(t: number) => void> = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+    const s = new Shared(QUALITY.low, () => fakeGl() as never);
+    const said: boolean[] = [];
+    s.onRunning = (on) => said.push(on);
+    const view = () => ({ active: false, tick: () => false, draw: vi.fn(), lost: vi.fn(),
+      failed: vi.fn() });
+    const [a, b] = [view(), view()];
+    const frame = () => frames.shift()!(16);
+    s.add(a);
+    s.add(b);
+    frame();
+    // Mounted below the screen: nothing runs.
+    expect(said).toEqual([]);
+    a.active = true;
+    frame();
+    b.active = true;
+    frame();
+    a.active = false;
+    frame();
+    expect(said).toEqual([true]);
+    // Scrolled away, it is still mounted.
+    b.active = false;
+    frame();
+    expect(said).toEqual([true, false]);
+    a.active = true;
+    frame();
+    // Removed, the loop ends without another frame.
+    s.remove(b);
+    s.remove(a);
+    expect(said).toEqual([true, false, true, false]);
+    s.add(a);
+    frame();
+    s.dispose();
+    expect(said).toEqual([true, false, true, false, true, false]);
+  });
+
+  it('stands still while the renderer is in a VR session, and goes on after it', () => {
+    const frames: Array<(t: number) => void> = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => frames.push(cb));
+    const s = new Shared(QUALITY.low, () => fakeGl() as never);
+    const v = { active: true, tick: () => true, draw: vi.fn(), lost: vi.fn(), failed: vi.fn() };
+    s.add(v);
+    s.presenting = true;
+    frames.shift()!(16);
+    expect([v.draw.mock.calls.length, frames.length]).toEqual([0, 0]);
+    s.wake();
+    expect(frames).toHaveLength(0);
+    s.presenting = false;
+    s.wake();
+    frames.shift()!(32);
+    expect(v.draw).toHaveBeenCalledOnce();
   });
 
   it('a view that throws is told, and the others and the loop go on', () => {
@@ -820,14 +956,51 @@ describe('viz3d pages: what they derive', () => {
     expect(G2.cardSpec(TECHNIQUES[0], false).playback!.autoplay).toBe(false);
     const { labHref } = await import('../../src/viz3d/panel');
     expect(labHref(TECHNIQUES[1])).toBe('#/laborator?technique=cross&speed=0.5');
-    const { skeletonCard } = await import('../../src/viz3d/panel');
-    for (const t of TECHNIQUES) {
-      expect(skeletonCard(t)).toContain(`<boxer-skeleton technique="${t.id}"`);
-    }
     const s = G2.snippets('https://x.test/');
     expect(s.iframe).toContain('https://x.test/embed/?technique=cross');
     expect(s.element).toContain('<boxer-skeleton');
     expect(s.module).toContain('mountSkeleton');
+  });
+
+  it('draws a page\'s figure in 2D first, with the buttons the skeleton will use', async () => {
+    const { momentOf, panelHtml } = await import('../../src/viz3d/panel');
+    expect([momentOf(new URLSearchParams(''), 'at'), momentOf(new URLSearchParams('at=7'), 'at'),
+      momentOf(new URLSearchParams('at=x'), 'at')]).toEqual([0.55, 1, 0]);
+    const jab = TECHNIQUES.find((t) => t.id === 'jab')!;
+    const p = { figure: jab.figure, title: 'Jab', at: 'at', max: ['max', 'figure'] as const,
+      id: 'one', slider: 's' };
+    const html = panelHtml({ ...p, technique: 'jab' }, 0.2, false);
+    for (const part of ['data-testid="one" data-max="false"', 'data-renderer="svg"', 'data-at="0.2"',
+      'value="20"', 'dráha zápěstí', 'href="#/laborator?technique=jab&amp;speed=0.5"']) {
+      expect(html).toContain(part);
+    }
+    expect(panelHtml({ ...p, figure: { ...jab.figure, hand: null } }, 0, true))
+      .toMatch(/data-max="true"[^]*dráha hlavy/);
+    expect(panelHtml({ ...p, figure: { ...jab.figure, foot: 'left' } }, 0, false))
+      .toContain('dráha kotníku');
+    const brief = panelHtml({ ...p, note: 'Chyba.', brief: true }, 0, false);
+    expect(brief).toContain('>Chyba.</figcaption>');
+  });
+
+  it('plays an exercise on a floor that stands still, once round without a seam', async () => {
+    const { cycleOf } = await import('../../src/ui/figure');
+    const { GUIDES } = await import('../../src/guides/catalogue');
+    for (const ex of EXERCISES) {
+      const { motion } = GUIDES[ex];
+      const to = cycleOf(ex);
+      const track = motionTrack({ motion, from: 0, to, hand: null }, 80);
+      expect(track.window).toEqual({ from: 0, to });
+      expect([track.massKg, track.synthetic, track.boxingHint])
+        .toEqual([80, true, ex === 'shadowbox']);
+      expect(track.highlight.length > 0, ex).toBe(ex === 'shadowbox');
+      const low = figureClip({ motion, from: 0, to })
+        .map((f) => Math.max(...f.world.map((l) => l.y)));
+      expect(Math.max(...low) - Math.min(...low), ex).toBeLessThan(1e-9);
+      const [a, b] = [0, to].map((t) => pose(motion, t, t)!.world);
+      const jump = Math.max(...a.map((l, i) => Math.hypot(l.x - b[i].x, l.y - b[i].y,
+        l.z - b[i].z)));
+      expect(jump, `${ex} repeats`).toBeLessThan(0.03);
+    }
   });
 
   it('reads the laboratory from its address and charts the clip', async () => {

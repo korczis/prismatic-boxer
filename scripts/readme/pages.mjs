@@ -3,7 +3,9 @@
 // suites' groups (docs/testing.md). Everything is read from the source or computed by the app's
 // own modules; the only words typed here are what each view is for, and a view without them
 // stops the build.
-import { posix } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { frontmatter } from './ai.mjs';
 import { table } from './regions.mjs';
 
@@ -14,9 +16,15 @@ export const VIEW_TEXT = {
   '/trenink': 'The training view: the camera (or the demo athlete), the live diagnosis, the '
     + 'biomechanics overlay, and the guided routine',
   '/plany': 'Training plans: a series of days with targets, ticked off from the journal',
+  '/po-porodu': 'After birth: a calm programme of breathing, pelvic floor, mobility, callanetics, '
+    + 'yoga and pilates, behind a one-time confirmation of a clinician\'s clearance; it times '
+    + 'what the camera cannot count ([postpartum](postpartum.md))',
   '/analyza': 'Analyses of the journal: trends per exercise, punch mix, grades, faults with their '
     + 'fixes, weekly load, personal bests, biomechanics and inferred insights, each drilling to '
     + 'its trainings ([analyses](analyses.md))',
+  '/akademie': 'The academy: a course per exercise and technique kind, every lesson with its '
+    + 'steps (read, watch the demo athlete, try it on camera), ordered from punches to '
+    + 'combinations, done from the journal or ticked on the device',
   '/knihovna': 'The library: one searchable shelf over every page the app has (exercises, '
     + 'techniques, faults, metrics, thresholds, plans, terms), each card leading to its page',
   '/navody': 'Exercise guides: where the camera goes, what good form looks like, the faults '
@@ -25,11 +33,14 @@ export const VIEW_TEXT = {
     + 'backup export and import, deleting a record',
   '/nastaveni': 'Settings: each exercise\'s sets and lengths, the routine\'s order, the weekly '
     + 'goal, the body mass, sound and appearance',
+  '/zmeny': 'The changes: every release of CHANGELOG.md as a timeline, filtered by kind, '
+    + 'area, version and words in the address, each issue and pull request linked',
   '/slovnik': 'The glossary: every entry by group, with its figure, its signal and its limits',
   '/galerie': 'The 3D gallery: every technique as a transparent skeleton that plays by itself, '
     + 'each card a link into the laboratory, and how to embed it',
   '/laborator': 'The 3D laboratory: one skeleton with every control and layer, a live chart '
-    + 'that seeks it, the values of the shown layers, and the demo athlete live',
+    + 'that seeks it, the values of the shown layers, the demo athlete live, and the skeleton in '
+    + 'VR where the browser has WebXR ([VR and AR](embedding.md#vr-and-ar))',
   '/ar': 'AR pads: targets placed from the shoulders, hit only by a recognised punch, scored '
     + 'live with charts per pad and saved as one training; WebXR where the browser offers it',
   '/k': 'The index of the entity pages: every row of every table (exercise, technique, fault, '
@@ -70,21 +81,32 @@ export function suiteCell(text) {
 /** The files the app's views are read from: the route table, then the views it maps to. */
 export const ROUTE_FILES = ['src/ui/routes.ts', 'src/ui/places.ts'];
 
+/** The Czech text of every route message (content/i18n/routes.json, ADR 0014), by full key. */
+export function routeMessages(root = join(dirname(fileURLToPath(import.meta.url)), '../..')) {
+  const file = JSON.parse(readFileSync(join(root, 'content/i18n/routes.json'), 'utf8'));
+  return Object.fromEntries(Object.entries(file.messages).map(([k, e]) => [`routes.${k}`, e.cs]));
+}
+
 /**
  * The views of the app, read from the route table's entries (`path`, `label`, `tab`) and from
  * `VIEWS`, each with its module; `dir` is the folder the sources' relative imports start from
- * (src/ui for ROUTE_FILES).
+ * (src/ui for ROUTE_FILES). A label is a literal or a catalogue key (`t('routes.x.label')`),
+ * named here in Czech, as the app's own addresses are.
  */
-export function appViews(main, dir = 'src') {
+export function appViews(main, dir = 'src', labels = {}, messages = routeMessages()) {
   const imports = Object.fromEntries([...main.matchAll(
     /^import \{([^}]+)\} from '\.\/([^']+)';/gm,
   )].flatMap((m) => m[1].split(',').map((n) => [n.trim(), `${dir}/${m[2]}.ts`])));
   const views = /const VIEWS\b[^\n]*= \{\n([\s\S]*?)\n\};/.exec(main)?.[1] ?? '';
-  const nav = [...main.matchAll(
-    /\bpath: '([^']+)', label: '([^']+)', icon: '[^']*', tab: (true|false)\b(?:, group: (\w+))?/g,
-  )];
+  const nav = [...main.matchAll(new RegExp("\\bpath: '([^']+)', label: (?:'([^']+)'|([^,]+?)), "
+    + "icon: '[^']*', tab: (true|false)\\b(?:, group: (\\w+))?", 'g'))];
   if (!nav.length) throw new Error('the route table: no NAV entries found');
-  return nav.map(([, path, label, tab, group]) => {
+  // A label is a literal, a catalogue key (`t('routes.x.label')`, named here in Czech, as the
+  // app's own addresses are) or computed from data, which `labels`, the real table's, names.
+  return nav.map(([, path, literal, computed, tab, group]) => {
+    const key = /^t\('([\w.-]+)'\)$/.exec(computed?.trim() ?? '')?.[1];
+    const label = literal ?? labels[path] ?? (key ? messages[key] : computed.trim());
+    if (!label) throw new Error(`the route table: ${path} names ${key}, which the catalogue lacks`);
     const at = views.indexOf(`'${path}':`);
     if (at < 0) throw new Error(`the route table: ${path} is in NAV but not in VIEWS`);
     // The next key may be computed (`[ENTITY_ROOT]:`); its module is not this view's.
@@ -112,7 +134,7 @@ export function viewsRegion(views, site, b = '../') {
       VIEW_TEXT[v.path],
       `[\`${v.module.replace(/^src\//, '')}\`](${b}${v.module})`
         + (v.lazy ? ' (loaded when opened)' : ''),
-      v.tab ? 'bottom bar' : v.menu === false ? 'from the library' : 'drawer',
+      v.tab ? 'bottom bar' : v.menu === false ? 'from the library' : 'sheet Víc',
     ];
   }));
 }
@@ -177,6 +199,14 @@ export function replayRegion({ reports, baseline, slack }) {
     `${starts}. A replay fails when recall falls more than ${Math.round(slack * 1000) / 10} `
       + 'points below its baseline or false starts rise above it.',
   ].join('\n');
+}
+
+/** The demo athlete's recording as the landing page replays it: counts only, each with its n. */
+export function demoReplayRegion(view) {
+  const counts = view.rows.map((r) => `${r.counted} of ${r.labelled} \`${r.exercise}\``).join(', ');
+  return `The demo athlete's recording, read as the app reads a steady camera (with its filter): ${
+    counts}; false starts: ${view.falseStarts}. It is synthetic, so it says nothing about people. `
+    + 'The landing page replays the same recording.';
 }
 
 /** Number words a record would use to type a count. "one" is left out: "one record" is a design,

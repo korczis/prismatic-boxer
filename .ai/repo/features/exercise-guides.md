@@ -8,7 +8,7 @@ headline: A guide for each exercise and each boxing technique quotes the thresho
 summary: Guides list the faults the analysers report, with numbers filled from their constants and figures drawn from the demo athlete; the overlay shows the joints seen and the reach of each arm.
 status: stable
 weight: 26
-domain: training
+domain: learning
 rules: [project.user-data-stays-local, project.new-code-tested, project.e2e-covers-ui]
 docs: [docs/recognition.md]
 adrs: [adr-0005, adr-0010]
@@ -19,7 +19,8 @@ tags: [guides, framing, overlay]
 ## What it does
 
 `src/guides/catalogue.ts` is validated against the analysers; `src/vision/framing.ts` judges each
-picture and `src/ui/framing.ts` draws the answer (`tests/e2e/framing.spec.ts`).
+picture and `src/ui/framing.ts` draws the answer (`tests/e2e/framing.spec.ts`). The form and each
+fault the demo athlete can show move in 3D (`src/viz3d/panel.ts`).
 
 `src/guides/techniques.ts` builds a guide for every row of `TECHNIQUES` and every combination
 (`#/navody?t=<id>`): what it is, both stances, step-by-step mechanics, the kinetic chain, faults
@@ -31,3 +32,7 @@ how the camera judges it and how reliably, the 3D skeleton doing it, and links. 
 ## What it does not do
 
 It does not count circles whose wrists leave the picture; it asks the person to step back.
+
+## On the landing
+
+- Opens: `app/#/navody`

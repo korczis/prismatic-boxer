@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { axeOn } from './axe';
 import { expect, test } from './fixtures';
 
@@ -9,11 +9,34 @@ export const WIDTHS = [
 ] as const;
 
 /**
+ * Runs `judge` (axe) with the living background out of the way: over a canvas axe calls a text's
+ * contrast "incomplete" and judges nothing. The layer itself is judged by worstContrast() in
+ * ambient.spec.ts.
+ */
+export async function withoutLayer<T>(page: Page, judge: () => Promise<T>): Promise<T> {
+  const display = (v: string) => page.evaluate((d) => {
+    const layer = document.getElementById('ambient');
+    if (layer) layer.style.display = d;
+  }, v);
+  await display('none');
+  const out = await judge();
+  await display('');
+  return out;
+}
+
+/**
  * A test that sets its own width runs once, on the device that has it: a phone's width in the
  * mobile project (touch, a phone's pixels), a wide one in the desktop project.
  */
 export function onItsDevice(isMobile: boolean, width: number): void {
   test.skip(isMobile !== width < 768, 'this width runs in the other project');
+}
+
+/** Opens the row a phone folds a page's explanation into; a wide page has no such row. */
+export async function unfold(page: Page, id: string): Promise<void> {
+  const row = page.getByTestId(`explain-${id}-all`).locator('> summary');
+  await expect(row).toHaveCount(1);
+  if (await row.isVisible()) await row.click();
 }
 
 /** Controls a thumb must hit: buttons, button-like links and the shell's glove targets. */
@@ -36,8 +59,8 @@ export async function expectUsable(page: Page, min = 44): Promise<void> {
   expect(small, `controls under ${min} px`).toEqual([]);
   for (const dark of [false, true]) {
     await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark);
-    const axe = await (await axeOn(page)).include('#main')
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    const axe = await withoutLayer(page, async () => (await axeOn(page)).include('#main')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze());
     expect(axe.violations.map((v) => `${dark ? 'dark' : 'light'} ${v.id}: ${v.nodes
       .map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   }
@@ -64,11 +87,12 @@ export async function expectFiguresFit(page: Page, selector: string): Promise<nu
 
 /** A figure filling the screen is as wide as the screen allows, up to max-w-3xl (768 px), and its
  *  controls are still on the screen. */
-export async function expectWideFigure(page: Page, testid: string): Promise<void> {
+export async function expectWideFigure(page: Page, figure: Locator): Promise<void> {
   const { width, height } = page.viewportSize()!;
-  // The frame pads 16 px on each side.
-  await expect.poll(async () => Math.round((await page.getByTestId(testid).boundingBox())!.width))
-    .toBe(Math.min(768, width - 32));
-  const button = (await page.getByTestId('figure-max').boundingBox())!;
+  // The frame stands 8 px from the edge, with a border of 1 px and 16 px of padding.
+  await expect.poll(async () => Math.round((await figure.locator(
+    '[data-bind="figure"]').boundingBox())!.width))
+    .toBe(Math.min(768, width - 50));
+  const button = (await figure.getByTestId('figure-max').boundingBox())!;
   expect(button.y + button.height).toBeLessThanOrEqual(height);
 }

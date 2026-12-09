@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_SHALLOW",
+  "value": 135,
+  "unit": "deg",
+  "doc": "A descent that bent the front knee past this but not to LUNGE_DOWN is a shallow lunge."
+}

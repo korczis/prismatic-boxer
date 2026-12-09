@@ -1,0 +1,39 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "notfound",
+  "description": "The app's 404 page and the page shown when a view's code did not load (src/ui/notfound.ts).",
+  "messages": {
+    "title": { "cs": "Stránka nenalezena", "en": "Page not found" },
+    "lead": {
+      "cs": "Adresa {path} nevede na žádné místo aplikace. O tom, co aplikace ukáže, rozhoduje část adresy za znakem {hash}, a tahle neodpovídá žádné stránce z nabídky.",
+      "en": "The address {path} leads to no place in the app. What the app shows is decided by the part of the address after the {hash} sign, and this one matches no page in the menu."
+    },
+    "home": { "cs": "Zpět na přehled", "en": "Back to the overview" },
+    "train": { "cs": "Začít trénink", "en": "Start training" },
+    "what": { "cs": "Co s tím", "en": "What to do" },
+    "check": {
+      "cs": "Zkontroluj adresu: překlep nebo chybějící písmeno stačí, aby nikam nevedla.",
+      "en": "Check the address: a typo or a missing letter is enough to make it lead nowhere."
+    },
+    "pick": {
+      "cs": "Vyber si místo níže; každá karta vede na jednu stránku aplikace.",
+      "en": "Pick a place below; each card leads to one page of the app."
+    },
+    "stale": {
+      "cs": "Máš-li adresu ze záložky nebo ze zprávy, mohla zastarat. Ulož si novou, až stránku najdeš.",
+      "en": "If the address came from a bookmark or a message, it may be out of date. Save the new one once you find the page."
+    },
+    "lostQuestion": { "cs": "Neztratilo se něco?", "en": "Was anything lost?" },
+    "lostAnswer": {
+      "cs": "Ne. Deník, plány i nastavení jsou uložené v tomto zařízení a chybná adresa na nich nic nemění. Aplikace funguje i bez připojení, takže tahle stránka nevznikla výpadkem sítě: adresa prostě nikam nevede.",
+      "en": "No. The journal, plans and settings are stored on this device, and a wrong address changes nothing about them. The app works offline too, so this page is not a network failure: the address simply leads nowhere."
+    },
+    "next": { "cs": "Kam dál", "en": "Where next" },
+    "notLoaded": { "cs": "Stránka se nenačetla", "en": "The page did not load" },
+    "notLoadedText": {
+      "cs": "Část aplikace, kterou tahle stránka potřebuje, se nepodařilo stáhnout. Buď vypadlo připojení, nebo mezitím vyšla nová verze. Deník je uložený v tomto zařízení a nic se s ním nestalo.",
+      "en": "Part of the app this page needs could not be downloaded. Either the connection dropped, or a new version came out in the meantime. The journal is stored on this device and nothing has happened to it."
+    },
+    "reload": { "cs": "Načíst znovu", "en": "Load again" }
+  }
+}

@@ -178,3 +178,24 @@ export async function renderSvgs(jobs) {
     await browser.close();
   }
 }
+
+/**
+ * Screenshots of SVG documents in one Chromium page, for many images of one size (the share
+ * cards): `each(svg, i)` gives the i-th SVG text, `done(png, i)` takes its screenshot, so a few
+ * hundred cards never sit in memory at once. Same path as renderSvgs: Chromium draws what a
+ * browser would.
+ */
+export async function shootSvgs(count, { width, height }, each, done) {
+  const { chromium } = await import('@playwright/test');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width, height } });
+    for (let i = 0; i < count; i += 1) {
+      await page.setContent('<html><body style="margin:0;background:#0b0d0a">'
+        + `${each(i)}</body></html>`);
+      await done(await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width, height } }), i);
+    }
+  } finally {
+    await browser.close();
+  }
+}

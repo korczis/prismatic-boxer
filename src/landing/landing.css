@@ -6,6 +6,16 @@
 @source '../biomech/charts.ts';
 /* The framing check's overlay, drawn on the landing by src/landing/viewfinder.ts. */
 @source '../ui/framing.ts';
+/* The button that maximises a chart. */
+@source '../ui/viz-frame.ts';
+/* The 3D skeleton of the live cards, and the tones of the threshold gauge. */
+@source '../viz3d/view.ts';
+@source '../viz3d/common.ts';
+@source '../biomech/exercise/draw.ts';
+/* The language switcher in the navbar (ADR 0014). */
+@source '../i18n/switcher.ts';
+/* The version badge beside the brand (versionBadge). */
+@source '../ui/version.ts';
 @source '../../node_modules/flowbite/lib/esm/components';
 
 @plugin 'flowbite/plugin';
@@ -158,12 +168,37 @@
   }
 }
 
+/* A live card, maximised: the athlete takes what the text and the controls leave. */
+.tile.sim-max {
+  padding: 0.5rem;
+  background: var(--color-white);
+}
+
+.dark .tile.sim-max {
+  background: var(--color-gray-950);
+}
+
+.tile.sim-max [data-stage] {
+  aspect-ratio: auto;
+  height: max(40vh, 100vh - 30rem);
+}
+
 /* The biomechanics charts, maximised (src/biomech/charts.ts; the app has the same class). */
 .viz-max {
   position: fixed;
   inset: 0.5rem;
   z-index: 60;
   overflow: auto;
+}
+
+.viz-max > .chart-box {
+  flex: 1 0 12rem;
+}
+
+/* A thumb-sized control, as in the app (src/styles.css). */
+.glove {
+  min-width: 3rem;
+  min-height: 3rem;
 }
 
 .chart-box {

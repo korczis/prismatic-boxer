@@ -216,10 +216,16 @@ test('under the hood lists features, decisions, rules and lessons', async ({
   await expect(page).toHaveURL(/#rozhodnuti$/);
   // On a phone the chosen section closes the drawer that covered it.
   if (isMobile) await expect(page.locator('#sidebar')).not.toBeInViewport();
+  // The switch cycles the registry's themes (src/theme/themes.ts): dark, light, Růžová, dark.
+  const html = page.locator('html');
   await page.getByTestId('theme-toggle').click();
-  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await expect(html).not.toHaveClass(/dark/);
+  await expect(html).toHaveAttribute('data-theme', 'light');
   await page.getByTestId('theme-toggle').click();
-  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect(html).toHaveAttribute('data-theme', 'ruzova');
+  await page.getByTestId('theme-toggle').click();
+  await expect(html).toHaveClass(/dark/);
+  await expect(html).toHaveAttribute('data-theme', 'dark');
   await flushCoverage();
   await page.getByTestId('project-home').click();
   await expect(page.getByTestId('hero-canvas')).toBeAttached();

@@ -1,0 +1,24 @@
+id: "I066"
+milestone: "M012"
+title: "Social cards and share pages per language"
+slug: "og-per-locale"
+priority: "p2"
+profile: "implementation"
+objective: "Render the social card (public/og/og.png and every per-page card of feat/social-previews) in Czech and English, and point og:image, og:image:alt and twitter:image of each page at its language's card; the share stubs follow src/i18n/scheme.mjs."
+why: "A link to /en/ previews with a Czech card until each card exists per language."
+scope:
+  - "public/og"
+  - "scripts/assets.mjs"
+  - "src/landing/html.ts"
+  - "src/i18n/html.ts"
+  - "tests"
+depends_on:
+  - "I060"
+acceptance_criteria:
+  - "every built page's og:image is its own language's card, and scripts/gates/head.mjs judges both languages"
+validation:
+  - "node scripts/gates/head.mjs"
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

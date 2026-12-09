@@ -8,7 +8,7 @@ headline: Analyzátor - each exercise done well and with each fault, counted by 
 summary: src/analyser/ runs the demo athlete through a coach fixed on one exercise and tuned from the page's address; src/ui/analyser.ts shows the overlay frame by frame, the count against the code's defaults, the faults, the events and an ECharts curve of the gauge's signal with its thresholds.
 status: stable
 weight: 25
-domain: training
+domain: analysis
 rules: [project.new-code-tested, project.e2e-covers-ui, project.viz-ergonomics, project.everything-interlinked, project.readme-derived]
 docs: [docs/biomechanics.md]
 adrs: []
@@ -25,3 +25,7 @@ counted and which faults it flagged, and what changes when a threshold moves.
 
 It changes nothing in the training: a tuning lives only in the laboratory's address, and the
 coach of a real training always uses the constants in the code.
+
+## On the landing
+
+- Opens: `app/#/analyzator`

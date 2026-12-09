@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANK_STILL_TRIM",
+  "value": 0.1,
+  "unit": "share",
+  "doc": "The share of the lowest and of the highest elbow angles in the window left out of its range, so one noisy picture does not make the arms move."
+}

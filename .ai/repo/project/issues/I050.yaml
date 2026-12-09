@@ -1,0 +1,32 @@
+id: "I050"
+milestone: "M011"
+title: "Phase 1: themes as data, with Růžová"
+slug: "themes-as-data-ruzova"
+priority: "p2"
+profile: "implementation"
+objective: "One theme registry (src/theme/themes.ts) defines dark, light and Růžová: the Tailwind/Flowbite colour families, the chart tokens and the skeleton's accent. Settings and a link (?theme=ruzova) select it, it is remembered on the device, and the app, the landing, the charts, the 3D skeleton and the living background follow it."
+why: "The owner asked for a pink version; a theme typed in several places would drift, so every surface reads the one registry."
+scope:
+  - "src/theme"
+  - "src/styles.css"
+  - "src/ui/stores.ts"
+  - "src/ui/settings.ts"
+  - "src/ui/charts.ts"
+  - "src/landing"
+  - "src/viz3d/stage.ts"
+  - "index.html"
+  - "app/index.html"
+  - "projekt/index.html"
+  - "embed/index.html"
+  - "vite.config.ts"
+  - "tests"
+depends_on: []
+acceptance_criteria:
+  - "Every theme comes from the registry; a unit test refuses a theme without a full primary family, chart tokens or a skeleton accent"
+  - "The mobile-first gate and axe pass in all three themes"
+  - "?theme=ruzova opens any page in the pink theme and is remembered"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

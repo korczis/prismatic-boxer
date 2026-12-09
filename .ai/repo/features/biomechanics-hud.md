@@ -8,7 +8,7 @@ headline: Joint angles, punch speed, sway, energy and rep tempo drawn over the l
 summary: The Rust kernel (with its TypeScript twin) turns smoothed landmarks into speeds, angles, energy and work; one metric table in src/biomech/metrics.ts drives the overlay layers, the live ECharts, the developer panel, the in-app help and docs/biomechanics.md.
 status: stable
 weight: 20
-domain: training
+domain: analysis
 rules: [project.wasm-kernel-tested, project.viz-ergonomics, project.new-code-tested, project.e2e-covers-ui]
 docs: [docs/biomechanics.md, docs/wasm.md]
 adrs: [adr-0003, adr-0009]
@@ -27,3 +27,7 @@ metric says whether it is measured or an estimate, and which joints it needs.
 
 It shows no number the camera cannot support: a metric whose joints are hidden stays silent,
 and estimates are marked as such.
+
+## On the landing
+
+- Opens: `app/#/trenink?mode=auto&src=demo&demo=shadowbox&panel=charts&go=1`

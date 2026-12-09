@@ -12,7 +12,7 @@ import {
   pendingHtml, PLAN_COUNT, REAL, replayHtml, replayView, runReplay, sampleOf, STAGE_B, SYNTHETIC,
 } from '../../src/landing/evidence';
 import { framing } from '../../src/landing/live';
-import { appHref, esc, exerciseHref, method, renderPage, termHref } from '../../src/landing/render';
+import { appHref, esc, method, renderPage, termHref } from '../../src/landing/render';
 import { APP_ROUTES, exerciseWord, STORY } from '../../src/landing/story';
 import {
   ASPECT, skeletonSvg, STILL_AT, viewProgramme, virtualFrame,
@@ -20,7 +20,6 @@ import {
 import { demoTrace } from '../../src/replay/demo';
 import { score } from '../../src/replay/score';
 import type { Trace } from '../../src/replay/trace';
-import { parseEntityPath } from '../../src/entities/route';
 import { EXERCISE_NAME, JOINT_TEXT } from '../../src/ui/labels';
 import { assessFraming, GROUPS } from '../../src/vision/framing';
 import { BONES, EXERCISES } from '../../src/vision/types';
@@ -91,8 +90,8 @@ describe('the evidence the page states', () => {
     for (const r of clean.rows) expect([r.counted, r.matched]).toEqual([r.labelled, r.labelled]);
     // What every slider position counts (circles, push-ups, punches).
     expect(at.map((v) => v.rows.map((r) => r.counted).join(' '))).toEqual([
-      '16 6 20', '16 6 20', '16 6 20', '16 6 20', '16 6 19', '16 6 19', '16 6 19',
-      '16 5 20', '16 5 20', '16 5 20', '16 5 20',
+      '16 6 20', '16 6 20', '16 6 20', '16 6 20', '16 6 20', '16 6 20', '16 6 19',
+      '16 5 19', '16 5 19', '16 5 19', '16 5 19',
     ]);
     for (const v of at) {
       expect(v.falseStarts).toBe(0);
@@ -244,14 +243,6 @@ describe('the honest landing markup', () => {
       expect(page, id).toContain(`data-testid="${id}"`);
     }
     expect(page).toContain(`href="${esc(appHref('/b/', 'framing'))}" data-testid="framing-cta"`);
-  });
-
-  it('links each technique card to its exercise\'s page', () => {
-    for (const x of STORY.techniques.items) {
-      const link = exerciseHref('/b/', x.exercise);
-      expect(parseEntityPath(link.split('#')[1])).toEqual({ kind: 'exercise', id: x.exercise });
-      expect(page).toContain(`href="${link}" data-testid="technique-page-${x.id}"`);
-    }
   });
 
   it('links plans and glossary terms into the app', () => {

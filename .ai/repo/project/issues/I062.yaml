@@ -1,0 +1,23 @@
+id: "I062"
+milestone: "M012"
+title: "The guides in English"
+slug: "guides-in-english"
+priority: "p2"
+profile: "implementation"
+objective: "Extract src/guides (the catalogue and the coaching texts) into content/i18n with both languages, following content/i18n/terms.json, every number still read from the code."
+why: "src/guides holds the largest share of the Czech left (scripts/gates/i18n-allowlist.json)."
+scope:
+  - "src/guides"
+  - "content/i18n"
+  - "scripts/gates/i18n-allowlist.json"
+  - "tests"
+depends_on: []
+acceptance_criteria:
+  - "src/guides/* leave scripts/gates/i18n-allowlist.json"
+  - "a unit test renders every guide in English with no Czech letter"
+validation:
+  - "node scripts/gates/i18n.mjs"
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-08"

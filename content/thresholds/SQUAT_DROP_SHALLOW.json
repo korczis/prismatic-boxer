@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "SQUAT_DROP_SHALLOW",
+  "value": 0.1,
+  "unit": "share",
+  "doc": "How far the hips must go down for a shallow squat, half of SQUAT_DROP: a knee bent less is judged only when the hips went down too."
+}

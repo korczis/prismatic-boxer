@@ -1,10 +1,12 @@
 // Semantic versions and the conventional commits that decide them: the one reader of both for
 // the release scripts (scripts/release/*.mjs) and the semver gate (scripts/gates/semver.mjs).
-// ADR 0013: the version follows the commits since the last tag. A breaking change (`type!:` or a
-// `BREAKING CHANGE:` footer) raises the major, `feat` the minor, `fix` and `perf` the patch, and
-// any other landed commit at least the patch. Merges and release declarations (`chore(release):`
-// that touches no code) ship nothing of their own, and neither does a change reverted within its
-// range. A squash merge counts by its subject and by each `* type: ...` line of its body.
+// ADR 0013 (amended 2026-12-08): the version is derived, never typed: the newest release tag HEAD
+// contains, raised by what the commits since it demand. A breaking change (`type!:` or a
+// `BREAKING CHANGE:` footer) raises the major, `feat` the minor, `fix`, `perf` and a subject that
+// does not say what it is (a plain revert) the patch; `chore`, `docs`, `test`, `ci`, `build`,
+// `refactor` and `style` release nothing. Merges ship nothing of their own, and neither does a
+// change reverted within its range. A squash merge counts by its subject and by each
+// `* type: ...` line of its body.
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,11 +63,12 @@ export function bumpBetween(from, to) {
   return ['patch', 'minor', 'major'].find((b) => raise(from, b) === t) ?? null;
 }
 
-/** What a release declaration may touch; a `chore(release)` commit beyond it ships code. */
-const DECLARES = /^(package\.json$|CHANGELOG\.md$|README\.md$|docs\/|\.ai\/)/;
-
-/** A commit: its conventional type, scope and whether it breaks; null type when unconventional. */
-export function classify({ subject, body = '', files = [] }) {
+/**
+ * A commit: its conventional type, scope and whether it breaks; null type when unconventional.
+ * `release` marks a release declaration of the days of release pull requests (`chore(release):`),
+ * which the CHANGELOG does not list.
+ */
+export function classify({ subject, body = '' }) {
   const m = HEADER.exec(subject);
   const breaking = !!m?.[3] || BREAKING_FOOTER.test(body);
   return {
@@ -73,8 +76,7 @@ export function classify({ subject, body = '', files = [] }) {
     scope: m?.[2] || null,
     description: m?.[4] ?? subject,
     breaking,
-    release: /^chore\(release\): /.test(subject) && !breaking
-      && files.every((f) => DECLARES.test(f)),
+    release: /^chore\(release\): /.test(subject) && !breaking,
   };
 }
 
@@ -83,17 +85,20 @@ export const changes = (commit) => [classify(commit),
   ...[...(commit.body ?? '').matchAll(/^\*\s+(.+)$/gm)].filter((m) => HEADER.test(m[1]))
     .map((m) => classify({ subject: m[1] }))];
 
+/** The bump each releasing type asks for; a type not listed releases nothing. */
+export const SHIPS = { feat: 'minor', fix: 'patch', perf: 'patch' };
+
 const bumpFor = (c) => {
-  if (c.release) return 'none';
   if (c.breaking) return 'major';
-  // fix and perf ask for the patch by name; docs, tests, CI and the rest ship as one too.
-  return c.type === 'feat' ? 'minor' : 'patch';
+  // An unconventional subject may ship anything: it counts as a patch.
+  if (c.type === null) return 'patch';
+  return Object.hasOwn(SHIPS, c.type) ? SHIPS[c.type] : 'none';
 };
 
 /** The bump one commit asks for: the largest of its changes. */
 export const bumpOf = (commit) => changes(commit).map(bumpFor).reduce(larger, 'none');
 
-/** Commits a release would ship: every one but release declarations (merges are not listed). */
+/** Commits a release would ship: those that ask for a bump (merges are not listed). */
 export const releasable = (commits) => commits.filter((c) => bumpOf(c) !== 'none');
 
 /** The smallest bump the commits of a range demand ('none' when nothing would ship). */
@@ -189,3 +194,21 @@ export const merged = (run = git()) => releaseTags(
 
 /** The newest release tag, or null. */
 export const lastTag = (all) => releaseTags(all).at(-1) ?? null;
+
+/**
+ * The version HEAD is released as: the newest release tag it contains raised by the bump the
+ * commits since that tag demand (from 0.0.0 before the first tag), with what it was measured
+ * from. A shallow clone has neither the tags nor the history to measure, so it is refused.
+ */
+export function derive(run = git()) {
+  if (run(['rev-parse', '--is-shallow-repository'])?.trim() === 'true') {
+    throw new Error('a shallow clone: the version is derived from the tags and the history; '
+      + 'fetch them (actions/checkout with fetch-depth: 0, or git fetch --unshallow --tags)');
+  }
+  const last = merged(run).at(-1) ?? null;
+  const range = last ? `${last}..HEAD` : 'HEAD';
+  const commits = commitsIn(range, run);
+  const bump = required(commits);
+  return { version: raise(last ?? '0.0.0', bump), last, range, bump,
+    commits: releasable(commits).length };
+}

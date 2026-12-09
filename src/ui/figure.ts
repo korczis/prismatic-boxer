@@ -1,5 +1,8 @@
-import { pose, travelAt, type Motion } from '../demo/synth';
-import { BONES, LM, type PoseFrame } from '../vision/types';
+import {
+  CIRCLE_MS, COMBO_MS, JACK_MS, LUNGE_MS, PLANK_CYCLE_MS, pose, PUSHUP_MS, SQUAT_MS, travelAt,
+  type Motion,
+} from '../demo/synth';
+import { BONES, LM, type Exercise, type PoseFrame } from '../vision/types';
 
 /**
  * Figures of a technique, drawn from the synthetic athlete: the poses of one drill window seen
@@ -14,6 +17,8 @@ export interface FigureSpec {
   hand: 'left' | 'right' | null;
   /** Footwork: the foot whose path is drawn (the hand's otherwise, or the nose). */
   foot?: 'left' | 'right';
+  /** The angle it is looked at from; absent: FIGURE_YAW and FIGURE_PITCH. */
+  view?: readonly [yaw: number, pitch: number];
 }
 
 /** View of the figures: turned about the vertical, then tilted down (degrees). */
@@ -27,8 +32,16 @@ export const FIGURE_STEPS = 6;
 /** The box a page draws a figure in: a card's width, or (filling the screen) as wide as a page of
  *  text and as tall as the screen leaves, so the controls under it stay in sight. */
 export const figureSlotClass = (max: boolean): string => `mx-auto w-full flex-1 text-gray-900
-  dark:text-white [&>svg]:w-full ${max ? 'min-h-0 max-w-3xl [&>svg]:h-full'
-  : 'max-w-sm [&>svg]:h-auto'}`;
+  dark:text-white [&>svg]:h-full [&>svg]:w-full ${max ? 'min-h-0 max-w-3xl'
+  : 'aspect-[16/15] max-w-sm'}`;
+
+/** One cycle of an exercise's movement (ms), the window its figure shows: the synthetic
+ *  athlete's own periods, so a figure that repeats has no seam. */
+const CYCLE: Record<Exercise, number> = {
+  pushups: PUSHUP_MS, armCircles: CIRCLE_MS, shadowbox: COMBO_MS, squats: SQUAT_MS,
+  lunges: LUNGE_MS, jumpingJacks: JACK_MS, plank: PLANK_CYCLE_MS,
+};
+export const cycleOf = (ex: Exercise): number => CYCLE[ex];
 
 type P2 = [number, number];
 
@@ -36,9 +49,8 @@ type P2 = [number, number];
 const bonesOf = (spec: FigureSpec) =>
   (spec.hand ? BONES.filter(([a, b]) => Math.max(a, b) < LM.lKnee) : BONES);
 
-function project(f: PoseFrame, motion: Motion): P2[] {
-  const y = (FIGURE_YAW * Math.PI) / 180;
-  const p = (FIGURE_PITCH * Math.PI) / 180;
+function project(f: PoseFrame, { motion, view = [FIGURE_YAW, FIGURE_PITCH] }: FigureSpec): P2[] {
+  const [y, p] = view.map((deg) => (deg * Math.PI) / 180);
   // Footwork carries the body through the room, which the hip-centred world landmarks never show.
   const go = travelAt(motion, f.t);
   return f.world.map((w) => {
@@ -84,6 +96,8 @@ export interface FigureOptions {
   /** The pose drawn solid, 0..1 of the window. */
   at?: number;
   title?: string;
+  /** Landmarks of the solid pose to ring: the joints a page is about (a share card's figure). */
+  marks?: readonly number[];
 }
 
 /**
@@ -100,7 +114,7 @@ export function figureSvg(spec: FigureSpec, o: FigureOptions = {}): string {
   const t = spec.from + (spec.to - spec.from) * at;
   const now = pose(spec.motion, t, t)!;
   const trailFrames = figureFrames(spec, 24);
-  const project1 = (fr: PoseFrame) => project(fr, spec.motion);
+  const project1 = (fr: PoseFrame) => project(fr, spec);
   const projected = [...frames, ...trailFrames, now].map(project1);
   const f = fit(projected, bones, w, h);
   const ghosts = frames.map(project1).map((ps) => skeleton(ps.map(f), bones, 'fig-ghost'))
@@ -109,7 +123,10 @@ export function figureSvg(spec: FigureSpec, o: FigureOptions = {}): string {
     : spec.hand === 'left' ? LM.lWrist : spec.hand === 'right' ? LM.rWrist : LM.nose;
   const path = trailFrames.map(project1).map((ps) => f(ps[tip]));
   const trail = `<polyline class="fig-trail" points="${path.map((p) => p.join(',')).join(' ')}"/>`;
-  const solid = skeleton(project1(now).map(f), bones, 'fig-pose');
+  const solidPts = project1(now).map(f);
+  const solid = skeleton(solidPts, bones, 'fig-pose');
+  const marks = (o.marks ?? []).map((k) =>
+    `<circle class="fig-mark" cx="${solidPts[k][0]}" cy="${solidPts[k][1]}" r="11"/>`).join('');
   const title = o.title ? `<title>${o.title.replace(/[<&]/g, '')}</title>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" `
     + `height="${h}" role="img" data-at="${r1(at)}">${title}<style>`
@@ -117,5 +134,6 @@ export function figureSvg(spec: FigureSpec, o: FigureOptions = {}): string {
     + '.fig-trail{stroke:#65a30d;stroke-width:4;fill:none;stroke-linecap:round;'
     + 'stroke-linejoin:round}'
     + '.fig-pose{stroke:currentColor;stroke-width:5;fill:none;stroke-linecap:round}'
-    + `</style>${ghosts}${trail}${solid}</svg>`;
+    + (marks ? '.fig-mark{stroke:#d95926;stroke-width:4;fill:none}' : '')
+    + `</style>${ghosts}${trail}${solid}${marks}</svg>`;
 }
