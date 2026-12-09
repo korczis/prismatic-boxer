@@ -38,11 +38,11 @@ export const ROUTES = [
   },
   {
     path: '/historie', label: t('routes.history.label'), icon: 'history', tab: true, group: 0,
-    blurb: t('routes.history.blurb'), id: 'history',
+    blurb: t('routes.history.blurb'), id: 'history', sub: 'journal',
   },
   {
     path: '/analyza', label: t('routes.analyses.label'), icon: 'chart', tab: false, group: 0,
-    blurb: t('routes.analyses.blurb'), id: 'analyses',
+    blurb: t('routes.analyses.blurb'), id: 'analyses', sub: 'journal',
   },
   {
     path: '/akademie', label: t('routes.academy.label'), icon: 'academy', tab: false, group: 1,
@@ -62,15 +62,15 @@ export const ROUTES = [
   },
   {
     path: '/galerie', label: t('routes.gallery.label'), icon: 'cube', tab: false, group: 1,
-    blurb: t('routes.gallery.blurb'), id: 'gallery',
+    blurb: t('routes.gallery.blurb'), id: 'gallery', sub: 'lab',
   },
   {
     path: '/laborator', label: t('routes.laboratory.label'), icon: 'beaker', tab: false, group: 1,
-    blurb: t('routes.laboratory.blurb'), id: 'laboratory',
+    blurb: t('routes.laboratory.blurb'), id: 'laboratory', sub: 'lab',
   },
   {
     path: '/analyzator', label: t('routes.analyser.label'), icon: 'target', tab: false, group: 1,
-    blurb: t('routes.analyser.blurb'), id: 'analyser',
+    blurb: t('routes.analyser.blurb'), id: 'analyser', sub: 'lab',
   },
   {
     // Every row of every table has a page under it (src/entities): the library leads there.
@@ -99,6 +99,8 @@ export interface RouteInfo {
   icon: string;
   tab: boolean;
   group: number | null;
+  /** A subgroup of its group (SUBGROUPS): the sidebar folds it under one collapsible item. */
+  sub?: SubgroupId;
 }
 
 export type RoutePath = (typeof ROUTES)[number]['path'];
@@ -111,8 +113,15 @@ export const routeName = (r: Pick<RouteInfo, 'id'>, locale: Locale): string =>
   (OWN_NAMES[r.id] ? localized(OWN_NAMES[r.id], locale)
     : translate(`routes.${r.id}.label`, undefined, locale));
 
-/** The sidebar's lists, in order: training, knowledge, the app itself. */
+/** The sidebar's lists, in order: training, knowledge, the app itself. Their headings are the
+ *  catalogue's `shell.group.<id>`. */
+export const GROUP_IDS = ['training', 'knowledge', 'app'] as const;
 export const GROUPS = 1 + Math.max(...ROUTES.map((r) => r.group ?? 0));
+
+/** The sidebar's subgroups, each a collapsible item with its icon; its name is the catalogue's
+ *  `shell.sub.<id>`. A route names its subgroup by `sub`. */
+export const SUBGROUPS = { journal: { icon: 'history' }, lab: { icon: 'cube' } } as const;
+export type SubgroupId = keyof typeof SUBGROUPS;
 
 /** The route of a path, or undefined when none: an entity's page belongs to `/k`. */
 export function routeAt(path: string): RouteInfo | undefined {
