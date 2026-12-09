@@ -83,6 +83,7 @@ export function seriesFor(spec: ChartSpec, rec: Recorder): EChartsOption['series
   return [...lines, {
     id: 'punches',
     data: slow(metric('punchSpeed')) ? []
+      // untested: no measured rate carries a punch's speed yet (content/quality), so none is drawn
       : rec.punches.map((p) => [p.t / 1000, p.speed, p.force, p.side]),
   }];
 }

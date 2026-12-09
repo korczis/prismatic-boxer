@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as gate from '../../scripts/content.mjs';
 // @ts-expect-error -- see above
 import { gaugeProblems, qualityText, recordText } from '../../scripts/quality.mjs';
+import { budget, quality } from '../../src/content';
 import { BUDGET_LIST, QUALITY_LIST } from '../../src/content/generated';
 import { GAUGES, gaugeId } from '../../src/replay/accuracy';
 
@@ -12,6 +13,14 @@ import { GAUGES, gaugeId } from '../../src/replay/accuracy';
 const tree = () => gate.loadContent(process.cwd(), { measuring: true });
 
 describe('the quality files', () => {
+  it('are read by id, and an unknown id or budget throws', () => {
+    const [id, q] = QUALITY_LIST[0];
+    expect(quality(id)).toBe(q);
+    expect(budget(q.budget).name).toBe(q.budget);
+    expect(() => quality('none.none')).toThrow('no content/quality/none.none.json');
+    expect(() => budget('BUDGET_NONE')).toThrow('no content/budgets/BUDGET_NONE.json');
+  });
+
   it('cover every gauge of the harness and nothing else, each against its own budget', () => {
     expect(gaugeProblems(GAUGES, tree())).toEqual([]);
     const ids = new Set(QUALITY_LIST.map(([id]) => id));

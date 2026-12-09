@@ -118,6 +118,15 @@ describe('the gauges', () => {
     const squats = play('squats', { pace: 'fast', fps: 30, phase: 0, cm: 0, ideal: false });
     expect(squats.readings['rep.depth'].length).toBeGreaterThan(5);
   });
+
+  it('reads the truth of every gauge of every exercise from the athlete itself', () => {
+    // A coarse scan (100 poses a second) is enough to see each gauge has its truth.
+    for (const g of GAUGES) {
+      const truth = truthOf(g.exercise, 'normal', 100);
+      expect(truth[g.name]?.length, gaugeId(g)).toBeGreaterThan(0);
+      for (const r of truth[g.name]) expect(Number.isFinite(r.value), gaugeId(g)).toBe(true);
+    }
+  }, 60_000);
 });
 
 describe('an exercise measured end to end', () => {
