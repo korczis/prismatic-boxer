@@ -32,6 +32,7 @@ const repo = (spec: Parameters<typeof fixture>[0]) => {
 afterEach(() => {
   while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   delete process.env.GITHUB_STEP_SUMMARY;
 });
 const quiet = () => {
@@ -330,7 +331,12 @@ describe('the CHANGELOG generator', () => {
     const run = git(root);
     const tags = releaseTags(fixtureGit(root)('tag').split('\n')).map((t) => t.slice(1));
     expect(tagged('1.1.0', 'refs/pull/7/merge', run)).toEqual(tags);
+    // Without a ref it reads the build's own GITHUB_REF: pinned here, or the test would
+    // answer differently in the Pages run of main than in a pull request's (f1be5fef).
+    vi.stubEnv('GITHUB_REF', '');
     expect(tagged('1.1.0', undefined, run)).toEqual(tags);
+    vi.stubEnv('GITHUB_REF', 'refs/heads/main');
+    expect(tagged('1.1.0', undefined, run)).toEqual([...tags, '1.1.0']);
     expect(tagged('1.1.0', 'refs/heads/main', run)).toEqual([...tags, '1.1.0']);
     // Tagged already: listed once.
     expect(tagged(tags.at(-1)!, 'refs/heads/main', run)).toEqual(tags);
