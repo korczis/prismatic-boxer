@@ -46,10 +46,10 @@ test('the sidebar groups training, knowledge and the app, each place with its ow
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/app/#/knihovna');
-  const groups = page.locator('[data-nav="sidebar"] ul');
+  const groups = page.locator('[data-nav="sidebar"] [data-group]');
   await expect(groups).toHaveCount(GROUPS);
   for (let g = 0; g < GROUPS; g++) {
-    await expect(groups.nth(g).getByRole('link'))
+    await expect(groups.nth(g).locator('a [data-label]'))
       .toHaveText(ROUTES.filter((r) => r.group === g).map((r) => r.label));
   }
   await expect(page.getByTestId('side-knihovna')).toHaveAttribute('aria-current', 'page');
@@ -113,7 +113,7 @@ test('the sheet Víc holds every place the bottom bar does not, within a thumb\'
   await expect(more).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('dialog', { name: 'Víc z aplikace' })).toBeVisible();
   for (let g = 0; g < GROUPS; g++) {
-    await expect(sheet.locator(`[data-group="${g}"]`).getByRole('link'))
+    await expect(sheet.locator(`[data-group="${g}"] a [data-label]`))
       .toHaveText(ROUTES.filter((r) => r.group === g && !r.tab).map((r) => r.label));
   }
   await expect(sheet.getByRole('link').first()).toBeFocused();
@@ -143,13 +143,14 @@ test('the sheet Víc holds every place the bottom bar does not, within a thumb\'
   await expect(page.locator('#main')).toBeFocused();
 });
 
-test('a phone turned wide with a drawer open gets its page back', async ({ page }) => {
+test('a tablet turned wide with a drawer open gets its page back', async ({ page }) => {
   for (const id of ['tab-more', 'menu']) {
-    await page.setViewportSize({ width: 390, height: 844 });
+    // A tablet held upright has the drawers; turned, it is wide enough for the pinned sidebar.
+    await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto('/app/#/plany');
     await page.getByTestId(id).click();
     await expect(page.locator('#main')).toHaveAttribute('inert', '');
-    await page.setViewportSize({ width: 844, height: 390 });
+    await page.setViewportSize({ width: 1024, height: 768 });
     await expect(page.locator('[data-behind-drawer][inert]')).toHaveCount(0);
     await expect(page.locator('[drawer-backdrop]')).toHaveCount(0);
     await expect(page.getByTestId('more')).toBeHidden();
