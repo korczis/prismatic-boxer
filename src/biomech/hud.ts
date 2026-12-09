@@ -1,8 +1,12 @@
 import { ANGLES } from '../kernel';
 import { at, OUT, S, SEEN } from '../kernel/biomech';
 import type { Coach } from '../analysis/coach';
+import { t } from '../i18n/t';
+import { arm } from '../analysis/body';
+import { visibility } from '../analysis/geometry';
+import { project } from '../vision/draw';
 import type { Fit } from '../vision/fit';
-import type { Exercise, PoseFrame } from '../vision/types';
+import { BONES, type Exercise, type PoseFrame } from '../vision/types';
 import { drawMarks, gaugeBox, type Badge } from './exercise/draw';
 import { exerciseMarks } from './exercise/index';
 import type { Mark } from './exercise/marks';
@@ -45,12 +49,25 @@ export interface HudView {
   massKg: number;
   /** The coach whose analysers the exercise layer draws; null draws no exercise layer. */
   coach?: Coach | null;
+  /** Unfiltered detector output, shown only in the user-enabled debug blend. */
+  raw?: PoseFrame | null;
+  /** Pose used for the analyser's exact world-space hand visibility gate. */
+  gatePose?: PoseFrame | null;
+  gateSource?: 'raw' | 'filtered';
+  debug?: boolean;
+  fps?: number;
+  detectMs?: number | null;
+  delegate?: string | null;
+  videoWidth?: number;
+  videoHeight?: number;
+  captureFps?: number;
 }
 
 /** Everything a layer reads on one frame. */
 interface Ctx {
   ctx: CanvasRenderingContext2D;
   frame: PoseFrame;
+  raw: PoseFrame | null;
   out: Float32Array;
   tel: Telemetry;
   view: HudView;
@@ -165,6 +182,74 @@ export const LAYERS: readonly Layer[] = [
     motion: false,
     draw(h, c) {
       drawSkeleton(c.ctx, h.pose, c.out, { scale: c.s, massKg: c.view.massKg });
+    },
+  },
+  {
+    id: 'raw-confidence',
+    get label() { return t('diagnostics.rawLayer'); },
+    motion: false,
+    draw(_h, c) {
+      const { raw, ctx, view, s } = c;
+      if (!view.debug || !raw) return;
+      const points = raw.image.map((point) => {
+        if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+        const confidence = visibility(point);
+        return { ...project(point, { width: view.width, height: view.height,
+          mirror: view.mirror, fit: view.fit }), confidence };
+      });
+      ctx.lineWidth = 2 * s;
+      ctx.lineCap = 'round';
+      for (const [a, b] of BONES) {
+        const p = points[a];
+        const q = points[b];
+        if (!p || !q) continue;
+        const confidence = Math.min(p.confidence, q.confidence);
+        if (confidence < 0.05) continue;
+        ctx.globalAlpha = confidence;
+        ctx.strokeStyle = confidence >= 0.5 ? HUD_COLORS.cool : HUD_COLORS.warn;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(q.x, q.y);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 1.5 * s;
+      for (let i = 0; i < points.length; i++) {
+        const point = points[i];
+        if (!point) continue;
+        const confidence = point.confidence;
+        if (confidence < 0.05) continue;
+        ctx.globalAlpha = confidence;
+        ctx.strokeStyle = confidence >= 0.5 ? HUD_COLORS.cool : HUD_COLORS.warn;
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, (2 + confidence * 3) * s, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const rate = view.fps && view.fps > 0 ? `${view.fps} fps` : t('diagnostics.waitingFps');
+      const latency = view.detectMs === null || view.detectMs === undefined
+        ? 'model —' : `model ${Math.round(view.detectMs)} ms`;
+      const delegate = view.delegate ? ` · ${view.delegate}` : '';
+      const dimensions = view.videoWidth && view.videoHeight
+        ? `${view.videoWidth}×${view.videoHeight}` : t('diagnostics.sizePending');
+      const captureRate = view.captureFps && view.captureFps > 0
+        ? ` @${Math.round(view.captureFps)} fps` : '';
+      const gatePose = view.gatePose ?? raw;
+      const side = (name: string, sideName: 'left' | 'right') => {
+        if (!gatePose) return t('diagnostics.sideUnknown', { side: name });
+        const limb = arm(gatePose, sideName);
+        const scores = [limb.shoulder, limb.elbow, limb.wrist].map(visibility);
+        const open = limb.visibility >= 0.5;
+        const source = view.gateSource === 'filtered' ? 'FIL' : 'RAW';
+        return t('diagnostics.gate', { source, side: name,
+          scores: scores.map((v) => Math.round(v * 100)).join('/'),
+          state: t(open ? 'diagnostics.gateOpen' : 'diagnostics.gateBlocked') });
+      };
+      pill(c, view.width - 8 * s, 8 * s,
+        [t('diagnostics.legendSkeleton'), t('diagnostics.legendAlpha'),
+          `${dimensions} · pose ${rate} · ${latency}${delegate}`,
+          `capture${captureRate} · inference p95 ${Math.round(c.tel.detect.p95)} ms`,
+          `${side(t('diagnostics.sideLeft'), 'left')} · `
+            + `${side(t('diagnostics.sideRight'), 'right')}`], false, true);
     },
   },
   {
@@ -495,13 +580,15 @@ export class Hud {
     this.pose.smooth(frame, view.width, view.height, view.mirror, view.fit);
     const s = view.dpr * Math.max(1, Math.min(view.width, view.height) / view.dpr / 480);
     const c: Ctx = {
-      ctx, frame, out, tel, view, s, compact: view.width / view.dpr < COMPACT_PX,
+      ctx, frame, raw: view.raw ?? null, out, tel, view, s,
+      compact: view.width / view.dpr < COMPACT_PX,
       plank: out[at(S.PLANK)] === 1,
       ppm: pixelsPerMetre(this.pose, frame),
     };
     this.record(c);
     for (const layer of LAYERS) {
-      if ((layer.motion && view.reducedMotion) || (layer.corner && view.guide)) continue;
+      if ((layer.motion && view.reducedMotion) || (layer.corner && view.guide)
+        || (layer.id === 'raw-confidence' && !view.debug)) continue;
       layer.draw(this, c);
       this.drawn.push(layer.id);
     }

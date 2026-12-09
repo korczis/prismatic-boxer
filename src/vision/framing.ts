@@ -72,6 +72,8 @@ export interface Framing {
   advice: Advice;
   /** How many joints of each group are seen. */
   seen: Record<JointGroup, number>;
+  /** Mean raw model visibility for each group (0..1); null when the model returned no value. */
+  confidence: Record<JointGroup, number | null>;
   /** What each exercise still misses, by group; empty when the picture suffices for it. */
   missing: Record<Exercise, JointGroup[]>;
   reach: Reach[];
@@ -93,11 +95,16 @@ const isSeen = (l: Landmark | undefined): l is Landmark =>
 export function assessFraming(frame: PoseFrame | null, aspect = 4 / 3, mirror = true): Framing {
   const seen = Object.fromEntries(GROUPS.map((g) => [g, 0])) as Record<JointGroup, number>;
   const img = frame?.image ?? [];
+  const confidence = Object.fromEntries(GROUPS.map((g) => {
+    const values = JOINT_GROUPS[g].map((i) => img[i]?.visibility)
+      .filter((v): v is number => Number.isFinite(v));
+    return [g, values.length ? values.reduce((a, b) => a + b, 0) / values.length : null];
+  })) as Record<JointGroup, number | null>;
   for (const g of GROUPS) seen[g] = JOINT_GROUPS[g].filter((i) => isSeen(img[i])).length;
   const missing = Object.fromEntries(EXERCISES.map((ex) => [ex, NEEDS[ex]
     .filter(([g, n]) => seen[g] < n).map(([g]) => g)])) as Record<Exercise, JointGroup[]>;
   if (!frame || seen.shoulders === 0) {
-    return { advice: 'nobody', seen, missing, reach: [], lying: false, shoulders: null };
+    return { advice: 'nobody', seen, confidence, missing, reach: [], lying: false, shoulders: null };
   }
 
   const show = (l: Landmark) => ({ x: mirror ? 1 - l.x : l.x, y: l.y });
@@ -136,5 +143,5 @@ export function assessFraming(frame: PoseFrame | null, aspect = 4 / 3, mirror = 
   else if (lying && (seen.ankles === 0 || seen.head === 0)) advice = 'back';
   else if (!lying && centre < 0.5 - CENTRE_BAND) advice = 'right';
   else if (!lying && centre > 0.5 + CENTRE_BAND) advice = 'left';
-  return { advice, seen, missing, reach, lying, shoulders };
+  return { advice, seen, confidence, missing, reach, lying, shoulders };
 }
