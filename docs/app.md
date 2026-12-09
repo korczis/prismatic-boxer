@@ -15,9 +15,6 @@ in English what it is for. A view keeps its state in the address (`#/knihovna?q=
 ## The views
 
 Read from `ROUTES` in [`src/ui/routes.ts`](../src/ui/routes.ts) and `VIEWS` in
-[`src/ui/places.ts`](../src/ui/places.ts), in the order the navigation shows them. On a phone the bottom bar holds the views a training needs at hand; the others are in the
-drawer and linked from the overview.
-Read from `ROUTES` in [`src/ui/routes.ts`](../src/ui/routes.ts) and `VIEWS` in
 [`src/ui/places.ts`](../src/ui/places.ts), in the order the navigation shows them. On a phone the
 bottom bar holds the views a training needs at hand, and its last button, Víc, opens a sheet with
 the others, grouped as in the sidebar; the menu button opens the whole sidebar as a drawer. A view
@@ -25,7 +22,8 @@ explains itself in a lead and folded sections ([`src/ui/explain.ts`](../src/ui/e
 phone the sections wait behind one row.
 
 Search from anywhere ([`src/ui/search.ts`](../src/ui/search.ts)) finds every view and every row
-of the library, case and accents ignored ("drepy" finds "Dřepy"). On a desktop Ctrl+K (⌘K on a
+of the library, case and accents ignored, in Czech or in English ("drepy" and "squats" both find "Dřepy"); it shows
+the best `MAX_HITS` hits and leads to the library for the rest. On a desktop Ctrl+K (⌘K on a
 Mac) or the header's field opens it, the arrows choose a hit, Enter opens it and Escape closes
 it; on a phone the field is at the top of the sheet Víc. Its index is the route table and the
 entity registry, so nothing is listed for it by hand.
@@ -44,7 +42,7 @@ entity registry, so nothing is listed for it by hand.
 | **Návody** | [`#/navody`](https://korczis.github.io/prismatic-boxer/app/#/navody) | Exercise guides: where the camera goes, what good form looks like, the faults watched for and the thresholds behind them | [`ui/guides.ts`](../src/ui/guides.ts) | sheet Víc |
 | **Slovník** | [`#/slovnik`](https://korczis.github.io/prismatic-boxer/app/#/slovnik) | The glossary: every entry by group, with its figure, its signal and its limits | [`ui/glossary.ts`](../src/ui/glossary.ts) | sheet Víc |
 | **3D galerie** | [`#/galerie`](https://korczis.github.io/prismatic-boxer/app/#/galerie) | The 3D gallery: every technique as a transparent skeleton that plays by itself, each card a link into the laboratory, and how to embed it | [`viz3d/gallery.ts`](../src/viz3d/gallery.ts) (loaded when opened) | sheet Víc |
-| **3D laboratoř** | [`#/laborator`](https://korczis.github.io/prismatic-boxer/app/#/laborator) | The 3D laboratory: one skeleton with every control and layer, a live chart that seeks it, the values of the shown layers, and the demo athlete live | [`viz3d/lab.ts`](../src/viz3d/lab.ts) (loaded when opened) | sheet Víc |
+| **3D laboratoř** | [`#/laborator`](https://korczis.github.io/prismatic-boxer/app/#/laborator) | The 3D laboratory: one skeleton with every control and layer, a live chart that seeks it, the values of the shown layers, the demo athlete live, and the skeleton in VR where the browser has WebXR ([VR and AR](embedding.md#vr-and-ar)) | [`viz3d/lab.ts`](../src/viz3d/lab.ts) (loaded when opened) | sheet Víc |
 | **Analyzátor** | [`#/analyzator`](https://korczis.github.io/prismatic-boxer/app/#/analyzator) | The analyser laboratory: each exercise replayed through its real analyser and overlay, every threshold a slider that recounts the run, the tuning kept in the address | [`ui/analyser.ts`](../src/ui/analyser.ts) | sheet Víc |
 | **Rejstřík** | [`#/k`](https://korczis.github.io/prismatic-boxer/app/#/k) | The index of the entity pages: every row of every table (exercise, technique, fault, metric, threshold, term, plan, session) has its own page under it, linked both ways | [`ui/entity.ts`](../src/ui/entity.ts) (loaded when opened) | from the library |
 | **Změny** | [`#/zmeny`](https://korczis.github.io/prismatic-boxer/app/#/zmeny) | The changes: every release of CHANGELOG.md as a timeline, filtered by kind, area, version and words in the address, each issue and pull request linked | [`ui/changelog.ts`](../src/ui/changelog.ts) (loaded when opened) | sheet Víc |
@@ -113,8 +111,9 @@ What the app does at the edges, each with the code or test that holds it:
   ([`framing.spec.ts`](../tests/e2e/framing.spec.ts)).
 - **No GPU.** The pose model starts on the GPU and falls back to the CPU
   ([`detectorFrom`](../src/vision/pose.ts)); it is slower, which the signal check below notices.
-- **The push-up script does not load or fails.** Push-ups are not counted; every view says so and
-  offers a reload. The other exercises, the timer and the manual count go on. A download that
+- **The exercise scripts do not load or fail.** Push-ups, squats, arm circles, jumping jacks and
+  lunges are not counted and the plank is not timed; every view says so and offers a reload.
+  Shadowboxing, the timer and the manual count go on. A download that
   fails or stalls is tried again by itself, and the message goes once it succeeds; while the
   script loads, the training view says so
   ([`kernel-failed.spec.ts`](../tests/e2e/kernel-failed.spec.ts),
