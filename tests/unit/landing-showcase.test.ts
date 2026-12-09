@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { merged } from '../../scripts/release/lib.mjs';
 import { projectData, records as aiRecords, renderProject } from '../../src/landing/project';
 import {
   BUILD_DOMAIN, engineering, featureCard, features, postpartum, programmeFamilies, renderMain,
@@ -276,7 +277,9 @@ describe('the engineering numbers, counted from the repository', () => {
       .toBe(d.features.filter((f) => f.meta.status !== 'deprecated').length);
     const log = readFileSync('CHANGELOG.md', 'utf8');
     expect(facts.releases.count).toBe([...log.matchAll(RELEASE_HEADING)].length);
-    expect(facts.releases.latest).toBe(JSON.parse(readFileSync('package.json', 'utf8')).version);
+    // CHANGELOG.md is derived from the tags (ADR 0013 as amended): its newest section is a
+    // release this checkout contains, the newest one unless the file trails a fresh tag.
+    expect(merged().map((t) => t.slice(1))).toContain(facts.releases.latest);
     expect(facts.tests.unitFiles).toBe(readdirSync('tests/unit')
       .filter((f) => f.endsWith('.test.ts')).length);
     expect(readFileSync('tests/unit/landing-showcase.test.ts', 'utf8').match(TEST_DECLARATION)

@@ -33,6 +33,11 @@
       "cs": "Tvůj deník v grafech: trendy, údery, známky techniky, chyby a osobní rekordy.",
       "en": "Your journal in charts: trends, punches, form grades, faults and personal bests."
     },
+    "academy.label": { "cs": "Akademie", "en": "Academy" },
+    "academy.blurb": {
+      "cs": "Učební plán: každý cvik a technika jako lekce, v pořadí od úderů ke kombinacím.",
+      "en": "A curriculum: every exercise and technique as a lesson, from punches to combinations."
+    },
     "library.label": { "cs": "Knihovna", "en": "Library" },
     "library.blurb": {
       "cs": "Všechny cviky a boxerské techniky na jednom místě.",
@@ -67,6 +72,11 @@
     "index.blurb": {
       "cs": "Každý cvik, technika, chyba, veličina i práh na vlastní stránce, provázané odkazy.",
       "en": "Every exercise, technique, fault, measure and threshold on a page of its own, all linked."
+    },
+    "changes.label": { "cs": "Změny", "en": "Changes" },
+    "changes.blurb": {
+      "cs": "Co přinesla která verze: každá změna z commitů, s filtry a odkazy.",
+      "en": "What each version brought: every change from the commits, with filters and links."
     },
     "settings.label": { "cs": "Nastavení", "en": "Settings" },
     "settings.blurb": {

@@ -16,7 +16,8 @@ storage. The site is static: GitHub Pages serves files and receives nothing back
   picture) on `window.boxerFrames` in that tab, for replaying a training through the analysers;
   closing the tab drops them, and nothing sends them anywhere.
 - **The per-frame arithmetic** (smoothing, angles, biomechanics) runs in the
-  [Rust kernel](wasm.md) compiled to WebAssembly, or in its TypeScript twin, in the same tab; the push-up script runs only in the kernel.
+  [Rust kernel](wasm.md) compiled to WebAssembly, or in its TypeScript twin, in the same tab; the exercise scripts
+  (push-ups, squats, arm circles, jumping jacks, lunges and the plank) run only in the kernel.
 - **Sound cues** are synthesised locally (Web Audio); spoken corrections use the browser's own
   speech synthesis (see [the limits](#what-this-does-not-protect) for what that can mean).
 - **No analytics, no accounts, no cookies, no script loaded from elsewhere.** MediaPipe, which
@@ -79,6 +80,7 @@ What BoxER keeps about you is in `localStorage`, under these keys:
 <!-- boxer:derived:begin storage -->
 | Key | Holds | Defined at |
 | --- | --- | --- |
+| `boxer.academy.v1` | The academy lessons the person ticked off by hand, as a list of kind/id; a lesson the journal already holds needs no tick | [`academy/curriculum.ts:21`](../src/academy/curriculum.ts#L21) |
 | `boxer.ambient` | The living background: on or off, and its intensity | [`ambient/index.ts:17`](../src/ambient/index.ts#L17) |
 | `boxer.hud.v1` | The overlay switch, the open panel and the body mass, if the person set one | [`biomech/prefs.ts:4`](../src/biomech/prefs.ts#L4) |
 | `boxer.lang` | The language chosen with the switcher (cs or en); the site's bare root address follows it (ADR 0014) | [`i18n/switcher.ts:12`](../src/i18n/switcher.ts#L12) |
@@ -93,9 +95,11 @@ What BoxER keeps about you is in `localStorage`, under these keys:
 <!-- boxer:derived:end storage -->
 
 Besides them, the service worker keeps this site's own files in the browser's Cache Storage
-(`boxer-<version>`, `boxer.clients`), the tab keeps the time of its last recovery reload in
-`sessionStorage` (`boxer.reloaded`), and the tests switch the worker on for a local preview with
-`boxer.sw` ([`register.ts`](../src/pwa/register.ts)). None of them holds anything about you.
+(`boxer-<version>`, `boxer.clients`), the tab keeps in `sessionStorage` the time of its last
+recovery reload (`boxer.reloaded`) and the note that the browser's languages already chose the
+site's language once this session (`boxer.lang.auto`, [`entry.ts`](../src/i18n/entry.ts)), and the
+tests switch the worker on for a local preview with `boxer.sw`
+([`register.ts`](../src/pwa/register.ts)). None of them holds anything about you.
 
 Export and import are JSON files you download and choose yourself. **Settings → Soukromí →
 Smazat všechna data** deletes every `boxer.*` key and the remembered theme (`color-theme`)

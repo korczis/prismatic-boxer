@@ -122,6 +122,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/analyza/"/>
   </url>
   <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/akademie/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/akademie/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/akademie/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/akademie/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/akademie/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/akademie/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/akademie/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/akademie/"/>
+  </url>
+  <url>
     <loc>https://korczis.github.io/prismatic-boxer/s/knihovna/</loc>
     <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/knihovna/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/knihovna/"/>
@@ -204,6 +216,18 @@
     <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/zmeny/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/zmeny/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/zmeny/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/zmeny/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/zmeny/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/zmeny/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/zmeny/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/zmeny/"/>
   </url>
   <url>
     <loc>https://korczis.github.io/prismatic-boxer/s/nastaveni/</loc>

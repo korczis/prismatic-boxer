@@ -186,7 +186,7 @@ test('the installed app serves a training offline, scoped to the site, cached pe
   await context.setOffline(false);
 });
 
-test('production shows the version package.json declares and the commit it serves',
+test('production shows the version its commit derives and the commit it serves',
   async ({ page }) => {
     const sha = process.env.EXPECTED_SHA;
     await page.goto('./');

@@ -1,0 +1,123 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "changelog",
+  "description": "The changes page #/zmeny (src/ui/changelog.ts) and the version badge (src/ui/version.ts): CHANGELOG.md, generated from the conventional commits of each release, shown and filtered.",
+  "messages": {
+    "title": {
+      "cs": "Změny",
+      "en": "Changes"
+    },
+    "intro": {
+      "cs": "Co přinesla která verze. Každý řádek je commit, ze kterého se při vydání vygeneroval CHANGELOG.md; nic tu není psáno ručně.",
+      "en": "What each version brought. Every line is a commit that CHANGELOG.md was generated from at release; nothing here is written by hand."
+    },
+    "running": {
+      "cs": "Běží verze {version}",
+      "en": "Running version {version}"
+    },
+    "current": {
+      "cs": "tato verze",
+      "en": "this version"
+    },
+    "unreleased": {
+      "cs": "Verze {version} ještě není vydaná: vyjde, až ji ověří produkce.",
+      "en": "Version {version} is not released yet: it is, once production verifies it."
+    },
+    "count": {
+      "cs": "{shown} z {total} změn ve {releases} verzích",
+      "en": "{shown} of {total} changes in {releases} versions"
+    },
+    "all": {
+      "cs": "Vše",
+      "en": "All"
+    },
+    "search": {
+      "cs": "Hledat ve změnách",
+      "en": "Search the changes"
+    },
+    "searchHint": {
+      "cs": "Hledat: kernel, plank, I042…",
+      "en": "Search: kernel, plank, I042…"
+    },
+    "scope": {
+      "cs": "Oblast",
+      "en": "Area"
+    },
+    "anyScope": {
+      "cs": "Všechny oblasti",
+      "en": "Every area"
+    },
+    "version": {
+      "cs": "Verze",
+      "en": "Version"
+    },
+    "anyVersion": {
+      "cs": "Všechny verze",
+      "en": "Every version"
+    },
+    "kinds": {
+      "cs": "Druhy změn",
+      "en": "Kinds of change"
+    },
+    "empty": {
+      "cs": "Takovou změnu changelog nezná.",
+      "en": "The changelog knows no such change."
+    },
+    "notes": {
+      "cs": "Poznámky k vydání",
+      "en": "Release notes"
+    },
+    "badge": {
+      "cs": "Verze {version}: co je nového",
+      "en": "Version {version}: what is new"
+    },
+    "kind.breaking": {
+      "cs": "Zásadní změny",
+      "en": "Breaking changes"
+    },
+    "kind.feat": {
+      "cs": "Novinky",
+      "en": "Features"
+    },
+    "kind.fix": {
+      "cs": "Opravy",
+      "en": "Fixes"
+    },
+    "kind.perf": {
+      "cs": "Výkon",
+      "en": "Performance"
+    },
+    "kind.docs": {
+      "cs": "Dokumentace",
+      "en": "Documentation"
+    },
+    "kind.test": {
+      "cs": "Testy",
+      "en": "Tests"
+    },
+    "kind.ci": {
+      "cs": "CI a nasazení",
+      "en": "CI and deployment"
+    },
+    "kind.build": {
+      "cs": "Sestavení",
+      "en": "Build"
+    },
+    "kind.chore": {
+      "cs": "Údržba",
+      "en": "Maintenance"
+    },
+    "badgeMore": {
+      "cs": "co je nového",
+      "en": "what is new"
+    },
+    "announce": {
+      "cs": "Novinky",
+      "en": "What is new"
+    },
+    "coming": {
+      "cs": "připravuje se",
+      "en": "coming"
+    }
+  }
+}

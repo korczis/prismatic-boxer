@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "analyses",
+  "description": "The analyses page (src/ui/analyses.ts): how far a measured punch may be from the truth, from the error budget in src/biomech/metrics.ts.",
+  "messages": {
+    "punchError": {
+      "cs": "Rychlost úderu může být o {speedLow} % nižší až o {speedHigh} % vyšší a síla o {forceLow} % nižší až o {forceHigh} % vyšší než skutečnost. Průměr mnoha úderů se trefí do {biasSpeed} % u rychlosti a {biasForce} % u síly: porovnávej trendy, ne jednotlivé hodnoty.",
+      "en": "Punch speed can be {speedLow} % lower to {speedHigh} % higher, and force {forceLow} % lower to {forceHigh} % higher, than the truth. The mean of many punches lands within {biasSpeed} % for speed and {biasForce} % for force: compare trends, not single values."
+    }
+  }
+}

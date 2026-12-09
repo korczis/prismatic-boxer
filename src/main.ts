@@ -20,7 +20,7 @@ import { mountSearch } from './ui/search';
 import { sheetNav, sideNav } from './ui/sidebar';
 import { mountSubgroups } from './ui/sidebar-mount';
 import { startAlpine, toast } from './ui/stores';
-import { versionHtml } from './ui/version';
+import { fitBadge, versionBadge, versionHtml } from './ui/version';
 import {
   cameraStored, offerInstall, registerServiceWorker, reloadOnLostChunk, shouldRegister,
   watchConnection, watchUpdates,
@@ -111,6 +111,8 @@ document.addEventListener('keydown', (e) => {
 document.querySelector('[data-testid="search-keys"]')!.textContent =
   /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K';
 document.getElementById('build-version')!.outerHTML = versionHtml();
+document.getElementById('version-badge')!.outerHTML = versionBadge('#/zmeny');
+fitBadge(document.getElementById('navbar-row')!);
 skipTo(document.querySelector('[data-testid="skip"]')!, document.getElementById('main')!);
 mountSwitcher(document, window, import.meta.env.BASE_URL);
 cues().muted = soundPrefs().muted;

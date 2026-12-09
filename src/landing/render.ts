@@ -13,7 +13,9 @@ import { maxButton } from '../ui/viz-frame';
 import type { Exercise } from '../vision/types';
 import { byRole, ROLE_NAME } from './ecosystem';
 import { pipelines } from './pipeline';
-import { build, FOOTER_STYLE, versionHtml, type BuildInfo } from '../ui/version';
+import {
+  build, FOOTER_STYLE, versionAnnouncement, versionHtml, type BuildInfo,
+} from '../ui/version';
 import { MOTIONS } from './motions';
 import {
   ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_URL, FAMILY, NEWS, PLATES, plateTitle, plateUrl,
@@ -264,6 +266,7 @@ export function hero(base: string): string {
     + '<div class="mx-auto grid grid-cols-1 max-w-screen-xl '
     + 'items-center gap-8 px-4 pb-12 lg:grid-cols-12 lg:gap-12 lg:pb-20">'
     + '<div class="lg:col-span-6">'
+    + versionAnnouncement(esc(`${base}app/#/zmeny`))
     + '<p class="mb-4 flex items-center gap-3 font-mono text-sm font-semibold uppercase '
     + 'tracking-[0.2em] text-primary-800 dark:text-primary-400"><span class="h-px w-8 '
     + `bg-current"></span>${esc(h.kicker)}</p>`

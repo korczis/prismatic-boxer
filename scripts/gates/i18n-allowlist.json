@@ -54,7 +54,7 @@
     "src/store/journal.ts": 1,
     "src/ui/analyser-explain.ts": 30,
     "src/ui/analyser.ts": 29,
-    "src/ui/analyses.ts": 165,
+    "src/ui/analyses.ts": 162,
     "src/ui/ar-chart.ts": 1,
     "src/ui/ar-guide.ts": 104,
     "src/ui/ar.ts": 74,

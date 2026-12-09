@@ -1163,10 +1163,15 @@ test('in a headset the laboratory goes into VR: the controllers play, scrub, slo
     await expect(s).toHaveAttribute('data-state', 'paused');
     // The stick moves time for as long as it is held over, back to the start and on again.
     await stick(page, 'left', -1);
+    // The session reads the stick first, frames a real time apart; then time runs back.
+    await expect(s).toHaveAttribute('data-xr-stick', '-1');
+    expect(await numberOf(s, 'data-xr-dt')).toBeGreaterThan(0);
     await expect.poll(() => numberOf(s, 'data-t')).toBe(0);
     await stick(page, 'left', 1);
+    await expect(s).toHaveAttribute('data-xr-stick', '1');
     await expect.poll(() => numberOf(s, 'data-t')).toBeGreaterThan(150);
     await stick(page, 'left', 0);
+    await expect(s).toHaveAttribute('data-xr-stick', '0');
     await expect(s).toHaveAttribute('data-state', 'paused');
     // The grip slows it down.
     const speed = await numberOf(s, 'data-xr-speed');

@@ -45,6 +45,10 @@ export const ROUTES = [
     blurb: t('routes.analyses.blurb'), id: 'analyses', sub: 'journal',
   },
   {
+    path: '/akademie', label: t('routes.academy.label'), icon: 'academy', tab: false, group: 1,
+    blurb: t('routes.academy.blurb'), id: 'academy',
+  },
+  {
     path: '/knihovna', label: t('routes.library.label'), icon: 'library', tab: false, group: 1,
     blurb: t('routes.library.blurb'), id: 'library',
   },
@@ -72,6 +76,10 @@ export const ROUTES = [
     // Every row of every table has a page under it (src/entities): the library leads there.
     path: '/k', label: t('routes.index.label'), icon: 'library', tab: false, group: null,
     blurb: t('routes.index.blurb'), id: 'index',
+  },
+  {
+    path: '/zmeny', label: t('routes.changes.label'), icon: 'tag', tab: false, group: 2,
+    blurb: t('routes.changes.blurb'), id: 'changes',
   },
   {
     path: '/nastaveni', label: t('routes.settings.label'), icon: 'settings', tab: false, group: 2,
