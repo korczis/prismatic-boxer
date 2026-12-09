@@ -104,6 +104,18 @@ export function pending(run = git()) {
 }
 
 /**
+ * The versions the changes page calls released: every tag HEAD contains and, in a build of main
+ * (`ref`, the GITHUB_REF of the Pages run), the version the build itself is. That build is what
+ * production serves, and the Release job tags it once production verifies it, minutes after the
+ * build: without it, production would call itself coming for as long as it runs.
+ */
+export function tagged(version, ref = process.env.GITHUB_REF, run = git()) {
+  const versions = merged(run).map((tag) => tag.replace(/^v/, ''));
+  return ref === 'refs/heads/main' && !versions.includes(version)
+    ? [...versions, version] : versions;
+}
+
+/**
  * How `text` (CHANGELOG.md, or null when there is none) stands to its derivation: `wrong` says
  * where it is not derived (null when it is), `trails` lists the newest releases it still lacks,
  * which is a file derived before they were tagged.

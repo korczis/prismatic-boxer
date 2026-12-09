@@ -10,4 +10,5 @@ export function releases(run?: Run): Released[];
 export function compose(sections: Released[]): string;
 export function derived(run?: Run): string;
 export function pending(run?: Run): string;
+export function tagged(version: string, ref?: string, run?: Run): string[];
 export function judge(text: string | null, run?: Run): { wrong: string | null; trails: string[] };

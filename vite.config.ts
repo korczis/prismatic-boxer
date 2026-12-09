@@ -2,8 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import { buildInfo } from './scripts/release/build-info.mjs';
-import { merged } from './scripts/release/lib.mjs';
-import { pending } from './scripts/release/changelog.mjs';
+import { pending, tagged } from './scripts/release/changelog.mjs';
 import { i18nHtml, writeMirrors } from './src/i18n/html';
 import { landingHtml } from './src/landing/html';
 import { SITE_URL, STORY } from './src/landing/story';
@@ -36,7 +35,7 @@ const CHANGELOG = pending();
 (globalThis as { __CHANGELOG__?: unknown }).__CHANGELOG__ = CHANGELOG;
 // The versions tagged already (CHANGELOG.md may trail them until the release sync); the rest of
 // the list is the release this build is going to be.
-const TAGGED = merged().map((tag: string) => tag.replace(/^v/, ''));
+const TAGGED = tagged(BUILD.version);
 (globalThis as { __TAGGED__?: unknown }).__TAGGED__ = TAGGED;
 
 export default defineConfig({
