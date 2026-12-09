@@ -80,6 +80,7 @@ What BoxER keeps about you is in `localStorage`, under these keys:
 <!-- boxer:derived:begin storage -->
 | Key | Holds | Defined at |
 | --- | --- | --- |
+| `boxer.academy.v1` | The academy lessons the person ticked off by hand, as a list of kind/id; a lesson the journal already holds needs no tick | [`academy/curriculum.ts:21`](../src/academy/curriculum.ts#L21) |
 | `boxer.ambient` | The living background: on or off, and its intensity | [`ambient/index.ts:17`](../src/ambient/index.ts#L17) |
 | `boxer.hud.v1` | The overlay switch, the open panel and the body mass, if the person set one | [`biomech/prefs.ts:4`](../src/biomech/prefs.ts#L4) |
 | `boxer.lang` | The language chosen with the switcher (cs or en); the site's bare root address follows it (ADR 0014) | [`i18n/switcher.ts:12`](../src/i18n/switcher.ts#L12) |

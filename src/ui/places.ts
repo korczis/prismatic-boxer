@@ -59,6 +59,7 @@ const VIEWS: Record<RoutePath, View> = {
   // The history, the analyses and the entity pages pull in ECharts.
   '/historie': lazy(() => import('./history').then((m) => m.renderHistory)),
   '/analyza': simulated(() => import('./analyses').then((m) => m.renderAnalyses)),
+  '/akademie': simulated(() => import('./academy').then((m) => m.renderAcademy)),
   '/knihovna': simulated(async () => renderLibrary),
   '/navody': renderGuides,
   '/slovnik': renderGlossary,
