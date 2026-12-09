@@ -4,7 +4,7 @@
 // notes and to the commit.
 
 import { intlTag } from '../i18n/locale';
-import { html } from '../i18n/t';
+import { html, t } from '../i18n/t';
 import { REPO_URL } from '../landing/story';
 
 /** `sha` and `date` are empty in a build made without git. */
@@ -59,3 +59,63 @@ export function versionHtml(b: BuildInfo = build(), style = APP_STYLE): string {
     + (b.date && ` · ${html('shell.versionDay', {
       day: `<time datetime="${b.date}">${buildDay(b)}</time>` })}`) + '</p>';
 }
+
+/**
+ * The version as a badge beside the app's brand: `v1.3.0`, leading to what it brought (#/zmeny).
+ * Its name starts with what it shows (WCAG 2.5.3); a thumb's target around a small badge. From
+ * sm up, and only while fitBadge() finds the navbar one row; otherwise the sidebar's version line
+ * says it.
+ */
+export function versionBadge(href: string, b: BuildInfo = build()): string {
+  return `<a href="${href}" data-testid="version-badge" data-version="${b.version}" `
+    + 'class="hidden min-h-11 min-w-11 items-center justify-center sm:inline-flex">'
+    + '<span class="rounded-sm bg-primary-100 px-2 py-0.5 text-xs font-semibold '
+    + 'text-primary-900 hover:bg-primary-200 dark:bg-primary-900 dark:text-primary-300 '
+    + `dark:hover:bg-primary-800">v${b.version}</span><span class="sr-only">: `
+    + `${t('changelog.badgeMore')}</span></a>`;
+}
+
+/**
+ * Keeps the badge only while the navbar stays one row: the bar is fixed, and a second row would
+ * cover the top of the page. Whether it fits is measured, not assumed from a breakpoint, because
+ * the brand's and the actions' widths follow the fonts each system has. Returns the measure, run
+ * now, on every resize and whenever the actions change size.
+ */
+export function fitBadge(row: HTMLElement, win: Window = window): () => void {
+  const fit = (): void => {
+    const badge = row.querySelector<HTMLElement>('[data-testid="version-badge"]');
+    if (!badge) return;
+    badge.hidden = false;
+    const first = row.firstElementChild as HTMLElement | null;
+    const last = row.lastElementChild as HTMLElement | null;
+    const wrapped = !!first && !!last && last.offsetTop > first.offsetTop + first.offsetHeight / 2;
+    badge.hidden = wrapped || badge.offsetWidth === 0;
+  };
+  fit();
+  win.addEventListener('resize', fit);
+  // The actions grow after load (install, camera, the search's shortcut): measure again. Their
+  // width does not depend on the badge, so this cannot loop.
+  const actions = row.lastElementChild;
+  if (actions && typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(actions);
+  return fit;
+}
+
+/**
+ * The landing's announcement above its title, Flowbite's hero pill: "Novinky | v1.3.0 →", the
+ * running version leading to what it brought. From sm up: on a phone it would push the hero's
+ * athlete below the fold, so there the footer's version line says it.
+ */
+export function versionAnnouncement(href: string, b: BuildInfo = build()): string {
+  return `<a href="${href}" data-testid="version-badge" data-version="${b.version}" `
+    + 'class="mb-5 hidden min-h-12 items-center gap-3 rounded-full bg-gray-100 py-1 ps-1 '
+    + 'pe-4 text-sm text-gray-700 sm:inline-flex hover:bg-gray-200 dark:bg-gray-800 '
+    + 'dark:text-white dark:hover:bg-gray-700">'
+    + '<span class="rounded-full bg-primary-700 px-3 py-1 text-xs '
+    + `font-semibold text-white">${t('changelog.announce')}</span><span class="font-medium">`
+    + `v${b.version}</span>${icon()}</a>`;
+}
+
+/** The pill's arrow. */
+const icon = (): string => '<svg class="h-4 w-4" aria-hidden="true" fill="none" '
+  + 'viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" '
+  + 'stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>';

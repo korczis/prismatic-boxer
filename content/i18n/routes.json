@@ -73,6 +73,11 @@
       "cs": "Každý cvik, technika, chyba, veličina i práh na vlastní stránce, provázané odkazy.",
       "en": "Every exercise, technique, fault, measure and threshold on a page of its own, all linked."
     },
+    "changes.label": { "cs": "Změny", "en": "Changes" },
+    "changes.blurb": {
+      "cs": "Co přinesla která verze: každá změna z commitů, s filtry a odkazy.",
+      "en": "What each version brought: every change from the commits, with filters and links."
+    },
     "settings.label": { "cs": "Nastavení", "en": "Settings" },
     "settings.blurb": {
       "cs": "Série a opakování cviků, sestava, týdenní cíl, údaje o těle, zvuk a vzhled.",

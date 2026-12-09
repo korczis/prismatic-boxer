@@ -2,6 +2,7 @@
 // `node scripts/content.mjs --write` rewrites it; `--check` refuses a hand edit.
 import academy from '../../content/i18n/academy.json' with { type: 'json' };
 import analyses from '../../content/i18n/analyses.json' with { type: 'json' };
+import changelog from '../../content/i18n/changelog.json' with { type: 'json' };
 import labels from '../../content/i18n/labels.json' with { type: 'json' };
 import notfound from '../../content/i18n/notfound.json' with { type: 'json' };
 import plates from '../../content/i18n/plates.json' with { type: 'json' };
@@ -22,7 +23,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { academy, analyses, labels, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
+export const NAMESPACES = { academy, analyses, changelog, labels, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -45,6 +46,35 @@ export type MessageKey =
   | 'academy.tick'
   | 'academy.done.journal'
   | 'analyses.punchError'
+  | 'changelog.title'
+  | 'changelog.intro'
+  | 'changelog.running'
+  | 'changelog.current'
+  | 'changelog.unreleased'
+  | 'changelog.count'
+  | 'changelog.all'
+  | 'changelog.search'
+  | 'changelog.searchHint'
+  | 'changelog.scope'
+  | 'changelog.anyScope'
+  | 'changelog.version'
+  | 'changelog.anyVersion'
+  | 'changelog.kinds'
+  | 'changelog.empty'
+  | 'changelog.notes'
+  | 'changelog.badge'
+  | 'changelog.kind.breaking'
+  | 'changelog.kind.feat'
+  | 'changelog.kind.fix'
+  | 'changelog.kind.perf'
+  | 'changelog.kind.docs'
+  | 'changelog.kind.test'
+  | 'changelog.kind.ci'
+  | 'changelog.kind.build'
+  | 'changelog.kind.chore'
+  | 'changelog.badgeMore'
+  | 'changelog.announce'
+  | 'changelog.coming'
   | 'labels.exercise.armCircles'
   | 'labels.exercise.pushups'
   | 'labels.exercise.shadowbox'
@@ -233,6 +263,8 @@ export type MessageKey =
   | 'routes.analyser.blurb'
   | 'routes.index.label'
   | 'routes.index.blurb'
+  | 'routes.changes.label'
+  | 'routes.changes.blurb'
   | 'routes.settings.label'
   | 'routes.settings.blurb'
   | 'search.open'
@@ -512,6 +544,10 @@ export interface MessageParams {
   'academy.lessonNo': { n: string | number; };
   'academy.done.journal': { n: string | number; };
   'analyses.punchError': { biasForce: string | number; biasSpeed: string | number; forceHigh: string | number; forceLow: string | number; speedHigh: string | number; speedLow: string | number; };
+  'changelog.running': { version: string | number; };
+  'changelog.unreleased': { version: string | number; };
+  'changelog.count': { releases: string | number; shown: string | number; total: string | number; };
+  'changelog.badge': { version: string | number; };
   'labels.count.pushups': { n: string | number; };
   'labels.count.armCircles': { n: string | number; };
   'labels.count.shadowbox': { n: string | number; };

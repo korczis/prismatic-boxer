@@ -79,6 +79,8 @@ export const FOLDERS = {
   content: 'The definitions of content/ in the app: thresholds and exercise interfaces, one '
     + 'file each, imported by a module derived from the tree (ADR 0012)',
   biomech: 'The metric table and what it drives: overlay, live charts, panels, hints',
+  changelog: 'CHANGELOG.md as data: every release and change, read at build time for the '
+    + 'changes page and the version badge',
   demo: 'The kinematic athlete that drives the demo and the tests',
   entities: 'The entity pages: every row of every table (exercise, technique, fault, metric, '
     + 'plan, term, session ...) as derived page data, and the relation graph between them',

@@ -511,11 +511,11 @@ fact ([`scripts/share/card.mjs`](scripts/share/card.mjs)). Chromium rasterises e
 the sha256 of its SVG, so the same registry gives the same bytes and a stale image is visible.
 
 <!-- boxer:derived:begin share -->
-**451 share pages in each of 2 languages** (cs, en): 902 pages and 902 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
+**452 share pages in each of 2 languages** (cs, en): 904 pages and 904 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
 
 | Pages | Per language | Example |
 | --- | --- | --- |
-| App routes (`src/ui/routes.ts`) | 16 | [s/trenink/](https://korczis.github.io/prismatic-boxer/s/trenink/) |
+| App routes (`src/ui/routes.ts`) | 17 | [s/trenink/](https://korczis.github.io/prismatic-boxer/s/trenink/) |
 | Cviky (`exercise`) | 7 + index | [s/k/exercise/armCircles/](https://korczis.github.io/prismatic-boxer/s/k/exercise/armCircles/) |
 | Techniky (`technique`) | 21 + index | [s/k/technique/jab/](https://korczis.github.io/prismatic-boxer/s/k/technique/jab/) |
 | Obrana (`defence`) | 5 + index | [s/k/defence/slip/](https://korczis.github.io/prismatic-boxer/s/k/defence/slip/) |
@@ -746,7 +746,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 82 rules in force (project: 18, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 83 rules in force (project: 19, vendor/fleet: 3, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->
