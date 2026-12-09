@@ -19,7 +19,7 @@ import {
 } from './ui/shell';
 import { mountSearch } from './ui/search';
 import { startAlpine, toast } from './ui/stores';
-import { versionBadge, versionHtml } from './ui/version';
+import { fitBadge, versionBadge, versionHtml } from './ui/version';
 import {
   cameraStored, offerInstall, registerServiceWorker, reloadOnLostChunk, shouldRegister,
   watchConnection, watchUpdates,
@@ -133,6 +133,7 @@ document.querySelector('[data-testid="search-keys"]')!.textContent =
   /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K';
 document.getElementById('build-version')!.outerHTML = versionHtml();
 document.getElementById('version-badge')!.outerHTML = versionBadge('#/zmeny');
+fitBadge(document.getElementById('navbar-row')!);
 skipTo(document.querySelector('[data-testid="skip"]')!, document.getElementById('main')!);
 mountSwitcher(document, window, import.meta.env.BASE_URL);
 cues().muted = soundPrefs().muted;

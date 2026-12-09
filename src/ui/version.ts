@@ -63,8 +63,8 @@ export function versionHtml(b: BuildInfo = build(), style = APP_STYLE): string {
 /**
  * The version as a badge beside the app's brand: `v1.3.0`, leading to what it brought (#/zmeny).
  * Its name starts with what it shows (WCAG 2.5.3); a thumb's target around a small badge. From
- * sm up: on a phone it wraps the fixed navbar onto a second row that hides the page's crumbs, so
- * there the sidebar's version line says it.
+ * sm up, and only while fitBadge() finds the navbar one row; otherwise the sidebar's version line
+ * says it.
  */
 export function versionBadge(href: string, b: BuildInfo = build()): string {
   return `<a href="${href}" data-testid="version-badge" data-version="${b.version}" `
@@ -76,6 +76,27 @@ export function versionBadge(href: string, b: BuildInfo = build()): string {
 }
 
 /**
+ * Keeps the badge only while the navbar stays one row: the bar is fixed, and a second row would
+ * cover the top of the page. Whether it fits is measured, not assumed from a breakpoint, because
+ * the brand's and the actions' widths follow the fonts each system has. Returns the measure, run
+ * now and on every resize.
+ */
+export function fitBadge(row: HTMLElement, win: Window = window): () => void {
+  const fit = (): void => {
+    const badge = row.querySelector<HTMLElement>('[data-testid="version-badge"]');
+    if (!badge) return;
+    badge.hidden = false;
+    const first = row.firstElementChild as HTMLElement | null;
+    const last = row.lastElementChild as HTMLElement | null;
+    const wrapped = !!first && !!last && last.offsetTop > first.offsetTop + first.offsetHeight / 2;
+    badge.hidden = wrapped || badge.offsetWidth === 0;
+  };
+  fit();
+  win.addEventListener('resize', fit);
+  return fit;
+}
+
+/**
  * The landing's announcement above its title, Flowbite's hero pill: "Novinky | v1.3.0 →", the
  * running version leading to what it brought. From sm up: on a phone it would push the hero's
  * athlete below the fold, so there the footer's version line says it.
@@ -84,7 +105,8 @@ export function versionAnnouncement(href: string, b: BuildInfo = build()): strin
   return `<a href="${href}" data-testid="version-badge" data-version="${b.version}" `
     + 'class="mb-5 hidden min-h-12 items-center gap-3 rounded-full bg-gray-100 py-1 ps-1 '
     + 'pe-4 text-sm text-gray-700 sm:inline-flex hover:bg-gray-200 dark:bg-gray-800 '
-    + 'dark:text-white dark:hover:bg-gray-700"><span class="rounded-full bg-primary-700 px-3 py-1 text-xs '
+    + 'dark:text-white dark:hover:bg-gray-700">'
+    + '<span class="rounded-full bg-primary-700 px-3 py-1 text-xs '
     + `font-semibold text-white">${t('changelog.announce')}</span><span class="font-medium">`
     + `v${b.version}</span>${icon()}</a>`;
 }
