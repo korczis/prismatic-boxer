@@ -79,7 +79,7 @@ export function versionBadge(href: string, b: BuildInfo = build()): string {
  * Keeps the badge only while the navbar stays one row: the bar is fixed, and a second row would
  * cover the top of the page. Whether it fits is measured, not assumed from a breakpoint, because
  * the brand's and the actions' widths follow the fonts each system has. Returns the measure, run
- * now and on every resize.
+ * now, on every resize and whenever the actions change size.
  */
 export function fitBadge(row: HTMLElement, win: Window = window): () => void {
   const fit = (): void => {
@@ -93,6 +93,10 @@ export function fitBadge(row: HTMLElement, win: Window = window): () => void {
   };
   fit();
   win.addEventListener('resize', fit);
+  // The actions grow after load (install, camera, the search's shortcut): measure again. Their
+  // width does not depend on the badge, so this cannot loop.
+  const actions = row.lastElementChild;
+  if (actions && typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(actions);
   return fit;
 }
 

@@ -33,17 +33,19 @@ test('the app beside its brand and the landing above its title show the version,
 test('the badge shows only while the navbar stays one row, which then covers none of the page',
   async ({ page }) => {
     // The navbar is fixed: a badge that wrapped it onto a second row would hide the crumbs
-    // beneath. Whether it fits is measured in the page, so it holds for every system's fonts.
-    // At 360 px the bar wraps already without it on Linux fonts, a fault of its own: #119.
+    // beneath. Whether it fits is measured in the page, so it holds for every system's fonts:
+    // wherever the badge shows, the bar is one row. (On Linux fonts the bar wraps at some widths
+    // without the badge too, a fault of its own: #119.)
     const badge = page.getByTestId('version-badge');
-    for (const width of [390, 412, 640, 768, 1024, 1280]) {
+    for (const width of [360, 390, 412, 640, 768, 1024, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('app/#/k/constant');
       await expect(page.locator('#crumbs')).toBeVisible();
+      if (width < 640) await expect(badge).toBeHidden();
+      if (!(await badge.isVisible())) continue;
       const nav = (await page.locator('nav[aria-label="Hlavní"]').boundingBox())!;
       const crumbs = (await page.locator('#crumbs').boundingBox())!;
       expect(nav.y + nav.height, `${width} px`).toBeLessThanOrEqual(crumbs.y);
-      if (width < 640) await expect(badge).toBeHidden();
     }
     // A desktop has the room. A brand that no longer leaves it (wider fonts, a longer name)
     // gives the badge up at the next resize rather than wrap the bar.
