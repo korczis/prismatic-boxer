@@ -10,7 +10,9 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin, type ResolvedConfig } from 'vite';
-import { type BundleInfo, type SwManifest, swManifest } from './precache';
+import {
+  type BundleInfo, type ChunkInfo, entryChunks, type SwManifest, swManifest, withInlinedEntries,
+} from './precache';
 
 export const SW_ENTRY = fileURLToPath(new URL('./sw-entry.ts', import.meta.url));
 export const SW_FILE = 'sw.js';
@@ -74,16 +76,25 @@ export function codeOf(out: BuildOutput | BuildOutput[]): string {
 
 export function serviceWorker(): Plugin {
   let config: ResolvedConfig;
+  // The page entries as they are before Vite's HTML plugin removes those it inlines.
+  let entries: ChunkInfo[] = [];
   return {
     name: 'boxer-service-worker',
     apply: 'build',
     configResolved(c) {
       config = c;
     },
+    generateBundle: {
+      order: 'pre',
+      handler(_, bundle) {
+        entries = entryChunks(bundle as unknown as BundleInfo);
+      },
+    },
     async writeBundle(options, bundle) {
       const pub = config.publicDir ? listFiles(config.publicDir) : [];
       const out = options.dir ?? config.build.outDir;
-      const manifest = swManifest(bundle as unknown as BundleInfo, config.root, pub, revision(),
+      const all = withInlinedEntries(bundle as unknown as BundleInfo, entries);
+      const manifest = swManifest(all, config.root, pub, revision(),
         (f, fromPublic) => sha256(readFileSync(join(fromPublic ? config.publicDir : out, f))),
         sha256);
       const code = await bundleWorker(manifest, config.build.minify !== false);

@@ -14,13 +14,8 @@
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <script>
-      // The stored theme before the first paint; BoxER is dark unless asked.
-      (function () {
-        var t = localStorage.getItem('color-theme');
-        document.documentElement.classList.toggle('dark', t !== 'light');
-      })();
-    </script>
+    <!-- The theme: the registry (src/theme/themes.ts) writes it here, before the first paint. -->
+    <!--theme:head-->
     <script type="module" src="/src/viz3d/embed.ts"></script>
   </head>
   <body class="bg-gray-50 antialiased dark:bg-gray-900">

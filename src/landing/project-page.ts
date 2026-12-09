@@ -4,21 +4,26 @@ import './landing.css';
 import Alpine from 'alpinejs';
 import 'flowbite';
 import { mountAmbient } from '../ambient';
+import { mountSwitcher } from '../i18n/switcher';
 import { keepSidebarHonest } from '../ui/shell';
+import { applyChoice, currentTheme } from '../theme/dom';
+import { nextChoice } from '../theme/themes';
 
 Alpine.data('page', () => ({
   dark: document.documentElement.classList.contains('dark'),
+  theme: currentTheme().id,
 
   toggleTheme() {
-    this.dark = !this.dark;
-    document.documentElement.classList.toggle('dark', this.dark);
-    localStorage.setItem('color-theme', this.dark ? 'dark' : 'light');
+    const t = applyChoice(nextChoice(currentTheme().id, false));
+    this.dark = t.dark;
+    this.theme = t.id;
   },
 }));
 
 window.Alpine = Alpine;
 Alpine.start();
 mountAmbient(document.body);
+mountSwitcher(document, window, import.meta.env.BASE_URL);
 // The sidebar is pinned from lg up, a drawer below; there a chosen section closes it.
 const sidebar = document.getElementById('sidebar')!;
 keepSidebarHonest(sidebar, 1024);

@@ -305,8 +305,9 @@ describe('kinds', () => {
     const places = readFileSync('src/ui/places.ts', 'utf8');
     const viewFile = (path: string) => {
       const line = places.split('\n').find((l) => l.startsWith(`  '${path}': `))!;
+      const render = /render\w+/.exec(line)?.[0];
       const from = /import\('([^']+)'\)/.exec(line)?.[1] ?? new RegExp(
-        `import \\{ ${/render\w+/.exec(line)![0]} \\} from '([^']+)'`).exec(places)![1];
+        `import \\{[^}]*\\b${render}\\b[^}]*\\} from '([^']+)'`).exec(places)![1];
       return join('src/ui', `${from}.ts`);
     };
     for (const { path } of ROUTES) {

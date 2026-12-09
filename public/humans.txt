@@ -5,6 +5,6 @@
 /* SITE */
   Site: https://korczis.github.io/prismatic-boxer/
   Licence: MIT
-  Language: Czech (site), English (source and documentation)
+  Language: Czech and English (site), English (source and documentation)
   Standards: HTML5, CSS3, WebAssembly; Node >=22
-  Components: @axe-core/playwright, @mediapipe/tasks-vision, @playwright/test, @tailwindcss/vite, @vitest/coverage-v8, alpinejs, chart.js, cytoscape, d3, echarts, flowbite, flowbite-typography, monocart-coverage-reports, p5, tailwindcss, three, typescript, vite, vitest
+  Components: @axe-core/playwright, @mediapipe/tasks-vision, @playwright/test, @tailwindcss/vite, @vitest/coverage-v8, alpinejs, chart.js, cytoscape, d3, echarts, flowbite, flowbite-typography, iwer, monocart-coverage-reports, p5, tailwindcss, three, typescript, vite, vitest

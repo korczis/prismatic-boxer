@@ -1,0 +1,15 @@
+id: "M011"
+title: "Po porodu: a pink, careful programme for mothers after birth"
+slug: "postpartum-programme"
+order: 11
+priority: "p2"
+problem: "The owner wrote on 2026-12-08 (relayed by the orchestrating session): \"Bude růžová verze pro maminky po porodu s kalanetikou, jogou a pilates\". BoxER has two fixed themes and no programme for the weeks after birth, and the gentle floor, yoga and pilates moves such a programme needs are not recognised."
+outcome: "Themes are data (dark, light and Růžová) used by every surface; a Po porodu programme opens from its own landing link in the pink theme, starts only after the person confirms a doctor or physiotherapist cleared her, makes no medical claims, and counts a move only once its Rhai script exists."
+acceptance_criteria:
+  - "I050 to I053 are each done or cancelled with a reason"
+validation:
+  - "majordomus plan status --milestone M011"
+evidence_required:
+  - "milestone_verified"
+depends_on: []
+created_at: "2026-12-08"

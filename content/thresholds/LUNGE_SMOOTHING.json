@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_SMOOTHING",
+  "value": 0.5,
+  "unit": "share",
+  "doc": "Weight of each new picture of a knee angle at the reference frame rate (SMOOTHING_FRAME_MS): a longer gap weighs more, a shorter one less."
+}

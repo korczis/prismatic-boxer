@@ -49,6 +49,14 @@ const stored = (page: Page) => page.evaluate(() => (JSON.parse(localStorage
   .sessions);
 
 const app = (page: Page) => page.locator('#app');
+/**
+ * The demo's six charts, once drawn. The demo journal is computed in the page, its trainings run
+ * through the kernel's analysers on the main thread: under an 8x slower CPU that is 4.3 s from the
+ * page to the charts, and on a cold, loaded CI runner past the 5 s default (both projects failed
+ * the first try and passed the retry). The wait is for that work, not for a slow assertion.
+ */
+const demoDrawn = (page: Page) =>
+  expect(app(page)).toHaveAttribute('data-charts', '6', { timeout: 15_000 });
 const drillCard = (page: Page) => page.getByTestId('drill-card');
 
 test('an empty journal explains the page and offers the demo, never written to the journal',
@@ -61,7 +69,7 @@ test('an empty journal explains the page and offers the demo, never written to t
     await page.getByTestId('demo-on').click();
     await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(page).toHaveURL(/demo=1/);
-    await expect(app(page)).toHaveAttribute('data-charts', '6');
+    await demoDrawn(page);
     await expect(app(page)).toHaveAttribute('data-streaming', 'false');
     expect(await stored(page)).toEqual([]);
     // Every tile drills; a demo training opens here, with the 3D replay's data in its slot.
@@ -78,7 +86,7 @@ test('an empty journal explains the page and offers the demo, never written to t
 
 test('the demo saved on request becomes the journal, with its biomechanics', async ({ page }) => {
   await page.goto(`${PAGE}?demo=1`);
-  await expect(app(page)).toHaveAttribute('data-charts', '6');
+  await demoDrawn(page);
   await page.getByTestId('demo-save').click();
   await expect(page.getByTestId('toast')).toContainText('Uloženo do deníku');
   await expect(page.getByTestId('demo-banner')).toHaveCount(0);
@@ -294,7 +302,7 @@ test('every chart drills from a tap anywhere in its plot', async ({ page }) => {
   await trend.click({ position: { x: 2, y: 2 } });
   await expect(drillCard(page)).toHaveCount(0);
   await page.goto(`${PAGE}?demo=1`);
-  await expect(app(page)).toHaveAttribute('data-charts', '6');
+  await demoDrawn(page);
   const bio = page.getByTestId('chart-biomech');
   await bio.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const b = (await bio.boundingBox())!;
@@ -348,7 +356,7 @@ for (const w of WIDTHS) {
     test('the analyses, a drill and the explanations are usable', async ({ page, isMobile }) => {
       onItsDevice(isMobile, w.width);
       await page.goto(`${PAGE}?demo=1&drill=fault:guardDown`);
-      await expect(app(page)).toHaveAttribute('data-charts', '6');
+      await demoDrawn(page);
       await expect(drillCard(page)).toBeVisible();
       await expectUsable(page);
       for (const id of ['about-trend', 'table-weekly', 'guide-use', 'guide-mistakes']) {

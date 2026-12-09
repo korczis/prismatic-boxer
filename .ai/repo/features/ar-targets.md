@@ -8,7 +8,7 @@ headline: AR lapy - virtual pads placed from your own shoulders, hit only by pun
 summary: src/ar/ places the pads from the pose, judges hits with the shadowbox analyser, plays the demo athlete as a sparring partner and opens an optional WebXR session; src/ui/ar.ts is the #/ar view with live charts and its Czech manual, docs/ar.md the method.
 status: draft
 weight: 45
-domain: project
+domain: spatial
 rules: [project.everything-interlinked, project.readme-derived, project.e2e-covers-ui]
 docs: [docs/ar.md]
 adrs: [adr-0001, adr-0002, adr-0005]
@@ -37,3 +37,7 @@ positions are measured on the demo athlete. The WebXR preview judges nobody's pu
 
 A labelled landmark trace of real punches, from a person who consented, replayed through
 `padHitEvents`. Until then every number behind this feature comes from the synthetic athlete.
+
+## On the landing
+
+- Opens: `app/#/ar?src=demo`

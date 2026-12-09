@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "SQUAT_SMOOTHING",
+  "value": 0.5,
+  "unit": "share",
+  "doc": "Share of the distance to each new knee angle the squat reading moves per frame: it steadies the angle a squat is judged by."
+}

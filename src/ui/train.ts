@@ -212,19 +212,26 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     el.className = badge(ex ? 'lime' : 'gray');
   }
 
+  /** Nothing has started: a phone shows the start buttons first, above the picture. */
+  function setIdle(on: boolean) {
+    stage.dataset.idle = String(on && mode === 'auto');
+  }
+
   function showError(code: string) {
     const help = CAMERA_HELP[code] ?? CAMERA_HELP.unsupported;
-    bind('error').innerHTML = `<div class="flex items-start gap-3 rounded-lg border
-      border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-800 dark:bg-gray-800
-      dark:text-red-400" role="alert" data-testid="camera-error" data-code="${esc(code)}">
-      ${icon('alert', 'h-5 w-5 shrink-0')}
-      <div class="flex-1"><p class="font-semibold">${esc(help.title)}</p>
-        <p class="mt-1">${esc(help.text)}</p>
-        <div class="mt-3 flex flex-wrap gap-2"><button type="button" class="${BTN.secondary}" data-action="camera"
+    // Automatic mode's own start buttons are right above the message.
+    const ways = mode === 'auto' ? '' : `<div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" class="${BTN.secondary}" data-action="camera"
             >Zkusit znovu</button>
           <button type="button" class="${BTN.secondary}" data-action="demo"
             data-testid="fallback-demo">Pustit ukázku</button>
-        </div></div></div>`;
+        </div>`;
+    bind('error').innerHTML = `<div class="flex items-start gap-3 rounded-lg border
+      border-red-300 bg-red-50 p-3 text-sm text-red-800 sm:p-4 dark:border-red-800 dark:bg-gray-800
+      dark:text-red-400" role="alert" data-testid="camera-error" data-code="${esc(code)}">
+      ${icon('alert', 'h-5 w-5 shrink-0')}
+      <div class="flex-1"><p class="font-semibold">${esc(help.title)}</p>
+        <p class="mt-1">${esc(help.text)}</p>${ways}</div></div>`;
   }
 
   function resize() {
@@ -289,6 +296,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     const gen = ++startGen;
     const current = () => !disposed && gen === startGen;
     srcKind = kind;
+    setIdle(false);
     bind('error').innerHTML = '';
     bind('placeholder').hidden = true;
     bind('framing').hidden = !overlayOn;
@@ -360,6 +368,7 @@ export function renderTraining(root: HTMLElement, route: Route): () => void {
     setPresence(null);
     setDetected(null);
     bind('placeholder').hidden = false;
+    setIdle(true);
     showError(code);
     paint();
   }
@@ -1190,22 +1199,31 @@ export function cameraHint(): string {
   return `Horní polovina těla stačí na: ${names(false)}. Celé tělo potřebují: ${names(true)}.`;
 }
 
+/** What a phone leaves out until something runs, so that the start buttons need no scrolling. */
+const BUSY = 'group-data-[idle=true]/stage:hidden lg:group-data-[idle=true]/stage:block';
+
 function skeleton(mode: Mode, ex: Exercise | null): string {
   const title = mode === 'auto' ? 'Kamera' : mode === 'routine' ? 'Sestava' : 'Cvik';
   const guide = href('/navody', ex && EXERCISES.includes(ex) ? { ex } : {});
+  // A run keeps its picture first, so its camera error lies over it; automatic mode says it under
+  // the start buttons, where it moves nothing.
+  const auto = mode === 'auto';
+  const error = (cls: string) => `<div data-bind="error" class="${cls}"></div>`;
   return `
   <h1 class="sr-only">Trénink: ${esc(title)}</h1>
-  <div id="stage" class="overflow-hidden rounded-lg border border-gray-200 bg-white
-    dark:border-gray-700 dark:bg-gray-800" data-testid="stage" data-mode="${mode}">
+  <div id="stage" class="group/stage overflow-hidden rounded-lg border border-gray-200 bg-white
+    dark:border-gray-700 dark:bg-gray-800" data-testid="stage" data-mode="${mode}"
+    data-idle="${auto}">
     <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 p-3
       dark:border-gray-700">
       <span class="text-sm font-semibold text-gray-900 dark:text-white" data-bind="title"
         data-testid="stage-title">${esc(title)}</span>
+      <span class="contents group-data-[idle=true]/stage:hidden">
       <span data-bind="detected" data-testid="detected-exercise" data-exercise=""
         class="${badge('gray')}">Čekám na cvik</span>
       <span data-bind="presence" data-testid="presence" data-present="" hidden></span>
       <span data-bind="model" data-testid="model-status" data-state="idle" hidden
-        class="${badge('gray')}"></span>
+        class="${badge('gray')}"></span></span>
       <span class="ms-auto flex items-center gap-1">
         <button type="button" class="glove inline-flex items-center justify-center rounded-lg
           text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
@@ -1256,9 +1274,10 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
           aria-label="Souhrn série" class="absolute inset-x-0 bottom-0 max-h-full min-h-full
           scroll-mt-32 overflow-y-auto sm:min-h-0 border-t border-gray-200 bg-white px-4 py-1
           sm:py-2 dark:border-gray-700 dark:bg-gray-800"></div>
-        <div data-bind="error" class="absolute inset-x-3 bottom-3"></div>
+        ${auto ? '' : error('absolute inset-x-3 bottom-3')}
       </div>
-      <div class="flex flex-col gap-4 p-4 sm:p-6 lg:col-span-2" data-bind="panel">
+      <div class="flex flex-col gap-4 p-4 group-data-[idle=true]/stage:order-first sm:p-6
+        lg:col-span-2 lg:group-data-[idle=true]/stage:order-none" data-bind="panel">
         <div>
           <p data-bind="eyebrow" class="text-xs font-semibold tracking-widest text-primary-800
             uppercase dark:text-primary-400"></p>
@@ -1266,7 +1285,7 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
             font-bold text-gray-900 sm:text-3xl dark:text-white"></h2>
           <p data-bind="set" class="text-sm text-gray-500 dark:text-gray-400"></p>
         </div>
-        <div data-bind="rep-count" data-testid="rep-count" data-count="">
+        <div data-bind="rep-count" data-testid="rep-count" data-count="" class="${BUSY}">
           <span data-bind="big" data-testid="big" class="digits block text-7xl leading-none
             font-extrabold text-gray-900 sm:text-8xl dark:text-white"></span>
           <span data-bind="big-label" class="text-base text-gray-500 dark:text-gray-400"></span>
@@ -1274,12 +1293,13 @@ function skeleton(mode: Mode, ex: Exercise | null): string {
         <div data-bind="counting-paused" data-testid="counting-paused" role="status" hidden
           class="flex items-center gap-2 rounded-lg p-3 text-base font-semibold
           dark:bg-gray-900"></div>
-        <p data-bind="next" data-testid="next" class="text-base font-medium text-gray-700
-          dark:text-gray-300"></p>
+        <p data-bind="next" data-testid="next" class="${BUSY} text-base font-medium
+          text-gray-700 dark:text-gray-300"></p>
         <div data-bind="alerts" class="flex flex-col gap-2" aria-live="assertive"></div>
         <div data-bind="technique" data-testid="technique" class="flex flex-wrap gap-2" hidden>
         </div>
         <div data-bind="controls" class="mt-auto flex flex-col gap-3"></div>
+        ${auto ? error('empty:hidden') : ''}
         <div data-bind="extra"></div>
         <div data-bind="exercise-live" data-frame="exercise-live" data-testid="exercise-live"
           class="rounded-lg bg-white dark:bg-gray-800" hidden></div>

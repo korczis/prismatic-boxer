@@ -1,0 +1,37 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "academy",
+  "description": "The academy (src/ui/academy.ts, src/academy/curriculum.ts): a course per kind the app recognises, each lesson's three steps and its state. The courses and the lessons are named by the registry's kinds and rows; only these words are the page's own.",
+  "messages": {
+    "title": { "cs": "Akademie", "en": "Academy" },
+    "lead": {
+      "cs": "Učební plán ze všeho, co BoxER pozná: každý cvik a každá technika je lekce. Kombinace přijde na řadu po úderech, ze kterých se skládá. Lekci splní trénink zapsaný v deníku, nebo ji odškrtneš sám.",
+      "en": "A curriculum of everything BoxER recognises: every exercise and every technique is a lesson. A combination comes after the punches it is made of. A training saved in the journal completes a lesson, or you tick it off yourself."
+    },
+    "local": {
+      "cs": "Odškrtnutí zůstávají jen v tomto zařízení, stejně jako deník.",
+      "en": "Ticks stay on this device only, like the journal."
+    },
+    "count": {
+      "cs": "{done} z {all, plural, one {# lekce} few {# lekcí} other {# lekcí}}",
+      "en": "{done} of {all, plural, one {# lesson} other {# lessons}}"
+    },
+    "progress": { "cs": "Postup akademií", "en": "Progress through the academy" },
+    "courseProgress": { "cs": "Postup kurzem {name}", "en": "Progress through {name}" },
+    "courses": { "cs": "Kurzy akademie", "en": "Academy courses" },
+    "all": { "cs": "Vše", "en": "All" },
+    "next.title": { "cs": "Další lekce", "en": "Next lesson" },
+    "next.go": { "cs": "Začít lekci", "en": "Start the lesson" },
+    "next.none": { "cs": "Všechny lekce máš hotové.", "en": "Every lesson is done." },
+    "lessonNo": { "cs": "Lekce {n}", "en": "Lesson {n}" },
+    "after": { "cs": "Nejdřív:", "en": "First:" },
+    "step.understand": { "cs": "Pochop", "en": "Understand" },
+    "step.watch": { "cs": "Podívej se", "en": "Watch" },
+    "step.practise": { "cs": "Vyzkoušej", "en": "Try it" },
+    "tick": { "cs": "Mám hotovo", "en": "Done" },
+    "done.journal": {
+      "cs": "V deníku: {n, plural, one {# trénink} few {# tréninky} other {# tréninků}}",
+      "en": "In the journal: {n, plural, one {# training} other {# trainings}}"
+    }
+  }
+}

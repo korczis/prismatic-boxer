@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "FORM_SHARE",
+  "value": 0.5,
+  "unit": "share",
+  "doc": "Share of a circle's circling pictures with bent arms (or a small circle) beyond which the circle is named for it."
+}

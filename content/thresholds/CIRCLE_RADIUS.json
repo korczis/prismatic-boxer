@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "CIRCLE_RADIUS",
+  "value": 0.6,
+  "unit": "share",
+  "doc": "Wrist distance from the shoulder in the circling plane, as a share of arm length, under which a circle is small."
+}

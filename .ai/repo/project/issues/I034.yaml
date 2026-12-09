@@ -23,6 +23,16 @@ evidence_required:
 created_at: "2026-12-07"
 started_at: 2026-12-07T21:26:25Z
 started_event: sha256:24604cb31083f61001ab2d26ae70b8e8f5589d96b75059dcac870c39f3398b1f
-updated_at: 2026-12-07T21:26:26Z
+updated_at: 2026-12-08T11:51:19Z
 verified_at: 2026-12-07T21:26:26Z
 verified_event: sha256:0d8ccd2af8b05135cb5a6c6889b7a229e615a22b47316b71d619e1f784420a1b
+completed_at: 2026-12-08T11:51:19Z
+completed_event: sha256:9766d759c88345dfd7b543b78526c51796bfddf879e976f6a5a3930a4a12d58e
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "Pages run 48017104257"
+    result: "CI (tests/unit/release.test.ts proves the semver gate refuses a bump smaller than the commits demand), Deploy, Verify production and Release passed; the Release job, which needs Verify production, tagged v1.2.0 on 2123ec8, the commit production was verified to serve"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/48017104257"
+    commit: 2123ec8d90a764eb2abf97ca0c32e6488ac31bab
+    recorded_at: 2026-12-08T11:51:18Z

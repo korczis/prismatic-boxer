@@ -12,8 +12,8 @@ import { SEEN_VISIBILITY } from '../../src/vision/framing';
 import { BONES, EXERCISES } from '../../src/vision/types';
 import { EXERCISE_NAME, FAULT_TEXT } from '../../src/ui/labels';
 import {
-  DEFAULT_MOTION, isMotion, MOTIONS, programmeOf, readMaximised, readMotion, writeMaximised,
-  writeMotion,
+  DEFAULT_MOTION, exercisesOf, isMotion, MOTIONS, needsScripts, programmeOf, readMaximised,
+  readMotion, writeMaximised, writeMotion,
 } from '../../src/landing/motions';
 import { P5_VERSION, preventTranslationFetch, translationKey } from '../../src/landing/p5-offline';
 import { byRole, ECOSYSTEM, ROLE_NAME, ROLE_ORDER } from '../../src/landing/ecosystem';
@@ -96,6 +96,17 @@ describe('story', () => {
     for (const [f, text] of Object.entries(FAULT_TEXT)) {
       expect(FAULT_LABEL[f as keyof typeof FAULT_LABEL]).toBe(text);
     }
+  });
+});
+
+describe('the motions of the simulator', () => {
+  it('show the exercises their programmes show, and need the scripts of the scripted ones', () => {
+    expect(Object.fromEntries(MOTIONS.map((m) => [m.id, exercisesOf(m.id)]))).toEqual({
+      pushups: ['pushups'], circles: ['armCircles'], shadowbox: ['shadowbox'],
+      faults: ['pushups', 'shadowbox'],
+    });
+    expect(MOTIONS.filter((m) => needsScripts(m.id)).map((m) => m.id))
+      .toEqual(['pushups', 'circles', 'faults']);
   });
 });
 

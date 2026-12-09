@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "POSE_GAP",
+  "value": 500,
+  "unit": "ms",
+  "doc": "How long a joint may drop out of view, or a frame be missing, before a movement in progress is forgotten: the model loses a far leg for a frame or two all the time."
+}

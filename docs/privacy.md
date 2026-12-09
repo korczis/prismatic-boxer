@@ -16,7 +16,8 @@ storage. The site is static: GitHub Pages serves files and receives nothing back
   picture) on `window.boxerFrames` in that tab, for replaying a training through the analysers;
   closing the tab drops them, and nothing sends them anywhere.
 - **The per-frame arithmetic** (smoothing, angles, biomechanics) runs in the
-  [Rust kernel](wasm.md) compiled to WebAssembly, or in its TypeScript twin, in the same tab.
+  [Rust kernel](wasm.md) compiled to WebAssembly, or in its TypeScript twin, in the same tab; the exercise scripts
+  (push-ups, squats, arm circles, jumping jacks, lunges and the plank) run only in the kernel.
 - **Sound cues** are synthesised locally (Web Audio); spoken corrections use the browser's own
   speech synthesis (see [the limits](#what-this-does-not-protect) for what that can mean).
 - **No analytics, no accounts, no cookies, no script loaded from elsewhere.** MediaPipe, which
@@ -79,26 +80,34 @@ What BoxER keeps about you is in `localStorage`, under these keys:
 <!-- boxer:derived:begin storage -->
 | Key | Holds | Defined at |
 | --- | --- | --- |
+| `boxer.academy.v1` | The academy lessons the person ticked off by hand, as a list of kind/id; a lesson the journal already holds needs no tick | [`academy/curriculum.ts:21`](../src/academy/curriculum.ts#L21) |
 | `boxer.ambient` | The living background: on or off, and its intensity | [`ambient/index.ts:17`](../src/ambient/index.ts#L17) |
 | `boxer.hud.v1` | The overlay switch, the open panel and the body mass, if the person set one | [`biomech/prefs.ts:4`](../src/biomech/prefs.ts#L4) |
-| `color-theme` | Light or dark, once the person chose one | [`landing/main.ts:250`](../src/landing/main.ts#L250) |
+| `boxer.lang` | The language chosen with the switcher (cs or en); the site's bare root address follows it (ADR 0014) | [`i18n/switcher.ts:12`](../src/i18n/switcher.ts#L12) |
 | `<language>-<P5_VERSION>` | An empty p5.js translation table, stored so that p5 does not fetch one from another origin (the landing's hero and the living background) | [`landing/p5-offline.ts:8`](../src/landing/p5-offline.ts#L8) |
+| `boxer.postpartum.v1` | That the person confirmed a doctor or physiotherapist cleared her for the Po porodu programme: the word "cleared" and nothing else, no date | [`postpartum/programme.ts:179`](../src/postpartum/programme.ts#L179) |
 | `boxer.journal.v1` | The journal: records, weekly goal, settings and routines | [`store/journal.ts:10`](../src/store/journal.ts#L10) |
+| `color-theme` | The theme (dark, light, Růžová or the system's), once the person chose one or opened a link that names one (the link's parameter is then taken out of the address); delete-all removes it with the boxer.* keys | [`theme/themes.ts:126`](../src/theme/themes.ts#L126) |
 | `boxer.draft.ui.v1` | The training view of a draft (mode, exercise, camera or demo), so it reopens as it was | [`ui/adapters.ts:57`](../src/ui/adapters.ts#L57) |
 | `boxer.sound.v1` | Sound on or off, and spoken corrections on or off | [`ui/adapters.ts:128`](../src/ui/adapters.ts#L128) |
+| `boxer.sidebar.folded.v1` | The sidebar's subgroups the person folded (their ids, nothing else) | [`ui/sidebar.ts:59`](../src/ui/sidebar.ts#L59) |
 | `boxer.draft.v1` | The training in progress, so a reload resumes it | [`workout/draft.ts:11`](../src/workout/draft.ts#L11) |
 <!-- boxer:derived:end storage -->
 
 Besides them, the service worker keeps this site's own files in the browser's Cache Storage
-(`boxer-<version>`, `boxer.clients`), the tab keeps the time of its last recovery reload in
-`sessionStorage` (`boxer.reloaded`), and the tests switch the worker on for a local preview with
-`boxer.sw` ([`register.ts`](../src/pwa/register.ts)). None of them holds anything about you.
+(`boxer-<version>`, `boxer.clients`), the tab keeps in `sessionStorage` the time of its last
+recovery reload (`boxer.reloaded`) and the note that the browser's languages already chose the
+site's language once this session (`boxer.lang.auto`, [`entry.ts`](../src/i18n/entry.ts)), and the
+tests switch the worker on for a local preview with `boxer.sw`
+([`register.ts`](../src/pwa/register.ts)). None of them holds anything about you.
 
 Export and import are JSON files you download and choose yourself. **Settings → Soukromí →
-Smazat všechna data** deletes every `boxer.*` key after a second confirming tap
-([`deleteAll`](../src/privacy/local.ts)). The theme, the empty p5.js table and the service
-worker's copy of this site's files stay, as does a backup you downloaded; clearing the site's
-data in the browser removes them as well.
+Smazat všechna data** deletes every `boxer.*` key and the remembered theme (`color-theme`)
+after a second confirming tap ([`deleteAll`](../src/privacy/local.ts)): a remembered Růžová
+would hint that the Po porodu programme was opened, so it goes with the rest, and the page
+shows the default theme again. The empty p5.js table and the service worker's copy of this
+site's files stay, as does a backup you downloaded; clearing the site's data in the browser
+removes them as well.
 
 The body mass is optional. It is set in Settings, kept only under `boxer.hud.v1`, and used
 only for the estimates with a mass in them ([biomechanics](biomechanics.md)).

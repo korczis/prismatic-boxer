@@ -203,7 +203,10 @@ describe('the relation graph', () => {
     // Raised arms are the shoulder's angle; a knee ahead or inside and a lean are no joint's.
     expect(faultMetric('armsLow')?.id).toBe('shoulderAngle');
     for (const f of ['kneeForward', 'kneeValgus', 'torsoLean']) expect(faultMetric(f), f).toBeNull();
-    expect(out('constant', 'LUNGE_SPLIT')).toEqual(['exercise/lunges']);
+    // A shared threshold leads to every exercise whose script reads it.
+    expect(out('constant', 'LUNGE_SPLIT').sort()).toEqual(['exercise/lunges', 'exercise/squats']);
+    expect(out('constant', 'PLANK_TILT')).toEqual(expect.arrayContaining(['exercise/pushups',
+      'exercise/squats']));
     expect(out('exercise', 'plank')).not.toContain('metric/reps');
     expect(faultMetric('guardDown')).toBeNull();
     expect(faultMetric('nothing')).toBeNull();
@@ -307,7 +310,7 @@ describe('derivations', () => {
     expect(roleOf('BLOCK_HOLD')).toBe('Podle něj aplikace pozná: Kryt.');
     expect(roleOf('RETURN_FAST')).toBe('Stojí na něm heslo: Návrat do gardy.');
     expect(roleOf('HOME_SPEED')).toBe('Počítá s ním analyzátor cviku Shadowboxing.');
-    expect(roleOf('POSE_GAP')).toContain('výpadů, panáků a planku');
+    expect(roleOf('POSE_GAP')).toMatch(/^Počítá s ním analyzátor cviku /);
     expect(constantText('JACK_FEET_OPEN')).toBe('2× šířka boků');
     expect(unitOf('JACK_FEET_OPEN')).toBe('šířky boků');
     expect(roleOf('LYING_TILT')).toContain('záběr kamery');

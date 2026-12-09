@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "SQUAT_DROP",
+  "value": 0.2,
+  "unit": "share",
+  "doc": "How far the hips must go down in the picture for a squat, as a share of the torso's height standing: knees that bend on a chair or in a run stay above."
+}

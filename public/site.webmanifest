@@ -1,7 +1,7 @@
 {
   "name": "Prismatic BoxER",
   "short_name": "BoxER",
-  "description": "Tréninkový deník s kamerou: kliky, točení rukama a shadowboxing se poznají samy.",
+  "description": "Tréninkový deník s kamerou: pozná, co cvičíš, počítá opakování a hlídá techniku.",
   "lang": "cs",
   "start_url": "./app/",
   "scope": "./",

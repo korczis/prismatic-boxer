@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "LUNGE_KNEE_DROP",
+  "value": 0.5,
+  "unit": "share",
+  "doc": "Rear knee height above the floor, as a share of its shin, at or below which it is down."
+}

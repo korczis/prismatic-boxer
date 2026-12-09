@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "JACK_ARMS_UP",
+  "value": 140,
+  "unit": "deg",
+  "doc": "Arm elevation from hanging down at or above which the arms are up in a jumping jack: hands over the head."
+}

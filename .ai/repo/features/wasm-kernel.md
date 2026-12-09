@@ -19,9 +19,14 @@ tags: [wasm, rust, performance]
 ## What it does
 
 It moves the hot arithmetic of every camera frame into WebAssembly next to the pose model:
-the One Euro filter, the joint angles and the biomechanics (`crates/kernel/src/biomech.rs`).
+the One Euro filter, the joint angles, the biomechanics (`crates/kernel/src/biomech.rs`) and the
+exercise scripts of `content/` (`crates/kernel/src/scripts.rs`).
 
 ## What it does not do
 
-It does not yet run every analyser: push-ups are a script in the kernel, the other exercises'
-state machines are still TypeScript.
+It does not yet run every analyser: push-ups, squats, arm circles, jumping jacks, lunges and the
+plank are scripts in the kernel; shadowboxing and its techniques are still TypeScript (I047).
+
+## On the landing
+
+- Opens: `projekt/#f-wasm-kernel`

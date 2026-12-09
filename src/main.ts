@@ -2,47 +2,48 @@ import 'flowbite';
 import './styles.css';
 import { mountAmbient } from './ambient/app';
 import { ENTITY_ROOT } from './entities/route';
+import { pageLocale } from './i18n/locale';
+import { mountSwitcher } from './i18n/switcher';
+import { t } from './i18n/t';
+import { viewLang } from './i18n/views';
 import { scriptFailure, watchScripts } from './kernel/scripts';
 import { cues, soundPrefs } from './ui/adapters';
 import { esc, icon, setCrumbs } from './ui/dom';
+import { KERNEL_FAILED } from './ui/labels';
 import { NOT_FOUND, renderNotFound } from './ui/notfound';
 import { type Place, PLACES, placeOf } from './ui/places';
-import { GROUPS } from './ui/routes';
 import { parse } from './ui/router';
-import { focusDrawer, keepSidebarHonest, skipTo } from './ui/shell';
+import {
+  closeDrawers, closeDrawersWith, focusDrawer, keepSidebarHonest, overlay, OVERLAYS, skipTo,
+} from './ui/shell';
+import { mountSearch } from './ui/search';
+import { sheetNav, sideNav } from './ui/sidebar';
+import { mountSubgroups } from './ui/sidebar-mount';
 import { startAlpine, toast } from './ui/stores';
-import { versionHtml } from './ui/version';
+import { fitBadge, versionBadge, versionHtml } from './ui/version';
 import {
   cameraStored, offerInstall, registerServiceWorker, reloadOnLostChunk, shouldRegister,
   watchConnection, watchUpdates,
 } from './pwa/register';
 
 function paintNav(active: string): void {
-  const side = document.querySelector('[data-nav="sidebar"]');
-  const bottom = document.querySelector('[data-nav="bottom"]');
-  if (side) {
-    const item = (n: Place) => `<li><a href="#${n.path}" data-testid="side-${n.path
-      .slice(1) || 'home'}" class="group flex min-h-11 items-center rounded-lg p-2 text-base
-      font-medium text-gray-900 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700 ${active === n.path
-      ? 'bg-gray-100 dark:bg-gray-700' : ''}" ${active === n.path ? 'aria-current="page"' : ''}>
-      ${icon(n.icon, `h-6 w-6 ${active === n.path ? 'text-gray-900 dark:text-white'
-        : 'text-gray-500 group-hover:text-gray-900 dark:text-gray-400 '
-        + 'dark:group-hover:text-white'}`)}<span
-        class="ml-3">${esc(n.label)}</span></a></li>`;
-    const list = (g: number) => `<ul data-group="${g}" class="space-y-2${g ? ' mt-5 border-t '
-      + 'border-gray-200 pt-5 dark:border-gray-700' : ''}">${PLACES.filter((n) => n.group === g)
-      .map(item).join('')}</ul>`;
-    side.innerHTML = Array.from({ length: GROUPS }, (_, g) => list(g)).join('');
-  }
-  if (bottom) {
-    bottom.innerHTML = PLACES.filter((n) => n.tab).map((n) => `<a href="#${n.path}"
-      data-testid="tab-${n.path
-      .slice(1) || 'home'}" class="group inline-flex flex-col items-center justify-center px-2
+  const nav = (name: string) => document.querySelector<HTMLElement>(`[data-nav="${name}"]`)!;
+  const id = (n: Place) => n.path.slice(1) || 'home';
+  const current = (n: Place) => (active === n.path ? 'aria-current="page"' : '');
+  // The sidebar and the sheet Víc are one component, drawn from the route table.
+  nav('sidebar').innerHTML = sideNav(PLACES, active);
+  mountSubgroups(nav('sidebar'));
+  nav('bottom').innerHTML = PLACES.filter((n) => n.tab).map((n) => `<a href="#${n.path}"
+      data-testid="tab-${id(n)}" class="group inline-flex flex-col items-center justify-center px-2
       hover:bg-gray-50 dark:hover:bg-gray-700 ${active === n.path
       ? 'text-primary-800 dark:text-primary-400' : 'text-gray-500 dark:text-gray-400'}"
-      ${active === n.path ? 'aria-current="page"' : ''}>${icon(n.icon, 'mb-1 h-6 w-6')}
+      ${current(n)}>${icon(n.icon, 'mb-1 h-6 w-6')}
       <span class="text-xs">${esc(n.label)}</span></a>`).join('');
-  }
+  // The sheet Víc holds what the bar has no room for.
+  nav('more').innerHTML = sheetNav(PLACES, active);
+  // Its button is lit while the page shown is one of them.
+  document.querySelector('[data-testid="tab-more"]')!.setAttribute('aria-current',
+    String(PLACES.some((n) => n.path === active && n.group !== null && !n.tab)));
 }
 
 let cleanup: (() => void) | null = null;
@@ -63,18 +64,14 @@ function route(): void {
   // An entity page sits under the library, the shelf that leads to it.
   const entity = here?.path === ENTITY_ROOT;
   paintNav(entity ? '/knihovna' : here?.path ?? '');
-  // On a phone the sidebar is a Flowbite drawer: a chosen place closes it.
-  const fb = (window as unknown as { FlowbiteInstances?: { getInstance(t: string, id: string):
-    { hide(): void; isVisible(): boolean } | undefined } }).FlowbiteInstances;
-  const drawer = fb?.getInstance('Drawer', 'sidebar');
-  if (drawer?.isVisible()) {
-    drawer.hide();
-    // The drawer took the focus with it: the chosen place has it now, once focusDrawer has seen
-    // the drawer close and made the page reachable again.
-    queueMicrotask(() => document.getElementById('main')!.focus({ preventScroll: true }));
-  }
+  // On a phone the navigation is in Flowbite drawers: a chosen place closes them.
+  closeDrawers(document.getElementById('main')!);
   setCrumbs(!here ? [[NOT_FOUND, '']]
     : here.path === '/' ? [] : [[here.label, `#${here.path}`]]);
+  // On a page in another language, a view whose words are not yet in the catalogue says so.
+  const lang = viewLang(pageLocale(), here ? here.path : null);
+  if (lang) root.lang = lang;
+  else root.removeAttribute('lang');
   cleanup = view(root, r);
   const label = here?.label ?? NOT_FOUND;
   // An entity page names itself once its row is known (src/ui/entity.ts).
@@ -86,11 +83,38 @@ function route(): void {
 
 const { toasts } = startAlpine();
 mountAmbient(document.body);
-keepSidebarHonest(document.getElementById('sidebar')!);
-focusDrawer(document.getElementById('sidebar')!, document.querySelector('[data-testid="menu"]')!,
-  document.querySelectorAll<HTMLElement>('[data-behind-drawer]'));
+const main = document.getElementById('main')!;
+const sidebar = document.getElementById('sidebar')!;
+for (const [id, [type, button]] of Object.entries(OVERLAYS)) {
+  const el = document.getElementById(id)!;
+  if (type === 'Drawer') keepSidebarHonest(el);
+  // The search lies over the desktop's sidebar too.
+  focusDrawer(el, document.querySelector(`[data-testid="${button}"]`)!, [
+    ...document.querySelectorAll<HTMLElement>('[data-behind-drawer]'),
+    ...type === 'Modal' ? [sidebar] : []]);
+}
+closeDrawersWith(main);
+// Search from anywhere: the palette (Ctrl/Cmd+K) and the field of the sheet Víc.
+const picked = () => closeDrawers(main);
+mountSearch(document.querySelector('[data-search="palette"]')!, 'palette', {
+  picked, autofocus: true,
+});
+const places = document.querySelector<HTMLElement>('[data-nav="more"]')!;
+mountSearch(document.querySelector('[data-search="sheet"]')!, 'sheet', {
+  picked, typed: (on) => { places.hidden = on; },
+});
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k') return;
+  e.preventDefault();
+  overlay('search')?.show();
+});
+document.querySelector('[data-testid="search-keys"]')!.textContent =
+  /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K';
 document.getElementById('build-version')!.outerHTML = versionHtml();
+document.getElementById('version-badge')!.outerHTML = versionBadge('#/zmeny');
+fitBadge(document.getElementById('navbar-row')!);
 skipTo(document.querySelector('[data-testid="skip"]')!, document.getElementById('main')!);
+mountSwitcher(document, window, import.meta.env.BASE_URL);
 cues().muted = soundPrefs().muted;
 window.addEventListener('hashchange', route);
 // The first tap anywhere unlocks sound for the cues that follow without a tap.
@@ -99,6 +123,8 @@ window.addEventListener('pointerdown', () => void cues().unlock().catch(() => un
 });
 route();
 const scriptsAlert = document.getElementById('scripts-failed')!;
+// The page's words name the exercises of content/exercises, whichever they are.
+scriptsAlert.querySelector('[data-scripted]')!.textContent = `${KERNEL_FAILED.title}.`;
 scriptsAlert.querySelector('button')!.addEventListener('click', () => location.reload());
 watchScripts(() => {
   scriptsAlert.hidden = !scriptFailure();
@@ -131,8 +157,8 @@ if (import.meta.env.PROD && shouldRegister(location.hostname, localStorage)) {
       container: navigator.serviceWorker, win: window, doc: document, reload,
     }, (accept) => {
       toasts.dismiss(offered);
-      offered = toast('Nová verze aplikace je připravená. Běžící trénink nejdřív dokonči.', {
-        action: 'Načíst znovu', run: accept, ms: 0,
+      offered = toast(t('shell.updateReady'), {
+        action: t('shell.updateLoad'), run: accept, ms: 0,
       });
     });
     tell('hello');

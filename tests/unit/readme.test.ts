@@ -258,7 +258,9 @@ describe('the generator', () => {
     expect(run.stderr).toBe('');
     expect(run.status).toBe(0);
     expect(run.stdout).toMatch(/derived files current/);
-  }, 60000);
+    // The whole generator in a child process: 44-51 s on a CI runner with coverage before train 9
+    // (runs 48103169180, 48104504965), 64 s once its pages, share pages and programme joined.
+  }, 120000);
 
   it('reads storage keys, test groups and page summaries', () => {
     expect(storageKeys([{ path: 'src/a.ts', text: "x\nexport const DRAFT_KEY = 'k.v1';\n" }]))

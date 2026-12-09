@@ -134,7 +134,7 @@ describe('algoglyph snapshot', () => {
   it('writes a snapshot of the linked plates and counts the live ones', () => {
     const ids = PLATES.map((p) => p.id);
     const text = algoglyph.snapshot(catalogue, ids);
-    expect(text).toContain('"live": 4');
+    expect(text).toContain(`"live": ${PLATES.length}`);
     expect(text).toContain('"wings": 2');
     expect(() => algoglyph.snapshot(catalogue, ['missing'])).toThrow(/no plate missing/);
     expect(algoglyph.snapshot({}, [])).toContain('"live": 0');

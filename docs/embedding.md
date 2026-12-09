@@ -59,7 +59,8 @@ A page that plays skeletons with `controls="none"` gives its reader a way to sto
 ### The figure of a page
 
 [`src/viz3d/panel.ts`](../src/viz3d/panel.ts) is the moving figure of every page that explains a
-movement: the technique and exercise guides, the entity pages and the glossary. `panelHtml(panel,
+movement: the technique and exercise guides, the entity pages, the glossary and the landing's live
+cards. `panelHtml(panel,
 at, max)` writes it and `mountPanel(root, panel, params)` drives it: one slider, one pause and one
 full-screen button, with the moment and the full screen in the address. The page starts with the
 2D figure of [`src/ui/figure.ts`](../src/ui/figure.ts); three.js loads when the figure comes near
@@ -158,6 +159,29 @@ scrolls the page and one moving sideways turns the body. Pinch to zoom, or use t
 Ctrl, or after a click into the skeleton; otherwise the wheel scrolls the page. With the
 skeleton focused: arrows turn, `+` and `-` zoom, space plays and pauses, Home returns to the start. Under `prefers-reduced-motion` a
 skeleton does not play by itself: it shows the moment of the first hit, with a play button unless `controls` is `none`.
+
+## VR and AR
+
+Where the browser offers a WebXR `immersive-vr` session (the Quest browser, Android Chrome with a
+headset), the laboratory and every figure in full screen show **Prohlédnout ve VR**. A sheet says
+what follows; its button starts the session. The person stands 1.3 m in front of the skeleton,
+at its true size, on its floor (`local-floor`), and can walk around it. The values of the joints
+float beside them, 3 cm a line, and a model's estimate carries the same note as on the page.
+
+| Controller | Does |
+|---|---|
+| Trigger | Plays and stops |
+| Grip | Slower: 1×, ½×, ¼×, then real time again |
+| Thumbstick sideways | Moves time, 1 s of the clip per second held fully over |
+| B or Y | Leaves the session |
+
+Where the device also offers `immersive-ar`, **Postavit do pokoje (AR)** stands the same skeleton
+on the floor of the room, 1.3 m ahead; it is not anchored to a found plane. `view.enterXr(mode)`
+starts either session from code. The page's one renderer and context go into the session and
+come back after it: the other skeletons of the page wait meanwhile. The button appears only when
+`navigator.xr.isSessionSupported()` says yes ([`src/viz3d/xr-button.ts`](../src/viz3d/xr-button.ts)),
+and the session's code ([`src/viz3d/immersive.ts`](../src/viz3d/immersive.ts)) loads on its
+click: without WebXR nothing more is downloaded. The suite drives it in Meta's IWER emulator.
 
 ## Performance
 

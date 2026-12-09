@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "ARMS_STRAIGHT",
+  "value": 145,
+  "unit": "deg",
+  "doc": "Elbow angle under which the arms count as bent while circling."
+}

@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 import { threshold } from '../../src/content';
+import { KERNEL_FAILED } from '../../src/ui/labels';
 import { expect, test } from './fixtures';
 
-// Push-ups are counted by a Rhai script in the WebAssembly kernel (ADR 0012), which has no
-// TypeScript twin. When it does not load, or fails on a frame, the page says so and everything
-// else counts on: the other exercises, the timer and the manual count. A download is tried again
-// until it succeeds, and the page takes its words back.
+// Push-ups, squats and arm circles are counted by Rhai scripts in the WebAssembly kernel
+// (ADR 0012), which have no TypeScript twin. When the kernel does not load, or a script fails on
+// a frame, the page says so and everything else counts on: the other exercises, the timer and the
+// manual count. A download is tried again until it succeeds, and the page takes its words back.
 
 const WASM = '**/wasm/boxer_kernel.wasm';
 const missing = (page: Page) => page.route(WASM, (route) => route.fulfill({ status: 404 }));
@@ -39,17 +40,17 @@ const counted = (page: Page) => async () =>
   Number(await page.getByTestId('rep-count').getAttribute('data-count'));
 
 for (const [name, fail] of [['that did not load', missing], ['that fails', failing]] as const) {
-  test(`training with a script ${name}: the error is shown and squats count`, async ({ page }) => {
+  test(`training with a script ${name}: the error is shown, shadowboxing counts`, async ({ page }) => {
     const errors = pageErrors(page);
     await fail(page);
-    await page.goto('app/#/trenink?mode=auto&src=demo&demo=squats&speed=3');
+    await page.goto('app/#/trenink?mode=auto&src=demo&demo=shadowbox&speed=3');
     const alert = page.getByTestId('kernel-failed');
-    await expect(alert).toContainText('Kliky se teď nepočítají');
+    await expect(alert).toContainText(KERNEL_FAILED.title);
     // The stage carries it too, for the full screen.
     await expect(page.getByTestId('stage-scripts')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-scripts', 'failed');
     await expect(page.getByTestId('detected-exercise'))
-      .toHaveAttribute('data-exercise', 'squats', { timeout: 30_000 });
+      .toHaveAttribute('data-exercise', 'shadowbox', { timeout: 30_000 });
     await expect.poll(counted(page), { timeout: 30_000 }).toBeGreaterThan(2);
     expect(errors).toEqual([]);
   });
@@ -87,7 +88,7 @@ test('a kernel delayed past the limit: the stage says so, and push-ups count', a
     if (++asked > 1) await route.continue();
   });
   await page.goto('app/#/trenink?mode=auto&src=demo&demo=pushups&speed=3', { waitUntil: 'commit' });
-  await expect(page.getByTestId('stage-scripts')).toHaveText('Načítám počítání kliků…');
+  await expect(page.getByTestId('stage-scripts')).toHaveText(KERNEL_FAILED.loading);
   await expect(page.getByTestId('kernel-failed')).toBeHidden();
   await page.clock.fastForward(threshold('KERNEL_STALL') + 1000);
   await expect(page.getByTestId('kernel-failed')).toBeVisible();
@@ -110,11 +111,13 @@ test('one failed request, then success: push-ups count without a reload', async 
 test('the views that run the analysers open under the alert', async ({ page }) => {
   const errors = pageErrors(page);
   await missing(page);
-  await page.goto('app/#/analyzator?ex=squats');
+  await page.goto('app/#/analyzator?ex=shadowbox');
   await expect(page.getByTestId('kernel-failed')).toBeVisible();
   await expect(page.getByTestId('analyser-count')).not.toHaveText('0');
-  await page.goto('app/#/analyzator?ex=pushups');
-  await expect(page.getByTestId('analyser-count')).toHaveText('0');
+  for (const ex of ['pushups', 'squats', 'lunges', 'plank']) {
+    await page.goto(`app/#/analyzator?ex=${ex}`);
+    await expect(page.getByTestId('analyser-count')).toHaveText('0');
+  }
   for (const path of ['knihovna', 'analyza', 'k/constant/PUSHUP_DOWN']) {
     await page.goto(`app/#/${path}`);
     await expect(page.locator('#app h1').first()).toBeVisible();
@@ -141,18 +144,20 @@ test('the landing draws what it can, says what it cannot, then draws the rest', 
   const errors = pageErrors(page);
   await missing(page);
   await page.goto('?motion=pushups&lab=pushups');
-  await expect(page.getByTestId('sim-detected')).toHaveText('Kliky se teď nepočítají');
+  await expect(page.getByTestId('sim-detected')).toHaveText(KERNEL_FAILED.title);
   for (const id of ['vitalni-funkce', 'laborator', 'replay']) {
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     await expect(page.locator(`#${id}`).getByTestId('kernel-failed').first()).toBeVisible();
   }
-  // The arm circles need no script.
-  await expect(page.locator('[data-chart="circles"]')).toHaveAttribute('data-rendered', /./);
+  // The arm circles are a script too (I043): their chart says so.
+  await expect(page.locator('[data-chart="circles"]').getByTestId('kernel-failed')).toBeVisible();
   // Once the kernel is here, what could not be drawn is drawn.
   await back(page);
   await expect(page.getByTestId('kernel-failed')).toHaveCount(0, { timeout: 30_000 });
   await expect(page.locator('#replay')).toHaveAttribute('data-state', 'done');
-  await expect(page.locator('[data-chart="elbow"]')).toHaveAttribute('data-rendered', /./);
+  for (const chart of ['elbow', 'circles']) {
+    await expect(page.locator(`[data-chart="${chart}"]`)).toHaveAttribute('data-rendered', /./);
+  }
   expect(errors).toEqual([]);
 });
 
@@ -179,10 +184,10 @@ test('the landing gauge of push-ups waits for a late kernel, says it failed, the
   // settle only when the download gives up (KERNEL_STALL), and the loading is over by then.
   await page.goto('?gauge=pushups', { waitUntil: 'commit' });
   const card = await gauge(page);
-  await expect(card.getByTestId('gauge-loading')).toHaveText('Načítám počítání kliků…');
+  await expect(card.getByTestId('gauge-loading')).toHaveText(KERNEL_FAILED.loading);
   await expect(card.getByTestId('gauge-value')).toHaveCount(0);
   answer();
-  await expect(card.getByTestId('kernel-failed')).toContainText('Kliky se teď nepočítají');
+  await expect(card.getByTestId('kernel-failed')).toContainText(KERNEL_FAILED.title);
   await expect(card.getByTestId('gauge-loading')).toHaveCount(0);
   await back(page);
   await expect(card.getByTestId('gauge-value')).toHaveText(/\d/, { timeout: 30_000 });
@@ -190,16 +195,20 @@ test('the landing gauge of push-ups waits for a late kernel, says it failed, the
   expect(errors).toEqual([]);
 });
 
-test('with a script that fails, the landing gauge says so for push-ups only', async ({ page }) => {
+test('with a script that fails, the landing gauge says so for scripted exercises only', async ({
+  page,
+}) => {
   const errors = pageErrors(page);
   await failing(page);
   await page.goto('?gauge=pushups');
   const card = await gauge(page);
   await expect(card.getByTestId('kernel-failed')).toBeVisible();
-  await page.getByTestId('gauge-squats').click();
+  await page.getByTestId('gauge-shadowbox').click();
   await expect(card.getByTestId('gauge-value')).toHaveText(/\d/);
   await expect(card.getByTestId('kernel-failed')).toHaveCount(0);
-  await page.getByTestId('gauge-pushups').click();
-  await expect(card.getByTestId('kernel-failed')).toBeVisible();
+  for (const ex of ['squats', 'pushups', 'lunges', 'plank']) {
+    await page.getByTestId(`gauge-${ex}`).click();
+    await expect(card.getByTestId('kernel-failed')).toBeVisible();
+  }
   expect(errors).toEqual([]);
 });

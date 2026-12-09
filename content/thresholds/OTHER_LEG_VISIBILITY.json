@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "OTHER_LEG_VISIBILITY",
+  "value": 0.7,
+  "unit": "share",
+  "doc": "Confidence from which the other leg has a say too: below it, its knee is partly a guess."
+}

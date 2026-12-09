@@ -100,7 +100,9 @@ const ARMS = [11, 12, 13, 14, 15, 16];
 /** How far off the punch figures are at worst (%), measured on synthetic strokes of four shapes
  *  with a known speed, 3 to 9 m/s, at 25 to 60 fps with 5 mm of jitter; tests/unit/strokes.test.ts
  *  holds the kernel to it. */
-export const PUNCH_ERROR = { speedLow: 50, speedHigh: 15, forceLow: 75, forceHigh: 40 } as const;
+export const PUNCH_ERROR = { speedLow: 45, speedHigh: 20, forceLow: 65, forceHigh: 60 } as const;
+/** How far off the mean of many punches is at most (%), speed and force, on the same strokes. */
+export const PUNCH_BIAS = { speed: 8, force: 18 } as const;
 
 const ANGLE_NAMES: Record<string, { name: string; label: string; context: Context }> = {
   elbow: { name: 'Elbow', label: 'loket', context: 'any' },
@@ -191,7 +193,7 @@ export const METRICS: readonly Metric[] = [
     id: 'sessionPeak', group: 'motion', symbol: 'v̂_session', name: 'Session peak wrist speed',
     label: 'rekord', unit: 'm/s', digits: 1, estimate: false, sided: true, joints: LIMBS.wrist,
     anchor: 'panel', context: 'standing', hud: false, slot: at(S.SESSION_PEAK_L),
-    formula: () => 'max v since the camera or the demo started',
+    formula: () => 'max v, or a punch\'s peak, since the camera or the demo started',
   }),
   kernel({
     id: 'jerk', group: 'motion', symbol: 'j', name: 'Wrist jerk (smoothness)', label: 'ryv',
@@ -237,7 +239,9 @@ export const METRICS: readonly Metric[] = [
     anchor: 'joint', context: 'standing', hud: 'wide', slot: at(S.PUNCH_SPEED_L),
     after: at(S.PUNCH_COUNT_L),
     formula: (c) => `max v from the moment the wrist leaves the shoulder faster than `
-      + `${c.PUNCH_ON} m/s until it turns back or slows below ${c.PUNCH_OFF} m/s; a hand rests `
+      + `${c.PUNCH_ON} m/s until it turns back or slows below ${c.PUNCH_OFF} m/s, raised by the `
+      + 'share of the peak a span averages away from a minimum-jerk stroke of that path, the span '
+      + `taken as at most ${c.SAMPLING_MAX} of the stroke; a hand rests `
       + `${c.PUNCH_REFRACTORY_MS} ms between punches`,
   }),
   kernel({
@@ -254,7 +258,8 @@ export const METRICS: readonly Metric[] = [
     joints: [...LIMBS.wrist, 13, 14], anchor: 'none', context: 'standing', hud: false,
     slot: at(S.PUNCH_ENERGY_L), after: at(S.PUNCH_COUNT_L),
     formula: (c) => `Eₚ ≈ max ½ · m · (${c.SEGMENTS[4].massPct} % · v_f² + `
-      + `${c.SEGMENTS[6].massPct} % · v²), v_f the speed of the forearm's centre of mass`,
+      + `${c.SEGMENTS[6].massPct} % · v²), v_f the speed of the forearm's centre of mass, raised `
+      + 'with the square of the punch speed\'s correction',
   }),
   kernel({
     id: 'punchReach', group: 'punch', symbol: 'r', name: 'Punch reach', label: 'dosah',
@@ -516,8 +521,11 @@ export const GROUP_NOTES: Record<Group, { title: string; assumes: string; limits
     limits: 'force moves the arm in the air and is many times below the impact on a bag. On '
       + 'synthetic straights of known speed (3 to 9 m/s, 25 to 60 fps) one punch reads '
       + `${PUNCH_ERROR.speedLow} % low to ${PUNCH_ERROR.speedHigh} % high in speed and `
-      + `${PUNCH_ERROR.forceLow} % low to ${PUNCH_ERROR.forceHigh} % high in force, the fastest `
-      + 'lowest: compare averages, not single punches. '
+      + `${PUNCH_ERROR.forceLow} % low to ${PUNCH_ERROR.forceHigh} % high in force, as the frames `
+      + 'happen to fall on its peak; the mean of many is within '
+      + `${PUNCH_BIAS.speed} % in speed and ${PUNCH_BIAS.force} % in force, so compare averages, `
+      + 'not single punches. The fastest frame is corrected for the share of the peak a frame '
+      + 'averages away, from how long a stroke of that path takes. '
       + 'Hooks are found by the wrist leaving the shoulder, so a tight one can be missed. Arm '
       + 'circles move as fast, so these are shown only while the analyser sees shadowboxing. The '
       + 'count of strikes measured is the kernel\'s own; the diary and the big number are the '

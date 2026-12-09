@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { findings, THEMES, WIDTHS } from './mobile-first';
 
 // The repository's one mobile-first and accessibility gate (rule project.mobile-first): every
-// page of the build and every view of the app, at six widths, dark and light. The pages are the
+// page of the build and every view of the app, at six widths, in every theme. The pages are the
 // build's own HTML entries and the app's own navigation, so a new one is judged the day it is
 // added; the states below are what the navigation cannot list.
 const STATES = [
@@ -17,6 +17,7 @@ const STATES = [
   'app/#/trenink?mode=auto&src=demo&demo=footwork&go=1',
   'app/#/slovnik?term=jab',
   'app/#/plany?plan=boxerska-kondice',
+  'app/#/po-porodu?day=den-1',
   'app/#/laborator?max=1',
   'app/#/ar?src=demo&rounds=2&go=1',
   'app/#/analyza?demo=1&drill=fault:guardDown',

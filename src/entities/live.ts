@@ -94,11 +94,14 @@ export function metricChart(label: string, all: readonly string[]): ChartSpec[] 
   return [];
 }
 
-/** The exercise whose analyser a source file is, or whose script reads the threshold a file of
- *  content/ defines, or null. */
-export const exerciseOfFile = (path: string): Exercise | null =>
-  EXERCISES.find((ex) => path === `src/analysis/${ex}.ts` || EXERCISE_FILES[ex]?.constants
-    .some((n) => path === `content/thresholds/${n}.json`)) ?? null;
+/** Every exercise whose analyser a source file is, or whose script reads the threshold a file
+ *  of content/ defines: a threshold may be shared (LUNGE_SPLIT, PLANK_TILT). */
+export const exercisesOfFile = (path: string): Exercise[] =>
+  EXERCISES.filter((ex) => path === `src/analysis/${ex}.ts` || EXERCISE_FILES[ex]?.constants
+    .some((n) => path === `content/thresholds/${n}.json`));
+
+/** The first of them, or null. */
+export const exerciseOfFile = (path: string): Exercise | null => exercisesOfFile(path)[0] ?? null;
 
 /** The motion that shows a constant at work: a technique it decides, else its analyser's
  *  exercise, else null. */

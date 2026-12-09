@@ -6,7 +6,7 @@ import {
 import { TUNING } from '../../src/analysis/coach';
 import { faultsOf } from '../../src/guides/catalogue';
 import { analyserExplanation } from '../../src/ui/analyser-explain';
-import { explainer, SECTION_TITLE, SECTIONS, type PageExplanation } from '../../src/ui/explain';
+import { explainer, FOLD_TITLE, SECTION_TITLE, SECTIONS, type PageExplanation } from '../../src/ui/explain';
 import { counted } from '../../src/ui/labels';
 import { exercisesUsed, plansExplanation, workMinutes } from '../../src/ui/plans-explain';
 import { EXERCISES } from '../../src/vision/types';
@@ -33,7 +33,9 @@ describe('the page explainer', () => {
       expect(html).toContain(`data-testid="explain-x-${s}"`);
       expect(html).toContain(SECTION_TITLE[s]);
     }
-    expect(html.match(/<details/g)).toHaveLength(SECTIONS.length);
+    // One more holds them all on a phone.
+    expect(html).toContain(FOLD_TITLE);
+    expect(html.match(/<details/g)).toHaveLength(SECTIONS.length + 1);
     expect(html).not.toMatch(/<details[^>]*open/);
     expect(html).toContain('Oprava: oprava');
     expect(html).toContain('data-testid="explain-x-run"');

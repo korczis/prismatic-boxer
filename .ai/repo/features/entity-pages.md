@@ -8,7 +8,7 @@ headline: Stránky - every exercise, technique, fault, metric, threshold, plan, 
 summary: src/entities/ turns each source table into a kind and each row into a page at #/k/<kind>/<id>; the relations between pages are derived from the code (an analyser's constants, a fault's angle, a technique's exercise), never typed, and every one is walkable both ways.
 status: stable
 weight: 26
-domain: training
+domain: learning
 rules: [project.everything-interlinked, project.viz-ergonomics, project.mobile-first, project.new-code-tested, project.e2e-covers-ui, project.readme-derived]
 docs: [docs/entities.md, docs/architecture.md]
 adrs: [adr-0010]
@@ -34,3 +34,7 @@ the neighbours within the kind. `#/k` lists the kinds, `#/k/<kind>` searches one
 It writes no page by hand: a new row in a source table is a new page, and a relation nobody can
 derive from the code is not shown. A training page exists only on the device whose journal holds
 it.
+
+## On the landing
+
+- Opens: `app/#/k`

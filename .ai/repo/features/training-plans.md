@@ -26,3 +26,7 @@ and no plan ends easier than it starts (a test holds both).
 ## What it does not do
 
 It does not adapt targets to the person, and it keeps no state outside the journal.
+
+## On the landing
+
+- Opens: `app/#/plany`

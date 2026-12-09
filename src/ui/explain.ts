@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 import { esc } from './dom';
 
 /**
@@ -5,7 +6,8 @@ import { esc } from './dom';
  * "vse poradne rozepis, strohe stranky jsou k nicemu"): what the page is for, how to use it,
  * what each element and number means, how it is worked out and where that stops, the usual
  * mistakes with their fixes, where to read on, and an example to run. Only the lead is open;
- * the rest unfolds on demand, so the page itself stays first.
+ * the rest unfolds on demand, and on a phone the sections wait behind one row, so the page itself
+ * stays first.
  *
  * Every number a page passes in is computed by the caller from the code it explains: the text
  * never holds a count of its own.
@@ -38,6 +40,9 @@ export const SECTION_TITLE: Record<Section, string> = {
   links: 'Kam dál',
   example: 'Vyzkoušej hned',
 };
+
+/** The one row that holds the sections on a phone. */
+export const FOLD_TITLE = t('shell.explainFold');
 
 const TEXT = 'text-sm text-gray-700 dark:text-gray-300';
 const LINK = 'font-medium text-primary-800 underline underline-offset-2 hover:no-underline '
@@ -75,17 +80,21 @@ function body(e: PageExplanation, s: Section): string {
   }
 }
 
-/** The explanation block: the lead open, every section a disclosure of its own. */
+/** A disclosure's row: its title and an arrow, turned by `turn` while it is open. */
+const row = (title: string, turn: string) => `<summary class="flex min-h-11 cursor-pointer
+  list-none items-center justify-between gap-2 py-2 text-sm font-semibold text-gray-900
+  focus-visible:ring-4 focus-visible:ring-primary-300 focus-visible:outline-none dark:text-white
+  dark:focus-visible:ring-primary-800">${esc(title)}<svg class="h-4 w-4 shrink-0
+  transition-transform ${turn}" aria-hidden="true" fill="none" viewBox="0 0 24 24"
+  stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round"
+  d="M19 9l-7 7-7-7"/></svg></summary>`;
+
+/** The explanation block: the lead open, every section a disclosure of its own, and on a phone
+ *  all of them behind one row (`phone-fold` in src/styles.css opens it from md up). */
 export function explainer(e: PageExplanation): string {
   const sections = SECTIONS.map((s) => `<details class="group border-t border-gray-200
       dark:border-gray-700" data-testid="explain-${esc(e.id)}-${s}">
-      <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2
-        py-2 text-sm font-semibold text-gray-900 focus-visible:ring-4
-        focus-visible:ring-primary-300 focus-visible:outline-none dark:text-white
-        dark:focus-visible:ring-primary-800">${esc(SECTION_TITLE[s])}<svg class="h-4 w-4
-        shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" fill="none"
-        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round"
-        stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary>
+      ${row(SECTION_TITLE[s], 'group-open:rotate-180')}
       <div class="pb-4">${body(e, s)}</div>
     </details>`).join('');
   return `<section class="mb-4 rounded-lg border border-gray-200 bg-white p-4 sm:p-6
@@ -93,6 +102,10 @@ export function explainer(e: PageExplanation): string {
       aria-label="O této stránce">
     <p class="mb-3 max-w-3xl text-base text-gray-700 dark:text-gray-300"
       data-testid="explain-${esc(e.id)}-intro">${esc(e.intro)}</p>
-    ${sections}
+    <details class="phone-fold group/fold border-t border-gray-200 md:border-t-0
+        dark:border-gray-700" data-testid="explain-${esc(e.id)}-all">
+      ${row(FOLD_TITLE, 'group-open/fold:rotate-180')}
+      ${sections}
+    </details>
   </section>`;
 }

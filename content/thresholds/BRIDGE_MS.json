@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "BRIDGE_MS",
+  "value": 400,
+  "unit": "ms",
+  "doc": "How long an arm may be unreadable in a plane before its turn is no longer joined up: a wrist that crosses the chest passes close to its shoulder as the camera sees it."
+}

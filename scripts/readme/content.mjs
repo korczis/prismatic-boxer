@@ -14,6 +14,22 @@ export const REPORTS = {
   name_fault: 'a fault of the interface',
   show: 'a gauge of the interface and its value on this frame',
   show_phase: 'the phase the exercise is in',
+  floor: 'the largest whole number not above a number, as Math.floor gives it',
+  cross_time: 'how long before this frame a signal crossed a threshold, by linear interpolation'
+    + ' between its last two samples; 0 without a crossing',
+  cross_sigma: 'the standard uncertainty of that time, from the signal\'s curvature, never below'
+    + ' the frame interval over √12 nor above the interval',
+  peak3: 'where the extreme of three samples lies, in frame intervals from the middle one, by the'
+    + ' vertex of their parabola; within half an interval',
+  peak3_sigma: 'the standard uncertainty of that place in time, from the cubic part a parabola'
+    + ' cannot see, never below the frame interval over √12 nor above the interval',
+  keep: 'a row of a window: every column of the interface named once, with its value',
+  rows: 'how many rows a window holds',
+  first: 'a column of the oldest row of a window, which must hold one',
+  quantile: 'a quantile of a column of a window, which must hold a row',
+  quantile_where: 'a quantile of a column over the rows whose other column is at most a limit',
+  forget: 'every row of a window dropped',
+  forget_before: 'the oldest rows of a window dropped while their time is before a limit',
 };
 
 export function contentRegions({ thresholds, exercises }) {

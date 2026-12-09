@@ -1,5 +1,123 @@
 # Changelog
 
+## v1.3.0 — 2026-12-08
+
+Generated from the conventional commits since the previous release
+(`git log --no-merges v1.2.0..v1.3.0`).
+
+### Features
+
+- **plank** the plank is a Rhai script the kernel runs (I046)
+- **search** every word a Czech and English pair, and English finds the same
+- **content** lunges as a Rhai script in the kernel (I044)
+- **kernel** windows of rows for exercise scripts (I044, I046)
+- **content** jumping jacks as a Rhai script in the kernel (I045)
+- **search** search from anywhere, Ctrl/Cmd+K and the sheet Víc
+- **content** arm circles as a Rhai script in the kernel (I043)
+- **content** squats as a Rhai script in the kernel, one file per definition (I042)
+- **ambient** stand still wherever a 3D skeleton is on screen, by the skeletons' own signal
+- **shell** start, navigate and read on a phone without scrolling first
+- **demo** configure synthetic push-up motion
+- **landing** maximise every chart and close it with Escape
+- **train** a live 3D skeleton under the picture, off by default (?3d=1)
+- **viz3d** guides, entity pages and the glossary move in 3D, the 2D figure stays without WebGL
+- **charts** a live chart for every exercise, and every app chart fills the screen
+- **landing** live, clickable, configurable exercise and technique cards
+- **analyser** link the analyser and the 3D laboratory both ways
+- **plans** legs, core and whole-body boxing plans
+- **analyser** the laboratory explains itself for each exercise
+- **train** show the summary after each set and save demo runs as demos
+- **workout** work out the fix, trend and target after a set
+- **kernel** thresholds as script parameters, the kernel fetched by source hash, a clear failure (I037)
+- **content** push-ups as a Rhai script in the kernel, one file per definition (I037, wip)
+- **spike** measure Rhai inside the WebAssembly kernel in CI (I036)
+- **ambient** a living, data-driven p5 background behind every page
+
+### Fixes
+
+- **library** a long source path wraps instead of widening the card's column
+- **kernel** not is a function when the fast operators are off (I043)
+- **kernel** scripts compare and divide numbers as TypeScript did (I043, I045)
+- **coverage** keep page.coverage and skip the read on a hash-only goto
+- **coverage** count lines the tests ran that the gate refused
+- **kernel** a whole number is a number to every host function (I043)
+- **entities** a shared threshold leads to every exercise whose script reads it (I042)
+- **kernel** the failure alert names every exercise a script counts (I042)
+- **features** every feature record validates against feature/v1
+- **overview** one line for the hero's list, so the coverage map keeps it
+- **landing** the push-up gauge waits for the kernel and says when it failed
+- **charts** one expression, so the coverage map keeps its line
+- **guides** the figure's drawing is a line the coverage report sees
+- **ambient** no background at all where a pose is recognised
+- **landing** lead combinations, defences and stances to their own pages
+- **viz3d** values at the joints never overlap, estimates name their model, skeleton first on a phone
+- **kernel** a slow or failed kernel download recovers by itself (I037)
+- **summary** cover the whole picture on a phone, not the advice's lower half
+- **train** keep the open set on reload and report a camera lost while starting
+- **ambient** a lost sketch never reloads the app; blocked storage keeps p5 working
+- **plans** time to get onto the floor, and help that counts squats
+- **landing** the simulator says when the push-up script failed (I037)
+- **kernel** load the scripts behind the page, show a failure and count on (I037)
+- **train** an unplugged camera and a refused save both say so
+- **ambient** address the review, stand still while training, clamp the colours
+- **train** a camera failure in automatic mode saves the open session
+- **content** import the definitions with their JSON attribute, so Playwright loads them in Node (I037)
+- **ambient** lite tier on the training view; contrast check skips text over pictures
+- **ambient** light surfaces never reach a dark page; rest when idle
+
+### Performance
+
+- **kernel** one keep() body for every number of columns (I044)
+- **train** the live 3D skeleton's code loads only when it is switched on
+
+### Tests
+
+- **plank** the plank definition is not the push-up plank's signals (I046)
+- **lunges** without the kernel no lunge is seen, and each coach logs its own failures (I044)
+- **plank** golden outcomes of the plank analyser before its script (I046)
+- **jacks** golden outcomes of the jumping-jack analyser before its script (I045)
+- **lunges** golden outcomes of the TypeScript lunge analyser, frame by frame (I044)
+- **kernel** find each definition by its id, content/exercises is read in file-name order (I043)
+- **landing** see the gauge load before the held kernel gives up
+- **arm-circles** golden outcomes of the TypeScript arm-circle analyser, frame by frame (I043)
+- **squats** golden outcomes of the TypeScript squat analyser, frame by frame (I042)
+- **replay** CI, the landing page and the README read one recording
+- **train** the live 3D skeleton in a browser, its frame cost and the pose rate with it
+- **viz3d** the figure tests scroll first and read a guide with three figures
+- **summary** type the card as an HTML element
+- **landing** several live cards draw through one WebGL context
+- **kernel** a kernel without scripts is refused (I037)
+- **e2e** keep the list of pages and widths the mobile-first gate judged
+- **e2e** judge every page at every width from one load, and each width once
+- **content** parity of angles within a tolerance, so arm64 and x64 agree (I037)
+- **content** the gate's refusals, the script host, the fetched kernel and a kernel that does not load (I037)
+- **ambient** read any computed colour, and prove the contrast check refuses
+- **pushups** golden outcomes of the TypeScript push-up table, frame by frame (I037)
+
+### Documentation
+
+- the pages train 6 changed agree with the code at 05517769
+- **content** derive train 7's docs with its CI-built kernel, record its size and cost
+- **content** derive the docs with the CI-built kernel; a threshold read from its file keeps it as its source (I045)
+- **content** derive the docs with the CI-built kernel, record its size and cost (I043)
+- **plan** record I049, a plank held for whole seconds reads them all
+- **content** regenerate the derived docs for the scripted failure alert (I042)
+- **content** derive the docs from the kernel with the squat script (I042)
+- every hand-written page matches the code at 283b960
+- **plan** close I001, verified live at aedbed1
+- redraw the architecture picture for the combined branches
+- **routine** describe the summary after a set
+- **content** derive the docs with the CI-built kernel, record its size and cost (I036, I037)
+- **content** ADR 0012 decides Rhai in the kernel; rule, feature and docs/content.md (I036, I037)
+- **ambient** regenerate the module graph
+- **ambient** feature record, architecture section and derived tables
+
+### Maintenance
+
+- **plan** close I026, I029, I034, I035 and M001; I013, I036, I040 to verify
+- **landing** derive the simulator motions' exercises from the athlete's labels (I043)
+- **plan** close I022, I023, I032, I033 and I041, live and verified in f65020d
+
 ## v1.2.0 — 2026-12-08
 
 Generated from the conventional commits since the previous release
@@ -236,8 +354,8 @@ Generated from the conventional commits since the previous release
 
 ## v1.0.0 — 2026-12-06
 
-The first release: live at https://korczis.github.io/prismatic-boxer/. Generated from the
-conventional commits from the first one to the tag (`git log --no-merges v1.0.0`).
+Generated from the conventional commits up to the first release
+(`git log --no-merges v1.0.0`).
 
 ### Features
 
@@ -261,6 +379,19 @@ conventional commits from the first one to the tag (`git log --no-merges v1.0.0`
 - **coverage** judge lines, not statement starts, from an unminified coverage build
 - **pushups** judge the body line from the side the camera sees
 
+### Tests
+
+- **coach** a direct switch between exercises closes one session and opens the next
+
+### Documentation
+
+- **changelog** release notes for v1.0.0
+- **stack** @types/node in the derived stack table
+- regenerate the derived docs after the training fixes
+- **wasm** the Rust kernel in the README and docs/wasm.md, with a derived figure
+- **readme** derived, illustrated README and an interlinked docs set
+- **repo** issue forms, PR checklist, Dependabot, contributing and security policy
+
 ### CI and deployment
 
 - **gates** offline gates, kernel and README gates in CI and the .ai gate model
@@ -274,18 +405,6 @@ conventional commits from the first one to the tag (`git log --no-merges v1.0.0`
 - **deps** add Chart.js and D3 for README figures
 - **deps** add Cytoscape for README figures
 - **deps** add Alpine.js and p5.js for the landing page and app widgets
-
-### Tests
-
-- **coach** a direct switch between exercises closes one session and opens the next
-
-### Documentation
-
-- **stack** @types/node in the derived stack table
-- regenerate the derived docs after the training fixes
-- **wasm** the Rust kernel in the README and docs/wasm.md, with a derived figure
-- **readme** derived, illustrated README and an interlinked docs set
-- **repo** issue forms, PR checklist, Dependabot, contributing and security policy
 
 ### Maintenance
 

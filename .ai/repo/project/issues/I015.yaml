@@ -5,16 +5,25 @@ slug: "r15a-derived-links-to-the-algoglyph-one-euro-plate"
 priority: "p2"
 profile: "implementation"
 objective: "Links derived from docs/wasm.md to a One Euro filter plate in algoglyph's signals wing, checked in CI by the algoglyph-links gate. The plate uses synthetic data only."
-why: "The One Euro filter is BoxER's core smoothing; the public simulator explains it without any camera data."
+why: "The One Euro filter is BoxER's core smoothing; the public simulator explains it without any camera data. Widened on 2026-12-08 to algoglyph's Human motion wing: every plate that explains what BoxER computes is linked from the app's entity pages, the glossary and the docs, from one declaration (PLATES' about and docs in src/landing/family.ts)."
 scope:
   - "docs/wasm.md"
   - "src/landing/family.ts"
   - "src/landing/algoglyph-catalogue.ts"
   - "scripts/algoglyph.mjs"
+  - "scripts/readme.mjs"
+  - "scripts/readme/plates.mjs"
+  - "src/ui/plates.ts"
+  - "src/ui/entity-html.ts"
+  - "src/ui/glossary.ts"
+  - "docs/recognition.md"
+  - "docs/biomechanics.md"
+  - "docs/ar.md"
 depends_on: []
 acceptance_criteria:
   - "The One Euro plate is live on algoglyph's catalogue"
   - "yarn algoglyph:check finds 0 broken links, including the One Euro plate"
+  - "Each Human motion plate is linked from the entity pages, glossary entries and doc sections its PLATES entry names; a plate of physics a camera cannot measure is cited as a model"
 validation:
   - "yarn verify"
 evidence_required:

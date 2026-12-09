@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/threshold.schema.json",
+  "name": "PLANK_ELBOW_SMOOTHING",
+  "value": 0.3,
+  "unit": "share",
+  "doc": "Weight of each new picture of the elbow angle at the reference frame rate (SMOOTHING_FRAME_MS) when the plank judges whether the arms are still."
+}

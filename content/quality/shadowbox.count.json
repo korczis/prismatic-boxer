@@ -5,14 +5,14 @@
   "byFps": {
     "5": {
       "lagMs": 0,
-      "bias": -28,
+      "bias": -22,
       "loa95": [
-        -28,
-        -28
+        -22,
+        -22
       ],
-      "rmse": 28,
-      "p95abs": 28,
-      "max": 28,
+      "rmse": 22,
+      "p95abs": 22,
+      "max": 22,
       "runs": 24
     },
     "8": {
@@ -41,86 +41,86 @@
     },
     "12": {
       "lagMs": 0,
-      "bias": -8,
+      "bias": -7,
       "loa95": [
-        -8,
-        -8
+        -7,
+        -7
       ],
-      "rmse": 8,
-      "p95abs": 8,
-      "max": 8,
+      "rmse": 7,
+      "p95abs": 7,
+      "max": 7,
       "runs": 24
     },
     "15": {
       "lagMs": 0,
-      "bias": -8,
+      "bias": -6,
       "loa95": [
-        -8,
-        -8
+        -6,
+        -6
       ],
-      "rmse": 8,
-      "p95abs": 8,
-      "max": 8,
+      "rmse": 6,
+      "p95abs": 6,
+      "max": 6,
       "runs": 24
     },
     "20": {
       "lagMs": 0,
-      "bias": -3,
+      "bias": -2,
       "loa95": [
-        -3,
-        -3
+        -2,
+        -2
       ],
-      "rmse": 3,
-      "p95abs": 3,
-      "max": 3,
+      "rmse": 2,
+      "p95abs": 2,
+      "max": 2,
       "runs": 24
     },
     "24": {
       "lagMs": 0,
-      "bias": -3,
+      "bias": -2,
       "loa95": [
-        -3,
-        -3
+        -2,
+        -2
       ],
-      "rmse": 3,
-      "p95abs": 3,
-      "max": 3,
+      "rmse": 2,
+      "p95abs": 2,
+      "max": 2,
       "runs": 24
     },
     "30": {
       "lagMs": 0,
-      "bias": -2,
+      "bias": 0,
       "loa95": [
-        -2,
-        -2
+        0,
+        0
       ],
-      "rmse": 2,
-      "p95abs": 2,
-      "max": 2,
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
       "runs": 24
     },
     "45": {
       "lagMs": 0,
-      "bias": -2,
+      "bias": 0,
       "loa95": [
-        -2,
-        -2
+        0,
+        0
       ],
-      "rmse": 2,
-      "p95abs": 2,
-      "max": 2,
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
       "runs": 24
     },
     "60": {
       "lagMs": 0,
-      "bias": 3,
+      "bias": 4,
       "loa95": [
-        3,
-        3
+        4,
+        4
       ],
-      "rmse": 3,
-      "p95abs": 3,
-      "max": 3,
+      "rmse": 4,
+      "p95abs": 4,
+      "max": 4,
       "runs": 24
     }
   },
@@ -136,5 +136,5 @@
     3
   ],
   "truthFps": 1000,
-  "corpus": "2b91218703d55127"
+  "corpus": "0778b92f91dfbde7"
 }
