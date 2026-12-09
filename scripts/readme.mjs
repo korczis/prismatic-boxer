@@ -67,6 +67,8 @@ const IMG = 'docs/img';
 
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
+  academy: 'The academy\'s curriculum: a course per kind the app recognises, lessons ordered '
+    + 'by what they are made of, done from the journal or a tick kept on the device',
   ambient: 'The living background of every page: a lazy p5 field stirred by the athlete, in '
     + 'the hue of the page\'s kind, within a contrast budget',
   ar: 'AR pads: targets placed from the body, the hit judge, the sparring demo, WebXR',
@@ -123,6 +125,8 @@ export const KEYS = {
   THEME_KEY: 'The theme (dark, light, Růžová or the system\'s), once the person chose one or '
     + 'opened a link that names one (the link\'s parameter is then taken out of the address); '
     + 'delete-all removes it with the boxer.* keys',
+  ACADEMY_KEY: 'The academy lessons the person ticked off by hand, as a list of kind/id; a '
+    + 'lesson the journal already holds needs no tick',
   POSTPARTUM_KEY: 'That the person confirmed a doctor or physiotherapist cleared her for the Po '
     + 'porodu programme: the word "cleared" and nothing else, no date',
   translationKey: 'An empty p5.js translation table, stored so that p5 does not fetch one from '

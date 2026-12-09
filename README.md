@@ -511,11 +511,11 @@ fact ([`scripts/share/card.mjs`](scripts/share/card.mjs)). Chromium rasterises e
 the sha256 of its SVG, so the same registry gives the same bytes and a stale image is visible.
 
 <!-- boxer:derived:begin share -->
-**451 share pages in each of 2 languages** (cs, en): 902 pages and 902 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
+**452 share pages in each of 2 languages** (cs, en): 904 pages and 904 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
 
 | Pages | Per language | Example |
 | --- | --- | --- |
-| App routes (`src/ui/routes.ts`) | 16 | [s/trenink/](https://korczis.github.io/prismatic-boxer/s/trenink/) |
+| App routes (`src/ui/routes.ts`) | 17 | [s/trenink/](https://korczis.github.io/prismatic-boxer/s/trenink/) |
 | Cviky (`exercise`) | 7 + index | [s/k/exercise/armCircles/](https://korczis.github.io/prismatic-boxer/s/k/exercise/armCircles/) |
 | Techniky (`technique`) | 21 + index | [s/k/technique/jab/](https://korczis.github.io/prismatic-boxer/s/k/technique/jab/) |
 | Obrana (`defence`) | 5 + index | [s/k/defence/slip/](https://korczis.github.io/prismatic-boxer/s/k/defence/slip/) |
@@ -689,6 +689,7 @@ rests on:
 | [3D skeleton](.ai/repo/features/biomech-3d.md) | Every technique as a glass body with its bones, joints, hand trails and hits, turnable in 3D, in a gallery, a laboratory with live charts, and any page through <boxer-skeleton> or an iframe. | [ADR 0011](.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Release train](.ai/repo/features/release-train.md) | The version follows the conventional commits under a blocking semver gate, every release is tagged on the commit production was verified to serve, and the app and landing show the version and commit they run. | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | `stable` |
 | [Training plans](.ai/repo/features/training-plans.md) | Plans from a morning warm-up and a desk break to boxing rounds, each day with its own focus, run as guided routines and tick themselves off from the journal. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
+| [Academy](.ai/repo/features/academy.md) | Akademie - a course for the exercises and for each kind of technique, every lesson with a page to read, a demo to watch and a camera to try it, ordered from punches to combinations and done from the journal. | — | `stable` |
 | [Entity pages](.ai/repo/features/entity-pages.md) | Stránky - every exercise, technique, fault, metric, threshold, plan, plan day, term, joint and training has its own page with its relations and the way back, and a live chart where something moves. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Guides and framing](.ai/repo/features/exercise-guides.md) | A guide for each exercise and each boxing technique quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move. | [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Library](.ai/repo/features/library.md) | Knihovna - every exercise, plan, technique, fault, metric, threshold and term on one shelf, searched without accents, each card leading to its own page. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |

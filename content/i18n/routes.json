@@ -33,6 +33,11 @@
       "cs": "Tvůj deník v grafech: trendy, údery, známky techniky, chyby a osobní rekordy.",
       "en": "Your journal in charts: trends, punches, form grades, faults and personal bests."
     },
+    "academy.label": { "cs": "Akademie", "en": "Academy" },
+    "academy.blurb": {
+      "cs": "Učební plán: každý cvik a technika jako lekce, v pořadí od úderů ke kombinacím.",
+      "en": "A curriculum: every exercise and technique as a lesson, from punches to combinations."
+    },
     "library.label": { "cs": "Knihovna", "en": "Library" },
     "library.blurb": {
       "cs": "Všechny cviky a boxerské techniky na jednom místě.",

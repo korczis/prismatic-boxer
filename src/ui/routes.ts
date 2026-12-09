@@ -45,6 +45,10 @@ export const ROUTES = [
     blurb: t('routes.analyses.blurb'), id: 'analyses',
   },
   {
+    path: '/akademie', label: t('routes.academy.label'), icon: 'academy', tab: false, group: 1,
+    blurb: t('routes.academy.blurb'), id: 'academy',
+  },
+  {
     path: '/knihovna', label: t('routes.library.label'), icon: 'library', tab: false, group: 1,
     blurb: t('routes.library.blurb'), id: 'library',
   },
