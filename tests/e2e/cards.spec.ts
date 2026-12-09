@@ -49,25 +49,27 @@ test.describe('cards', () => {
     }, JOURNAL);
   });
 
+  // One test per route and width, each with its own budget: every route in one test ran past
+  // three minutes on a loaded runner (PR #73, run 48413617004). They run in order, so the last
+  // one can judge what all of them saw.
   for (const width of WIDTHS) {
-    test(`every card on every route is one link that leads somewhere, at ${width} px`, async ({
-      page,
-    }) => {
-      test.setTimeout(180_000);
-      await page.setViewportSize({ width, height: 900 });
-      const report: Record<string, string[]> = {};
+    test.describe.serial(`at ${width} px`, () => {
       let cards = 0;
       for (const hash of [...ROUTES.map((r) => `#${r.path}`), ...STATES]) {
-        await page.goto('about:blank');
-        await page.goto(`${APP}${hash}`);
-        await page.locator('main h1').first().waitFor();
-        const r = await cardFindings(page);
-        cards += r.cards;
-        if (r.findings.length) report[hash] = r.findings;
+        test(`every card of ${hash} is one link that leads somewhere`, async ({ page }) => {
+          test.setTimeout(90_000);
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(`${APP}${hash}`);
+          await page.locator('main h1').first().waitFor();
+          const r = await cardFindings(page);
+          cards += r.cards;
+          expect(r.findings).toEqual([]);
+        });
       }
-      expect(report).toEqual({});
       // The gate saw cards: a selector that matched nothing would pass every page.
-      expect(cards).toBeGreaterThan(20);
+      test('the routes held cards at all', () => {
+        expect(cards).toBeGreaterThan(20);
+      });
     });
   }
 
