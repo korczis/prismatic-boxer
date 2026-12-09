@@ -146,7 +146,9 @@ describe('a squat is both legs, the hips going down, and more than one of them',
   const LEGS = [LM.lKnee, LM.rKnee, LM.lAnkle, LM.rAnkle];
   const actions = (scenes: Scene[]) => play(scenes, 'squats').filter((e) => e.type === 'action');
 
-  it('saves one session of ten at every pace up to a rep every 9.5 seconds', () => {
+  // Seven sessions through the gated coach (I007): over 20 s on a laptop with coverage on.
+  it('saves one session of ten at every pace up to a rep every 9.5 seconds',
+    { timeout: 90_000 }, () => {
     for (const period of [2500, 3500, 4400, 5000, 7000, 9000, 9500]) {
       expect([period, savedCounts(play([idle(2000), reps(10, period), END]))])
         .toEqual([period, ['squats 10']]);
