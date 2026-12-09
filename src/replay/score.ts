@@ -37,6 +37,15 @@ export function replay(trace: Trace, kernel: Kernel | null = null): ReplaySessio
   return out;
 }
 
+/**
+ * Count-based detection scores of one exercise on one trace (docs/replay.md#the-score).
+ *
+ * Definitions follow van Rijsbergen (1979, ch. 7) and Sokolova & Lapalme (2009): precision
+ * TP / (TP + FP), recall TP / (TP + FN), F1 = 2TP / (2TP + FP + FN). A ratio whose denominator is
+ * zero is undefined and reported as null, never as 1 (Forman & Scholz 2010; scikit-learn's
+ * `zero_division=np.nan`). F1 is defined whenever TP + FP + FN > 0, so a class that was labelled
+ * but never counted, or counted but never labelled, scores F1 0; a class with neither is null.
+ */
 export interface ExerciseScore {
   /** Reps, circles or punches the labels hold. */
   labelled: number;
@@ -44,14 +53,19 @@ export interface ExerciseScore {
   counted: number;
   /** Counted inside a labelled stretch of the same exercise, at most what that stretch holds. */
   matched: number;
-  /** Count-based true positives inferred by the trace's aggregate labels. */
+  /** TP: the matched counts (never more than counted or labelled, by construction). */
   truePositives: number;
+  /** FP: counted outside any labelled stretch of this exercise, or beyond what it held. */
   falsePositives: number;
+  /** FN: labelled but not matched. */
   falseNegatives: number;
-  /** Null when the trace has no prediction/label denominator for this measure. */
+  /** TP / (TP + FP); null when nothing was counted. */
   precision: number | null;
+  /** TP / (TP + FN); null when nothing was labelled. */
   recall: number | null;
-  /** Count-based F1; null when neither labels nor predictions contain this exercise. */
+  /** 95 % Wilson score interval of the recall (Wilson 1927); null when nothing was labelled. */
+  recallInterval: [number, number] | null;
+  /** 2TP / (2TP + FP + FN); null when nothing was labelled and nothing counted. */
   f1: number | null;
 }
 
@@ -70,8 +84,27 @@ export interface Report {
 const overlaps = (a: { from: number; to: number }, b: { from: number; to: number }) =>
   a.from < b.to && b.from < a.to;
 
-const ratio = (n: number, d: number) =>
-  (d === 0 ? null : Math.round((n / d) * 10000) / 10000);
+const round4 = (x: number) => Math.round(x * 10000) / 10000;
+
+/** n / d to four places; null when d is 0 (an undefined ratio, not a perfect one). */
+const ratio = (n: number, d: number) => (d === 0 ? null : round4(n / d));
+
+/** The z of a two-sided 95 % interval. */
+export const Z95 = 1.959964;
+
+/**
+ * The Wilson score interval of k successes in n trials (Wilson 1927), which keeps its coverage
+ * near the nominal level for the small n and the proportions at 0 or 1 that a replay trace holds,
+ * where the Wald interval collapses to a point (Brown, Cai & DasGupta 2001). Null when n is 0.
+ */
+export function wilson(k: number, n: number, z = Z95): [number, number] | null {
+  if (n === 0) return null;
+  const p = k / n;
+  const z2 = z * z;
+  const centre = (p + z2 / (2 * n)) / (1 + z2 / n);
+  const half = (z / (1 + z2 / n)) * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n));
+  return [Math.max(0, round4(centre - half)), Math.min(1, round4(centre + half))];
+}
 
 /** Prints a count-derived metric without presenting a missing denominator as a perfect score. */
 export const formatMetric = (value: number | null): string =>
@@ -98,16 +131,15 @@ export function score(trace: Trace, sessions: ReplaySession[] = replay(trace)): 
     }
     const labelled = labels.reduce((n, l) => n + l.count, 0);
     const counted = mine.reduce((n, s) => n + s.count, 0);
-    const truePositives = Math.min(matched, counted, labelled);
+    const truePositives = matched;
     const falsePositives = counted - truePositives;
     const falseNegatives = labelled - truePositives;
-    const f1Denominator = 2 * truePositives + falsePositives + falseNegatives;
     byExercise[ex] = {
       labelled, counted, matched, truePositives, falsePositives, falseNegatives,
-      precision: ratio(truePositives, truePositives + falsePositives),
-      recall: ratio(truePositives, truePositives + falseNegatives),
-      f1: f1Denominator === 0 ? null
-        : Math.round((2 * truePositives / f1Denominator) * 10000) / 10000,
+      precision: ratio(truePositives, counted),
+      recall: ratio(truePositives, labelled),
+      recallInterval: wilson(truePositives, labelled),
+      f1: ratio(2 * truePositives, 2 * truePositives + falsePositives + falseNegatives),
     };
   }
   const falseStarts = sessions.filter((s) =>
@@ -145,9 +177,14 @@ export function regressions(r: Report, b: Baseline): string[] {
   for (const ex of EXERCISES) {
     const now = r.byExercise[ex].recall;
     const baseline = b.recall[ex];
-    if (now !== null && baseline !== null && now < baseline - RECALL_SLACK) {
+    if (baseline === null) continue;
+    if (now === null) {
+      // The labels of this exercise went away: the trace changed, not the coach.
+      out.push(`${r.trace}: ${ex} recall is undefined (nothing labelled), the baseline holds `
+        + `${baseline}; re-record the baseline after reviewing the trace`);
+    } else if (now < baseline - RECALL_SLACK) {
       out.push(`${r.trace}: ${ex} recall ${now} is more than ${RECALL_SLACK} below the `
-        + `baseline ${b.recall[ex]}`);
+        + `baseline ${baseline}`);
     }
   }
   if (r.falseStarts > b.falseStarts) {

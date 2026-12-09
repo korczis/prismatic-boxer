@@ -256,7 +256,8 @@ describe('the replay report of docs/replay.md', () => {
     falseStarts,
     negativeMinutes: 0.5,
     falseStartsPerNegativeMinute: falseStarts * 2,
-    byExercise: { pushups: { labelled: 10, counted: 9, precision: 1, recall: 0.9, f1: 0.9474 } },
+    byExercise: { pushups: { labelled: 10, counted: 9, precision: 1, recall: 0.9,
+      recallInterval: [0.5958, 0.9821], f1: 0.9474 } },
   });
 
   it('shows every trace against its baseline and the slack the replay allows', () => {
@@ -265,13 +266,30 @@ describe('the replay report of docs/replay.md', () => {
       baseline: { demo: { recall: { pushups: 0.95 }, falseStarts: 1 } },
       slack: 0.02,
     });
-    expect(text).toContain('| `demo` | pushups | 10 | 9 | 100 % | 90 % | 94.7 % | 95 % |');
-    expect(text).toContain('| `pilot` | pushups | 10 | 9 | 100 % | 90 % | 94.7 % | none |');
+    expect(text).toContain('| Precision | Recall | Recall 95 % CI | F1 | Baseline recall |');
+    expect(text)
+      .toContain('| `demo` | pushups | 10 | 9 | 100 % | 90 % | 59.6 – 98.2 % | 94.7 % | 95 % |');
+    expect(text)
+      .toContain('| `pilot` | pushups | 10 | 9 | 100 % | 90 % | 59.6 – 98.2 % | 94.7 % | none |');
     expect(text).toContain('`demo`: 1 false start in 0.5 min of labelled idle '
       + '(2 false-start session(s) per negative minute; baseline 1); '
       + '`pilot`: 2 false starts in 0.5 min of labelled idle '
       + '(4 false-start session(s) per negative minute; baseline none).');
     expect(text).toContain('more than 2 points below its baseline');
+  });
+
+  it('shows an empty class and a trace without idle as undefined, never as 100 %', () => {
+    const text = replayRegion({
+      reports: [{ trace: 'demo', falseStarts: 0, negativeMinutes: 0,
+        falseStartsPerNegativeMinute: null,
+        byExercise: { squats: { labelled: 0, counted: 0, precision: null, recall: null,
+          recallInterval: null, f1: null } } }],
+      baseline: { demo: { recall: { squats: null }, falseStarts: 0 } },
+      slack: 0.02,
+    });
+    expect(text).toContain('| `demo` | squats | 0 | 0 | — | — | — | — | — |');
+    expect(text)
+      .toContain('`demo`: 0 false starts in 0 min of labelled idle (rate n/a; baseline 0)');
   });
 });
 

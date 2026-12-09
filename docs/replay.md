@@ -13,7 +13,7 @@ flowchart LR
   demo[Demo athlete<br/>src/demo/synth.ts] -->|"yarn replay --record"| trace
   pilot[A person's recording<br/>pilot, R01] -->|labelled by hand| trace
   trace[(Trace<br/>boxer.trace/v1)] --> coach[Coach<br/>the app's own]
-  coach --> score[Score<br/>precision · recall · F1 · false-start rate]
+  coach --> score[Score<br/>precision · recall ± 95 % CI · F1 · false-start rate]
   base[(baseline.json<br/>a reviewed commit)] --> gate{Within the baseline?}
   score --> gate
   gate -->|yes| ok[Vitest passes]
@@ -36,50 +36,78 @@ is ignored by git ([testing](testing.md#the-camera-path)).
 ## The score
 
 [`src/replay/score.ts`](../src/replay/score.ts) replays a trace through a fresh `Coach` and,
-per exercise, compares what it counted inside each labelled stretch with the label:
+per exercise, compares what it counted inside each labelled stretch with the label. A count the
+coach made inside a labelled stretch of the same exercise, up to what that stretch holds, is a
+true positive (TP); any other count is a false positive (FP); a labelled count left unmatched is a
+false negative (FN). From those three numbers, with the textbook definitions of van Rijsbergen
+(1979, ch. 7) and Sokolova and Lapalme (2009):
 
-- **Precision** is what was counted inside a matching stretch over everything counted.
-- **Recall** is what was counted inside a matching stretch over everything labelled.
-- **F1** is the harmonic mean of the count-based precision and recall. A metric is `—` when
-  the trace has no labels or predictions for that exercise; an empty class is not a perfect score.
-- **False starts** are sessions that overlap no labelled stretch of their own exercise, rated on
-  the minutes of negative stretches.
-- **False-start sessions per negative minute** divides those session starts by labelled idle
-  exposure. This is a session-level proxy, not an event-level false-positive rate.
+| Measure | Definition | Undefined when | Shown as |
+| --- | --- | --- | --- |
+| **Precision** | TP / (TP + FP) | nothing was counted | `—` (`n/a` in the console) |
+| **Recall** | TP / (TP + FN) | nothing was labelled | `—` |
+| **Recall 95 % CI** | Wilson score interval of TP in TP + FN | nothing was labelled | `—` |
+| **F1** | 2 TP / (2 TP + FP + FN), the harmonic mean of the two | nothing labelled and nothing counted | `—` |
+| **False-start rate** | false-start sessions per minute of labelled idle | the trace has no labelled idle | `rate n/a` |
 
-Trace labels contain exercise intervals and aggregate counts, not event boundaries or punch
-classes. The current traces therefore cannot produce an event-level confusion matrix, punch-class
-F1, event timing error, or a calibrated confidence score. Those metrics require independently
-annotated event labels; they are not inferred from synthetic motion labels.
+**An empty class is undefined, not perfect.** A ratio with a zero denominator has no value;
+reporting it as 1 (what this harness did before) or as 0 biases every average built on it, and
+Forman and Scholz (2010) show how such conventions distort pooled F-measures. scikit-learn
+exposes the same choice as `zero_division` and allows it to be undefined (`np.nan`); this harness
+always takes that option. F1 is written as 2 TP / (2 TP + FP + FN), so it stays defined whenever
+TP + FP + FN > 0: an exercise that was labelled but never counted, or counted but never labelled,
+scores F1 0 rather than disappearing. The baseline keeps an undefined recall as `null`, and a
+recall that becomes undefined where the baseline holds a number fails the replay: the trace lost
+its labels, which needs a reviewed re-record, not a silent pass.
+
+**Error budget.** Every row is a proportion over a handful of labelled counts, so its sampling
+uncertainty is larger than the 2-point slack the regression gate allows. The recall column carries
+a 95 % Wilson score interval (Wilson 1927), which keeps close to its nominal coverage at small n and
+at proportions of 0 or 1, where the Wald interval collapses to a point (Brown, Cai and DasGupta
+2001); the implementation reproduces the published values of Newcombe (1998, Table II, method 3)
+to four places, a test in [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts). F1 has no
+closed-form interval; it is reported as a point summary only, and the gate is on recall. The
+intervals describe sampling error over the labelled counts only: the synthetic athlete supplies
+both the motion and its truth, so they bound nothing about people.
+
+**False starts** are sessions that overlap no labelled stretch of their own exercise. They are
+rated per minute of labelled idle: a session-level proxy, not an event-level false-positive rate.
+
+**What a count-based score cannot say.** Trace labels contain exercise intervals and aggregate
+counts, not event boundaries or punch classes. Ward, Lukowicz and Gellersen (2011) show that
+count- and frame-based scores of activity recognition hide timing, fragmentation and merge
+errors. The current traces therefore cannot produce an event-level confusion matrix, punch-class
+F1, event timing error, or a calibrated confidence score; those need independently annotated
+event labels and are not inferred from synthetic motion labels.
 
 ## Today's replay
 
 Every committed trace, replayed by the generator through the same scorer:
 
 <!-- boxer:derived:begin replay -->
-| Trace | Exercise | Labelled | Counted | Precision | Recall | F1 | Baseline recall |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `body` | armCircles | 0 | 0 | — | — | — | — |
-| `body` | pushups | 0 | 0 | — | — | — | — |
-| `body` | shadowbox | 0 | 0 | — | — | — | — |
-| `body` | squats | 0 | 0 | — | — | — | — |
-| `body` | lunges | 4 | 4 | 100 % | 100 % | 100 % | 100 % |
-| `body` | jumpingJacks | 8 | 8 | 100 % | 100 % | 100 % | 100 % |
-| `body` | plank | 10 | 9 | 100 % | 90 % | 94.7 % | 90 % |
-| `demo` | armCircles | 16 | 16 | 100 % | 100 % | 100 % | 100 % |
-| `demo` | pushups | 6 | 6 | 100 % | 100 % | 100 % | 100 % |
-| `demo` | shadowbox | 20 | 20 | 100 % | 100 % | 100 % | 100 % |
-| `demo` | squats | 0 | 0 | — | — | — | — |
-| `demo` | lunges | 0 | 0 | — | — | — | — |
-| `demo` | jumpingJacks | 0 | 0 | — | — | — | — |
-| `demo` | plank | 0 | 0 | — | — | — | — |
-| `squats` | armCircles | 0 | 0 | — | — | — | — |
-| `squats` | pushups | 3 | 3 | 100 % | 100 % | 100 % | 100 % |
-| `squats` | shadowbox | 0 | 0 | — | — | — | — |
-| `squats` | squats | 6 | 6 | 100 % | 100 % | 100 % | 100 % |
-| `squats` | lunges | 0 | 0 | — | — | — | — |
-| `squats` | jumpingJacks | 0 | 0 | — | — | — | — |
-| `squats` | plank | 0 | 0 | — | — | — | — |
+| Trace | Exercise | Labelled | Counted | Precision | Recall | Recall 95 % CI | F1 | Baseline recall |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `body` | armCircles | 0 | 0 | — | — | — | — | — |
+| `body` | pushups | 0 | 0 | — | — | — | — | — |
+| `body` | shadowbox | 0 | 0 | — | — | — | — | — |
+| `body` | squats | 0 | 0 | — | — | — | — | — |
+| `body` | lunges | 4 | 4 | 100 % | 100 % | 51 – 100 % | 100 % | 100 % |
+| `body` | jumpingJacks | 8 | 8 | 100 % | 100 % | 67.6 – 100 % | 100 % | 100 % |
+| `body` | plank | 10 | 9 | 100 % | 90 % | 59.6 – 98.2 % | 94.7 % | 90 % |
+| `demo` | armCircles | 16 | 16 | 100 % | 100 % | 80.6 – 100 % | 100 % | 100 % |
+| `demo` | pushups | 6 | 6 | 100 % | 100 % | 61 – 100 % | 100 % | 100 % |
+| `demo` | shadowbox | 20 | 20 | 100 % | 100 % | 83.9 – 100 % | 100 % | 100 % |
+| `demo` | squats | 0 | 0 | — | — | — | — | — |
+| `demo` | lunges | 0 | 0 | — | — | — | — | — |
+| `demo` | jumpingJacks | 0 | 0 | — | — | — | — | — |
+| `demo` | plank | 0 | 0 | — | — | — | — | — |
+| `squats` | armCircles | 0 | 0 | — | — | — | — | — |
+| `squats` | pushups | 3 | 3 | 100 % | 100 % | 43.9 – 100 % | 100 % | 100 % |
+| `squats` | shadowbox | 0 | 0 | — | — | — | — | — |
+| `squats` | squats | 6 | 6 | 100 % | 100 % | 61 – 100 % | 100 % | 100 % |
+| `squats` | lunges | 0 | 0 | — | — | — | — | — |
+| `squats` | jumpingJacks | 0 | 0 | — | — | — | — | — |
+| `squats` | plank | 0 | 0 | — | — | — | — | — |
 
 `body`: 0 false starts in 0.4 min of labelled idle (0 false-start session(s) per negative minute; baseline 0); `demo`: 0 false starts in 0.43 min of labelled idle (0 false-start session(s) per negative minute; baseline 0); `squats`: 0 false starts in 0.42 min of labelled idle (0 false-start session(s) per negative minute; baseline 0). A replay fails when recall falls more than 2 points below its baseline or false starts rise above it.
 <!-- boxer:derived:end replay -->
@@ -92,7 +120,7 @@ them.
 ## Running it
 
 ```bash
-yarn replay               # precision, recall and false starts of every trace; exit 1 on a regression
+yarn replay               # precision, recall with its 95 % CI, F1 and false starts; exit 1 on a regression
 yarn replay --record      # re-record every synthetic programme (demo, body, squats) into tests/fixtures/traces/
 yarn replay --baseline    # write baseline.json from today's replay: a reviewed commit, never a quiet edit
 ```
@@ -120,12 +148,38 @@ node scripts/replay.mjs --definition /tmp/pushup-deep-fast.json
 The headless replay uses four complete push-ups, then arm circles and a rest. It prints the
 hand-labelled and Coach counts with precision, recall and F1 (undefined values show as `n/a`). It
 exits non-zero unless Coach counts all four push-ups, sees the following arm-circle motion, and
-records no false starts. It accepts a different JSON file without changing TypeScript. To use the
-bundled default
-in the app, edit the JSON above and rebuild; open `app/#/trenink?mode=single&ex=pushups&src=demo&demo=pushups`
+records no false starts. That contract checks that the circles are detected, not that both are
+counted: with the bundled default the coach counts one of the two labelled circles after the
+push-ups (recall 0.5, F1 0.6667) and the command still succeeds. This transition is not in the
+committed traces, so the baseline does not hold it. It accepts a different JSON file without
+changing TypeScript. To use the bundled default in the app, edit the JSON above and rebuild; open `app/#/trenink?mode=single&ex=pushups&src=demo&demo=pushups`
 in the built site (or run `yarn dev` and use the same fragment). A program segment ends at its
 declared duration: frames stop there, while the independent truth label counts only complete
 cycles, so an unfinished last repetition is cut off and is not labelled as a rep.
+
+## References
+
+- Brown, L. D., Cai, T. T. and DasGupta, A. (2001). Interval estimation for a binomial
+  proportion. *Statistical Science* 16(2), 101–133. https://doi.org/10.1214/ss/1009213286
+- Forman, G. and Scholz, M. (2010). Apples-to-apples in cross-validation studies: pitfalls in
+  classifier performance measurement. *ACM SIGKDD Explorations* 12(1), 49–57.
+  https://doi.org/10.1145/1882471.1882479
+- Newcombe, R. G. (1998). Two-sided confidence intervals for the single proportion: comparison of
+  seven methods. *Statistics in Medicine* 17(8), 857–872.
+  https://doi.org/10.1002/(SICI)1097-0258(19980430)17:8%3C857::AID-SIM777%3E3.0.CO;2-E
+- scikit-learn: `sklearn.metrics.precision_recall_fscore_support`, parameter `zero_division`.
+  https://scikit-learn.org/stable/modules/generated/sklearn.metrics.precision_recall_fscore_support.html
+- Sokolova, M. and Lapalme, G. (2009). A systematic analysis of performance measures for
+  classification tasks. *Information Processing & Management* 45(4), 427–437.
+  https://doi.org/10.1016/j.ipm.2009.03.002
+- van Rijsbergen, C. J. (1979). *Information Retrieval*, 2nd ed., ch. 7 (Evaluation).
+  Butterworths, London.
+- Ward, J. A., Lukowicz, P. and Gellersen, H. W. (2011). Performance metrics for activity
+  recognition. *ACM Transactions on Intelligent Systems and Technology* 2(1), 6.
+  https://doi.org/10.1145/1889681.1889687
+- Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference.
+  *Journal of the American Statistical Association* 22(158), 209–212.
+  https://doi.org/10.1080/01621459.1927.10502953
 
 ## See also
 

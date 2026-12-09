@@ -43,9 +43,10 @@ WebAssembly kernel and the browser suite run in CI.
 - The biomechanics kernel and its TypeScript twin read a missing or non-finite confidence as 0
   since #19 (see R-01).
 
-The current replay report now treats empty exercise classes as undefined and reports count-based
-F1. Its synthetic results and remaining measurement limits are recorded in the
-[engineering progress report](../reports/overnight-boxer-report.md).
+The replay harness treats an exercise with no labels and no counts as undefined rather than
+perfect, and reports count-based F1 and a 95 % Wilson interval on recall; the cited definitions,
+the error budget and what a count-based score cannot measure are in
+[the replay harness](../replay.md#the-score).
 
 ## See also
 

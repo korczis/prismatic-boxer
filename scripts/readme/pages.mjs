@@ -173,6 +173,8 @@ export function plansRegion(plans, dayTotals, planCamera) {
 }
 
 const pct = (x) => (x === null || x === undefined ? '—' : `${Math.round(x * 1000) / 10} %`);
+/** A [low, high] interval as `51 – 100 %`; `—` when it is undefined (nothing labelled). */
+const interval = (i) => (i ? `${Math.round(i[0] * 1000) / 10} – ${pct(i[1])}` : '—');
 
 /** The replay of every committed trace against its baseline. */
 export function replayRegion({ reports, baseline, slack }) {
@@ -183,6 +185,7 @@ export function replayRegion({ reports, baseline, slack }) {
     String(s.counted),
     pct(s.precision),
     pct(s.recall),
+    interval(s.recallInterval),
     pct(s.f1),
     baseline[r.trace] ? pct(baseline[r.trace].recall[ex]) : 'none',
   ]));
@@ -192,8 +195,8 @@ export function replayRegion({ reports, baseline, slack }) {
       + ' false-start session(s) per negative minute'}; `
     + `baseline ${baseline[r.trace]?.falseStarts ?? 'none'})`).join('; ');
   return [
-    table(['Trace', 'Exercise', 'Labelled', 'Counted', 'Precision', 'Recall', 'F1',
-      'Baseline recall'],
+    table(['Trace', 'Exercise', 'Labelled', 'Counted', 'Precision', 'Recall',
+      'Recall 95 % CI', 'F1', 'Baseline recall'],
       rows),
     '',
     `${starts}. A replay fails when recall falls more than ${Math.round(slack * 1000) / 10} `

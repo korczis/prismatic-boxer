@@ -58,7 +58,7 @@ a real browser after every deploy.
 | [`tests/unit/readme.test.ts`](../tests/unit/readme.test.ts) | svg helpers · derived regions · stack table · module graph · skeleton figures · charts · the generator · the .ai layer and the workflows · the registers of the .ai layer · the body map · the measurements behind the figures |
 | [`tests/unit/real.test.ts`](../tests/unit/real.test.ts) | a file made from a real recording |
 | [`tests/unit/release.test.ts`](../tests/unit/release.test.ts) | semantic versions · the derived version · what a range ships · the semver gate · the CHANGELOG generator · the release train · the version in the UI |
-| [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) · replay harness: lunges, jumping jacks and plank |
+| [`tests/unit/replay.test.ts`](../tests/unit/replay.test.ts) | trace format · labelled truth of the demo athlete · replay harness (R02) · replay metric definitions and their edge cases · replay harness: lunges, jumping jacks and plank |
 | [`tests/unit/routes.test.ts`](../tests/unit/routes.test.ts) | route table |
 | [`tests/unit/scripts-host.test.ts`](../tests/unit/scripts-host.test.ts) | the script host · in Node · on a page |
 | [`tests/unit/search.test.ts`](../tests/unit/search.test.ts) | search from anywhere |

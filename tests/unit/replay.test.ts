@@ -5,7 +5,8 @@ import { createTsKernel } from '../../src/kernel/index';
 import { cameraTrace, runReplay } from '../../src/landing/evidence';
 import { demoTrace, RECORDINGS } from '../../src/replay/demo';
 import {
-  baselineOf, formatMetric, RECALL_SLACK, regressions, replay, score, type Baseline,
+  baselineOf, formatMetric, RECALL_SLACK, regressions, replay, score, wilson, Z95,
+  type Baseline,
 } from '../../src/replay/score';
 import {
   decodeFrame, encodeFrame, readTrace, serialise, TRACE_FORMAT, TRACE_JOINTS, type Trace,
@@ -108,7 +109,7 @@ describe('replay harness (R02)', () => {
     const r = score(readTrace(JSON.parse(read('squats.trace.json'))));
     expect(r.byExercise.squats).toEqual({ labelled: 6, counted: 6, matched: 6,
       truePositives: 6, falsePositives: 0, falseNegatives: 0,
-      precision: 1, recall: 1, f1: 1 });
+      precision: 1, recall: 1, recallInterval: [0.6097, 1], f1: 1 });
     expect(r.byExercise.pushups).toMatchObject({ precision: 1, recall: 1 });
     expect(r.falseStarts).toBe(0);
     expect(r.falseStartsPerNegativeMinute).toBe(0);
@@ -149,23 +150,26 @@ describe('replay harness (R02)', () => {
     const r = score(readTrace(JSON.parse(read('demo.trace.json'))));
     expect(r.byExercise).toEqual({
       armCircles: { labelled: 16, counted: 16, matched: 16, truePositives: 16,
-        falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1, f1: 1 },
+        falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1,
+        recallInterval: [0.8064, 1], f1: 1 },
       pushups: { labelled: 6, counted: 6, matched: 6, truePositives: 6,
-        falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1, f1: 1 },
+        falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1,
+        recallInterval: [0.6097, 1], f1: 1 },
       shadowbox: { labelled: 20, counted: 20, matched: 20, truePositives: 20,
-        falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1, f1: 1 },
+        falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1,
+        recallInterval: [0.8389, 1], f1: 1 },
       squats: { labelled: 0, counted: 0, matched: 0, truePositives: 0,
         falsePositives: 0, falseNegatives: 0,
-        precision: null, recall: null, f1: null },
+        precision: null, recall: null, recallInterval: null, f1: null },
       lunges: { labelled: 0, counted: 0, matched: 0, truePositives: 0,
         falsePositives: 0, falseNegatives: 0,
-        precision: null, recall: null, f1: null },
+        precision: null, recall: null, recallInterval: null, f1: null },
       jumpingJacks: { labelled: 0, counted: 0, matched: 0, truePositives: 0,
         falsePositives: 0, falseNegatives: 0,
-        precision: null, recall: null, f1: null },
+        precision: null, recall: null, recallInterval: null, f1: null },
       plank: { labelled: 0, counted: 0, matched: 0, truePositives: 0,
         falsePositives: 0, falseNegatives: 0,
-        precision: null, recall: null, f1: null },
+        precision: null, recall: null, recallInterval: null, f1: null },
     });
     expect(r.falseStarts).toBe(0);
     expect(r.negativeMinutes).toBe(0.43);
@@ -180,7 +184,7 @@ describe('replay harness (R02)', () => {
     expect(r.falseStarts).toBe(1);
     expect(r.byExercise.pushups).toMatchObject({ labelled: 0, counted: 4, matched: 0,
       truePositives: 0, falsePositives: 4, falseNegatives: 0,
-      precision: 0, recall: null, f1: 0 });
+      precision: 0, recall: null, recallInterval: null, f1: 0 });
     expect(r.falseStartsPerNegativeMinute).toBeCloseTo(6.67, 2);
   });
 
@@ -238,8 +242,56 @@ describe('replay harness (R02)', () => {
     };
     expect(score(missed).byExercise.pushups).toMatchObject({
       labelled: 3, counted: 0, truePositives: 0, falsePositives: 0, falseNegatives: 3,
-      precision: null, recall: 0, f1: 0,
+      precision: null, recall: 0, recallInterval: [0, 0.5615], f1: 0,
     });
+  });
+});
+
+describe('replay metric definitions and their edge cases', () => {
+  it('the Wilson interval reproduces Newcombe (1998, Table II, method 3) to four places', () => {
+    expect(Z95).toBeCloseTo(1.96, 2);
+    expect(wilson(81, 263)).toEqual([0.2553, 0.3662]);
+    expect(wilson(15, 148)).toEqual([0.0624, 0.1605]);
+    expect(wilson(0, 20)).toEqual([0, 0.1611]);
+    expect(wilson(1, 29)).toEqual([0.0061, 0.1718]);
+  });
+
+  it('the Wilson interval is undefined without trials and stays inside [0, 1] at the edges', () => {
+    expect(wilson(0, 0)).toBeNull();
+    expect(wilson(4, 4)).toEqual([0.5101, 1]);
+    expect(wilson(0, 3)).toEqual([0, 0.5615]);
+  });
+
+  it('a trace without labelled idle has no false-start rate, not a rate of 0', () => {
+    const r = score(demoTrace([{ motion: 'pushups', ms: 6000 }]));
+    expect(r.negativeMinutes).toBe(0);
+    expect(r.falseStartsPerNegativeMinute).toBeNull();
+  });
+
+  it('F1 is the harmonic mean of precision and recall when both are defined', () => {
+    const plank = score(readTrace(JSON.parse(read('body.trace.json')))).byExercise.plank;
+    expect(plank).toMatchObject({ labelled: 10, counted: 9, truePositives: 9,
+      falsePositives: 0, falseNegatives: 1, precision: 1, recall: 0.9,
+      recallInterval: [0.5958, 0.9821], f1: 0.9474 });
+    const p = plank.precision!;
+    const rc = plank.recall!;
+    expect(plank.f1).toBeCloseTo((2 * p * rc) / (p + rc), 4);
+  });
+
+  it('a recall that became undefined against a defined baseline fails the replay', () => {
+    const r = score(demoTrace([{ motion: 'idle', ms: 1000 }]));
+    const held = baselineOf(r);
+    expect(regressions(r, held)).toEqual([]);
+    expect(regressions(r, { ...held, recall: { ...held.recall, pushups: 1 } })).toEqual([
+      'demo: pushups recall is undefined (nothing labelled), the baseline holds 1; '
+        + 're-record the baseline after reviewing the trace',
+    ]);
+  });
+
+  it('a class the baseline holds as undefined is not gated until a reviewed baseline', () => {
+    const r = score(demoTrace([{ motion: 'pushups', ms: 6000 }]));
+    const held = baselineOf(r);
+    expect(regressions(r, { ...held, recall: { ...held.recall, pushups: null } })).toEqual([]);
   });
 });
 
