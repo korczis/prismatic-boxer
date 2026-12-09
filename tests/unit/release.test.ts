@@ -7,7 +7,7 @@ import {
 } from '../../scripts/gates/semver.mjs';
 import { buildInfo } from '../../scripts/release/build-info.mjs';
 import {
-  compose, derived, judge, main as changelogMain, pending, releases, section,
+  compose, derived, judge, main as changelogMain, pending, releases, section, tagged,
 } from '../../scripts/release/changelog.mjs';
 import {
   bumpBetween, bumpOf, classify, commitsIn, compare, derive, git, lastTag, parse, raise,
@@ -323,6 +323,17 @@ describe('the CHANGELOG generator', () => {
     // Before the first tag.
     expect(pending(git(repo({ commits: [{ subject: 'feat: a' }] })))).toContain(
       '## v0.1.0 — ');
+  });
+
+  it('calls released the tags, and in a build of main the version it is', () => {
+    const root = repo({ commits: HISTORY });
+    const run = git(root);
+    const tags = releaseTags(fixtureGit(root)('tag').split('\n')).map((t) => t.slice(1));
+    expect(tagged('1.1.0', 'refs/pull/7/merge', run)).toEqual(tags);
+    expect(tagged('1.1.0', undefined, run)).toEqual(tags);
+    expect(tagged('1.1.0', 'refs/heads/main', run)).toEqual([...tags, '1.1.0']);
+    // Tagged already: listed once.
+    expect(tagged(tags.at(-1)!, 'refs/heads/main', run)).toEqual(tags);
   });
 
   it('judges a file: derived, trailing the newest releases, or not derived', () => {
