@@ -46,7 +46,7 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 | --- | --- | --- | --- | --- | --- |
 | Wrist speed (v) | m/s | v = \|Δx\|/Δt over the last 25 ms or more (one frame at 30 fps), relative to the hips; 0 while the wrist is hidden (c < 0.5) | 15, 16 | measured | overlay, chart, panel |
 | Held peak wrist speed (v_max) | m/s | the highest v, held 1500 ms, then falling 2 m/s per second | 15, 16 | measured | overlay, panel |
-| Session peak wrist speed (v̂_session) | m/s | max v since the camera or the demo started | 15, 16 | measured | panel |
+| Session peak wrist speed (v̂_session) | m/s | max v, or a punch's peak, since the camera or the demo started | 15, 16 | measured | panel |
 | Wrist jerk (smoothness) (j) | m/s³ | j = \|Δa/Δt\|, low-passed at 2 Hz; lower is smoother | 15, 16 | measured | panel |
 | Symmetry of peak wrist speed (SI_v) | % | SI = 200 · \|L − R\| / (L + R) of the session peaks; 0 is symmetric | 15, 16 | measured | panel |
 
@@ -86,13 +86,13 @@ measured by the page ([`telemetry.ts`](../src/biomech/telemetry.ts)), not by the
 
 **Assumes:** only the forearm and hand are accelerated; the body behind a punch is left out.
 
-**Limits:** force moves the arm in the air and is many times below the impact on a bag. On synthetic straights of known speed (3 to 9 m/s, 25 to 60 fps) one punch reads 50 % low to 15 % high in speed and 75 % low to 40 % high in force, the fastest lowest: compare averages, not single punches. Hooks are found by the wrist leaving the shoulder, so a tight one can be missed. Arm circles move as fast, so these are shown only while the analyser sees shadowboxing. The count of strikes measured is the kernel's own; the diary and the big number are the analyser's.
+**Limits:** force moves the arm in the air and is many times below the impact on a bag. On synthetic straights of known speed (3 to 9 m/s, 25 to 60 fps) one punch reads 45 % low to 20 % high in speed and 65 % low to 60 % high in force, as the frames happen to fall on its peak; the mean of many is within 8 % in speed and 18 % in force, so compare averages, not single punches. The fastest frame is corrected for the share of the peak a frame averages away, from how long a stroke of that path takes. Hooks are found by the wrist leaving the shoulder, so a tight one can be missed. Arm circles move as fast, so these are shown only while the analyser sees shadowboxing. The count of strikes measured is the kernel's own; the diary and the big number are the analyser's.
 
 | Metric | Unit | Formula | Landmarks | Kind | Shown in |
 | --- | --- | --- | --- | --- | --- |
-| Punch peak speed (v̂) | m/s | max v from the moment the wrist leaves the shoulder faster than 2.5 m/s until it turns back or slows below 0.8 m/s; a hand rests 200 ms between punches | 15, 16, 11, 12 | measured | overlay, panel |
+| Punch peak speed (v̂) | m/s | max v from the moment the wrist leaves the shoulder faster than 2.5 m/s until it turns back or slows below 0.8 m/s, raised by the share of the peak a span averages away from a minimum-jerk stroke of that path, the span taken as at most 0.4 of the stroke; a hand rests 200 ms between punches | 15, 16, 11, 12 | measured | overlay, panel |
 | Arm force, mean over the stroke (F̄) | N | F̄ ≈ 2 · Eₚ / s, s the path of the wrist in the stroke: the mean force that speeds the forearm and hand up and stops them, not an impact force | 15, 16, 13, 14 | ≈ estimate | overlay, chart, panel |
-| Punch energy (forearm and hand) (Eₚ) | J | Eₚ ≈ max ½ · m · (1.62 % · v_f² + 0.61 % · v²), v_f the speed of the forearm's centre of mass | 15, 16, 13, 14 | ≈ estimate | panel |
+| Punch energy (forearm and hand) (Eₚ) | J | Eₚ ≈ max ½ · m · (1.62 % · v_f² + 0.61 % · v²), v_f the speed of the forearm's centre of mass, raised with the square of the punch speed's correction | 15, 16, 13, 14 | ≈ estimate | panel |
 | Punch reach (r) | × paže | r = max \|wrist − shoulder\| / (\|shoulder − elbow\| + \|elbow − wrist\|) | 11, 12, 13, 14, 15, 16 | measured | panel |
 | Retraction time (t_back) | ms | t from the furthest reach until r falls below 0.6 | 11, 12, 13, 14, 15, 16 | measured | panel |
 | Kinetic chain: shoulder lead (Δt_sh) | ms | t(wrist peak) − t(shoulder-line yaw-rate peak), searched from 400 ms before the punch starts or the end of the punch before it; only when the line turns at 100 °/s or more. Two frames either way | 11, 12 | ≈ estimate | panel |
@@ -261,6 +261,7 @@ alternative endpoints), and the hands and feet sit at the wrists and ankles. Wom
 | `REP_RISE_M` | 0.08 |
 | `REP_SETTLE_MS` | 1000 |
 | `RING_COLS` | 34 |
+| `SAMPLING_MAX` | 0.4 |
 | `SCALARS` | 56 |
 | `SEEN` | 0.5 |
 | `SETTLE_MS` | 60 |

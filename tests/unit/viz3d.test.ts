@@ -8,7 +8,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TECHNIQUES } from '../../src/analysis/techniques';
 import { METRICS, type Metric } from '../../src/biomech/metrics';
 import { pose, programmeAt, PROGRAMMES } from '../../src/demo/synth';
-import { at, OUT, S, SEGMENTS } from '../../src/kernel/biomech';
+import {
+  at, OUT, S, SAMPLING_MAX, sampledShare, SEGMENTS,
+}
+  from '../../src/kernel/biomech';
 import { demoTrace } from '../../src/replay/demo';
 import { EXERCISES, LM, type PoseFrame } from '../../src/vision/types';
 import {
@@ -314,7 +317,9 @@ describe('viz3d tracks and clips', () => {
   // F̄ ≈ 2·Eₚ/s is the mean force that speeds the forearm and hand up and stops them, never an
   // impact force (thousands of newtons). The minimum-jerk straights read 40-75 N and the hooks and
   // uppercuts 170-200 N, their wrists being the fastest; 250 N bounds a synthetic arm, not a hit.
-  const MAX_MEAN_FORCE = 250;
+  // The kernel raises a punch's speed by the share of its peak a frame averages away (#111), at
+  // most 1/sampledShare(SAMPLING_MAX, SAMPLING_MAX), and its energy and force with the square.
+  const MAX_MEAN_FORCE = 250 / sampledShare(SAMPLING_MAX, SAMPLING_MAX) ** 2;
   it('lands every punch of the table once, every combination blow by blow, no defence or step', async () => {
     for (const t of TECHNIQUES) {
       const { events } = await clipOf({ technique: t.id });

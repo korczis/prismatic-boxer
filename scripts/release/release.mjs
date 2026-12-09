@@ -1,20 +1,22 @@
 #!/usr/bin/env node
-// The release train (ADR 0013). The trunk declares a release in a release pull request
-// (package.json and a CHANGELOG section, both written by `prepare`); the Release job of
-// .github/workflows/pages.yml, which needs Verify production, publishes it: it tags the commit
-// production was just verified to serve and publishes a GitHub release whose notes are
-// derived from the commits it holds and whose asset is the site that was deployed.
-// CI never pushes to main.
+// The release train (ADR 0013, amended 2026-12-08): every merge derives its version, elm-like,
+// and nobody types one. The version is the last release tag raised by what the conventional
+// commits since it demand (lib.mjs derive()); every build shows it (build-info.mjs). The Release
+// job of .github/workflows/pages.yml, which needs Verify production, tags the commit production
+// was just verified to serve with that version and publishes a GitHub release whose notes are
+// derived from the commits the tag holds and whose asset is the site that was deployed. When the
+// commits since the last tag release nothing (chore, docs, test, ci, ...), it tags nothing and
+// says so. There is no release pull request, and CI never pushes to main.
 //
-//   plan                 what the trunk holds past the last tag, as JSON: the action
-//                        (publish | due | none), the version, the bump and the commits
-//   prepare [--date D]   when a release is due: package.json raised to the next version, its
-//                        CHANGELOG section prepended, and the Majordomus release record of the
-//                        last release (.ai/repo/releases/<tag>.yaml) when it is not there yet
+//   plan                 what HEAD holds past the last tag, as JSON: the action (publish |
+//                        none), the derived version, the bump and the releasable commits
+//   sync                 brings the repository up to the releases its branch contains:
+//                        CHANGELOG.md derived again, and the Majordomus record of every
+//                        published release that has none (.ai/repo/releases/<tag>.yaml)
 //   notes <version>      the CHANGELOG section of <version>, without its heading
 //   record <tag>         writes the release record of a published release
-//   ci --sha S --site D  the Release job: publishes when package.json is above the last tag,
-//                        else reports what is due in the job summary
+//   ci --sha S --site D  the Release job: tags S with the derived version and publishes it, or
+//                        says in the job summary why nothing is released
 //
 // Exit: 0 done (or nothing to do), 1 refused or failed, 2 bad usage.
 import { createHash } from 'node:crypto';
@@ -23,31 +25,19 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { section } from './changelog.mjs';
+import { derived, section } from './changelog.mjs';
 import {
-  commitsIn, compare, failed, git, merged, raise, releasable, releaseTags, remoteTags, required,
-  ROOT, runner,
+  commitsIn, compare, derive, failed, git, merged, releaseTags, remoteTags, ROOT, runner,
 } from './lib.mjs';
 
 export const REPO = 'korczis/prismatic-boxer';
 export const asset = (tag) => `site-${tag}.tar.gz`;
 const today = () => new Date().toISOString().slice(0, 10);
-const declaredIn = (root) => JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 
-/** What the trunk at HEAD holds past its last release tag, and what to do about it. */
+/** What HEAD holds past its last release tag, and whether that is a release. */
 export function plan(root = ROOT, run = git(root)) {
-  const declared = declaredIn(root);
-  const last = merged(run).at(-1) ?? null;
-  const range = last ? `${last}..HEAD` : 'HEAD';
-  const commits = commitsIn(range, run);
-  const shipping = releasable(commits).length;
-  const bump = required(commits);
-  const next = last ? raise(last, bump) : declared;
-  const order = last ? compare(declared, last) : 1;
-  if (order < 0) throw new Error(`package.json declares ${declared}, below ${last}`);
-  const action = order > 0 ? 'publish' : shipping ? 'due' : 'none';
-  return { action, version: action === 'due' ? next : declared, next, declared, last, range,
-    bump, commits: shipping };
+  const d = derive(run);
+  return { action: d.commits ? 'publish' : 'none', ...d };
 }
 
 /** The body of `version`'s CHANGELOG section (heading dropped), or null when there is none. */
@@ -57,14 +47,6 @@ export function notes(version, changelog) {
   if (at < 0) return null;
   const end = lines.findIndex((l, i) => i > at && l.startsWith('## '));
   return `${lines.slice(at + 1, end < 0 ? undefined : end).join('\n').trim()}\n`;
-}
-
-/** CHANGELOG.md with `text` as its newest section. */
-export function prepend(changelog, text) {
-  const at = changelog.search(/^## /m);
-  const body = `${text.trimEnd()}\n\n`;
-  return at < 0 ? `${changelog.trimEnd()}\n\n${body}` : changelog.slice(0, at) + body
-    + changelog.slice(at);
 }
 
 /** The Majordomus release record (release/v1) of a published release. */
@@ -119,74 +101,42 @@ export function record(tag, { root = ROOT, run = git(root), gh = runner('gh', ro
   }
 }
 
-/** CHANGELOG.md without the section of `version`, when that is its newest one. */
-export function dropTop(changelog, version) {
-  const at = changelog.search(/^## /m);
-  if (at < 0 || !changelog.startsWith(`## v${version} `, at)) return changelog;
-  const rest = changelog.slice(at + 3).search(/^## /m);
-  return changelog.slice(0, at) + (rest < 0 ? '' : changelog.slice(at + 3 + rest));
-}
-
 /**
- * CHANGELOG.md with the section of `last`, the newest release, derived again from what its tag
- * holds: work that landed between the release pull request and the tagged commit is in it too.
+ * Brings the working tree up to the releases this branch contains: CHANGELOG.md derived from
+ * them, and a record for every published release that has none. Returns what it wrote and why
+ * a release stays unrecorded (no site asset, or GitHub could not be asked).
  */
-export function settle(changelog, last, run) {
-  const before = merged(run).at(-2);
-  const heading = changelog.split('\n').find((l) => l.startsWith(`## ${last} — `));
-  const date = heading?.split(' — ')[1];
-  const rest = dropTop(changelog, last.slice(1));
-  if (!before || !date || rest === changelog) return changelog;
-  const range = `${before}..${last}`;
-  return prepend(rest, section(last, date, range, commitsIn(range, run).reverse()));
-}
-
-/**
- * Declares the due release on the working tree; returns what it wrote. On a release branch
- * that already declares one (package.json above the last tag, say after merging main), the
- * declaration is derived again from every commit since the tag.
- */
-export function prepare({ root = ROOT, run = git(root), gh = runner('gh', root), date = today() }
-  = {}) {
-  // Measured from a release this branch does not hold, a published version would be declared again.
-  const held = new Set(merged(run));
-  const unknown = releaseTags([...remoteTags(run).keys()]).filter((t) => !held.has(t));
+export function sync({ root = ROOT, run = git(root), gh = runner('gh', root) } = {}) {
+  // Measured from a release this branch does not hold, the file would lack it.
+  const held = merged(run);
+  const unknown = releaseTags([...remoteTags(run).keys()]).filter((t) => !held.includes(t));
   if (unknown.length) {
     throw new Error(`origin has ${unknown.join(', ')}, which this branch does not contain; run `
       + '`git fetch --tags origin && git merge origin/main` first');
   }
-  const p = plan(root, run);
-  // Nothing shipped since the tag (or no tag to measure from): nothing to declare.
-  if (!p.last || p.next === p.last.slice(1)) {
-    return { ...p, wrote: [] };
-  }
-  const version = p.next;
-  const tag = `v${version}`;
-  const text = section(tag, date, `${p.last}..${tag}`, commitsIn(p.range, run).reverse());
-  const pkg = join(root, 'package.json');
-  writeFileSync(pkg, readFileSync(pkg, 'utf8').replace(/("version":\s*)"[^"]*"/,
-    `$1"${version}"`));
+  const wrote = [];
   const log = join(root, 'CHANGELOG.md');
-  const old = existsSync(log) ? readFileSync(log, 'utf8') : '# Changelog\n';
-  const kept = p.action === 'publish' ? dropTop(old, p.declared) : old;
-  writeFileSync(log, prepend(settle(kept, p.last, run), text));
-  const wrote = ['package.json', 'CHANGELOG.md'];
-  let unrecorded = null;
-  if (!existsSync(join(root, '.ai/repo/releases', `${p.last}.yaml`))) {
-    // The record is evidence of a published release; without one there is nothing to record.
+  const text = derived(run);
+  if (!existsSync(log) || readFileSync(log, 'utf8') !== text) {
+    writeFileSync(log, text);
+    wrote.push('CHANGELOG.md');
+  }
+  const unrecorded = [];
+  for (const tag of held.filter((t) => !existsSync(join(root, '.ai/repo/releases',
+    `${t}.yaml`)))) {
     try {
-      const path = record(p.last, { root, run, gh });
+      const path = record(tag, { root, run, gh });
       if (path) wrote.push(path);
-      else unrecorded = `${p.last} has no site asset`;
+      else unrecorded.push(`${tag} has no site asset`);
     } catch (e) {
-      unrecorded = e.message;
+      unrecorded.push(e.message);
     }
   }
-  return { ...p, version, wrote, unrecorded };
+  return { wrote, unrecorded };
 }
 
 /** Text whose @names notify nobody: a zero-width space follows every @. */
-export const unmention = (text) => text.replaceAll('@', '@\u200b');
+export const unmention = (text) => text.replaceAll('@', '@​');
 
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -206,7 +156,10 @@ function published(tag, gh) {
   return true;
 }
 
-/** Publishes `tag` on `sha`, and proves the tag landed there. */
+/**
+ * Publishes `tag` on `sha`, and proves the tag landed there. Two runs that derived the same
+ * version for different commits cannot both win: the second finds the tag on origin and stops.
+ */
 function publish({ tag, sha, site, body, run, gh, tar, pause }) {
   const there = remoteTags(run);
   // GitHub ignores --target when the tag exists, so the release would sit on another commit.
@@ -234,11 +187,12 @@ function publish({ tag, sha, site, body, run, gh, tar, pause }) {
   if (at !== sha) throw new Error(`${tag} was published on ${at ?? 'no commit'}, not on ${sha}`);
 }
 
-/** The Release job: publish what the trunk declares, or say what is due. */
+/** The Release job: tag the verified commit with its derived version, or say why not. */
 export function ci({ sha, site, root = ROOT, run = git(root), gh = runner('gh', root),
   tar = runner('tar', root), say = console.log, pause = sleep } = {}) {
   const p = plan(root, run);
   const tag = `v${p.version}`;
+  const since = p.last ?? 'the first commit';
   const lines = [];
   if (p.action === 'publish') {
     if (published(tag, gh)) {
@@ -248,20 +202,19 @@ export function ci({ sha, site, root = ROOT, run = git(root), gh = runner('gh', 
       }
       lines.push(`${tag} is already published.`);
     } else {
-      // From the commits the tag will hold, not from CHANGELOG.md: main may have moved on since
-      // the release pull request. The next `prepare` settles the CHANGELOG section the same way.
       const body = notes(p.version, section(tag, today(), p.last ? `${p.last}..${tag}` : tag,
         commitsIn(p.range, run).reverse()));
       publish({ tag, sha, site, body, run, gh, tar, pause });
       lines.push(`Published [${tag}](https://github.com/${REPO}/releases/tag/${tag}) at ${sha}, `
-        + 'the commit production was verified to serve.');
+        + `the commit production was verified to serve: ${p.commits} releasable commit(s) since `
+        + `${since} ask for a ${p.bump}.`,
+      'CHANGELOG.md and the release record follow in the next pull request: '
+        + '`node scripts/release/release.mjs sync`.');
+      say(`::notice title=Released ${tag}::${p.commits} commit(s) since ${since}, a ${p.bump}`);
     }
-  } else if (p.action === 'due') {
-    lines.push(`${tag} is due: ${p.commits} commit(s) since ${p.last} ask for a ${p.bump}.`,
-      'Declare it in a release pull request: `node scripts/release/release.mjs prepare`.');
-    say(`::notice title=Release due::${tag}: ${p.commits} commit(s) since ${p.last}`);
   } else {
-    lines.push(`Nothing landed since ${p.last}; nothing to release.`);
+    lines.push(`Nothing releasable since ${since} (no feat, fix, perf or breaking change); `
+      + `nothing tagged, the version stays ${p.version}.`);
   }
   for (const l of lines) say(l);
   if (process.env.GITHUB_STEP_SUMMARY) {
@@ -280,11 +233,13 @@ export function main(argv, opts = {}) {
   const root = opts.root ?? ROOT;
   try {
     if (command === 'plan') console.log(JSON.stringify(plan(root, opts.run), null, 2));
-    else if (command === 'prepare') {
-      const p = prepare({ ...opts, root, date: flag(argv, '--date') ?? today() });
-      console.log(p.wrote.length ? `prepared v${p.version}: ${p.wrote.join(', ')}`
-        : `nothing to prepare (${p.action} ${p.version})`);
-      if (p.unrecorded) console.log(`no release record: ${p.unrecorded}`);
+    else if (command === 'sync') {
+      const s = sync({ ...opts, root });
+      console.log(s.wrote.length ? `synced: ${s.wrote.join(', ')}` : 'nothing to sync');
+      for (const u of s.unrecorded) console.log(`no release record: ${u}`);
+    } else if (command === 'prepare') {
+      throw new Error('there are no release pull requests any more (ADR 0013, amended): the '
+        + 'version is derived and the Release job tags it; see `release.mjs plan`');
     } else if (command === 'notes' && arg) {
       const body = notes(arg, readFileSync(join(root, 'CHANGELOG.md'), 'utf8'));
       if (body === null) throw new Error(`CHANGELOG.md has no section for v${arg}`);
@@ -294,8 +249,8 @@ export function main(argv, opts = {}) {
     } else if (command === 'ci' && flag(argv, '--sha') && flag(argv, '--site')) {
       ci({ ...opts, root, sha: flag(argv, '--sha'), site: flag(argv, '--site') });
     } else {
-      console.error('usage: release.mjs plan | prepare [--date YYYY-MM-DD] | notes <version> '
-        + '| record <tag> | ci --sha <sha> --site <dir>');
+      console.error('usage: release.mjs plan | sync | notes <version> | record <tag> '
+        + '| ci --sha <sha> --site <dir>');
       return 2;
     }
     return 0;
