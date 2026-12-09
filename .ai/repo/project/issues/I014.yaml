@@ -23,3 +23,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-07"
+updated_at: 2026-12-09T15:05:46Z
+started_at: 2026-12-09T15:05:42Z
+started_event: sha256:349c5a35351c902862a68bd6a0990fa279be3ef3ed8879740e73453ad9b98ecf
+completed_at: 2026-12-09T15:05:46Z
+completed_event: sha256:4069a574bc50751cb5efed3d5e5392d3e931658abd8ea6f0b9a05a371ace065e
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "Pages run 48296540373"
+    result: "CI Verify passed on bb6a72ca: tests/e2e/landing-honest.spec.ts finds the method and the sample size (n =); the claims lint scripts/gates/claims.mjs (run by scripts/gates/run.mjs --ci, self-tested in tests/unit/gates.test.ts) finds 0 accuracy figures without a sample size; tests/e2e/landing-framing.spec.ts runs the framing check end to end on a fake camera; tests/e2e/offline.spec.ts trains offline after install. Deploy and Verify production passed; production serves bb6a72ca (v1.6.0). Delivered 40799b12, 3e0ac85c"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/48296540373"
+    commit: bb6a72ca6848db02ebdb39a420b095b78ff54eea
+    recorded_at: 2026-12-09T15:05:39Z

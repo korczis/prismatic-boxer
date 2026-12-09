@@ -29,3 +29,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-07"
+updated_at: 2026-12-09T15:03:54Z
+started_at: 2026-12-09T15:03:49Z
+started_event: sha256:c290ef73915ac01bb22a99839420840bfca640cd62b7797ce62f919d6ee8be6c
+completed_at: 2026-12-09T15:03:54Z
+completed_event: sha256:ae383cc182faaa2162222756f9afaf0ec44775afcdae6ab909356a58e31e7cac
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "Pages run 48296540373"
+    result: "CI Verify (unit tests/unit/plates.test.ts, e2e tests/e2e/plates.spec.ts) passed on bb6a72ca; Deploy and Verify production passed; production serves bb6a72ca (v1.6.0). One Euro plate is in PLATES (src/landing/family.ts, delivered 62a1bddb); node scripts/algoglyph.mjs --check on 2026-12-09: 12 linked plates live, 0 broken; model plates carry model: true"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/48296540373"
+    commit: bb6a72ca6848db02ebdb39a420b095b78ff54eea
+    recorded_at: 2026-12-09T15:03:30Z
