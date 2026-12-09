@@ -116,7 +116,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Recognition rules](recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
 | [The replay harness](replay.md) | Recognition is judged on recorded landmark traces, not only on motions generated inside a test. |
 | [Roadmap](roadmap.md) | Before BoxER learns another punch, it has to show that it counts a real person correctly. |
-| [The routine and its accounting](routine.md) | A routine is arm circles, push-ups and shadowboxing run as one training and saved as one record. |
+| [The routine and its accounting](routine.md) | A routine is a row of exercises run as one training and saved as one record: arm circles, push-ups and shadowboxing by default, and every plan's day is one too. |
 | [Testing](testing.md) | A number in the journal is only as good as the test that pins it. |
 | [Themes](themes.md) | BoxER's themes, dark, light and the pink *Růžová*, are data. |
 | [The pose kernel (Rust → WebAssembly)](wasm.md) | A camera trembles; the analysers should not. |
