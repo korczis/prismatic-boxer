@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { CoachEvent } from '../../src/analysis/coach';
 import { DEMO, PROGRAMMES } from '../../src/demo/synth';
-import { Coach } from '../../src/analysis/coach';
+import {
+  Coach, DETECT_HOLD, END_IDLE, PUSHUP_REST, REP_RECENT, SQUAT_HOLD,
+} from '../../src/analysis/coach';
 import { bendKnees, coach, frames, play, savedCounts, upperBody, type Scene } from './helpers';
 
 const ends = (ev: CoachEvent[]) => ev.flatMap((e) => (e.type === 'end' ? [e.summary] : []));
@@ -113,14 +115,23 @@ describe('coach', () => {
     });
 
     it('never counts an action twice, however long the pause in the boxing', () => {
-      for (let pause = 1000; pause <= 12000; pause += 250) {
+      // The pauses where the coach decides something: each of its own windows, alone and after
+      // the hold that recognises an exercise, a frame step either side, and a coarse grid between.
+      // Derived from the constants, so a changed window moves the sweep with it (#120).
+      const windows = [DETECT_HOLD, END_IDLE, PUSHUP_REST, REP_RECENT, SQUAT_HOLD]
+        .flatMap((w) => [w, w + DETECT_HOLD]);
+      const pauses = [...new Set([
+        ...windows.flatMap((w) => [w - 250, w, w + 250]),
+        1000, 4000, 7000, 10000, 12000,
+      ])].filter((p) => p >= 1000 && p <= 12000).sort((a, b) => a - b);
+      for (const pause of pauses) {
         const saved = savedCounts(play([idle(1000), box(12000), idle(pause), box(12000),
           idle(14000)]));
         const total = saved.reduce((n, s) => n + Number(s.split(' ')[1]), 0);
         expect([pause, total]).toEqual([pause, 32]);
       }
-      // 45 trainings through the gated coach (I007): half a minute on a shared runner with
-      // coverage on, beside the gate's own replays.
+      // Each pause plays about 40 s of frames through the gated coach (I007): some 3 s here,
+      // far more on a busy runner with coverage on, beside the gate's own replays.
     }, 90_000);
   });
 });

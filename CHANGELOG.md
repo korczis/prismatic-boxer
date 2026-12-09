@@ -1,5 +1,125 @@
 # Changelog
 
+## v1.6.0 — 2026-12-09
+
+Generated from the conventional commits since the previous release
+(`git log --no-merges v1.5.0..v1.6.0`).
+
+### Features
+
+- **changelog** read the breaking changes the release script lists first
+- **changelog** the version beside the brand and every change at #/zmeny
+
+### Fixes
+
+- **version** measure the navbar again when its actions grow, and test the badge's own promise
+- **version** the badge stays only while the navbar is one row, measured in the page
+- **version** the app's badge joins the navbar from sm up, so a phone's crumbs stay uncovered
+- **changelog** a release is coming until it is tagged, whatever CHANGELOG.md holds yet
+
+### Tests
+
+- **changelog** prove the navbar row at the widths the badge could wrap, 360 px being #119
+- **changelog** the issue searched for leads to its own record, wherever the change names it
+
+### Documentation
+
+- **readme** regenerate the derived counts for the navbar test
+
+## v1.5.0 — 2026-12-09
+
+Generated from the conventional commits since the previous release
+(`git log --no-merges v1.4.0..v1.5.0`).
+
+### Features
+
+- **academy** a curriculum derived from everything the app recognises
+
+### Documentation
+
+- the pages train 9 changed agree with the code at d08b4de7
+- six exercises are Rhai scripts now, and the pages say so
+
+## v1.4.0 — 2026-12-09
+
+Generated from the conventional commits since the previous release
+(`git log --no-merges v1.3.0..v1.4.0`).
+
+### Features
+
+- **release** every merge derives its version, elm-like; no release PRs
+- **i18n** train 8's new UI words in the catalogue (xr, plates)
+- **i18n** the gate refuses a second translation mechanism
+- **synth** punches and drills move as minimum-jerk strokes, rest to rest
+- **kernel** time an event between frames, with its uncertainty
+- **share** every route and entity page has its own link preview
+- **i18n** bilingual web foundation, cs at its addresses and en under en/
+- **postpartum** themes as data with Růžová, and the Po porodu programme
+- **landing** every feature and how BoxER is built, derived from the repository
+- **i18n** one module for the bilingual URL scheme
+- **viz3d** the skeleton in VR, and in AR where the device has it, loaded on the click
+- **algoglyph** link the Human motion plates from entity pages, glossary and docs
+
+### Fixes
+
+- **i18n** #111's punch-error sentence is a catalogue message in both languages
+- **viz3d,i18n** a frame that ends the session leaves the page as its end put it back; the switcher's visible text starts with its code
+- **i18n** the switcher's name starts with the words it shows
+- **biomech** correct a punch's speed for the peak a frame averages away
+- **viz3d** the headset's stick scrubs by the page's clock; the theme switch cycles three
+- **train-9** search and the routes name the postpartum page; derived docs
+- **pwa** find a page whose entry chunk Vite inlined
+- **viz3d** VR only for a WebGL view, a failed setup ends the session
+- **landing** the theme switch names the three themes from the registry
+- **privacy** delete-all removes the remembered theme too
+- **theme** a link's ?theme= is honoured once, then taken out of the address
+- **postpartum** a tick changes the clock, not the player's buttons
+- **landing** the Po porodu section ends with its own call to action
+- **landing** renderMain has one return, and it includes the Po porodu section
+- **search** the postpartum page has its English name
+- **i18n** x-default is the English address
+- **viz-frame** Escape in a dialog over a full-screen frame closes the dialog only
+- **i18n** the landing's switcher is in the navbar at every width
+
+### Performance
+
+- **postpartum** the route table reads the programme's label, not the programme
+- **viz3d** the floating values use only what three already ships, so no page loads more
+
+### Tests
+
+- **viz3d** the synthetic arm's force bound follows #111's peak correction
+- **analyses** wait for the demo's charts as long as the demo takes to compute
+- **viz3d** a VR button whose view stopped being ready hides itself and starts nothing
+- **i18n** the switcher's accessible name may carry the space Chromium adds before its hidden suffix
+- **viz3d** the headset's stick and frame time are visible, and drive() meets the emulator's pad
+- **readme** give the whole generator two minutes on a CI runner
+- **pwa** keep the inlined-entry test's name within 100 columns
+- **theme** the skeleton's accent and the Růžová landing are read, not assumed
+- **share** x-default is the i18n scheme's, read from its alternates()
+- **viz3d** scrub back to the start and on again; a frame after the session's end draws nothing
+
+### Documentation
+
+- **biomech** the punch figure from the kernel that holds both #111's accuracy and train 9's strokes
+- **ci** the derived job table names the artefact wait
+- **release** amend ADR 0013 and rule project.semver-enforced v2 for derived versions
+- **biomech** derive the punch correction and its stated error from the CI-built kernel
+- **testing** the test inventory names drive() and the three-theme cycle
+- regenerate the derived pages for the review fixes
+- **content** derive the host table with the timing functions, from CI's kernel
+- **features** file every feature by what a person does, with its landing words
+
+### CI and deployment
+
+- the Verify job may take 90 minutes; the bilingual suite outgrew 60
+- **pages** wait until the Pages artefact is listed before deploying
+
+### Maintenance
+
+- **plan** close I013, I036, I037, I040 and I042-I046, verified in production
+- **landing** card words live in the strings file, the records stay English
+
 ## v1.3.0 — 2026-12-08
 
 Generated from the conventional commits since the previous release

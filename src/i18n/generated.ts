@@ -49,6 +49,7 @@ export type MessageKey =
   | 'academy.tick'
   | 'academy.done.journal'
   | 'analyses.punchError'
+  | 'analyses.demoComputing'
   | 'budgets.tier.count'
   | 'budgets.tier.cues'
   | 'budgets.tier.biomech'

@@ -816,7 +816,7 @@ build of this page.
 | UI | [`@tailwindcss/vite`](https://www.npmjs.com/package/@tailwindcss/vite) | `4.3.5` | Tailwind CSS 4 compiled by Vite |
 | UI | [`@types/alpinejs`](https://www.npmjs.com/package/@types/alpinejs) | `3.17.0` | Types for Alpine.js |
 | UI | [`alpinejs`](https://www.npmjs.com/package/alpinejs) | `3.17.6` | Small reactive state in the pages (theme, toasts, pickers) |
-| UI | [`flowbite`](https://www.npmjs.com/package/flowbite) | `4.0.2` | Flowbite Pro components on Tailwind (owner licence) |
+| UI | [`flowbite`](https://www.npmjs.com/package/flowbite) | `5.0.0` | Flowbite Pro components on Tailwind (owner licence) |
 | UI | [`flowbite-typography`](https://www.npmjs.com/package/flowbite-typography) | `1.0.5` | Long-form typography for the story and docs pages |
 | UI | [`tailwindcss`](https://www.npmjs.com/package/tailwindcss) | `4.3.5` | Utility CSS, theme tokens |
 | Charts | [`chart.js`](https://www.npmjs.com/package/chart.js) | `4.6.2` | The punch and session figure of this README, rendered in Chromium |

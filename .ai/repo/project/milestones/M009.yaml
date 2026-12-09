@@ -13,3 +13,12 @@ evidence_required:
   - "milestone_verified"
 depends_on: []
 created_at: "2026-12-07"
+updated_at: 2026-12-09T15:06:12Z
+evidence:
+  - covers: "milestone_verified"
+    type: ci
+    command: "majordomus plan status --milestone M009"
+    result: "I032, I040 and I041 are DONE, each with CI and production evidence; production serves bb6a72ca (v1.6.0), Pages run 48296540373 green (CI Verify, Deploy, Verify production, Release)"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/48296540373"
+    commit: bb6a72ca6848db02ebdb39a420b095b78ff54eea
+    recorded_at: 2026-12-09T15:06:12Z

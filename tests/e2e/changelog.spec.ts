@@ -1,5 +1,6 @@
 import { expectUsable, onItsDevice, WIDTHS } from './a11y';
 import { pending, tagged } from '../../scripts/release/changelog.mjs';
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 // The page lists pending(): CHANGELOG.md with the release being built on top, if any.
@@ -29,33 +30,73 @@ test('the app beside its brand and the landing above its title show the version,
     await expect(page.getByTestId('release').first()).toHaveAttribute('data-version', releases[0]);
   });
 
-test('the badge shows only while the navbar stays one row, which then covers none of the page',
-  async ({ page }) => {
-    // The navbar is fixed: a badge that wrapped it onto a second row would hide the crumbs
-    // beneath. Whether it fits is measured in the page, so it holds for every system's fonts:
-    // wherever the badge shows, the bar is one row. (On Linux fonts the bar wraps at some widths
-    // without the badge too, a fault of its own: #119.)
-    const badge = page.getByTestId('version-badge');
-    for (const width of [360, 390, 412, 640, 768, 1024, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto('app/#/k/constant');
-      await expect(page.locator('#crumbs')).toBeVisible();
-      if (width < 640) await expect(badge).toBeHidden();
-      if (!(await badge.isVisible())) continue;
-      const nav = (await page.locator('nav[aria-label="Hlavní"]').boundingBox())!;
-      const crumbs = (await page.locator('#crumbs').boundingBox())!;
-      expect(nav.y + nav.height, `${width} px`).toBeLessThanOrEqual(crumbs.y);
-    }
-    // A desktop has the room. A brand that no longer leaves it (wider fonts, a longer name)
-    // gives the badge up at the next resize rather than wrap the bar.
-    await expect(badge).toBeVisible();
-    await page.addStyleTag({ content: '[data-testid="brand"] { min-width: 64rem }' });
-    await page.setViewportSize({ width: 1279, height: 800 });
-    await expect(badge).toBeHidden();
-    await page.addStyleTag({ content: '[data-testid="brand"] { min-width: 0 }' });
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(badge).toBeVisible();
-  });
+/** The navbar's row in the page: one row, and nothing in it overflows (#119). */
+const navbarRow = (page: Page) => page.evaluate(() => {
+  const row = document.getElementById('navbar-row')!;
+  const [first, last] = [row.firstElementChild!, row.lastElementChild!]
+    .map((e) => e.getBoundingClientRect());
+  return {
+    oneRow: last.top < first.top + first.height / 2,
+    overflow: row.scrollWidth - row.clientWidth,
+    right: last.right,
+  };
+});
+
+test('the navbar is one row at every width, which then covers none of the page', async ({
+  page,
+}) => {
+  // The navbar is fixed: a second row would hide the crumbs beneath, as it did at 360 px on
+  // Linux fonts (#119). The row cannot wrap; when it is short the brand's name truncates, and
+  // the version badge shows only while the name is whole.
+  const badge = page.getByTestId('version-badge');
+  for (const width of [360, 390, 412, 640, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('app/#/k/constant');
+    await expect(page.locator('#crumbs')).toBeVisible();
+    if (width < 640) await expect(badge).toBeHidden();
+    const row = await navbarRow(page);
+    expect(row.oneRow, `${width} px`).toBe(true);
+    expect(row.overflow, `${width} px`).toBeLessThanOrEqual(0);
+    const nav = (await page.locator('nav[aria-label="Hlavní"]').boundingBox())!;
+    const crumbs = (await page.locator('#crumbs').boundingBox())!;
+    expect(nav.y + nav.height, `${width} px`).toBeLessThanOrEqual(crumbs.y);
+  }
+  // A desktop has the room. A brand that no longer leaves it (wider fonts, a longer name)
+  // gives the badge up at the next resize rather than overflow the bar.
+  await expect(badge).toBeVisible();
+  await page.addStyleTag({ content: '[data-testid="brand"] { min-width: 64rem }' });
+  await page.setViewportSize({ width: 1279, height: 800 });
+  await expect(badge).toBeHidden();
+  await page.addStyleTag({ content: '[data-testid="brand"] { min-width: 0 }' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(badge).toBeVisible();
+});
+
+test('on a phone with wider fonts the brand truncates and the bar stays one row', async ({
+  page,
+}) => {
+  // Fonts wider than this system's (Linux's were, #119), forced: the name gives way, the menu
+  // and the actions stay whole and on screen, and the crumbs stay uncovered.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('app/#/k/constant');
+  await page.addStyleTag({ content: '[data-testid="brand-name"] { letter-spacing: 0.4em }' });
+  const name = page.getByTestId('brand-name');
+  await expect.poll(() => name.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+  const row = await navbarRow(page);
+  expect(row.oneRow).toBe(true);
+  expect(row.overflow).toBeLessThanOrEqual(0);
+  expect(row.right).toBeLessThanOrEqual(360);
+  await expect(page.getByTestId('menu')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId('theme-toggle')).toBeInViewport({ ratio: 1 });
+  const nav = (await page.locator('nav[aria-label="Hlavní"]').boundingBox())!;
+  const crumbs = (await page.locator('#crumbs').boundingBox())!;
+  expect(nav.y + nav.height).toBeLessThanOrEqual(crumbs.y);
+  // A truncated name is a short row: the badge is not shown there, even from sm up.
+  await page.addStyleTag({ content: '[data-testid="brand-name"] { letter-spacing: 3em }' });
+  await page.setViewportSize({ width: 640, height: 800 });
+  await expect.poll(() => name.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+  await expect(page.getByTestId('version-badge')).toBeHidden();
+});
 
 test('the changes page lists every release and change, and its filters live in the address',
   async ({ page, isMobile }) => {

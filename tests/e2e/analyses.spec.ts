@@ -49,14 +49,8 @@ const stored = (page: Page) => page.evaluate(() => (JSON.parse(localStorage
   .sessions);
 
 const app = (page: Page) => page.locator('#app');
-/**
- * The demo's six charts, once drawn. The demo journal is computed in the page, its trainings run
- * through the kernel's analysers on the main thread: under an 8x slower CPU that is 4.3 s from the
- * page to the charts, and on a cold, loaded CI runner past the 5 s default (both projects failed
- * the first try and passed the retry). The wait is for that work, not for a slow assertion.
- */
-const demoDrawn = (page: Page) =>
-  expect(app(page)).toHaveAttribute('data-charts', '6', { timeout: 15_000 });
+/** The demo's six charts, once drawn; its journal is computed in workers (issue #117). */
+const demoDrawn = (page: Page) => expect(app(page)).toHaveAttribute('data-charts', '6');
 const drillCard = (page: Page) => page.getByTestId('drill-card');
 
 test('an empty journal explains the page and offers the demo, never written to the journal',
@@ -83,6 +77,25 @@ test('an empty journal explains the page and offers the demo, never written to t
     await expect(page.getByTestId('analyses-empty')).toBeVisible();
     await expect(page).not.toHaveURL(/demo=1/);
   });
+
+test('the demo journal is computed in workers, off the page\'s main thread', async ({ page }) => {
+  await page.goto(PAGE);
+  const workers: string[] = [];
+  page.on('worker', (w) => workers.push(w.url()));
+  const started = page.waitForEvent('worker');
+  await page.getByTestId('demo-on').click();
+  expect((await started).url()).toMatch(/demo\.worker/);
+  await demoDrawn(page);
+  expect(workers.length).toBeGreaterThan(0);
+  expect(workers.every((u) => /demo\.worker/.test(u))).toBe(true);
+  await expect(page.getByTestId('demo-computing')).toHaveCount(0);
+  // Away and back to the demo: the page reuses the templates the workers ran.
+  const before = workers.length;
+  await page.goto(`${APP}#/historie`);
+  await page.goto(`${PAGE}?demo=1`);
+  await demoDrawn(page);
+  expect(workers.length).toBe(before);
+});
 
 test('the demo saved on request becomes the journal, with its biomechanics', async ({ page }) => {
   await page.goto(`${PAGE}?demo=1`);

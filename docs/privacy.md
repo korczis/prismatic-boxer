@@ -62,9 +62,10 @@ A promise in a README is worth what checks it. These do, on every change:
 
 - **The code.** [`scripts/gates/local-only.mjs`](../scripts/gates/local-only.mjs) refuses any
   `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, `RTCPeerConnection`,
-  `new Worker` or `window.open` under `src/` that does not say why on the line
-  (`// network: <reason>`), and any script or stylesheet of the built site loaded from another
-  origin. It runs in `yarn gates` and in CI.
+  `new Worker`, service-worker registration, `importScripts` or `window.open` under `src/` that
+  does not say why on the line (`// network: <reason>`), a worker or service-worker script named
+  by another origin's URL even with a reason, and any script or stylesheet of the built site
+  loaded from another origin. It runs in `yarn gates` and in CI.
 - **The browser.** The end-to-end suite fails a page that requests anything from another origin
   ([`landing.spec.ts`](../tests/e2e/landing.spec.ts)), in a real Chromium.
 - **The rule.** [`project.user-data-stays-local`](../.ai/repo/rules/project/user-data-stays-local.v1.md)
@@ -224,7 +225,8 @@ What the tests and the policy show, and no more (roadmap R07):
 - **Delete-all, proved.** The same suite saves data, deletes it, reloads, and finds no `boxer.*`
   key and no IndexedDB database.
 - **The source, too.** The offline gate `scripts/gates/local-only.mjs` refuses an unexplained
-  network call in `src/` and a page that loads a script or stylesheet from another origin.
+  network call in `src/`, a worker script from another origin, and a page that loads a script or
+  stylesheet from another origin.
 
 ## See also
 

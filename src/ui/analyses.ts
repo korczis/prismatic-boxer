@@ -15,7 +15,8 @@ import {
   trendInsights, TREND_MIN_POINTS, weeklyLoad, parseState, rowsOf,
   type AnalysisState, type Drill, type Point, type Row, type Tally,
 } from '../store/analyses';
-import { demoJournal, replayOf } from '../store/demo';
+import { replayOf } from '../store/demo';
+import { demoJournalAsync } from '../store/demo-client';
 import { JOURNAL_KEY } from '../store/journal';
 import type { Session } from '../store/types';
 import { EXERCISES, type Exercise } from '../vision/types';
@@ -88,7 +89,10 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
   const goal = journal.goal.daysPerWeek;
   const charts: Chart[] = [];
   let current: Model | null = null;
-  const data = () => (state.demo ? (demo ??= demoJournal(today)) : own);
+  // The demo journal is computed in workers (issue #117); null until it is here.
+  const data = () => (state.demo ? demo : own);
+  let asked = false;
+  let gone = false;
 
   root.innerHTML = `${pageHeader('Analýzy', [['Analýzy', '#/analyza']])}
     ${intro()}
@@ -128,6 +132,19 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
       .map((d) => d.dataset.testid);
     charts.splice(0).forEach((c) => c.dispose());
     const sessions = data();
+    if (!sessions) {
+      current = null;
+      body.innerHTML = computingCard();
+      root.dataset.charts = '0';
+      if (!asked) {
+        asked = true;
+        void demoJournalAsync(today).then((j) => {
+          demo = j;
+          if (!gone && state.demo) paint(!!state.drill);
+        });
+      }
+      return;
+    }
     if (!sessions.length) {
       current = null;
       body.innerHTML = emptyCard();
@@ -224,7 +241,7 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
     'demo-off': () => update({ demo: false, drill: null }),
     'demo-save': () => {
       let added = 0;
-      for (const s of demo ?? demoJournal(today)) {
+      for (const s of demo ?? []) {
         const { hash: _hash, ...record } = s;
         if (journal.save(record).status === 'saved') added++;
       }
@@ -294,6 +311,7 @@ export function renderAnalyses(root: HTMLElement, route: Route): () => void {
   paint(!!state.drill);
 
   return () => {
+    gone = true;
     timers.forEach(clearTimeout);
     unbind();
     root.removeEventListener('change', onChange);
@@ -513,6 +531,17 @@ function emptyCard(): string {
         data-testid="demo-on">${icon('chart', 'mr-2 h-5 w-5')}Ukázat ukázková data</button>
       <a href="#/trenink" class="${BTN.secondary}" data-testid="empty-train">Začít trénink</a>
     </div>
+  </section>`;
+}
+
+/** While the demo's trainings are computed, off the page's main thread. */
+function computingCard(): string {
+  return `<section class="${CARD} flex items-center gap-3" role="status" aria-live="polite"
+    data-testid="demo-computing">
+    <span aria-hidden="true" class="h-6 w-6 shrink-0 rounded-full border-4 border-gray-200
+      border-t-primary-700 motion-safe:animate-spin dark:border-gray-600
+      dark:border-t-primary-400"></span>
+    <p class="text-base text-gray-700 dark:text-gray-300">${esc(t('analyses.demoComputing'))}</p>
   </section>`;
 }
 
