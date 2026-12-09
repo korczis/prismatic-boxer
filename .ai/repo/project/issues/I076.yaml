@@ -1,0 +1,21 @@
+id: "I076"
+milestone: "M006"
+title: "The card gate judges the whole landing and /projekt/, and external links are checked live"
+slug: "card-gate-scope-and-link-liveness"
+priority: "p2"
+profile: "implementation"
+objective: "Run cardFindings (tests/e2e/cards.spec.ts) over the whole landing main and /projekt/ instead of #cviky only, and add a --check link script like algoglyph's for FAMILY, ECOSYSTEM and the footer's documentation links, run in CI."
+why: "Audit rows #9 and #19 (the liveness audit of 2026-12-09 at bcd31589): the card gate judges #cviky only, so a dead feature card, plan pill, news button or projekt sidebar link passes; the external links are compared only with the registry they were rendered from (a tautology), never fetched."
+scope:
+  - "tests/e2e/cards.spec.ts"
+  - "scripts"
+  - ".github/workflows"
+depends_on: []
+acceptance_criteria:
+  - "tests/e2e/cards.spec.ts runs cardFindings over / main and /projekt/ and finds none"
+  - "a link check (--check) fetches every FAMILY, ECOSYSTEM and footer URL in CI and fails on a non-2xx answer, with a self-test"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-09"

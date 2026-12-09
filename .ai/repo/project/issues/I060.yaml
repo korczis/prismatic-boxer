@@ -20,6 +20,8 @@ acceptance_criteria:
   - "the landing's own Intl calls read src/i18n/locale.ts, not 'cs-CZ'"
   - "/en/ and /en/projekt/ carry no lang=\"cs\" body, and the landing's navbar keeps one row from 1024 px (it wraps there before this foundation, switcher or not)"
   - "tests/e2e/i18n.spec.ts asserts English headings on /en/ and /en/projekt/"
+  - "tests/e2e/i18n.spec.ts no longer asserts body lang=\"cs\" on /en/ (it did at bcd31589, line 33, locking the defect in): it asserts that body carries no lang, that the title and the hero h1 equal the catalogue's English, and that unmarkedCzech(page, 'body') (tests/e2e/language.ts) is empty on /en/ and /en/projekt/"
+  - "src/landing/render.ts reads no .cs of a LocalizedText and holds no Czech markup literal: aria-label \"Pohyb\", 'cs-CZ' and ' % šířky' (render.ts:239, 647-649, 708, 796, 801 at bcd31589; liveness audit rows #1 and #21 of 2026-12-09) come from the catalogue and src/i18n/locale.ts"
 validation:
   - "node scripts/gates/i18n.mjs"
   - "yarn verify"

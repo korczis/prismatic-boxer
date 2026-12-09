@@ -1,0 +1,25 @@
+id: "I068"
+milestone: "M006"
+title: "The landing names every exercise and motion the app recognises, derived"
+slug: "landing-exercises-derived"
+priority: "p1"
+profile: "implementation"
+objective: "Derive the landing's exercise lists (meta description, image alt, Triáž, Diagnóza, the FAQ on phone placement) from EXERCISES and EXERCISE_NAME, and the hero and lab motions (src/landing/motions.ts MOTIONS) from EXERCISES intersected with the synthetic athlete's PROGRAMMES, so squats, lunges, jumping jacks and plank are named and can be shown."
+why: "Audit row #3 (the liveness audit of 2026-12-09 at bcd31589): the copy names 3 exercises while EXERCISES has 7 and the coach runs all 7; the hero and the lab offer 4 hand-typed motions (story.ts:96-101, 305-313, 327, 753-755; motions.ts:6-11)."
+scope:
+  - "src/landing/story.ts"
+  - "src/landing/motions.ts"
+  - "src/landing/main.ts"
+  - "src/landing/render.ts"
+  - "tests/e2e/landing.spec.ts"
+  - "tests/unit"
+depends_on: []
+acceptance_criteria:
+  - "src/landing/motions.ts holds no hand-typed motion list: MOTIONS is computed from EXERCISES and PROGRAMMES (a unit test compares the two)"
+  - "a Playwright test in tests/e2e/landing.spec.ts picks every motion of MOTIONS in the hero simulator and the lab and sees its rep count rise above 0"
+  - "a Playwright test reads the meta description and the Triáž section and finds the name of every exercise of EXERCISES"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-09"

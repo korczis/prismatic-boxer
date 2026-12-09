@@ -1,0 +1,23 @@
+id: "I069"
+milestone: "M006"
+title: "Novinky are derived from the latest releases of the changelog"
+slug: "landing-news-from-changelog"
+priority: "p2"
+profile: "implementation"
+objective: "Build the landing's news (Novinky) from the newest releases' feat entries parsed by src/changelog/changelog.ts, each mapped to its feature record's Opens link, instead of the hand-curated NEWS list in src/landing/family.ts."
+why: "Audit row #4 (the liveness audit of 2026-12-09 at bcd31589): NEWS holds 6 hand-picked items and none of v1.4.0 to v1.6.0 (academy, #/zmeny, AR/VR, postpartum, share previews, bilingual) although the lead says what was added; sections.spec.ts only compares hrefs with the registry they were rendered from."
+scope:
+  - "src/landing/family.ts"
+  - "src/landing/render.ts"
+  - "src/changelog"
+  - "tests/e2e"
+  - "tests/unit"
+depends_on: []
+acceptance_criteria:
+  - "src/landing/family.ts holds no NEWS list; the news are computed from CHANGELOG.md through src/changelog/changelog.ts"
+  - "a Playwright test opens / and finds the newest release's first feat entry in #novinky, clicks its button and sees the h1 of the app page or project anchor it opens"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-09"

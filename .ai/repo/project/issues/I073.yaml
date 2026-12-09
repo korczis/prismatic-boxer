@@ -1,0 +1,23 @@
+id: "I073"
+milestone: "M006"
+title: "Landing captions and navigation are written from the registries"
+slug: "landing-captions-derived"
+priority: "p3"
+profile: "implementation"
+objective: "Write the vitals charts' aria-labels from elbowVitals().reps.length and the circle counts, the family figure's alt and the FAQ 'Co je Prismatic?' from FAMILY with each name linked, and the navbar's in-page links from the landing's section registry so every section can be reached."
+why: "Audit rows #15, #16 and #17 (the liveness audit of 2026-12-09 at bcd31589): 'deseti kliků' and 'pět otáček' are typed, the family names are hand-listed beside the FAMILY registry, and the navbar's 7 hand-typed anchors leave out #vitalni-funkce, #novinky, #po-porodu, #jak-je-postaveny, #prismatic and #algoglyph."
+scope:
+  - "src/landing/story.ts"
+  - "src/landing/render.ts"
+  - "src/landing/family.ts"
+  - "tests/e2e"
+depends_on: []
+acceptance_criteria:
+  - "a Playwright test reads each vitals chart's aria-label and finds the count the chart draws"
+  - "a Playwright test finds every FAMILY name in the family figure's alt and the FAQ answer, each a link"
+  - "a Playwright test clicks every navbar link on / and sees its section scrolled into view, and every section of the registry has one"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-09"

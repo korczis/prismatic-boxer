@@ -1,0 +1,22 @@
+id: "I071"
+milestone: "M006"
+title: "The six Chorobopis stations open the app places they describe, numbers derived"
+slug: "landing-stations-linked"
+priority: "p1"
+profile: "implementation"
+objective: "Link each Chorobopis station (src/landing/render.ts:318-342) to its route (the camera, #/k/exercise, #/k/fault, the routine, #/historie, #/nastaveni) and write its numbers (900 s of work, 285 s of rest, 20 push-ups, 8 sets, 48 x 48 px targets) from the workout totals fixture and the shell's constants instead of typing them."
+why: "Audit row #7 (the liveness audit of 2026-12-09 at bcd31589): every station links only to GitHub, its numbers are typed twice and checked by a unit test only, and no spec names station- or chorobopis."
+scope:
+  - "src/landing/render.ts"
+  - "src/landing/story.ts"
+  - "tests/e2e"
+  - "tests/unit"
+depends_on: []
+acceptance_criteria:
+  - "a Playwright test clicks each of the six stations on / and sees the h1 of the app route it names"
+  - "a Playwright test reads each number shown in the stations and finds it equal to the value computed from the workout fixture (no number in story.ts)"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-09"

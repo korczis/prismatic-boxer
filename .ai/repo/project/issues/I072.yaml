@@ -1,0 +1,27 @@
+id: "I072"
+milestone: "M006"
+title: "Every number and mark on the landing and /projekt/ leads into the app"
+slug: "landing-marks-lead-somewhere"
+priority: "p2"
+profile: "implementation"
+objective: "Make the landing's dead marks clickable into the product: the teaser stats (#/k/exercise, the landmarks term, privacy or #/nastaveni), the algoglyph plates' about rows as entity links with the snapshot date beside the plate count, each /projekt/ feature card's Opens link, each Po porodu style as #/po-porodu filtered by it, and an Opens line on the viz3d feature record so #/galerie is reachable."
+why: "Audit rows #10, #11, #12, #18 and #20 (the liveness audit of 2026-12-09 at bcd31589): numbers and pills that lead nowhere, a build-time plate count shown as live, /projekt/ features that link GitHub but not the app, and #/galerie unreachable from the landing."
+scope:
+  - "src/landing/render.ts"
+  - "src/landing/family.ts"
+  - "src/landing/project.ts"
+  - "src/landing/story.ts"
+  - ".ai/repo/features"
+  - "tests/e2e"
+depends_on: []
+acceptance_criteria:
+  - "a Playwright test clicks every teaser stat on / and lands on its target's h1 or anchor"
+  - "a Playwright test clicks an algoglyph plate's about link and sees the entity page's h1, and finds the snapshot date beside the plate count"
+  - "a Playwright test clicks one /projekt/ feature card's app link and sees the route's h1"
+  - "a Playwright test clicks each Po porodu style and sees #/po-porodu filtered by it"
+  - "a Playwright test reaches #/galerie from a link on /"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-09"
