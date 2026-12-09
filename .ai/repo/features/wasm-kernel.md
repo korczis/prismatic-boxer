@@ -24,8 +24,8 @@ exercise scripts of `content/` (`crates/kernel/src/scripts.rs`).
 
 ## What it does not do
 
-It does not yet run every analyser: push-ups are a script in the kernel, the other exercises'
-state machines are still TypeScript.
+It does not yet run every analyser: push-ups, squats, arm circles, jumping jacks, lunges and the
+plank are scripts in the kernel; shadowboxing and its techniques are still TypeScript (I047).
 
 ## On the landing
 

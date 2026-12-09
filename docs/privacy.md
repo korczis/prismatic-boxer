@@ -16,7 +16,8 @@ storage. The site is static: GitHub Pages serves files and receives nothing back
   picture) on `window.boxerFrames` in that tab, for replaying a training through the analysers;
   closing the tab drops them, and nothing sends them anywhere.
 - **The per-frame arithmetic** (smoothing, angles, biomechanics) runs in the
-  [Rust kernel](wasm.md) compiled to WebAssembly, or in its TypeScript twin, in the same tab; the push-up script runs only in the kernel.
+  [Rust kernel](wasm.md) compiled to WebAssembly, or in its TypeScript twin, in the same tab; the exercise scripts
+  (push-ups, squats, arm circles, jumping jacks, lunges and the plank) run only in the kernel.
 - **Sound cues** are synthesised locally (Web Audio); spoken corrections use the browser's own
   speech synthesis (see [the limits](#what-this-does-not-protect) for what that can mean).
 - **No analytics, no accounts, no cookies, no script loaded from elsewhere.** MediaPipe, which
@@ -92,9 +93,11 @@ What BoxER keeps about you is in `localStorage`, under these keys:
 <!-- boxer:derived:end storage -->
 
 Besides them, the service worker keeps this site's own files in the browser's Cache Storage
-(`boxer-<version>`, `boxer.clients`), the tab keeps the time of its last recovery reload in
-`sessionStorage` (`boxer.reloaded`), and the tests switch the worker on for a local preview with
-`boxer.sw` ([`register.ts`](../src/pwa/register.ts)). None of them holds anything about you.
+(`boxer-<version>`, `boxer.clients`), the tab keeps in `sessionStorage` the time of its last
+recovery reload (`boxer.reloaded`) and the note that the browser's languages already chose the
+site's language once this session (`boxer.lang.auto`, [`entry.ts`](../src/i18n/entry.ts)), and the
+tests switch the worker on for a local preview with `boxer.sw`
+([`register.ts`](../src/pwa/register.ts)). None of them holds anything about you.
 
 Export and import are JSON files you download and choose yourself. **Settings → Soukromí →
 Smazat všechna data** deletes every `boxer.*` key and the remembered theme (`color-theme`)
