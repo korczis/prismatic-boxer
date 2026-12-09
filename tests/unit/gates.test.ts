@@ -14,7 +14,9 @@ import { fillLanding } from '../../src/landing/html';
 import { report, shell, walk } from '../../scripts/gates/lib.mjs';
 import { check as localOnly, main as localMain } from '../../scripts/gates/local-only.mjs';
 import { check as mobileFirst, main as mobileMain } from '../../scripts/gates/mobile-first.mjs';
-import { check as nda, main as ndaMain, names } from '../../scripts/gates/nda.mjs';
+import {
+  check as nda, main as ndaMain, names, patches, range,
+} from '../../scripts/gates/nda.mjs';
 import { judge, main as publishedMain } from '../../scripts/gates/published.mjs';
 import { main as runAll } from '../../scripts/gates/run.mjs';
 
@@ -117,6 +119,32 @@ describe('local-only gate', () => {
       expect(localOnly(tree({ 'src/a.ts': `${code}; // network: a test says why\n` }))).toEqual([]);
     }
   });
+
+  it('judges a service worker and the scripts a worker imports like a worker (#87)', () => {
+    for (const code of ["navigator.serviceWorker.register('/sw.js')",
+      'navigator.serviceWorker?.register(url)', "container.register(`${base}sw.js`)",
+      "importScripts('/lib.js')"]) {
+      expect(localOnly(tree({ 'src/a.ts': `${code};\n` })), code).toEqual([
+        { path: 'src/a.ts', line: 1, message: 'a way out the page policy does not stop' },
+      ]);
+      expect(localOnly(tree({ 'src/a.ts': `${code}; // network: a test says why\n` }))).toEqual([]);
+    }
+    // A registry's register() that names no script is not a worker.
+    expect(localOnly(tree({ 'src/a.ts': "registry.register('punch', analyse);\n" }))).toEqual([]);
+  });
+
+  it('refuses a worker script from another origin even when the line says why', () => {
+    for (const code of ["navigator.serviceWorker.register('https://cdn.example.com/sw.js')",
+      "importScripts('//cdn.example.com/lib.js')", "new Worker(`https://example.com/w.js`)"]) {
+      expect(localOnly(tree({ 'src/a.ts': `${code}; // network: says why\n` })), code).toEqual([
+        { path: 'src/a.ts', line: 1, message: 'a worker script from another origin' },
+      ]);
+    }
+    quiet();
+    const root = tree({ 'src/a.ts': "// network: why\nnavigator.serviceWorker.register("
+      + "'https://evil.example/sw.js');\n" });
+    expect(localMain(['--root', root])).toBe(1);
+  });
 });
 
 describe('nda gate', () => {
@@ -154,6 +182,43 @@ describe('nda gate', () => {
     writeFileSync(join(root, 'list.txt'), 'Initech\n');
     expect(ndaMain(['--root', root, '--list', join(root, 'list.txt')], {})).toBe(1);
     expect(ndaMain(['--root', root, '--list', none], { NDA_DENYLIST: 'Hooli' })).toBe(0);
+    // No origin/main in a fresh tree: the patches are skipped, and the run says so.
+    expect(vi.mocked(console.error).mock.calls.flat().join('\n'))
+      .toMatch(/patches not judged, no origin\/main/);
+  });
+
+  it('refuses a commit that adds a name a later commit removes, by count only (#97)', () => {
+    quiet();
+    const root = tree({ 'a.md': 'clean\n' });
+    git(root, 'init', '-q');
+    git(root, 'add', '.');
+    git(root, 'commit', '-qm', 'docs: start');
+    git(root, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    const run = shell(root);
+    expect(range(run)).toBe('origin/main..HEAD');
+    writeFileSync(join(root, 'a.md'), 'clean\nwork for Initech\nand initech again\n');
+    git(root, 'commit', '-qam', 'docs: a client');
+    const added = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root }).toString().trim();
+    writeFileSync(join(root, 'a.md'), 'clean\n');
+    git(root, 'commit', '-qam', 'docs: forget the client');
+    // The tree and the messages are clean; only the patch of the first commit holds the name.
+    expect(nda(root, ['Initech'])).toEqual([]);
+    const found = nda(root, ['Initech'], run, 'origin/main..HEAD');
+    expect(found).toEqual([{ path: `commit ${added.slice(0, 12)}`,
+      message: 'a protected name on 2 added line(s) of its patch' }]);
+    expect(patches(['Hooli'], 'origin/main..HEAD', run)).toEqual([]);
+    writeFileSync(join(root, 'list.txt'), 'Initech\n');
+    expect(ndaMain(['--root', root, '--list', join(root, 'list.txt')], {})).toBe(1);
+    const printed = vi.mocked(console.error).mock.calls.flat().join('\n');
+    expect(printed).toMatch(/commit [0-9a-f]{12}: a protected name on 2 added line/);
+    expect(printed).not.toMatch(/initech/i);
+    expect(ndaMain(['--root', root, '--list', join(root, 'list.txt'), '--range', 'HEAD~1..HEAD'],
+      {})).toBe(0);
+    expect(vi.mocked(console.log).mock.calls.flat().join('\n'))
+      .toMatch(/nor in the patches of HEAD~1\.\.HEAD/);
+    expect(patches(['Initech'], 'no-such-ref..HEAD', run)).toEqual([
+      { path: 'range no-such-ref..HEAD', message: 'its patches could not be read' },
+    ]);
   });
 });
 

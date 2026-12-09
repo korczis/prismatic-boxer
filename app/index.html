@@ -29,15 +29,15 @@
       aria-label="{{t:shell.navMain}}"
       data-behind-drawer
     >
-      <div id="navbar-row" class="flex flex-wrap items-center justify-between">
-        <div class="flex items-center justify-start">
+      <div id="navbar-row" class="flex flex-nowrap items-center justify-between gap-1">
+        <div class="flex min-w-0 items-center justify-start">
           <button
             type="button"
             data-drawer-target="sidebar"
             data-drawer-toggle="sidebar"
             aria-controls="sidebar"
             data-testid="menu"
-            class="glove mr-2 inline-flex items-center justify-center rounded-lg text-gray-600
+            class="glove mr-2 inline-flex shrink-0 items-center justify-center rounded-lg text-gray-600
               hover:bg-gray-100 hover:text-gray-900 focus:ring-2 focus:ring-gray-100 lg:hidden
               dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white
               dark:focus:ring-gray-700"
@@ -49,20 +49,21 @@
             </svg>
             <span class="sr-only">{{t:shell.menuOpen}}</span>
           </button>
-          <a href="../" class="mr-4 flex min-h-12 items-center" data-testid="brand"
+          <a href="../" class="mr-4 flex min-h-12 min-w-0 items-center" data-testid="brand"
             title="{{t:shell.brandTitle}}">
-            <svg class="mr-2 h-7 w-7 text-primary-700 dark:text-primary-400" viewBox="0 0 32 32"
-              aria-hidden="true" fill="currentColor">
+            <svg class="mr-2 h-7 w-7 shrink-0 text-primary-700 dark:text-primary-400"
+              viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
               <path d="M3 26 13 6h5L8 26zm9 0 10-20h5L17 26z" />
             </svg>
-            <span class="self-center text-xl font-bold whitespace-nowrap dark:text-white"
+            <span data-testid="brand-name"
+              class="min-w-0 self-center truncate text-xl font-bold dark:text-white"
               >Prismatic <span class="font-extrabold"
                 >Box<span class="brand-er">ER</span></span></span
             >
           </a>
           <a id="version-badge"></a>
         </div>
-        <div class="flex items-center gap-1">
+        <div class="flex shrink-0 items-center gap-1">
           <button
             type="button"
             data-modal-target="search"

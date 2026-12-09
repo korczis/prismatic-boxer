@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 // Rule project.nda-never-named: no client or person under a non-disclosure agreement is named in
-// this public repository: not in a tracked file, not in the built site, not in a commit message.
-// The list lives outside the repository (korczis.github.io ADR 0006): the env NDA_DENYLIST (CI
-// secret, one name per line) or ~/.config/korczis-hub/nda-denylist.txt. A finding names the file
-// and line, never the name it matched.
+// this public repository: not in a tracked file, not in the built site, not in a commit message,
+// not in the patch of a commit about to be published (#97): a name one commit adds and a later one
+// removes leaves the tree clean and stays in the remote's history. The patches judged are those of
+// `--range` (default origin/main..HEAD, when origin/main exists; else the run says it skipped
+// them); only added lines count, so a commit that removes a name passes. The list lives outside
+// the repository (korczis.github.io ADR 0006): the env NDA_DENYLIST (CI secret, one name per
+// line) or ~/.config/korczis-hub/nda-denylist.txt. A finding names the file and line, or the
+// commit and a count, never the name it matched.
 //
-// usage: node scripts/gates/nda.mjs [--root <dir>] [--list <file>] [--optional]
+// usage: node scripts/gates/nda.mjs [--root <dir>] [--list <file>] [--range <a..b>] [--optional]
 //        exit 0 clean, 1 a match, 12 no list to judge with (0 with --optional, said in the run)
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -20,10 +24,36 @@ export function names(text) {
   return text.split('\n').map((s) => s.trim()).filter((s) => s.length >= 3 && !s.startsWith('#'));
 }
 
-export function check(root, list, run = shell(root)) {
+const matcher = (list) =>
+  new RegExp(list.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
+
+/** The range whose patches a push publishes: origin/main..HEAD when origin/main exists. */
+export function range(run) {
+  const base = run(['git', 'rev-parse', '--verify', '--quiet', 'origin/main']);
+  return base.status === 0 ? 'origin/main..HEAD' : null;
+}
+
+/** Each commit of `span` whose added lines (paths included) hold a name: its sha and a count. */
+export function patches(list, span, run) {
+  const pattern = matcher(list);
+  const log = run(['git', 'log', '-p', '--no-color', '--no-ext-diff', '--format=%x00%H', span]);
+  if (log.status !== 0) {
+    return [{ path: `range ${span}`, message: 'its patches could not be read' }];
+  }
   const findings = [];
-  const escape = (n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const pattern = new RegExp(list.map(escape).join('|'), 'i');
+  for (const entry of log.stdout.split('\0').slice(1)) {
+    const [sha, ...lines] = entry.split('\n');
+    const hits = lines.filter((l) => l.startsWith('+') && pattern.test(l)).length;
+    if (!hits) continue;
+    findings.push({ path: `commit ${sha.slice(0, 12)}`, message: `a protected name on ${hits} `
+      + 'added line(s) of its patch' });
+  }
+  return findings;
+}
+
+export function check(root, list, run = shell(root), span = null) {
+  const findings = [];
+  const pattern = matcher(list);
   const tracked = run(['git', 'ls-files']);
   const files = tracked.status === 0
     ? tracked.stdout.split('\n').filter((f) => TEXT.test(f) && existsSync(join(root, f)))
@@ -40,7 +70,7 @@ export function check(root, list, run = shell(root)) {
     if (!sha || !pattern.test(entry)) continue;
     findings.push({ path: `commit ${sha}`, message: 'a protected name' });
   }
-  return findings;
+  return span ? [...findings, ...patches(list, span, run)] : findings;
 }
 
 export function main(argv, env = process.env) {
@@ -55,7 +85,12 @@ export function main(argv, env = process.env) {
     console.error(why);
     return argv.includes('--optional') ? 0 : 12;
   }
-  return report('nda', check(root, list), `no protected name among ${list.length} entries`);
+  const run = shell(root);
+  const span = arg('--range') ?? range(run);
+  if (!span) console.error('nda: patches not judged, no origin/main to compare HEAD with');
+  const judged = span ? `, nor in the patches of ${span}` : '';
+  return report('nda', check(root, list, run, span),
+    `no protected name among ${list.length} entries${judged}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
