@@ -1,4 +1,5 @@
 import { BUDGET_FILES } from '../content';
+import { t } from '../i18n/t';
 import { DETECT_HOLD, END_IDLE, type Fault } from './coach';
 import { COUNT_MIN_FPS, CUES_MIN_FPS, PROMPT_EVERY } from './gate';
 import { GRADES, RANKS, RANK_RECENT, SCORE_PARTS } from './grading';
@@ -191,18 +192,16 @@ export const TERMS: readonly GlossaryEntry[] = [
   { id: 'fps', group: 'term', name: 'Snímková frekvence', en: 'frame rate',
     text: 'Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, takže '
       + 'při nízké frekvenci z něj kamera vidí jen pár snímků.',
-    signal: `Pod ${COUNT_MIN_FPS.shadowbox} snímků za sekundu se údery nepočítají (počet by `
-      + `ujel víc, než dovoluje rozpočet chyby) a pod ${CUES_MIN_FPS.shadowbox} se neopravuje `
-      + `technika. Pod ${SCORE_MIN_FPS} se údery nehodnotí.`,
+    signal: t('gate.glossary.fps', { count: COUNT_MIN_FPS.shadowbox,
+      cues: CUES_MIN_FPS.shadowbox, score: SCORE_MIN_FPS }),
     constants: ['SCORE_MIN_FPS', 'SIGNAL_FRAMES'], source: 'src/analysis/quality.ts',
     // A biomechanical number is shown from the rate its budget holds at (src/biomech/evidence.ts).
     budgets: Object.values(BUDGET_FILES).filter((b) => b.tier === 'biomech').map((b) => b.name),
     docs: [DOC.grading], related: ['latency', 'score', 'inputGate'] },
-  { id: 'inputGate', group: 'term', name: 'Pojistka vstupu', en: 'quality gate',
-    text: 'Když kamera nevidí kloub, podle kterého se cvik počítá, nebo je na cvik moc pomalá, nic '
-      + 'se nepočítá ani neopravuje. Když by byla špatně jen rada, počítá se dál a zastaví se jen '
-      + 'opravy. Trénink ukazuje proč.',
-    signal: `Co s tím, řekne nahlas nejvýš jednou za ${PROMPT_EVERY / 1000} sekund.`,
+  // The glossary's name is the Czech term and `en` the English one, as in every entry.
+  { id: 'inputGate', group: 'term', name: t('gate.glossary.name', undefined, 'cs'),
+    en: t('gate.glossary.name', undefined, 'en'), text: t('gate.glossary.text'),
+    signal: t('gate.glossary.signal', { s: PROMPT_EVERY / 1000 }),
     constants: ['JITTER_MAX', 'JITTER_PUNCH', 'RATE_MS', 'RESUME_MS'],
     // The budgets its rate limits are derived from: those of the count and the cues.
     budgets: Object.values(BUDGET_FILES).filter((b) => b.tier !== 'biomech').map((b) => b.name),

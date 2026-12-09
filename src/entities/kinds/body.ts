@@ -8,6 +8,7 @@ import { hypotheticalText, isHypothetical } from '../../biomech/evidence';
 import { GROUP_NOTES, METRICS, type Metric } from '../../biomech/metrics';
 import { GROUPS } from '../../biomech/panel';
 import { GUIDES } from '../../guides/catalogue';
+import { t } from '../../i18n/t';
 import { sourceUrl } from '../../landing/story';
 import { CONSTANTS } from '../../ui/glossary';
 import { cycleOf } from '../../ui/figure';
@@ -213,7 +214,7 @@ const FILE_ROLE: Record<string, string> = {
   'src/analysis/coach.ts': 'Podle něj trenér pozná, který cvik právě děláš a kdy skončil',
   'src/analysis/defence.ts': 'Patří k rozpoznání obrany',
   'src/analysis/footwork.ts': 'Patří k rozpoznání práce nohou',
-  'src/analysis/gate.ts': 'Hlídá, jestli je vstup z kamery dost dobrý na počítání a opravy',
+  'src/analysis/gate.ts': t('gate.role'),
   'src/analysis/grading.ts': 'Patří k hodnocení úderů',
   'src/analysis/quality.ts': 'Hlídá, jestli je signál kamery dost dobrý na hodnocení',
   'src/analysis/stance.ts': 'Patří k rozpoznání postoje',

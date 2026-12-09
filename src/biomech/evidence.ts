@@ -1,6 +1,9 @@
 import {
   BUDGET_FILES, QUALITY_FILES, ratesOf, shownFrom, type BudgetFile, type QualityFile,
 } from '../content';
+import type { LocalizedText } from '../i18n/generated';
+import { intlTag, type Locale } from '../i18n/locale';
+import { t } from '../i18n/t';
 import type { Metric } from './metrics';
 import { loadPrefs, massOf } from './prefs';
 
@@ -13,21 +16,21 @@ import { loadPrefs, massOf } from './prefs';
  * (content/quality/, written by scripts/quality.mjs against the budgets of content/budgets/).
  */
 
-/** A product string in both of the app's languages. */
-export interface Bilingual {
-  cs: string;
-  en: string;
-}
+/** A product string in both of the app's languages: its words are the catalogue's
+ *  (content/i18n/evidence.json, ADR 0014). */
+export type Bilingual = LocalizedText;
+
+/** A text said in each language: `say` renders it in the one it is given. */
+const each = (say: (l: Locale) => string): Bilingual => ({ cs: say('cs'), en: say('en') });
 
 /** The dossier's four classes of a displayed number (section 8b). */
 export type Label = 'measured' | 'estimate' | 'indicative' | 'hypothetical';
 
 export const LABELS: Readonly<Record<Label, Bilingual>> = {
-  measured: { cs: 'Měřeno', en: 'Measured' },
-  estimate: { cs: 'Odhad', en: 'Estimate' },
-  indicative: { cs: 'Orientačně', en: 'Indicative' },
-  hypothetical: { cs: 'Hypotetické: model, předpokládaná hmotnost',
-    en: 'Hypothetical: model, assumed mass' },
+  measured: each((l) => t('evidence.label.measured', undefined, l)),
+  estimate: each((l) => t('evidence.label.estimate', undefined, l)),
+  indicative: each((l) => t('evidence.label.indicative', undefined, l)),
+  hypothetical: each((l) => t('evidence.label.hypothetical', undefined, l)),
 };
 
 /**
@@ -36,10 +39,10 @@ export const LABELS: Readonly<Record<Label, Bilingual>> = {
  * measured ("Any quantity built on monocular depth", 8b). The AR pads use it only as a threshold
  * of the judge; no such speed is shown as a number.
  */
-export const HYPOTHETICAL_DEPTH: Bilingual = {
-  cs: 'Hypotetické: hloubka z jedné kamery',
-  en: 'Hypothetical: depth from one camera',
-};
+export const HYPOTHETICAL_DEPTH: Bilingual = each((l) => t('evidence.depth', undefined, l));
+
+/** A number as `l` writes it, every digit kept (an error of 0.012 m stays three digits). */
+const decimal = (v: number, l: Locale): string => v.toLocaleString(intlTag(l));
 
 /** The mass read last, and when (ms): format() asks for it for every number it writes. */
 let mass = { kg: 0, at: -Infinity };
@@ -52,10 +55,7 @@ export function assumedMass(now = Date.now()): number {
 
 /** The Hypothetical label with the mass it assumes: beside every force, energy and power. */
 export function hypotheticalText(kg = assumedMass()): Bilingual {
-  return {
-    cs: `${LABELS.hypothetical.cs} ${kg.toLocaleString('cs-CZ')} kg`,
-    en: `${LABELS.hypothetical.en} ${kg.toLocaleString('en-GB')} kg`,
-  };
+  return each((l) => t('evidence.hypotheticalMass', { kg: decimal(kg, l) }, l));
 }
 
 /** Whether a metric is a model of an assumed mass (force, energy, work, power). */
@@ -248,16 +248,16 @@ export function informative(ev: Evidence, v: number): boolean {
 
 /** What an uninformative number says instead: a comparison within the session. */
 export const VERSUS: Readonly<Record<'above' | 'below' | 'same', Bilingual>> = {
-  above: { cs: 'rychlejší než tvůj průměr', en: 'faster than your average' },
-  below: { cs: 'pomalejší než tvůj průměr', en: 'slower than your average' },
-  same: { cs: 'jako tvůj průměr', en: 'as your average' },
+  above: each((l) => t('evidence.versus.above', undefined, l)),
+  below: each((l) => t('evidence.versus.below', undefined, l)),
+  same: each((l) => t('evidence.versus.same', undefined, l)),
 };
 
 /** The same comparison against the previous training (the analyses page, the journal). */
 export const VERSUS_PREVIOUS: Readonly<Record<'above' | 'below' | 'same', Bilingual>> = {
-  above: { cs: 'rychlejší než minulý trénink', en: 'faster than the previous training' },
-  below: { cs: 'pomalejší než minulý trénink', en: 'slower than the previous training' },
-  same: { cs: 'jako minulý trénink', en: 'as the previous training' },
+  above: each((l) => t('evidence.previous.above', undefined, l)),
+  below: each((l) => t('evidence.previous.below', undefined, l)),
+  same: each((l) => t('evidence.previous.same', undefined, l)),
 };
 
 /**
@@ -304,28 +304,19 @@ export function versusAverage(m: Metric, side: number, v: number | null): Biling
 /** Why an uninformative number is not shown: the rate the dossier needs, else its error. */
 export function coarseText(ev: Evidence): Bilingual {
   if (ev.needs !== null) return slowText(ev.needs);
-  return { cs: 'chyba při této frekvenci je větší, než číslo unese',
-    en: 'the error at this rate is larger than the number can carry' };
+  return each((l) => t('evidence.coarse', undefined, l));
 }
-
-const decimal = (v: number, lang: 'cs' | 'en') =>
-  lang === 'cs' ? v.toLocaleString('cs-CZ') : v.toLocaleString('en-GB');
 
 /** "±19 % at 30 fps": the error a number carries at the rate it was measured at. */
 export function errorText(e: NonNullable<Evidence['error']>): Bilingual {
-  const at = (lang: 'cs' | 'en') => {
-    const v = e.relative ? Math.round(e.value * 100) : Number(e.value.toPrecision(2));
-    return `±${decimal(v, lang)} ${e.relative ? '%' : e.unit}`;
-  };
-  return { cs: `${at('cs')} při ${e.fps} snímcích/s`, en: `${at('en')} at ${e.fps} fps` };
+  const v = e.relative ? Math.round(e.value * 100) : Number(e.value.toPrecision(2));
+  return each((l) => t('evidence.error', { value: decimal(v, l), unit: e.relative ? '%' : e.unit,
+    fps: e.fps }, l));
 }
 
 /** Why a number is hidden: the camera is slower than the rate it is shown from. */
 export function slowText(minFps: number): Bilingual {
-  return {
-    cs: `kamera je na toto měření pomalá (potřeba ≥ ${minFps} snímků/s)`,
-    en: `the camera is too slow for this measurement (needs ≥ ${minFps} fps)`,
-  };
+  return each((l) => t('evidence.slow', { fps: minFps }, l));
 }
 
 /** The whole line beside a number: its class and its error, or why it is hidden. */
@@ -335,10 +326,10 @@ export function evidenceText(ev: Evidence): Bilingual | null {
   if (ev.label === 'hypothetical') return hypotheticalText();
   if (ev.uninformative) {
     const why = coarseText(ev);
-    return { cs: `${LABELS.indicative.cs} · ${why.cs}`, en: `${LABELS.indicative.en} · ${why.en}` };
+    return each((l) => `${LABELS.indicative[l]} · ${why[l]}`);
   }
   const label = LABELS[ev.label];
   if (!ev.error) return label;
   const err = errorText(ev.error);
-  return { cs: `${label.cs} ${err.cs}`, en: `${label.en} ${err.en}` };
+  return each((l) => `${label[l]} ${err[l]}`);
 }

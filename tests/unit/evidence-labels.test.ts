@@ -12,6 +12,7 @@ import {
   VERSUS_PREVIOUS,
 } from '../../src/biomech/evidence';
 import { format, metric, METRICS } from '../../src/biomech/metrics';
+import { translate } from '../../src/i18n/t';
 import { devPanelHtml, evidenceBadge, helpHtml, updateDevPanel } from '../../src/biomech/panel';
 import { Recorder } from '../../src/biomech/series';
 import { EMPTY } from '../../src/biomech/telemetry';
@@ -159,11 +160,17 @@ describe('the measured error and the slowest rate, from the quality files', () =
         expect(c.max === null || c.p95abs > UNINFORMATIVE_BUDGETS * b.value
           || c.p95abs > UNINFORMATIVE_SHARE, `${r} fps`).toBe(true);
       }
-      expect(q.byFps[30].p95abs).toBeGreaterThan(1);
+      // At a phone's 30 fps the error is more than half the value itself (src/replay/accuracy.ts
+      // against the synthetic athlete, content/quality/): no number survives it.
+      expect(q.byFps[30].p95abs).toBeGreaterThan(UNINFORMATIVE_SHARE);
+      // Below the rate its events are found at it is hidden as too slow, from it on as carrying
+      // nothing: at no rate is it a number.
+      const from = shownFrom(q).fps ?? Infinity;
       for (const id of ['punchSpeed', 'peakSpeed', 'sessionPeak']) {
         for (const fps of [0, 1, ...ratesOf(q), 240]) {
           const ev = evidenceOf(metric(id), fps);
-          expect(ev.uninformative, `${id} at ${fps}`).toBe(true);
+          const slow = fps > 0 && fps < from;
+          expect([ev.slow, ev.uninformative], `${id} at ${fps}`).toEqual([slow, !slow]);
           expect(ev.label).toBe('indicative');
           expect(format(metric(id), 6.1, fps)).toBe('–');
         }
@@ -217,6 +224,30 @@ describe('the measured error and the slowest rate, from the quality files', () =
       cs: '±15 ° při 30 snímcích/s', en: '±15 ° at 30 fps' });
     expect(errorText({ value: 0.5, relative: false, unit: 'm/s', fps: 24 }).cs)
       .toBe('±0,5 m/s při 24 snímcích/s');
+    // Two significant digits, however small: no digit is rounded away by the catalogue.
+    expect(errorText({ value: 0.01234, relative: false, unit: 'm', fps: 60 })).toEqual({
+      cs: '±0,012 m při 60 snímcích/s', en: '±0.012 m at 60 fps' });
+  });
+
+  it('says every class, comparison and reason in Czech and English, from content/i18n', () => {
+    const en = (key: string) => translate(`evidence.${key}`, undefined, 'en');
+    const cs = (key: string) => translate(`evidence.${key}`, undefined, 'cs');
+    for (const label of ['measured', 'estimate', 'indicative', 'hypothetical'] as const) {
+      expect(LABELS[label]).toEqual({ cs: cs(`label.${label}`), en: en(`label.${label}`) });
+    }
+    expect(HYPOTHETICAL_DEPTH).toEqual({ cs: 'Hypotetické: hloubka z jedné kamery',
+      en: 'Hypothetical: depth from one camera' });
+    expect(hypotheticalText(82.5)).toEqual({
+      cs: 'Hypotetické: model, předpokládaná hmotnost 82,5 kg',
+      en: 'Hypothetical: model, assumed mass 82.5 kg' });
+    for (const k of ['above', 'below', 'same'] as const) {
+      expect(VERSUS[k]).toEqual({ cs: cs(`versus.${k}`), en: en(`versus.${k}`) });
+      expect(VERSUS_PREVIOUS[k]).toEqual({ cs: cs(`previous.${k}`), en: en(`previous.${k}`) });
+    }
+    expect(VERSUS_PREVIOUS.below.en).toBe('slower than the previous training');
+    expect(slowText(120).en).toBe('the camera is too slow for this measurement (needs ≥ 120 fps)');
+    // The developer panel's badge in English.
+    expect(translate('evidence.from', { fps: 60 }, 'en')).toBe('from 60 fps');
   });
 
   it('follows the source\'s rate, which an unusable one resets', () => {

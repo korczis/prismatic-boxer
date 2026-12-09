@@ -8,7 +8,7 @@ import {
 } from '../biomech/evidence';
 import { format as formatMetric, PUNCH_BIAS, PUNCH_ERROR } from '../biomech/metrics';
 import { FAULT_GUIDES, faultsOf } from '../guides/catalogue';
-import { t } from '../i18n/t';
+import { localized, t } from '../i18n/t';
 import {
   analysisMetric, ANALYSIS_METRICS, bests, biomechMetrics, drillSessions, faultFrequency,
   FLAT_PER_WEEK, goalInsight, gradeDistribution, punchMix, select, stateParams, trend,
@@ -412,7 +412,8 @@ function lineOption(series: Model['trend'], t: Tokens, unit: string, digits: num
 }
 
 /** The words of the relative chart's axis, by STEP. */
-const STEP_WORD: Record<string, string> = { 1: 'rychlejší', 0: 'jako průměr', '-1': 'pomalejší' };
+const STEP_WORD: Record<string, string> = { 1: t('evidence.step.above'),
+  0: t('evidence.step.same'), '-1': t('evidence.step.below') };
 
 /** A trend of comparisons only: no value, no unit, just above, at or below the average. */
 function relativeOption(series: Model['trend'], t: Tokens): EChartsOption {
@@ -423,7 +424,7 @@ function relativeOption(series: Model['trend'], t: Tokens): EChartsOption {
       trigger: 'item',
       formatter: (p: { seriesName: string; value: [string, number] }) =>
         `${esc(p.seriesName)}, ${esc(dateText(p.value[0]))}: ${STEP_WORD[p.value[1]]} `
-        + `(${LABELS.indicative.cs})`,
+        + `(${localized(LABELS.indicative)})`,
     },
     yAxis: {
       type: 'value', min: -1, max: 1, interval: 1,
@@ -725,6 +726,22 @@ const drillButton = (kind: Drill['kind'], key: string, text: string): string =>
   `<button type="button" class="${BTN.ghost}" data-action="drill" data-kind="${kind}"
     data-key="${esc(key)}" data-testid="drill-${kind}">${esc(text)}</button>`;
 
+/** The biomechanics table: each stored reading, or, where its number carries nothing
+ *  (src/biomech/evidence.ts), only how it compares with the person's average and the training
+ *  before it. */
+function bioTable(bio: Metric, m: Model): string {
+  const [day, exercise, open] = ['Den', 'Cvik', 'Trénink'];
+  if (m.bioRelative) {
+    return table([day, exercise, t('evidence.relative.average'), t('evidence.relative.previous'),
+      ''], relativeRows(bio, m.bioRaw).map((p) => [esc(dateText(p.day)), esc(exName(p.exercise)),
+      esc(localized(p.average)), esc(p.previous ? localized(p.previous) : '–'),
+      drillButton('session', p.session, open)]));
+  }
+  return table([day, exercise, bio.label, ''], m.bioTrend.flatMap((s) => s.points.map((p) => [
+    esc(dateText(p.day)), esc(exName(s.exercise)), esc(formatMetric(bio, p.value)),
+    drillButton('session', p.session, open)])));
+}
+
 function trendTable(series: Model['trend'], unit: string, digits: number): string {
   return table(['Den', 'Cvik', `Hodnota${unit ? ` (${unit})` : ''}`, ''],
     series.flatMap((s) => s.points.map((p: Point) => [esc(dateText(p.day)),
@@ -842,16 +859,9 @@ function page(s: AnalysisState, m: Model, range: { from: string; to: string }): 
         `Vývoj biomechanického měření ${bio?.label ?? ''} po trénincích`, {
           wide: true,
           controls: bio ? picker('bio', 'an-bio', 'Měření', m.bio.map((x): [string, string] =>
-            [x.id, `${x.label} (${x.name}${relativeOnly(x) ? ', orientačně'
+            [x.id, `${x.label} (${x.name}${relativeOnly(x) ? `, ${t('evidence.relative.short')}`
               : x.unit ? `, ${x.unit}` : ''})`]), bio.id) : '',
-          table: !bio ? '' : m.bioRelative
-            ? table(['Den', 'Cvik', 'Proti tvému průměru', 'Proti minulému tréninku', ''],
-              relativeRows(bio, m.bioRaw).map((p) => [esc(dateText(p.day)),
-                esc(exName(p.exercise)), esc(p.average.cs), esc(p.previous?.cs ?? '–'),
-                drillButton('session', p.session, 'Trénink')]))
-            : table(['Den', 'Cvik', bio.label, ''], m.bioTrend.flatMap((t) =>
-              t.points.map((p) => [esc(dateText(p.day)), esc(exName(t.exercise)),
-                esc(formatMetric(bio, p.value)), drillButton('session', p.session, 'Trénink')]))),
+          table: bio ? bioTable(bio, m) : '',
           empty: bio ? null : 'Tréninky v tomto výběru neobsahují biomechanická měření.',
           about: bioAbout(bio, m.bioRelative),
         })}
@@ -926,12 +936,11 @@ function bioAbout(m: Metric | null, relative = false): string {
     + 'roste-li, technika drží.');
   if (m && relative) {
     // A number whose error carries nothing (src/biomech/evidence.ts) is shown as no number.
-    return p(`<strong>${esc(m.label)}</strong> (${esc(m.name)}): ${LABELS.indicative.cs}. `
-      + 'Kamera telefonu ji měří s chybou větší, než číslo unese, takže graf ani '
-      + 'tabulka neukazují hodnotu, jen zda byl trénink rychlejší, stejný nebo pomalejší než tvůj '
-      + 'průměr a než trénink před ním. Uložené hodnoty v deníku zůstávají.')
+    const label = localized(LABELS.indicative);
+    return p(`<strong>${esc(m.label)}</strong> (${esc(m.name)}): ${esc(label)}. `
+      + esc(t('evidence.relative.about')))
       + `<p class="text-sm text-gray-600 dark:text-gray-300" data-testid="bio-relative">`
-      + `${esc(LABELS.indicative.cs)}</p>` + common;
+      + `${esc(label)}</p>` + common;
   }
   return m ? p(`<strong>${esc(m.label)}</strong> (${esc(m.name)}): jednotka ${esc(m.unit)}, `
     + `${ESTIMATE_TEXT[String(m.estimate) as keyof typeof ESTIMATE_TEXT]}.`) + common : common;

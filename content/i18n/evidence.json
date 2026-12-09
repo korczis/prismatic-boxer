@@ -1,0 +1,71 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "evidence",
+  "description": "What a biomechanical number may claim (I007, src/biomech/evidence.ts): the four classes of the forensic dossier (docs/evidence/forensic-biomechanics.md, section 8b), the error and the pose rate beside a number, the comparison an uninformative number is shown as, and the words of that comparison in the developer panel (src/biomech/panel.ts) and on the analyses page (src/ui/analyses.ts).",
+  "messages": {
+    "label.measured": { "cs": "Měřeno", "en": "Measured" },
+    "label.estimate": { "cs": "Odhad", "en": "Estimate" },
+    "label.indicative": { "cs": "Orientačně", "en": "Indicative" },
+    "label.hypothetical": {
+      "cs": "Hypotetické: model, předpokládaná hmotnost",
+      "en": "Hypothetical: model, assumed mass"
+    },
+    "hypotheticalMass": {
+      "cs": "Hypotetické: model, předpokládaná hmotnost {kg} kg",
+      "en": "Hypothetical: model, assumed mass {kg} kg",
+      "note": "Beside every force, energy and power: label.hypothetical with the body mass the model assumes. src/viz3d/common.ts breaks the line after its comma."
+    },
+    "depth": {
+      "cs": "Hypotetické: hloubka z jedné kamery",
+      "en": "Hypothetical: depth from one camera",
+      "note": "A fist's speed towards the camera rests on monocular depth; it is never shown as a number."
+    },
+    "versus.above": { "cs": "rychlejší než tvůj průměr", "en": "faster than your average" },
+    "versus.below": { "cs": "pomalejší než tvůj průměr", "en": "slower than your average" },
+    "versus.same": { "cs": "jako tvůj průměr", "en": "as your average" },
+    "previous.above": {
+      "cs": "rychlejší než minulý trénink",
+      "en": "faster than the previous training"
+    },
+    "previous.below": {
+      "cs": "pomalejší než minulý trénink",
+      "en": "slower than the previous training"
+    },
+    "previous.same": { "cs": "jako minulý trénink", "en": "as the previous training" },
+    "coarse": {
+      "cs": "chyba při této frekvenci je větší, než číslo unese",
+      "en": "the error at this rate is larger than the number can carry"
+    },
+    "error": {
+      "cs": "±{value} {unit} při {fps} snímcích/s",
+      "en": "±{value} {unit} at {fps} fps",
+      "note": "The 95th percentile of a number's error at the pose rate it was measured at; unit is % for a share."
+    },
+    "slow": {
+      "cs": "kamera je na toto měření pomalá (potřeba ≥ {fps} snímků/s)",
+      "en": "the camera is too slow for this measurement (needs ≥ {fps} fps)"
+    },
+    "from": {
+      "cs": "od {fps} snímků/s",
+      "en": "from {fps} fps",
+      "note": "The developer panel's badge: the pose rate a number is shown from."
+    },
+    "step.above": { "cs": "rychlejší", "en": "faster" },
+    "step.same": { "cs": "jako průměr", "en": "as the average" },
+    "step.below": { "cs": "pomalejší", "en": "slower" },
+    "relative.short": {
+      "cs": "orientačně",
+      "en": "indicative",
+      "note": "After a measurement's name in the analyses picker, in place of its unit."
+    },
+    "relative.average": { "cs": "Proti tvému průměru", "en": "Against your average" },
+    "relative.previous": {
+      "cs": "Proti minulému tréninku",
+      "en": "Against the previous training"
+    },
+    "relative.about": {
+      "cs": "Kamera telefonu ji měří s chybou větší, než číslo unese, takže graf ani tabulka neukazují hodnotu, jen zda byl trénink rychlejší, stejný nebo pomalejší než tvůj průměr a než trénink před ním. Uložené hodnoty v deníku zůstávají.",
+      "en": "A phone camera measures it with an error larger than the number can carry, so neither the chart nor the table shows a value, only whether a training was faster than, the same as or slower than your average and the training before it. The values stored in the journal stay."
+    }
+  }
+}

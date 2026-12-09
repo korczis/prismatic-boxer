@@ -1,5 +1,6 @@
 import * as K from '../kernel/biomech';
 import { SEGMENTS } from '../kernel/biomech';
+import { localized, t } from '../i18n/t';
 import { esc } from '../ui/dom';
 import { DIAGNOSES } from './diagnose';
 import { evidenceOf, evidenceText, LABELS, versusAverage, type Label } from './evidence';
@@ -47,9 +48,9 @@ const EVIDENCE: Record<Label, string> = {
 export function evidenceBadge(m: Metric): string {
   const ev = evidenceOf(m, 0);
   if (!ev.label) return '';
-  const from = ev.minFps === null ? '' : `, od ${ev.minFps} snímků/s`;
+  const from = ev.minFps === null ? '' : `, ${t('evidence.from', { fps: ev.minFps })}`;
   return `<span class="rounded-sm px-1.5 py-0.5 text-xs font-medium ${EVIDENCE[ev.label]}"
-    data-label="${ev.label}" title="${esc(ev.never ?? '')}">${esc(LABELS[ev.label].cs)}${from}
+    data-label="${ev.label}" title="${esc(ev.never ?? '')}">${esc(localized(LABELS[ev.label]))}${from}
     </span>`;
 }
 

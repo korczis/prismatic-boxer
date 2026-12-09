@@ -11,7 +11,7 @@ import { expect, test } from './fixtures';
 // with ?fps=: that many poses a second, of the wall clock and of the movement alike. (?speed=
 // only plays it faster; the movement is still sampled at 30 fps, src/vision/demo.ts.)
 
-async function open(page: Page, query: string) {
+async function open(page: Page, query: string, prefix = '') {
   await page.addInitScript(() => {
     const said: string[] = [];
     (window as unknown as { said: string[] }).said = said;
@@ -26,7 +26,7 @@ async function open(page: Page, query: string) {
   });
   await page.clock.install({ time: new Date('2026-12-07T07:00:00') });
   await page.clock.pauseAt(new Date('2026-12-07T07:00:01'));
-  await page.goto(`app/#/trenink?src=demo&${query}`);
+  await page.goto(`${prefix}app/#/trenink?src=demo&${query}`);
 }
 const paused = async (page: Page) => (await page.evaluate(() =>
   (window as unknown as { said: string[] }).said)).filter((s) => s.startsWith('Počítání stojí'));
@@ -93,7 +93,9 @@ test('a camera too slow for lunges pauses them; stopping takes the note away', a
   await expect(note).toContainText(`potřeba je aspoň ${COUNT_MIN_FPS.lunges}`);
   expect(await count(page)).toBe(0);
   expect((await paused(page)).length).toBeGreaterThan(0);
-  await page.getByTestId('stop').click();
+  // A single exercise is a timed set: it ends with two taps, the second confirming the first.
+  await page.getByTestId('end').click();
+  await page.getByTestId('end').click();
   await expect(note).toBeHidden();
 });
 
@@ -193,12 +195,45 @@ test('the gate\'s term leads to the budgets its limits come from, each with its 
     const b = BUDGET_FILES.BUDGET_REP_COUNT;
     await page.goto('app/#/k/term/inputGate');
     await expect(page.getByTestId('entity-page')).toHaveAttribute('data-id', 'inputGate');
-    await page.locator('[data-testid="rel-group"][data-kind="budget"] '
-      + `[data-id="${b.name}"]`).click();
+    // A group of more than six cards shows the rest behind "show more".
+    const group = page.locator('[data-testid="rel-group"][data-kind="budget"]');
+    const more = group.getByTestId('rel-more');
+    if (await more.count()) await more.locator('summary').click();
+    await group.locator(`[data-id="${b.name}"]`).click();
     await expect(page.getByTestId('entity-page')).toHaveAttribute('data-kind', 'budget');
     await expect(page.getByTestId('entity-page')).toHaveAttribute('data-id', b.name);
     for (const id of b.sources) {
       await expect(page.getByTestId('entity-page')).toContainText(SOURCE_FILES[id].title);
     }
     await expect(page.getByTestId('entity-page')).toContainText('pushups.count');
+  });
+
+// ADR 0014: the gate's words come from content/i18n in both languages; on an English page the
+// pause note, the budgets' pages and the relative punch speeds read in English.
+test('the gate\'s words in English: the pause note, a budget\'s page, relative punch speeds',
+  async ({ page }) => {
+    await open(page, 'mode=single&ex=squats&demo=squats&hide=ankles', 'en/');
+    const note = page.getByTestId('counting-paused');
+    await page.clock.runFor(3000 + 2000 + 9000);
+    await expect(note).toHaveAttribute('data-why', 'unseen');
+    await expect(note).toContainText('I cannot see your ankles well enough. Step back');
+    await page.clock.resume();
+
+    await page.goto(`en/app/#/k/budget/${BUDGET_FILES.BUDGET_PEAK_SPEED.name}`);
+    const entity = page.getByTestId('entity-page');
+    await expect(entity).toHaveAttribute('data-kind', 'budget');
+    await expect(entity).toContainText('Error limit');
+    await expect(entity).toContainText('Gauges and the frame rate they hold from');
+    await expect(entity).toContainText('a biomechanical number (below its rate it is hidden)');
+    await expect(entity).toContainText('±5 % of the value');
+
+    await page.goto('en/app/#/analyza?demo=1&bio=punchSpeed');
+    await expect(page.getByTestId('bio-select').locator('option[value="punchSpeed"]'))
+      .toContainText('indicative');
+    await expect(page.getByTestId('bio-relative')).toHaveText('Indicative');
+    const table = page.getByTestId('table-biomech');
+    await table.locator('summary').click();
+    await expect(table).toContainText('Against your average');
+    await expect(table).toContainText(/(faster|slower) than your average|as your average/);
+    await expect(table).toContainText('the previous training');
   });

@@ -201,41 +201,43 @@ describe('counting goes on where the count is right', () => {
       }
     });
 
-  it('with 0 to 5 cm of noise, fewer than 2 % of the reps of every run that was right are held',
-    { timeout: 120_000 }, () => {
-      for (const ex of EXERCISES) {
-        let [runs, right, all, held, worst] = [0, 0, 0, 0, 0];
-        // At the rates the exercise is counted at; below them the gate holds every rep.
-        for (const fps of [15, 30].filter((r) => r >= COUNT_MIN_FPS[ex])) {
-          const at = (cm: number, seed: number, coach: Coach) => {
-            const add = noisy({ cm, lasts: 0 }, seed);
-            return run(thinned(24000, fps), (t) => add(pose(MOVES[ex][0], t, t)!), coach).coach;
-          };
-          const truth = at(0, 1, new Coach(ex, {}, noGate())).count;
-          for (const cm of [0, 1, 2, 3, 4, 5]) {
-            for (const seed of [37, 74, 111, 148, 185]) {
-              runs++;
-              const free = at(cm, seed, new Coach(ex, {}, noGate())).count;
-              // A plank's second may fall on either side of the end.
-              if (Math.abs(free - truth) > (ex === 'plank' ? 1 : 0)) continue;
-              const lost = free - at(cm, seed, fixed(ex)).count;
-              right++;
-              all += free;
-              held += lost;
-              worst = Math.max(worst, lost / free);
-            }
+  // One test per exercise: each replays 60 trainings twice, about 20 s on a laptop and several
+  // times that on a shared runner with coverage on.
+  it.each(EXERCISES)(
+    '%s: with 0 to 5 cm of noise, fewer than 2 % of the reps of every run that was right are held',
+    { timeout: 180_000 }, (ex) => {
+      let [runs, right, all, held, worst] = [0, 0, 0, 0, 0];
+      // At the rates the exercise is counted at; below them the gate holds every rep.
+      for (const fps of [15, 30].filter((r) => r >= COUNT_MIN_FPS[ex])) {
+        const at = (cm: number, seed: number, coach: Coach) => {
+          const add = noisy({ cm, lasts: 0 }, seed);
+          return run(thinned(24000, fps), (t) => add(pose(MOVES[ex][0], t, t)!), coach).coach;
+        };
+        const truth = at(0, 1, new Coach(ex, {}, noGate())).count;
+        for (const cm of [0, 1, 2, 3, 4, 5]) {
+          for (const seed of [37, 74, 111, 148, 185]) {
+            runs++;
+            const free = at(cm, seed, new Coach(ex, {}, noGate())).count;
+            // A plank's second may fall on either side of the end.
+            if (Math.abs(free - truth) > (ex === 'plank' ? 1 : 0)) continue;
+            const lost = free - at(cm, seed, fixed(ex)).count;
+            right++;
+            all += free;
+            held += lost;
+            worst = Math.max(worst, lost / free);
           }
         }
-        console.log(`${ex}: right without the gate in ${right} of ${runs} runs, the gate held `
-          + `${held} of ${all} reps, at most ${(100 * worst).toFixed(1)} % of one run`);
-        expect(right).toBeGreaterThan(runs / 4);
-        expect(worst, ex).toBeLessThan(0.02);
       }
+      console.log(`${ex}: right without the gate in ${right} of ${runs} runs, the gate held `
+        + `${held} of ${all} reps, at most ${(100 * worst).toFixed(1)} % of one run`);
+      expect(right).toBeGreaterThan(runs / 4);
+      expect(worst, ex).toBeLessThan(0.02);
     });
 });
 
 describe('clean input', () => {
-  it('the gate holds back fewer than 2 % of the true reps', () => {
+  // Every recording at three paces and two rates: a minute on a shared runner with coverage on.
+  it('the gate holds back fewer than 2 % of the true reps', { timeout: 120_000 }, () => {
     let all = 0;
     let held = 0;
     for (const programme of Object.values(RECORDINGS)) {
@@ -455,11 +457,29 @@ describe('what the person is told', () => {
     expect(text('fewer', [])).toContain(`potřeba je aspoň ${CUES_MIN_FPS.armCircles}). Chyby`);
     expect(text('unsteady', ['wrists'])).toContain('Počítám dál, ale body těla přeskakují');
     expect(text('unjudged', ['ankles'], 'pushups')).toBe('Počítám dál. Nevidím ale dost dobře '
-      + 'kotníky, takže neohlídám „Propadlá záda“ a „Zadek dolů“.');
+      // Listed as Czech lists them (Intl.ListFormat): no line break after a one-letter "a".
+      + 'kotníky, takže neohlídám „Propadlá záda“ a\u00a0„Zadek dolů“.');
     expect(text('unjudged', ['shoulders'], 'shadowbox')).toContain('neohlídám „Kryt nahoru“');
     expect(text('fewer', [])).toBe('Počítám dál, ale na opravy techniky je kamera pomalá (1,2 '
       + `snímků za sekundu, potřeba je aspoň ${CUES_MIN_FPS.armCircles}). Chyby v technice teď `
       + 'neopravuju.');
+  });
+
+  it('says the same in English on an English page (content/i18n/gate.json)', () => {
+    const en = (why: Pause['why'], groups: Pause['groups'], exercise: Exercise = 'armCircles') =>
+      pauseText({ exercise, why, groups, counting: false, fps: 1.2 }, 'en');
+    expect(en('unseen', ['knees', 'ankles'])).toBe('Counting has stopped: I cannot see your '
+      + 'knees, ankles well enough. Step back or turn the camera.');
+    expect(en('unseen', ['shoulders'])).toBe('Counting has stopped: I cannot see you well '
+      + 'enough. Step into the frame.');
+    expect(en('jumpy', ['wrists'])).toContain('jumping (wrists). Add light');
+    expect(en('slow', [])).toContain(`manages 1.2 frames per second, at least `
+      + `${COUNT_MIN_FPS.armCircles} are needed.`);
+    expect(en('fewer', [])).toContain(`at least ${CUES_MIN_FPS.armCircles} needed). I am not`);
+    expect(en('unsteady', ['wrists'])).toContain('Still counting, but the body points are jumping');
+    // The faults without their advice, quoted and listed as English does.
+    expect(en('unjudged', ['ankles'], 'pushups')).toBe('Still counting. But I cannot see your '
+      + 'ankles well enough, so I cannot watch for “Sagging back” and “Hips down”.');
   });
 });
 

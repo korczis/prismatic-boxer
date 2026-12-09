@@ -1,0 +1,77 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "budgets",
+  "description": "The error budgets' pages (src/entities/kinds/budgets.ts): how far each number of the app may be from the truth, from the literature (content/budgets/), and from which pose rate the app holds it against the synthetic athlete (content/quality/).",
+  "messages": {
+    "tier.count": {
+      "cs": "počet (pod svou frekvencí se nepočítá)",
+      "en": "the count (below its rate nothing is counted)"
+    },
+    "tier.cues": {
+      "cs": "opravy techniky (pod svou frekvencí se neopravuje)",
+      "en": "technique corrections (below its rate nothing is corrected)"
+    },
+    "tier.biomech": {
+      "cs": "biomechanické číslo (pod svou frekvencí se skryje)",
+      "en": "a biomechanical number (below its rate it is hidden)"
+    },
+    "facet.count": { "cs": "Počet", "en": "Count" },
+    "facet.cues": { "cs": "Opravy", "en": "Corrections" },
+    "facet.biomech": { "cs": "Biomechanika", "en": "Biomechanics" },
+    "limit.relative": { "cs": "±{pct} % hodnoty", "en": "±{pct} % of the value" },
+    "via.exercise": { "cs": "drží se rozpočtu", "en": "held to the budget" },
+    "via.metric": { "cs": "ověřeno proti rozpočtu", "en": "checked against the budget" },
+    "via.glossary": { "cs": "heslo", "en": "entry" },
+    "via.budget": {
+      "cs": "rozpočet chyby",
+      "en": "error budget",
+      "note": "A glossary entry's link to a budget its rate limits come from (src/entities/kinds/glossary.ts)."
+    },
+    "section.limit": { "cs": "Mez chyby", "en": "Error limit" },
+    "fact.quantity": { "cs": "Veličina", "en": "Quantity" },
+    "fact.holds": { "cs": "Drží", "en": "Holds" },
+    "fact.limit": { "cs": "Mez", "en": "Limit" },
+    "fact.file": { "cs": "Soubor", "en": "File" },
+    "section.sources": { "cs": "Zdroje", "en": "Sources" },
+    "section.gauges": {
+      "cs": "Měřidla a od kolika snímků za sekundu platí",
+      "en": "Gauges and the frame rate they hold from"
+    },
+    "gauge.none": {
+      "cs": "žádná změřená frekvence ho neudrží",
+      "en": "no measured rate holds it"
+    },
+    "gauge.measured": { "cs": "od {fps} snímků/s, změřeno", "en": "from {fps} fps, measured" },
+    "gauge.estimate": { "cs": "od {fps} snímků/s, odhad", "en": "from {fps} fps, estimated" },
+    "title": { "cs": "Rozpočty chyby", "en": "Error budgets" },
+    "one": { "cs": "Rozpočet chyby", "en": "Error budget" },
+    "intro": {
+      "cs": "Kolik se smí každé číslo aplikace mýlit, podle literatury: počet opakování, hloubka, časy a rychlosti. Stránka říká mez, odkud je, a od kolika snímků za sekundu ji aplikace změřeně drží.",
+      "en": "How far each number of the app may be wrong, from the literature: rep counts, depth, times and speeds. The page gives the limit, where it comes from, and from which frame rate the app holds it, as measured."
+    },
+    "howTo.limit": {
+      "cs": "Přečti si mez a co drží: počet, opravy, nebo biomechanické číslo.",
+      "en": "Read the limit and what it holds: the count, the corrections, or a biomechanical number."
+    },
+    "howTo.sources": {
+      "cs": "Rozbal „Zdroje“: studie, ze kterých mez je.",
+      "en": "Open “Sources”: the studies the limit comes from."
+    },
+    "howTo.gauges": {
+      "cs": "V „Měřidlech“ uvidíš, od jaké frekvence aplikace mez drží proti syntetické pravdě.",
+      "en": "“Gauges” shows from which rate the app holds the limit against the synthetic truth."
+    },
+    "method": {
+      "cs": "Řádky jsou soubory content/budgets/ (hodnoty z dokumentu docs/evidence/forensic-biomechanics.md, oddíl 8a); měřidla a frekvence jsou soubory content/quality/, které píše scripts/quality.mjs proti syntetickému sportovci, ne proti lidem.",
+      "en": "The rows are the files of content/budgets/ (values from docs/evidence/forensic-biomechanics.md, section 8a); the gauges and rates are the files of content/quality/, which scripts/quality.mjs writes against the synthetic athlete, not against people."
+    },
+    "mistake.estimate": {
+      "cs": "Frekvence je „odhad“.",
+      "en": "The rate is “estimated”."
+    },
+    "mistake.estimateFix": {
+      "cs": "Žádná změřená frekvence chybu do meze nedostala; číslo se ukazuje od frekvence, kde chyba přestane růst, a nese štítek Odhad.",
+      "en": "No measured rate brought the error within the limit; the number is shown from the rate where the error stops growing, and carries the label Estimate."
+    }
+  }
+}
