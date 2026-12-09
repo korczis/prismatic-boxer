@@ -18,9 +18,10 @@ import { camera, keepTrace, poseRate, startCamera, video } from './synthetic-vid
 // time. Three seconds hold three whole circles, so the loop has no seam.
 /**
  * The slowest runner this spec judges recognition on, in poses a second of the page: below it a
- * run fails here as a slow runner, not as a recognition failure.
+ * run fails here as a slow runner, not as a recognition failure. CI's runners have delivered 1.3
+ * (run 48355312959), so the film is slowed for one pose a second.
  */
-const MIN_POSE_RATE = 1.5;
+const MIN_POSE_RATE = 1;
 /** How many times slowed the film plays: enough that the slowest runner judged still samples
  *  the movement at the rate circles are counted from. */
 const SLOW = Math.ceil(COUNT_MIN_FPS.armCircles / MIN_POSE_RATE);

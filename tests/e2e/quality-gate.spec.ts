@@ -228,6 +228,9 @@ test('the gate\'s words in English: the pause note, a budget\'s page, relative p
     await expect(entity).toContainText('±5 % of the value');
 
     await page.goto('en/app/#/analyza?demo=1&bio=punchSpeed');
+    // The demo journal is computed in workers first (#117): every chart drawn, then the readings.
+    await expect(page.locator('#app')).toHaveAttribute('data-charts', '6', { timeout: 30_000 });
+    await expect(page.getByTestId('bio-select')).toHaveValue('punchSpeed');
     await expect(page.getByTestId('bio-select').locator('option[value="punchSpeed"]'))
       .toContainText('indicative');
     await expect(page.getByTestId('bio-relative')).toHaveText('Indicative');
