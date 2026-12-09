@@ -31,6 +31,14 @@ the journal is `localStorage`. There is no server to send a frame to, no account
 telemetry: the usage report MediaPipe would send to Google is refused in the page. A gate and a
 browser test keep it that way ([what they prove, and what not](docs/privacy.md)).
 
+The web speaks Czech and English ([ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md)): Czech at the addresses below, English under
+[`/en/`](https://korczis.github.io/prismatic-boxer/en/). The address decides, then the language
+you chose with the switcher on every page, then your browser's (Czech or Slovak stay Czech).
+The app's shell, its navigation and the not-found page are in English already; the views, the
+guides and the landing's story follow ([milestone M012](.ai/repo/project/milestones/M012.yaml)),
+and a gate lets no new Czech word in without its English
+([`project.bilingual-web`](.ai/repo/rules/project/bilingual-web.v1.md)).
+
 | Try it | |
 |---|---|
 | **Turn on the camera** | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera&go=1> |
@@ -46,10 +54,10 @@ browser test keep it that way ([what they prove, and what not](docs/privacy.md))
 | **Open any page** (every exercise, technique, fault, metric, threshold, plan day) | <https://korczis.github.io/prismatic-boxer/app/#/k> |
 | **The story, with a live simulator** | <https://korczis.github.io/prismatic-boxer/> |
 | **Under the hood** (features, decisions, rules, knowledge) | <https://korczis.github.io/prismatic-boxer/projekt/> |
+| **In English** (every page, the same addresses under `en/`) | <https://korczis.github.io/prismatic-boxer/en/app/> |
 
 New here? [Getting started](docs/getting-started.md) takes you from the first training to the
-first pull request; [the app, view by view](docs/app.md) says in English what each Czech view
-does.
+first pull request; [the app, view by view](docs/app.md) says in English what each view does.
 
 <p align="center">
   <a href="https://korczis.github.io/prismatic-boxer/">
@@ -214,7 +222,7 @@ the dated benchmark: [docs/wasm.md](docs/wasm.md); the decision:
 ![The kernel: a jab's reach clean, with jitter, and smoothed](docs/img/kernel.svg)
 
 <!-- boxer:derived:begin kernel -->
-A One Euro filter over 198 coordinates per frame (33 landmarks × xyz × image and world; `minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and 10 joint angles, behind 26 C functions. On a still pose it cuts frame-to-frame jitter **4.5×**; a jab's peak reach stays 0.976 against 0.987 clean.
+A One Euro filter over 198 coordinates per frame (33 landmarks × xyz × image and world; `minCutoff` 1.5 Hz, `beta` 10, `dCutoff` 1 Hz) and 10 joint angles, behind 26 C functions. On a still pose it cuts frame-to-frame jitter **4.5×**; a jab's peak reach stays 0.978 against 0.989 clean.
 <!-- boxer:derived:end kernel -->
 
 ## The routine, accounted
@@ -398,14 +406,22 @@ knobs.
 ![BoxER's mechanics next to the algoglyph plates that explain them](public/fig/algoglyph-bridge.svg)
 
 <!-- boxer:derived:begin algoglyph -->
-algoglyph's [catalogue](https://korczis.github.io/algoglyph/catalogue.json) held 416 live plates when this page was generated; the plates below are checked against it by `node scripts/algoglyph.mjs --check`.
+algoglyph's [catalogue](https://korczis.github.io/algoglyph/catalogue.json) held 428 live plates when this page was generated; the plates below are checked against it by `node scripts/algoglyph.mjs --check`. A plate marked *model* simulates physics a camera does not measure.
 
-| algoglyph plate | BoxER code | Why it belongs here |
-| --- | --- | --- |
-| [The Driven Oscillator](https://korczis.github.io/algoglyph/#/p/driven-oscillator) | [`src/demo/synth.ts`](src/demo/synth.ts) | The demo athlete's push-ups are an oscillation: the shoulders rise and fall as a cosine. The plate integrates the equation of such motion, damped and driven. |
-| [Lissajous figures and phase](https://korczis.github.io/algoglyph/#/p/lissajous) | [`src/analysis/armCircles.ts`](src/analysis/armCircles.ts) | In arm circles the wrist orbits the shoulder: its two coordinates are two sinusoids a quarter period apart, the 1 : 1 Lissajous figure. A circle from the side, a line from the front. |
-| [A hand on the mouse](https://korczis.github.io/algoglyph/#/p/human-pointing) | [`src/analysis/shadowbox.ts`](src/analysis/shadowbox.ts) | A real hand reaches along a minimum-jerk profile. The demo jab is a simpler half sine; the figure below draws the two side by side. |
-| [Biquad filters, poles and zeros](https://korczis.github.io/algoglyph/#/p/biquad-filters) | [`src/kernel/index.ts`](src/kernel/index.ts) | BoxER's kernel calms camera jitter with a One Euro filter, an adaptive low-pass. The plate shows what a low-pass does to a signal, pole by pole. |
+| algoglyph plate | BoxER code | Linked from | Why it belongs here |
+| --- | --- | --- | --- |
+| [The Driven Oscillator](https://korczis.github.io/algoglyph/#/p/driven-oscillator) | [`src/demo/synth.ts`](src/demo/synth.ts) | the landing page | The demo athlete's push-ups are an oscillation: the shoulders rise and fall as a cosine. The plate integrates the equation of such motion, damped and driven. |
+| [Lissajous figures and phase](https://korczis.github.io/algoglyph/#/p/lissajous) | [`src/analysis/armCircles.ts`](src/analysis/armCircles.ts) | [Točení rukama](https://korczis.github.io/prismatic-boxer/app/#/k/exercise/armCircles), [Kruh](https://korczis.github.io/prismatic-boxer/app/#/k/term/circle), [recognition.md § arm-circles-armcirclests](docs/recognition.md#arm-circles-armcirclests) | In arm circles the wrist orbits the shoulder: its two coordinates are two sinusoids a quarter period apart, the 1 : 1 Lissajous figure. A circle from the side, a line from the front. |
+| [A hand on the mouse](https://korczis.github.io/algoglyph/#/p/human-pointing) | [`src/analysis/shadowbox.ts`](src/analysis/shadowbox.ts) | [Direkt přední rukou](https://korczis.github.io/prismatic-boxer/app/#/k/technique/jab), [Ryv (j)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/jerk) | A real hand reaches along a minimum-jerk profile. The demo jab is a simpler half sine; the figure below draws the two side by side. |
+| [Biquad filters, poles and zeros](https://korczis.github.io/algoglyph/#/p/biquad-filters) | [`src/kernel/index.ts`](src/kernel/index.ts) | [Filtr One Euro](https://korczis.github.io/prismatic-boxer/app/#/k/term/oneEuro), [wasm.md § the-filter](docs/wasm.md#the-filter) | BoxER's kernel calms camera jitter with a One Euro filter, an adaptive low-pass. The plate shows what a low-pass does to a signal, pole by pole. |
+| [The One Euro filter](https://korczis.github.io/algoglyph/#/p/one-euro-filter) | [`src/kernel/index.ts`](src/kernel/index.ts) | [Filtr One Euro](https://korczis.github.io/prismatic-boxer/app/#/k/term/oneEuro), [wasm.md § the-filter](docs/wasm.md#the-filter) | The very filter BoxER's kernel runs over every coordinate of every landmark: a low cutoff and calm when the motion is slow, a high one and hardly any lag when it is fast. The plate lets you set its two parameters yourself. |
+| [Filtering a tracked landmark, compared](https://korczis.github.io/algoglyph/#/p/landmark-filters) | [`src/kernel/index.ts`](src/kernel/index.ts) | [Filtr One Euro](https://korczis.github.io/prismatic-boxer/app/#/k/term/oneEuro), [Bod těla](https://korczis.github.io/prismatic-boxer/app/#/k/term/landmark), [wasm.md § the-filter](docs/wasm.md#the-filter), [recognition.md § punches-and-the-filter](docs/recognition.md#punches-and-the-filter) | An exponential average, One Euro and a Kalman filter on one recording of jabs, measured on what matters: the jitter at rest, the lag on the way out and the peak speed. It shows the lag for which BoxER reads punches before the filter. |
+| [A joint angle from three noisy landmarks](https://korczis.github.io/algoglyph/#/p/joint-angle) | [`src/kernel/index.ts`](src/kernel/index.ts) | [Loket (θ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/elbowAngle), [Rameno (θ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/shoulderAngle), [Kyčel (θ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/hipAngle), [Koleno (θ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/kneeAngle), [Linie těla (θ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/bodyLineAngle), [Rozsah pohybu](https://korczis.github.io/prismatic-boxer/app/#/k/term/range), [wasm.md § the-angles](docs/wasm.md#the-angles), [biomechanics.md § joints](docs/biomechanics.md#joints) | Every joint angle in BoxER is the angle between three points from the camera. The plate shows how far a few pixels of noise move it, why a straight arm never reads 180° and why the picture's angle is not the joint's when the body turns. |
+| [Counting repetitions with hysteresis](https://korczis.github.io/algoglyph/#/p/rep-counting) | [`src/analysis/pushups.ts`](src/analysis/pushups.ts) | [Opakování](https://korczis.github.io/prismatic-boxer/app/#/k/term/rep), [Kliky](https://korczis.github.io/prismatic-boxer/app/#/k/exercise/pushups), [Dřepy](https://korczis.github.io/prismatic-boxer/app/#/k/exercise/squats), [PUSHUP_DOWN](https://korczis.github.io/prismatic-boxer/app/#/k/constant/PUSHUP_DOWN), [PUSHUP_UP](https://korczis.github.io/prismatic-boxer/app/#/k/constant/PUSHUP_UP), [SQUAT_DOWN](https://korczis.github.io/prismatic-boxer/app/#/k/constant/SQUAT_DOWN), [SQUAT_UP](https://korczis.github.io/prismatic-boxer/app/#/k/constant/SQUAT_UP), [Změřené kliky (jádro) (n)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/reps), [recognition.md § push-ups-pushupsts](docs/recognition.md#push-ups-pushupsts), [recognition.md § squats-squatsts](docs/recognition.md#squats-squatsts) | BoxER counts a push-up and a squat with two thresholds and a state: down past one, back past the other. The plate puts one threshold, which counts the noise too, beside such a hysteresis, which counts each repetition once. |
+| [A punch as impulse and contact](https://korczis.github.io/algoglyph/#/p/punch-impulse) *(model)* | [`src/biomech/metrics.ts`](src/biomech/metrics.ts) | [Síla (F̄)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/punchForce), [Energie úderu (Eₚ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/punchEnergy), [Hmotnost paže (mₚ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/punchMass), [biomechanics.md § punches](docs/biomechanics.md#punches) | A model, not a measurement: a punch landing as two bodies with a spring and a damper. Contact is over within one camera frame, so a camera does not see the impact force. BoxER's force is an estimate from the body mass set in Settings (a default until then) and a mean over the whole stroke. |
+| [The kinetic chain of a punch](https://korczis.github.io/algoglyph/#/p/kinetic-chain) *(model)* | [`src/kernel/biomech.ts`](src/kernel/biomech.ts) | [Řetězec kyčel (Δt_hip)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/chainHip), [Řetězec rameno (Δt_sh)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/chainShoulder), [Rotace trupu (φ)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/trunkRotation), [biomechanics.md § punches](docs/biomechanics.md#punches) | A model: the punch starts in the hips, goes on through the shoulders and ends in the fist. BoxER measures how many milliseconds before the wrist's peak speed the hip and shoulder lines turn fastest; the plate shows why that order matters. |
+| [Grading a movement with dynamic time warping](https://korczis.github.io/algoglyph/#/p/dynamic-time-warping) | [`src/analysis/grading.ts`](src/analysis/grading.ts) | [Technické skóre](https://korczis.github.io/prismatic-boxer/app/#/k/measure/score), [recognition.md § grading-gradingts](docs/recognition.md#grading-gradingts) | BoxER does not compare a punch with a coach's template: it scores each punch with thresholds on its parts. The plate shows the method that would, whatever the tempo, and where it fails. |
+| [Reaction time through a camera](https://korczis.github.io/algoglyph/#/p/reaction-time) | [`src/ar/judge.ts`](src/ar/judge.ts) | [ar.md § how-a-hit-is-judged](docs/ar.md#how-a-hit-is-judged) | The pads drill times a reaction from the pad going up to the landing of the punch recognition accepts, so the time holds the movement and the recogniser's delay too; the plate shows how a detector's threshold and the frame rate shift such a time. |
 <!-- boxer:derived:end algoglyph -->
 
 ## The landing page and its social card
@@ -417,6 +433,18 @@ diagnosed by the real analysers, with the motion and full-screen state in the ad
 "vital signs" are ECharts curves whose thresholds are the analysers' exported constants; its
 laboratory runs the analysers on the demo athlete with the speed and camera noise you choose.
 Every figure on it is one of those in this README, in Czech ([table below](#figures)).
+
+Two sections sell the product from the repository itself
+([`src/landing/showcase.ts`](src/landing/showcase.ts)). "Co BoxER umí" (`#funkce`) is a card per
+stable or draft [feature record](.ai/repo/features), grouped by the record's `domain` (train,
+learn, analyse, 3D and AR, install), each card one link to where the feature is used, with its
+status badge and call to action; the plan catalogue follows by family. The words and the address
+of a card are messages of the catalogue's showcase namespace, keyed by the record, in
+[`content/i18n/showcase.json`](content/i18n/showcase.json) (the records stay English) and the record's `Opens` line, so a new record is a new card with no edit of the page.
+"Jak je BoxER postavený" (`#jak-je-postaveny`) shows the `.ai` layer, Majordomus supervision, the Rust kernel with its Rhai scripts and local-only
+privacy, with every number (rules, decisions, features, gates, tests, releases, plan issues,
+kernel tests) counted from the repository at build time beside the file it was counted in.
+Every section of the landing ends with one call to action (`data-cta`).
 
 <table>
   <tr>
@@ -461,6 +489,60 @@ generated), and Open Graph and Twitter cards. The rendered tags, as the build wr
 
 [`scripts/gates/head.mjs`](scripts/gates/head.mjs) refuses a build whose head lacks any of them,
 a social card that is not a 1200 × 630 PNG, an icon or manifest entry that does not exist.
+The app's own head (`app/`) gets the same Open Graph and Twitter tags at build time
+([`src/ui/share.ts`](src/ui/share.ts) `appHead`).
+
+### Every page has its own link preview
+
+A link crawler ignores everything after `#`, so every address of the app (`app/#/k/exercise/squats`)
+would show the site's one card. Each route of the app, each index of the registry and each
+entity page therefore has a share page at a real path, `s/<route>/` in Czech and `en/s/<route>/`
+in English, written after `vite build` by [`scripts/share.mjs`](scripts/share.mjs) from the
+route table and the entity registry: its own title, description, canonical address, Open
+Graph and Twitter tags, `og:locale` with its alternate, `hreflang` cs, en and x-default,
+JSON-LD where a schema.org type fits (`ExercisePlan`, `DefinedTerm`, `DefinedTermSet`,
+`WebPage`), and a preview image. A browser is sent on to the app at the route at once; a
+crawler runs no script and reads the tags. The image is the page's own: the synthetic athlete
+drawn by the app's own `figureSvg` (its technique, the motion its metric is measured on with
+the joints it reads ringed, or the figure of the row it relates to), its name, group and one
+fact ([`scripts/share/card.mjs`](scripts/share/card.mjs)). Chromium rasterises each SVG, and
+[`scripts/share/png.mjs`](scripts/share/png.mjs) writes it again as an indexed PNG stamped with
+the sha256 of its SVG, so the same registry gives the same bytes and a stale image is visible.
+
+<!-- boxer:derived:begin share -->
+**450 share pages in each of 2 languages** (cs, en): 900 pages and 900 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
+
+| Pages | Per language | Example |
+| --- | --- | --- |
+| App routes (`src/ui/routes.ts`) | 15 | [s/trenink/](https://korczis.github.io/prismatic-boxer/s/trenink/) |
+| Cviky (`exercise`) | 7 + index | [s/k/exercise/armCircles/](https://korczis.github.io/prismatic-boxer/s/k/exercise/armCircles/) |
+| Techniky (`technique`) | 21 + index | [s/k/technique/jab/](https://korczis.github.io/prismatic-boxer/s/k/technique/jab/) |
+| Obrana (`defence`) | 5 + index | [s/k/defence/slip/](https://korczis.github.io/prismatic-boxer/s/k/defence/slip/) |
+| Kombinace (`combo`) | 7 + index | [s/k/combo/1-2/](https://korczis.github.io/prismatic-boxer/s/k/combo/1-2/) |
+| Postoje (`stance`) | 2 + index | [s/k/stance/orthodox/](https://korczis.github.io/prismatic-boxer/s/k/stance/orthodox/) |
+| Chyby (`fault`) | 16 + index | [s/k/fault/bentArms/](https://korczis.github.io/prismatic-boxer/s/k/fault/bentArms/) |
+| Veličiny (`metric`) | 89 + index | [s/k/metric/wristSpeed/](https://korczis.github.io/prismatic-boxer/s/k/metric/wristSpeed/) |
+| Měření (`measure`) | 9 + index | [s/k/measure/score/](https://korczis.github.io/prismatic-boxer/s/k/measure/score/) |
+| Známky (`grade`) | 5 + index | [s/k/grade/grade-1/](https://korczis.github.io/prismatic-boxer/s/k/grade/grade-1/) |
+| Hodnosti (`rank`) | 5 + index | [s/k/rank/rank-novacek/](https://korczis.github.io/prismatic-boxer/s/k/rank/rank-novacek/) |
+| Pojmy (`term`) | 20 + index | [s/k/term/rep/](https://korczis.github.io/prismatic-boxer/s/k/term/rep/) |
+| Plány (`plan`) | 13 + index | [s/k/plan/zacatecnik/](https://korczis.github.io/prismatic-boxer/s/k/plan/zacatecnik/) |
+| Dny plánů (`planDay`) | 50 + index | [s/k/planDay/zacatecnik-1/](https://korczis.github.io/prismatic-boxer/s/k/planDay/zacatecnik-1/) |
+| Klouby (`joint`) | 7 + index | [s/k/joint/head/](https://korczis.github.io/prismatic-boxer/s/k/joint/head/) |
+| Segmenty těla (`segment`) | 14 + index | [s/k/segment/head/](https://korczis.github.io/prismatic-boxer/s/k/segment/head/) |
+| Prahy a konstanty (`constant`) | 149 + index | [s/k/constant/ARM_TO_SHOULDERS/](https://korczis.github.io/prismatic-boxer/s/k/constant/ARM_TO_SHOULDERS/) |
+
+English text the registry does not have yet, said in Czech on the English pages: `kind.title` ×435, `kind.intro` ×16, `kind.one` ×419, `entity.title` ×257, `entity.summary` ×419, `entity.facet` ×419, `entity.fact` ×419.
+
+<img src="docs/img/share-exercise-armCircles.svg" alt="The preview card of s/k/exercise/armCircles/" width="49%">
+<img src="docs/img/share-technique-jab.svg" alt="The preview card of s/k/technique/jab/" width="49%">
+<!-- boxer:derived:end share -->
+
+`node scripts/gates/head.mjs` refuses a build in which a page the sitemap lists is missing or a
+page is not listed, a tag, the page's own address, its language or its JSON-LD is wrong, or its
+image is missing, not 1200 × 630, or drawn from another SVG; `--self-test` proves each of those
+nine refusals on a real page of the build. [`scripts/gates/claims.mjs`](scripts/gates/claims.mjs)
+reads every share page and card for claims without a sample.
 
 ### Figures
 
@@ -556,29 +638,34 @@ answers that question (`yarn published`).
 
 ## Releases
 
-The version follows the commits
-([ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md)).
-The conventional commits since the last tag decide the next one: a breaking change (`type!:` or
-a `BREAKING CHANGE:` footer) raises the major, `feat` the minor, anything else the patch.
+Every merge derives its version, the way Elm's package manager does: nobody types one
+([ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md),
+amended 2026-12-08). The last tag and the conventional commits since it decide it: a breaking
+change (`type!:` or a `BREAKING CHANGE:` footer) raises the major, `feat` the minor, `fix`,
+`perf` and an unconventional subject the patch; `chore`, `docs`, `test`, `ci`, `build`,
+`refactor` and `style` release nothing ([`scripts/release/lib.mjs`](scripts/release/lib.mjs)).
 
-1. **Due.** After every verified deploy the Release job of
-   [`pages.yml`](.github/workflows/pages.yml) names the version that is due in its summary
-   (`node scripts/release/release.mjs plan` says the same locally).
-2. **Declared.** A release pull request runs `node scripts/release/release.mjs prepare`: it
-   raises [`package.json`](package.json) and prepends the [CHANGELOG](CHANGELOG.md) section
-   generated from the commits ([`scripts/release/changelog.mjs`](scripts/release/changelog.mjs)).
-3. **Published.** Once it is on `main` and production was verified to serve it, the Release job
-   tags that commit and publishes the [GitHub release](https://github.com/korczis/prismatic-boxer/releases)
-   with notes derived from the commits it holds and the deployed site as its asset.
+1. **Derived.** Every build shows the version its commit is released as
+   ([`build-info.mjs`](scripts/release/build-info.mjs)); `node scripts/release/release.mjs plan`
+   says the same locally, with the commits it counts.
+2. **Published.** After every merge that releases something, once production was verified to
+   serve it, the Release job of [`pages.yml`](.github/workflows/pages.yml) tags that commit and
+   publishes the [GitHub release](https://github.com/korczis/prismatic-boxer/releases) with
+   notes derived from the commits it holds and the deployed site as its asset. A merge that
+   releases nothing is tagged with nothing, and the job says so.
+3. **Synced.** The [CHANGELOG](CHANGELOG.md) is derived from the tags
+   ([`scripts/release/changelog.mjs`](scripts/release/changelog.mjs)); CI never pushes to main,
+   so `node scripts/release/release.mjs sync` in a later pull request brings it and the
+   [release records](.ai/repo/releases/) up to date.
 
-[`scripts/gates/semver.mjs`](scripts/gates/semver.mjs) refuses, each by name, a version that is
-not a plain X.Y.Z, a CHANGELOG that does not match it, a `v*` tag that is not vX.Y.Z, tags out of order, a
-skipped version, a `package.json` behind the newest tag, and a bump smaller than the commits
-demand (refused in the release pull request and the Release job, a notice elsewhere)
-([`project.semver-enforced`](.ai/repo/rules/project/semver-enforced.v1.md)). The app's sidebar
+[`scripts/gates/semver.mjs`](scripts/gates/semver.mjs) refuses, each by name, a `"version"` in
+[`package.json`](package.json), a release pull request (`chore(release): ...`), a CHANGELOG
+that is not derived, a `v*` tag that is not vX.Y.Z, tags out of order, a skipped version, and a
+tag that raises less or more than its commits demand
+([`project.semver-enforced`](.ai/repo/rules/project/semver-enforced.v2.md)). The app's sidebar
 and the landing's footer show the version, the commit and its date
-([`src/ui/version.ts`](src/ui/version.ts)), and the production check compares them with
-`package.json` and `revision.txt`.
+([`src/ui/version.ts`](src/ui/version.ts)), and the production check compares them with the
+derived version and `revision.txt`.
 
 ## What it does
 
@@ -590,6 +677,7 @@ rests on:
 | --- | --- | --- | --- |
 | [Camera recognition](.ai/repo/features/camera-recognition.md) | The camera recognises push-ups, arm circles, shadowboxing, lunges, jumping jacks and a plank, counts them and names form faults, all inside the browser. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
 | [Landing](.ai/repo/features/landing.md) | Pohotovost pro tvou techniku - the story told as a hospital chart, with the synthetic athlete and the real analysers running live on the page. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0007](.ai/repo/adrs/0007-one-ui-layer-flowbite-pro-on-tailwind-with-alpine-js-echarts.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
+| [Czech and English](.ai/repo/features/i18n.md) | Every page in Czech at its own address and in English under en/, chosen by the address, the visitor's choice or the browser, with a switcher that keeps the place. | [ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `draft` |
 | [Installable app](.ai/repo/features/installable-app.md) | Nainstalovat - the app installs from the browser and serves a whole training offline, with the camera too once the app is installed or the camera was used, one cache per deployed commit. | — | `stable` |
 | [Legs and core](.ai/repo/features/legs-and-core.md) | Squats counted to depth, lunges counted per leg, jumping jacks with their tempo and a plank timed only while the body line holds, each told apart from the other exercises by itself. | — | `stable` |
 | [Biomechanics HUD](.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
@@ -611,6 +699,7 @@ rests on:
 | [Glossary](.ai/repo/features/glossary.md) | Slovník - every technique, fault, metric, grade, rank and training term, with a figure drawn from the athlete and what the camera cannot tell apart. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Living background](.ai/repo/features/ambient-background.md) | Živé pozadí - a blurred p5 field behind every page that moves with the demo athlete, makes way for training and 3D, and takes the hue of the page's kind. | — | `stable` |
 | [AR pads](.ai/repo/features/ar-targets.md) | AR lapy - virtual pads placed from your own shoulders, hit only by punches the camera recognises, scored live and saved as one training. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `draft` |
+| [Link previews](.ai/repo/features/share-previews.md) | Sdílení - each route, index and entity page has a share page with its own tags and its own preview card of the synthetic athlete, in Czech and English. | — | `stable` |
 <!-- boxer:derived:end features -->
 
 ## Decisions
@@ -628,14 +717,15 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 | [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | One source of poses: the kinematic athlete drives the demo, the landing and every test | `accepted` | 2026-12-07 |
 | [ADR 0006](.ai/repo/adrs/0006-a-static-site-on-github-pages-the-deployed-artefact-is-the-o.md) | A static site on GitHub Pages: the deployed artefact is the one CI tested, and production is checked in a browser | `accepted` | 2026-12-07 |
 | [ADR 0007](.ai/repo/adrs/0007-one-ui-layer-flowbite-pro-on-tailwind-with-alpine-js-echarts.md) | One UI layer: Flowbite Pro on Tailwind with Alpine.js; ECharts for charts, p5 for the athlete | `accepted` | 2026-12-07 |
-| [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | The product speaks Czech; code, documents and records are English | `accepted` | 2026-12-07 |
+| [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | The product speaks Czech; code, documents and records are English | `superseded` | 2026-12-08 |
 | [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | One metric table declares every biomechanical measure, and every surface is generated from it | `accepted` | 2026-12-07 |
 | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | Documentation is derived from the repository and refused in CI when stale | `accepted` | 2026-12-07 |
 | [ADR 0011](.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) | three.js draws the 3D biomechanics scenes, through one shared renderer per page | `accepted` | 2026-12-07 |
 | [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | One file per definition, and exercise logic as Rhai scripts in the WebAssembly kernel | `accepted` | 2026-12-07 |
-| [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, declared by a release pull request | `proposed` | 2026-12-07 |
+| [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, its version derived from the commits since the last tag | `proposed` | 2026-12-07 |
+| [ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md) | The served web speaks Czech and English, with a switcher and language detection; code, documents and records stay English | `accepted` | 2026-12-08 |
 
-13 decisions (12 accepted, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
+14 decisions (12 accepted, 1 superseded, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
 <!-- boxer:derived:end decisions -->
 
 ## Built on the owner's projects
@@ -654,7 +744,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 79 rules in force (project: 15, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 82 rules in force (project: 18, vendor/fleet: 3, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->
@@ -699,12 +789,14 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
+| [Po porodu: the programme after birth](docs/postpartum.md) | A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |
 | [Recognition rules](docs/recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
 | [The replay harness](docs/replay.md) | Recognition is judged on recorded landmark traces, not only on motions generated inside a test. |
 | [Roadmap](docs/roadmap.md) | Before BoxER learns another punch, it has to show that it counts a real person correctly. |
 | [The routine and its accounting](docs/routine.md) | A routine is arm circles, push-ups and shadowboxing run as one training and saved as one record. |
 | [Testing](docs/testing.md) | A number in the journal is only as good as the test that pins it. |
+| [Themes](docs/themes.md) | BoxER's themes, dark, light and the pink *Růžová*, are data. |
 | [The pose kernel (Rust → WebAssembly)](docs/wasm.md) | A camera trembles; the analysers should not. |
 <!-- boxer:derived:end docs -->
 
@@ -735,6 +827,7 @@ build of this page.
 | Quality | [`@playwright/test`](https://www.npmjs.com/package/@playwright/test) | `1.65.2` | End-to-end tests in Chromium, fake camera; README rasters |
 | Quality | [`@types/node`](https://www.npmjs.com/package/@types/node) | `22.20.7` | Types for the Node-side tests, gates and configs |
 | Quality | [`@vitest/coverage-v8`](https://www.npmjs.com/package/@vitest/coverage-v8) | `5.1.2` | V8 coverage of the unit suite, read by the new-code gate |
+| Quality | [`iwer`](https://www.npmjs.com/package/iwer) | `2.9.2` | An emulated Quest headset (WebXR) for the VR and AR tests, never shipped |
 | Quality | [`monocart-coverage-reports`](https://www.npmjs.com/package/monocart-coverage-reports) | `3.3.1` | Maps browser V8 coverage back to src/** by source map |
 | Quality | [`vitest`](https://www.npmjs.com/package/vitest) | `5.1.2` | Unit tests of analysers, coach, runner and journal |
 | Docs | [`@types/cytoscape`](https://www.npmjs.com/package/@types/cytoscape) | `3.31.0` | Types for Cytoscape |

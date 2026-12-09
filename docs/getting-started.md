@@ -18,8 +18,11 @@ Nothing to install, no account. Open one of these on a phone or a laptop:
 | Find an exercise, plan or technique | [`app/#/knihovna`](https://korczis.github.io/prismatic-boxer/app/#/knihovna) (the library) |
 | Read the story first | [the landing page](https://korczis.github.io/prismatic-boxer/) |
 
-The app speaks Czech ([ADR 0008](../.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md));
-[the app, view by view](app.md) says in English what each view does and where to find it.
+The app speaks Czech and English ([ADR 0014](../.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md)): the same addresses under
+[`en/`](https://korczis.github.io/prismatic-boxer/en/app/) are English, and the switcher in the
+top bar or the menu moves between them, keeping the place. Most views are still Czech on the
+English pages until their words reach the catalogue; [the app, view by view](app.md) says in
+English what each view does and where to find it.
 
 Where to put the phone, read from the guides the app shows ([`GUIDES`](../src/guides/catalogue.ts)):
 
@@ -108,12 +111,14 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
+| [Po porodu: the programme after birth](postpartum.md) | A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. |
 | [Privacy](privacy.md) | Your camera sees you sweat; nobody else does. |
 | [Recognition rules](recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
 | [The replay harness](replay.md) | Recognition is judged on recorded landmark traces, not only on motions generated inside a test. |
 | [Roadmap](roadmap.md) | Before BoxER learns another punch, it has to show that it counts a real person correctly. |
 | [The routine and its accounting](routine.md) | A routine is arm circles, push-ups and shadowboxing run as one training and saved as one record. |
 | [Testing](testing.md) | A number in the journal is only as good as the test that pins it. |
+| [Themes](themes.md) | BoxER's themes, dark, light and the pink *Růžová*, are data. |
 | [The pose kernel (Rust → WebAssembly)](wasm.md) | A camera trembles; the analysers should not. |
 <!-- boxer:derived:end docs -->
 

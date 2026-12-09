@@ -26,6 +26,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { i18nDerived, loadCatalogue } from './i18n.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -53,8 +54,10 @@ export const WINDOW_FUNCTIONS = {
   forget: { arity: 1, columns: [] },
   forget_before: { arity: 2, columns: [] },
 };
+/** Sub-frame timing of an event and its standard uncertainty (crates/kernel/src/scripts.rs). */
+export const TIMING_FUNCTIONS = ['cross_time', 'cross_sigma', 'peak3', 'peak3_sigma'];
 export const HOST_FUNCTIONS = ['count_rep', 'count_partial', 'name_fault', 'show', 'show_phase',
-  'floor', ...Object.keys(WINDOW_FUNCTIONS)];
+  'floor', ...TIMING_FUNCTIONS, ...Object.keys(WINDOW_FUNCTIONS)];
 /** The most windows one script may declare (crates/kernel/src/scripts.rs MAX_WINDOWS). */
 export const MAX_WINDOWS = 4;
 const KEYWORDS = new Set(['if', 'else', 'true', 'false', 'while', 'loop', 'break', 'continue']);
@@ -308,9 +311,14 @@ export function loadContent(root = ROOT) {
   const errors = [];
   const thresholds = [];
   const exercises = [];
-  if (!existsSync(dir)) return { thresholds, exercises, errors: ['content/ is missing'] };
+  if (!existsSync(dir)) {
+    const catalogue = { namespaces: [], errors: [] };
+    return { thresholds, exercises, catalogue, errors: ['content/ is missing'] };
+  }
   for (const entry of readdirSync(dir).sort()) {
-    if (entry === 'schema') continue;
+    // content/i18n is the message catalogue (ADR 0014), and content/postpartum a programme whose
+    // words are LocalizedText; scripts/i18n.mjs reads both below.
+    if (entry === 'schema' || entry === 'i18n' || entry === 'postpartum') continue;
     if (!KINDS[entry] || !statSync(join(dir, entry)).isDirectory()) {
       errors.push(`content/${entry}: not a kind of definition (${Object.keys(KINDS).join(', ')})`);
     }
@@ -367,7 +375,9 @@ export function loadContent(root = ROOT) {
     errors.push(...scriptProblems(ex, ex.source, names).map((p) =>
       (p.startsWith('.rhai') ? `${ex.script}${p.slice(5)}` : `${ex.path}${p}`)));
   }
-  return { thresholds, exercises, errors };
+  const catalogue = loadCatalogue(root);
+  errors.push(...catalogue.errors);
+  return { thresholds, exercises, catalogue, errors };
 }
 
 /** Which exercises read a threshold, by threshold name. */
@@ -447,6 +457,7 @@ export function tsSource({ thresholds, exercises }) {
 export const derived = (content) => ({
   [RUST_OUT]: rustSource(content),
   [TS_OUT]: tsSource(content),
+  ...(content.catalogue ? i18nDerived(content.catalogue) : {}),
 });
 
 /** Derived files that differ from what the tree gives. */
@@ -471,7 +482,10 @@ export function main(argv, root = process.env.CONTENT_ROOT || ROOT, log = consol
     log.error(`content: ${errors.length} problem(s); see ADR 0012 and content/schema/`);
     return 1;
   }
-  log.log(`content: ${thresholds.length} threshold(s), ${exercises.length} exercise(s)`
+  const { namespaces } = content.catalogue;
+  const keys = namespaces.reduce((n, ns) => n + Object.keys(ns.messages).length, 0);
+  log.log(`content: ${thresholds.length} threshold(s), ${exercises.length} exercise(s), `
+    + `${keys} message(s) in ${namespaces.length} namespace(s)`
     + `${argv.includes('--check') ? '; the tree holds' : ''}`);
   if (!argv.includes('--check') && !argv.includes('--write')) {
     for (const t of thresholds) log.log(`  ${t.name} = ${t.value} ${t.unit}  ${t.path}:${t.line}`);

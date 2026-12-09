@@ -24,5 +24,9 @@ exercise scripts of `content/` (`crates/kernel/src/scripts.rs`).
 
 ## What it does not do
 
-It does not yet run every analyser: push-ups, squats, arm circles, jumping jacks, lunges and the plank are scripts in the kernel;
-shadowboxing and its techniques are still TypeScript (I047).
+It does not yet run every analyser: push-ups, squats, arm circles, jumping jacks, lunges and the
+plank are scripts in the kernel; shadowboxing and its techniques are still TypeScript (I047).
+
+## On the landing
+
+- Opens: `projekt/#f-wasm-kernel`

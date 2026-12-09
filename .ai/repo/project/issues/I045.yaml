@@ -23,3 +23,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-08"
+started_at: 2026-12-08T17:11:17Z
+started_event: sha256:2ef596320f934f14fe96e682fe3873c0b10c1d6ef1134aa99745a53808ef52e1
+updated_at: 2026-12-08T17:11:26Z
+verified_at: 2026-12-08T17:11:19Z
+verified_event: sha256:6d4bbffe4e4c9de0c3d3d70f4da1eabb613e8c4f2f505e8c12b38a3c10406c0f
+completed_at: 2026-12-08T17:11:26Z
+completed_event: sha256:b1583133b516354a5aa9b3649daca5cbdf3029c7ebd14dd538a8960b792731fb
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "Pages run 48094982872"
+    result: "CI Verify (unit, e2e desktop and mobile, content parity at 10/30/60 fps, kernel size) passed on 3d965ad; Deploy and Verify production passed; production serves 3d965ad (v1.3.0); local production Playwright suite 11/11 on the live site"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/48094982872"
+    commit: 3d965ad42d40eae791a9aa5abe6baf6c4d225870
+    recorded_at: 2026-12-08T17:11:23Z

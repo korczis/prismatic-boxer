@@ -3,8 +3,9 @@ import { entryById, FAULTS, termOf } from '../analysis/glossary';
 import { GRADES, SCORE_PARTS } from '../analysis/grading';
 import { SCORE_MAX_LATENCY, SCORE_MIN_FPS } from '../analysis/quality';
 import type { Metric } from '../biomech/metrics';
-import { format as formatMetric, PUNCH_ERROR } from '../biomech/metrics';
+import { format as formatMetric, PUNCH_BIAS, PUNCH_ERROR } from '../biomech/metrics';
 import { FAULT_GUIDES, faultsOf } from '../guides/catalogue';
+import { t } from '../i18n/t';
 import {
   analysisMetric, ANALYSIS_METRICS, bests, biomechMetrics, drillSessions, faultFrequency,
   FLAT_PER_WEEK, goalInsight, gradeDistribution, punchMix, select, stateParams, trend,
@@ -856,9 +857,8 @@ function bioAbout(m: Metric | null): string {
   const common = p('Jádro biomechaniky počítá z bodů těla v prostoru; na konci cviku se do '
     + 'deníku uloží souhrn (u stran průměr levé a pravé). Graf ukazuje jen měření, která '
     + 'deník u tréninků opravdu drží.')
-    + p(`Rychlost úderu může být o ${PUNCH_ERROR.speedLow} % nižší až o ${PUNCH_ERROR
-      .speedHigh} % vyšší a síla o ${PUNCH_ERROR.forceLow} % nižší až o ${PUNCH_ERROR
-      .forceHigh} % vyšší než skutečnost: porovnávej trendy, ne jednotlivé hodnoty.`)
+    + p(t('analyses.punchError', { ...PUNCH_ERROR, biasSpeed: PUNCH_BIAS.speed,
+      biasForce: PUNCH_BIAS.force }))
     + next('Klesá-li rychlost nebo výkon ke konci období, zkrať série nebo přidej odpočinek; '
     + 'roste-li, technika drží.');
   return m ? p(`<strong>${esc(m.label)}</strong> (${esc(m.name)}): jednotka ${esc(m.unit)}, `

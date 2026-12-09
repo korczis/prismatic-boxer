@@ -1,3 +1,5 @@
+import { t } from '../i18n/t';
+
 /** Escapes text for HTML. */
 export function esc(v: unknown): string {
   return String(v ?? '')
@@ -67,6 +69,7 @@ const PATHS: Record<string, string> = {
   upload: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12',
   routine: 'M4 6h16M4 12h10M4 18h6m10-3l-3 3-3-3',
   close: 'M6 18L18 6M6 6l12 12',
+  heart: 'M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 5.65-7 10-7 10Z',
   book: 'M12 6.25v13M12 6.25C10.83 5.48 9.25 5 7.5 5S4.17 5.48 3 6.25v13C4.17 18.48 5.75 18 '
     + '7.5 18s3.33.48 4.5 1.25m0-13C13.17 5.48 14.75 5 16.5 5c1.75 0 3.33.48 4.5 1.25v13C19.83 '
     + '18.48 18.25 18 16.5 18c-1.75 0-3.33.48-4.5 1.25',
@@ -154,7 +157,8 @@ export function setCrumbs(crumbs: Array<[string, string]>): void {
   }).join('');
   ol.innerHTML = `<li class="inline-flex items-center"><a href="#/" class="inline-flex min-h-11
     items-center text-sm text-gray-700 hover:text-gray-900 dark:text-gray-300
-    dark:hover:text-white">${icon('home', 'mr-2 h-4 w-4')}Aplikace</a></li>${items}`;
+    dark:hover:text-white">${icon('home', 'mr-2 h-4 w-4')}${esc(t('shell.crumbRoot'))}</a></li>`
+    + items;
 }
 
 /** Page header: the page's title, and its trail in the shell's breadcrumb. */

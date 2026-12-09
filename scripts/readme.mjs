@@ -30,6 +30,8 @@ import {
 } from './readme/data.mjs';
 import { entitiesRegion } from './readme/entities.mjs';
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
+import { docRegions, entryPlates, readmeRegion } from './readme/plates.mjs';
+import { daysRegion, movesRegion, themesRegion } from './readme/postpartum.mjs';
 import { graphSvg, groupOf, importGraph, sourceFiles } from './readme/graph.mjs';
 import { loadContent, usedBy } from './content.mjs';
 import { contentRegions, scriptsRegion } from './readme/content.mjs';
@@ -54,6 +56,10 @@ import { replaceRegions, table } from './readme/regions.mjs';
 import { fitter, project } from './readme/skeleton.mjs';
 import { stackTable } from './readme/stack.mjs';
 import { humansTxt, robotsTxt, sitemapXml } from './readme/site.mjs';
+import {
+  loadModules as loadShareModules, render as renderShare, routesIn as shareRoutesIn,
+} from './share.mjs';
+import { examplePath, examples, shareRegion, sitemapEntries } from './share/site.mjs';
 import { r } from './readme/svg.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -76,16 +82,26 @@ export const FOLDERS = {
     + 'plan, term, session ...) as derived page data, and the relation graph between them',
   device: 'Sound cues, wake lock, full screen',
   guides: 'In-app guides: camera, form, faults, overlay tips; every number from the code',
+  i18n: 'Texts in both languages of the site, cs and en: the LocalizedText pair and the page\'s '
+    + 'language',
+  postpartum: 'The Po porodu programme: its days, moves and every text as data, what is timed '
+    + 'and what is counted, and the one-time confirmation of a clinician\'s clearance',
   privacy: 'The promise that nothing leaves the device, as code: the page policy, MediaPipe\'s usage '
     + 'report refused, the count of requests sent elsewhere, delete-all (roadmap R07)',
   replay: 'Landmark traces and the replay harness that scores the coach against their '
     + 'labels (roadmap R02)',
   kernel: 'The pose kernel: One Euro filter, joint angles and biomechanics, Rust→WASM with a '
     + 'TypeScript twin',
+  i18n: 'The bilingual site (ADR 0014): the URL scheme, t() over the catalogue of '
+    + 'content/i18n, the page\'s language for Intl and speech, the switcher, the root entry '
+    + 'redirect, and the '
+    + 'build plugin that makes the en/ mirrors',
   landing: 'The landing page: story, live hero athlete, vital-sign charts',
   pwa: 'The installable, offline app: the service worker, its build-derived precache list and '
     + 'the build plugin that writes sw.js',
   store: 'The journal: idempotent records, weekly goal, settings, routines',
+  theme: 'The themes as data (dark, light, Růžová): colour families, chart tokens, the '
+    + 'skeleton\'s accent, and the head script that applies one before the first paint',
   ui: 'The app\'s views on Flowbite Pro: overview, training, plans, library, guides, glossary, '
     + 'history, settings, the analyser laboratory',
   vision: 'Landmark types, the camera with the pose model, the demo source, drawing, framing',
@@ -102,10 +118,16 @@ export const KEYS = {
   META_KEY: 'The training view of a draft (mode, exercise, camera or demo), so it reopens as '
     + 'it was',
   SOUND_KEY: 'Sound on or off, and spoken corrections on or off',
-  'color-theme': 'Light or dark, once the person chose one',
+  THEME_KEY: 'The theme (dark, light, Růžová or the system\'s), once the person chose one or '
+    + 'opened a link that names one (the link\'s parameter is then taken out of the address); '
+    + 'delete-all removes it with the boxer.* keys',
+  POSTPARTUM_KEY: 'That the person confirmed a doctor or physiotherapist cleared her for the Po '
+    + 'porodu programme: the word "cleared" and nothing else, no date',
   translationKey: 'An empty p5.js translation table, stored so that p5 does not fetch one from '
     + 'another origin (the landing\'s hero and the living background)',
   AMBIENT_KEY: 'The living background: on or off, and its intensity',
+  LANG_KEY: 'The language chosen with the switcher (cs or en); the site\'s bare root address '
+    + 'follows it (ADR 0014)',
 };
 
 /** Exported numeric constants of the analysers, with the line that defines each. */
@@ -272,18 +294,8 @@ export function familyRegion(family) {
   ].join('\n');
 }
 
-/** The algoglyph plates that explain BoxER's mechanics. */
-export function algoglyphRegion(family) {
-  return [
-    `algoglyph's [catalogue](${family.ALGOGLYPH_URL}catalogue.json) held `
-      + `${family.ALGOGLYPH_LIVE} live plates when this page was generated; the plates below `
-      + 'are checked against it by `node scripts/algoglyph.mjs --check`.',
-    '',
-    table(['algoglyph plate', 'BoxER code', 'Why it belongs here'], family.PLATES.map((p) => [
-      `[${family.plateTitle(p.id)}](${family.plateUrl(p.id)})`, file(p.path), p.body.en,
-    ])),
-  ].join('\n');
-}
+/** The algoglyph plates that explain BoxER's mechanics, with the app's pages that link each. */
+export const algoglyphRegion = (family, world, site) => readmeRegion(family, world, site);
 
 /** The landing page's head as it is rendered: every social and search tag. */
 export function headRegion(head) {
@@ -309,7 +321,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, thresholds,
     analysers, groups,
     m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
-    notes, products, owner, views, replays, world } = d;
+    notes, products, owner, views, replays, world, refs, postpartumData, themeData, shared } = d;
   const registers = (b) => ({
     decisions: decisionsRegion(adrList, owner, b),
     features: featuresRegion(products, adrList, b),
@@ -352,15 +364,16 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   }, {}));
   const finish = policy.finishRequires.map((x) => `\`${x}\``).join(', ');
   const kit = policy.kit ? `\`${policy.kit}\`` : '(none)';
-  return {
+  const pages = {
     'README.md': {
       journey: journeyRegion(d),
       exercises: exercisesRegion(d),
       'demo-replay': demoReplayRegion(replays.demo),
       news: newsRegion(family, story),
       family: familyRegion(family),
-      algoglyph: algoglyphRegion(family),
+      algoglyph: algoglyphRegion(family, world, story.SITE_URL),
       head: headRegion(head),
+      share: shareRegion({ ...shared.x, pages: shared.pages }),
       figures: figuresRegion(),
       accounting: accountingRegion(base('README.md')),
       stack: stackTable(pkg),
@@ -454,9 +467,12 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
     },
     'docs/glossary.md': {
       index: glossaryIndex(m.glossary, GROUP_EN),
-      entries: glossaryRegion(m, constantRows(files, analysisModules, thresholds)),
+      entries: glossaryRegion(m, constantRows(files, analysisModules, thresholds),
+        (id) => entryPlates(family, refs.glossaryRef(id))),
     },
     'docs/entities.md': { kinds: entitiesRegion(world) },
+    'docs/postpartum.md': { days: daysRegion(postpartumData), moves: movesRegion(postpartumData) },
+    'docs/themes.md': { themes: themesRegion(themeData) },
     'docs/routine.md': {
       program: table(['#', 'Exercise', 'Phase', 'Length', 'Counts as'], phases.map((p) => [
         String(p.index),
@@ -532,6 +548,10 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       knowledge: knowledgeRegion(notes, '../'),
     },
   };
+  // Every document a plate names gets its `algoglyph` region, from the same declaration.
+  for (const [path, regions] of Object.entries(docRegions(family,
+    (f) => readFileSync(join(root, f), 'utf8')))) pages[path] = { ...pages[path], ...regions };
+  return pages;
 }
 
 /** The index of the docs: a Markdown table of every page with its first sentence. */
@@ -664,7 +684,17 @@ export async function build(root = ROOT) {
     });
     Object.assign(out, ill.files);
     out['public/robots.txt'] = robotsTxt(story.SITE_URL);
-    out['public/sitemap.xml'] = sitemapXml(story.SITE_URL, ['', 'app/', 'projekt/']);
+    // The share pages (scripts/share.mjs): every one in the sitemap, two as the README's cards.
+    const shareModules = { ...await loadShareModules(loader.load) };
+    shareModules.routesIn = await shareRoutesIn(root, shareModules.share);
+    const shared = renderShare(shareModules);
+    out['public/sitemap.xml'] = sitemapXml(story.SITE_URL, ['', 'app/', 'projekt/',
+      ...sitemapEntries(shared.x, shared.x.share)]);
+    for (const e of examples(shared.x.world)) {
+      const route = `${shared.x.entityRoot}/${e.kind}/${e.id}`;
+      out[examplePath(e)] = shared.files
+        .find((f) => f.page.locale === 'cs' && f.page.route === route).svg;
+    }
     out['public/humans.txt'] = humansTxt(pkg, { repo: story.REPO_URL, site: story.SITE_URL });
 
     out[`${IMG}/body-map.svg`] = bodyMapSvg({
@@ -699,8 +729,10 @@ export async function build(root = ROOT) {
     }
     m.library = await loader.load('/src/ui/library.ts');
     m.plans = await loader.load('/src/workout/plans.ts');
+    const labels = Object.fromEntries((await loader.load('/src/ui/routes.ts')).ROUTES
+      .map((r) => [r.path, r.label]));
     const views = appViews(ROUTE_FILES.map((f) => readFileSync(join(root, f), 'utf8'))
-      .join('\n'), 'src/ui');
+      .join('\n'), 'src/ui', labels);
     const replays = await replayReports(loader, root);
     const pages = regionsOf({
       acc,
@@ -736,6 +768,10 @@ export async function build(root = ROOT) {
       replays,
       owner: ownerDecisions(root),
       world: (await loader.load('/src/entities/registry.ts')).buildWorld({ sessions: [] }),
+      refs: await loader.load('/src/entities/kinds/refs.ts'),
+      postpartumData: await loader.load('/src/postpartum/programme.ts'),
+      themeData: await loader.load('/src/theme/themes.ts'),
+      shared,
     });
     for (const [path, regions] of Object.entries(pages)) {
       const abs = join(root, path);

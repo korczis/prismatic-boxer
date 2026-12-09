@@ -7,7 +7,8 @@ describe('route table', () => {
     const paths = ROUTES.map((r) => r.path);
     expect(new Set(paths).size).toBe(paths.length);
     for (const r of ROUTES) {
-      expect(r.path).toMatch(/^\/[a-z]*$/);
+      // Lower-case words, hyphenated where a name has two (/po-porodu).
+      expect(r.path).toMatch(/^\/(?:[a-z]+(?:-[a-z]+)*)?$/);
       expect(r.label.length).toBeGreaterThan(2);
       expect(r.blurb).toMatch(/^\p{Lu}.{20,}\.$/u);
       expect(r.group === null || (r.group >= 0 && r.group < GROUPS)).toBe(true);

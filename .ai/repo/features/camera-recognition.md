@@ -26,3 +26,7 @@ after its evidence holds, and opens and closes a session around it; the training
 
 It has not yet been measured against real trainings; its thresholds are tuned on the kinematic
 athlete (`.ai/repo/knowledge/curated/recognition-tuned-on-a-model.md`).
+
+## On the landing
+
+- Opens: `app/#/trenink?mode=auto&src=camera`

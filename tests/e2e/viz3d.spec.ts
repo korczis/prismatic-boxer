@@ -1056,3 +1056,194 @@ test('the analyser and the 3D laboratory lead to the same exercise in each other
   await back.click();
   await expect(page.getByTestId('analyser-tab-shadowbox')).toHaveAttribute('aria-current', 'page');
 });
+
+// ---- VR and AR (src/viz3d/immersive.ts) in an emulated headset: Meta's IWER, the runtime its
+// browser devtools use, in place of the browser's own WebXR, before the page's code runs.
+
+type Headset = {
+  controllers: Record<'left' | 'right', { updateButtonValue(id: string, v: number): void;
+    updateAxes(id: string, x: number, y: number): void }>;
+  activeSession?: { end(): Promise<void> };
+};
+const IMMERSIVE = /\/assets\/immersive-/;
+
+async function headset(page: Page): Promise<void> {
+  await page.addInitScript({ path: 'node_modules/iwer/build/iwer.min.js' });
+  await page.addInitScript(() => {
+    const I = (window as unknown as { IWER: { metaQuest3: unknown; XRDevice: new (c: unknown) =>
+      { installRuntime(o: { forceInstall: boolean }): void } } }).IWER;
+    const device = new I.XRDevice(I.metaQuest3);
+    // Chromium has a navigator.xr of its own, with no headset behind it.
+    device.installRuntime({ forceInstall: true });
+    Object.assign(window, { headset: device });
+  });
+}
+
+/** Holds a controller's button down for a few frames, then lets it go. */
+async function press(page: Page, hand: 'left' | 'right', button: string): Promise<void> {
+  for (const value of [1, 0]) {
+    await page.evaluate((a) => (window as unknown as { headset: Headset }).headset
+      .controllers[a.hand].updateButtonValue(a.button, a.value), { hand, button, value });
+    await page.waitForTimeout(250);
+  }
+}
+
+const stick = (page: Page, hand: 'left' | 'right', x: number) => page.evaluate((a) =>
+  (window as unknown as { headset: Headset }).headset.controllers[a.hand]
+    .updateAxes('thumbstick', a.x, 0), { hand, x });
+
+const numberOf = async (s: Locator, name: string) => Number(await s.getAttribute(name));
+
+test('without a headset there is no VR button, and nothing of VR is downloaded', async ({
+  page,
+}) => {
+  const loaded: string[] = [];
+  page.on('request', (r) => {
+    if (IMMERSIVE.test(r.url())) loaded.push(r.url());
+  });
+  await page.goto(`${APP}#/laborator?technique=jab`);
+  await drawn(page, skeleton(page, page.getByTestId('lab-stage')));
+  // Chromium has WebXR, and says there is no immersive session to be had.
+  expect(await page.evaluate(() => navigator.xr!.isSessionSupported('immersive-vr'))).toBe(false);
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('skeleton-xr')).toHaveCount(0);
+  await page.goto('about:blank');
+  await page.goto(`${APP}#/navody?t=jab&max=figure`);
+  await drawn(page, skeleton(page, page.getByTestId('tg-figure')));
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('skeleton-xr')).toHaveCount(0);
+  // A browser without WebXR at all: the same.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'xr', { value: undefined }));
+  await page.goto('about:blank');
+  await page.goto(`${APP}#/laborator`);
+  await drawn(page, skeleton(page, page.getByTestId('lab-stage')));
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('skeleton-xr')).toHaveCount(0);
+  expect(loaded).toEqual([]);
+});
+
+test('in a headset the laboratory goes into VR: the controllers play, scrub, slow it down, leave',
+  async ({ page }) => {
+    await watchWebgl(page, true);
+    await headset(page);
+    const loaded: string[] = [];
+    page.on('request', (r) => {
+      if (IMMERSIVE.test(r.url())) loaded.push(r.url());
+    });
+    await page.goto(`${APP}#/laborator?technique=cross&t=200`);
+    const s = skeleton(page, page.getByTestId('lab-stage'));
+    await drawn(page, s);
+    const vr = page.getByTestId('skeleton-xr');
+    await expect(vr).toBeVisible();
+    expect(loaded).toEqual([]);
+    // The sheet comes with the click, and with it the session's code.
+    await vr.click();
+    const sheet = page.getByTestId('xr-sheet');
+    await expect(sheet).toBeVisible();
+    expect(loaded).toHaveLength(1);
+    await expect(sheet.getByTestId('xr-note'))
+      .toContainText('Síly a energie jsou odhad, ne měření: syntetický model, tělo');
+    expect((await (await axeOn(page)).include('[data-testid="xr-sheet"]').analyze()).violations)
+      .toEqual([]);
+    await sheet.getByTestId('xr-cancel').click();
+    await expect(sheet).toHaveCount(0);
+    await expect(vr).toBeFocused();
+    await vr.click();
+    await page.getByTestId('xr-enter-vr').click();
+    await expect(s).toHaveAttribute('data-xr', 'immersive-vr');
+    await expect(page.getByTestId('xr-sheet')).toHaveCount(0);
+    await expect.poll(() => numberOf(s, 'data-xr-frames')).toBeGreaterThan(10);
+    // The values beside the joints are in the room.
+    await expect(s).toHaveAttribute('data-xr-labels', /^[1-9]/);
+    await expect(s).toHaveAttribute('data-state', 'paused');
+    // The trigger plays, and again stops.
+    await press(page, 'right', 'trigger');
+    await expect(s).toHaveAttribute('data-state', 'playing');
+    await press(page, 'right', 'trigger');
+    await expect(s).toHaveAttribute('data-state', 'paused');
+    // The stick moves time for as long as it is held over, back to the start and on again.
+    await stick(page, 'left', -1);
+    // The session reads the stick first, frames a real time apart; then time runs back.
+    await expect(s).toHaveAttribute('data-xr-stick', '-1');
+    expect(await numberOf(s, 'data-xr-dt')).toBeGreaterThan(0);
+    await expect.poll(() => numberOf(s, 'data-t')).toBe(0);
+    await stick(page, 'left', 1);
+    await expect(s).toHaveAttribute('data-xr-stick', '1');
+    await expect.poll(() => numberOf(s, 'data-t')).toBeGreaterThan(150);
+    await stick(page, 'left', 0);
+    await expect(s).toHaveAttribute('data-xr-stick', '0');
+    await expect(s).toHaveAttribute('data-state', 'paused');
+    // The grip slows it down.
+    const speed = await numberOf(s, 'data-xr-speed');
+    await press(page, 'right', 'squeeze');
+    await expect.poll(() => numberOf(s, 'data-xr-speed')).toBe(speed > 0.5 ? 0.5 : 0.25);
+    // One WebGL context, the page's, now in the session.
+    expect(await page.evaluate(() => (window as unknown as { webgl: Set<unknown> }).webgl.size))
+      .toBe(1);
+    // B leaves; the page draws the skeleton again.
+    await press(page, 'right', 'b-button');
+    await expect(s).not.toHaveAttribute('data-xr');
+    await expect(s).not.toHaveAttribute('data-xr-frames');
+    await drawn(page, s);
+  });
+
+test('a headset is not offered a skeleton drawn in 2D', async ({ page }) => {
+  await headset(page);
+  await page.goto(`${APP}#/laborator?technique=jab&renderer=2d`);
+  const s = skeleton(page, page.getByTestId('lab-stage'));
+  await expect(s).toHaveAttribute('data-renderer', '2d');
+  expect(await page.evaluate(() => navigator.xr!.isSessionSupported('immersive-vr'))).toBe(true);
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('skeleton-xr')).toHaveCount(0);
+  // Left before the button could land, the laboratory puts nothing on the next page.
+  await page.goto(`${APP}#/laborator?technique=jab`);
+  await page.goto(`${APP}#/`);
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('skeleton-xr')).toHaveCount(0);
+});
+
+test('a figure offers VR in full screen; AR stands it in the room; a refusal is said', async ({
+  page,
+}) => {
+  await headset(page);
+  await page.goto(`${APP}#/navody?t=jab`);
+  const figure = page.getByTestId('tg-figure');
+  await figure.scrollIntoViewIfNeeded();
+  const s = skeleton(page, figure);
+  await drawn(page, s);
+  const vr = figure.getByTestId('skeleton-xr');
+  await expect(vr).toHaveCount(1);
+  await expect(vr).toBeHidden();
+  await figure.getByTestId('figure-max').click();
+  await expect(vr).toBeVisible();
+  // Escape closes the sheet, not the full screen under it.
+  await vr.click();
+  await expect(page.getByTestId('xr-sheet')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('xr-sheet')).toHaveCount(0);
+  await expect(figure).toHaveAttribute('data-max', 'true');
+  // A session the device refuses is said, and nothing on the page changes.
+  await page.evaluate(() => {
+    const xr = navigator.xr!;
+    Object.assign(window, { requestSession: xr.requestSession });
+    xr.requestSession = () => Promise.reject(new Error('Odmítnuto'));
+  });
+  await vr.click();
+  await page.getByTestId('xr-enter-vr').click();
+  await expect(page.getByTestId('xr-error')).toHaveText('Do VR se nepodařilo vstoupit: Odmítnuto');
+  await expect(s).not.toHaveAttribute('data-xr');
+  await page.evaluate(() => {
+    navigator.xr!.requestSession = (window as unknown as { requestSession: XRSystem[
+      'requestSession'] }).requestSession;
+  });
+  await page.getByTestId('xr-enter-ar').click();
+  await expect(s).toHaveAttribute('data-xr', 'immersive-ar');
+  await expect.poll(() => numberOf(s, 'data-xr-frames')).toBeGreaterThan(5);
+  await page.evaluate(() => (window as unknown as { headset: Headset }).headset.activeSession!
+    .end());
+  await expect(s).not.toHaveAttribute('data-xr');
+  await expect(figure).toHaveAttribute('data-max', 'true');
+  await drawn(page, s);
+  await page.keyboard.press('Escape');
+  await expect(vr).toBeHidden();
+});

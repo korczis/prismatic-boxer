@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 import { esc } from './dom';
 
 /**
@@ -41,7 +42,7 @@ export const SECTION_TITLE: Record<Section, string> = {
 };
 
 /** The one row that holds the sections on a phone. */
-export const FOLD_TITLE = 'Jak stránka funguje';
+export const FOLD_TITLE = t('shell.explainFold');
 
 const TEXT = 'text-sm text-gray-700 dark:text-gray-300';
 const LINK = 'font-medium text-primary-800 underline underline-offset-2 hover:no-underline '

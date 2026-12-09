@@ -8,7 +8,7 @@ headline: Knihovna - every exercise, plan, technique, fault, metric, threshold a
 summary: src/ui/library.ts builds the shelf from the entity world of src/entities/, so it describes nothing itself and every card is an entity page; the search and the chosen kind live in the address (#/knihovna?q=&kind=).
 status: stable
 weight: 27
-domain: training
+domain: learning
 rules: [project.everything-interlinked, project.new-code-tested, project.e2e-covers-ui]
 docs: [docs/app.md, docs/architecture.md, docs/glossary.md, docs/entities.md]
 adrs: [adr-0010]
@@ -32,3 +32,7 @@ phone; `tests/e2e/search.spec.ts`, `tests/unit/search.test.ts`).
 
 It holds no text of its own and no item without a page; trainings stay off the shelf, since they
 live in the journal of one device (`#/k/session` lists them there).
+
+## On the landing
+
+- Opens: `app/#/knihovna`

@@ -1,0 +1,19 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "share",
+  "description": "The words a share page and its preview card add around the registry's own text (src/ui/share.ts, scripts/share.mjs): the kicker of an app route and of a kind's index, the counts on a card, what its figure shows, the link into the app and the line every route card carries.",
+  "messages": {
+    "app": { "cs": "Aplikace", "en": "App" },
+    "index": { "cs": "Rejstřík", "en": "Index" },
+    "pages": { "cs": "stránek", "en": "pages" },
+    "links": { "cs": "odkazů", "en": "links" },
+    "linked": { "cs": "Propojeno se stránkami", "en": "Linked pages" },
+    "athlete": { "cs": "Postava ukázkového sportovce", "en": "The demo athlete's figure" },
+    "athleteShort": { "cs": "ukázkový sportovec", "en": "demo athlete" },
+    "open": { "cs": "Otevřít v aplikaci", "en": "Open in the app" },
+    "tagline": {
+      "cs": "Bez instalace a účtu. Snímky neopustí zařízení.",
+      "en": "No install or account; frames stay on the device."
+    }
+  }
+}

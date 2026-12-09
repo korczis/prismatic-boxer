@@ -36,3 +36,7 @@ the training view charts the knees, the jack tempo and the plank line live
 Its thresholds are tuned on the kinematic athlete, not on recorded people; a lunge seen from the
 front cannot judge the knee past the toes, and a plank on the forearms is judged by the same line
 as a high plank.
+
+## On the landing
+
+- Opens: `app/#/navody?ex=squats`

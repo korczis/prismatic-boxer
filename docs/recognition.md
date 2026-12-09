@@ -191,17 +191,17 @@ standard deviation on every axis and drawn anew for every frame.
 <!-- boxer:derived:begin lens -->
 | Motion | 15 fps, 0 cm | 30 fps, 0 cm | 15 fps, 1 cm | 30 fps, 1 cm | 30 fps, 2 cm |
 | --- | --- | --- | --- | --- | --- |
-| facing the lens | 25 % → 100 %, false 0 → 0 | 25 % → 100 %, false 0 → 0 | 25 % → 63 %, false 0 → 0 | 31 % → 94 %, false 0 → 0 | 69 % → 100 %, false 0 → 0 |
-| orthodox | 81 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 88 % → 94 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 94 % → 100 %, false 0 → 0 |
-| southpaw | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 88 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
-| side on | 56 % → 75 %, false 0 → 0 | 75 % → 75 %, false 0 → 0 | 63 % → 69 %, false 0 → 0 | 75 % → 75 %, false 0 → 0 | 69 % → 75 %, false 0 → 10 |
-| side on, flat | 44 % → 63 %, false 0 → 0 | 63 % → 63 %, false 0 → 0 | 56 % → 63 %, false 0 → 0 | 69 % → 69 %, false 0 → 0 | 63 % → 75 %, false 5 → 5 |
+| facing the lens | 25 % → 100 %, false 0 → 0 | 50 % → 100 %, false 0 → 0 | 31 % → 63 %, false 0 → 0 | 56 % → 100 %, false 0 → 0 | 75 % → 100 %, false 0 → 0 |
+| orthodox | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 94 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| southpaw | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| side on | 75 % → 75 %, false 0 → 0 | 75 % → 75 %, false 0 → 0 | 69 % → 75 %, false 0 → 0 | 75 % → 75 %, false 0 → 0 | 75 % → 75 %, false 0 → 10 |
+| side on, flat | 63 % → 63 %, false 0 → 0 | 69 % → 63 %, false 0 → 0 | 63 % → 69 %, false 0 → 0 | 69 % → 69 %, false 0 → 0 | 69 % → 75 %, false 0 → 5 |
 | body shots | 75 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 80 % → 90 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
-| combinations | 94 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 97 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
-| same hand twice | 67 % → 92 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 83 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| combinations | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| same hand twice | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 92 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
 | slow, bent punches | 0 % → 30 %, false 0 → 0 | 10 % → 100 %, false 0 → 0 | 0 % → 50 %, false 0 → 0 | 40 % → 90 %, false 0 → 0 | 60 % → 90 %, false 0 → 20 |
-| slips, rolls, ducks | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 88 % → 88 %, false 0 → 0 |
-| blocks | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
+| slips, rolls, ducks | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 96 % → 96 %, false 0 → 0 |
+| blocks | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 10 |
 | parries | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
 | footwork | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 | 100 % → 100 %, false 0 → 0 |
 | guard at rest | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 | false 0 → 0 |
@@ -221,14 +221,14 @@ centimetres peak to peak. Motions without a row had no false punch in any column
 <!-- boxer:derived:begin jitter -->
 | False punches a minute | 30 fps, 4 cm | 60 fps, 4 cm | 15 fps, 6 cm | 30 fps, 6 cm | 60 fps, 6 cm | 15 fps, 10 cm | 30 fps, 10 cm | 60 fps, 10 cm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| orthodox | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 5 | 0 → 5 |
-| side on | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 10 | 0 → 0 | 0 → 10 | 0 → 20 |
-| side on, flat | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 20 | 0 → 15 | 0 → 25 | 25 → 50 |
-| body shots | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 7 | 5 → 7 | 7 → 7 |
+| orthodox | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 5 | 0 → 0 |
+| side on | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 0 | 0 → 0 | 0 → 10 | 0 → 10 |
+| side on, flat | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 20 | 0 → 10 | 5 → 20 | 25 → 50 |
+| body shots | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 2 → 2 | 7 → 7 |
 | combinations | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 3 | 0 → 3 | 0 → 0 |
 | slow, bent punches | 0 → 0 | 0 → 0 | 5 → 5 | 0 → 5 | 0 → 15 | 15 → 20 | 10 → 30 | 5 → 50 |
-| slips, rolls, ducks | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 2 | 0 → 2 |
-| blocks | 0 → 0 | 0 → 0 | 5 → 10 | 0 → 5 | 0 → 0 | 5 → 20 | 0 → 20 | 5 → 10 |
+| slips, rolls, ducks | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 2 | 0 → 3 |
+| blocks | 0 → 0 | 0 → 0 | 5 → 10 | 0 → 5 | 0 → 0 | 5 → 20 | 0 → 0 | 0 → 10 |
 | parries | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 | 0 → 5 | 0 → 20 |
 | arm circles | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 8 | 0 → 0 | 0 → 3 | 12 → 23 |
 <!-- boxer:derived:end jitter -->
@@ -244,12 +244,12 @@ with most of the depth lost, straights are read as hooks on both paths.
 <!-- boxer:derived:begin named -->
 | Read as the right technique | 30 fps, 0 cm | 30 fps, 4 cm | 30 fps, 10 cm |
 | --- | --- | --- | --- |
-| facing the lens | 25 % → 100 % | 25 % → 94 % | 69 % → 88 % |
+| facing the lens | 50 % → 100 % | 56 % → 100 % | 63 % → 94 % |
 | orthodox | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
-| southpaw | 100 % → 100 % | 100 % → 100 % | 94 % → 100 % |
+| southpaw | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
 | side on | 75 % → 75 % | 75 % → 75 % | 75 % → 75 % |
-| side on, flat | 25 % → 25 % | 31 % → 56 % | 56 % → 69 % |
-| body shots | 100 % → 100 % | 100 % → 100 % | 85 % → 70 % |
+| side on, flat | 25 % → 25 % | 31 % → 56 % | 63 % → 69 % |
+| body shots | 100 % → 100 % | 100 % → 100 % | 80 % → 75 % |
 | combinations | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
 | same hand twice | 100 % → 100 % | 100 % → 100 % | 100 % → 100 % |
 | slow, bent punches | 10 % → 100 % | 40 % → 90 % | 50 % → 80 % |
@@ -731,6 +731,17 @@ it.
 | `CENTRE_BAND` | `0.22` | [`vision/framing.ts:24`](../src/vision/framing.ts#L24) |
 | `LYING_TILT` | `55` | [`vision/framing.ts:26`](../src/vision/framing.ts#L26) |
 <!-- boxer:derived:end constants -->
+
+## Explained on algoglyph
+
+<!-- boxer:derived:begin algoglyph -->
+Live simulations in the sister gallery [algoglyph](https://korczis.github.io/algoglyph/), on synthetic data; none of them sees a camera. Written by `scripts/readme.mjs` from `PLATES` in [`src/landing/family.ts`](../src/landing/family.ts).
+
+- [Lissajous figures and phase](https://korczis.github.io/algoglyph/#/p/lissajous): In arm circles the wrist orbits the shoulder: its two coordinates are two sinusoids a quarter period apart, the 1 : 1 Lissajous figure. A circle from the side, a line from the front. Here: [Arm circles (`armCircles.ts`)](#arm-circles-armcirclests).
+- [Filtering a tracked landmark, compared](https://korczis.github.io/algoglyph/#/p/landmark-filters): An exponential average, One Euro and a Kalman filter on one recording of jabs, measured on what matters: the jitter at rest, the lag on the way out and the peak speed. It shows the lag for which BoxER reads punches before the filter. Here: [Punches and the filter](#punches-and-the-filter).
+- [Counting repetitions with hysteresis](https://korczis.github.io/algoglyph/#/p/rep-counting): BoxER counts a push-up and a squat with two thresholds and a state: down past one, back past the other. The plate puts one threshold, which counts the noise too, beside such a hysteresis, which counts each repetition once. Here: [Push-ups (`pushups.ts`)](#push-ups-pushupsts), [Squats (`squats.ts`)](#squats-squatsts).
+- [Grading a movement with dynamic time warping](https://korczis.github.io/algoglyph/#/p/dynamic-time-warping): BoxER does not compare a punch with a coach's template: it scores each punch with thresholds on its parts. The plate shows the method that would, whatever the tempo, and where it fails. Here: [Grading (`grading.ts`)](#grading-gradingts).
+<!-- boxer:derived:end algoglyph -->
 
 ## See also
 

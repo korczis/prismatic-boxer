@@ -78,6 +78,8 @@ export class Shared {
   failure: string | null = null;
   scale = 1;
   isLost = false;
+  /** The renderer is in a VR or AR session (src/viz3d/immersive.ts): the page's views wait. */
+  presenting = false;
   /** Whether a view is on screen; `onRunning` hears every change. */
   running = false;
   onRunning: (on: boolean) => void = () => undefined;
@@ -128,7 +130,7 @@ export class Shared {
 
   /** Starts the loop if it is not running. */
   wake(): void {
-    if (!this.raf && this.views.size) this.raf = requestAnimationFrame((t) => this.loop(t));
+    if (!this.raf && this.views.size && !this.presenting) this.raf = requestAnimationFrame((t) => this.loop(t));
   }
 
   /** Grows the shared canvas to hold a w × h picture (never shrinks: a resize costs a copy). */
@@ -143,7 +145,7 @@ export class Shared {
 
   loop(now: number): void {
     this.raf = 0;
-    if (!this.views.size) return;
+    if (!this.views.size || this.presenting) return;
     // Asked for first, so nothing a view does can end the loop.
     this.raf = requestAnimationFrame((t) => this.loop(t));
     const t0 = performance.now();
