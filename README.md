@@ -819,7 +819,7 @@ build of this page.
 | UI | [`flowbite`](https://www.npmjs.com/package/flowbite) | `5.0.0` | Flowbite Pro components on Tailwind (owner licence) |
 | UI | [`flowbite-typography`](https://www.npmjs.com/package/flowbite-typography) | `1.0.5` | Long-form typography for the story and docs pages |
 | UI | [`tailwindcss`](https://www.npmjs.com/package/tailwindcss) | `4.3.5` | Utility CSS, theme tokens |
-| Charts | [`chart.js`](https://www.npmjs.com/package/chart.js) | `4.6.2` | The punch and session figure of this README, rendered in Chromium |
+| Charts | [`chart.js`](https://www.npmjs.com/package/chart.js) | `4.6.3` | The punch and session figure of this README, rendered in Chromium |
 | Charts | [`echarts`](https://www.npmjs.com/package/echarts) | `6.1.0` | History charts in the app; server-side SVG figures in this README |
 | Visuals | [`@types/three`](https://www.npmjs.com/package/@types/three) | `0.187.0` | Types for three.js |
 | Visuals | [`d3`](https://www.npmjs.com/package/d3) | `7.9.2` | The body map of this README: scales and curves in Node |
