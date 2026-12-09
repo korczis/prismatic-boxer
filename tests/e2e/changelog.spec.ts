@@ -1,15 +1,14 @@
-import { readFileSync } from 'node:fs';
 import { expectUsable, onItsDevice, WIDTHS } from './a11y';
 import { pending } from '../../scripts/release/changelog.mjs';
+import { merged } from '../../scripts/release/lib.mjs';
 import { expect, test } from './fixtures';
 
 // The page lists pending(): CHANGELOG.md with the release being built on top, if any.
 const md = pending();
 const releases = [...md.matchAll(/^## v(\S+) — /gm)].map((m) => m[1]);
 const changes = md.split('\n').filter((l) => l.startsWith('- ')).length;
-/** The releases tagged already: those the file holds. */
-const released = [...readFileSync('CHANGELOG.md', 'utf8').matchAll(/^## v(\S+) — /gm)]
-  .map((m) => m[1]);
+/** The releases tagged already, newest first (CHANGELOG.md may trail them). */
+const released = merged().map((t: string) => t.replace(/^v/, '')).reverse();
 
 test('the app beside its brand and the landing above its title show the version, leading on',
   async ({ page, isMobile }) => {

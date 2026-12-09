@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import { buildInfo } from './scripts/release/build-info.mjs';
+import { merged } from './scripts/release/lib.mjs';
 import { pending } from './scripts/release/changelog.mjs';
 import { i18nHtml, writeMirrors } from './src/i18n/html';
 import { landingHtml } from './src/landing/html';
@@ -33,10 +34,15 @@ const BUILD = buildInfo();
 // going to be on top, derived from the commits since the last tag (scripts/release/changelog.mjs).
 const CHANGELOG = pending();
 (globalThis as { __CHANGELOG__?: unknown }).__CHANGELOG__ = CHANGELOG;
+// The versions tagged already (CHANGELOG.md may trail them until the release sync); the rest of
+// the list is the release this build is going to be.
+const TAGGED = merged().map((tag: string) => tag.replace(/^v/, ''));
+(globalThis as { __TAGGED__?: unknown }).__TAGGED__ = TAGGED;
 
 export default defineConfig({
   base,
-  define: { __BUILD__: JSON.stringify(BUILD), __CHANGELOG__: JSON.stringify(CHANGELOG) },
+  define: { __BUILD__: JSON.stringify(BUILD), __CHANGELOG__: JSON.stringify(CHANGELOG),
+    __TAGGED__: JSON.stringify(TAGGED) },
   // Every built page carries the Content Security Policy (roadmap R07); the dev server does not,
   // so its module reloading keeps working. serviceWorker() writes dist/sw.js, the installable,
   // offline app (src/pwa), from the pages as they are written.
