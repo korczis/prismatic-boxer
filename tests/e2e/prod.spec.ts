@@ -1,12 +1,34 @@
+import type { Page } from '@playwright/test';
+import { PUSHUP_DOWN, PUSHUP_SHALLOW, PUSHUP_UP } from '../../src/analysis/pushups';
+import { LOCALES, prefixOf } from '../../src/i18n/scheme.mjs';
 import { ECOSYSTEM } from '../../src/landing/ecosystem';
+import { runReplay } from '../../src/landing/evidence';
+import { LAB_CHARTS } from '../../src/landing/lab';
+import { tiles } from '../../src/landing/tiles';
 import { cspMeta } from '../../src/privacy/local';
+import { ROUTES, routeName } from '../../src/ui/routes';
 import { expect, test } from './fixtures';
 import { expectVersion } from './version';
 
 // Production verification (project 'production', BASE_URL = the Pages URL): the live host
 // serves this commit, the demo athlete is recognised and counted, the analyses demo is computed
 // in workers, an entity page draws its live chart and leads to a related page, and the real camera
-// path (Chromium's fake device) loads the pose model without an error.
+// path (Chromium's fake device) loads the pose model without an error. Every route of the route
+// table renders in both languages without an error (audit item #13), and every live component
+// of the landing computes its state there: the vital signs, the framing check, the method
+// replay, the laboratory and the 3D cards.
+
+/** Errors the page throws or logs while `run` runs, each with the address it happened at. */
+async function errorsDuring(page: Page, run: () => Promise<void>): Promise<string[]> {
+  const errors: string[] = [];
+  const at = () => page.url().replace(/^.*?\/\/[^/]+/, '');
+  page.on('pageerror', (e) => errors.push(`${at()}: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`${at()}: ${m.text()}`);
+  });
+  await run();
+  return errors;
+}
 
 test('production serves the expected commit', async ({ request }) => {
   const sha = process.env.EXPECTED_SHA;
@@ -79,10 +101,21 @@ test('the analyses demo is computed in workers and drawn (issue #117)', async ({
   await expect(page.getByTestId('demo-banner')).toBeVisible();
 });
 
-test('every kind has pages, and a page draws its live chart and leads on', async ({ page }) => {
+test('every kind has pages, and a page draws its live chart and leads on', async ({
+  page, request,
+}) => {
+  // The kinds whose rows have share pages, as the build derived them from the registry
+  // (scripts/share.mjs writes the sitemap): each has its card on the hub.
+  const sitemap = await (await request.get('sitemap.xml')).text();
+  const shared = [...new Set([...sitemap.matchAll(/\/s\/k\/([A-Za-z]+)\//g)].map((m) => m[1]))];
+  expect(shared.length).toBeGreaterThan(0);
   await page.goto('./app/#/k');
-  const kinds = page.getByTestId('kind-card');
-  await expect.poll(() => kinds.count()).toBeGreaterThan(10);
+  const cards = page.getByTestId('kind-card');
+  await expect(cards.first()).toBeVisible();
+  for (const kind of shared) {
+    await expect(page.locator(`[data-testid="kind-card"][data-kind="${kind}"]`), kind)
+      .toHaveCount(1);
+  }
   await page.goto('./app/#/k/exercise/shadowbox');
   await expect(page.getByTestId('entity-title')).toBeVisible();
   const chart = page.getByTestId('chart-demo').first();
@@ -203,3 +236,88 @@ test('production shows the version its commit derives and the commit it serves',
     await page.goto('./app/');
     await expectVersion(page, page.locator('#sidebar'), sha);
   });
+
+for (const locale of LOCALES) {
+  test(`every route of the app renders its page in ${locale}, without an error`, async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    const errors = await errorsDuring(page, async () => {
+      for (const r of ROUTES) {
+        await page.goto('about:blank');
+        await page.goto(`./${prefixOf(locale)}app/#${r.path}`);
+        await expect(page.locator('main h1').first(), r.path).toBeVisible({ timeout: 20_000 });
+        await expect(page.locator('html'), r.path).toHaveAttribute('lang', locale);
+        if (r.path !== '/k') {
+          await expect(page, r.path).toHaveTitle(new RegExp(`^${routeName(r, locale)
+            .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} · `));
+        }
+      }
+    });
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const locale of LOCALES) {
+  test(`the landing and the project page are served in ${locale}`, async ({ page }) => {
+    for (const doc of ['', 'projekt/']) {
+      await page.goto(`./${prefixOf(locale)}${doc}`);
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await expect(page.locator('h1').first()).toBeVisible();
+      await expect(page.locator(`link[rel="alternate"][hreflang="${locale}"]`)).toHaveCount(1);
+    }
+  });
+}
+
+test('the vital signs draw the analyser thresholds on production', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('#vitalni-funkce').scrollIntoViewIfNeeded();
+  const elbow = page.getByTestId('chart-elbow');
+  await expect(elbow).toHaveAttribute('data-rendered', /^(dark|light)$/, { timeout: 20_000 });
+  await expect(elbow).toHaveAttribute('data-marks', `${PUSHUP_UP},${PUSHUP_SHALLOW},${PUSHUP_DOWN}`);
+  await expect(elbow.locator('canvas')).toHaveCount(1);
+  await expect(page.getByTestId('chart-circles')).toHaveAttribute('data-rendered',
+    /^(dark|light)$/);
+});
+
+test('the framing check judges its virtual camera on production', async ({ page }) => {
+  await page.goto('./');
+  const vf = page.getByTestId('viewfinder');
+  await vf.scrollIntoViewIfNeeded();
+  await expect(vf.getByTestId('framing-advice')).toHaveAttribute('data-advice', 'ok', {
+    timeout: 20_000,
+  });
+  await expect(vf.locator('[data-vf-bones] line').first()).toBeAttached();
+});
+
+test('the method replay counts what the page says on production', async ({ page }) => {
+  await page.goto('./');
+  const replay = page.getByTestId('landing-replay');
+  await replay.scrollIntoViewIfNeeded();
+  await expect(replay).toHaveAttribute('data-state', 'done', { timeout: 30_000 });
+  await expect(replay).toHaveAttribute('data-counted',
+    String(runReplay(0).rows.reduce((n, r) => n + r.counted, 0)));
+});
+
+test('the laboratory draws its charts and counts on production', async ({ page }) => {
+  await page.goto('./?lab=pushups&speed=1&noise=0');
+  await page.locator('#laborator').scrollIntoViewIfNeeded();
+  for (const id of LAB_CHARTS) {
+    await expect(page.getByTestId(id)).toHaveAttribute('data-rendered', /^(dark|light)$/, {
+      timeout: 20_000,
+    });
+  }
+  const actions = page.getByTestId('lab-actions');
+  await expect(actions).toHaveAttribute('data-params', 'pushups,1,0');
+  expect(Number(await actions.getAttribute('data-count'))).toBeGreaterThan(2);
+});
+
+test('a 3D card of the landing plays its motion on production', async ({ page }) => {
+  await page.goto('./');
+  const card = page.getByTestId(`tile-${tiles()[0].id}`);
+  await card.locator('[data-stage]').scrollIntoViewIfNeeded();
+  await expect(card).toHaveAttribute('data-state', 'live', { timeout: 30_000 });
+  const skeleton = card.getByTestId('skeleton');
+  const t0 = await skeleton.getAttribute('data-t');
+  await expect.poll(() => skeleton.getAttribute('data-t'), { timeout: 15_000 }).not.toBe(t0);
+});
