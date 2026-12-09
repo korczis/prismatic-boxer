@@ -9,10 +9,9 @@ movement count; step back or move the camera until those joints are visible. A m
 high-confidence point outside the picture, so the guide distinguishes confidence from whether a
 joint is actually in frame.
 
-The camera requests 640 × 360 at up to 30 fps, preserving the 16:9 preview while reducing the
-amount of image data sent into the on-device pose model. The browser may negotiate a different
-size or frame rate; the overlay shows negotiated video size and camera rate separately from output
-pose rate.
+The camera requests 640 × 480 at up to 30 fps, preserving the common 4:3 webcam frame and hand
+detail. The browser may negotiate a different size or frame rate; the overlay shows negotiated
+video size and camera rate separately from output pose rate.
 
 ## Compare raw and smoothed poses
 

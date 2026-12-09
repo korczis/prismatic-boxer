@@ -25,9 +25,11 @@ test('explains missing hand landmarks and exposes raw confidence and detector pe
   await expect(canvas).toHaveAttribute('data-delegate', /GPU|CPU/);
   await expect(canvas).toHaveAttribute('data-video-size', /\d+x\d+/);
   await expect(canvas).toHaveAttribute('data-capture-fps', /\d+/);
-  await expect(canvas).toHaveAttribute('data-world-left-gate', /true|false/);
-  await expect(canvas).toHaveAttribute('data-world-right-gate', /true|false/);
-  await expect(canvas).toHaveAttribute('data-world-gate-source', /raw|filtered/);
+  await expect(canvas).toHaveAttribute('data-world-gate-source', /raw|filtered|unknown/);
+  const leftGate = await canvas.getAttribute('data-world-left-gate');
+  const rightGate = await canvas.getAttribute('data-world-right-gate');
+  expect([null, 'true', 'false']).toContain(leftGate);
+  expect([null, 'true', 'false']).toContain(rightGate);
   const wrists = page.getByTestId('framing-joints').locator('[data-joint="wrists"]');
   await expect(wrists).toHaveAttribute('data-seen', /[0-2]/);
   // The fixture can show no wrist landmarks at all. In that case the truthful

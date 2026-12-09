@@ -234,7 +234,7 @@ export function mountBiomech(o: ViewOptions): BiomechView {
       ? `${latestInfo.videoWidth}x${latestInfo.videoHeight}` : '';
     d.captureFps = latestInfo?.captureFps ? String(latestInfo.captureFps) : '';
     const gatePose = latestInfo?.raw ?? latestPose;
-    d.worldGateSource = latestInfo?.raw ? 'raw' : gatePose ? 'filtered' : '';
+    d.worldGateSource = gatePose ? (latestInfo?.raw ? 'raw' : 'filtered') : 'unknown';
     d.worldLeftGate = gatePose ? String(arm(gatePose, 'left').visibility >= 0.5) : '';
     d.worldRightGate = gatePose ? String(arm(gatePose, 'right').visibility >= 0.5) : '';
     // What the exercise layer concluded, for the page's tests: the exercise, the gauge's tone
