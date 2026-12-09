@@ -193,7 +193,11 @@ test('the words of training and measuring have their own group, with live thresh
   await page.goto(`${APP}#/slovnik?term=fps`);
   const term = page.getByTestId('term-detail');
   await expect(term).toHaveAttribute('data-term', 'fps');
-  await expect(term.getByTestId('term-signal')).toContainText('Pod 24 snímků za sekundu');
+  // The rates the gate counts and scores punches from (I007, content/quality/).
+  await expect(term.getByTestId('term-signal'))
+    .toContainText(`Pod ${COUNT_MIN_FPS.shadowbox} snímků za sekundu se údery nepočítají`);
+  await expect(term.getByTestId('term-signal')).toContainText(`Pod ${SCORE_MIN_FPS} se údery `
+    + 'nehodnotí');
   await expect(term.locator('[data-constant="SCORE_MIN_FPS"]')).toHaveText('24');
   await term.locator('[data-testid="term-related"][data-term="latency"]').click();
   await expect(page.getByTestId('term-detail')).toHaveAttribute('data-term', 'latency');

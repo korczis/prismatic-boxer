@@ -1143,7 +1143,8 @@ test('in a headset the laboratory goes into VR: the controllers play, scrub, slo
     await expect(sheet).toBeVisible();
     expect(loaded).toHaveLength(1);
     await expect(sheet.getByTestId('xr-note'))
-      .toContainText('Síly a energie jsou odhad, ne měření: syntetický model, tělo');
+      .toContainText('Síly a energie jsou odhad, ne měření: Hypotetické: model, předpokládaná '
+        + 'hmotnost 75 kg, syntetický pohyb');
     expect((await (await axeOn(page)).include('[data-testid="xr-sheet"]').analyze()).violations)
       .toEqual([]);
     await sheet.getByTestId('xr-cancel').click();

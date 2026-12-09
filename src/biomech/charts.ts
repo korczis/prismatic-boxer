@@ -198,13 +198,13 @@ export function mountBiomechCharts(
       </div>
     </div>
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-      ${CHARTS.map((c) => `<figure class="min-w-0">
+      ${CHARTS.map((c) => `<figure class="flex min-w-0 flex-col">
         <figcaption class="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">${c.title},
           ${c.unit}<span class="block font-normal text-gray-600 dark:text-gray-400"
             data-ev-chart="${c.id}" data-testid="chart-evidence-${c.id}">${chartEvidence(c)}</span>
           </figcaption>
-        <div class="h-48 w-full" data-chart="${c.id}" data-testid="chart-${c.id}" role="img"
-          aria-label="${c.title}"></div></figure>`).join('')}
+        <div class="mt-auto h-48 w-full" data-chart="${c.id}" data-testid="chart-${c.id}"
+          role="img" aria-label="${c.title}"></div></figure>`).join('')}
     </div></section>`;
   const frame = host.querySelector<HTMLElement>('[data-frame="bio-charts"]')!;
   const pauseBtn = frame.querySelector<HTMLButtonElement>('[data-bio="pause"]')!;
