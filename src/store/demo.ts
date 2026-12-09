@@ -1,4 +1,5 @@
 import { Coach, type Fault, type SessionSummary } from '../analysis/coach';
+import { QualityGate } from '../analysis/gate';
 import { METRICS } from '../biomech/metrics';
 import { EMPTY } from '../biomech/telemetry';
 import { pose, type Motion, type Segment } from '../demo/synth';
@@ -50,9 +51,14 @@ export function seeded(seed: number): () => number {
   };
 }
 
-/** One run of the athlete through `motion`, watched by a fixed-mode coach and the kernel. */
-export function runTemplate(exercise: Exercise, motion: Motion, fault: Fault | null): Template {
-  const coach = new Coach(exercise);
+/**
+ * One run of the athlete through `motion`, watched by a fixed-mode coach and the kernel. The
+ * coach runs `alone` (only this exercise's analyser and gate lane), which counts the same and
+ * keeps the demo's wait short; `alone: false` is the whole coach, which tests compare it with.
+ */
+export function runTemplate(exercise: Exercise, motion: Motion, fault: Fault | null,
+  alone = true): Template {
+  const coach = new Coach(exercise, {}, new QualityGate(), alone);
   const kernel = createTsBiomech();
   coach.begin(0);
   for (let t = 0; t < TEMPLATE_MS; t += 1000 / FPS) {

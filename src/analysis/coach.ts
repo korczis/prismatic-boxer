@@ -145,9 +145,13 @@ export class Coach {
   /** The last exercise done while the camera was too slow to count it. */
   private tried: { exercise: Exercise; t: number } | null = null;
 
-  /** `gate` may be a previous coach's: it knows the camera already. */
+  /**
+   * `gate` may be a previous coach's: it knows the camera already. An `alone` fixed coach runs
+   * only its exercise's analyser and gate lane: its sessions count the same, but it recognises
+   * nothing else, which is all a replay needs (the demo journal's templates, src/store/demo.ts).
+   */
   constructor(private readonly fixed: Exercise | null = null, tuning: Partial<Tuning> = {},
-    readonly gate = new QualityGate()) {
+    readonly gate = new QualityGate(), private readonly alone = false) {
     this.pushups = new PushupAnalyzer(pick(PUSHUP_TUNING, tuning));
     this.armCircles = new ArmCircleAnalyzer(pick(CIRCLE_TUNING, tuning));
     this.shadowbox = new ShadowboxAnalyzer(pick(SHADOWBOX_TUNING, tuning));
@@ -298,7 +302,8 @@ export class Coach {
 
   /** What the analysers add in this frame, as far as the quality gate lets it count. */
   private analyse(f: PoseFrame | null, t: number, hands: PoseFrame | null): Added[] {
-    const verdicts = this.gate.update(hands, t);
+    const lanes = this.alone && this.fixed ? [this.fixed] : EXERCISES;
+    const verdicts = this.gate.update(hands, t, lanes);
     const run: Record<Exercise, () => Added['e'][]> = {
       pushups: () => this.pushups.update(f),
       armCircles: () => this.armCircles.update(f),
@@ -310,7 +315,8 @@ export class Coach {
       plank: () => this.plank.update(
         verdicts.plank.reps === 'open' || verdicts.plank.first ? f : null),
     };
-    return (Object.keys(run) as Exercise[]).flatMap((exercise) => {
+    const judged = (Object.keys(run) as Exercise[]).filter((ex) => lanes.includes(ex));
+    return judged.flatMap((exercise) => {
       const { reps, cues, extra } = verdicts[exercise];
       const ledger = this.ledgers[exercise];
       // Only a frame that may not count needs the totals from before it.

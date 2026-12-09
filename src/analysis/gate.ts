@@ -200,8 +200,12 @@ export class QualityGate {
   /** `limits: false` leaves the pose rate out: how the accuracy behind the limits is measured. */
   constructor(private readonly limits = true) {}
 
-  /** `f` is the pose as the model returned it, before the filter. */
-  update(f: PoseFrame | null, t: number): Record<Exercise, Verdict> {
+  /**
+   * `f` is the pose as the model returned it, before the filter. The verdicts are those of
+   * `only`: the lanes are independent, so a coach that runs one exercise judges only its lane.
+   */
+  update(f: PoseFrame | null, t: number, only: readonly Exercise[] = EXERCISES):
+    Record<Exercise, Verdict> {
     if (t < this.last) {
       // Another source, whose clock starts again.
       this.rate = new Rate();
@@ -217,7 +221,7 @@ export class QualityGate {
     // Groups that jump further are among those that jump at all.
     const wild = unsteady.size > 0 ? this.jitter.groups(JITTER_PUNCH) : unsteady;
     const world = f?.world ?? [];
-    return Object.fromEntries(EXERCISES.map((ex) => {
+    return Object.fromEntries(only.map((ex) => {
       const lane = this.lanes[ex];
       const among = (groups: Set<JointGroup>) => NEEDS[ex].map(([g]) => g)
         .filter((g) => groups.has(g));
