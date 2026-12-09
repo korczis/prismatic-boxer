@@ -38,7 +38,10 @@ test('explains missing hand landmarks and exposes raw confidence and detector pe
 
   const toggle = page.getByTestId('raw-pose-toggle');
   await expect(toggle).toBeChecked();
-  await toggle.uncheck();
+  // The switch's input is sr-only: click its label, as a person does (biomech.spec.ts), or
+  // Playwright finds the hidden input outside the viewport (run 48370757847).
+  await page.locator('label:has([data-testid="raw-pose-toggle"])').click();
+  await expect(toggle).not.toBeChecked();
   await expect(canvas).not.toHaveAttribute('data-layers', /raw-confidence/);
   expect(page.url()).not.toContain('debug=1');
 });
