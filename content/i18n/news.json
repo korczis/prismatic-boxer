@@ -1,0 +1,70 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "news",
+  "description": "What landed lately in the app (src/landing/family.ts NEWS: the titles, bodies and figure descriptions by the item's id) and the landing's live carousel that shows each item as a running card (src/landing/render.ts `carousel`, src/landing/carousel.ts). The news list of the landing reads the Czech, the README the English, the carousel the page's language.",
+  "messages": {
+    "carousel.title": { "cs": "Novinky naživo", "en": "What's new, live" },
+    "carousel.lead": {
+      "cs": "Každá novinka aplikace jako živá karta: ukázkový sportovec v ní cvičí ve stejné 3D komponentě, kterou kreslí aplikace, a karty se skládají ze seznamu novinek při každém sestavení stránky. Klepnutím na kartu otevřeš místo v aplikaci, kde novinku vyzkoušíš.",
+      "en": "Each new feature of the app as a live card: the demo athlete trains in it in the same 3D component the app draws with, and the cards are built from the list of news every time the page is built. Tap a card to open the place in the app where you can try it."
+    },
+    "carousel.reduced": {
+      "cs": "Při omezeném pohybu nebo šetření dat ukazuje karta jeden snímek, dokud nespustíš přehrávání.",
+      "en": "With reduced motion or data saving on, a card shows one still until you press play."
+    },
+    "carousel.label": { "cs": "Novinky naživo", "en": "What's new, live" },
+    "carousel.previous": { "cs": "Předchozí novinka", "en": "Previous item" },
+    "carousel.next": { "cs": "Další novinka", "en": "Next item" },
+    "carousel.pause": { "cs": "Zastavit přehrávání", "en": "Pause" },
+    "carousel.play": { "cs": "Spustit přehrávání", "en": "Play" },
+    "carousel.slide": { "cs": "Novinka", "en": "Item" },
+    "carousel.plays": { "cs": "Naživo", "en": "Live" },
+    "carousel.failed": {
+      "cs": "3D se nenačetlo, karta ukazuje jeden snímek.",
+      "en": "The 3D view did not load, so the card shows one still."
+    },
+    "carousel.all": { "cs": "Všechny novinky s dokumentací", "en": "All the news, with their documentation" },
+    "desk.title": { "cs": "Kamera u stolu", "en": "A camera at a desk" },
+    "desk.body": {
+      "cs": "Notebook vidí jen horní polovinu těla. K přítomnosti teď stačí jedno viditelné rameno; kliky se z takového obrazu nikdy nepoznají, točení a box ano.",
+      "en": "A laptop sees only the upper body. Presence now needs one visible shoulder; push-ups are never recognised from such a picture, arm circles and shadowboxing are."
+    },
+    "desk.alt": {
+      "cs": "Ukázkový sportovec celý a tentýž za stolem, boky, kolena a kotníky mimo záběr",
+      "en": "The demo athlete in full view and the same pose at a desk, hips, knees and ankles out of frame"
+    },
+    "planes.title": { "cs": "Točení v obou rovinách", "en": "Arm circles in both planes" },
+    "planes.body": {
+      "cs": "Kruh, který z boku vidíš celý, je zepředu jen čára, a mlýnek naopak. Každá paže se teď čte v obou rovinách zvlášť a průměrují se otáčky, ne polohy.",
+      "en": "A circle you see whole from the side is a line from the front, and a windmill the other way round. Each arm is now read in both planes on its own, and the arms' turns are averaged, never their positions."
+    },
+    "planes.alt": {
+      "cs": "Dráha zápěstí při točení z boku a zepředu, pro kruhy dopředu a pro mlýnek",
+      "en": "The wrist's path in arm circles seen from the side and from the front, for forward circles and for a windmill"
+    },
+    "biomechanics.title": { "cs": "Biomechanika živě", "en": "Biomechanics, live" },
+    "biomechanics.body": {
+      "cs": "Rychlost zápěstí, úhly kloubů a energie pohybu přes obraz z kamery a v živých grafech, počítané jádrem v Rustu. Co v sobě má hmotnost nebo sílu, je odhad a je tak označené; kamera žádnou sílu nevidí.",
+      "en": "Wrist speed, joint angles and the energy of the movement over the camera picture and in live charts, computed by the Rust kernel. Anything with a mass or a force in it is an estimate and marked as one; the camera sees no force."
+    },
+    "plans.title": { "cs": "Tréninkové plány", "en": "Training plans" },
+    "plans.body": {
+      "cs": "Série tréninků s cíli pro každý cvik. Den plánu běží jako sestava z fází, jakou ukazuje osa, a splněný je, až když to dokládá záznam v deníku.",
+      "en": "A series of trainings with targets for each exercise. A plan's day runs as a routine of phases like the one drawn here, and is met only when the journal's record says so."
+    },
+    "plans.alt": {
+      "cs": "Časová osa výchozí sestavy: fáze práce, pauzy a čekání po cvicích",
+      "en": "The default routine's timeline: work, rest and ready phases by exercise"
+    },
+    "guides.title": { "cs": "Návody ke cvikům", "en": "Exercise guides" },
+    "guides.body": {
+      "cs": "Kam dát kameru, jak má cvik vypadat, jaké chyby BoxER hlídá a jak je opravit. Prahy v textu jsou ty, se kterými počítá kód.",
+      "en": "Where the camera goes, what the exercise should look like, which faults BoxER watches for and how to fix them. The thresholds in the text are the ones the code uses."
+    },
+    "glossary.title": { "cs": "Slovník boxu", "en": "Boxing glossary" },
+    "glossary.body": {
+      "cs": "Každá technika, chyba, měření, známka a hodnost, kterou aplikace zná, i s tím, co od sebe odlišit neumí. Rozpoznávání je ověřené na syntetickém sportovci; přesnost na lidech změřená není.",
+      "en": "Every technique, fault, metric, grade and rank the app knows, with what it cannot tell apart. Recognition is tested on the synthetic athlete; accuracy on people is not measured."
+    }
+  }
+}

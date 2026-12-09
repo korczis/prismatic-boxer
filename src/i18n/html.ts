@@ -31,9 +31,14 @@ const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const reEsc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** `{{t:shell.skip}}` -> the message in `locale`, escaped; an unknown key throws. */
+/**
+ * `{{t:shell.skip}}` -> the message in `locale`, escaped; an unknown key throws. `{{lang}}` ->
+ * the locale itself: a part of a page not yet extracted whose words are all placeholders says
+ * its own language (`lang="{{lang}}"`) inside a body still marked Czech.
+ */
 export const fillMessages = (html: string, locale: Locale): string =>
-  html.replace(/\{\{t:([\w.]+)\}\}/g, (_, key: string) => esc(translate(key, undefined, locale)));
+  html.replace(/\{\{t:([\w.]+)\}\}/g, (_, key: string) => esc(translate(key, undefined, locale)))
+    .replaceAll('{{lang}}', locale);
 
 /**
  * The head of a page `rest` in `locale`: `<html lang>`, canonical and og:url at this language's
