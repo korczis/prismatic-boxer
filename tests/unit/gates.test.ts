@@ -519,7 +519,8 @@ describe('gate plumbing', () => {
 
   it('runs every offline gate and returns the first failure', () => {
     const ok = () => 0;
-    const rest = { flowbite: ok, head: ok, mobileFirst: ok, claims: ok, i18n: ok, semver: ok };
+    const rest = { flowbite: ok, head: ok, mobileFirst: ok, claims: ok, i18n: ok, semver: ok,
+      sections: ok };
     const seen: string[][] = [];
     const nd = (argv: string[]) => {
       seen.push(argv);
