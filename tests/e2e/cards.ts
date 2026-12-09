@@ -225,3 +225,78 @@ export async function cardFindings(page: Page, within = '#main'): Promise<CardRe
   }
   return { cards: seen.cards, findings: [...new Set(findings)] };
 }
+
+/**
+ * Every link of a page, not only its cards (audit item #9): each internal address leads to a
+ * page or route that renders its heading. An in-page anchor names an element of the page; an
+ * app address passes deadHash and its route draws `main h1` (one visit per route path); any
+ * other address of the site is served, is not the server's fallback, carries an `<h1>` or
+ * `<h2>` when it is a page, and holds the element its anchor names. Addresses on other hosts are
+ * scripts/links.mjs's (`node scripts/links.mjs --check` in CI).
+ */
+export async function linkFindings(page: Page, within = 'body'): Promise<CardReport> {
+  const seen = await page.locator(within).evaluateAll((roots) => roots.flatMap((r) => (r
+    .matches('a[href]') ? [r] : [...r.querySelectorAll('a[href]')])).map((a) => ({
+    who: `a "${(a as HTMLElement).dataset.testid ?? (a.textContent ?? '').replace(/\s+/g, ' ')
+      .trim().slice(0, 40)}"`,
+    // An SVG link's `href` is no string: resolve the attribute the way the browser follows it.
+    raw: a.getAttribute('href')!.trim(), href: new URL(a.getAttribute('href')!.trim(),
+      document.baseURI).href })));
+  const here = new URL(page.url());
+  const findings: string[] = [];
+  const missing = await page.request.get(new URL('/__boxer-no-such-page__/', here).href);
+  const fallback = missing.ok() ? await missing.text() : null;
+  const docs = new Map<string, string | null>();
+  /** A document of the site as served, null when it is not (or is the fallback). */
+  const doc = async (url: URL): Promise<string | null> => {
+    const key = url.origin + url.pathname;
+    if (!docs.has(key)) {
+      const res = await page.request.get(key);
+      const body = res.ok() ? await res.text() : null;
+      docs.set(key, body !== null && (fallback === null || url.pathname === '/'
+        || body !== fallback) ? body : null);
+    }
+    return docs.get(key)!;
+  };
+  const routes = new Map<string, boolean>();
+  for (const l of seen) {
+    if (/^(?:mailto|tel):/i.test(l.raw)) continue;
+    if (/^(?:#?|javascript:.*)$/i.test(l.raw)) {
+      findings.push(`leads nowhere ("${l.raw}"): ${l.who}`);
+      continue;
+    }
+    const url = new URL(l.href);
+    if (url.origin !== here.origin) continue;
+    // The app's own address without a route is its overview.
+    if (url.pathname.endsWith('/app/') && !url.hash) url.hash = '#/';
+    if (url.pathname.endsWith('/app/') && url.hash.startsWith('#/')) {
+      const dead = await deadHash(page, url);
+      if (dead) {
+        findings.push(`${dead}: ${l.who}`);
+        continue;
+      }
+      const path = `${url.origin}${url.pathname}${url.hash.replace(/\?.*$/, '')}`;
+      if (!routes.has(path)) {
+        const tab = await page.context().newPage();
+        await tab.goto(path);
+        routes.set(path, await tab.locator('main h1').first().waitFor({ timeout: 15_000 })
+          .then(() => true, () => false));
+        await tab.close();
+      }
+      if (!routes.get(path)) findings.push(`no heading at ${url.hash}: ${l.who}`);
+      continue;
+    }
+    const body = await doc(url);
+    if (body === null) {
+      findings.push(`a dead link ${url.pathname}: ${l.who}`);
+      continue;
+    }
+    const html = /\.html?$|\/$/.test(url.pathname);
+    if (html && !/<h[12][\s>]/.test(body)) findings.push(`no heading at ${url.pathname}: ${l.who}`);
+    const id = decodeURIComponent(url.hash.slice(1));
+    if (id && html && !body.includes(`id="${id}"`)) {
+      findings.push(`no element #${id} at ${url.pathname}: ${l.who}`);
+    }
+  }
+  return { cards: seen.length, findings: [...new Set(findings)] };
+}

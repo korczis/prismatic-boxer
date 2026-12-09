@@ -10,7 +10,11 @@ class: blocking
 depends_on: [project.new-code-tested@1]
 tags: [testing, e2e, playwright, mobile, accessibility]
 x-majordomus:
-  tests: [playwright.config.ts, tests/e2e/prod.spec.ts]
+  tests:
+    - playwright.config.ts
+    - tests/e2e/prod.spec.ts
+    - scripts/gates/sections.mjs
+    - tests/e2e/regions.spec.ts
 ---
 
 # Rationale
@@ -25,6 +29,14 @@ defect only a browser at phone width finds.
 - Selectors use `data-testid`; the production suite relies on `start-camera`, `start-demo`,
   `start-routine`, `presence`, `detected-exercise`, `rep-count`, `model-status`, `camera-error`.
 - A new route ships with its spec in the same change.
+- Every `<section id>` and `data-testid` of the built pages is named by a spec under
+  `tests/e2e/` (`scripts/gates/sections.mjs`, in `yarn gates`; owner order 2026-12-09: "co neni
+  live a pokryto playwright testy neexistuje"). The list is read from `dist/`, never typed.
+- Every link of the landing and the project page, in both languages, leads to a page or route
+  that renders its heading (`linkFindings`, `tests/e2e/cards.spec.ts`); links to other sites
+  answer (`node scripts/links.mjs --check`).
+- `prod.spec.ts` visits every route of `ROUTES` in both languages and every live component of
+  the landing on production.
 
 # Failure behaviour
 

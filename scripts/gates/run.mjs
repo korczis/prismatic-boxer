@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // The offline gates of this repository in one run (gate `gates`, .ai/repo/ci/gates.yaml): the
 // Flowbite signals, the local-only rule, the head and social card, mobile-first styles, honest
-// claims on the landing page, the bilingual web (ADR 0014), the NDA scan and semantic
-// versioning. Each still runs on its own. The coverage gate, the README drift check and the
+// claims on the landing page, the bilingual web (ADR 0014), the NDA scan, semantic versioning
+// and the section registry (every region of the build named by a Playwright spec; it judges
+// dist/ when a build exists). Each still runs on its own. The coverage gate, the README drift check and the
 // at-finish publication gate run separately: they need reports, a build or the network.
 //
 // usage: node scripts/gates/run.mjs [--ci]   exit 0 when every gate holds, else the first failure
@@ -16,9 +17,10 @@ import { main as i18n } from './i18n.mjs';
 import { main as localOnly } from './local-only.mjs';
 import { main as mobileFirst } from './mobile-first.mjs';
 import { main as nda } from './nda.mjs';
+import { main as sections } from './sections.mjs';
 import { main as semver } from './semver.mjs';
 
-const ALL = { flowbite, localOnly, head, mobileFirst, claims, i18n, nda, semver };
+const ALL = { flowbite, localOnly, head, mobileFirst, claims, i18n, nda, semver, sections };
 
 export function main(argv, gates = ALL) {
   const codes = [
@@ -30,6 +32,7 @@ export function main(argv, gates = ALL) {
     gates.i18n([]),
     gates.nda(argv.includes('--ci') ? ['--optional'] : []),
     gates.semver([]),
+    gates.sections([]),
   ];
   return codes.find((c) => c !== 0) ?? 0;
 }

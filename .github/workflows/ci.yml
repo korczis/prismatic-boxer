@@ -104,6 +104,8 @@ jobs:
         run: node scripts/gates/semver.mjs --self-test
       - name: The bilingual gate refuses every fault by name
         run: node scripts/gates/i18n.mjs --self-test
+      - name: The section registry gate refuses a region no spec names
+        run: node scripts/gates/sections.mjs --self-test
       - name: Offline gates
         run: node scripts/gates/run.mjs --ci
         env:
@@ -114,6 +116,9 @@ jobs:
       # 12: algoglyph's site could not be read, which says nothing about our links.
       - name: Linked algoglyph plates are live
         run: node scripts/algoglyph.mjs --check || test $? -eq 12
+      # Every link of the build to another site; 12: no site answered at all (no network).
+      - name: Links to other sites are live
+        run: node scripts/links.mjs --check || test $? -eq 12
       - name: Build the Pages artefact
         run: yarn build
       - name: The artefact names its commit
