@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { onForearm, arm } from '../../src/analysis/body';
 import { Coach, type CoachEvent, type SessionSummary } from '../../src/analysis/coach';
+import { QualityGate } from '../../src/analysis/gate';
 import { quantile, TimedEma } from '../../src/analysis/geometry';
 import { JACK_MAX_MS, JumpingJackAnalyzer } from '../../src/analysis/jumpingJacks';
 import { LUNGE_MAX_MS, LungeAnalyzer } from '../../src/analysis/lunges';
@@ -31,8 +32,10 @@ const stand = go('idle', 1500);
 const rest = go('idle', 14000);
 
 /** Runs an automatic coach over the parts; what it would have saved. */
+/** What automatic mode recognises at `fps`, without the gate's rate limits: these tests are of
+ *  the recognition itself; tests/unit/gate.test.ts holds the limits. */
 function sessions(parts: Part[], fps = 30): SessionSummary[] {
-  const c = new Coach();
+  const c = new Coach(null, {}, new QualityGate(false));
   const events: CoachEvent[] = [];
   const total = parts.reduce((s, x) => s + x.ms, 0);
   for (let t = 0; t < total; t += 1000 / fps) {

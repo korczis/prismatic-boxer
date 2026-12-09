@@ -7,7 +7,7 @@
 export type PageKind = 'brand' | 'overview' | 'training' | 'library' | 'session' | 'settings';
 export type EntityKind = 'exercise' | 'technique' | 'combo' | 'defence' | 'stance' | 'fault'
   | 'metric' | 'measure' | 'grade' | 'rank' | 'term' | 'plan' | 'planDay' | 'joint'
-  | 'segment' | 'constant';
+  | 'segment' | 'constant' | 'budget';
 export type AmbientKind = EntityKind | PageKind;
 
 /**
@@ -71,6 +71,7 @@ export const LOOKS: Record<AmbientKind, Look> = {
   joint: { family: 'green', motion: 'swirl' },
   segment: { family: 'sky', motion: 'calm' },
   constant: { family: 'sky', motion: 'calm' },
+  budget: { family: 'sky', motion: 'calm' },
   grade: { family: 'green', motion: 'rise' },
   rank: { family: 'blue', motion: 'rise' },
   term: { family: 'primary', motion: 'calm' },

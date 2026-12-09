@@ -5,6 +5,7 @@ import {
   GUARD_HOLD, LEAD_IN, LEVELS, LIMITS, PADS, padName, REST_BEATS, type Level, type PadKind,
 } from '../ar/pads';
 import { REACTIONS } from '../ar/sparring';
+import { HYPOTHETICAL_DEPTH } from '../biomech/evidence';
 import { DETECTION_COLORS } from '../vision/draw';
 import { esc, PANEL } from './dom';
 import { href } from './router';
@@ -125,7 +126,8 @@ export function arGuide(): string {
         dark:text-gray-400"><tr><th scope="col" class="py-2 pe-2 text-left">Obtížnost</th>
         <th scope="col" class="px-2 py-2 text-right">Poloměr lapy (šířky ramen)</th>
         <th scope="col" class="px-2 py-2 text-right">Lapa drží</th>
-        <th scope="col" class="py-2 ps-2 text-right">Rychlost pěsti</th></tr></thead>
+        <th scope="col" class="py-2 ps-2 text-right">Práh rychlosti pěsti
+          (${esc(HYPOTHETICAL_DEPTH.cs)})</th></tr></thead>
         <tbody>${levels}</tbody></table></div>
       <p class="${P}">Pro srovnání: ruku, která je pomalejší než ${num(HOME_SPEED)} m/s,
         analyzátor bere jako ruku doma v gardě. Úder samotný musí analyzátor stihnout poznat do

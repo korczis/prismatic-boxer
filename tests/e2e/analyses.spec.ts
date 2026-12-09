@@ -49,8 +49,13 @@ const stored = (page: Page) => page.evaluate(() => (JSON.parse(localStorage
   .sessions);
 
 const app = (page: Page) => page.locator('#app');
-/** The demo's six charts, once drawn; its journal is computed in workers (issue #117). */
-const demoDrawn = (page: Page) => expect(app(page)).toHaveAttribute('data-charts', '6');
+/**
+ * The demo's six charts, once drawn; its journal is computed in workers (issue #117), which on a
+ * loaded CI runner takes longer than the default 5 s (train 11, run 48380490571).
+ */
+const demoDrawn = (page: Page) => expect(app(page)).toHaveAttribute('data-charts', '6', {
+  timeout: 30_000,
+});
 const drillCard = (page: Page) => page.getByTestId('drill-card');
 
 test('an empty journal explains the page and offers the demo, never written to the journal',
@@ -61,9 +66,10 @@ test('an empty journal explains the page and offers the demo, never written to t
     await expect(page.getByTestId('analyses-guide')).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('dark-mode')));
     await page.getByTestId('demo-on').click();
-    await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(page).toHaveURL(/demo=1/);
+    // The banner comes with the drawn demo, once the workers have computed its journal.
     await demoDrawn(page);
+    await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(app(page)).toHaveAttribute('data-streaming', 'false');
     expect(await stored(page)).toEqual([]);
     // Every tile drills; a demo training opens here, with the 3D replay's data in its slot.
@@ -118,6 +124,38 @@ test('the demo saved on request becomes the journal, with its biomechanics', asy
   await open.click();
   await expect(page.getByTestId('session-card')).toBeVisible();
 });
+
+// I007: a stored punch speed was measured by a phone's camera, whose error carries nothing as a
+// number: the page compares the trainings with each other only, and shows no m/s.
+test('stored punch speeds are compared with your own trainings, never shown in m/s',
+  async ({ page }) => {
+    await page.goto(`${PAGE}?demo=1&bio=punchSpeed`);
+    const frame = page.locator('[data-frame="biomech"]');
+    await expect(page.getByTestId('bio-select')).toHaveValue('punchSpeed');
+    await expect(page.getByTestId('bio-select').locator('option[value="punchSpeed"]'))
+      .toContainText('orientačně');
+    await expect(page.getByTestId('chart-biomech')).toBeVisible();
+    await expect(frame).not.toContainText('m/s');
+    await expect(frame.getByTestId('bio-relative')).toHaveText('Orientačně');
+    const table = page.getByTestId('table-biomech');
+    await table.locator('summary').click();
+    await expect(table).toContainText('Proti tvému průměru');
+    await expect(table).toContainText(/(rychlejší|pomalejší) než tvůj průměr|jako tvůj průměr/);
+    await expect(table).toContainText(/minulý trénink/);
+    // Another reading keeps its number and unit.
+    const other = await page.getByTestId('bio-select').locator('option:not([value="punchSpeed"])')
+      .first().getAttribute('value');
+    await page.getByTestId('bio-select').selectOption(other!);
+    await expect(frame.getByTestId('bio-relative')).toHaveCount(0);
+    // A force is a model of an assumed mass: every number of it carries the label beside it.
+    await page.getByTestId('bio-select').selectOption('punchForce');
+    const cells = table.locator('tbody tr td:nth-child(3)');
+    expect(await cells.count()).toBeGreaterThan(0);
+    for (const text of await cells.allTextContents()) {
+      expect(text).toMatch(/^≈\d+ N · Hypotetické: model, předpokládaná hmotnost [\d,]+ kg$/);
+    }
+    await expect(frame).toContainText('Hypotetické: model, předpokládaná hmotnost');
+  });
 
 test('filters, measures, insights and drill-downs live in the address', async ({ page }) => {
   await seed(page, OWN);

@@ -345,7 +345,8 @@ test('the training shows the body live in 3D, only when asked', async ({ page })
   await expect(page).toHaveURL(/[?&]3d=1/);
   await drawn(page, skeleton(page, panel));
   await expect(skeleton(page, panel)).toHaveAttribute('data-state', 'live');
-  await expect(panel).toContainText('jsou odhad, ne měření: syntetický model');
+  await expect(panel).toContainText('jsou odhad, ne měření: Hypotetické: model, předpokládaná '
+    + 'hmotnost');
   expect((await (await axeOn(page)).include('[data-testid="live-3d"]').analyze()).violations)
     .toEqual([]);
   // It fills the screen like every chart of the training, and Escape brings it back.
@@ -529,7 +530,7 @@ test('the values at the joints never cover each other, at any angle and width', 
   }
   // A force in newtons says whose it is: the model's, for an assumed mass.
   await expect(labels.filter({ hasText: /síla ≈\d+ N/ }).first())
-    .toContainText('syntetický model, tělo 75 kg');
+    .toContainText('Hypotetické: model, předpokládaná hmotnost 75 kg, syntetický pohyb');
   await expect(page.getByTestId('lab-estimate')).toContainText('odhad, ne měření');
   expect((await (await axeOn(page)).include('#app').analyze()).violations).toEqual([]);
 });
@@ -1142,7 +1143,8 @@ test('in a headset the laboratory goes into VR: the controllers play, scrub, slo
     await expect(sheet).toBeVisible();
     expect(loaded).toHaveLength(1);
     await expect(sheet.getByTestId('xr-note'))
-      .toContainText('Síly a energie jsou odhad, ne měření: syntetický model, tělo');
+      .toContainText('Síly a energie jsou odhad, ne měření: Hypotetické: model, předpokládaná '
+        + 'hmotnost 75 kg, syntetický pohyb');
     expect((await (await axeOn(page)).include('[data-testid="xr-sheet"]').analyze()).violations)
       .toEqual([]);
     await sheet.getByTestId('xr-cancel').click();

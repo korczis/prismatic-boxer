@@ -21,7 +21,7 @@ test('the camera counts squats into the set, and a miscount can be taken back', 
   await expect(page.getByTestId('stage')).toContainText('Cíl 15 dřepů');
   const reps = async () => Number(await page.getByTestId('rep-count').getAttribute('data-count'));
   expect(await reps()).toBeGreaterThanOrEqual(3);
-  await expect(page.getByTestId('add-rep')).toHaveAttribute('aria-label', 'Přičíst dřep');
+  await expect(page.getByTestId('add-rep')).toHaveAttribute('aria-label', 'Přičíst 1 dřep');
   await page.getByTestId('add-rep').click();
   const before = await reps();
   await page.getByTestId('remove-rep').click();

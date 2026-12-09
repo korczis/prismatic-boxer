@@ -1,0 +1,140 @@
+{
+  "$schema": "../schema/quality.schema.json",
+  "budget": "BUDGET_PUNCH_COUNT",
+  "minFps": null,
+  "byFps": {
+    "5": {
+      "lagMs": 0,
+      "bias": -22,
+      "loa95": [
+        -22,
+        -22
+      ],
+      "rmse": 22,
+      "p95abs": 22,
+      "max": 22,
+      "runs": 24
+    },
+    "8": {
+      "lagMs": 0,
+      "bias": -21,
+      "loa95": [
+        -21,
+        -21
+      ],
+      "rmse": 21,
+      "p95abs": 21,
+      "max": 21,
+      "runs": 24
+    },
+    "10": {
+      "lagMs": 0,
+      "bias": -11,
+      "loa95": [
+        -11,
+        -11
+      ],
+      "rmse": 11,
+      "p95abs": 11,
+      "max": 11,
+      "runs": 24
+    },
+    "12": {
+      "lagMs": 0,
+      "bias": -7,
+      "loa95": [
+        -7,
+        -7
+      ],
+      "rmse": 7,
+      "p95abs": 7,
+      "max": 7,
+      "runs": 24
+    },
+    "15": {
+      "lagMs": 0,
+      "bias": -6,
+      "loa95": [
+        -6,
+        -6
+      ],
+      "rmse": 6,
+      "p95abs": 6,
+      "max": 6,
+      "runs": 24
+    },
+    "20": {
+      "lagMs": 0,
+      "bias": -2,
+      "loa95": [
+        -2,
+        -2
+      ],
+      "rmse": 2,
+      "p95abs": 2,
+      "max": 2,
+      "runs": 24
+    },
+    "24": {
+      "lagMs": 0,
+      "bias": -2,
+      "loa95": [
+        -2,
+        -2
+      ],
+      "rmse": 2,
+      "p95abs": 2,
+      "max": 2,
+      "runs": 24
+    },
+    "30": {
+      "lagMs": 0,
+      "bias": 0,
+      "loa95": [
+        0,
+        0
+      ],
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
+      "runs": 24
+    },
+    "45": {
+      "lagMs": 0,
+      "bias": 0,
+      "loa95": [
+        0,
+        0
+      ],
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
+      "runs": 24
+    },
+    "60": {
+      "lagMs": 0,
+      "bias": 4,
+      "loa95": [
+        4,
+        4
+      ],
+      "rmse": 4,
+      "p95abs": 4,
+      "max": 4,
+      "runs": 24
+    }
+  },
+  "paces": [
+    0.5,
+    1,
+    1.5
+  ],
+  "noiseCm": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "truthFps": 1000,
+  "corpus": "1c4e197514f650fe"
+}

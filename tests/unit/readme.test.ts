@@ -1,5 +1,6 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
@@ -225,6 +226,29 @@ describe('the generator', () => {
     );
     expect(rows).toEqual([{ name: 'LIMIT', value: 3, path: 'src/analysis/x.ts', line: 2 }]);
     expect(Object.keys(FOLDERS)).toContain('analysis');
+  });
+
+  it('follows every relative import, export and import() of a file, JSON included', () => {
+    const root = mkdtempSync(join(tmpdir(), 'closure-'));
+    const put = (p: string, text: string) => {
+      mkdirSync(dirname(join(root, p)), { recursive: true });
+      writeFileSync(join(root, p), text);
+    };
+    put('src/a.ts', "import { b } from './b';\nimport x from './x.json' with { type: 'json' };\n"
+      + "export * from './c';\nimport './side';\nconst v = () => import('./lazy');\n"
+      + "import { gone } from './missing';\nimport y from 'vitest';\n");
+    put('src/b/index.ts', "import { a } from '../a';\n");
+    put('src/x.json', '{}');
+    put('src/c.ts', '');
+    put('src/side.ts', '');
+    put('src/lazy.ts', '');
+    put('src/unrelated.ts', '');
+    try {
+      expect(graph.closure(root, 'src/a.ts')).toEqual(['src/a.ts', 'src/b/index.ts', 'src/c.ts',
+        'src/lazy.ts', 'src/side.ts', 'src/x.json']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('finds the committed README and figures current', () => {

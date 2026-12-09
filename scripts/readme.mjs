@@ -19,6 +19,9 @@ import { fileURLToPath } from 'node:url';
 import {
   adrs, knowledgeNotes, ownerDecisions, policySummary, productFeatures, rules, workflows,
 } from './readme/ai.mjs';
+import {
+  accuracyRegion, agreementRegion, budgetsRegion, limitsRegion,
+} from './readme/accuracy.mjs';
 import { biomechRegions, punchSeries, punchSvg, repSeries, repSvg } from './readme/biomech.mjs';
 import { bodyMapSvg, helperJoints, jointLabel, jointsRead } from './readme/bodymap.mjs';
 import {
@@ -44,7 +47,8 @@ import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
   ROUTE_FILES,
   libraryRegion, plansRegion,
-  demoReplayRegion, jitterRegion, lensRegion, namedRegion, projectsRegion, recordRegion,
+  demoReplayRegion, jitterRegion, lensRegion, namedRegion, projectsRegion,
+  recordRegion,
   replayRegion, signalRegion,
   suiteCell, testGroups, viewsRegion,
 } from './readme/pages.mjs';
@@ -64,7 +68,6 @@ import { r } from './readme/svg.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const IMG = 'docs/img';
-
 /** What each folder under src/ owns; a folder missing here stops the build. */
 export const FOLDERS = {
   academy: 'The academy\'s curriculum: a course per kind the app recognises, lessons ordered '
@@ -431,6 +434,11 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         a.readNames.map((n) => `${jointLabel(n)} (${m.types.LM[n]})`).join(', '),
       ])),
       lens: lensRegion(m.lens),
+      limits: limitsRegion(analysisModules['src/analysis/gate.ts'], NAMES, m.content.shownFrom,
+        d.tree.quality),
+      budgets: budgetsRegion(d.tree),
+      accuracy: accuracyRegion(d.tree, m.content.shownFrom),
+      agreement: agreementRegion(d.tree),
       jitter: jitterRegion(m.lens, m.lab.shake),
       named: namedRegion(m.lens, m.lab.shake),
     },
@@ -627,6 +635,7 @@ export async function build(root = ROOT) {
     m.framing = await loader.load('/src/vision/framing.ts');
     m.guides = await loader.load('/src/guides/catalogue.ts');
     m.lens = await loader.load('/src/replay/lens.ts');
+    m.content = await loader.load('/src/content/index.ts');
     m.lab = await loader.load('/src/landing/lab.ts');
     m.labels = await loader.load('/src/ui/labels.ts');
     m.ecosystem = await loader.load('/src/landing/ecosystem.ts');

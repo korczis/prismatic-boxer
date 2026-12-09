@@ -434,6 +434,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/"/>
   </url>
   <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/"/>
+  </url>
+  <url>
     <loc>https://korczis.github.io/prismatic-boxer/s/k/exercise/armCircles/</loc>
     <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/exercise/armCircles/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/exercise/armCircles/"/>
@@ -2558,6 +2570,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/term/fps/"/>
   </url>
   <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/term/inputGate/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/term/inputGate/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/term/inputGate/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/term/inputGate/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/term/inputGate/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/term/inputGate/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/term/inputGate/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/term/inputGate/"/>
+  </url>
+  <url>
     <loc>https://korczis.github.io/prismatic-boxer/s/k/term/latency/</loc>
     <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/term/latency/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/term/latency/"/>
@@ -4346,6 +4370,54 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JACK_MAX_MS/"/>
   </url>
   <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_FRAMES/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_FRAMES/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_FRAMES/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_FRAMES/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_FRAMES/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_FRAMES/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_FRAMES/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_FRAMES/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_MAX/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_MAX/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_MAX/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_MAX/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_MAX/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_MAX/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_MAX/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_MAX/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_MS/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_MS/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_MS/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_MS/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_MS/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_MS/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_MS/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_MS/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_PUNCH/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_PUNCH/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_PUNCH/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_PUNCH/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_PUNCH/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/JITTER_PUNCH/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_PUNCH/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/JITTER_PUNCH/"/>
+  </url>
+  <url>
     <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/KERNEL_RETRY/</loc>
     <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/KERNEL_RETRY/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/KERNEL_RETRY/"/>
@@ -4658,6 +4730,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/PARRY_WINDOW/"/>
   </url>
   <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/PAUSE_SHOWN/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/PAUSE_SHOWN/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/PAUSE_SHOWN/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/PAUSE_SHOWN/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/constant/PAUSE_SHOWN/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/PAUSE_SHOWN/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/PAUSE_SHOWN/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/PAUSE_SHOWN/"/>
+  </url>
+  <url>
     <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/PIVOT_TURN/</loc>
     <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/PIVOT_TURN/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/PIVOT_TURN/"/>
@@ -4838,6 +4922,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/POSE_GAP/"/>
   </url>
   <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/PROMPT_EVERY/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/PROMPT_EVERY/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/PROMPT_EVERY/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/PROMPT_EVERY/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/constant/PROMPT_EVERY/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/PROMPT_EVERY/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/PROMPT_EVERY/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/PROMPT_EVERY/"/>
+  </url>
+  <url>
     <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/PUNCH_WINDOW/</loc>
     <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/PUNCH_WINDOW/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/PUNCH_WINDOW/"/>
@@ -4934,6 +5030,42 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RANK_RECENT/"/>
   </url>
   <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/RATE_BREAK/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/RATE_BREAK/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_BREAK/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_BREAK/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_BREAK/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/RATE_BREAK/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_BREAK/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_BREAK/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/RATE_INTERVALS/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/RATE_INTERVALS/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_INTERVALS/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_INTERVALS/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_INTERVALS/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/RATE_INTERVALS/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_INTERVALS/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_INTERVALS/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/RATE_MS/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/RATE_MS/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_MS/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_MS/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_MS/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/RATE_MS/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_MS/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RATE_MS/"/>
+  </url>
+  <url>
     <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/REACH_GROWTH/</loc>
     <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/REACH_GROWTH/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/REACH_GROWTH/"/>
@@ -4980,6 +5112,18 @@
     <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/REP_RECENT/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/REP_RECENT/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/REP_RECENT/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/RESUME_MS/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/RESUME_MS/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RESUME_MS/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RESUME_MS/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/constant/RESUME_MS/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/RESUME_MS/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RESUME_MS/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/RESUME_MS/"/>
   </url>
   <url>
     <loc>https://korczis.github.io/prismatic-boxer/s/k/constant/RETRACTED/</loc>
@@ -5460,5 +5604,137 @@
     <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/constant/UPRIGHT_TILT/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/UPRIGHT_TILT/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/constant/UPRIGHT_TILT/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_CYCLE_COUNT/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_CYCLE_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_CYCLE_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_CYCLE_COUNT/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_CYCLE_COUNT/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_CYCLE_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_CYCLE_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_CYCLE_COUNT/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_CYCLE_SPEED/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_CYCLE_SPEED/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_CYCLE_SPEED/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_CYCLE_SPEED/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_CYCLE_SPEED/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_CYCLE_SPEED/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_CYCLE_SPEED/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_CYCLE_SPEED/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_ELBOW_DEPTH/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_ELBOW_DEPTH/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_ELBOW_DEPTH/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_ELBOW_DEPTH/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_ELBOW_DEPTH/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_ELBOW_DEPTH/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_ELBOW_DEPTH/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_ELBOW_DEPTH/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_EVENT_TIME/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_EVENT_TIME/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_EVENT_TIME/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_EVENT_TIME/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_EVENT_TIME/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_EVENT_TIME/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_EVENT_TIME/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_EVENT_TIME/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_HOLD_SECONDS/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_HOLD_SECONDS/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_HOLD_SECONDS/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_HOLD_SECONDS/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_HOLD_SECONDS/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_HOLD_SECONDS/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_HOLD_SECONDS/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_HOLD_SECONDS/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_HOLD_TIME/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_HOLD_TIME/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_HOLD_TIME/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_HOLD_TIME/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_HOLD_TIME/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_HOLD_TIME/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_HOLD_TIME/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_HOLD_TIME/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_KNEE_DEPTH/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_KNEE_DEPTH/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_KNEE_DEPTH/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_KNEE_DEPTH/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_KNEE_DEPTH/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_KNEE_DEPTH/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_KNEE_DEPTH/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_KNEE_DEPTH/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_PEAK_SPEED/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_PEAK_SPEED/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_PEAK_SPEED/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_PEAK_SPEED/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_PEAK_SPEED/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_PEAK_SPEED/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_PEAK_SPEED/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_PEAK_SPEED/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_PUNCH_COUNT/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_PUNCH_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_PUNCH_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_PUNCH_COUNT/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_PUNCH_COUNT/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_PUNCH_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_PUNCH_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_PUNCH_COUNT/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_REP_COUNT/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_REP_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_REP_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_REP_COUNT/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_REP_COUNT/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_REP_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_REP_COUNT/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_REP_COUNT/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_REP_DURATION/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_REP_DURATION/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_REP_DURATION/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_REP_DURATION/"/>
+  </url>
+  <url>
+    <loc>https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_REP_DURATION/</loc>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_REP_DURATION/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_REP_DURATION/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://korczis.github.io/prismatic-boxer/en/s/k/budget/BUDGET_REP_DURATION/"/>
   </url>
 </urlset>

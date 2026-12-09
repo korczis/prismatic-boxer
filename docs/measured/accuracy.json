@@ -1,0 +1,74 @@
+{
+  "about": "The lowest pose rate each gauge is within its error budget at, as last accepted. scripts/content.mjs refuses a quality file whose minFps grew past this by more than 1.05x unless its entry says `because`. Written by node scripts/quality.mjs --record.",
+  "gauges": {
+    "armCircles.circle.speed": {
+      "minFps": null
+    },
+    "armCircles.circle.time": {
+      "minFps": null
+    },
+    "armCircles.count": {
+      "minFps": 10
+    },
+    "jumpingJacks.count": {
+      "minFps": 12
+    },
+    "jumpingJacks.rep.durationMs": {
+      "minFps": null
+    },
+    "jumpingJacks.rep.time": {
+      "minFps": null
+    },
+    "lunges.count": {
+      "minFps": 24
+    },
+    "lunges.rep.depth": {
+      "minFps": 30
+    },
+    "lunges.rep.durationMs": {
+      "minFps": 45
+    },
+    "lunges.rep.time": {
+      "minFps": null
+    },
+    "plank.count": {
+      "minFps": 24
+    },
+    "plank.heldMs": {
+      "minFps": 24
+    },
+    "pushups.count": {
+      "minFps": 30
+    },
+    "pushups.rep.depth": {
+      "minFps": 20
+    },
+    "pushups.rep.durationMs": {
+      "minFps": 45
+    },
+    "pushups.rep.time": {
+      "minFps": null
+    },
+    "shadowbox.count": {
+      "minFps": null
+    },
+    "shadowbox.punch.peakSpeed": {
+      "minFps": null
+    },
+    "shadowbox.punch.time": {
+      "minFps": null
+    },
+    "squats.count": {
+      "minFps": 8
+    },
+    "squats.rep.depth": {
+      "minFps": 8
+    },
+    "squats.rep.durationMs": {
+      "minFps": null
+    },
+    "squats.rep.time": {
+      "minFps": null
+    }
+  }
+}

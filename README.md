@@ -511,7 +511,7 @@ fact ([`scripts/share/card.mjs`](scripts/share/card.mjs)). Chromium rasterises e
 the sha256 of its SVG, so the same registry gives the same bytes and a stale image is visible.
 
 <!-- boxer:derived:begin share -->
-**452 share pages in each of 2 languages** (cs, en): 904 pages and 904 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
+**475 share pages in each of 2 languages** (cs, en): 950 pages and 950 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
 
 | Pages | Per language | Example |
 | --- | --- | --- |
@@ -526,14 +526,15 @@ the sha256 of its SVG, so the same registry gives the same bytes and a stale ima
 | Měření (`measure`) | 9 + index | [s/k/measure/score/](https://korczis.github.io/prismatic-boxer/s/k/measure/score/) |
 | Známky (`grade`) | 5 + index | [s/k/grade/grade-1/](https://korczis.github.io/prismatic-boxer/s/k/grade/grade-1/) |
 | Hodnosti (`rank`) | 5 + index | [s/k/rank/rank-novacek/](https://korczis.github.io/prismatic-boxer/s/k/rank/rank-novacek/) |
-| Pojmy (`term`) | 20 + index | [s/k/term/rep/](https://korczis.github.io/prismatic-boxer/s/k/term/rep/) |
+| Pojmy (`term`) | 21 + index | [s/k/term/rep/](https://korczis.github.io/prismatic-boxer/s/k/term/rep/) |
 | Plány (`plan`) | 13 + index | [s/k/plan/zacatecnik/](https://korczis.github.io/prismatic-boxer/s/k/plan/zacatecnik/) |
 | Dny plánů (`planDay`) | 50 + index | [s/k/planDay/zacatecnik-1/](https://korczis.github.io/prismatic-boxer/s/k/planDay/zacatecnik-1/) |
 | Klouby (`joint`) | 7 + index | [s/k/joint/head/](https://korczis.github.io/prismatic-boxer/s/k/joint/head/) |
 | Segmenty těla (`segment`) | 14 + index | [s/k/segment/head/](https://korczis.github.io/prismatic-boxer/s/k/segment/head/) |
-| Prahy a konstanty (`constant`) | 149 + index | [s/k/constant/ARM_TO_SHOULDERS/](https://korczis.github.io/prismatic-boxer/s/k/constant/ARM_TO_SHOULDERS/) |
+| Prahy a konstanty (`constant`) | 159 + index | [s/k/constant/ARM_TO_SHOULDERS/](https://korczis.github.io/prismatic-boxer/s/k/constant/ARM_TO_SHOULDERS/) |
+| Rozpočty chyby (`budget`) | 11 + index | [s/k/budget/BUDGET_CYCLE_COUNT/](https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_CYCLE_COUNT/) |
 
-English text the registry does not have yet, said in Czech on the English pages: `kind.title` ×435, `kind.intro` ×16, `kind.one` ×419, `entity.title` ×257, `entity.summary` ×419, `entity.facet` ×419, `entity.fact` ×419.
+English text the registry does not have yet, said in Czech on the English pages: `kind.title` ×458, `kind.intro` ×17, `kind.one` ×441, `entity.title` ×278, `entity.summary` ×441, `entity.facet` ×441, `entity.fact` ×441.
 
 <img src="docs/img/share-exercise-armCircles.svg" alt="The preview card of s/k/exercise/armCircles/" width="49%">
 <img src="docs/img/share-technique-jab.svg" alt="The preview card of s/k/technique/jab/" width="49%">
@@ -746,7 +747,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 84 rules in force (project: 20, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 85 rules in force (project: 21, vendor/fleet: 3, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->
@@ -788,6 +789,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Definitions, one file each](docs/content.md) | A threshold is one file under `content/thresholds/`; an exercise is its logic beside its interface (`content/exercises/<id>.rhai` and `<id>.json`). |
 | [Embedding the 3D skeleton](docs/embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](docs/entities.md) | Everything that can have a page has one. |
+| [Evidence for BoxER's measurements](docs/evidence/README.md) | Every biomechanical number BoxER shows is held to an error budget taken from the literature, and this folder holds that literature and the simulations behind it. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |

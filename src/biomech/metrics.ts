@@ -2,6 +2,7 @@ import { ANGLES } from '../kernel';
 import * as K from '../kernel/biomech';
 import { at, OUT, S, SEGMENTS } from '../kernel/biomech';
 import { CIRCLING_SPEED, PLANE_REACH } from '../analysis/armCircles';
+import { evidenceOf, hypotheticalText, informative, isHypothetical, poseRate } from './evidence';
 import type { Telemetry } from './telemetry';
 
 /**
@@ -569,9 +570,21 @@ export const metric = (id: string): Metric => {
   return m;
 };
 
-/** A metric's value as text: digits, unit, '≈' for an estimate; '–' when it means nothing yet. */
-export function format(m: Metric, v: number | null): string {
-  if (v === null || !Number.isFinite(v)) return '–';
+/**
+ * A metric's value as text: digits, unit, '≈' for an estimate; '–' when it means nothing yet, and
+ * when the pose rate (`fps`, the source's now unless given) is below the rate its quality file
+ * shows it from, or its error there carries no information (src/biomech/evidence.ts says why,
+ * beside it, where there is room).
+ */
+export function format(m: Metric, v: number | null, fps = poseRate()): string {
+  const n = numberText(m, v, fps);
+  // A model of an assumed mass says so beside its number, wherever it is written.
+  return n !== '–' && isHypothetical(m) ? `${n} · ${hypotheticalText().cs}` : n;
+}
+
+/** The number alone, for a place that writes its label beside it once (the metric panel). */
+export function numberText(m: Metric, v: number | null, fps = poseRate()): string {
+  if (v === null || !Number.isFinite(v) || !informative(evidenceOf(m, fps), v)) return '–';
   // A rounded zero carries no sign: -0.04 reads 0.0, -0.5 stays -0.5.
   const n = v.toFixed(m.digits).replace(/^-(?=0(\.0*)?$)/, '');
   return `${m.estimate ? '≈' : ''}${n}${m.unit ? ` ${m.unit}` : ''}`;

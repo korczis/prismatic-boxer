@@ -10,7 +10,8 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Runs a command; every fact a gate reads goes through a runner, so tests replay answers. */
 export const shell = (cwd = ROOT) => ([cmd, ...args]) => {
-  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8' });
+  // A branch's patches (the nda gate reads `git log -p`) outgrow spawnSync's 1 MiB default.
+  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 1 << 30 });
   return { status: r.status, stdout: r.stdout ?? '' };
 };
 

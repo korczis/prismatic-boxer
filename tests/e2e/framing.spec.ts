@@ -1,3 +1,4 @@
+import { COUNT_MIN_FPS } from '../../src/analysis/gate';
 import { JOURNAL_KEY } from '../../src/store/journal';
 import { expectUsable, WIDTHS } from './a11y';
 import { expect, test } from './fixtures';
@@ -9,30 +10,37 @@ import { camera, keepTrace, poseRate, startCamera, video } from './synthetic-vid
  * the body in it, the analysers count, and the framing overlay judges the picture.
  */
 // A person at a desk, framed well, circling the arms: windmills face on, the upper body filling
-// the picture as a laptop camera frames it. One circle every two seconds (pace 0.5): a CI runner
-// returns a pose only every 370 to 600 ms, and a circle a second would then be half a turn on at
-// every pose, which has no direction (#18). Six seconds hold three whole circles, so the loop
-// has no seam.
+// the picture as a laptop camera frames it, one circle a second. A CI runner returns a pose only
+// every 370 to 600 ms, far under the rate circles are counted within their error budget from
+// (COUNT_MIN_FPS, content/quality/), where the quality gate rightly pauses the count. So the film
+// plays slowed (the frame clock, src/vision/camera.ts): the fake camera shows each frame SLOW
+// times as long, ?speed=1/SLOW tells the app, and the app times the frames in the movement's own
+// time. Three seconds hold three whole circles, so the loop has no seam.
 /**
- * The slowest runner this spec judges recognition on: at pace 0.5 the windmill is read on every
- * tried timing down to 1.2 poses a second (tests/unit/low-frame-rate.test.ts), so 1.5 keeps a
- * margin. A slower runner fails here, as a slow runner, not as a recognition failure.
+ * The slowest runner this spec judges recognition on, in poses a second of the page: below it a
+ * run fails here as a slow runner, not as a recognition failure. CI's runners have delivered 1.3
+ * (run 48355312959), so the film is slowed for one pose a second.
  */
-const MIN_POSE_RATE = 1.5;
+const MIN_POSE_RATE = 1;
+/** How many times slowed the film plays: enough that the slowest runner judged still samples
+ *  the movement at the rate circles are counted from. */
+const SLOW = Math.ceil(COUNT_MIN_FPS.armCircles / MIN_POSE_RATE);
+const SLOWED = `&speed=${1 / SLOW}`;
 
-test.use(camera(video('desk-windmill', {
-  motion: 'circlesSide', seconds: 6, zoom: 1.6, centre: { x: 0.5, y: 0.35 }, pace: 0.5,
+test.use(camera(video('desk-windmill-slowed', {
+  motion: 'circlesSide', seconds: 3, zoom: 1.6, centre: { x: 0.5, y: 0.35 }, slow: SLOW,
 })));
 
 test.describe('a person at a desk, framed well, circling the arms', () => {
   test('a camera that goes away in automatic mode keeps what it counted, even if the first save fails', async ({
     page,
   }) => {
-    test.setTimeout(120_000);
-    await startCamera(page);
+    test.setTimeout(240_000);
+    await startCamera(page, SLOWED);
     const big = page.getByTestId('rep-count');
+    // Two circles are 2 s of movement, 2 · SLOW s of the page.
     await expect.poll(async () => Number(await big.getAttribute('data-count')), {
-      timeout: 60_000,
+      timeout: 120_000,
     }).toBeGreaterThanOrEqual(2);
     // The journal's storage is full, and the camera is unplugged.
     await page.evaluate((key) => {
@@ -65,8 +73,8 @@ test.describe('a person at a desk, framed well, circling the arms', () => {
   test('the camera sees the athlete, counts arm circles and says the framing is right', async ({
     page,
   }) => {
-    test.setTimeout(120_000);
-    await startCamera(page, '&record=1');
+    test.setTimeout(300_000);
+    await startCamera(page, `&record=1${SLOWED}`);
     // The living background leaves the device to the pose model: no canvas, no layer.
     await expect(page.locator('#ambient canvas')).toHaveCount(0);
     await expect(page.getByTestId('ambient')).toBeHidden();
@@ -81,16 +89,20 @@ test.describe('a person at a desk, framed well, circling the arms', () => {
         .toHaveAttribute('data-seen', '2');
       await expect(page.getByTestId('framing-fits')).toHaveAttribute('data-fits', /armCircles/);
       await expect(page.getByTestId('framing-reach').first()).toHaveAttribute('data-fits', 'true');
+      // The frames carry the movement's time: their rate is the runner's times SLOW.
       const rate = await poseRate(page);
-      test.info().annotations.push({ type: 'pose rate', description: `${rate} poses/s` });
+      const runner = Math.round((rate / SLOW) * 10) / 10;
+      test.info().annotations.push({ type: 'pose rate', description: `${rate} poses/s of `
+        + `movement, ${runner} poses/s of the page` });
       // In the CI log, so every run says how fast its runner was.
-      console.log(`framing: the runner delivered ${rate} poses/s`);
-      expect(rate, `the runner delivered ${rate} poses/s < ${MIN_POSE_RATE}: too slow to read `
-        + 'circles, see tests/unit/low-frame-rate.test.ts').toBeGreaterThanOrEqual(MIN_POSE_RATE);
+      console.log(`framing: the runner delivered ${runner} poses/s, ${rate} of the movement`);
+      expect(rate, `the runner delivered ${runner} poses/s, ${rate} of the movement < `
+        + `${COUNT_MIN_FPS.armCircles}: too slow to count circles within their budget`)
+        .toBeGreaterThanOrEqual(COUNT_MIN_FPS.armCircles);
       await expect(page.getByTestId('detected-exercise')).toHaveAttribute('data-exercise',
-        'armCircles', { timeout: 30_000 });
+        'armCircles', { timeout: 90_000 });
       await expect.poll(async () => Number(await page.getByTestId('rep-count')
-        .getAttribute('data-count')), { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
+        .getAttribute('data-count')), { timeout: 90_000 }).toBeGreaterThanOrEqual(3);
       // ?record=1 keeps the landmarks the model returned (never a picture).
       const recorded = await page.evaluate(() =>
         (globalThis as unknown as { boxerFrames?: unknown[] }).boxerFrames?.length ?? 0);
@@ -119,7 +131,7 @@ test.describe('a person at a desk, framed well, circling the arms', () => {
   test('an overlay turned off in the address stays off; turned on, it fits phone and desktop',
     async ({ page }) => {
       test.setTimeout(120_000);
-      await startCamera(page, '&overlay=0');
+      await startCamera(page, `&overlay=0${SLOWED}`);
       await expect(page.getByTestId('framing-toggle')).toHaveAttribute('aria-pressed', 'false');
       await expect(page.getByTestId('presence')).toHaveAttribute('data-present', 'true', {
         timeout: 20_000,

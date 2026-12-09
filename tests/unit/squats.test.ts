@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CoachEvent } from '../../src/analysis/coach';
+import { QualityGate } from '../../src/analysis/gate';
 import { kneeAngle, SQUAT_DOWN, SQUAT_UP, SquatAnalyzer } from '../../src/analysis/squats';
 import { pose, PROGRAMMES, SQUAT_MS, truthCount } from '../../src/demo/synth';
 import { Journal } from '../../src/store/journal';
@@ -145,7 +146,9 @@ describe('a squat is both legs, the hips going down, and more than one of them',
   const LEGS = [LM.lKnee, LM.rKnee, LM.lAnkle, LM.rAnkle];
   const actions = (scenes: Scene[]) => play(scenes, 'squats').filter((e) => e.type === 'action');
 
-  it('saves one session of ten at every pace up to a rep every 9.5 seconds', () => {
+  // Seven sessions through the gated coach (I007): over 20 s on a laptop with coverage on.
+  it('saves one session of ten at every pace up to a rep every 9.5 seconds',
+    { timeout: 90_000 }, () => {
     for (const period of [2500, 3500, 4400, 5000, 7000, 9000, 9500]) {
       expect([period, savedCounts(play([idle(2000), reps(10, period), END]))])
         .toEqual([period, ['squats 10']]);
@@ -157,8 +160,10 @@ describe('a squat is both legs, the hips going down, and more than one of them',
     for (const fps of [30, 10, 5]) {
       for (const map of [undefined, hidden([LM.lKnee, LM.lAnkle]), hidden([LM.rKnee])]) {
         const set: Scene[] = [idle(1000), { ms: 8 * SQUAT_MS, motion: 'squats', map }, END];
-        expect(savedCounts(play(set, null, fps))).toEqual(['squats 8']);
-        expect(savedCounts(play(set, 'squats', fps))).toEqual(['squats 8']);
+        // The analyser alone: at 5 fps the quality gate pauses squats, for faster ones are lost.
+        const any = () => new QualityGate(false);
+        expect(savedCounts(play(set, null, fps, any()))).toEqual(['squats 8']);
+        expect(savedCounts(play(set, 'squats', fps, any()))).toEqual(['squats 8']);
       }
     }
   });

@@ -1,0 +1,13 @@
+{
+  "$schema": "../schema/budget.schema.json",
+  "name": "BUDGET_HOLD_TIME",
+  "quantity": "holdTime",
+  "tier": "count",
+  "mode": "absolute",
+  "value": 1200,
+  "unit": "ms",
+  "sources": [
+    "gum2008"
+  ],
+  "doc": "One picture at the slowest measured rate (200 ms at 5 fps) plus the plank's proof dwell (PLANK_PROOF, 1000 ms): a hold is known only to the frame it starts and ends in (gum2008, 4.3.7), and is counted only once the line has held for the dwell."
+}

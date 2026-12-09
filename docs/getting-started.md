@@ -108,6 +108,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Definitions, one file each](content.md) | A threshold is one file under `content/thresholds/`; an exercise is its logic beside its interface (`content/exercises/<id>.rhai` and `<id>.json`). |
 | [Embedding the 3D skeleton](embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](entities.md) | Everything that can have a page has one. |
+| [Evidence for BoxER's measurements](evidence/README.md) | Every biomechanical number BoxER shows is held to an error budget taken from the literature, and this folder holds that literature and the simulations behind it. |
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Learned recognition (plan)](ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |

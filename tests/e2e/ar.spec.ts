@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { HYPOTHETICAL_DEPTH } from '../../src/biomech/evidence';
 import { expect, test } from './fixtures';
 import { GUARD_HOLD, LEAD_IN } from '../../src/ar/pads';
 import { pose } from '../../src/demo/synth';
@@ -87,7 +88,9 @@ test('pads appear at the athlete, hits are counted live and the drill is saved',
   await expect(page).toHaveURL(/round=0/);
   await page.getByTestId('ar-detail').getByTestId('ar-pad').nth(1).click();
   await expect(page.getByTestId('ar-detail')).toHaveAttribute('data-pad', '1');
-  await expect(page.getByTestId('ar-detail')).toContainText('m/s');
+  // A hit says the fist's speed is hypothetical (monocular depth), and shows it as no number.
+  await expect(page.getByTestId('ar-detail')).toContainText(HYPOTHETICAL_DEPTH.cs);
+  await expect(page.getByTestId('ar-detail')).not.toContainText('m/s');
   // A bar of the live reaction chart opens its pad.
   await page.clock.runFor(500);
   await clickBar(page.getByTestId('ar-chart-reaction'), 6, 8);

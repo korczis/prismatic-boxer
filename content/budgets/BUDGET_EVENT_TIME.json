@@ -1,0 +1,14 @@
+{
+  "$schema": "../schema/budget.schema.json",
+  "name": "BUDGET_EVENT_TIME",
+  "quantity": "repTime",
+  "tier": "biomech",
+  "mode": "absolute",
+  "value": 20,
+  "unit": "ms",
+  "sources": [
+    "stenum2021",
+    "gum2008"
+  ],
+  "doc": "When a rep, circle or punch ends: 20 ms, the temporal error of gait events read by pose estimation from 25 Hz video (stenum2021, MAE 0.02 s). Frame quantisation alone gives u = T/sqrt(12), 9.6 ms at 30 fps with a bound of 16.7 ms (gum2008, 4.3.7). The lag of the filter counts in it, because the moment is what is measured."
+}

@@ -3,9 +3,12 @@ import { entryById, FAULTS, termOf } from '../analysis/glossary';
 import { GRADES, SCORE_PARTS } from '../analysis/grading';
 import { SCORE_MAX_LATENCY, SCORE_MIN_FPS } from '../analysis/quality';
 import type { Metric } from '../biomech/metrics';
+import {
+  compare, hypotheticalText, isHypothetical, LABELS, relativeOnly, VERSUS, VERSUS_PREVIOUS,
+} from '../biomech/evidence';
 import { format as formatMetric, PUNCH_BIAS, PUNCH_ERROR } from '../biomech/metrics';
 import { FAULT_GUIDES, faultsOf } from '../guides/catalogue';
-import { t } from '../i18n/t';
+import { localized, t } from '../i18n/t';
 import {
   analysisMetric, ANALYSIS_METRICS, bests, biomechMetrics, drillSessions, faultFrequency,
   FLAT_PER_WEEK, goalInsight, gradeDistribution, punchMix, select, stateParams, trend,
@@ -340,6 +343,32 @@ interface Model {
   bio: Metric[];
   bioMetric: Metric | null;
   bioTrend: ReturnType<typeof trend>;
+  /** The stored readings, as the journal keeps them. */
+  bioRaw: ReturnType<typeof trend>;
+  /** Whether they carry nothing as numbers (src/biomech/evidence.ts): then the trend is only
+   *  faster, the same or slower than the person's own average, and no unit is shown. */
+  bioRelative: boolean;
+}
+
+/** A comparison as a point on the relative chart. */
+const STEP = { above: 1, same: 0, below: -1 } as const;
+
+/** Each stored reading as above, at or below the average of every reading shown. */
+function relativeTrend(m: Metric, raw: ReturnType<typeof trend>): ReturnType<typeof trend> {
+  const all = raw.flatMap((s) => s.points.map((p) => p.value));
+  const mean = all.reduce((a, b) => a + b, 0) / Math.max(1, all.length);
+  return raw.map((s) => ({ ...s, points: s.points.map((p) => ({
+    ...p, value: STEP[compare(m, p.value, mean)] })) }));
+}
+
+/** Every stored reading, oldest first, with how it compares with the average and with the
+ *  training before it. */
+function relativeRows(m: Metric, raw: ReturnType<typeof trend>) {
+  const all = raw.flatMap((s) => s.points.map((p) => ({ ...p, exercise: s.exercise })))
+    .sort((a, b) => a.day.localeCompare(b.day));
+  const mean = all.reduce((a, b) => a + b.value, 0) / Math.max(1, all.length);
+  return all.map((p, i) => ({ ...p, average: VERSUS[compare(m, p.value, mean)],
+    previous: i ? VERSUS_PREVIOUS[compare(m, p.value, all[i - 1].value)] : null }));
 }
 
 function model(state: AnalysisState, sel: ReturnType<typeof select>, goal: number,
@@ -348,6 +377,8 @@ function model(state: AnalysisState, sel: ReturnType<typeof select>, goal: numbe
   const metric = analysisMetric(state.metric);
   const bio = biomechMetrics(rows);
   const bioMetric = bio.find((m) => m.id === state.bio) ?? bio[0] ?? null;
+  const bioRaw = bioMetric ? trend(rows, (r) => r.biomech[bioMetric.id] ?? null) : [];
+  const bioRelative = relativeOnly(bioMetric);
   return {
     state,
     rows,
@@ -362,7 +393,9 @@ function model(state: AnalysisState, sel: ReturnType<typeof select>, goal: numbe
     faults: faultFrequency(rows),
     bio,
     bioMetric,
-    bioTrend: bioMetric ? trend(rows, (r) => r.biomech[bioMetric.id] ?? null) : [],
+    bioTrend: bioRelative ? relativeTrend(bioMetric!, bioRaw) : bioRaw,
+    bioRaw,
+    bioRelative,
   };
 }
 
@@ -371,15 +404,15 @@ type Tokens = ReturnType<typeof themeTokens>;
 const axisText = (t: Tokens) => ({ color: t.muted });
 const grid = { left: 44, right: 16, top: 40, bottom: 40, containLabel: false };
 
-function lineOption(series: Model['trend'], t: Tokens, unit: string, digits: number):
-  EChartsOption {
+function lineOption(series: Model['trend'], t: Tokens, unit: string, digits: number,
+  label = ''): EChartsOption {
   return {
     color: t.palette,
     tooltip: {
       trigger: 'item',
       formatter: (p: { seriesName: string; value: [string, number] }) =>
         `${esc(p.seriesName)}, ${esc(dateText(p.value[0]))}: ${num(p.value[1], digits)} `
-        + esc(unit),
+        + esc(unit) + (label ? ` (${esc(label)})` : ''),
     },
     legend: { textStyle: { color: t.ink }, top: 0 },
     grid,
@@ -393,6 +426,29 @@ function lineOption(series: Model['trend'], t: Tokens, unit: string, digits: num
       type: 'line', name: exName(s.exercise), symbolSize: 9, showSymbol: true,
       data: s.points.map((p) => [p.day, p.value, p.session]),
     })),
+  };
+}
+
+/** The words of the relative chart's axis, by STEP. */
+const STEP_WORD: Record<string, string> = { 1: t('evidence.step.above'),
+  0: t('evidence.step.same'), '-1': t('evidence.step.below') };
+
+/** A trend of comparisons only: no value, no unit, just above, at or below the average. */
+function relativeOption(series: Model['trend'], t: Tokens): EChartsOption {
+  const line = lineOption(series, t, '', 0);
+  return {
+    ...line,
+    tooltip: {
+      trigger: 'item',
+      formatter: (p: { seriesName: string; value: [string, number] }) =>
+        `${esc(p.seriesName)}, ${esc(dateText(p.value[0]))}: ${STEP_WORD[p.value[1]]} `
+        + `(${localized(LABELS.indicative)})`,
+    },
+    yAxis: {
+      type: 'value', min: -1, max: 1, interval: 1,
+      axisLabel: { ...axisText(t), formatter: (v: number) => STEP_WORD[v] ?? '' },
+      splitLine: { lineStyle: { color: t.grid, type: 'dashed' } },
+    },
   };
 }
 
@@ -436,7 +492,9 @@ const OPTIONS: Record<FrameId, (m: Model, t: Tokens) => EChartsOption> = {
     t, t.palette[2]),
   faults: (m, t) => barOption(m.faults.map((f) => faultName(f.id)), m.faults.map((f) => f.count),
     t, t.palette[3], true),
-  biomech: (m, t) => lineOption(m.bioTrend, t, m.bioMetric?.unit ?? '', m.bioMetric?.digits ?? 0),
+  biomech: (m, t) => (m.bioRelative ? relativeOption(m.bioTrend, t)
+    : lineOption(m.bioTrend, t, m.bioMetric?.unit ?? '', m.bioMetric?.digits ?? 0,
+      m.bioMetric && isHypothetical(m.bioMetric) ? hypotheticalText().cs : '')),
 };
 
 /** The training nearest in time to `t` (ms) among the plotted points. */
@@ -697,6 +755,22 @@ const drillButton = (kind: Drill['kind'], key: string, text: string): string =>
   `<button type="button" class="${BTN.ghost}" data-action="drill" data-kind="${kind}"
     data-key="${esc(key)}" data-testid="drill-${kind}">${esc(text)}</button>`;
 
+/** The biomechanics table: each stored reading, or, where its number carries nothing
+ *  (src/biomech/evidence.ts), only how it compares with the person's average and the training
+ *  before it. */
+function bioTable(bio: Metric, m: Model): string {
+  const [day, exercise, open] = ['Den', 'Cvik', 'Trénink'];
+  if (m.bioRelative) {
+    return table([day, exercise, t('evidence.relative.average'), t('evidence.relative.previous'),
+      ''], relativeRows(bio, m.bioRaw).map((p) => [esc(dateText(p.day)), esc(exName(p.exercise)),
+      esc(localized(p.average)), esc(p.previous ? localized(p.previous) : '–'),
+      drillButton('session', p.session, open)]));
+  }
+  return table([day, exercise, bio.label, ''], m.bioTrend.flatMap((s) => s.points.map((p) => [
+    esc(dateText(p.day)), esc(exName(s.exercise)), esc(formatMetric(bio, p.value)),
+    drillButton('session', p.session, open)])));
+}
+
 function trendTable(series: Model['trend'], unit: string, digits: number): string {
   return table(['Den', 'Cvik', `Hodnota${unit ? ` (${unit})` : ''}`, ''],
     series.flatMap((s) => s.points.map((p: Point) => [esc(dateText(p.day)),
@@ -808,18 +882,17 @@ function page(s: AnalysisState, m: Model, range: { from: string; to: string }): 
           empty: m.faults.length ? null : 'Žádná chyba v tomto výběru.',
         })}
       ${frame('biomech', 'Biomechanika po trénincích', bio
-        ? 'Souhrn jádra biomechaniky na konci cviku; klepni na bod.'
+        ? `Souhrn jádra biomechaniky na konci cviku; klepni na bod.${bio && isHypothetical(bio)
+          ? ` ${hypotheticalText().cs}.` : ''}`
         : 'Měření jádra biomechaniky, která deník u tréninku drží.',
         `Vývoj biomechanického měření ${bio?.label ?? ''} po trénincích`, {
           wide: true,
           controls: bio ? picker('bio', 'an-bio', 'Měření', m.bio.map((x): [string, string] =>
-            [x.id, `${x.label} (${x.name}${x.unit ? `, ${x.unit}` : ''})`]), bio.id) : '',
-          table: bio ? table(['Den', 'Cvik', bio.label, ''], m.bioTrend.flatMap((t) =>
-            t.points.map((p) => [esc(dateText(p.day)), esc(exName(t.exercise)),
-              esc(formatMetric(bio, p.value)), drillButton('session', p.session, 'Trénink')])))
-            : '',
+            [x.id, `${x.label} (${x.name}${relativeOnly(x) ? `, ${t('evidence.relative.short')}`
+              : x.unit ? `, ${x.unit}` : ''})`]), bio.id) : '',
+          table: bio ? bioTable(bio, m) : '',
           empty: bio ? null : 'Tréninky v tomto výběru neobsahují biomechanická měření.',
-          about: bioAbout(bio),
+          about: bioAbout(bio, m.bioRelative),
         })}
     </div>
     ${bestsCard(m)}`;
@@ -882,7 +955,7 @@ const ESTIMATE_TEXT = { false: 'měřeno z pózy', estimate: 'odhad modelu těla
   crude: 'hrubý odhad' } as const;
 
 /** The biomechanics chart's description, from the chosen row of the metric table. */
-function bioAbout(m: Metric | null): string {
+function bioAbout(m: Metric | null, relative = false): string {
   const common = p('Jádro biomechaniky počítá z bodů těla v prostoru; na konci cviku se do '
     + 'deníku uloží souhrn (u stran průměr levé a pravé). Graf ukazuje jen měření, která '
     + 'deník u tréninků opravdu drží.')
@@ -890,6 +963,14 @@ function bioAbout(m: Metric | null): string {
       biasForce: PUNCH_BIAS.force }))
     + next('Klesá-li rychlost nebo výkon ke konci období, zkrať série nebo přidej odpočinek; '
     + 'roste-li, technika drží.');
+  if (m && relative) {
+    // A number whose error carries nothing (src/biomech/evidence.ts) is shown as no number.
+    const label = localized(LABELS.indicative);
+    return p(`<strong>${esc(m.label)}</strong> (${esc(m.name)}): ${esc(label)}. `
+      + esc(t('evidence.relative.about')))
+      + `<p class="text-sm text-gray-600 dark:text-gray-300" data-testid="bio-relative">`
+      + `${esc(label)}</p>` + common;
+  }
   return m ? p(`<strong>${esc(m.label)}</strong> (${esc(m.name)}): jednotka ${esc(m.unit)}, `
     + `${ESTIMATE_TEXT[String(m.estimate) as keyof typeof ESTIMATE_TEXT]}.`) + common : common;
 }

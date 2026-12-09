@@ -80,7 +80,9 @@ describe('the evidence the page states', () => {
     expect(STORY.hero.method(1, 1, false)).not.toContain('neuvádíme');
   });
 
-  it('replays the synthetic trace through the coach, with and without camera noise', () => {
+  // Every noise level through the gated coach (I007): over 20 s on a laptop with coverage on.
+  it('replays the synthetic trace through the coach, with and without camera noise',
+    { timeout: 90_000 }, () => {
     const at = Array.from({ length: REPLAY_NOISE_MAX / REPLAY_NOISE_STEP + 1 },
       (_, i) => runReplay(i * REPLAY_NOISE_STEP));
     const clean = at[0];

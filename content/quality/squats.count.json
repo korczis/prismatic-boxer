@@ -1,0 +1,140 @@
+{
+  "$schema": "../schema/quality.schema.json",
+  "budget": "BUDGET_REP_COUNT",
+  "minFps": 8,
+  "byFps": {
+    "5": {
+      "lagMs": 0,
+      "bias": -8,
+      "loa95": [
+        -8,
+        -8
+      ],
+      "rmse": 8,
+      "p95abs": 8,
+      "max": 8,
+      "runs": 24
+    },
+    "8": {
+      "lagMs": 0,
+      "bias": -1,
+      "loa95": [
+        -1,
+        -1
+      ],
+      "rmse": 1,
+      "p95abs": 1,
+      "max": 1,
+      "runs": 24
+    },
+    "10": {
+      "lagMs": 0,
+      "bias": 0,
+      "loa95": [
+        0,
+        0
+      ],
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
+      "runs": 24
+    },
+    "12": {
+      "lagMs": 0,
+      "bias": 0,
+      "loa95": [
+        0,
+        0
+      ],
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
+      "runs": 24
+    },
+    "15": {
+      "lagMs": 0,
+      "bias": 0,
+      "loa95": [
+        0,
+        0
+      ],
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
+      "runs": 24
+    },
+    "20": {
+      "lagMs": 0,
+      "bias": 0,
+      "loa95": [
+        0,
+        0
+      ],
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
+      "runs": 24
+    },
+    "24": {
+      "lagMs": 0,
+      "bias": 0,
+      "loa95": [
+        0,
+        0
+      ],
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
+      "runs": 24
+    },
+    "30": {
+      "lagMs": 0,
+      "bias": 0,
+      "loa95": [
+        0,
+        0
+      ],
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
+      "runs": 24
+    },
+    "45": {
+      "lagMs": 0,
+      "bias": 0,
+      "loa95": [
+        0,
+        0
+      ],
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
+      "runs": 24
+    },
+    "60": {
+      "lagMs": 0,
+      "bias": 0,
+      "loa95": [
+        0,
+        0
+      ],
+      "rmse": 0,
+      "p95abs": 0,
+      "max": 0,
+      "runs": 24
+    }
+  },
+  "paces": [
+    0.5,
+    1,
+    1.5
+  ],
+  "noiseCm": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "truthFps": 1000,
+  "corpus": "1c4e197514f650fe"
+}

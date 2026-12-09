@@ -5,7 +5,8 @@
 import type { SessionSummary } from '../analysis/coach';
 import { createCuePlayer } from '../device/audio';
 import type { CuePlayer } from '../device/types';
-import { programmeOf, PROGRAMMES } from '../demo/synth';
+import { hideJoints } from '../demo/hide';
+import { programmeAt, programmeOf, PROGRAMMES } from '../demo/synth';
 import { dayKey, Journal, type NewSession } from '../store/journal';
 import { CameraSource } from '../vision/camera';
 import { DemoSource } from '../vision/demo';
@@ -89,14 +90,17 @@ export function sessionFromSummary(
   };
 }
 
-/** The camera with the pose model; `smooth` is the pose kernel's One Euro filter. */
+/** The camera with the pose model; `smooth` is the pose kernel's One Euro filter. `?speed=` below
+ *  1 says the picture is a slowed film (the tests' fake camera): its frames are timed in the
+ *  movement's own time. */
 export function cameraSource(
   video: HTMLVideoElement,
   smooth?: (frame: PoseFrame) => PoseFrame,
   onError?: (error: FrameSourceError) => void,
+  speed = 1,
 ): CameraSource {
   const assetBase = import.meta.env.BASE_URL;
-  return new CameraSource({ video, assetBase, facingMode: 'user', smooth, onError });
+  return new CameraSource({ video, assetBase, facingMode: 'user', smooth, onError, speed });
 }
 
 /** The pose kernel: Rust compiled to WebAssembly, or its TypeScript twin when that fails. */
@@ -106,9 +110,14 @@ export function poseKernel(): Promise<{ kernel: Kernel; fallback: string | null 
 
 export const DEMO_NAMES = Object.keys(PROGRAMMES);
 
-/** The demo athlete; `?speed=` in the address plays it faster (tests, impatient visitors). */
-export function demoSource(name: string, speed = 1): FrameSource {
-  return new DemoSource(programmeOf(name), { speed });
+/** The demo athlete; `?speed=` in the address plays it faster (tests, impatient visitors) and
+ *  still samples it 30 times a second of movement, `?fps=` is the rate of the camera it stands
+ *  in for (a slow phone: the quality gate's notices), and `?hide=ankles` keeps joints out of
+ *  the camera's sight. */
+export function demoSource(name: string, speed = 1, hide: string[] = [], fps?: number):
+  FrameSource {
+  const programme = programmeOf(name);
+  return new DemoSource((t) => hideJoints(programmeAt(programme, t), hide), { speed, fps });
 }
 
 /** Sound preferences kept next to the journal. */

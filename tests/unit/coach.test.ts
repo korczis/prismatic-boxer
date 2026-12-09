@@ -130,7 +130,8 @@ describe('coach', () => {
         const total = saved.reduce((n, s) => n + Number(s.split(' ')[1]), 0);
         expect([pause, total]).toEqual([pause, 32]);
       }
-      // Each pause plays about 40 s of frames: some 3 s here, five times that on a busy runner.
-    }, 60_000);
+      // Each pause plays about 40 s of frames through the gated coach (I007): some 3 s here,
+      // far more on a busy runner with coverage on, beside the gate's own replays.
+    }, 90_000);
   });
 });

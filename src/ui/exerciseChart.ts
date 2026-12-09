@@ -1,5 +1,7 @@
 import { CIRCLING_SPEED } from '../analysis/armCircles';
 import type { Coach } from '../analysis/coach';
+import { evidenceOf, evidenceText, poseRate } from '../biomech/evidence';
+import { metric } from '../biomech/metrics';
 import { JACK_ARMS_DOWN, JACK_ARMS_UP } from '../analysis/jumpingJacks';
 import { LUNGE_DOWN, LUNGE_UP } from '../analysis/lunges';
 import { PLANK_LINE } from '../analysis/plank';
@@ -25,6 +27,9 @@ export interface LiveLine {
   name: string;
   unit: '°' | 's' | '/min' | '/100';
   read: (c: Coach) => number | null;
+  /** The metric the line shows (src/biomech/metrics.ts): its class and error label the chart,
+   *  and the line stays empty where the camera is too slow for it or its error too large. */
+  metric?: string;
 }
 
 export interface LiveSpec {
@@ -50,7 +55,8 @@ export const LIVE: Record<Exercise, LiveSpec> = {
     text: 'Jak rychle se paže právě točí a průměrné tempo posledních kruhů, obojí v kruzích za '
       + 'minutu. Pod čárou jsou paže pro analyzátor skoro v klidu.',
     lines: [
-      { name: 'Rychlost', unit: '/min', read: (c) => perMinute(c.armCircles.snapshot().speed) },
+      { name: 'Rychlost', unit: '/min', read: (c) => perMinute(c.armCircles.snapshot().speed),
+        metric: 'circlingSpeed' },
       { name: 'Tempo', unit: '/min', read: (c) => c.armCircles.snapshot().rpm },
     ],
     thresholds: [{ name: 'krouží', value: Math.round(perMinute(CIRCLING_SPEED)) }],
@@ -99,6 +105,21 @@ export const LIVE: Record<Exercise, LiveSpec> = {
   },
 };
 
+/** Whether a line is left empty at a pose rate: too slow for its metric, or no information. */
+const hiddenAt = (l: LiveLine, fps: number) => {
+  if (!l.metric) return false;
+  const ev = evidenceOf(metric(l.metric), fps);
+  return ev.slow || ev.uninformative;
+};
+
+/** What the chart's labelled lines may claim at a pose rate (src/biomech/evidence.ts). */
+export function liveEvidence(spec: LiveSpec, fps = poseRate()): string {
+  return spec.lines.map((l) => {
+    const said = l.metric ? evidenceText(evidenceOf(metric(l.metric), fps)) : null;
+    return said ? `${l.name}: ${said.cs}` : '';
+  }).filter(Boolean).join(' · ');
+}
+
 /** How often the chart samples the stream (ms) and how much it keeps (s). */
 export const LIVE_EVERY_MS = 200;
 export const LIVE_WINDOW_S = 30;
@@ -118,7 +139,8 @@ export class LiveSeries {
     if (t - this.last < LIVE_EVERY_MS) return false;
     this.last = t;
     this.t.push(t / 1000);
-    this.spec.lines.forEach((l, i) => this.values[i].push(l.read(c)));
+    const fps = poseRate();
+    this.spec.lines.forEach((l, i) => this.values[i].push(hiddenAt(l, fps) ? null : l.read(c)));
     while (this.t.length && this.t[0] < t / 1000 - LIVE_WINDOW_S) {
       this.t.shift();
       for (const v of this.values) v.shift();
@@ -183,6 +205,8 @@ export function liveExerciseChart(host: HTMLElement) {
             ${maxButton('exercise-live', EXERCISE_NAME[exercise!],
               host.classList.contains('viz-max'))}</div>
           <p class="mb-2 text-sm text-gray-600 dark:text-gray-300">${esc(spec.text)}</p>
+          <p class="mb-2 text-xs text-gray-600 dark:text-gray-400" data-ev-live
+            data-testid="exercise-live-evidence">${esc(liveEvidence(spec))}</p>
           <div class="h-48 w-full" data-chart="exercise-live" role="img"
             aria-label="${esc(`Živý graf: ${spec.lines.map((l) => l.name).join(', ')}`)}"></div>`;
         series = new LiveSeries(spec);
@@ -190,6 +214,9 @@ export function liveExerciseChart(host: HTMLElement) {
       if (!c || !series || !series.push(c, t)) return;
       chart ??= ecInit(host.querySelector<HTMLElement>('[data-chart]')!);
       host.dataset.samples = String(series.t.length);
+      const note = host.querySelector<HTMLElement>('[data-ev-live]');
+      const said = liveEvidence(series.spec);
+      if (note && note.textContent !== said) note.textContent = said;
       chart?.live(liveOption(series));
     },
     dispose: close,

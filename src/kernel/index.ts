@@ -25,7 +25,8 @@ export const ANGLES = [
 export type AngleName = (typeof ANGLES)[number][0];
 export type JointAngles = Record<AngleName, number>;
 
-/** One Euro parameters (Casiraghi et al. 2012). Units: landmark units and seconds. */
+/** One Euro parameters (Casiez, Roussel & Vogel, CHI 2012, doi:10.1145/2207676.2208639). Units:
+ *  landmark units and seconds. */
 export interface FilterParams {
   /** Cutoff (Hz) when still: lower is steadier. */
   minCutoff: number;
