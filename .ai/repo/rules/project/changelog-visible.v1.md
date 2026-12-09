@@ -21,7 +21,7 @@ read.
 # Required behaviour
 
 - The app's header and the landing's navbar carry `versionBadge()`: `v<build().version>`, a
-  Flowbite badge leading to `#/zmeny` (from 375 px; below, the sidebar's version line says it).
+  Flowbite badge leading to `#/zmeny` (from 640 px, as one row of the fixed navbar; below, the sidebar's version line says it).
 - `#/zmeny` renders every release of CHANGELOG.md as a Flowbite timeline. The release that is
   running is marked; kind, area, version and words filter it, and the filter is in the address.
   Each release links its notes, and each plan issue and pull request a change names is linked.

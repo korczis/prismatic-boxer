@@ -12,7 +12,7 @@ const released = merged().map((t: string) => t.replace(/^v/, '')).reverse();
 
 test('the app beside its brand and the landing above its title show the version, leading on',
   async ({ page, isMobile }) => {
-    test.skip(isMobile, 'one width is enough: the badge is the same at every width from 375 px');
+    test.skip(isMobile, 'one width is enough: the badge is the same at every width from 640 px');
     // The version is the build's (derived, never typed): the same on both surfaces.
     const seen: string[] = [];
     for (const url of ['app/', './']) {
@@ -28,6 +28,24 @@ test('the app beside its brand and the landing above its title show the version,
     await page.getByTestId('version-badge').first().click();
     await expect(page).toHaveURL(/app\/#\/zmeny$/);
     await expect(page.getByTestId('release').first()).toHaveAttribute('data-version', releases[0]);
+  });
+
+test('on a phone the badge stays out of the navbar, which then covers none of the page',
+  async ({ page }) => {
+    // The fixed navbar is one row: a badge that wrapped it would hide the crumbs beneath.
+    for (const width of [360, 390, 412]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('app/#/k/constant');
+      await expect(page.getByTestId('version-badge')).toBeHidden();
+      const nav = (await page.locator('nav[aria-label="Hlavní"]').boundingBox())!;
+      const crumbs = (await page.locator('#crumbs').boundingBox())!;
+      expect(nav.y + nav.height).toBeLessThanOrEqual(crumbs.y);
+    }
+    await page.setViewportSize({ width: 640, height: 800 });
+    await expect(page.getByTestId('version-badge')).toBeVisible();
+    const nav = (await page.locator('nav[aria-label="Hlavní"]').boundingBox())!;
+    expect(nav.y + nav.height).toBeLessThanOrEqual(
+      (await page.locator('#crumbs').boundingBox())!.y);
   });
 
 test('the changes page lists every release and change, and its filters live in the address',

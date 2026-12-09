@@ -62,12 +62,13 @@ export function versionHtml(b: BuildInfo = build(), style = APP_STYLE): string {
 
 /**
  * The version as a badge beside the app's brand: `v1.3.0`, leading to what it brought (#/zmeny).
- * Its name starts with what it shows (WCAG 2.5.3); a thumb's target around a small badge. Under
- * 375 px the bar has no room, and the sidebar's version line says it there.
+ * Its name starts with what it shows (WCAG 2.5.3); a thumb's target around a small badge. From
+ * sm up: on a phone it wraps the fixed navbar onto a second row that hides the page's crumbs, so
+ * there the sidebar's version line says it.
  */
 export function versionBadge(href: string, b: BuildInfo = build()): string {
   return `<a href="${href}" data-testid="version-badge" data-version="${b.version}" `
-    + 'class="hidden min-h-11 min-w-11 items-center justify-center min-[375px]:inline-flex">'
+    + 'class="hidden min-h-11 min-w-11 items-center justify-center sm:inline-flex">'
     + '<span class="rounded-sm bg-primary-100 px-2 py-0.5 text-xs font-semibold '
     + 'text-primary-900 hover:bg-primary-200 dark:bg-primary-900 dark:text-primary-300 '
     + `dark:hover:bg-primary-800">v${b.version}</span><span class="sr-only">: `
