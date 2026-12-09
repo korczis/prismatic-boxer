@@ -192,23 +192,22 @@ test.describe('axe in both languages', () => {
   const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
   const PAGES = ['', 'projekt/', 'app/#/', 'app/#/trenink', 'app/#/nikde'];
 
+  // One test per page and language: each axe scan has its own budget, so ten scans in a row
+  // cannot run one test past its timeout on a loaded runner (train 10, run 48336218641).
   for (const width of [360, 1280]) {
-    test(`finds nothing on the landing, the project page and the app at ${width} px`, async ({
-      page, isMobile,
-    }) => {
-      onItsDevice(isMobile, width);
-      await page.setViewportSize({ width, height: 900 });
-      for (const prefix of ['', 'en/']) {
-        for (const url of PAGES) {
-          await page.goto('about:blank');
+    for (const prefix of ['', 'en/']) {
+      for (const url of PAGES) {
+        test(`finds nothing at /${prefix}${url} at ${width} px`, async ({ page, isMobile }) => {
+          onItsDevice(isMobile, width);
+          await page.setViewportSize({ width, height: 900 });
           await page.goto(`./${prefix}${url}`);
           await page.locator('main h1, main h2').first().waitFor();
           const axe = await withoutLayer(page, async () => (await axeOn(page)).withTags(TAGS)
             .analyze());
           expect(axe.violations.map((v) => `${prefix}${url} ${v.id}: ${v.nodes
             .map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
-        }
+        });
       }
-    });
+    }
   }
 });

@@ -7,6 +7,14 @@ updates:
     groups:
       dev:
         patterns: ['*']
+    ignore:
+      # TypeScript 7 ships no compiler API to JavaScript; scripts/gates/claims.mjs parses the
+      # sources with ts.createSourceFile, so a major update waits for a parser to replace it.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # The types follow the Node major that CI and Pages run (node-version: 22).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

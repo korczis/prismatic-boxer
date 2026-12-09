@@ -26,3 +26,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-08"
+updated_at: 2026-12-09T15:04:10Z
+started_at: 2026-12-09T15:04:05Z
+started_event: sha256:a4802b370a5fc359ab6d0fbc39d51629df0b59f02df55541e88efee1ae0661f5
+completed_at: 2026-12-09T15:04:10Z
+completed_event: sha256:7ffc84f86720759cc2b271e421b6c7d9ad54403c81599c5f4353c26d5ed7b99b
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "Pages run 48296540373"
+    result: "CI Verify passed on bb6a72ca: tests/e2e/postpartum.spec.ts proves the left-out crunches/sit-ups with the caution reason, the one-time confirmation kept on the device, counted vs coming per content/exercises/<id>.rhai (statusOf), axe per theme; src/postpartum/programme.ts FORBIDDEN refuses a crunch; claims gate in node scripts/gates/run.mjs --ci passed. Deploy and Verify production passed; production serves bb6a72ca (v1.6.0). Delivered 4573730e (train 8)"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/48296540373"
+    commit: bb6a72ca6848db02ebdb39a420b095b78ff54eea
+    recorded_at: 2026-12-09T15:03:40Z

@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FAULTS } from '../../src/analysis/glossary';
 import { GRADES } from '../../src/analysis/grading';
 import { PUNCH_KINDS } from '../../src/analysis/techniques';
 import { METRICS } from '../../src/biomech/metrics';
+import { adoptKernel, kernelModule, scriptFailure } from '../../src/kernel/scripts';
 import {
   analysisMetric, ANALYSIS_METRICS, bests, biomechMetrics, drillSessions, faultFrequency,
   FLAT_PER_WEEK, goalInsight, gradeDistribution, isSummary, MAX_WEEKS, parseState, punchMix,
@@ -13,9 +14,16 @@ import {
   DEMO_SEED, DEMO_WEEKS, demoJournal, replayOf, runTemplate, scaleBlock, seeded, TEMPLATE_MS,
   templates,
 } from '../../src/store/demo';
+import {
+  demoJournalAsync, demoTemplates, forgetTemplates, parts, workerCount, type DemoWorker,
+  type Spawn,
+} from '../../src/store/demo-client';
+import {
+  answer, serve, type DemoReply, type DemoRequest, type WorkerScope,
+} from '../../src/store/demo-worker';
 import { validateSession } from '../../src/store/journal';
 import type { Session } from '../../src/store/types';
-import { EXERCISES } from '../../src/vision/types';
+import { EXERCISES, type Exercise } from '../../src/vision/types';
 import { totalsOf } from '../../src/workout/totals';
 import type { Block } from '../../src/workout/types';
 
@@ -460,5 +468,123 @@ describe('journal: biomechanics readings', () => {
     expect(validateSession(text)).toContain('block 0: bad biomech');
     const list = { ...base, blocks: [{ ...box(), biomech: [1] }] };
     expect(validateSession(list)).toContain('block 0: bad biomech');
+  });
+});
+
+/** A worker in this process: replies as the real one would, after a turn of the event loop. */
+function fakeWorker(reply: (req: DemoRequest) => DemoReply | 'crash'): DemoWorker & {
+  asked: DemoRequest[]; terminated: boolean;
+} {
+  const w = {
+    asked: [] as DemoRequest[],
+    terminated: false,
+    onmessage: null as DemoWorker['onmessage'],
+    onerror: null as DemoWorker['onerror'],
+    postMessage(req: DemoRequest) {
+      w.asked.push(req);
+      setTimeout(() => {
+        const r = reply(req);
+        if (r === 'crash') {
+          w.onerror!({ message: 'boom', preventDefault() {} } as ErrorEvent);
+        } else {
+          w.onmessage!({ data: structuredClone(r) } as MessageEvent<DemoReply>);
+        }
+      }, 0);
+    },
+    terminate() {
+      w.terminated = true;
+    },
+  };
+  return w;
+}
+
+/** Workers answering from the templates the page itself ran (templates() runs them once). */
+const canned = (req: DemoRequest): DemoReply =>
+  ({ templates: templates().filter((t) => req.exercises.includes(t.exercise)) });
+
+describe('the demo journal off the main thread (issue #117)', () => {
+  const today = new Date(2026, 11, 7);
+
+  afterEach(() => {
+    forgetTemplates();
+    vi.restoreAllMocks();
+  });
+
+  it('runs the templates the page would run, with the page\'s kernel', () => {
+    const reply = answer({ exercises: ['plank'], kernel: kernelModule(), failure: null });
+    expect(scriptFailure()).toBeNull();
+    expect(reply).toEqual({ templates: templates().filter((t) => t.exercise === 'plank') });
+    // Across the worker boundary nothing is lost.
+    expect(structuredClone(reply)).toEqual(reply);
+  });
+
+  it('answers why when the kernel it was sent does not run, and keeps its own', () => {
+    const empty = new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
+    const before = kernelModule();
+    const reply = answer({ exercises: ['plank'], kernel: empty, failure: null });
+    expect(reply).toEqual({ error: expect.stringMatching(/no exercise scripts/) });
+    expect(kernelModule()).toBe(before);
+    adoptKernel(before, null);
+    expect(kernelModule()).toBe(before);
+  });
+
+  it('answers every message its scope receives', async () => {
+    const posted: DemoReply[] = [];
+    const scope: WorkerScope = { onmessage: null, postMessage: (r) => void posted.push(r) };
+    serve(scope);
+    const req: DemoRequest = { exercises: [], kernel: kernelModule(), failure: null };
+    scope.onmessage!({ data: req } as MessageEvent<DemoRequest>);
+    expect(posted).toEqual([{ templates: [] }]);
+    // The worker's entry serves its own global scope.
+    const self: WorkerScope = { onmessage: null, postMessage: () => {} };
+    vi.stubGlobal('self', self);
+    await import('../../src/store/demo.worker');
+    expect(self.onmessage).toBeTypeOf('function');
+    vi.unstubAllGlobals();
+  });
+
+  it('splits the exercises between the workers, every one once, in order', () => {
+    for (let n = 1; n <= EXERCISES.length + 1; n++) {
+      const p = parts(EXERCISES, n);
+      expect(p.length).toBeLessThanOrEqual(n);
+      expect(p.every((x) => x.length > 0)).toBe(true);
+      expect(p.flat()).toEqual(EXERCISES);
+    }
+    expect(workerCount(1)).toBe(1);
+    expect(workerCount(3)).toBe(2);
+    expect(workerCount(16)).toBe(4);
+    expect(workerCount()).toBeGreaterThanOrEqual(1);
+  });
+
+  it('is the journal demoJournal() builds, its templates run in the workers', async () => {
+    const workers: ReturnType<typeof fakeWorker>[] = [];
+    const spawn: Spawn = () => {
+      const w = fakeWorker(canned);
+      workers.push(w);
+      return w;
+    };
+    const journal = await demoJournalAsync(today, DEMO_SEED, spawn, 3);
+    expect(journal).toEqual(demoJournal(today));
+    expect(workers).toHaveLength(3);
+    expect(workers.flatMap((w) => w.asked.flatMap((r) => r.exercises))).toEqual(EXERCISES);
+    expect(workers.every((w) => w.terminated && w.asked[0].kernel === kernelModule())).toBe(true);
+    // Once run, the templates serve every later journal of the page.
+    expect(await demoJournalAsync(today, DEMO_SEED + 1, spawn, 3))
+      .toEqual(demoJournal(today, DEMO_SEED + 1));
+    expect(workers).toHaveLength(3);
+  });
+
+  it('runs a part on the page when its worker fails or cannot run it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const failing = (ex: Exercise) => (req: DemoRequest) => (req.exercises.includes(ex)
+      ? (ex === 'plank' ? 'crash' as const : { error: 'no kernel' }) : canned(req));
+    for (const ex of ['plank', 'squats'] as const) {
+      forgetTemplates();
+      const got = await demoTemplates(() => fakeWorker(failing(ex)), EXERCISES.length);
+      expect(got).toEqual(templates());
+    }
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(String(warn.mock.calls[0][0])).toContain('boom');
+    expect(String(warn.mock.calls[1][0])).toContain('no kernel');
   });
 });

@@ -30,3 +30,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-08"
+updated_at: 2026-12-09T15:04:02Z
+started_at: 2026-12-09T15:03:57Z
+started_event: sha256:dc4a0eb079bc24ca047f027501c6bfa1f63a02b68c93302fb84df26cbffa0b3c
+completed_at: 2026-12-09T15:04:02Z
+completed_event: sha256:a7d5ae0c6913e97737b28ce61e01d30bd6d3f1bd07bc7a227316b4bea3287f52
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "Pages run 48296540373"
+    result: "CI Verify passed on bb6a72ca: tests/unit/themes.test.ts refuses an incomplete theme; tests/e2e/mobile-first.spec.ts runs every page in every theme of the registry (dark, light, ruzova) with axe; tests/e2e/postpartum.spec.ts proves ?theme=ruzova opens the landing, project page and app in pink and is remembered. Deploy and Verify production passed; production serves bb6a72ca (v1.6.0). Delivered 4573730e (train 8)"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/48296540373"
+    commit: bb6a72ca6848db02ebdb39a420b095b78ff54eea
+    recorded_at: 2026-12-09T15:03:35Z

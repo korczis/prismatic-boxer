@@ -1,0 +1,17 @@
+# Written by scripts/release/release.mjs from the release that was published.
+# Evidence, not a plan: the digest and size below were read off the file.
+schema: release/v1
+version: "1.5.0"
+tag: v1.5.0
+channel: stable
+commit: e54a6085269de28b9b59ac58c4d37557eddcc26c
+published_at: "2026-12-09T11:56:19Z"
+notes_url: https://github.com/korczis/prismatic-boxer/releases/tag/v1.5.0
+required_targets:
+  - github-pages
+artifacts:
+  - target: github-pages
+    name: site-v1.5.0.tar.gz
+    url: https://github.com/korczis/prismatic-boxer/releases/download/v1.5.0/site-v1.5.0.tar.gz
+    sha256: d0d158400c37d64ffdfb658952439dd1c8bf6ed446802e51c6521fb9bac16fe3
+    size: 55268348

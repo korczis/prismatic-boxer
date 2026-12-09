@@ -76,20 +76,24 @@ export function versionBadge(href: string, b: BuildInfo = build()): string {
 }
 
 /**
- * Keeps the badge only while the navbar stays one row: the bar is fixed, and a second row would
- * cover the top of the page. Whether it fits is measured, not assumed from a breakpoint, because
- * the brand's and the actions' widths follow the fonts each system has. Returns the measure, run
- * now, on every resize and whenever the actions change size.
+ * Keeps the badge only while it costs the navbar nothing. The bar is fixed and one row by
+ * construction (it never wraps: a second row would cover the top of the page, #119); what gives
+ * way when the row is short is the brand's name, which truncates. So the badge shows only while
+ * the name is whole and the badge ends before the actions begin. Measured, not assumed from a
+ * breakpoint, because the brand's and the actions' widths follow the fonts each system has.
+ * Returns the measure, run now, on every resize and whenever the actions change size.
  */
 export function fitBadge(row: HTMLElement, win: Window = window): () => void {
   const fit = (): void => {
     const badge = row.querySelector<HTMLElement>('[data-testid="version-badge"]');
     if (!badge) return;
     badge.hidden = false;
-    const first = row.firstElementChild as HTMLElement | null;
-    const last = row.lastElementChild as HTMLElement | null;
-    const wrapped = !!first && !!last && last.offsetTop > first.offsetTop + first.offsetHeight / 2;
-    badge.hidden = wrapped || badge.offsetWidth === 0;
+    const name = row.querySelector<HTMLElement>('[data-testid="brand-name"]');
+    const cut = !!name && name.scrollWidth > name.clientWidth;
+    const actions = row.lastElementChild;
+    const over = !!actions
+      && badge.getBoundingClientRect().right > actions.getBoundingClientRect().left;
+    badge.hidden = cut || over || badge.offsetWidth === 0;
   };
   fit();
   win.addEventListener('resize', fit);
