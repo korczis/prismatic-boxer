@@ -46,6 +46,7 @@ export type MessageKey =
   | 'academy.tick'
   | 'academy.done.journal'
   | 'analyses.punchError'
+  | 'analyses.demoComputing'
   | 'changelog.title'
   | 'changelog.intro'
   | 'changelog.running'

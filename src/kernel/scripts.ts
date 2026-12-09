@@ -161,6 +161,8 @@ const page = typeof document === 'undefined' ? null : document.documentElement;
 const watchers = new Set<() => void>();
 let host: ScriptHost | null = null;
 let failure: string | null = null;
+/** The compiled kernel behind `host`, for a worker to run its own instance of. */
+let compiled: WebAssembly.Module | null = null;
 
 /** Why the exercise scripts do not run on this page, or null. */
 export const scriptFailure = (): string | null => failure;
@@ -190,11 +192,30 @@ export function watchScripts(watch: () => void): () => void {
 
 /** The kernel's scripts, or null while the page has none. */
 export function scripts(): ScriptHost | null {
-  if (!page && !host) {
+  // In Node (no page, no worker told otherwise) the kernel is read at its first use.
+  if (!page && !host && failure === null) {
     const bytes = process.getBuiltinModule('node:fs').readFileSync('public/wasm/boxer_kernel.wasm');
-    host = scriptHost(new WebAssembly.Instance(new WebAssembly.Module(bytes), {}));
+    compiled = new WebAssembly.Module(bytes);
+    host = scriptHost(new WebAssembly.Instance(compiled, {}));
   }
   return host;
+}
+
+/** The compiled kernel of this page (or process), or null while it has none. A module goes to a
+ *  worker by postMessage; it is compiled once, not downloaded again. */
+export function kernelModule(): WebAssembly.Module | null {
+  scripts();
+  return compiled;
+}
+
+/**
+ * A worker's scripts: an instance of the page's compiled kernel, or none, with the page's reason
+ * (`why`), so that the worker counts exactly what the page would.
+ */
+export function adoptKernel(module: WebAssembly.Module | null, why: string | null): void {
+  host = module ? scriptHost(new WebAssembly.Instance(module, {})) : null;
+  compiled = module;
+  failure = module ? null : why ?? 'the page has no kernel';
 }
 
 /** Waits `ms`, or until the browser is back online; whether it was the latter. */
@@ -227,7 +248,9 @@ async function load(root: HTMLElement, answered: () => void): Promise<void> {
   tell(root);
   const bytes = await download(answered);
   try {
-    host = scriptHost((await WebAssembly.instantiate(bytes, {})).instance);
+    const kernel = await WebAssembly.instantiate(bytes, {});
+    host = scriptHost(kernel.instance);
+    compiled = kernel.module;
     failure = null;
     tell(root);
   } catch (e) {

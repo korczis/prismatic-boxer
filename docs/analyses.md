@@ -62,6 +62,19 @@ motion and the motion of each of its faults, and a seeded generator scales those
 training to training. The same day and seed always give the same journal. It is labelled demo,
 shown with a banner, and written to the journal only when the person chooses **Uložit ukázku do deníku**.
 
+Those runs take seconds of CPU, so the page does not make them on its main thread
+([issue #117](https://github.com/korczis/prismatic-boxer/issues/117)).
+[`src/store/demo-client.ts`](../src/store/demo-client.ts) waits for the kernel's first answer,
+then splits the exercises between up to four module workers
+([`src/store/demo.worker.ts`](../src/store/demo.worker.ts),
+[`src/store/demo-worker.ts`](../src/store/demo-worker.ts)), one per core past the page's own. Each
+gets the page's compiled kernel by `postMessage` (or the page's reason it has none), so it counts
+exactly what the page would; the page shows a status card meanwhile and builds the journal from
+the same templates with `demoJournal(today, seed, templates)`. The templates are kept for the
+page's later visits, and a worker that fails leaves its part to the page. The unit tests prove the
+journal is the one `demoJournal` builds on the page; the end-to-end test proves the page starts
+the workers.
+
 ## Hook for the 3D skeleton
 
 A session drill carries a hidden slot, `[data-slot="skeleton-replay"]`, with `data-session` and
