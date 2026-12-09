@@ -1,11 +1,13 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { programmeAt, PROGRAMMES } from '../../src/demo/synth';
 import { ALGOGLYPH_CATALOGUE } from '../../src/landing/algoglyph-catalogue';
 import {
   ALGOGLYPH_LIVE, FAMILY, NEWS, PLATES, plateTitle, plateUrl, SHARED,
 } from '../../src/landing/family';
-import { figure } from '../../src/landing/figures';
+import { figure, figures } from '../../src/landing/figures';
 import {
   AUTHOR, fillLanding, OG_SIZE, PROJECT_HEAD_MARK, PROJECT_MARK, renderProjectHead,
 } from '../../src/landing/html';
@@ -17,8 +19,9 @@ import {
   firstParagraph, frontMatter, projectData, records, renderProject,
 } from '../../src/landing/project';
 import {
-  carousel, esc, externalChip, renderPage, slides,
+  carousel, esc, externalChip, renderPage,
 } from '../../src/landing/render';
+import { liveCards } from '../../src/landing/live-cards';
 import { SITE_URL, STORY } from '../../src/landing/story';
 import { EXERCISES } from '../../src/vision/types';
 
@@ -112,6 +115,21 @@ describe('family, algoglyph and what is new', () => {
     }
   });
 
+  it('lists every generated figure with the label it carries, and refuses one without', () => {
+    const all = figures();
+    expect(all.map((f) => f.name)).toContain('journey');
+    for (const f of all) expect(f.caption.length, f.name).toBeGreaterThan(0);
+    expect(all.find((f) => f.name === 'family')!.caption).toBe('BoxER a rodina Prismatic');
+    const root = mkdtempSync(join(tmpdir(), 'figures-'));
+    mkdirSync(join(root, 'public', 'fig'), { recursive: true });
+    writeFileSync(join(root, 'public', 'fig', 'a.cs.svg'),
+      '<svg width="2" height="1" aria-label="R &amp; D &quot;x&quot; &lt;y&gt;"></svg>');
+    expect(figures(root)).toEqual([{ name: 'a', src: 'fig/a.cs.svg', width: 2, height: 1,
+      caption: 'R & D "x" <y>' }]);
+    writeFileSync(join(root, 'public', 'fig', 'b.cs.svg'), '<svg width="2" height="1"></svg>');
+    expect(() => figures(root)).toThrow(/carries no aria-label/);
+  });
+
   it('reads a figure\'s size from its SVG and refuses one never generated', () => {
     expect(figure('journey')).toMatchObject({ width: 1200, src: 'fig/journey.cs.svg' });
     expect(() => figure('nope')).toThrow();
@@ -134,12 +152,21 @@ describe('the landing page markup', () => {
     expect(page).toContain('src="/b/fig/journey.cs.svg"');
   });
 
-  it('gives the carousel one slide, one dot and one caption per figure', () => {
+  it('gives the carousel one live card, one dot and one link per news item', () => {
     const html = carousel('/');
-    const n = slides().length;
+    const n = NEWS.length;
     expect(html.match(/aria-roledescription="slide"/g)).toHaveLength(n);
     expect(html.match(/data-testid="slide-dot-/g)).toHaveLength(n);
+    expect(html.match(/data-card data-testid="slide-link-/g)).toHaveLength(n);
+    expect(html.match(/data-clip="/g)).toHaveLength(n);
     expect(html).toContain('@keydown.arrow-left.prevent="prev()"');
+    // Its words are the catalogue's, in the page's language; it says which language that is.
+    expect(html).toContain('lang="{{lang}}"');
+    expect(html).not.toMatch(/[ěščřžýáíéůú]/i);
+    for (const x of liveCards('/')) {
+      expect(html).toContain(`href="${esc(x.href)}"`);
+      expect(html).toContain(`{{t:${x.title}}}`);
+    }
   });
 
   it('marks external links as such', () => {

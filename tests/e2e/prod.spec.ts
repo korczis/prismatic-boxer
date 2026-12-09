@@ -1,10 +1,12 @@
 import { ECOSYSTEM } from '../../src/landing/ecosystem';
+import { liveCards } from '../../src/landing/live-cards';
 import { cspMeta } from '../../src/privacy/local';
 import { expect, test } from './fixtures';
 import { expectVersion } from './version';
 
 // Production verification (project 'production', BASE_URL = the Pages URL): the live host
-// serves this commit, the demo athlete is recognised and counted, the analyses demo is computed
+// serves this commit, the landing's carousel plays its live cards and links them into the app,
+// the demo athlete is recognised and counted, the analyses demo is computed
 // in workers, an entity page draws its live chart and leads to a related page, and the real camera
 // path (Chromium's fake device) loads the pose model without an error.
 
@@ -41,6 +43,30 @@ test('the landing links the owner\'s projects BoxER is built on', async ({ page 
     await expect(page.getByTestId(`eco-${e.id}`)).toHaveAttribute('href', e.url);
   }
 });
+
+test('the carousel\'s live cards play on production and lead into the app, in both languages',
+  async ({ page, baseURL }) => {
+    const base = new URL(baseURL!).pathname;
+    for (const [prefix, lang] of [['', 'cs'], ['en/', 'en']] as const) {
+      await page.goto(`./${prefix}`);
+      const carousel = page.getByTestId('carousel');
+      await carousel.scrollIntoViewIfNeeded();
+      await expect(page.locator('#ukazky')).toHaveAttribute('lang', lang);
+      const cards = liveCards(base);
+      await expect(page.locator('#ukazky [aria-roledescription="slide"]')).toHaveCount(
+        cards.length);
+      for (const [i, c] of cards.entries()) {
+        const href = c.href.replace(`${base}app/`, `${base}${prefix}app/`);
+        await expect(page.getByTestId(`slide-link-${i}`)).toHaveAttribute('href', href);
+      }
+      await expect(page.getByTestId('slide-0')).toHaveAttribute('data-state', 'live', {
+        timeout: 30_000 });
+      await expect(page.locator('#ukazky boxer-skeleton canvas')).toHaveCount(1);
+    }
+    await page.getByTestId('slide-link-0').click();
+    await expect(page).toHaveURL(/\/en\/app\/#\//);
+    await expect(page.locator('html')).toHaveAttribute('data-route', /^\/\w/);
+  });
 
 test('the demo athlete is recognised and counted', async ({ page }) => {
   await page.goto('./app/');

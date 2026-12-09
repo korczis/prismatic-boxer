@@ -4,6 +4,7 @@ import academy from '../../content/i18n/academy.json' with { type: 'json' };
 import analyses from '../../content/i18n/analyses.json' with { type: 'json' };
 import changelog from '../../content/i18n/changelog.json' with { type: 'json' };
 import labels from '../../content/i18n/labels.json' with { type: 'json' };
+import news from '../../content/i18n/news.json' with { type: 'json' };
 import notfound from '../../content/i18n/notfound.json' with { type: 'json' };
 import plates from '../../content/i18n/plates.json' with { type: 'json' };
 import postpartum from '../../content/i18n/postpartum.json' with { type: 'json' };
@@ -23,7 +24,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { academy, analyses, changelog, labels, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
+export const NAMESPACES = { academy, analyses, changelog, labels, news, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -193,6 +194,33 @@ export type MessageKey =
   | 'labels.kernel.title'
   | 'labels.kernel.text'
   | 'labels.kernel.loading'
+  | 'news.carousel.title'
+  | 'news.carousel.lead'
+  | 'news.carousel.reduced'
+  | 'news.carousel.label'
+  | 'news.carousel.previous'
+  | 'news.carousel.next'
+  | 'news.carousel.pause'
+  | 'news.carousel.play'
+  | 'news.carousel.slide'
+  | 'news.carousel.plays'
+  | 'news.carousel.failed'
+  | 'news.carousel.all'
+  | 'news.desk.title'
+  | 'news.desk.body'
+  | 'news.desk.alt'
+  | 'news.planes.title'
+  | 'news.planes.body'
+  | 'news.planes.alt'
+  | 'news.biomechanics.title'
+  | 'news.biomechanics.body'
+  | 'news.plans.title'
+  | 'news.plans.body'
+  | 'news.plans.alt'
+  | 'news.guides.title'
+  | 'news.guides.body'
+  | 'news.glossary.title'
+  | 'news.glossary.body'
   | 'notfound.title'
   | 'notfound.lead'
   | 'notfound.home'

@@ -278,6 +278,9 @@ describe('the bilingual pages', () => {
     expect(fillMessages('<p title="{{t:shell.brand}}">', 'cs'))
       .toBe('<p title="Prismatic BoxER">');
     expect(() => fillMessages('{{t:shell.nope}}', 'cs')).toThrow('no message shell.nope');
+    // A part already extracted says its own language inside a body still marked Czech.
+    expect(fillMessages('<section lang="{{lang}}">{{t:news.carousel.plays}}</section>', 'en'))
+      .toBe('<section lang="en">Live</section>');
   });
 
   it('writes lang, hreflang, og:locale, canonical and og:url for the address', () => {

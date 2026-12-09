@@ -648,18 +648,8 @@ export const STORY = {
       },
     },
   },
-  carousel: {
-    title: 'Ukázky',
-    lead: 'Obrázky vygenerované z ukázkového sportovce a ze skutečného kódu při každém '
-      + 'sestavení. Nic tu není nakreslené rukou.',
-    label: 'Galerie odvozených obrázků',
-    previous: 'Předchozí obrázek',
-    next: 'Další obrázek',
-    pause: 'Zastavit přehrávání',
-    play: 'Spustit přehrávání',
-    slide: 'Obrázek',
-    open: 'Otevřít v plné velikosti',
-  },
+  /** What the link around a derived figure says it does. */
+  figureOpen: 'Otevřít v plné velikosti',
   journey: {
     title: 'Snímek po snímku',
     lead: 'Co se stane s jedním snímkem z kamery, než se z něj stane číslo v deníku. Šest '

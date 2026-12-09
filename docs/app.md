@@ -131,7 +131,8 @@ Below `SCORE_MIN_FPS` (24 poses a second), or above `SCORE_MAX_LATENCY` (100 ms 
   drawing empty charts; the journal starts empty and nothing is sent anywhere to fill it.
 - **Reduced motion.** Under `prefers-reduced-motion` the charts do not animate, the overlay's
   trails and eased meter are off, the living background draws one blurred still, and the
-  landing's carousel does not play by itself ([biomechanics](biomechanics.md#the-overlay)).
+  landing's carousel does not play by itself: each of its live cards shows one still of the demo
+  athlete until the person presses play ([biomechanics](biomechanics.md#the-overlay)).
 - **Offline.** The app installs (its install button, or the browser's own offer). A service
   worker stores every page and file of the build (three.js and the background's sketch at their
   first use), so the app opens and the demo runs without a
