@@ -4,8 +4,8 @@ import {
   filterReleases, KIND_ORDER, parseChangelog, RELEASED, RELEASES, scopes,
 } from '../../src/changelog/changelog';
 import { linkRefs, refUrl } from '../../src/ui/changelog';
-import { pending } from '../../scripts/release/changelog.mjs';
-import { merged } from '../../scripts/release/lib.mjs';
+import { pending, tagged } from '../../scripts/release/changelog.mjs';
+import { build } from '../../src/ui/version';
 
 const md = readFileSync('CHANGELOG.md', 'utf8');
 
@@ -25,9 +25,8 @@ describe('the changelog as data', () => {
     expect(RELEASES).toEqual(parseChangelog(pending()));
   });
 
-  it('calls released exactly the tagged versions, so only the one being built is coming', () => {
-    const tagged = merged().map((t: string) => t.replace(/^v/, ''));
-    expect([...RELEASED].sort()).toEqual([...tagged].sort());
+  it('calls released the tagged versions and a build of main, so only one is coming', () => {
+    expect([...RELEASED].sort()).toEqual([...tagged(build().version)].sort());
     expect(RELEASES.filter((r) => !RELEASED.has(r.version)).length).toBeLessThanOrEqual(1);
   });
 

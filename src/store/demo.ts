@@ -76,15 +76,20 @@ export function runTemplate(exercise: Exercise, motion: Motion, fault: Fault | n
 let cache: Template[] | null = null;
 let without: string | null = null;
 
-/** Every exercise's good-form run and one run per fault whose guide has a motion. */
-export function templates(): Template[] {
-  // Push-ups counted while their script was off are counted again once it runs.
-  if (without !== scriptFailure()) cache = null;
-  cache ??= EXERCISES.flatMap((ex) => [
+/** The good-form run and one run per fault whose guide has a motion, of each of `exercises`. */
+export function templatesOf(exercises: readonly Exercise[]): Template[] {
+  return exercises.flatMap((ex) => [
     runTemplate(ex, GUIDES[ex].motion, null),
     ...faultsOf(ex).filter((f) => FAULT_GUIDES[f].motion)
       .map((f) => runTemplate(ex, FAULT_GUIDES[f].motion!, f)),
   ]);
+}
+
+/** Every exercise's templates, run once per state of the scripts. */
+export function templates(): Template[] {
+  // Push-ups counted while their script was off are counted again once it runs.
+  if (without !== scriptFailure()) cache = null;
+  cache ??= templatesOf(EXERCISES);
   without = scriptFailure();
   return cache;
 }
@@ -128,11 +133,11 @@ export function scaleBlock(t: Template, k: number, form: number, sets: number): 
 /**
  * The demo journal ending `today`: about three trainings a week over DEMO_WEEKS weeks, each a
  * few of the catalogue's exercises, growing in volume and form over the weeks. Newest first,
- * like Journal.list().
+ * like Journal.list(). `all` are the templates, when they were run elsewhere (a worker,
+ * src/store/demo-client.ts); the journal is the same for the same templates.
  */
-export function demoJournal(today: Date, seed = DEMO_SEED): Session[] {
+export function demoJournal(today: Date, seed = DEMO_SEED, all = templates()): Session[] {
   const rnd = seeded(seed);
-  const all = templates();
   const out: Session[] = [];
   const days = DEMO_WEEKS * 7;
   for (let i = days - 1; i >= 0; i--) {
