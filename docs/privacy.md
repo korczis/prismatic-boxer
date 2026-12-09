@@ -93,9 +93,11 @@ What BoxER keeps about you is in `localStorage`, under these keys:
 <!-- boxer:derived:end storage -->
 
 Besides them, the service worker keeps this site's own files in the browser's Cache Storage
-(`boxer-<version>`, `boxer.clients`), the tab keeps the time of its last recovery reload in
-`sessionStorage` (`boxer.reloaded`), and the tests switch the worker on for a local preview with
-`boxer.sw` ([`register.ts`](../src/pwa/register.ts)). None of them holds anything about you.
+(`boxer-<version>`, `boxer.clients`), the tab keeps in `sessionStorage` the time of its last
+recovery reload (`boxer.reloaded`) and the note that the browser's languages already chose the
+site's language once this session (`boxer.lang.auto`, [`entry.ts`](../src/i18n/entry.ts)), and the
+tests switch the worker on for a local preview with `boxer.sw`
+([`register.ts`](../src/pwa/register.ts)). None of them holds anything about you.
 
 Export and import are JSON files you download and choose yourself. **Settings → Soukromí →
 Smazat všechna data** deletes every `boxer.*` key and the remembered theme (`color-theme`)

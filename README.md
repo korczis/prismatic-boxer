@@ -47,9 +47,10 @@ and a gate lets no new Czech word in without its English
 | **Run the guided routine** | <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=routine> |
 | **See your trainings analysed** (trends, punch mix, grades, bests) | <https://korczis.github.io/prismatic-boxer/app/#/analyza> |
 | **Tune an analyser** (every threshold a slider that recounts the run) | <https://korczis.github.io/prismatic-boxer/app/#/analyzator> |
+| **Po porodu** (a calm programme after birth, once a doctor or physiotherapist cleared you; [how](docs/postpartum.md)) | <https://korczis.github.io/prismatic-boxer/app/?theme=ruzova#/po-porodu> |
 | **Browse the library** (exercises, plans, techniques, faults) | <https://korczis.github.io/prismatic-boxer/app/#/knihovna> |
 | **Every technique in 3D** (a transparent skeleton, turnable, with its hits) | <https://korczis.github.io/prismatic-boxer/app/#/galerie> |
-| **The 3D laboratory** (layers, live chart, the demo athlete live) | <https://korczis.github.io/prismatic-boxer/app/#/laborator?technique=cross&speed=0.5> |
+| **The 3D laboratory** (layers, live chart, the demo athlete live; in VR where the browser has WebXR) | <https://korczis.github.io/prismatic-boxer/app/#/laborator?technique=cross&speed=0.5> |
 | **Embed the skeleton** (`<boxer-skeleton>`, an iframe) | [docs/embedding.md](docs/embedding.md) |
 | **Open any page** (every exercise, technique, fault, metric, threshold, plan day) | <https://korczis.github.io/prismatic-boxer/app/#/k> |
 | **The story, with a live simulator** | <https://korczis.github.io/prismatic-boxer/> |
@@ -675,7 +676,7 @@ rests on:
 <!-- boxer:derived:begin features -->
 | Feature | What it does | Decisions | Status |
 | --- | --- | --- | --- |
-| [Camera recognition](.ai/repo/features/camera-recognition.md) | The camera recognises push-ups, arm circles, shadowboxing, lunges, jumping jacks and a plank, counts them and names form faults, all inside the browser. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
+| [Camera recognition](.ai/repo/features/camera-recognition.md) | The camera recognises push-ups, arm circles, shadowboxing, squats, lunges, jumping jacks and a plank, counts them and names form faults, all inside the browser. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
 | [Landing](.ai/repo/features/landing.md) | Pohotovost pro tvou techniku - the story told as a hospital chart, with the synthetic athlete and the real analysers running live on the page. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0007](.ai/repo/adrs/0007-one-ui-layer-flowbite-pro-on-tailwind-with-alpine-js-echarts.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [Czech and English](.ai/repo/features/i18n.md) | Every page in Czech at its own address and in English under en/, chosen by the address, the visitor's choice or the browser, with a switcher that keeps the place. | [ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `draft` |
 | [Installable app](.ai/repo/features/installable-app.md) | Nainstalovat - the app installs from the browser and serves a whole training offline, with the camera too once the app is installed or the camera was used, one cache per deployed commit. | — | `stable` |
@@ -794,7 +795,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Recognition rules](docs/recognition.md) | The camera sees a body; the analysers turn it into counts and complaints. |
 | [The replay harness](docs/replay.md) | Recognition is judged on recorded landmark traces, not only on motions generated inside a test. |
 | [Roadmap](docs/roadmap.md) | Before BoxER learns another punch, it has to show that it counts a real person correctly. |
-| [The routine and its accounting](docs/routine.md) | A routine is arm circles, push-ups and shadowboxing run as one training and saved as one record. |
+| [The routine and its accounting](docs/routine.md) | A routine is a row of exercises run as one training and saved as one record: arm circles, push-ups and shadowboxing by default, and every plan's day is one too. |
 | [Testing](docs/testing.md) | A number in the journal is only as good as the test that pins it. |
 | [Themes](docs/themes.md) | BoxER's themes, dark, light and the pink *Růžová*, are data. |
 | [The pose kernel (Rust → WebAssembly)](docs/wasm.md) | A camera trembles; the analysers should not. |

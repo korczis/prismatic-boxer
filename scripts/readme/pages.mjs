@@ -34,7 +34,8 @@ export const VIEW_TEXT = {
   '/galerie': 'The 3D gallery: every technique as a transparent skeleton that plays by itself, '
     + 'each card a link into the laboratory, and how to embed it',
   '/laborator': 'The 3D laboratory: one skeleton with every control and layer, a live chart '
-    + 'that seeks it, the values of the shown layers, and the demo athlete live',
+    + 'that seeks it, the values of the shown layers, the demo athlete live, and the skeleton in '
+    + 'VR where the browser has WebXR ([VR and AR](embedding.md#vr-and-ar))',
   '/ar': 'AR pads: targets placed from the shoulders, hit only by a recognised punch, scored '
     + 'live with charts per pad and saved as one training; WebXR where the browser offers it',
   '/k': 'The index of the entity pages: every row of every table (exercise, technique, fault, '
