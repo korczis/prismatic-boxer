@@ -1,8 +1,13 @@
 // The changelog as data: CHANGELOG.md, which scripts/release/changelog.mjs generates from the
-// conventional commits of each release, read at build time and parsed here. Nothing about a
+// conventional commits of each release, with the release this build is going to be on top
+// (pending()), read at build time and parsed here. Nothing about a
 // release is typed twice: the page #/zmeny, the version badge and the tests all read this.
 
 import RAW from '../../CHANGELOG.md?raw';
+
+/** CHANGELOG.md with the coming release on top, from vite.config.ts; the file where none is. */
+declare const __CHANGELOG__: string | undefined;
+const SOURCE = typeof __CHANGELOG__ === 'string' ? __CHANGELOG__ : RAW;
 
 /** The kind of a change, from its section heading: the conventional commit types it groups. */
 export const KINDS = {
@@ -70,7 +75,9 @@ export function parseChangelog(md: string): Release[] {
 }
 
 /** The releases of this build's CHANGELOG.md. */
-export const RELEASES: Release[] = parseChangelog(RAW);
+export const RELEASES: Release[] = parseChangelog(SOURCE);
+/** The versions already tagged and released: every one CHANGELOG.md holds. The rest is coming. */
+export const RELEASED: ReadonlySet<string> = new Set(parseChangelog(RAW).map((r) => r.version));
 
 export interface ChangeFilter {
   kind?: Kind | null;

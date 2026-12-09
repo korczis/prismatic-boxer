@@ -74,7 +74,7 @@ costs. `majordomus adr propose` writes one as `proposed`; only the owner accepts
 | [ADR 0010](../.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | Documentation is derived from the repository and refused in CI when stale | `accepted` | 2026-12-07 |
 | [ADR 0011](../.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) | three.js draws the 3D biomechanics scenes, through one shared renderer per page | `accepted` | 2026-12-07 |
 | [ADR 0012](../.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | One file per definition, and exercise logic as Rhai scripts in the WebAssembly kernel | `accepted` | 2026-12-07 |
-| [ADR 0013](../.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, declared by a release pull request | `proposed` | 2026-12-07 |
+| [ADR 0013](../.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, its version derived from the commits since the last tag | `proposed` | 2026-12-07 |
 | [ADR 0014](../.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md) | The served web speaks Czech and English, with a switcher and language detection; code, documents and records stay English | `accepted` | 2026-12-08 |
 
 14 decisions (12 accepted, 1 superseded, 1 proposed), read from [`.ai/repo/adrs/`](../.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](../docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](../docs/decisions/0002-ai-layer-records.md).
@@ -153,7 +153,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 | [`project.production-verified`](../.ai/repo/rules/project/production-verified.v1.md) | Done means on main, served by korczis.github.io/prismatic-boxer and verified there | blocking | project |
 | [`project.programme-careful`](../.ai/repo/rules/project/programme-careful.v1.md) | A programme for a body in recovery is careful, honest and data, in both languages | blocking | project |
 | [`project.readme-derived`](../.ai/repo/rules/project/readme-derived.v1.md) | README and docs figures are rendered from the repository and never stale | blocking | project |
-| [`project.semver-enforced`](../.ai/repo/rules/project/semver-enforced.v1.md) | The version follows Semantic Versioning and the conventional commits since the last tag | blocking | project |
+| [`project.semver-enforced`](../.ai/repo/rules/project/semver-enforced.v2.md) | The version is derived from the last tag and the conventional commits since it, never typed | blocking | project |
 | [`project.themes-as-data`](../.ai/repo/rules/project/themes-as-data.v1.md) | A theme is one entry of the registry, and every surface reads it from there | blocking | project |
 | [`project.user-data-stays-local`](../.ai/repo/rules/project/user-data-stays-local.v1.md) | Camera frames, landmarks and the journal never leave the device | blocking | project |
 | [`project.verify-commands`](../.ai/repo/rules/project/verify-commands.v1.md) | A task finishes on the same chain CI runs | advisory | project |
@@ -241,9 +241,9 @@ What a change has to pass before it reaches production, read from the workflows:
 | Job | Needs | Steps |
 | --- | --- | --- |
 | CI | — | (the reusable workflow above) |
-| Deploy | `ci` | Configure Pages → Download the validated site → The artefact is this commit → Upload Pages artifact → Deploy → Upload Pages artifact (second attempt) → Deploy (second attempt) |
+| Deploy | `ci` | Configure Pages → Download the validated site → The artefact is this commit → Upload Pages artifact → Wait until the artefact is listed → Deploy → Upload Pages artifact (second attempt) → Wait until the artefact is listed (second attempt) → Deploy (second attempt) |
 | Verify production | `deploy` | Production serves this commit → Install → Install Chromium → Browser checks against production → Upload test evidence |
-| Release | `verify` | Download the verified site → The artefact is this commit → The version and the tags follow the commits → Publish the declared release, or say which one is due |
+| Release | `verify` | Download the verified site → The artefact is this commit → The version and the tags follow the commits → Tag the verified commit with the derived version, or say why not |
 <!-- boxer:derived:end ci -->
 
 ## Built on the owner's projects

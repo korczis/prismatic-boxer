@@ -3,7 +3,8 @@
 // release links to its notes, a plan issue (I042) to its record and a pull request to GitHub.
 
 import {
-  filterReleases, KIND_ORDER, RELEASES, scopes, type Change, type Kind, type Release,
+  filterReleases, KIND_ORDER, RELEASED, RELEASES, scopes, type Change, type Kind,
+  type Release,
 } from '../changelog/changelog';
 import { intlTag } from '../i18n/locale';
 import { t } from '../i18n/t';
@@ -60,6 +61,10 @@ function changeHtml(c: Change): string {
 function releaseHtml(r: Release, running: string): string {
   const current = r.version === running ? `<span class="${BADGE} ${KIND_TONE.feat}"
     data-testid="release-current">${esc(t('changelog.current'))}</span>` : '';
+  // A release not tagged yet: the one this build is going to be, with no notes to lead to.
+  const coming = !RELEASED.has(r.version);
+  const comingBadge = coming ? `<span class="${BADGE} ${KIND_TONE.chore}"
+    data-testid="release-coming">${esc(t('changelog.coming'))}</span>` : '';
   const day = new Date(`${r.date}T00:00:00Z`).toLocaleDateString(intlTag(), { timeZone: 'UTC' });
   return `<li class="mb-8 ms-6" id="v${esc(r.version)}" data-testid="release"
     data-version="${esc(r.version)}">
@@ -69,12 +74,12 @@ function releaseHtml(r: Release, running: string): string {
     <h2 class="mb-1 flex flex-wrap items-center gap-2 text-lg font-semibold text-gray-900
       dark:text-white"><a href="#/zmeny?v=${esc(r.version)}" data-testid="release-version"
       class="inline-flex min-h-11 min-w-11 items-center hover:underline">v${
-      esc(r.version)}</a>${current}</h2>
+      esc(r.version)}</a>${current}${comingBadge}</h2>
     <p class="mb-2 flex flex-wrap items-center gap-x-3 text-sm text-gray-500 dark:text-gray-400">
       <time datetime="${esc(r.date)}">${esc(day)}</time>
-      <a href="${releaseUrl({ version: r.version, sha: '', date: '' }).replace('&', '&amp;')}"
-        target="_blank" rel="noopener" data-testid="release-notes"
-        class="${LINK} inline-flex min-h-11 items-center">${esc(t('changelog.notes'))}</a></p>
+      ${coming ? '' : `<a href="${releaseUrl({ version: r.version, sha: '', date: '' })
+        .replace('&', '&amp;')}" target="_blank" rel="noopener" data-testid="release-notes"
+        class="${LINK} inline-flex min-h-11 items-center">${esc(t('changelog.notes'))}</a>`}</p>
     <ul class="divide-y divide-gray-100 dark:divide-gray-800">${
       r.changes.map(changeHtml).join('')}</ul></li>`;
 }
@@ -108,7 +113,7 @@ export function renderChangelog(root: HTMLElement, route: Route): () => void {
   };
   const option = (value: string, label: string, on: boolean) =>
     `<option value="${esc(value)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
-  const released = RELEASES.some((r) => r.version === running);
+  const released = RELEASED.has(running);
 
   root.innerHTML = `${pageHeader(t('changelog.title'), [[t('changelog.title'), '#/zmeny']])}
     <p class="mb-3 max-w-2xl text-sm text-gray-600 dark:text-gray-300">${

@@ -4,10 +4,10 @@ version: 1
 kind: rule
 title: The version and its changelog are visible in the product, derived from CHANGELOG.md
 description: Every page of the app and the landing shows the running version beside the brand, leading to #/zmeny, which lists every release and change of CHANGELOG.md, parsed at build time, filterable and linked; tests refuse a version, a release or a change the page does not show.
-statement: Show the version only through versionBadge() and versionHtml() in src/ui/version.ts, reading build().version and never a typed string; list changes only from CHANGELOG.md through src/changelog/changelog.ts, which refuses a section it cannot name; keep the page's filter in the address and link every plan issue (I0xx) and pull request (#N) a change names.
+statement: Show the version only through versionBadge() and versionHtml() in src/ui/version.ts, reading build().version and never a typed string; list changes only from pending() of scripts/release/changelog.mjs (CHANGELOG.md with the release being built on top) through src/changelog/changelog.ts, which refuses a section it cannot name and marks a release not yet tagged as coming; keep the page's filter in the address and link every plan issue (I0xx) and pull request (#N) a change names.
 status: active
 class: blocking
-depends_on: [project.semver-enforced@1]
+depends_on: [project.semver-enforced@2]
 tags: [release, changelog, ui, derived]
 ---
 

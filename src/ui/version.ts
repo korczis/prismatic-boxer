@@ -1,5 +1,5 @@
-// The version the page runs, derived and never typed (ADR 0013): package.json's version, the
-// commit and the commit's date, injected by vite.config.ts as __BUILD__ (scripts/release/
+// The version the page runs, derived and never typed (ADR 0013 as amended): the last tag raised
+// by the commits since it, the commit and the commit's date, injected by vite.config.ts as __BUILD__ (scripts/release/
 // build-info.mjs). The app's sidebar and the landing's footer show it, linked to the release
 // notes and to the commit.
 

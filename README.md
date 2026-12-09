@@ -638,29 +638,34 @@ answers that question (`yarn published`).
 
 ## Releases
 
-The version follows the commits
-([ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md)).
-The conventional commits since the last tag decide the next one: a breaking change (`type!:` or
-a `BREAKING CHANGE:` footer) raises the major, `feat` the minor, anything else the patch.
+Every merge derives its version, the way Elm's package manager does: nobody types one
+([ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md),
+amended 2026-12-08). The last tag and the conventional commits since it decide it: a breaking
+change (`type!:` or a `BREAKING CHANGE:` footer) raises the major, `feat` the minor, `fix`,
+`perf` and an unconventional subject the patch; `chore`, `docs`, `test`, `ci`, `build`,
+`refactor` and `style` release nothing ([`scripts/release/lib.mjs`](scripts/release/lib.mjs)).
 
-1. **Due.** After every verified deploy the Release job of
-   [`pages.yml`](.github/workflows/pages.yml) names the version that is due in its summary
-   (`node scripts/release/release.mjs plan` says the same locally).
-2. **Declared.** A release pull request runs `node scripts/release/release.mjs prepare`: it
-   raises [`package.json`](package.json) and prepends the [CHANGELOG](CHANGELOG.md) section
-   generated from the commits ([`scripts/release/changelog.mjs`](scripts/release/changelog.mjs)).
-3. **Published.** Once it is on `main` and production was verified to serve it, the Release job
-   tags that commit and publishes the [GitHub release](https://github.com/korczis/prismatic-boxer/releases)
-   with notes derived from the commits it holds and the deployed site as its asset.
+1. **Derived.** Every build shows the version its commit is released as
+   ([`build-info.mjs`](scripts/release/build-info.mjs)); `node scripts/release/release.mjs plan`
+   says the same locally, with the commits it counts.
+2. **Published.** After every merge that releases something, once production was verified to
+   serve it, the Release job of [`pages.yml`](.github/workflows/pages.yml) tags that commit and
+   publishes the [GitHub release](https://github.com/korczis/prismatic-boxer/releases) with
+   notes derived from the commits it holds and the deployed site as its asset. A merge that
+   releases nothing is tagged with nothing, and the job says so.
+3. **Synced.** The [CHANGELOG](CHANGELOG.md) is derived from the tags
+   ([`scripts/release/changelog.mjs`](scripts/release/changelog.mjs)); CI never pushes to main,
+   so `node scripts/release/release.mjs sync` in a later pull request brings it and the
+   [release records](.ai/repo/releases/) up to date.
 
-[`scripts/gates/semver.mjs`](scripts/gates/semver.mjs) refuses, each by name, a version that is
-not a plain X.Y.Z, a CHANGELOG that does not match it, a `v*` tag that is not vX.Y.Z, tags out of order, a
-skipped version, a `package.json` behind the newest tag, and a bump smaller than the commits
-demand (refused in the release pull request and the Release job, a notice elsewhere)
-([`project.semver-enforced`](.ai/repo/rules/project/semver-enforced.v1.md)). The app's sidebar
+[`scripts/gates/semver.mjs`](scripts/gates/semver.mjs) refuses, each by name, a `"version"` in
+[`package.json`](package.json), a release pull request (`chore(release): ...`), a CHANGELOG
+that is not derived, a `v*` tag that is not vX.Y.Z, tags out of order, a skipped version, and a
+tag that raises less or more than its commits demand
+([`project.semver-enforced`](.ai/repo/rules/project/semver-enforced.v2.md)). The app's sidebar
 and the landing's footer show the version, the commit and its date
-([`src/ui/version.ts`](src/ui/version.ts)), and the production check compares them with
-`package.json` and `revision.txt`.
+([`src/ui/version.ts`](src/ui/version.ts)), and the production check compares them with the
+derived version and `revision.txt`.
 
 ## What it does
 
@@ -717,7 +722,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | Documentation is derived from the repository and refused in CI when stale | `accepted` | 2026-12-07 |
 | [ADR 0011](.ai/repo/adrs/0011-three-js-draws-the-3d-biomechanics-scenes-one-shared-render.md) | three.js draws the 3D biomechanics scenes, through one shared renderer per page | `accepted` | 2026-12-07 |
 | [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | One file per definition, and exercise logic as Rhai scripts in the WebAssembly kernel | `accepted` | 2026-12-07 |
-| [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, declared by a release pull request | `proposed` | 2026-12-07 |
+| [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, its version derived from the commits since the last tag | `proposed` | 2026-12-07 |
 | [ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md) | The served web speaks Czech and English, with a switcher and language detection; code, documents and records stay English | `accepted` | 2026-12-08 |
 
 14 decisions (12 accepted, 1 superseded, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).

@@ -20,8 +20,8 @@
       "en": "this version"
     },
     "unreleased": {
-      "cs": "Verze {version} ještě nevyšla: její změny přibudou při vydání.",
-      "en": "Version {version} is not released yet: its changes appear when it is."
+      "cs": "Verze {version} ještě není vydaná: vyjde, až ji ověří produkce.",
+      "en": "Version {version} is not released yet: it is, once production verifies it."
     },
     "count": {
       "cs": "{shown} z {total} změn ve {releases} verzích",
@@ -114,6 +114,10 @@
     "announce": {
       "cs": "Novinky",
       "en": "What is new"
+    },
+    "coming": {
+      "cs": "připravuje se",
+      "en": "coming"
     }
   }
 }

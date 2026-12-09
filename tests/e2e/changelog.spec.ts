@@ -1,10 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { expectUsable, onItsDevice, WIDTHS } from './a11y';
+import { pending } from '../../scripts/release/changelog.mjs';
 import { expect, test } from './fixtures';
 
-const md = readFileSync('CHANGELOG.md', 'utf8');
+// The page lists pending(): CHANGELOG.md with the release being built on top, if any.
+const md = pending();
 const releases = [...md.matchAll(/^## v(\S+) — /gm)].map((m) => m[1]);
 const changes = md.split('\n').filter((l) => l.startsWith('- ')).length;
+/** The releases tagged already: those the file holds. */
+const released = [...readFileSync('CHANGELOG.md', 'utf8').matchAll(/^## v(\S+) — /gm)]
+  .map((m) => m[1]);
 
 test('the app beside its brand and the landing above its title show the version, leading on',
   async ({ page, isMobile }) => {
@@ -35,7 +40,14 @@ test('the changes page lists every release and change, and its filters live in t
     const running = (await page.getByTestId('version-badge').getAttribute('data-version'))!;
     await expect(page.getByTestId('changelog-running')).toContainText(`v${running}`);
     // A released version is marked in its place; one still being built says it is coming.
-    if (releases.includes(running)) {
+    // The release being built is marked as coming, and has no notes to lead to yet.
+    for (const v of releases.filter((r) => !released.includes(r))) {
+      await expect(page.locator(`[data-version="${v}"] [data-testid="release-coming"]`))
+        .toBeVisible();
+      await expect(page.locator(`[data-version="${v}"] [data-testid="release-notes"]`))
+        .toHaveCount(0);
+    }
+    if (released.includes(running)) {
       await expect(page.locator(`[data-version="${running}"] [data-testid="release-current"]`))
         .toBeVisible();
     } else await expect(page.getByTestId('changelog-running')).toContainText(running);
@@ -72,9 +84,9 @@ test('the changes page lists every release and change, and its filters live in t
 
     // A release leads to its notes, through GitHub's release search.
     await expect(page.getByTestId('release-notes')).toHaveCount(0);
-    await page.goto(`app/#/zmeny?v=${releases[0]}`);
+    await page.goto(`app/#/zmeny?v=${released[0]}`);
     await expect(page.getByTestId('release-notes')).toHaveAttribute('href',
-      new RegExp(`releases\\?q=v${releases[0].replace(/\./g, '\\.')}`));
+      new RegExp(`releases\\?q=v${released[0].replace(/\./g, '\\.')}`));
   });
 
 for (const w of WIDTHS) {

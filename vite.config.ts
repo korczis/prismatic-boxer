@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import { buildInfo } from './scripts/release/build-info.mjs';
+import { pending } from './scripts/release/changelog.mjs';
 import { i18nHtml, writeMirrors } from './src/i18n/html';
 import { landingHtml } from './src/landing/html';
 import { SITE_URL, STORY } from './src/landing/story';
@@ -28,10 +29,14 @@ if (!process.env.VITEST) Object.assign(input, writeMirrors(process.cwd()));
 // the browser's code, and set on globalThis for the landing, which renders here in Node.
 const BUILD = buildInfo();
 (globalThis as { __BUILD__?: unknown }).__BUILD__ = BUILD;
+// The changelog the changes page (#/zmeny) lists: CHANGELOG.md with the release this build is
+// going to be on top, derived from the commits since the last tag (scripts/release/changelog.mjs).
+const CHANGELOG = pending();
+(globalThis as { __CHANGELOG__?: unknown }).__CHANGELOG__ = CHANGELOG;
 
 export default defineConfig({
   base,
-  define: { __BUILD__: JSON.stringify(BUILD) },
+  define: { __BUILD__: JSON.stringify(BUILD), __CHANGELOG__: JSON.stringify(CHANGELOG) },
   // Every built page carries the Content Security Policy (roadmap R07); the dev server does not,
   // so its module reloading keeps working. serviceWorker() writes dist/sw.js, the installable,
   // offline app (src/pwa), from the pages as they are written.

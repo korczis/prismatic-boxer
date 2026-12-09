@@ -1,102 +1,99 @@
 #!/usr/bin/env node
-// The semver gate (rule project.semver-enforced, ADR 0013): the version the trunk declares and
-// the tags it was released under follow Semantic Versioning and the conventional commits.
-// Every finding names its fault:
+// The semver gate (rule project.semver-enforced, ADR 0013 as amended): the version is derived
+// from the last tag and the conventional commits since it, never typed, and every release tag
+// raises exactly what the commits of its range demand. Every finding names its fault:
 //
-//   version-not-semver   package.json's version is not a plain X.Y.Z, the only thing a tag may be
-//   changelog-mismatch   CHANGELOG.md's top section is not `## v<package.json version> — <date>`
-//   tag-not-semver       a v* tag is not vX.Y.Z (other tags are not releases)
-//   tags-not-monotonic   a higher version is tagged on a commit that does not contain the lower
-//   version-skips        a version is not the next major, minor or patch of the one before
-//   bump-too-small       a version raises less than the commits of its range demand
-//   version-behind-tag   package.json declares less than the newest tag HEAD contains
+//   version-hand-typed     package.json declares a "version"; the derived one is the only source
+//   release-commit         a release declaration (`chore(release): ...`) landed since the last tag
+//   changelog-not-derived  CHANGELOG.md is missing or is not what changelog.mjs --write derives
+//   tag-not-semver         a v* tag is not vX.Y.Z (other tags are not releases)
+//   tags-not-monotonic     a higher version is tagged on a commit that does not contain the lower
+//   version-skips          a tag is not the next major, minor or patch of the one before
+//   bump-too-small         a tag raises less than the commits of its range demand
+//   bump-too-large         a tag raises more than they demand, or tags a range that ships nothing
 //
-// The pending release (package.json above the newest tag) is judged against the commits since
-// that tag; each tag against the commits since the tag before it. A pending bump that is too
-// small refuses the pull request that declares it (its version is not origin/main's) and the
-// Release job (--release). Anywhere else it is work that landed after the declaration: a notice,
-// so one stale declaration does not stop main and every other pull request.
+// A CHANGELOG.md that lacks only the newest releases is a notice, not a refusal: the Release job
+// tags a commit after it landed and never pushes to main, so the file catches up in a later pull
+// request (`node scripts/release/release.mjs sync`).
 //
-// usage: node scripts/gates/semver.mjs [--root <dir>] [--release]   0 holds, 1 refused
-//        node scripts/gates/semver.mjs --self-test       proves every fault above is refused,
-//                                                        on fixture repositories; 0 proved
+// usage: node scripts/gates/semver.mjs [--root <dir>]   0 holds, 1 refused
+//        node scripts/gates/semver.mjs --self-test      proves every fault above is refused,
+//                                                       on fixture repositories; 0 proved
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { compose, judge, releases } from '../release/changelog.mjs';
 import {
-  bumpBetween, commitsIn, compare, git, merged, rank, releaseTags, required, tags, TAG,
+  bumpBetween, commitsIn, git, merged, rank, releaseTags, required, tags, TAG,
 } from '../release/lib.mjs';
 import { read, report, ROOT } from './lib.mjs';
 
-/** `## v1.2.0 — 2026-12-08`: the heading every CHANGELOG section starts with. */
-export const HEADING = /^## v(\S+) — (\d{4}-\d{2}-\d{2})$/;
-
-/** The version and heading of CHANGELOG.md's newest section, or null when it has none. */
-export function topSection(text) {
-  const line = text.split('\n').find((l) => l.startsWith('## '));
-  if (!line) return null;
-  const m = HEADING.exec(line);
-  return { line, version: m?.[1] ?? null };
-}
-
-/** The version origin/main declares, or null when it cannot be read. */
-function trunkVersion(run) {
-  const pkg = run(['show', 'origin/main:package.json']);
-  return pkg === null ? null : JSON.parse(pkg).version;
+/**
+ * `run` that asks git each question once: the tag ranges are read for the bumps and again for
+ * the CHANGELOG. Only for questions whose answer does not change while the gate runs.
+ */
+export function remembered(run) {
+  const seen = new Map();
+  const call = (args) => {
+    const key = args.join('\0');
+    if (!seen.has(key)) seen.set(key, { out: run(args), stderr: run.stderr });
+    call.stderr = seen.get(key).stderr;
+    return seen.get(key).out;
+  };
+  return call;
 }
 
 /** Every finding; one with `notice` is reported and does not refuse. */
-export function check(root, run = git(root), release = false) {
+export function check(root, asked = git(root)) {
+  const run = remembered(asked);
   const findings = [];
   const refuse = (fault, path, message) => findings.push({ fault, path,
     message: `${fault}: ${message}` });
-  const declared = JSON.parse(read(root, 'package.json')).version;
-  const valid = TAG.test(`v${declared}`);
-  if (!valid) refuse('version-not-semver', 'package.json', `"${declared}" is not X.Y.Z`);
-
-  const log = join(root, 'CHANGELOG.md');
-  const top = existsSync(log) ? topSection(read(root, 'CHANGELOG.md')) : null;
-  if (!top || top.version !== declared) {
-    refuse('changelog-mismatch', 'CHANGELOG.md', top
-      ? `the top section "${top.line}" is not "## v${declared} — <YYYY-MM-DD>"`
-      : `no section "## v${declared} — <YYYY-MM-DD>"`);
+  const pkg = JSON.parse(read(root, 'package.json'));
+  if (Object.hasOwn(pkg, 'version')) {
+    refuse('version-hand-typed', 'package.json', `declares "${pkg.version}"; the version is `
+      + 'derived from the last tag and the commits since it (`node scripts/release/release.mjs '
+      + 'plan`), so package.json carries none');
   }
 
   const all = tags(run);
   for (const t of all.filter((x) => !TAG.test(x))) refuse('tag-not-semver', t, 'not vX.Y.Z');
   const released = releaseTags(all);
-  const judge = (from, to, head, path) => {
-    const step = bumpBetween(from, to);
-    if (step === null) {
-      return refuse('version-skips', path,
-        `${to} is not the next major, minor or patch of ${from}`);
-    }
-    const needed = required(commitsIn(`${from}..${head}`, run));
-    if (rank(step) < rank(needed)) {
-      refuse('bump-too-small', path, `${from} -> ${to} is a ${step}; the commits since ${from} `
-        + `demand a ${needed}`);
-    }
-  };
   released.forEach((t, i) => {
     if (i === 0) return;
-    const before = released[i - 1];
-    if (run(['merge-base', '--is-ancestor', before, t]) === null) {
-      refuse('tags-not-monotonic', t, `${t} is tagged on a commit that does not contain ${before}`);
+    const from = released[i - 1];
+    if (run(['merge-base', '--is-ancestor', from, t]) === null) {
+      refuse('tags-not-monotonic', t, `${t} is tagged on a commit that does not contain ${from}`);
+      return;
     }
-    judge(before, t, t, t);
+    const step = bumpBetween(from, t);
+    if (step === null) {
+      refuse('version-skips', t, `${t} is not the next major, minor or patch of ${from}`);
+      return;
+    }
+    const needed = required(commitsIn(`${from}..${t}`, run));
+    if (step === needed) return;
+    refuse(rank(step) < rank(needed) ? 'bump-too-small' : 'bump-too-large', t,
+      `${from} -> ${t} is a ${step}; the commits since ${from} demand ${needed === 'none'
+        ? 'no release' : `a ${needed}`}`);
   });
 
   const last = merged(run).at(-1);
-  if (valid && last) {
-    const order = compare(declared, last);
-    if (order < 0) refuse('version-behind-tag', 'package.json', `${declared} is below ${last}`);
-    if (order > 0) {
-      judge(last, declared, 'HEAD', 'package.json');
-      const small = findings.find((f) => f.fault === 'bump-too-small' && f.path === 'package.json');
-      if (small && !release && trunkVersion(run) === declared) small.notice = true;
+  for (const c of commitsIn(last ? `${last}..HEAD` : 'HEAD', run)) {
+    if (/^chore\(release\)/.test(c.subject)) {
+      refuse('release-commit', c.sha.slice(0, 12), `"${c.subject}": a version is never declared; `
+        + 'the Release job tags the verified commit with the derived one');
     }
+  }
+
+  const log = join(root, 'CHANGELOG.md');
+  const { wrong, trails } = judge(existsSync(log) ? read(root, 'CHANGELOG.md') : null, run);
+  if (wrong) refuse('changelog-not-derived', 'CHANGELOG.md', wrong);
+  if (trails.length) {
+    findings.push({ fault: 'changelog-trails', path: 'CHANGELOG.md', notice: true,
+      message: `changelog-trails: it lacks ${trails.join(', ')}` });
   }
   return findings;
 }
@@ -112,11 +109,12 @@ export const fixtureGit = (root) => (...args) => {
 };
 
 /**
- * A fixture repository: `commits` in order, each optionally tagged, then package.json and
- * CHANGELOG.md declaring `version` (CHANGELOG's top section `changelog`, default the version).
- * A body may be a function of the shas so far. The repository is its own `origin`.
+ * A fixture repository: `commits` in order, each optionally tagged, then an uncommitted
+ * package.json (with `version` only when one is given) and CHANGELOG.md: derived from the tags
+ * without the newest `trail` of them, or `changelog` verbatim (none when null). A body may be a
+ * function of the shas so far. The repository is its own `origin`.
  */
-export function fixture({ commits, version, changelog = version }) {
+export function fixture({ commits, version, changelog, trail = 0 }) {
   const root = mkdtempSync(join(tmpdir(), 'boxer-semver-'));
   const g = fixtureGit(root);
   g('init', '-q');
@@ -128,8 +126,11 @@ export function fixture({ commits, version, changelog = version }) {
     shas.push(g('rev-parse', 'HEAD').trim());
     for (const t of [c.tag ?? []].flat()) g('tag', t);
   }
-  writeFileSync(join(root, 'package.json'), JSON.stringify({ version }));
-  writeFileSync(join(root, 'CHANGELOG.md'), `# Changelog\n\n## v${changelog} — 2026-12-08\n`);
+  writeFileSync(join(root, 'package.json'), JSON.stringify(version === undefined ? {}
+    : { version }));
+  const all = releases(git(root));
+  const text = changelog === undefined ? compose(all.slice(0, all.length - trail)) : changelog;
+  if (text !== null) writeFileSync(join(root, 'CHANGELOG.md'), text);
   return root;
 }
 
@@ -138,54 +139,58 @@ const HISTORY = [
   { subject: 'fix(x): a fix', tag: 'v1.0.1' },
   { subject: 'feat(y): a feature' },
 ];
+/** The history's two releases, then `commit` tagged `tag`. */
+const tagged = (tag, commit) => [...HISTORY.slice(0, 2), { ...commit, tag }];
 
 /** Each fault, a repository that commits it, and the faults it must be refused with. */
 export const CASES = [
-  { name: 'holds', faults: [], repo: { commits: HISTORY, version: '1.1.0' } },
+  { name: 'holds', faults: [], repo: { commits: HISTORY } },
   { name: 'holds (a tag that is no release)', faults: [],
-    repo: { commits: [{ ...HISTORY[0], tag: ['v1.0.0', 'backup/x'] }, ...HISTORY.slice(1)],
-      version: '1.1.0' } },
+    repo: { commits: [{ ...HISTORY[0], tag: ['v1.0.0', 'backup/x'] }, ...HISTORY.slice(1)] } },
   { name: 'holds (a reverted breaking change)', faults: [],
     repo: { commits: [...HISTORY, { subject: 'feat!: oops' }, { subject: 'Revert "feat!: oops"',
-      body: (shas) => `This reverts commit ${shas.at(-1)}.` }], version: '1.1.0' } },
-  { name: 'version-not-semver', faults: ['version-not-semver'],
-    repo: { commits: HISTORY, version: '1.1' } },
-  { name: 'version-not-semver (pre-release)', faults: ['version-not-semver'],
-    repo: { commits: HISTORY, version: '1.1.0-rc.1' } },
-  { name: 'version-not-semver (build metadata)', faults: ['version-not-semver'],
-    repo: { commits: HISTORY, version: '1.1.0+5' } },
-  { name: 'changelog-mismatch', faults: ['changelog-mismatch'],
-    repo: { commits: HISTORY, version: '1.1.0', changelog: '1.0.1' } },
+      body: (shas) => `This reverts commit ${shas.at(-1)}.` }] } },
+  { name: 'holds (CHANGELOG.md trails the newest release: a notice)', faults: [],
+    repo: { commits: HISTORY, trail: 1 } },
+  { name: 'version-hand-typed', faults: ['version-hand-typed'],
+    repo: { commits: HISTORY, version: '1.1.0' } },
+  { name: 'release-commit', faults: ['release-commit'],
+    repo: { commits: [...HISTORY, { subject: 'chore(release): v1.1.0' }] } },
+  { name: 'changelog-not-derived (hand-edited)', faults: ['changelog-not-derived'],
+    repo: { commits: HISTORY, changelog: '# Changelog\n\n## v1.1.0 — 2026-12-08\n' } },
+  { name: 'changelog-not-derived (missing)', faults: ['changelog-not-derived'],
+    repo: { commits: HISTORY, changelog: null } },
   { name: 'tag-not-semver', faults: ['tag-not-semver', 'tag-not-semver'],
     repo: { commits: [{ ...HISTORY[0], tag: ['v1.0.0', 'v1.0.0-rc.1', 'v1.0'] },
-      ...HISTORY.slice(1)], version: '1.1.0' } },
+      ...HISTORY.slice(1)] } },
   { name: 'tags-not-monotonic', faults: ['tags-not-monotonic'],
     repo: { commits: [{ subject: 'feat: a', tag: 'v1.1.0' },
-      { subject: 'fix: b', tag: 'v1.0.0' }], version: '1.1.0' } },
+      { subject: 'fix: b', tag: 'v1.0.0' }] } },
   { name: 'version-skips', faults: ['version-skips'],
-    repo: { commits: HISTORY, version: '1.3.0' } },
-  { name: 'bump-too-small (pending)', faults: ['bump-too-small'],
-    repo: { commits: HISTORY, version: '1.0.2' } },
-  { name: 'bump-too-small (tagged, breaking)', faults: ['bump-too-small'],
-    repo: { commits: [...HISTORY.slice(0, 2), { subject: 'feat!: drop the old journal',
-      tag: 'v1.1.0' }], version: '1.1.0' } },
+    repo: { commits: tagged('v1.2.0', HISTORY[2]) } },
+  { name: 'bump-too-small', faults: ['bump-too-small'],
+    repo: { commits: tagged('v1.0.2', HISTORY[2]) } },
+  { name: 'bump-too-small (breaking)', faults: ['bump-too-small'],
+    repo: { commits: tagged('v1.1.0', { subject: 'feat!: drop the old journal' }) } },
   { name: 'bump-too-small (BREAKING CHANGE footer)', faults: ['bump-too-small'],
-    repo: { commits: [...HISTORY.slice(0, 2), { subject: 'refactor: storage',
-      body: 'BREAKING CHANGE: old journals are not read' }], version: '1.0.2' } },
+    repo: { commits: tagged('v1.0.2', { subject: 'refactor: storage',
+      body: 'BREAKING CHANGE: old journals are not read' }) } },
   { name: 'bump-too-small (breaking line of a squash merge)', faults: ['bump-too-small'],
-    repo: { commits: [...HISTORY, { subject: 'feat: storage (#9)',
-      body: '* feat!: drop the old journal\n\n* test: it' }], version: '1.1.0' } },
-  { name: 'version-behind-tag', faults: ['version-behind-tag'],
-    repo: { commits: HISTORY, version: '1.0.0' } },
+    repo: { commits: tagged('v1.1.0', { subject: 'feat: storage (#9)',
+      body: '* feat!: drop the old journal\n\n* test: it' }) } },
+  { name: 'bump-too-large', faults: ['bump-too-large'],
+    repo: { commits: tagged('v1.1.0', { subject: 'fix: a crash' }) } },
+  { name: 'bump-too-large (a release of nothing)', faults: ['bump-too-large'],
+    repo: { commits: tagged('v1.0.2', { subject: 'docs: how it works' }) } },
 ];
 
-/** Runs every case; the names of the cases whose faults differ from what the gate reports. */
+/** Runs every case; the names of the cases whose faults differ from what the gate refuses. */
 export function selfTest(cases = CASES) {
   const wrong = [];
   for (const c of cases) {
     const root = fixture(c.repo);
     try {
-      const got = check(root).map((f) => f.fault).sort();
+      const got = check(root).filter((f) => !f.notice).map((f) => f.fault).sort();
       if (JSON.stringify(got) !== JSON.stringify([...c.faults].sort())) {
         wrong.push(`${c.name}: expected [${c.faults}] got [${got}]`);
       }
@@ -211,13 +216,13 @@ export function main(argv) {
   }
   const at = argv.indexOf('--root');
   const root = at >= 0 ? argv[at + 1] : ROOT;
-  const findings = check(root, git(root), argv.includes('--release'));
+  const findings = check(root, git(root));
   for (const f of findings.filter((x) => x.notice)) {
-    console.log(`::notice title=Release declaration is stale::${f.message}; run `
-      + '`node scripts/release/release.mjs prepare` in a release pull request');
+    console.log(`::notice title=CHANGELOG.md trails the releases::${f.message}; run `
+      + '`node scripts/release/release.mjs sync` in a pull request');
   }
   return report('semver', findings.filter((f) => !f.notice),
-    'the version and the tags follow the commits');
+    'the version is derived, and the tags follow the commits');
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

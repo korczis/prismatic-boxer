@@ -4,16 +4,24 @@ import {
   filterReleases, KIND_ORDER, parseChangelog, RELEASES, scopes,
 } from '../../src/changelog/changelog';
 import { linkRefs, refUrl } from '../../src/ui/changelog';
+import { pending } from '../../scripts/release/changelog.mjs';
 
 const md = readFileSync('CHANGELOG.md', 'utf8');
 
 describe('the changelog as data', () => {
   it('reads every release and every change of CHANGELOG.md, newest first', () => {
+    // The page lists pending(): the file, with the release this build is going to be on top.
     const versions = [...md.matchAll(/^## v(\S+) — /gm)].map((m) => m[1]);
-    expect(RELEASES.map((r) => r.version)).toEqual(versions);
-    const items = md.split('\n').filter((l) => l.startsWith('- ')).length;
-    expect(RELEASES.reduce((n, r) => n + r.changes.length, 0)).toBe(items);
+    const listed = RELEASES.map((r) => r.version);
+    expect(listed.slice(listed.length - versions.length)).toEqual(versions);
+    expect(listed.length - versions.length).toBeLessThanOrEqual(1);
+    const file = parseChangelog(md);
+    expect(RELEASES.slice(RELEASES.length - file.length)).toEqual(file);
     expect(RELEASES.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date))).toBe(true);
+  });
+
+  it('lists the release being built on top, as the release script derives it', () => {
+    expect(RELEASES).toEqual(parseChangelog(pending()));
   });
 
   it('lists the newest release first, every version a plain X.Y.Z', () => {
