@@ -4,9 +4,9 @@ import { expect, test } from './fixtures';
 import { expectVersion } from './version';
 
 // Production verification (project 'production', BASE_URL = the Pages URL): the live host
-// serves this commit, the demo athlete is recognised and counted, an entity page draws its live
-// chart and leads to a related page, and the real camera path
-// (Chromium's fake device) loads the pose model without an error.
+// serves this commit, the demo athlete is recognised and counted, the analyses demo is computed
+// in workers, an entity page draws its live chart and leads to a related page, and the real camera
+// path (Chromium's fake device) loads the pose model without an error.
 
 test('production serves the expected commit', async ({ request }) => {
   const sha = process.env.EXPECTED_SHA;
@@ -69,6 +69,14 @@ test('AR pads go up at the demo athlete and its punches hit them', async ({ page
     timeout: 20_000,
   });
   await expect(page.getByTestId('ar-saved')).toBeVisible();
+});
+
+test('the analyses demo is computed in workers and drawn (issue #117)', async ({ page }) => {
+  const started = page.waitForEvent('worker');
+  await page.goto('./app/#/analyza?demo=1');
+  expect((await started).url()).toMatch(/demo\.worker/);
+  await expect(page.locator('#app')).toHaveAttribute('data-charts', '6', { timeout: 20_000 });
+  await expect(page.getByTestId('demo-banner')).toBeVisible();
 });
 
 test('every kind has pages, and a page draws its live chart and leads on', async ({ page }) => {
