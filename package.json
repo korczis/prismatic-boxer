@@ -25,6 +25,7 @@
     "replay": "node scripts/replay.mjs",
     "algoglyph": "node scripts/algoglyph.mjs",
     "algoglyph:check": "node scripts/algoglyph.mjs --check",
+    "links:check": "node scripts/links.mjs --check",
     "gates": "node scripts/gates/run.mjs",
     "gates:head": "node scripts/gates/head.mjs",
     "share": "node scripts/share.mjs",
