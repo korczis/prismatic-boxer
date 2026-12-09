@@ -138,9 +138,10 @@ export class Ambient {
     });
     // The app reloads itself when a chunk is lost (src/pwa/register.ts); decoration is no reason.
     // Listening from the start matters: on window, Chromium calls listeners in the order they
-    // were added, capturing or not, and the app adds its own after this one.
+    // were added, capturing or not, and the app adds its own after this one. Only the sketch's
+    // own chunks are held back: a view's chunk lost while the sketch loads still reloads the app.
     window.addEventListener('vite:preloadError', (e) => {
-      if (this.loading) e.stopImmediatePropagation();
+      if (this.loading && sketchChunkLost(e)) e.stopImmediatePropagation();
     }, true);
     document.addEventListener(RUNNING_EVENT, (e) => {
       const on = (e as CustomEvent<boolean>).detail;
@@ -295,4 +296,13 @@ export function mountAmbient(root: HTMLElement): Ambient {
   document.addEventListener(CHANGE_EVENT, show);
   ambient.mount(root);
   return ambient;
+}
+
+/** The chunks the sketch loads (`./sketch` and the p5 it imports), by their built names. */
+const SKETCH_CHUNK = /\/(?:sketch|p5)-[^/]*\.js/;
+
+/** Whether a lost-chunk event (Vite's `vite:preloadError`) is about the sketch's own code. */
+export function sketchChunkLost(e: Event): boolean {
+  const payload = (e as Event & { payload?: unknown }).payload;
+  return SKETCH_CHUNK.test(payload instanceof Error ? payload.message : String(payload ?? ''));
 }

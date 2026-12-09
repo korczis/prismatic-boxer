@@ -528,6 +528,32 @@ test.describe('the living background', () => {
       'sameDocument' in window])).toEqual([null, true]);
   });
 
+  test('a view lost while the sketch still loads reloads the app once, as without decoration',
+    async ({ page }) => {
+      // The order of a slow runner (update.spec, run 48413617004): the sketch is asked for and
+      // held in flight, and only then does the history view's code turn out to be gone.
+      let release!: () => void;
+      const released = new Promise<void>((r) => { release = r; });
+      let asked!: () => void;
+      const sketchAsked = new Promise<void>((r) => { asked = r; });
+      await page.route(/\/sketch-[^/]*\.js/, async (r) => {
+        asked();
+        await released;
+        await r.continue().catch(() => {});
+      });
+      await page.route(/\/assets\/history[^/]*\.js/, async (r) => {
+        await sketchAsked;
+        await r.fulfill({ status: 404, body: 'gone' });
+      });
+      let loads = 0;
+      page.on('load', () => loads++);
+      await page.goto('./app/#/historie');
+      await expect.poll(() => loads).toBe(2);
+      await expect(page.getByTestId('view-lost')).toBeVisible();
+      expect(await page.evaluate(() => sessionStorage.getItem('boxer.reloaded'))).not.toBeNull();
+      release();
+    });
+
   test.describe('installed', () => {
     test.use({ serviceWorkers: 'allow' });
 
