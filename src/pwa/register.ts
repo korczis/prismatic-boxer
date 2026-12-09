@@ -22,6 +22,7 @@ export async function registerServiceWorker(
   container: Pick<ServiceWorkerContainer, 'register'> | undefined, base: string,
 ): Promise<ServiceWorkerRegistration | null> {
   try {
+    // network: the site's own worker, same origin, at its base; its fetches carry their own.
     return await container?.register(`${base}sw.js`, { scope: base }) ?? null;
   } catch {
     // An insecure origin, a private window that refuses storage: the app works without it.
