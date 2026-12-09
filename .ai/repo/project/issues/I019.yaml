@@ -19,3 +19,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-07"
+updated_at: 2026-12-09T15:05:56Z
+started_at: 2026-12-09T15:05:52Z
+started_event: sha256:318a2c0cd2c25783efd5e0a581c371303c6ab7b97897e6d84e6437a3cb1e43db
+completed_at: 2026-12-09T15:05:56Z
+completed_event: sha256:33f31ff598ecd3d119f30b4fe3e5c1dd9306f2f19315a1c86b3e3bff4ffae1db
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "Pages run 48296540373"
+    result: "CI Verify passed on bb6a72ca: tests/unit/replay.test.ts proves serialise(cameraTrace(0)) equals demo.trace.json and README.md holds the region runReplay(0) produces, so CI, the landing and the README read the same bytes. Deploy and Verify production passed; production serves bb6a72ca (v1.6.0). Delivered 62715d5c"
+    artifact: "https://github.com/korczis/prismatic-boxer/actions/runs/48296540373"
+    commit: bb6a72ca6848db02ebdb39a420b095b78ff54eea
+    recorded_at: 2026-12-09T15:05:50Z
