@@ -1,6 +1,7 @@
+import { LOCALES, prefixOf } from '../../src/i18n/scheme.mjs';
 import { ROUTES } from '../../src/ui/routes';
 import { tileGroups, tiles } from '../../src/landing/tiles';
-import { cardFindings } from './cards';
+import { cardFindings, linkFindings } from './cards';
 import { expect, test } from './fixtures';
 
 // The card gate (docs/testing.md "Cards"): every card on every route of the route table and on
@@ -100,6 +101,49 @@ test.describe('cards', () => {
         .toEqual(['a dead target /k/technique/nic: a "landing-analyses"']);
     });
   }
+
+  // Audit item #9: not only the cards of #cviky but every link of the landing and the project
+  // page in both languages (feature, plan and glossary cards, plan pills, news buttons, the
+  // sidebar, the footer) leads to a page or route that renders its heading.
+  for (const locale of LOCALES) {
+    for (const doc of ['', 'projekt/'] as const) {
+      const path = `./${prefixOf(locale)}${doc}`;
+      test(`every link of ${path} leads to a page that renders its heading`, async ({ page }) => {
+        test.setTimeout(300_000);
+        test.skip(process.env.LANDING_ONLY === '1', 'the landing-only build has no app/');
+        await page.goto(path);
+        const r = await linkFindings(page);
+        expect(r.findings).toEqual([]);
+        // The judge saw the page's links: a selector that matched nothing would pass it.
+        expect(r.cards).toBeGreaterThan(doc ? 100 : 250);
+      });
+    }
+  }
+
+  test('a link that leads nowhere is refused, each fault by name', async ({ page }) => {
+    await page.goto('./projekt/');
+    await page.evaluate(() => {
+      const add = (id: string, href: string) => document.body.insertAdjacentHTML('beforeend',
+        `<a data-testid="${id}" href="${href}">x</a>`);
+      add('bad-anchor', '#no-such-section');
+      add('bad-page', '../no-such-page/');
+      add('bad-route', '../app/#/nikam');
+      add('bad-entity', '../app/#/k/fault/nic');
+      add('bad-empty', '#');
+      add('ok-app', '../app/');
+      add('ok-anchor', '#znalosti');
+      add('ok-mail', 'mailto:x@example.org');
+      add('ok-file', '../site.webmanifest');
+    });
+    const bad = (await linkFindings(page, 'body > a[data-testid]')).findings;
+    expect(bad).toEqual([
+      'no element #no-such-section at /projekt/: a "bad-anchor"',
+      'a dead link /no-such-page/: a "bad-page"',
+      'a dead route #/nikam: a "bad-route"',
+      'a dead target /k/fault/nic: a "bad-entity"',
+      'leads nowhere ("#"): a "bad-empty"',
+    ]);
+  });
 
   // The proof that the gate refuses: a real page with one bad card of each kind, and good ones
   // it must leave alone. Every style is inline or a class the app uses, so the build has it.

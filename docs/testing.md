@@ -48,6 +48,7 @@ a real browser after every deploy.
 | [`tests/unit/landing-viewfinder.test.ts`](../tests/unit/landing-viewfinder.test.ts) | the virtual camera's loop · the framing overlay |
 | [`tests/unit/landing.test.ts`](../tests/unit/landing.test.ts) | story · the motions of the simulator · motion state in the URL · live diagnosis · vital signs · pipeline diagram · page markup · index.html rendering · p5 offline translations · index.html shell · the owner's projects BoxER is built on |
 | [`tests/unit/lens.test.ts`](../tests/unit/lens.test.ts) | punches through the camera path · the landing laboratory takes the same path · the measurement itself |
+| [`tests/unit/links.test.ts`](../tests/unit/links.test.ts) | external links |
 | [`tests/unit/low-frame-rate.test.ts`](../tests/unit/low-frame-rate.test.ts) | a slow device: poses far apart (#18) |
 | [`tests/unit/plans.test.ts`](../tests/unit/plans.test.ts) | the plan catalogue · a plan day · progress through a plan, from the journal · counted words of plans |
 | [`tests/unit/plates.test.ts`](../tests/unit/plates.test.ts) | the algoglyph plates BoxER links · the plates on the app's pages · the plates in the Markdown (scripts/readme/plates.mjs) |
@@ -62,6 +63,7 @@ a real browser after every deploy.
 | [`tests/unit/routes.test.ts`](../tests/unit/routes.test.ts) | route table |
 | [`tests/unit/scripts-host.test.ts`](../tests/unit/scripts-host.test.ts) | the script host · in Node · on a page |
 | [`tests/unit/search.test.ts`](../tests/unit/search.test.ts) | search from anywhere |
+| [`tests/unit/sections-gate.test.ts`](../tests/unit/sections-gate.test.ts) | section registry gate |
 | [`tests/unit/share.test.ts`](../tests/unit/share.test.ts) | share addresses (src/ui/share.ts) · the share pages (scripts/share/pages.mjs) · the share card and the page · the share images (scripts/share/png.mjs) · writing the share pages (scripts/share.mjs) · the sitemap and the README of the share pages · head gate: the share pages |
 | [`tests/unit/sidebar.test.ts`](../tests/unit/sidebar.test.ts) | the sidebar, drawn from the route table |
 | [`tests/unit/squats.test.ts`](../tests/unit/squats.test.ts) | squats · a squat is both legs, the hips going down, and more than one of them |
@@ -120,8 +122,9 @@ a real browser after every deploy.
 | [`tests/e2e/plates.spec.ts`](../tests/e2e/plates.spec.ts) | <details><summary>its tests</summary>an entity page and a glossary entry link the plates of their row · a plate card opens the plate on algoglyph in a new tab · a row no plate explains has no plates panel</details> |
 | [`tests/e2e/pose-rate.spec.ts`](../tests/e2e/pose-rate.spec.ts) | <details><summary>its tests</summary>pose rate with the background on, off, and as a still layer</details> |
 | [`tests/e2e/postpartum.spec.ts`](../tests/e2e/postpartum.spec.ts) | <details><summary>its tests</summary>the programme and a day hold in … · a day starts only after the one-time confirmation, kept on this device · the page is honest: what is timed, counted and coming, what is left out, and its sources · the landing's link opens the programme in the pink theme, and it is remembered · a link's theme is honoured once: a later choice survives the reload · Settings, the landing and the project page switch to every theme</details> |
-| [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | <details><summary>its tests</summary>production serves the expected commit · every page is served with the content security policy · the landing page diagnoses its live athlete and leads into the app · the landing links the owner's projects BoxER is built on · the demo athlete is recognised and counted · AR pads go up at the demo athlete and its punches hit them · the analyses demo is computed in workers and drawn (issue #117) · every kind has pages, and a page draws its live chart and leads on · the camera starts and the pose model loads · the social card, the figures and the project page are served · a share page carries its own preview and opens the app at its route · the living background runs on production, and what it costs · the installed app serves a training offline, scoped to the site, cached per build · production shows the version its commit derives and the commit it serves</details> |
+| [`tests/e2e/prod.spec.ts`](../tests/e2e/prod.spec.ts) | <details><summary>its tests</summary>production serves the expected commit · every page is served with the content security policy · the landing page diagnoses its live athlete and leads into the app · the landing links the owner's projects BoxER is built on · the demo athlete is recognised and counted · AR pads go up at the demo athlete and its punches hit them · the analyses demo is computed in workers and drawn (issue #117) · every kind has pages, and a page draws its live chart and leads on · the camera starts and the pose model loads · the social card, the figures and the project page are served · a share page carries its own preview and opens the app at its route · the living background runs on production, and what it costs · the installed app serves a training offline, scoped to the site, cached per build · production shows the version its commit derives and the commit it serves · every route of the app renders its page in …, without an error · the landing and the project page are served in … · the vital signs draw the analyser thresholds on production · the framing check judges its virtual camera on production · the method replay counts what the page says on production · the laboratory draws its charts and counts on production · a 3D card of the landing plays its motion on production</details> |
 | [`tests/e2e/real-camera.spec.ts`](../tests/e2e/real-camera.spec.ts) | <details><summary>its tests</summary>a real recording through the camera path is recognised</details> |
+| [`tests/e2e/regions.spec.ts`](../tests/e2e/regions.spec.ts) | <details><summary>its tests</summary>the navbar opens the app, and on a phone its menu switches the background · what BoxER can do: the count, the group pills and every card are the feature records · the programmes are the plan catalogue by family, each pill opening its plan · the framing check, the method and the cards explain themselves behind one tap · the virtual camera takes every motion it offers · the hero and the laboratory take every motion of the picker · every live card opens its page, and its settings unfold in the address · every call to action of a section leads where it says · the six stations of the chart are the story's, each with its sources · every station of the chart leads to the place in the app it describes · the pipeline draws the story's steps at every width, and the explainer is its prose · the pipeline says as many stations as it draws, and names each of them · the showcase section holds the carousel · how BoxER is built: its pillars, the commit it was counted at, its repository · the family, what BoxER shares with it, and the algoglyph plates · the questions on admission are the story's, and the footer leads on · the project page: the sidebar counts and reaches each section, each record its card · each feature of the project page leads to the place it opens in the app · the navbar reaches every section of the landing · the hero can show every exercise the coach recognises · every algoglyph plate leads to the app rows it explains · every number of the teaser leads to where it was counted · every style of Po porodu opens the programme filtered by it · the app shell: the camera button, the search and the install offer · the embed page names its technique for a reader and draws it</details> |
 | [`tests/e2e/routine.spec.ts`](../tests/e2e/routine.spec.ts) | <details><summary>its tests</summary>the whole routine is one guided run and one journal record · ending shadowboxing early keeps exactly the work done · one tap on end does nothing; it disarms by itself · a run ended before any work writes nothing · a hidden tab lands in the right phase with one cue, not a burst · a draft is offered back, or discarded on purpose · discarding a finished run needs a second tap and writes nothing · a failed write keeps the run and says what to do · a record changed elsewhere is a conflict the person settles: …</details> |
 | [`tests/e2e/search.spec.ts`](../tests/e2e/search.spec.ts) | <details><summary>its tests</summary>Ctrl+K searches from anywhere: arrows choose, Enter opens, Escape closes · on a phone the sheet Víc searches too, and a tap opens the hit</details> |
 | [`tests/e2e/sections.spec.ts`](../tests/e2e/sections.spec.ts) | <details><summary>its tests</summary>the laboratory draws four charts and follows its controls · the laboratory maximises, deep-links, follows the theme and Escape restores it · the laboratory runs the live biomechanics with the same athlete · the glossary and the guides lead to each other · the carousel moves by buttons, dots and keys, and pauses · the carousel plays by itself, and never under reduced motion · news, family and algoglyph show their figures and link out · the head carries the card a link preview reads, and its files exist · under the hood lists features, decisions, rules and lessons</details> |
@@ -252,8 +255,8 @@ visits every route of the route table ([`src/ui/routes.ts`](../src/ui/routes.ts)
 the navigation cannot list (a plan, a guide, a glossary term, entity pages, a history day and
 session, a running training, a 404), at 375 and 1280 px, over a seeded journal. It is blocking.
 
-The contract, for every view of the app, every branch and the landing's live cards (`#cviky`; the
-rest of the landing and `projekt/` are not judged by it). The judge reads what the browser computed, not class names, after it unfolded
+The contract, for every view of the app, every branch and the landing's live cards (`#cviky`).
+The judge reads what the browser computed, not class names, after it unfolded
 every `<details>` and waited for late content:
 
 - **What a card is.** An element in `#main` that carries `data-card`, or looks raised: a surface
@@ -274,6 +277,33 @@ every `<details>` and waited for late content:
 
 A new route is one entry in `ROUTES` (and its view in [`places.ts`](../src/ui/places.ts)): the
 gate, the navigation, the titles, the breadcrumb and the 404 page's list of places follow it.
+
+Every link, not only the cards: `linkFindings` in the same judge reads every `<a href>` of the
+landing and the project page in both languages (feature, plan and glossary cards, plan pills,
+news buttons, the sidebar, the footer). An in-page anchor names an element of the page; an app
+address passes the card rules above and its route draws `main h1` (one visit per route path);
+any other address of the site is served, is not the server's fallback, carries an `<h1>` or
+`<h2>` and holds the element its anchor names. A test injects one bad link of each kind and
+asserts each finding by name. Links to other sites are
+[`scripts/links.mjs`](../scripts/links.mjs)'s: `node scripts/links.mjs --check` (a CI step)
+asks each with HEAD, then GET, three tries backing off; a link into this repository is judged
+offline against the checkout. 1 is a dead link, 12 means no site answered (no network).
+
+## Every region is named by a spec
+
+The owner's order of 2026-12-09: what is not live and covered by Playwright does not exist.
+[`scripts/gates/sections.mjs`](../scripts/gates/sections.mjs) (in `yarn gates`) reads the built
+pages (every page of the scheme in both languages, not the share pages) and refuses every
+`<section id>` and every `data-testid` that no `.ts` under `tests/e2e/` names: by a literal equal
+to it, an exact attribute selector (`[data-testid="build-stats"]`; a prefix selector `^=` names
+nothing) or a template whose fixed parts frame it (`plate-${p.id}`, a loop over the registry
+the plates are drawn from). Comments and regular expressions name nothing. The list is read from
+`dist/`, never typed, so a region a change adds is judged as soon as it is built; with no build
+the gate says so and judges nothing. `--self-test` (a CI step) proves it refuses each way a
+region goes unnamed. A name only says a spec reaches the region:
+[`regions.spec.ts`](../tests/e2e/regions.spec.ts) asserts what each region the other specs did
+not reach does (its controls, its links, its numbers against their data). A test there marked
+`fixme` asserts a truth the page does not yet tell and names its liveness-audit item.
 
 ## The installable app
 
@@ -318,6 +348,7 @@ need only the tree; each also runs on its own. Read from
 | [`mobile-first.mjs`](../scripts/gates/mobile-first.mjs) | Rule project.mobile-first, the half that needs no browser: styles start at the smallest screen and grow. | `yarn gates`, CI |
 | [`nda.mjs`](../scripts/gates/nda.mjs) | Rule project.nda-never-named: no client or person under a non-disclosure agreement is named in this public repository: not in a tracked file, not in the built site, not in a commit message, not in the patch of a commit about to be published (#97): a name one commit adds and a later one removes leaves the tree clean and stays in the remote's history. | `yarn gates`, CI |
 | [`published.mjs`](../scripts/gates/published.mjs) | Is this work done? Majordomus asks it when a task finishes (gate `published`, at-finish, .ai/repo/ci/gates.yaml; rules fleet.done-means-deployed-and-verified and project.production-verified). | on its own (`node scripts/gates/published.mjs`) |
+| [`sections.mjs`](../scripts/gates/sections.mjs) | The section registry gate (rule project.e2e-covers-ui; owner order 2026-12-09: "co neni live a pokryto playwright testy neexistuje"): every region the built site shows is named by a Playwright spec. | `yarn gates`, CI |
 | [`semver.mjs`](../scripts/gates/semver.mjs) | The semver gate (rule project.semver-enforced, ADR 0013 as amended): the version is derived from the last tag and the conventional commits since it, never typed, and every release tag raises exactly what the commits of its range demand. | `yarn gates`, CI |
 <!-- boxer:derived:end gates -->
 
@@ -343,7 +374,7 @@ README and these pages; `--check` refuses a stale one, and
 
 | Job | Needs | Steps |
 | --- | --- | --- |
-| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → Content is valid and its derived files current (ADR 0012) → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → The kernel's sources → Upload the kernel → The kernel's size and cost per frame → README and docs are derived → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → Pose rate with and without the background → New code is tested → The coverage gate refuses an untested line → The semver gate refuses every fault by name → The bilingual gate refuses every fault by name → Offline gates → The head gate refuses a broken share page → Linked algoglyph plates are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → Content is valid and its derived files current (ADR 0012) → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → The kernel's sources → Upload the kernel → The kernel's size and cost per frame → README and docs are derived → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → Pose rate with and without the background → New code is tested → The coverage gate refuses an untested line → The semver gate refuses every fault by name → The bilingual gate refuses every fault by name → The section registry gate refuses a region no spec names → Offline gates → The head gate refuses a broken share page → Linked algoglyph plates are live → Links to other sites are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
 
