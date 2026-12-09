@@ -332,6 +332,13 @@ export type MessageKey =
   | 'shell.langName.cs'
   | 'shell.langName.en'
   | 'shell.brand'
+  | 'shell.group.training'
+  | 'shell.group.knowledge'
+  | 'shell.group.app'
+  | 'shell.sub.journal'
+  | 'shell.sub.lab'
+  | 'shell.badgeNew'
+  | 'shell.badgeCount'
   | 'shell.switchSuffix'
   | 'showcase.features.title'
   | 'showcase.features.lead'
@@ -575,6 +582,7 @@ export interface MessageParams {
   'search.count': { n: string | number; };
   'shell.version': { version: string | number; };
   'shell.versionDay': { day: string | number; };
+  'shell.badgeCount': { n: string | number; };
   'shell.switchSuffix': { name: string | number; };
   'showcase.features.count': { n: string | number; };
   'showcase.build.stats.rules': { own: string | number; vendor: string | number; };
