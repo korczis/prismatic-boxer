@@ -790,6 +790,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Entity pages](docs/entities.md) | Everything that can have a page has one. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
+| [Live camera diagnostics](docs/live-input-diagnostics.md) | Punches and shoulder-height arm circles need shoulders, at least one elbow and one wrist to be inside the frame with usable model visibility. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Po porodu: the programme after birth](docs/postpartum.md) | A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |

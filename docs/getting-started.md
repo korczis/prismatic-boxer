@@ -110,6 +110,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Entity pages](entities.md) | Everything that can have a page has one. |
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
+| [Live camera diagnostics](live-input-diagnostics.md) | Punches and shoulder-height arm circles need shoulders, at least one elbow and one wrist to be inside the frame with usable model visibility. |
 | [Learned recognition (plan)](ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Po porodu: the programme after birth](postpartum.md) | A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. |
 | [Privacy](privacy.md) | Your camera sees you sweat; nobody else does. |
