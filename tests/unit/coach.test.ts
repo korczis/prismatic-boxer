@@ -119,6 +119,8 @@ describe('coach', () => {
         const total = saved.reduce((n, s) => n + Number(s.split(' ')[1]), 0);
         expect([pause, total]).toEqual([pause, 32]);
       }
-    }, 30_000);
+      // 45 trainings through the gated coach (I007): half a minute on a shared runner with
+      // coverage on, beside the gate's own replays.
+    }, 90_000);
   });
 });
