@@ -49,8 +49,13 @@ const stored = (page: Page) => page.evaluate(() => (JSON.parse(localStorage
   .sessions);
 
 const app = (page: Page) => page.locator('#app');
-/** The demo's six charts, once drawn; its journal is computed in workers (issue #117). */
-const demoDrawn = (page: Page) => expect(app(page)).toHaveAttribute('data-charts', '6');
+/**
+ * The demo's six charts, once drawn; its journal is computed in workers (issue #117), which on a
+ * loaded CI runner takes longer than the default 5 s (train 11, run 48380490571).
+ */
+const demoDrawn = (page: Page) => expect(app(page)).toHaveAttribute('data-charts', '6', {
+  timeout: 30_000,
+});
 const drillCard = (page: Page) => page.getByTestId('drill-card');
 
 test('an empty journal explains the page and offers the demo, never written to the journal',
@@ -61,9 +66,10 @@ test('an empty journal explains the page and offers the demo, never written to t
     await expect(page.getByTestId('analyses-guide')).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('dark-mode')));
     await page.getByTestId('demo-on').click();
-    await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(page).toHaveURL(/demo=1/);
+    // The banner comes with the drawn demo, once the workers have computed its journal.
     await demoDrawn(page);
+    await expect(page.getByTestId('demo-banner')).toBeVisible();
     await expect(app(page)).toHaveAttribute('data-streaming', 'false');
     expect(await stored(page)).toEqual([]);
     // Every tile drills; a demo training opens here, with the 3D replay's data in its slot.
