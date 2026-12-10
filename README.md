@@ -647,11 +647,11 @@ and the gate [`scripts/gates/existence.mjs`](scripts/gates/existence.mjs) refuse
 ([`project.existence-matrix`](.ai/repo/rules/project/existence-matrix.v1.md)).
 
 <!-- boxer:derived:begin existence -->
-27 features, 58 open gaps, listed in [`scripts/gates/existence-baseline.json`](scripts/gates/existence-baseline.json), which only shrinks. The whole matrix: [docs/existence.md](docs/existence.md) and [/projekt/#existence](https://korczis.github.io/prismatic-boxer/projekt/#existence).
+28 features, 61 open gaps, listed in [`scripts/gates/existence-baseline.json`](scripts/gates/existence-baseline.json), which only shrinks. The whole matrix: [docs/existence.md](docs/existence.md) and [/projekt/#existence](https://korczis.github.io/prismatic-boxer/projekt/#existence).
 
 | Column | unit | e2e | docs | deployed | explained | landing | api | mcp | prod |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| gaps | 0 | 0 | 0 | 0 | 4 | 0 | 27 | 27 | 0 |
+| gaps | 0 | 0 | 0 | 0 | 5 | 0 | 28 | 28 | 0 |
 | not applicable | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 <!-- boxer:derived:end existence -->
 
@@ -722,6 +722,7 @@ rests on:
 | [Entity pages](.ai/repo/features/entity-pages.md) | Stránky - every exercise, technique, fault, metric, threshold, plan, plan day, term, joint and training has its own page with its relations and the way back, and a live chart where something moves. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Guides and framing](.ai/repo/features/exercise-guides.md) | A guide for each exercise and each boxing technique quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move. | [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Library](.ai/repo/features/library.md) | Knihovna - every exercise, plan, technique, fault, metric, threshold and term on one shelf, searched without accents, each card leading to its own page. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [API and MCP](.ai/repo/features/api-and-mcp.md) | Exercises with their scripts and thresholds, techniques, glossary, plans, academy, changes, kinds and routes served as versioned JSON files with an OpenAPI document, in Czech and English, and the same documents as MCP tools with a replay that scores a pose trace. | [ADR 0015](.ai/repo/adrs/0015-the-registries-as-a-static-json-api-on-pages-and-an-mcp-ser.md) | `stable` |
 | [Boxing techniques](.ai/repo/features/boxing-techniques.md) | Every basic punch (head and body), defences, footwork, pivots, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
 | [Journal and history](.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the history are derived from those records alone. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
 | [WASM kernel](.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a Rust WebAssembly kernel held equal to its TypeScript oracle by a test; the kernel also runs the exercise scripts. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | `stable` |
@@ -755,8 +756,9 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 | [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | One file per definition, and exercise logic as Rhai scripts in the WebAssembly kernel | `accepted` | 2026-12-07 |
 | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, its version derived from the commits since the last tag | `proposed` | 2026-12-07 |
 | [ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md) | The served web speaks Czech and English, with a switcher and language detection; code, documents and records stay English | `accepted` | 2026-12-08 |
+| [ADR 0015](.ai/repo/adrs/0015-the-registries-as-a-static-json-api-on-pages-and-an-mcp-ser.md) | The registries as a static JSON API beside the site, and an MCP server over the same documents | `accepted` | 2026-12-10 |
 
-14 decisions (12 accepted, 1 superseded, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
+15 decisions (13 accepted, 1 superseded, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
 <!-- boxer:derived:end decisions -->
 
 ## Built on the owner's projects
@@ -809,6 +811,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | --- | --- |
 | [AI supervision](docs/ai.md) | Agents write much of this code, so the repository tells them how. |
 | [Analyses](docs/analyses.md) | The analyses page turns the journal on this device into analysis you drive: trends per exercise, the punch mix, technique grades, form faults, weekly load against the goal, personal bests with the latest progression, biomechanics over trainings, and insights inferred from them. |
+| [The static API](docs/api.md) | Everything the app knows about its exercises, thresholds, techniques, glossary, plans, academy, changes, entity kinds and places is also served as static JSON files beside the site, under `api/v1/`, derived at build time from the same registries the app draws from (ADR 0015). |
 | [The app, view by view](docs/app.md) | The app is one page with a view for each place, chosen by the address after `#`. |
 | [AR pads](docs/ar.md) | A coach with focus mitts holds them where a punch should land and calls a number. |
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
@@ -822,6 +825,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Live camera diagnostics](docs/live-input-diagnostics.md) | Punches and shoulder-height arm circles need shoulders, at least one elbow and one wrist to be inside the frame with usable model visibility. |
+| [The MCP server](docs/mcp.md) | An assistant (Claude Code or any other Model Context Protocol client) can read BoxER's registries and score a pose trace through an MCP server that runs from a clone of this repository: `node scripts/mcp.mjs`. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Po porodu: the programme after birth](docs/postpartum.md) | A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |

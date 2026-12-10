@@ -471,6 +471,18 @@
       "cs": "Záznam funkce",
       "en": "Feature record"
     },
+    "feature.api-and-mcp.title": {
+      "cs": "API a server MCP",
+      "en": "API and MCP server"
+    },
+    "feature.api-and-mcp.line": {
+      "cs": "Cviky, prahy, techniky, slovník, plány i změny jako soubory JSON s OpenAPI v obou jazycích a tytéž dokumenty jako nástroje MCP.",
+      "en": "Exercises, thresholds, techniques, glossary, plans and changes as JSON files with OpenAPI in both languages, and the same documents as MCP tools."
+    },
+    "feature.api-and-mcp.action": {
+      "cs": "Vyzkoušet API",
+      "en": "Try the API"
+    },
     "feature.set-summary.title": {
       "cs": "Shrnutí série",
       "en": "Set summary"

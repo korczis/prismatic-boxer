@@ -362,3 +362,33 @@ test('a 3D card of the landing plays its motion on production', async ({ page })
   const t0 = await skeleton.getAttribute('data-t');
   await expect.poll(() => skeleton.getAttribute('data-t'), { timeout: 15_000 }).not.toBe(t0);
 });
+
+test('the static API answers on production from the commit it serves, held to its schemas',
+  async ({ request, page }) => {
+    // ADR 0015, docs/api.md. Imported here so this block stays one hunk of its own.
+    const { ENDPOINTS, listPath, listSchema, SCHEMAS } = await import('../../src/api/schema');
+    const { validate } = await import('../../src/api/validate');
+    const revision = (await (await request.get(`revision.txt?nocache=${Date.now()}`)).text())
+      .trim();
+    const json = async (path: string) => {
+      const res = await request.get(`${path}?nocache=${revision}`);
+      expect(res.ok(), path).toBe(true);
+      return res.json();
+    };
+    const index = await json('api/v1/index.json');
+    expect(index.revision).toBe(revision);
+    expect(validate(index, SCHEMAS.Index, SCHEMAS)).toEqual([]);
+    const openapi = await json('api/v1/openapi.json');
+    expect(openapi.info.version).toBe(index.version);
+    for (const e of ENDPOINTS) {
+      for (const lang of index.languages as string[]) {
+        const doc = await json(listPath(e.id, lang));
+        expect(validate(doc, listSchema(e.schema), openapi.components.schemas), `${lang} ${e.id}`)
+          .toEqual([]);
+        expect(doc.revision).toBe(revision);
+      }
+    }
+    // The app's section fetches it from the same site and shows it.
+    await page.goto('app/#/zmeny?try=exercises&lang=en');
+    await expect(page.getByTestId('api-result')).toContainText(`"revision": "${revision}"`);
+  });

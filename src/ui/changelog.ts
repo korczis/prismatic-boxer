@@ -1,5 +1,6 @@
 // The changes page (#/zmeny): every release of CHANGELOG.md as a Flowbite timeline, filtered by
-// kind, scope, version and words, the filter kept in the address so a view can be shared. A
+// kind, scope, version and words, the filter kept in the address so a view can be shared; below
+// it, the build's data as a static API and an MCP server (src/ui/api.ts). A
 // release links to its notes, a plan issue (I042) to its record and a pull request to GitHub.
 
 import {
@@ -9,6 +10,7 @@ import {
 import { intlTag } from '../i18n/locale';
 import { t } from '../i18n/t';
 import { REPO_URL } from '../landing/story';
+import { mountApi } from './api';
 import { esc, icon, INPUT, pageHeader } from './dom';
 import { matches } from './format';
 import { setParams, type Route } from './router';
@@ -145,7 +147,9 @@ export function renderChangelog(root: HTMLElement, route: Route): () => void {
     <p class="mb-3 text-sm text-gray-500 dark:text-gray-400" data-testid="changelog-count"
       aria-live="polite"></p>
     <ol class="relative ms-3 border-s border-gray-200 dark:border-gray-700"
-      data-testid="changelog-list"></ol>`;
+      data-testid="changelog-list"></ol>
+    <section id="api" aria-labelledby="api-title" data-testid="api-section"
+      class="mt-10 scroll-mt-20 border-t border-gray-200 pt-6 dark:border-gray-700"></section>`;
 
   const list = root.querySelector<HTMLElement>('[data-testid="changelog-list"]')!;
   const count = root.querySelector<HTMLElement>('[data-testid="changelog-count"]')!;
@@ -178,5 +182,6 @@ export function renderChangelog(root: HTMLElement, route: Route): () => void {
   root.querySelector<HTMLSelectElement>('[data-testid="changelog-version"]')!
     .addEventListener('change', (e) => go('v', (e.target as HTMLSelectElement).value));
   root.querySelector('form')!.addEventListener('submit', (ev) => ev.preventDefault());
-  return () => {};
+  // The build's data as an API, beside the build's changes (src/ui/api.ts).
+  return mountApi(root.querySelector<HTMLElement>('#api')!, route);
 }

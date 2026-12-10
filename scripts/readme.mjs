@@ -31,6 +31,9 @@ import {
   abi, accounting, circleSeries, coachSummary, corpus, earlyStop, featureLayout, kernelMeasure,
   loadModules, NAMES, networkLayers, programPhases, pushupSeries, shadowSeries, trail,
 } from './readme/data.mjs';
+import { endpointsRegion, loadApi, toolsRegion } from './readme/api.mjs';
+import { traceFiles } from './replay.mjs';
+import { LOCALES } from '../src/i18n/scheme.mjs';
 import { entitiesRegion } from './readme/entities.mjs';
 import { existenceRegion, existenceSummary } from './readme/existence.mjs';
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
@@ -75,6 +78,9 @@ export const FOLDERS = {
     + 'by what they are made of, done from the journal or a tick kept on the device',
   ambient: 'The living background of every page: a lazy p5 field stirred by the athlete, in '
     + 'the hue of the page\'s kind, within a contrast budget',
+  api: 'The static API and the MCP server (ADR 0015): the contract of every resource, the '
+    + 'documents derived from the registries, the OpenAPI document, the tools and the JSON-RPC '
+    + 'server over stdio',
   ar: 'AR pads: targets placed from the body, the hit judge, the sparring demo, WebXR',
   analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
     + 'recognises the exercise',
@@ -792,6 +798,11 @@ export async function build(root = ROOT) {
       themeData: await loader.load('/src/theme/themes.ts'),
       shared,
     });
+    // The static API's resources and the MCP server's tools (ADR 0015), from their tables.
+    const api = await loadApi((path) => loader.load(path));
+    pages['docs/api.md'] = { endpoints: endpointsRegion(api, LOCALES) };
+    pages['docs/mcp.md'] = { tools: toolsRegion(api, traceFiles(root)
+      .map((f) => f.replace(/\.trace\.json$/, ''))) };
     for (const [path, regions] of Object.entries(pages)) {
       const abs = join(root, path);
       if (!existsSync(abs)) throw new Error(`${path} is missing`);
