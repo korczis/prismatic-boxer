@@ -23,10 +23,11 @@ import {
 } from '../ui/version';
 import { MOTIONS } from './motions';
 import {
-  ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_TAKEN, ALGOGLYPH_URL, FAMILY, NEWS, newsText, PLATES,
-  plateTitle, plateUrl, SHARED,
+  ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_TAKEN, ALGOGLYPH_URL, FAMILY, PLATES, plateTitle,
+  plateUrl, SHARED,
 } from './family';
 import { liveCards, type LiveCard } from './live-cards';
+import { changesHref, news as newsEntries, newsAnchor, type NewsEntry } from './news';
 import {
   PRESETS, REPLAY_NOISE_MAX, REPLAY_NOISE_STEP, SHIFT, VIEW_DEFAULTS, VIEW_MOTIONS, ZOOM,
 } from './controls';
@@ -869,8 +870,9 @@ export function laboratory(base = '/'): string {
 const msg = (key: string): string => `{{t:${key}}}`;
 
 /**
- * One live card: one link to where its news item is in the app, the 3D component mounted over
- * its still by src/landing/carousel.ts while the slide is shown, the title and what plays.
+ * One live card: one link to where its feature is in the app, the 3D component mounted over
+ * its still by src/landing/carousel.ts while the slide is shown, the title and what plays; under
+ * it, a link to the feature's entry of the news and the release that made it news.
  */
 export function liveSlide(x: LiveCard, i: number, n: number): string {
   return `<div x-show="slide === ${i}" `
@@ -889,13 +891,15 @@ export function liveSlide(x: LiveCard, i: number, n: number): string {
     + `dark:bg-primary-950 dark:text-primary-300">${msg('news.carousel.plays')}</span>`
     + `<span data-plays>${x.plays.map(msg).join(' · ')}</span></span>`
     + `<span class="${CARD_TITLE} mt-1">${msg(x.title)}${icon('right', 'h-5 w-5 shrink-0')}</span>`
-    + '</span></a></div>';
+    + '</span></a>'
+    + `<a href="${esc(x.news)}" class="${BTN_GHOST} mt-1" data-testid="slide-news-${i}">`
+    + `${msg('news.carousel.entry')} v${esc(x.version)}</a></div>`;
 }
 
 /**
  * A Flowbite Pro carousel driven by Alpine (src/landing/main.ts): previous and next, one button
  * per slide, a pause control, arrow keys, no autoplay under reduced motion, a cross-fade only.
- * Its cards are the news list's (src/landing/live-cards.ts); its words the catalogue's, so the
+ * Its cards are the news's (src/landing/live-cards.ts); its words the catalogue's, so the
  * section speaks the page's language (`{{lang}}`).
  */
 export function carousel(base: string, cards: readonly LiveCard[] = liveCards(base)): string {
@@ -941,26 +945,51 @@ export function carousel(base: string, cards: readonly LiveCard[] = liveCards(ba
     + '</div></section>';
 }
 
-/** What landed lately: each with the app pages that hold it and its documentation. */
-export function news(base: string): string {
-  const c = STORY.news;
-  return '<section id="novinky" class="bg-white dark:bg-gray-950"><div class="mx-auto '
-    + 'max-w-screen-xl px-4 py-12 lg:py-20">'
-    + `<div class="mb-8 max-w-3xl"><h2 class="${H2}">${esc(c.title)}</h2>`
-    + `<p class="${LEAD}">${esc(c.lead)}</p></div>`
-    + '<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">'
-    + NEWS.map((x) => `<article data-testid="news-${esc(x.id)}" class="flex flex-col `
-      + 'rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 '
-      + `sm:p-6"><h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">`
-      + `${esc(newsText(x, 'title', LANG))}</h3><p class="mb-4 text-gray-600 dark:text-gray-300">`
-      + `${esc(newsText(x, 'body', LANG))}</p>`
-      + (x.figure ? figureImg(base, x.figure.name, newsText(x, 'alt', LANG), 'mt-auto') : '')
-      + '<div class="mt-auto flex flex-wrap items-center gap-2 pt-4">'
-      + (x.routes ?? []).map((r) => `<a href="${esc(appHref(base, r))}" class="${BTN_SECONDARY}" `
-        + `data-testid="news-open-${r}">${esc(c.open[r])}</a>`).join('')
-      + sourceChip({ label: `${c.doc}: ${x.doc.split('#')[0]}`, path: x.doc })
-      + '</div></article>').join('')
-    + `</div>${sectionCta(appHref(base, 'overview'), tr('next.news'), 'news')}</div></section>`;
+/** The releases of a news list, newest first, each with the entries it made news. */
+const byRelease = (entries: readonly NewsEntry[]): Array<[NewsEntry, NewsEntry[]]> => {
+  const out = new Map<string, NewsEntry[]>();
+  for (const e of entries) out.set(e.version, [...(out.get(e.version) ?? []), e]);
+  return [...out.values()].map((list) => [list[0], list]);
+};
+
+/**
+ * What landed lately (src/landing/news.ts): a Flowbite timeline of the releases, each with the
+ * features its feat changes name, every word the catalogue's in the page's language. An entry
+ * leads to the feature's place, to the changes that made it news (#/zmeny filtered) and to its
+ * document; a live card of the carousel leads to its entry here (`#novinka-<id>`).
+ */
+export function news(base: string, entries: readonly NewsEntry[] = newsEntries()): string {
+  const feature = (id: string, field: string) => msg(`showcase.feature.${id}.${field}`);
+  const entry = (e: NewsEntry) => `<li id="${newsAnchor(e.id)}" data-testid="news-${esc(e.id)}" `
+    + `data-news="${esc(e.id)}" class="flex scroll-mt-24 flex-col rounded-xl border `
+    + 'border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 sm:p-6">'
+    + `<h4 class="mb-2 text-lg font-bold text-gray-900 dark:text-white">${feature(e.id, 'title')}`
+    + `</h4><p class="mb-4 text-gray-600 dark:text-gray-300">${feature(e.id, 'line')}</p>`
+    + '<div class="mt-auto flex flex-wrap items-center gap-2">'
+    + `<a href="${esc(base + e.opens)}" class="${BTN_SECONDARY}" `
+    + `data-testid="news-open-${esc(e.id)}">${feature(e.id, 'action')}</a>`
+    + `<a href="${esc(`${base}app/${changesHref(e)}`)}" class="${BTN_GHOST}" `
+    + `data-testid="news-changes-${esc(e.id)}">${msg('news.list.changes')}</a>`
+    + (e.doc ? sourceChip({ label: e.doc, path: e.doc }) : '')
+    + '</div></li>';
+  const release = ([r, list]: [NewsEntry, NewsEntry[]]) => '<li class="mb-10 ms-6" '
+    + `data-testid="news-at-${esc(r.version)}">`
+    + '<span class="absolute -start-3 flex h-6 w-6 items-center justify-center rounded-full '
+    + 'bg-primary-100 ring-8 ring-white dark:bg-primary-900 dark:ring-gray-950">'
+    + `${icon('check', 'h-3.5 w-3.5 text-primary-800 dark:text-primary-300')}</span>`
+    + '<h3 class="mb-1 text-lg font-semibold text-gray-900 dark:text-white">'
+    + `<a href="${esc(`${base}app/#/zmeny?v=${r.version}`)}" class="${INLINE}" `
+    + `data-testid="news-version-${esc(r.version)}">v${esc(r.version)}</a></h3>`
+    + '<time class="mb-4 block text-sm text-gray-500 dark:text-gray-400" '
+    + `datetime="${esc(r.date)}">${esc(r.date)}</time>`
+    + `<ul class="grid grid-cols-1 gap-4 lg:grid-cols-2">${list.map(entry).join('')}</ul></li>`;
+  return '<section id="novinky" lang="{{lang}}" class="bg-white dark:bg-gray-950"><div '
+    + 'class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20">'
+    + `<div class="mb-8 max-w-3xl"><h2 class="${H2}">${msg('news.list.title')}</h2>`
+    + `<p class="${LEAD}">${msg('news.list.lead')}</p></div>`
+    + '<ol class="relative ms-3 border-s border-gray-200 dark:border-gray-700" '
+    + `data-testid="news-list">${byRelease(entries).map(release).join('')}</ol>`
+    + `${sectionCta(`${base}app/#/zmeny?kind=feat`, msg('news.list.all'), 'news')}</div></section>`;
 }
 
 /** The Po porodu programme: its own entry, which opens the app in the pink theme on its page.

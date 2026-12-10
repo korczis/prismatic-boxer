@@ -36,3 +36,4 @@ measurement.
 ## On the landing
 
 - Opens: `app/#/akademie`
+- Plays: `technique=uppercut`

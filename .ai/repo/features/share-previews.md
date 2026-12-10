@@ -12,7 +12,7 @@ domain: project
 rules: [project.readme-derived, project.everything-interlinked, project.e2e-covers-ui, project.new-code-tested, project.production-verified]
 docs: [README.md]
 related: [landing, readme-figures, library]
-tags: [seo, open-graph, sitemap, i18n]
+tags: [seo, open-graph, sitemap, i18n, share]
 ---
 
 ## What it does

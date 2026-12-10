@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { programmeAt, PROGRAMMES } from '../../src/demo/synth';
 import { ALGOGLYPH_CATALOGUE } from '../../src/landing/algoglyph-catalogue';
 import {
-  ALGOGLYPH_LIVE, FAMILY, NEWS, PLATES, plateTitle, plateUrl, SHARED,
+  ALGOGLYPH_LIVE, FAMILY, PLATES, plateTitle, plateUrl, SHARED,
 } from '../../src/landing/family';
 import { figure, figures } from '../../src/landing/figures';
 import {
@@ -19,9 +19,10 @@ import {
   firstParagraph, frontMatter, projectData, records, renderProject,
 } from '../../src/landing/project';
 import {
-  carousel, esc, externalChip, renderPage,
+  carousel, esc, externalChip, news as newsSection, renderPage,
 } from '../../src/landing/render';
 import { liveCards } from '../../src/landing/live-cards';
+import { changesHref, news, newsAnchor, type NewsEntry } from '../../src/landing/news';
 import { SITE_URL, STORY } from '../../src/landing/story';
 import { EXERCISES } from '../../src/vision/types';
 
@@ -103,17 +104,8 @@ describe('family, algoglyph and what is new', () => {
     expect(plateUrl('x')).toBe('https://korczis.github.io/algoglyph/#/p/x');
   });
 
-  it('links each novelty to a documentation heading and a picture that exist', () => {
-    const slug = (h: string) => h.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '')
-      .replace(/ /g, '-');
-    for (const x of NEWS) {
-      const image = x.figure ? `public/fig/${x.figure.name}.cs.svg` : x.image!.path;
-      expect(existsSync(image), image).toBe(true);
-      const [file, anchor] = x.doc.split('#');
-      const headings = readFileSync(file, 'utf8').split('\n').filter((l) => /^#{1,6} /.test(l))
-        .map((l) => slug(l.replace(/^#+ /, '')));
-      if (anchor) expect(headings).toContain(anchor);
-    }
+  it('links each news entry to a document that exists', () => {
+    for (const x of news()) if (x.doc) expect(existsSync(x.doc), x.doc).toBe(true);
   });
 
   it('lists every generated figure with the label it carries, and refuses one without', () => {
@@ -143,7 +135,7 @@ describe('the landing page markup', () => {
 
   it('renders the teaser, the laboratory, the carousel and every new section', () => {
     for (const id of ['teaser', 'lab', 'carousel', 'algoglyph-visit', 'hero-promise',
-      'footer-project', ...LAB_CHARTS, ...NEWS.map((x) => `news-${x.id}`),
+      'footer-project', ...LAB_CHARTS, ...news().map((x) => `news-${x.id}`),
       ...FAMILY.map((f) => `family-${f.id}`), ...PLATES.map((p) => `plate-${p.id}`)]) {
       expect(page, id).toContain(`data-testid="${id}"`);
     }
@@ -153,9 +145,9 @@ describe('the landing page markup', () => {
     expect(page).toContain('src="/b/fig/journey.cs.svg"');
   });
 
-  it('gives the carousel one live card, one dot and one link per news item', () => {
+  it('gives the carousel one live card, one dot and one link per news entry that plays', () => {
     const html = carousel('/');
-    const n = NEWS.length;
+    const n = liveCards('/').length;
     expect(html.match(/aria-roledescription="slide"/g)).toHaveLength(n);
     expect(html.match(/data-testid="slide-dot-/g)).toHaveLength(n);
     expect(html.match(/data-card data-testid="slide-link-/g)).toHaveLength(n);
@@ -167,7 +159,29 @@ describe('the landing page markup', () => {
     for (const x of liveCards('/')) {
       expect(html).toContain(`href="${esc(x.href)}"`);
       expect(html).toContain(`{{t:${x.title}}}`);
+      expect(html).toContain(`href="${x.news}"`);
     }
+    expect(html.match(/data-testid="slide-news-/g)).toHaveLength(n);
+  });
+
+  it('lists the news by release, each entry linked to its place, changes and document', () => {
+    const at = (id: string, version: string, doc?: string): NewsEntry => ({ id, version,
+      date: '2026-12-09', scopes: [id], changes: ['x'], opens: `app/#/${id}`, path: 'p',
+      ...(doc ? { doc } : {}) });
+    const html = newsSection('/b/', [at('academy', '1.2.0', 'docs/app.md'), at('glossary', '1.2.0'),
+      at('library', '1.1.0')]);
+    expect(html).toContain('lang="{{lang}}"');
+    expect(html).not.toMatch(/[ěščřžýáíéůú]/i);
+    expect(html.match(/data-testid="news-at-/g)).toHaveLength(2);
+    expect(html).toContain('href="/b/app/#/zmeny?v=1.2.0" class=');
+    expect(html).toContain(`id="${newsAnchor('academy')}"`);
+    expect(html).toContain('href="/b/app/#/academy" class=');
+    expect(html).toContain(`href="/b/app/${esc(changesHref(at('academy', '1.2.0')))}"`);
+    expect(html).toContain('{{t:showcase.feature.glossary.line}}');
+    expect(html.match(/data-source="docs\/app.md"/g)).toHaveLength(1);
+    // The page's own news is the derived one.
+    expect(renderPage('/').match(/data-testid="news-at-/g)!.length)
+      .toBe(new Set(news().map((e) => e.version)).size);
   });
 
   it('marks external links as such', () => {

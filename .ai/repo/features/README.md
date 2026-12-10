@@ -60,3 +60,12 @@ in `src/landing/showcase.strings.json`, keyed `feature.<id>.<field>` and `domain
 `tests/unit/landing-showcase.test.ts` refuses a record without its pairs and a pair that names
 no record.
 
+A record may add a second line, `- Plays: `<key>=<value> ...``, for what the demo athlete plays
+on its live card in the landing's carousel: `exercise`, `technique` or `plan` (one of the
+registries), `camera` (a preset), `hidden` (joint groups, comma-separated) and `colorBy=speed`.
+The landing's news (`src/landing/news.ts`) lists every record a feat change of CHANGELOG.md
+names, by the record's id or one of its tags (the lightest `weight` first when several tag the
+scope), at the newest release that names it; the carousel shows the entries with a `Plays` line.
+`tests/unit/news.test.ts` refuses a `Plays` line no feat change reaches, and
+`tests/unit/live-cards.test.ts` one that names nothing the registries hold.
+

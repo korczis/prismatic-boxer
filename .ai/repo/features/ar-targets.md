@@ -41,3 +41,4 @@ A labelled landmark trace of real punches, from a person who consented, replayed
 ## On the landing
 
 - Opens: `app/#/ar?src=demo`
+- Plays: `exercise=shadowbox camera=front`

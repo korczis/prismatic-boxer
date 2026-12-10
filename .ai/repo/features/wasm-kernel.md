@@ -13,7 +13,7 @@ rules: [project.wasm-kernel-tested, project.new-code-tested]
 docs: [docs/wasm.md, docs/biomechanics.md]
 adrs: [adr-0003, adr-0012]
 related: [camera-recognition, content-per-file]
-tags: [wasm, rust, performance]
+tags: [wasm, rust, performance, kernel]
 ---
 
 ## What it does

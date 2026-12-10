@@ -203,10 +203,6 @@
       "cs": "Otevřít tréninkové plány",
       "en": "Open the training plans"
     },
-    "next.news": {
-      "cs": "Otevřít aplikaci",
-      "en": "Open the app"
-    },
     "feature.ambient-background.title": {
       "cs": "Živé pozadí",
       "en": "Living background"
@@ -410,6 +406,18 @@
     "feature.legs-and-core.action": {
       "cs": "Návod na dřep",
       "en": "Squat guide"
+    },
+    "feature.postpartum.title": {
+      "cs": "Po porodu",
+      "en": "After birth"
+    },
+    "feature.postpartum.line": {
+      "cs": "Dech, pánevní dno, jemná mobilita, kalanetika, jóga a pilates v krátkých dnech, které začnou až po svolení lékaře nebo fyzioterapeuta, v růžovém vzhledu.",
+      "en": "Breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days that start only once a doctor or physiotherapist has said yes, in the pink theme."
+    },
+    "feature.postpartum.action": {
+      "cs": "Otevřít Po porodu",
+      "en": "Open After birth"
     },
     "feature.academy.title": {
       "cs": "Akademie",
