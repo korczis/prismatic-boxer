@@ -46,7 +46,18 @@ projects BoxER is built on, from `src/landing/ecosystem.ts`.
 - The hero athlete and the virtual camera read a joint's confidence by the app's one rule
   (`visibility` in `src/analysis/geometry.ts`): a missing, NaN or infinite confidence is unseen,
   so it is neither drawn nor counted in the framing.
-- The number and the names of the exercises in the copy come from `EXERCISES`.
+- The number and the names of the exercises in the copy come from `EXERCISES`: the meta
+  description, the triage station, the diagnosis (which analysers are Rhai scripts, from
+  `EXERCISE_FILES`) and where to put the phone (each guide's camera facing). The hero and the
+  laboratory offer every exercise the synthetic athlete performs alone (`programmeFor` in
+  `src/landing/motions.ts`), then its faults.
+- Every mark leads to its place in the app (liveness audit of 2026-12-09, plan I068-I073): each
+  station of the chart and of the pipeline, each teaser number (the frames sent off the device are
+  `uploadCalls()`, counted in `src/` by the build), each algoglyph plate's rows (the snapshot's
+  day beside its count), each Po porodu style (`#/po-porodu?style=`), each feature of
+  `/projekt/` with an app `Opens`. The navbar is built from the page's own sections; the
+  routine's numbers are the default routine's (`src/landing/control.ts`).
+  `tests/e2e/regions.spec.ts` clicks every one of them.
 - The plan count and the glossary (count and one term per group) are whole-card links
   (`data-card`) into the app, derived from `PLANS` and `GLOSSARY`.
 - The gate `scripts/gates/claims.mjs` (run by `scripts/gates/run.mjs`, so by gate `gates`)
