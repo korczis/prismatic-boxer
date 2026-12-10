@@ -17,7 +17,8 @@ order: 100
 `gates.yaml` tells Majordomus what this repository's CI runs, so `doctor`, `evidence` and
 `finish` judge from the declaration instead of guessing.
 
-It describes `.github/workflows/ci.yml` (one job, `verify`) and the deploy chain in
+It describes `.github/workflows/ci.yml` (`build` → `checks` beside the end-to-end shards
+`e2e` → `verify`, the required check that needs all of them) and the deploy chain in
 `.github/workflows/pages.yml` (`ci` → `deploy` → "Verify production"). Every push runs every
 gate, so the single class matches every path. The gate `published` is asked by `majordomus
 finish`, not by CI: it reads origin/main, the served `revision.txt` and the Pages run's

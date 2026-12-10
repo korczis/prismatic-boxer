@@ -68,9 +68,14 @@ export function policySummary(text) {
   };
 }
 
-/** The jobs of a workflow file and the named steps of each, in order. */
+/**
+ * The jobs of a workflow file and the named steps of each, in order. A matrix job's name reads
+ * its expressions: `${{ matrix.shard }}` as *shard*, `${{ strategy.job-total }}` as the number of
+ * jobs its matrix lists (`shard: [1, 2, 3]`).
+ */
 export function workflowJobs(text) {
   const jobs = [];
+  const totals = new Map();
   let inJobs = false;
   let job = null;
   for (const line of text.split('\n')) {
@@ -92,6 +97,12 @@ export function workflowJobs(text) {
     if (needs) job.needs = needs[1].split(',').map((s) => s.trim());
     const step = /^ {6}- name:\s*(.+)$/.exec(line);
     if (step) job.steps.push(step[1].trim());
+    const axis = /^ {8}[\w-]+:\s*\[([^\]]*)\]\s*$/.exec(line);
+    if (axis) totals.set(job, (totals.get(job) ?? 1) * inlineList(`[${axis[1]}]`).length);
+  }
+  for (const j of jobs) {
+    j.name = j.name.replace(/\$\{\{\s*matrix\.([\w-]+)\s*\}\}/g, '*$1*')
+      .replace(/\$\{\{\s*strategy\.job-total\s*\}\}/g, String(totals.get(j) ?? 'N'));
   }
   return jobs;
 }
