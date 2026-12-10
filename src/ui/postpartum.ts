@@ -6,6 +6,7 @@ import { BTN, CARD, CARD_LINK, esc, icon, onAction, pageHeader } from './dom';
 import { explainer, type PageExplanation } from './explain';
 import { counted } from './labels';
 import { href, type Route } from './router';
+import { t } from '../i18n/t';
 
 /**
  * The Po porodu page (plan I051): the programme of content/postpartum/programme.json, behind a one-time
@@ -125,11 +126,19 @@ function honestyHtml(known: Set<string>): string {
   </div>`;
 }
 
-/** The days as cards: each one link to its day. */
-function daysHtml(known: Set<string>): string {
+/** The days as cards: each one link to its day; with a style (`?style=`, the landing's style
+ *  links), only the days that train it, and a way back to all of them. */
+function daysHtml(known: Set<string>, style: string | null = null): string {
+  const shown = (d: Day) => !style || d.blocks.some((b) => P.moves[b.move].style === style);
+  const only = style ? `<p class="mb-3 flex flex-wrap items-center gap-x-2 ${TEXT}"
+    data-testid="postpartum-style" data-style="${esc(style)}">${esc(t('postpartum.ui.onlyStyle',
+    { style: localized(P.styles[style]) }))}<a href="#${POSTPARTUM_PATH}" class="${LINK}
+    inline-flex min-h-11 items-center" data-testid="postpartum-style-clear">${esc(localized(
+    P.ui.allDays))}</a></p>` : '';
   return `<section aria-labelledby="days-title"><h2 id="days-title" class="${H2}">${esc(localized(
-    P.ui.days))}</h2><ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
-    data-testid="postpartum-days">${P.days.map((d, i) => {
+    P.ui.days))}</h2>${only}<ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+    data-testid="postpartum-days">${P.days.filter(shown).map((d) => {
+      const i = P.days.indexOf(d);
       const styles = [...new Set(d.blocks.map((b) => localized(P.styles[P.moves[b.move].style])))];
       const coming = d.blocks.filter((b) => statusOf(P.moves[b.move], b.move, known) === 'coming')
         .length;
@@ -281,6 +290,8 @@ function paintPlayer(root: HTMLElement, t: DayTimer | null, d: Day): void {
 export function renderPostpartum(root: HTMLElement, route: Route): () => void {
   const known = recognised();
   const day = P.days.find((d) => d.id === route.params.get('day')) ?? null;
+  const asked = route.params.get('style');
+  const style = asked && asked in P.styles ? asked : null;
   let timer: DayTimer | null = null;
   let beat: ReturnType<typeof setInterval> | null = null;
   const stopBeat = () => {
@@ -297,7 +308,7 @@ export function renderPostpartum(root: HTMLElement, route: Route): () => void {
         <p class="max-w-3xl text-lg text-gray-700 dark:text-gray-300">${esc(localized(P.lead))}</p>
         ${day ? '' : explainer(postpartumExplanation())}
         ${safetyHtml(cleared)}
-        ${day ? dayHtml(day, cleared, known) : `${honestyHtml(known)}${daysHtml(known)}`}
+        ${day ? dayHtml(day, cleared, known) : `${honestyHtml(known)}${daysHtml(known, style)}`}
       </div>`;
     const box = root.querySelector<HTMLInputElement>('[data-testid="postpartum-confirm"]');
     box?.addEventListener('change', () => {

@@ -185,6 +185,19 @@ const read = (root: string, p: string): string =>
   (existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8') : '');
 const count = (text: string, re: RegExp): number => text.match(re)?.length ?? 0;
 
+/**
+ * A call that could send something off the device: a beacon, a socket, a request object, a peer
+ * connection or a POST. Written so this line does not match itself.
+ */
+export const UPLOAD_CALL = new RegExp(['navigator\\.sendBeacon', 'new\\sWebSocket',
+  'new\\sXMLHttpRequest', 'RTC[P]eerConnection', 'method:\\s*[\'"]POST[\'"]'].join('|'), 'g');
+
+/** How many such calls the app's sources hold (src/): the landing's "0 frames sent" is this. */
+export function uploadCalls(root = process.cwd()): number {
+  return filesUnder(root, 'src').filter((p) => /\.(ts|js|mjs)$/.test(p))
+    .reduce((n, p) => n + count(read(root, p), UPLOAD_CALL), 0);
+}
+
 /** A test declared in source: `test('…'`, `it('…'`, `test.skip(…` and the like. */
 export const TEST_DECLARATION = /^\s*(?:test|it)(?:\.(?:only|skip|fixme|fail))?\(\s*['"`]/gm;
 /** A release section of CHANGELOG.md: `## v1.2.0 — 2026-12-08`. */

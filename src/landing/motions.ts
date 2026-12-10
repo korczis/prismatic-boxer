@@ -1,25 +1,68 @@
 import { EXERCISE_FILES } from '../content';
 import { PROGRAMMES, truthCount, type Segment } from '../demo/synth';
-import type { Exercise } from '../vision/types';
+import { translate } from '../i18n/t';
+import { EXERCISE_NAME } from '../ui/labels';
+import { EXERCISES, type Exercise } from '../vision/types';
 
-/** The motions the hero simulator can show, in picker order. */
-export const MOTIONS = [
-  { id: 'pushups', label: 'Kliky', programme: 'pushups' },
-  { id: 'circles', label: 'Točení', programme: 'circles' },
-  { id: 'shadowbox', label: 'Shadowbox', programme: 'shadowbox' },
-  { id: 'faults', label: 'Chyby', programme: 'faults' },
-] as const;
+/** The exercise the athlete's labels give a segment; undefined for a drill they do not label. */
+function labelled(s: Segment): Exercise | null | undefined {
+  try {
+    return truthCount(s.motion, s.ms).exercise;
+  } catch {
+    return undefined;
+  }
+}
 
-export type MotionId = (typeof MOTIONS)[number]['id'];
+/** The non-idle segments of a programme, with the exercise the athlete's labels give each. */
+const exercisesIn = (p: readonly Segment[]): Array<Exercise | null | undefined> =>
+  p.filter((s) => s.motion !== 'idle').map(labelled);
 
-export const DEFAULT_MOTION: MotionId = 'pushups';
+/**
+ * The programme that shows one exercise alone, as plainly as the athlete has it: of the programmes
+ * whose every segment is that exercise, the one with the fewest segments (the first on a tie).
+ */
+export function programmeFor(e: Exercise,
+  programmes: Readonly<Record<string, readonly Segment[]>> = PROGRAMMES): string | undefined {
+  return Object.entries(programmes)
+    .map(([name, p]) => ({ name, xs: exercisesIn(p) }))
+    .filter((x) => x.xs.length > 0 && x.xs.every((y) => y === e))
+    .sort((a, b) => a.xs.length - b.xs.length)[0]?.name;
+}
+
+/** The programme of the athlete's faults, after the exercises in the picker. */
+export const FAULTS = 'faults';
+
+/**
+ * The motions the hero simulator and the laboratory can show, in picker order: every exercise of
+ * EXERCISES the synthetic athlete performs alone (its id is the exercise's, its name the
+ * catalogue's), then the faults. A new exercise with a programme is offered with no edit here.
+ */
+export const MOTIONS: ReadonlyArray<{ id: string; label: string; programme: string }> = [
+  ...EXERCISES.flatMap((e) => {
+    const programme = programmeFor(e);
+    return programme ? [{ id: e, label: EXERCISE_NAME[e], programme }] : [];
+  }),
+  { id: FAULTS, label: translate('showcase.motion.faults'), programme: FAULTS },
+];
+
+export type MotionId = string;
+
+/** Old addresses named arm circles by their programme; a shared link still opens them. */
+const ALIASES: Readonly<Record<string, MotionId>> = { circles: 'armCircles' };
+
+/** The motion an address names, its old name resolved; null when it names none. */
+export const motionOf = (x: string | null): MotionId | null => {
+  const m = x !== null && x in ALIASES ? ALIASES[x] : x;
+  return isMotion(m) ? m : null;
+};
+
+export const DEFAULT_MOTION: MotionId = 'pushups' satisfies Exercise;
 
 export const isMotion = (x: unknown): x is MotionId => MOTIONS.some((m) => m.id === x);
 
 /** The motion named by `?motion=` in a query string, or the default. */
 export function readMotion(search: string): MotionId {
-  const m = new URLSearchParams(search).get('motion');
-  return isMotion(m) ? m : DEFAULT_MOTION;
+  return motionOf(new URLSearchParams(search).get('motion')) ?? DEFAULT_MOTION;
 }
 
 /**
@@ -44,8 +87,11 @@ export function writeMaximised(search: string, on: boolean): string {
   return s ? `?${s}` : '';
 }
 
+/** The programme a motion plays; an old name (the virtual camera's `circles`) resolves too. */
 export function programmeOf(motion: MotionId): Segment[] {
-  const m = MOTIONS.find((x) => x.id === motion)!;
+  const id = motionOf(motion);
+  const m = MOTIONS.find((x) => x.id === id);
+  if (!m) throw new Error(`no motion ${motion}`);
   return PROGRAMMES[m.programme];
 }
 

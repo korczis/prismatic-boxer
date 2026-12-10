@@ -12,15 +12,16 @@ import { SEEN_VISIBILITY } from '../../src/vision/framing';
 import { BONES, EXERCISES } from '../../src/vision/types';
 import { EXERCISE_NAME, FAULT_TEXT } from '../../src/ui/labels';
 import {
-  DEFAULT_MOTION, exercisesOf, isMotion, MOTIONS, needsScripts, programmeOf, readMaximised,
-  readMotion, writeMaximised, writeMotion,
+  DEFAULT_MOTION, exercisesOf, isMotion, motionOf, MOTIONS, needsScripts, programmeFor,
+  programmeOf, readMaximised, readMotion, writeMaximised, writeMotion,
 } from '../../src/landing/motions';
+import { EXERCISE_FILES } from '../../src/content';
 import { P5_VERSION, preventTranslationFetch, translationKey } from '../../src/landing/p5-offline';
 import { byRole, ECOSYSTEM, ROLE_NAME, ROLE_ORDER } from '../../src/landing/ecosystem';
 import { pipelines, pipelineSvg } from '../../src/landing/pipeline';
 import {
-  appHref, ecosystem, esc, FOOTER_CLOSE, FOOTER_OPEN, footer, NAV_CLOSE, NAV_OPEN, prose,
-  renderPage, sourceChip,
+  appHref, ecosystem, esc, FOOTER_CLOSE, FOOTER_OPEN, footer, landingSections, NAV_CLOSE,
+  NAV_OPEN, NAV_PRIMARY, navbar, prose, renderPage, sourceChip,
 } from '../../src/landing/render';
 import {
   APP_ROUTES, num, REPO_URL, SITE_URL, sourceUrl, STORY, STORY_STATUS, type SourceLink,
@@ -31,6 +32,9 @@ import {
   circlesOption, circleVitals, elbowOption, elbowVitals, tokens,
 } from '../../src/landing/vitals';
 import { programmeAt, programmeLength, PROGRAMMES } from '../../src/demo/synth';
+import { plannedTotals } from '../../src/landing/control';
+import { defaultRoutine } from '../../src/store/journal';
+import { DEFAULT_SETTINGS } from '../../src/workout/types';
 
 describe('story', () => {
   it('tells the six stations of an emergency visit, in order, with unique anchors', () => {
@@ -41,8 +45,16 @@ describe('story', () => {
     const ids = STORY.chart.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const c of STORY.chart) expect(c.points.length).toBeGreaterThan(0);
-    expect(STORY.chart[4].body).toContain('900 s');
-    expect(STORY.chart[4].body).toContain('285 s');
+    // The numbers are the default routine's, as the app builds it (src/landing/control.ts).
+    const t = plannedTotals();
+    expect(t).toMatchObject({ workS: 900, restS: 285, sets: 8, repsBy: { pushups: 20 } });
+    const body = STORY.chart[4].body as (x: typeof t) => string;
+    expect(body(t)).toContain(`${num(t.workS)} s měřené práce`);
+    expect(body(t)).toContain(t.reps);
+    expect((STORY.chart[3].body as (x: typeof t) => string)(t))
+      .toContain(t.order.map((e) => EXERCISE_NAME[e]).join(' → '));
+    expect(plannedTotals({ ...defaultRoutine(DEFAULT_SETTINGS), order: ['squats'] }))
+      .toMatchObject({ workS: 0, sets: 2, repsBy: { squats: 27 } });
   });
 
   it('says the tagline and names the mechanism of every station', () => {
@@ -101,12 +113,29 @@ describe('story', () => {
 
 describe('the motions of the simulator', () => {
   it('show the exercises their programmes show, and need the scripts of the scripted ones', () => {
+    // Every exercise the athlete performs alone is a motion of its own, then the faults.
     expect(Object.fromEntries(MOTIONS.map((m) => [m.id, exercisesOf(m.id)]))).toEqual({
-      pushups: ['pushups'], circles: ['armCircles'], shadowbox: ['shadowbox'],
+      ...Object.fromEntries(EXERCISES.map((e) => [e, [e]])),
       faults: ['pushups', 'shadowbox'],
     });
+    expect(MOTIONS.map((m) => m.label).slice(0, EXERCISES.length))
+      .toEqual(EXERCISES.map((e) => EXERCISE_NAME[e]));
     expect(MOTIONS.filter((m) => needsScripts(m.id)).map((m) => m.id))
-      .toEqual(['pushups', 'circles', 'faults']);
+      .toEqual([...EXERCISES.filter((e) => e in EXERCISE_FILES), 'faults']);
+  });
+
+  it('take each exercise from the programme that shows it alone, fewest segments first', () => {
+    expect(programmeFor('armCircles')).toBe('circles');
+    expect(programmeFor('jumpingJacks')).toBe('jacks');
+    // A programme of several segments of one exercise loses to one of a single segment.
+    expect(programmeFor('shadowbox', {
+      many: [{ motion: 'shadowbox', ms: 1 }, { motion: 'shadowbox', ms: 1 }],
+      one: [{ motion: 'idle', ms: 1 }, { motion: 'shadowbox', ms: 1 }],
+    })).toBe('one');
+    expect(programmeFor('plank', { none: [{ motion: 'idle', ms: 1 }] })).toBeUndefined();
+    // A drill the athlete's labels do not count qualifies for no exercise.
+    expect(programmeFor('shadowbox', { drill: [{ motion: 'boxOrthodox', ms: 1 }] }))
+      .toBeUndefined();
   });
 });
 
@@ -115,7 +144,14 @@ describe('motion state in the URL', () => {
     expect(readMotion('')).toBe(DEFAULT_MOTION);
     expect(readMotion('?motion=nope')).toBe(DEFAULT_MOTION);
     expect(readMotion('?motion=faults')).toBe('faults');
-    expect(writeMotion('?utm=x', 'circles')).toBe('?utm=x&motion=circles');
+    expect(writeMotion('?utm=x', 'armCircles')).toBe('?utm=x&motion=armCircles');
+    // An old link that named arm circles by their programme still opens them.
+    expect(readMotion('?motion=circles')).toBe('armCircles');
+    expect(motionOf(null)).toBeNull();
+    // The virtual camera still names arm circles by their programme.
+    expect(programmeOf('circles')).toBe(programmeOf('armCircles'));
+    expect(() => programmeOf('nope')).toThrow(/no motion nope/);
+    expect(motionOf('nope')).toBeNull();
     expect(readMaximised('?max=hero')).toBe(true);
     expect(readMaximised('?max=other')).toBe(false);
     expect(writeMaximised('?motion=faults', true)).toBe('?motion=faults&max=hero');
@@ -276,7 +312,7 @@ describe('page markup', () => {
       expect(page).toContain(`data-testid="${id}"`);
     }
     for (const f of STORY.faq) expect(page).toContain(esc(f.q));
-    for (const l of STORY.nav.links) expect(page).toContain(`href="${l.href}"`);
+    for (const id of landingSections()) expect(page).toContain(`href="#${id}" data-nav="${id}"`);
   });
 
   it('renders source links as chips and prose with inline links', () => {
@@ -292,7 +328,17 @@ describe('page markup', () => {
 
   it('keeps every in-page link pointing at an anchor that exists', () => {
     const anchors = new Set([...page.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
-    for (const l of STORY.nav.links) expect(anchors).toContain(l.href.slice(1));
+    for (const id of landingSections()) expect(anchors).toContain(id);
+  });
+
+  it('builds the navbar from the sections: the primary ones in its row, the rest behind more', () => {
+    const bar = navbar('/', '', ['funkce', 'novinky']);
+    expect(bar).toContain('href="#funkce" data-nav="funkce" class="flex');
+    expect(bar).toContain('data-dropdown-toggle="nav-more"');
+    expect(bar).toMatch(/id="nav-more"[^]*href="#novinky"/);
+    expect(navbar('/', '', ['funkce'])).not.toContain('nav-more');
+    expect(navbar('/', '/x/', ['faq'])).toContain('href="/x/#faq"');
+    expect(landingSections()).toEqual(expect.arrayContaining([...NAV_PRIMARY]));
   });
 });
 

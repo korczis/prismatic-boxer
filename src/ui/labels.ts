@@ -114,7 +114,7 @@ export const ADVICE_TEXT = table('labels.advice', ['nobody', 'back', 'closer', '
 const SCRIPTED = Object.keys(EXERCISE_FILES) as Exercise[];
 
 /** A list in the page's language: "kliky, dřepy a výpady", "push-ups, squats and lunges". */
-const enumerate = (xs: readonly string[]) =>
+export const enumerate = (xs: readonly string[]): string =>
   new Intl.ListFormat(intlTag(), { type: 'conjunction' }).format(xs);
 
 /** The first letter capitalised. */

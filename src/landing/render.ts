@@ -2,7 +2,10 @@
 // into index.html), so the page is complete before any script runs. Alpine directives in the
 // markup are bound by src/landing/main.ts. Class lists are adapted from the Flowbite Pro
 // marketing blocks (header, hero, feature, FAQ, footer).
+import PKG from '../../package.json' with { type: 'json' };
 import { techniqueKindOf } from '../entities/kinds/refs';
+import { entryById } from '../analysis/glossary';
+import type { Ref } from '../entities/types';
 import { entityHref } from '../entities/route';
 import { DEMO_FPS } from '../replay/demo';
 import { weeklyLoad, type Week } from '../store/analyses';
@@ -13,13 +16,15 @@ import { maxButton } from '../ui/viz-frame';
 import type { Exercise } from '../vision/types';
 import { byRole, ROLE_NAME } from './ecosystem';
 import { pipelines } from './pipeline';
+import { plannedTotals } from './control';
+import { circleVitals, elbowVitals } from './vitals';
 import {
   build, FOOTER_STYLE, versionAnnouncement, versionHtml, type BuildInfo,
 } from '../ui/version';
 import { MOTIONS } from './motions';
 import {
-  ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_URL, FAMILY, NEWS, newsText, PLATES, plateTitle,
-  plateUrl, SHARED,
+  ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_TAKEN, ALGOGLYPH_URL, FAMILY, NEWS, newsText, PLATES,
+  plateTitle, plateUrl, SHARED,
 } from './family';
 import { liveCards, type LiveCard } from './live-cards';
 import {
@@ -37,11 +42,11 @@ import {
 } from './story';
 import { tileGroups, tiles, type Tile } from './tiles';
 import {
-  featureGroups, repoFacts, rulePath, type FeatureCard, type FeatureGroup, type RepoFacts,
-  type Shown,
+  featureGroups, repoFacts, rulePath, uploadCalls, type FeatureCard, type FeatureGroup,
+  type RepoFacts, type Shown,
 } from './showcase';
 import { LANG, tr, type Lang } from './showcase-i18n';
-import { LEVEL_TEXT } from '../ui/labels';
+import { countWord, EXERCISE_NAME, LEVEL_TEXT } from '../ui/labels';
 import { LEVELS, PLANS, type Level, type Plan } from '../workout/plans';
 import { localized } from '../i18n/t';
 import { postpartumHref, PROGRAMME } from '../postpartum/programme';
@@ -152,8 +157,8 @@ export const FOOTER_CLOSE = '</footer>';
  * The two faces of a [data-ambient-toggle] button (mountAmbient() in src/ambient/index.ts shows
  * the one that applies): moving content needs a way to stop it on the page itself (WCAG 2.2.2).
  */
-const ambientFaces = (label: string): string => ([['on', 'pause', STORY.nav.ambientOff],
-  ['off', 'play', STORY.nav.ambientOn]] as const).map(([when, name, text]) =>
+const ambientFaces = (label: string): string => ([['on', 'pause', tr('nav.ambientOff')],
+  ['off', 'play', tr('nav.ambientOn')]] as const).map(([when, name, text]) =>
   `<span data-when="${when}" class="inline-flex items-center gap-2"${when === 'off' ? ' hidden'
     : ''}>${icon(name)}<span class="${label}">${esc(text)}</span></span>`).join('');
 
@@ -172,15 +177,39 @@ export function themeToggle(lang: Lang = LANG): string {
     + '</button>';
 }
 
+/** The sections the navbar names in its row; every other section of the page is under "more". */
+export const NAV_PRIMARY = ['funkce', 'zaber', 'metoda', 'cviky', 'technika', 'faq'] as const;
+
+let sections: string[] | null = null;
+/** The anchors of the landing's sections in page order, read from the page as it is rendered:
+ *  a new section is in the navbar with no edit (its short name: `showcase.nav.<id>`). */
+export const landingSections = (): string[] => (sections ??= [...renderMain('/')
+  .matchAll(/<section id="([^"]+)"/g)].map((m) => m[1]));
+
 /** The navbar; `prefix` is put before the in-page anchors (the landing's address elsewhere). */
-export function navbar(base: string, prefix = ''): string {
-  const n = STORY.nav;
+export function navbar(base: string, prefix = '', ids: readonly string[] = landingSections()):
+  string {
+  const label = (id: string) => esc(tr(`nav.${id}`));
+  const primary = ids.filter((id) => (NAV_PRIMARY as readonly string[]).includes(id));
+  const rest = ids.filter((id) => !primary.includes(id));
   // From lg to xl the links stand closer, so the bar with the background's switch keeps one row.
-  const links = n.links.map((l) => '<li><a href="' + esc(prefix + l.href) + '" class="flex min-h-12 '
-    + 'items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 lg:px-2 xl:px-3 '
-    + 'lg:hover:bg-transparent '
-    + 'lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-800 '
-    + `dark:lg:hover:bg-transparent dark:lg:hover:text-primary-400">${esc(l.label)}</a></li>`);
+  const item = 'flex min-h-12 items-center rounded-lg px-3 text-gray-700 hover:bg-gray-100 lg:px-2 '
+    + 'xl:px-3 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 '
+    + 'dark:hover:bg-gray-800 dark:lg:hover:bg-transparent dark:lg:hover:text-primary-400';
+  const links = primary.map((id) => `<li><a href="${esc(`${prefix}#${id}`)}" `
+    + `data-nav="${esc(id)}" class="${item}">${label(id)}</a></li>`);
+  // The rest behind one Flowbite dropdown, so the row stays one line and every section is reached.
+  if (rest.length) {
+    links.push('<li><button type="button" id="nav-more-button" data-dropdown-toggle="nav-more" '
+      + `data-testid="nav-more" aria-haspopup="true" class="${item} w-full justify-between gap-1 `
+      + `lg:w-auto">${esc(tr('nav.more'))}${icon('right', 'h-4 w-4 rotate-90')}</button>`
+      + '<div id="nav-more" class="z-50 hidden w-60 rounded-lg border border-gray-200 bg-white '
+      + 'shadow-lg dark:border-gray-700 dark:bg-gray-900"><ul class="py-2" '
+      + 'aria-labelledby="nav-more-button">' + rest.map((id) => `<li><a href="${esc(
+        `${prefix}#${id}`)}" data-nav="${esc(id)}" class="flex min-h-12 items-center px-4 `
+        + 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">'
+        + `${label(id)}</a></li>`).join('') + '</ul></div></li>');
+  }
   return NAV_OPEN + '<div class="mx-auto flex max-w-screen-xl flex-wrap '
     + 'items-center justify-between">'
     + `<a href="${esc(base)}" class="flex min-h-12 items-center gap-2 text-lg text-gray-900 `
@@ -191,10 +220,10 @@ export function navbar(base: string, prefix = ''): string {
     + `data-ambient-toggle data-testid="ambient-toggle">${ambientFaces('sr-only')}</button></span>`
     + themeToggle()
     + `<a href="${esc(appHref(base, 'overview'))}" data-testid="nav-open" `
-    + `class="${BTN_BASE} hidden sm:inline-flex">${esc(n.open)}</a>`
+    + `class="${BTN_BASE} hidden sm:inline-flex">${esc(tr('nav.open'))}</a>`
     + `<button type="button" data-collapse-toggle="nav-menu" aria-controls="nav-menu" `
     + `aria-expanded="false" class="${ICON_BTN} lg:hidden" data-testid="nav-menu-toggle">`
-    + `<span class="sr-only">${esc(n.menu)}</span>${icon('menu', 'h-6 w-6')}</button></div>`
+    + `<span class="sr-only">${esc(tr('nav.menu'))}</span>${icon('menu', 'h-6 w-6')}</button></div>`
     + '<div id="nav-menu" class="hidden w-full items-center justify-between lg:order-1 '
     + 'lg:flex lg:w-auto"><ul class="mt-2 flex flex-col font-medium lg:mt-0 lg:flex-row '
     // The language switcher (ADR 0014), rendered per page by src/i18n/html.ts.
@@ -238,7 +267,8 @@ function simulator(base: string): string {
     + `${esc(s.count)}</span><span data-testid="hero-count" x-text="count" `
     + ':data-count="count" data-count="0" '
     + 'class="text-4xl font-black tabular-nums leading-none">0</span></span></div></div>'
-    + `<div role="group" aria-label="Pohyb" class="flex flex-wrap gap-2">${picker.join('')}</div>`
+    + `<div role="group" aria-label="${esc(STORY.lab.motion)}" class="flex flex-wrap gap-2">`
+    + `${picker.join('')}</div>`
     + '<p class="flex flex-wrap items-center gap-x-2 text-xs text-gray-400">'
     + `${esc(s.note)}${sourceChip(s.source)}</p>`
     + '<div class="flex items-start justify-between gap-3">'
@@ -317,6 +347,7 @@ export function why(base = '/'): string {
 }
 
 export function chart(base = '/'): string {
+  const totals = plannedTotals();
   const items = STORY.chart.map((c, i) => `<li id="${esc(c.id)}" `
     + `data-testid="station-${esc(c.id)}" `
     + 'class="relative flex flex-col rounded-xl border border-gray-200 bg-white p-6 '
@@ -325,13 +356,16 @@ export function chart(base = '/'): string {
     + `<span class="tabular-nums">${String(i + 1).padStart(2, '0')}</span>`
     + `<span class="h-px w-6 bg-current"></span>${esc(c.station)}</p>`
     + `<h3 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">${esc(c.title)}</h3>`
-    + `<p class="mb-3 text-gray-600 dark:text-gray-300">${esc(c.body)}</p>`
+    + `<p class="mb-3 text-gray-600 dark:text-gray-300">${esc(typeof c.body === 'function'
+      ? c.body(totals) : c.body)}</p>`
     + '<p class="mb-4 border-l-2 border-primary-400 pl-3 text-sm text-gray-700 '
     + `dark:text-gray-300">${esc(c.mechanism)}</p>`
     + '<ul class="mb-4 space-y-2 text-sm text-gray-600 dark:text-gray-400">'
     + c.points.map((p) => '<li class="flex gap-2"><span class="mt-0.5 shrink-0 text-primary-700 '
       + `dark:text-primary-400">${icon('check', 'h-4 w-4')}</span>${esc(p)}</li>`).join('')
-    + '</ul><div class="mt-auto flex flex-wrap gap-1 border-t border-gray-200 pt-2 '
+    + `</ul><a href="${esc(`${base}app/${c.app}`)}" data-testid="station-open-${esc(c.id)}" `
+    + `class="${INLINE} mb-2 mt-auto w-fit">${esc(tr('chart.open'))}</a>`
+    + '<div class="flex flex-wrap gap-1 border-t border-gray-200 pt-2 '
     + `dark:border-gray-800">${c.links.map(sourceChip).join('')}</div></li>`);
   return '<section class="bg-white dark:bg-gray-950" aria-labelledby="chorobopis">'
     + '<div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20">'
@@ -344,14 +378,19 @@ export function chart(base = '/'): string {
 
 export function vitals(base = '/'): string {
   const v = STORY.vitals;
-  const card = (id: string, c: typeof v.elbow | typeof v.circles) => `<figure data-frame="${id}" `
+  // The charts draw these same runs in the page (src/landing/charts.ts): their counts name them.
+  const elbow = elbowVitals();
+  const circles = circleVitals().circles;
+  const turns = (d: 'forward' | 'backward') => circles.filter((x) => x.direction === d).length;
+  const card = (id: string, c: typeof v.elbow | typeof v.circles, label: string) =>
+    `<figure data-frame="${id}" `
     + 'class="flex flex-col rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 '
     + 'dark:bg-gray-900 sm:p-6"><figcaption class="mb-3 flex items-start justify-between gap-2">'
     + `<span><span class="block text-lg font-bold text-gray-900 dark:text-white">${esc(c.title)}`
     + `</span><span class="mt-1 block text-sm text-gray-600 dark:text-gray-400">${esc(c.explain)}`
     + `</span></span>${maxButton(id, c.title)}</figcaption>`
     + `<div id="chart-${id}" data-testid="chart-${id}" data-chart="${id}" `
-    + `class="chart-box w-full" role="img" aria-label="${esc(c.label)}"></div>`
+    + `class="chart-box w-full" role="img" aria-label="${esc(label)}"></div>`
     + '<p class="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-gray-500 '
     + `dark:text-gray-400">${esc(v.sourceLabel)}:${sourceChip(c.source)}</p></figure>`;
   return '<section id="vitalni-funkce" class="border-t border-gray-200 bg-gray-50 '
@@ -360,22 +399,26 @@ export function vitals(base = '/'): string {
     + `tracking-tight text-gray-900 dark:text-white md:text-4xl">${esc(v.title)}</h2>`
     + `<p class="text-lg text-gray-600 dark:text-gray-300">${esc(v.lead)}</p></div>`
     + '<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">'
-    + card('elbow', v.elbow)
-    + card('circles', v.circles)
+    + card('elbow', v.elbow, v.elbow.label(countWord('pushups', elbow.reps.length)))
+    + card('circles', v.circles, v.circles.label(`${turns('forward')} ${v.turns}`,
+      turns('backward')))
     + `</div>${sectionCta(appHref(base, 'analyser'), tr('next.vitals'), 'vitals')}`
     + '</div></section>';
 }
 
 export function pipeline(base: string): string {
   const p = STORY.pipeline;
-  const svg = pipelines();
+  const svg = pipelines(base);
   return '<section id="technika" class="bg-white dark:bg-gray-950"><div class="mx-auto '
     + 'max-w-screen-xl px-4 py-12 lg:py-20"><div class="mb-8 max-w-3xl"><h2 class="mb-4 '
     + 'text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white md:text-4xl">'
-    + `${esc(p.title)}</h2><p class="text-lg text-gray-600 dark:text-gray-300">${esc(p.lead)}`
-    + '</p></div>'
+    + `${esc(p.title)}</h2><p class="text-lg text-gray-600 dark:text-gray-300" `
+    + `data-testid="pipeline-lead">${esc(p.lead(p.steps.length))}</p></div>`
     + `<div class="hidden xl:block" data-testid="pipeline-h">${svg.horizontal}</div>`
     + `<div class="mx-auto max-w-sm xl:hidden" data-testid="pipeline-v">${svg.vertical}</div>`
+    + '<p class="mt-4 flex flex-wrap items-center gap-x-1 text-sm text-gray-600 '
+    + `dark:text-gray-400" data-testid="pipeline-sources">${esc(tr('pipeline.code'))}:`
+    + `${p.steps.map((x) => sourceChip({ label: x.path, path: x.path })).join('')}</p>`
     + `<h3 class="mb-2 mt-12 text-2xl font-bold text-gray-900 dark:text-white">`
     + `${esc(STORY.journey.title)}</h3><p class="mb-6 ${LEAD}">${esc(STORY.journey.lead)}</p>`
     + figureImg(base, STORY.journey.figure, STORY.journey.alt)
@@ -500,13 +543,18 @@ function insights(base: string, all: readonly Tile[]): string {
 
 function tech(): string {
   const t = STORY.tech;
+  const versions: Record<string, string> = PKG.devDependencies;
+  // The version each line stands on, as package.json pins it.
+  const version = (pkg: string | null) => (pkg ? `<p class="mb-1 font-mono text-xs text-gray-500 `
+    + `dark:text-gray-400" data-pkg="${esc(pkg)}">${esc(`${pkg} ${versions[pkg]}`)}</p>` : '');
   return '<h3 class="mb-6 mt-16 text-2xl font-bold text-gray-900 dark:text-white">'
     + `${esc(t.title)}</h3>`
-    + '<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">'
-    + t.items.map((x) => '<div><div class="mb-3 flex h-12 w-12 items-center justify-center '
-      + 'rounded-lg bg-primary-100 text-primary-800 dark:bg-primary-950 dark:text-primary-400">'
+    + '<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="tech">'
+    + t.items.map((x) => `<div data-tech="${esc(x.path)}"><div class="mb-3 flex h-12 w-12 `
+      + 'items-center justify-center rounded-lg bg-primary-100 text-primary-800 dark:bg-primary-950 dark:text-primary-400">'
       + `${icon('code', 'h-6 w-6')}</div><h4 class="mb-1 text-lg font-bold text-gray-900 `
-      + `dark:text-white">${esc(x.name)}</h4><p class="text-gray-600 dark:text-gray-400">`
+      + `dark:text-white">${esc(x.name)}</h4>${version(x.pkg)}`
+      + '<p class="text-gray-600 dark:text-gray-400">'
       + `${esc(x.detail)}</p>${sourceChip({ label: x.path, path: x.path })}</div>`).join('')
     + '</div>';
 }
@@ -731,8 +779,9 @@ export function method(base: string, real: Real = REAL): string {
     + '</div></section>';
 }
 
-/** The hook under the hero: what the page measures, in four numbers read from the code. */
-export function teaser(): string {
+/** The hook under the hero: what the page measures, in four numbers read from the code, each a
+ *  link to the place in the app where that number is (the uploads counted by the build). */
+export function teaser(base = '/', uploads = uploadCalls()): string {
   const t = STORY.teaser;
   return '<section class="bg-white dark:bg-gray-950" data-testid="teaser">'
     + '<div class="mx-auto max-w-screen-xl px-4 pb-12">'
@@ -742,12 +791,17 @@ export function teaser(): string {
     + `dark:text-white">${esc(t.title)}</h2><p class="${LEAD}">${esc(t.lead)}</p></div>`
     + `<a href="#vitalni-funkce" data-cta="teaser" class="${BTN_SECONDARY} shrink-0">`
     + `${esc(t.more)}</a></div>`
-    + '<dl class="grid grid-cols-2 gap-6 md:grid-cols-4">'
-    + t.stats.map((x) => '<div class="flex flex-col"><dt class="order-2 text-sm text-gray-600 '
-      + `dark:text-gray-400">${esc(x.label)}</dt><dd class="order-1 text-4xl font-black `
-      + `tabular-nums text-primary-700 dark:text-primary-400">${esc(x.value)}</dd></div>`)
-      .join('')
-    + '</dl></div></div></section>';
+    + '<ul class="grid grid-cols-2 gap-6 md:grid-cols-4">'
+    + t.stats.map((x) => {
+      const value = x.value ?? uploads;
+      return `<li class="flex"><a href="${esc(`${base}app/${x.href}`)}" data-stat="${x.id}" `
+        + `data-value="${value}" data-testid="teaser-${x.id}" class="flex min-h-12 flex-1 `
+        + 'flex-col rounded-lg p-2 hover:bg-gray-100 focus:ring-4 focus:ring-primary-300 '
+        + 'dark:hover:bg-gray-800"><span class="order-2 text-sm text-gray-600 dark:text-gray-400">'
+        + `${esc(x.label)}</span><span class="order-1 text-4xl font-black tabular-nums `
+        + `text-primary-700 dark:text-primary-400">${value}</span></a></li>`;
+    }).join('')
+    + '</ul></div></div></section>';
 }
 
 /**
@@ -913,8 +967,9 @@ export function news(base: string): string {
  *  Every word is the programme's data (content/postpartum/programme.json). */
 export function postpartum(base: string): string {
   const l = PROGRAMME.landing;
-  const styles = [...new Set(Object.values(PROGRAMME.moves).map((m) => m.style))]
-    .map((s) => localized(PROGRAMME.styles[s]));
+  const styles = [...new Set(Object.values(PROGRAMME.moves).map((m) => m.style))];
+  // Each style opens the programme's days that train it (src/ui/postpartum.ts ?style=).
+  const styleHref = (s: string) => `${postpartumHref(`${base}app/`)}?style=${encodeURIComponent(s)}`;
   return '<section id="po-porodu" class="border-t border-pink-200 bg-pink-50 '
     + 'dark:border-gray-800 dark:bg-gray-900/40" data-testid="landing-postpartum">'
     + '<div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20"><div class="max-w-3xl">'
@@ -922,9 +977,12 @@ export function postpartum(base: string): string {
     + `dark:text-pink-300">${esc(localized(l.kicker))}</p>`
     + `<h2 class="${H2}">${esc(localized(l.title))}</h2>`
     + `<p class="${LEAD}">${esc(localized(l.body))}</p>`
-    + '<ul class="mt-4 flex flex-wrap gap-2">' + styles.map((s) => '<li class="rounded-md '
-      + 'bg-white px-2.5 py-1 text-sm text-gray-800 dark:bg-gray-800 dark:text-gray-200">'
-      + `${esc(s)}</li>`).join('') + '</ul>'
+    + '<ul class="mt-4 flex flex-wrap gap-2">' + styles.map((s) => `<li><a href="${esc(
+      styleHref(s))}" data-style="${esc(s)}" data-testid="postpartum-style-${esc(s)}" `
+      + 'class="inline-flex min-h-12 min-w-12 items-center justify-center rounded-md bg-white px-3 '
+      + 'text-sm text-gray-800 hover:bg-pink-100 focus:ring-4 focus:ring-pink-300 dark:bg-gray-800 dark:text-gray-200 '
+      + `dark:hover:bg-gray-700">${esc(localized(PROGRAMME.styles[s]))}</a></li>`).join('')
+    + '</ul>'
     + sectionCta(postpartumHref(`${base}app/`), localized(l.open), 'postpartum', true, 'heart',
       'postpartum-open')
     + '</div></div></section>';
@@ -958,15 +1016,28 @@ export function family(base: string): string {
     + `</ul>${sectionCta('#jak-je-postaveny', tr('next.family'), 'family')}</div></section>`;
 }
 
+/** A row's name as the app shows it: an exercise's, else its glossary entry's, else its id (a
+ *  constant is named by its identifier). Node-safe: the entity registry needs Vite's glob. */
+export const refName = (r: Ref): string => (r.kind === 'exercise'
+  ? EXERCISE_NAME[r.id as Exercise] : entryById(r.id)?.name ?? r.id);
+
 /** algoglyph: what it is, and the plates that explain BoxER's mechanics. */
 export function algoglyph(base: string): string {
   const a = STORY.algoglyph;
+  // The rows of the app each plate explains (PLATES `about`), each its entity page; a plate that
+  // explains no row leads to the place where its subject is used.
+  const about = (p: (typeof PLATES)[number]) => [
+    ...p.about.map((r) => `<a href="${esc(`${base}app/${entityHref(r)}`)}" `
+      + `data-about="${esc(`${r.kind}/${r.id}`)}" class="${LINK_CHIP}">${esc(refName(r))}</a>`),
+    ...p.app ? [`<a href="${esc(`${base}app/${p.app}`)}" data-about="app" class="${LINK_CHIP}">`
+      + `${esc(tr('chart.open'))}</a>`] : [],
+  ].join('');
   return '<section id="algoglyph" class="bg-white dark:bg-gray-950"><div class="mx-auto '
     + 'max-w-screen-xl px-4 py-12 lg:py-20"><div class="mb-8 flex flex-col justify-between '
     + `gap-4 lg:flex-row lg:items-end"><div class="max-w-3xl"><h2 class="${H2}">`
     + `${esc(a.title)}</h2><p class="${LEAD}">${esc(a.lead)}</p>`
     + '<p class="mt-3 text-sm text-gray-500 dark:text-gray-400" data-testid="algoglyph-live">'
-    + `${esc(a.live(ALGOGLYPH_LIVE))}</p></div>`
+    + `${esc(a.live(ALGOGLYPH_LIVE, ALGOGLYPH_TAKEN))}</p></div>`
     + `<a href="${esc(ALGOGLYPH_URL)}" data-testid="algoglyph-visit" data-cta="algoglyph" `
     + 'rel="noopener" '
     + `class="${BTN_PRIMARY} shrink-0">${icon('external')}${esc(a.visit)}</a></div>`
@@ -978,11 +1049,25 @@ export function algoglyph(base: string): string {
       + `dark:text-primary-400">algoglyph</p><h3 class="mb-2 text-xl font-bold text-gray-900 `
       + `dark:text-white">${esc(plateTitle(p.id))}</h3><p class="mb-4 text-gray-600 `
       + `dark:text-gray-400">`
-      + `${esc(p.body.cs)}</p><div class="mt-auto flex flex-wrap gap-1">`
+      + `${esc(p.body.cs)}</p><p class="text-sm font-semibold text-gray-900 dark:text-white">`
+      + `${esc(a.about)}</p><div class="mb-3 flex flex-wrap gap-1" data-testid="plate-about-${
+        esc(p.id)}">${about(p)}</div><div class="mt-auto flex flex-wrap gap-1">`
       + externalChip(a.open, plateUrl(p.id), `plate-link-${p.id}`)
       + sourceChip({ label: p.path, path: p.path }) + '</div></article>').join('')
     + `</div><p class="mt-6 text-sm text-gray-500 dark:text-gray-400">`
     + `${externalChip('github.com/korczis/algoglyph', ALGOGLYPH_SOURCE)}</p></div></section>`;
+}
+
+/** A FAQ answer; one that names the family links each name to its site. */
+function answer(f: (typeof STORY.faq)[number]): string {
+  const text = esc(f.a);
+  if (!('family' in f && f.family)) return text;
+  const byName = new Map(FAMILY.map((x) => [esc(x.name), x]));
+  // The longest name first, so "Prismatic Pocket" is not taken for "Prismatic".
+  const names = [...byName.keys()].sort((a, b) => b.length - a.length)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return text.replace(new RegExp(names.join('|'), 'g'), (n) => `<a href="${esc(byName.get(n)!.url)}" `
+    + `data-testid="faq-family-${esc(byName.get(n)!.id)}" class="${INLINE}" rel="noopener">${n}</a>`);
 }
 
 export function faq(base = '/'): string {
@@ -994,7 +1079,7 @@ export function faq(base = '/'): string {
     + 'md:gap-16">'
     + STORY.faq.map((f) => '<div class="mb-10"><h3 class="mb-3 text-lg font-semibold '
       + `text-gray-900 dark:text-white">${esc(f.q)}</h3><p class="text-gray-600 `
-      + `dark:text-gray-400">${esc(f.a)}</p>`
+      + `dark:text-gray-400">${answer(f)}</p>`
       + `${'link' in f && f.link ? sourceChip(f.link) : ''}</div>`).join('')
     + `</div><p class="max-w-3xl text-gray-600 dark:text-gray-400">${esc(tr('next.installNote'))}`
     + `</p>${sectionCta(appHref(base, 'overview'), tr('next.faq'), 'faq')}</div></section>`;
@@ -1017,7 +1102,7 @@ export function cta(base: string): string {
     + `<nav aria-label="${esc(tr('next.more'))}" class="mt-6 flex flex-col justify-center gap-2 `
     + 'sm:flex-row sm:flex-wrap">'
     + ([['overview', 'install', 'next.install'], ['guides', 'book', 'next.guides'],
-      ['lab3d', 'frame', 'next.lab3d']] as const).map(([route, mark, key]) =>
+      ['lab3d', 'frame', 'next.lab3d'], ['gallery', 'frame', 'next.gallery']] as const).map(([route, mark, key]) =>
       `<a href="${esc(appHref(base, route))}" data-cta="more-${route}" `
       + `data-testid="cta-more-${route}" class="inline-flex min-h-12 items-center justify-center `
       + 'gap-2 rounded-lg px-4 text-sm font-medium text-gray-300 hover:bg-gray-800 '
@@ -1239,7 +1324,7 @@ export function engineering(base: string, facts: RepoFacts = repoFacts(),
 
 /** The page's main content, between the navbar and the footer. */
 export function renderMain(base: string): string {
-  return `<main id="prijem-top">${hero(base)}${teaser()}${features(base)}${framingCheck(base)}`
+  return `<main id="prijem-top">${hero(base)}${teaser(base)}${features(base)}${framingCheck(base)}`
     + `${method(base)}${why(base)}${chart(base)}${vitals(base)}`
     + techniques(base) + pipeline(base) + laboratory(base) + carousel(base) + news(base)
     + postpartum(base) + engineering(base) + family(base)
