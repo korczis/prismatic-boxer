@@ -23,10 +23,16 @@ export const refUrl = (ref: string): string => (ref.startsWith('#')
   ? `${REPO_URL}/issues/${ref.slice(1)}`
   : `${REPO_URL}/blob/main/.ai/repo/project/issues/${ref}.yaml`);
 
-/** The change's words with each reference it names linked. */
+/**
+ * The change's words with each reference it names linked. The references are found in the raw
+ * words and each piece is escaped once: matched after escaping, `#39` inside `&#39;` (an
+ * apostrophe) was taken for pull request 39 and the entity broke into literal text.
+ */
 export function linkRefs(text: string): string {
-  return esc(text).replace(/\bI\d{3}\b|#\d+\b/g, (ref) => `<a href="${refUrl(ref)}" `
-    + `target="_blank" rel="noopener" data-testid="change-ref" class="${LINK}">${ref}</a>`);
+  return text.split(/(\bI\d{3}\b|#\d+\b)/).map((piece, i) => (i % 2
+    ? `<a href="${refUrl(piece)}" target="_blank" rel="noopener" data-testid="change-ref" `
+      + `class="${LINK}">${piece}</a>`
+    : esc(piece))).join('');
 }
 
 const KIND_TONE: Record<Kind, string> = {

@@ -78,4 +78,22 @@ describe('the changelog as data', () => {
     expect(linkRefs('squats <b> (I042, #92)')).toContain('&lt;b&gt;');
     expect(linkRefs('squats (I042, #92)').match(/data-testid="change-ref"/g)).toHaveLength(2);
   });
+
+  it('escapes the words exactly once, so \' " & < > read as themselves', () => {
+    const text = `the carousel's "cards" & <b>news</b> (I069, #39)`;
+    const html = linkRefs(text);
+    // An apostrophe's entity (&#39;) is not a pull request reference.
+    expect(html.match(/data-testid="change-ref"/g)).toHaveLength(2);
+    expect(html).not.toContain('&amp;#39;');
+    expect(html).not.toMatch(/&<a /);
+    expect(html).not.toContain('<b>');
+    // What a browser shows: the links' tags dropped, each entity read once.
+    const entities: Record<string, string> = {
+      '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'",
+    };
+    const shown = html.replace(/<a [^>]*>|<\/a>/g, '')
+      .replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => entities[e]);
+    expect(shown).toBe(text);
+    expect([...html.matchAll(/">(I\d{3}|#\d+)<\/a>/g)].map((m) => m[1])).toEqual(['I069', '#39']);
+  });
 });
