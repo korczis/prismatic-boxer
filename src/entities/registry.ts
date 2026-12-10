@@ -1,5 +1,6 @@
 import { matches } from '../ui/format';
 import { constantKind, metricKind, segmentKind } from './kinds/body';
+import { budgetKind } from './kinds/budgets';
 import { glossaryKinds } from './kinds/glossary';
 import { planDayKind, planKind, sessionKind } from './kinds/plans';
 import { techniqueKinds } from './kinds/techniques';
@@ -15,7 +16,7 @@ import type { Context, Entity, Kind, Ref, Rel } from './types';
 export function kinds(): Kind[] {
   return [
     exerciseKind, ...techniqueKinds(), faultKind, metricKind, ...glossaryKinds(), planKind,
-    planDayKind, sessionKind, jointKind, segmentKind, constantKind,
+    planDayKind, sessionKind, jointKind, segmentKind, constantKind, budgetKind,
   ];
 }
 

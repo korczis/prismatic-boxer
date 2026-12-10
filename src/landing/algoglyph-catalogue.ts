@@ -2,6 +2,7 @@
 // `node scripts/algoglyph.mjs` refreshes it, `--check` proves the links against the site.
 export const ALGOGLYPH_CATALOGUE = {
   "source": "https://korczis.github.io/algoglyph/catalogue.json",
+  "taken": "2026-12-08",
   "live": 428,
   "wings": 14,
   "plates": [

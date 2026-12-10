@@ -49,15 +49,15 @@ test('the laboratory draws four charts and follows its controls', async ({ page 
   await page.getByTestId('lab-noise').fill('2');
   await expect(actions).toHaveAttribute('data-params', 'pushups,2,2');
   // Arm circles wind in the sagittal plane far more than in the frontal one.
-  await page.getByTestId('lab-motion-circles').click();
-  await expect(page.getByTestId('lab-motion-circles')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('lab-motion-armCircles').click();
+  await expect(page.getByTestId('lab-motion-armCircles')).toHaveAttribute('aria-pressed', 'true');
   const winding = page.getByTestId('lab-winding');
-  await expect(winding).toHaveAttribute('data-params', 'circles,2,2');
+  await expect(winding).toHaveAttribute('data-params', 'armCircles,2,2');
   const [side, front] = (await winding.getAttribute('data-turns'))!.split(',').map(Number);
   expect(Math.abs(side)).toBeGreaterThan(4 * Math.abs(front));
   // A shared link opens the same experiment.
   await page.reload();
-  await expect(page.getByTestId('lab-motion-circles')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('lab-motion-armCircles')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('lab-speed')).toHaveValue('5');
 });
 

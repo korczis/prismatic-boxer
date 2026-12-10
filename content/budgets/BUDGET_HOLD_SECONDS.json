@@ -1,0 +1,13 @@
+{
+  "$schema": "../schema/budget.schema.json",
+  "name": "BUDGET_HOLD_SECONDS",
+  "quantity": "count",
+  "tier": "count",
+  "mode": "absolute",
+  "value": 1,
+  "unit": "s",
+  "sources": [
+    "gum2008"
+  ],
+  "doc": "One second of a plank counted in whole seconds: a count of whole seconds can be off by the second it is in, the rectangular bound of a quantised reading (gum2008, 4.3.7)."
+}

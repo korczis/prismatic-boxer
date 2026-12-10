@@ -3,6 +3,14 @@ name: CI
 # The gate every change passes, and the one a deploy needs (pages.yml calls it): types, unit
 # tests with coverage, the end-to-end suite in a real Chromium (fake camera) with coverage, the
 # new-code coverage gate (and its proof that it refuses), then the Pages artefact.
+#
+# Build (once) -> Checks beside the end-to-end shards -> Verify. In one job the suite ran 47 to
+# 49 minutes (1096 tests, two workers); Playwright's --shard cuts it into contiguous runs of equal
+# test count. Five, because the heaviest shard is bound by mobile-first.spec's nine desktop tests
+# (one to three minutes each, side by side in the order): on #132's timings it holds about
+# 16 minutes of tests at five shards and still 14 at eight. Verify is the required check: it
+# needs every job above, runs whatever they ended with, and passes only when each of them did,
+# so a red, cancelled or skipped shard is a red Verify (docs/testing.md, "CI and production").
 on:
   pull_request:
   workflow_call:
@@ -15,12 +23,86 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify:
-    name: Verify
+  build:
+    name: Build
     runs-on: ubuntu-latest
-    # The end-to-end suite alone took 37 to 40 minutes on train 9's runs (both languages, 870
-    # share pages, two projects), and a retried test adds more; 60 cut #114's run off mid-suite.
-    timeout-minutes: 90
+    timeout-minutes: 30
+    outputs:
+      kernel: ${{ steps.kernel.outputs.hash }}
+    steps:
+      # The build derives its version from the tags and the history (scripts/release).
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: yarn
+      - name: Install
+        run: yarn install --frozen-lockfile
+      - name: Model pin
+        id: pin
+        run: |
+          sha="$(grep -oE "MODEL_SHA256 = '[0-9a-f]{64}'" scripts/assets.mjs \
+            | grep -oE '[0-9a-f]{64}')"
+          test -n "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Cache the pose model
+        uses: actions/cache@v6
+        with:
+          path: public/models
+          key: pose-model-${{ steps.pin.outputs.sha }}
+      # The build draws its share pages' pictures in Chromium (scripts/share.mjs).
+      - name: Cache Chromium
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Model and runtime assets
+        run: node scripts/assets.mjs
+      - name: Content is valid and its derived files current (ADR 0012)
+        run: node scripts/content.mjs --check
+      - name: Rust with the WebAssembly target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Kernel tests
+        run: cargo test --locked --manifest-path crates/kernel/Cargo.toml
+      - name: Build the WebAssembly kernel
+        run: node scripts/wasm.mjs
+      - name: The kernel's sources
+        id: kernel
+        run: echo "hash=$(node scripts/wasm.mjs --hash)" >> "$GITHUB_OUTPUT"
+      # The kernel as built here, named by the hash of its sources: `node scripts/wasm.mjs --fetch`
+      # gives it to a worker without the disk for a Rust build (docs/wasm.md), and the jobs below
+      # take it from here.
+      - name: Upload the kernel
+        uses: actions/upload-artifact@v7
+        with:
+          name: kernel-${{ steps.kernel.outputs.hash }}
+          path: public/wasm/
+          if-no-files-found: error
+      - name: The kernel's size and cost per frame
+        run: node scripts/wasm.mjs --measure
+      # One build for every shard: they test the same bytes, and their coverage maps back through
+      # the same source maps.
+      - name: Build for the end-to-end suite
+        run: COVERAGE=1 BASE=/ yarn build
+      - name: Upload the end-to-end build
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-build
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
+
+  checks:
+    name: Checks
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,33 +125,22 @@ jobs:
         with:
           path: public/models
           key: pose-model-${{ steps.pin.outputs.sha }}
+      - name: Cache Chromium
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Model and runtime assets
         run: node scripts/assets.mjs
-      - name: Content is valid and its derived files current (ADR 0012)
-        run: node scripts/content.mjs --check
-      - name: Rust with the WebAssembly target
-        uses: dtolnay/rust-toolchain@stable
+      - name: Download the kernel
+        uses: actions/download-artifact@v8
         with:
-          targets: wasm32-unknown-unknown
-      - name: Kernel tests
-        run: cargo test --locked --manifest-path crates/kernel/Cargo.toml
-      - name: Build the WebAssembly kernel
-        run: node scripts/wasm.mjs
-      - name: The kernel's sources
-        id: kernel
-        run: echo "hash=$(node scripts/wasm.mjs --hash)" >> "$GITHUB_OUTPUT"
-      # The kernel as built here, named by the hash of its sources: `node scripts/wasm.mjs --fetch`
-      # gives it to a worker without the disk for a Rust build (docs/wasm.md).
-      - name: Upload the kernel
-        uses: actions/upload-artifact@v7
-        with:
-          name: kernel-${{ steps.kernel.outputs.hash }}
-          path: public/wasm/
-          if-no-files-found: error
-      - name: The kernel's size and cost per frame
-        run: node scripts/wasm.mjs --measure
+          name: kernel-${{ needs.build.outputs.kernel }}
+          path: public/wasm
+      - name: The kernel is the one its sources build
+        run: node scripts/wasm.mjs --check
       # The README's figures run the analysers, and push-ups run only in the kernel's scripts.
       - name: README and docs are derived
         run: yarn readme:check
@@ -77,12 +148,19 @@ jobs:
         run: yarn typecheck
       - name: Unit tests with coverage
         run: yarn test --coverage
-      - name: Build for the end-to-end suite
-        run: COVERAGE=1 BASE=/ yarn build
-      - name: End-to-end tests with coverage
-        env:
-          COVERAGE: '1'
-        run: yarn test:e2e
+      - name: Upload the unit coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-coverage
+          path: coverage/unit/
+          if-no-files-found: error
+          retention-days: 3
+      # The gates below judge the build the end-to-end suite runs, as they always have.
+      - name: Download the end-to-end build
+        uses: actions/download-artifact@v8
+        with:
+          name: e2e-build
+          path: dist
       # The background must leave the device to the pose model: a change to it logs the pose rate
       # with it on, off and as a still layer, in turns on this one runner.
       - name: Pose rate with and without the background
@@ -94,10 +172,6 @@ jobs:
           git diff --quiet "$BASE_SHA...HEAD" -- src/ambient ||
           npx playwright test --project=pose pose-rate --retries=0 --reporter=list
           --output=test-results/pose-rate
-      - name: New code is tested
-        env:
-          COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: node scripts/coverage.mjs
       - name: The coverage gate refuses an untested line
         run: node scripts/coverage.mjs --self-test
       - name: The semver gate refuses every fault by name
@@ -119,6 +193,8 @@ jobs:
       # Every link of the build to another site; 12: no site answered at all (no network).
       - name: Links to other sites are live
         run: node scripts/links.mjs --check || test $? -eq 12
+      # pages.yml's Deploy needs the whole of this workflow, Verify included: this artefact is
+      # deployed only once every shard and the coverage gate have passed.
       - name: Build the Pages artefact
         run: yarn build
       - name: The artefact names its commit
@@ -133,9 +209,166 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
+          name: evidence-checks
+          path: |
+            coverage/unit/
+            test-results/
+          if-no-files-found: ignore
+
+  e2e:
+    name: End-to-end ${{ matrix.shard }}/${{ strategy.job-total }}
+    needs: build
+    runs-on: ubuntu-latest
+    # The heaviest shard ran about 16 minutes of tests; a retried pose spec adds a few.
+    timeout-minutes: 40
+    strategy:
+      # Every shard runs to its end, so that one red run names every failing test.
+      fail-fast: false
+      matrix:
+        # Shards 1-5 split the desktop and mobile projects; the last runs the pose project alone,
+        # because the real pose model measures the runner's speed, and beside other tests its rate
+        # fell to 1.2 poses/s and it lost the arm circles (train 12, run 48446130441).
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      # The version line's specs derive the version from the tags and the history.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: yarn
+      - name: Install
+        run: yarn install --frozen-lockfile
+      - name: Cache Chromium
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+      # apt's mirrors answer an install with exit 100 now and then (train 12, run 48446130441):
+      # three tries, then a red step.
+      - name: Install Chromium
+        run: |
+          for try in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "install failed (try $try of 3)"; sleep 20
+          done
+          exit 1
+      - name: Download the kernel
+        uses: actions/download-artifact@v8
+        with:
+          name: kernel-${{ needs.build.outputs.kernel }}
+          path: public/wasm
+      - name: Download the end-to-end build
+        uses: actions/download-artifact@v8
+        with:
+          name: e2e-build
+          path: dist
+      # Retries, the projects and the pose project's single worker are playwright.config.ts's;
+      # the blob report is what Verify merges into one HTML report of the whole suite.
+      - name: End-to-end tests with coverage
+        env:
+          COVERAGE: '1'
+          SHARD: ${{ matrix.shard }}
+          TOTAL: ${{ strategy.job-total }}
+        run: |
+          if [ "$SHARD" = "$TOTAL" ]; then
+            yarn test:e2e --project=pose --reporter=list,blob
+          else
+            yarn test:e2e --project=desktop --project=mobile \
+              --shard="$SHARD/$((TOTAL - 1))" --reporter=list,blob
+          fi
+      - name: The shard names itself beside its coverage
+        run: echo "${{ matrix.shard }}/${{ strategy.job-total }}" > coverage/e2e/shard.txt
+      - name: Upload the shard's coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-coverage-${{ matrix.shard }}
+          path: |
+            coverage/e2e/coverage-final.json
+            coverage/e2e/lcov.info
+            coverage/e2e/shard.txt
+          if-no-files-found: error
+          retention-days: 3
+      - name: Upload the shard's blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Upload test evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence-e2e-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+
+  # The required check (branch protection names it). It runs whatever the jobs above ended with,
+  # always(), so a failed, cancelled or skipped one can never leave it skipped, which a required
+  # check would count as passed; its first step fails unless every one of them succeeded.
+  verify:
+    name: Verify
+    needs: [build, checks, e2e]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Every job before this one passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'length > 0 and (to_entries | all(.value.result == "success"))'
+      # The change is measured from the pull request's base, or the push's `before`.
+      - uses: actions/checkout@v7
+        if: ${{ !cancelled() }}
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        if: ${{ !cancelled() }}
+        with:
+          node-version: 22
+          cache: yarn
+      - name: Install
+        if: ${{ !cancelled() }}
+        run: yarn install --frozen-lockfile
+      # One HTML report of the whole suite, also when a shard failed.
+      - name: Download the shards' blob reports
+        if: ${{ !cancelled() }}
+        uses: actions/download-artifact@v8
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+      - name: One report of every shard
+        if: ${{ !cancelled() && hashFiles('all-blob-reports/*') != '' }}
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+        run: npx playwright merge-reports --reporter=html,dot all-blob-reports
+      - name: Download the unit coverage
+        uses: actions/download-artifact@v8
+        with:
+          name: unit-coverage
+          path: coverage/unit
+      # One directory a shard; scripts/coverage.mjs refuses a set that is not 1..N once each.
+      - name: Download every shard's coverage
+        uses: actions/download-artifact@v8
+        with:
+          pattern: e2e-coverage-*
+          path: coverage/e2e-shards
+      - name: New code is tested
+        env:
+          COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/coverage.mjs --e2e coverage/e2e-shards
+      - name: Upload test evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
           name: evidence
           path: |
             coverage/
             playwright-report/
-            test-results/
           if-no-files-found: ignore

@@ -195,7 +195,8 @@ test('someone out of sight is told why nothing counts', async ({ page }) => {
 
 test('the demo played fast is no slow device: its rests read as still, not as few frames',
   async ({ page }) => {
-    // At ?speed=8 each 33 ms tick carries 267 ms of motion; the frames still come 30 a second.
+    // At ?speed=8 the frames come 240 a second of the wall, each 33 ms of motion after the last
+    // (the demo's frame clock): the movement is sampled as a 30 fps camera samples it.
     await open(page, '&demo=demo&speed=8');
     const reasons = new Set<string>();
     for (let i = 0; i < 60; i++) {
@@ -217,6 +218,9 @@ test('the body mass is set in settings, checked, and used', async ({ page }) => 
   await open(page, '&demo=shadowbox&panel=metrics');
   await page.clock.runFor(500);
   await expect(page.locator('[data-m="punchMass"]')).toHaveText('≈1.84 kg');
+  // Beside it, the label of a model and the mass it assumes: the person's.
+  await expect(page.locator('[data-ev="punchMass"]'))
+    .toHaveText('Hypotetické: model, předpokládaná hmotnost 82,5 kg');
 });
 
 for (const width of [360, 1440]) {

@@ -1,0 +1,13 @@
+{
+  "$schema": "../schema/budget.schema.json",
+  "name": "BUDGET_REP_COUNT",
+  "quantity": "count",
+  "tier": "count",
+  "mode": "absolute",
+  "value": 1,
+  "unit": "reps",
+  "sources": [
+    "oliosi2026"
+  ],
+  "doc": "One rep a set. A well-placed phone counted squats and push-ups with a mean absolute error of 0.05-0.29 reps a set and a badly placed one with 1-5 (oliosi2026, MoveNet at 30 fps, 44 participants): a count off by more than one rep is no better than a badly placed camera. The largest error of any run must stay within it, not the mean."
+}

@@ -138,6 +138,10 @@ describe('algoglyph snapshot', () => {
     expect(text).toContain('"wings": 2');
     expect(() => algoglyph.snapshot(catalogue, ['missing'])).toThrow(/no plate missing/);
     expect(algoglyph.snapshot({}, [])).toContain('"live": 0');
+    // Stamped with the day it was taken: the landing says how old its count is.
+    expect(algoglyph.snapshot({}, [], '2026-01-02')).toContain('"taken": "2026-01-02"');
+    expect(algoglyph.snapshot({}, [])).toMatch(/"taken": "\d{4}-\d{2}-\d{2}"/);
+    expect(ALGOGLYPH_CATALOGUE.taken).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it('refuses a plate that is gone, not live or renamed', () => {

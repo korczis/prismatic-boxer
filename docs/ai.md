@@ -129,6 +129,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 <!-- boxer:derived:begin knowledge -->
 | Note | Class | Read it | Date |
 | --- | --- | --- | --- |
+| [Why CI fails where local runs pass: worker-computed views, swallowed lost-chunk events, a missing kernel in the production job, one test per item](../.ai/repo/knowledge/curated/ci-timing-and-production-checks.md) | `fact` | Before writing or fixing an end-to-end test that waits on the demo analyses, a lost chunk, the landing's live parts or a long sweep, or a production check that computes an expected value in Node. | 2026-12-10 |
 | [A speed over one frame needs the camera's frame spacing, not the page's callback time](../.ai/repo/knowledge/curated/frame-times-from-the-stream.md) | `lesson` | Before computing any per-frame speed, velocity, power or tempo from camera frames, or when a measured speed varies more than the movement did. | 2026-12-07 |
 | [Running the end-to-end suite in a worktree: its own port, a root-based build, the pose specs alone](../.ai/repo/knowledge/curated/running-the-suites-locally.md) | `fact` | Before running Playwright locally, in a linked worktree, beside another checkout's preview server, or when a pose spec times out only locally. | 2026-12-07 |
 | [Independent review: Codex works when its stdin is closed; the Gemini CLI is no longer supported](../.ai/repo/knowledge/curated/advisors-on-this-machine.md) | `lesson` | When a step should be discussed with another model before it lands (the owner asks for it), or when an advisor command hangs or fails. | 2026-12-06 |
@@ -148,6 +149,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 | [`project.e2e-covers-ui`](../.ai/repo/rules/project/e2e-covers-ui.v1.md) | Every page and view is exercised in a real browser, and again in production | blocking | project |
 | [`project.everything-interlinked`](../.ai/repo/rules/project/everything-interlinked.v1.md) | Every rule, term, chart and claim links to where it is defined | blocking | project |
 | [`project.flowbite-gate`](../.ai/repo/rules/project/flowbite-gate.v1.md) | The Flowbite Pro rule is checked in CI from the tree alone | blocking | project |
+| [`project.input-gated`](../.ai/repo/rules/project/input-gated.v1.md) | Unreliable input counts nothing | blocking | project |
 | [`project.mobile-first`](../.ai/repo/rules/project/mobile-first.v1.md) | Every page works from a 320 px phone up, in both themes, and a browser measures it | blocking | project |
 | [`project.nda-never-named`](../.ai/repo/rules/project/nda-never-named.v1.md) | No client or person under NDA is named in this public repository | blocking | project |
 | [`project.new-code-tested`](../.ai/repo/rules/project/new-code-tested.v1.md) | Every line a change adds runs under the tests, the UI in a real browser | blocking | project |
@@ -162,6 +164,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 | [`project.viz-ergonomics`](../.ai/repo/rules/project/viz-ergonomics.v1.md) | Every visual is a model the person drives, through one chart layer | blocking | project |
 | [`project.wasm-kernel-tested`](../.ai/repo/rules/project/wasm-kernel-tested.v1.md) | The Rust WebAssembly kernel agrees with its TypeScript oracle | blocking | project |
 | [`fleet.a-missing-or-cancelled-check-is-not-a-verdict`](../.ai/repo/rules/vendor/fleet/rules/a-missing-or-cancelled-check-is-not-a-verdict.v1.md) | A missing or cancelled check is not a verdict | advisory | vendor/fleet |
+| [`fleet.capability-exists-on-every-surface`](../.ai/repo/rules/vendor/fleet/rules/capability-exists-on-every-surface.v1.md) | A capability exists only when it is tested, documented, deployed, explained, wired into the UI, served by an API and an MCP tool, and shown on the landing | blocking | vendor/fleet |
 | [`fleet.done-means-deployed-and-verified`](../.ai/repo/rules/vendor/fleet/rules/done-means-deployed-and-verified.v1.md) | Work exists only once it is on the trunk, deployed and verified in production | blocking | vendor/fleet |
 | [`fleet.ui-uses-flowbite-pro`](../.ai/repo/rules/vendor/fleet/rules/ui-uses-flowbite-pro.v1.md) | Every user interface is built on Flowbite Pro | blocking | vendor/fleet |
 | [`majordomus.adr-integrity`](../.ai/repo/rules/vendor/majordomus/rules/adr-integrity.v1.md) | Architecture decision integrity | blocking | vendor/majordomus |
@@ -236,7 +239,10 @@ What a change has to pass before it reaches production, read from the workflows:
 
 | Job | Needs | Steps |
 | --- | --- | --- |
-| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → Content is valid and its derived files current (ADR 0012) → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → The kernel's sources → Upload the kernel → The kernel's size and cost per frame → README and docs are derived → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → Pose rate with and without the background → New code is tested → The coverage gate refuses an untested line → The semver gate refuses every fault by name → The bilingual gate refuses every fault by name → The section registry gate refuses a region no spec names → Offline gates → The head gate refuses a broken share page → Linked algoglyph plates are live → Links to other sites are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| Build | — | Install → Model pin → Cache the pose model → Cache Chromium → Install Chromium → Model and runtime assets → Content is valid and its derived files current (ADR 0012) → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → The kernel's sources → Upload the kernel → The kernel's size and cost per frame → Build for the end-to-end suite → Upload the end-to-end build |
+| Checks | `build` | Install → Model pin → Cache the pose model → Cache Chromium → Install Chromium → Model and runtime assets → Download the kernel → The kernel is the one its sources build → README and docs are derived → Types → Unit tests with coverage → Upload the unit coverage → Download the end-to-end build → Pose rate with and without the background → The coverage gate refuses an untested line → The semver gate refuses every fault by name → The bilingual gate refuses every fault by name → The section registry gate refuses a region no spec names → Offline gates → The head gate refuses a broken share page → Linked algoglyph plates are live → Links to other sites are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| End-to-end *shard*/6 | `build` | Install → Cache Chromium → Install Chromium → Download the kernel → Download the end-to-end build → End-to-end tests with coverage → The shard names itself beside its coverage → Upload the shard's coverage → Upload the shard's blob report → Upload test evidence |
+| Verify | `build`, `checks`, `e2e` | Every job before this one passed → Install → Download the shards' blob reports → One report of every shard → Download the unit coverage → Download every shard's coverage → New code is tested → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
 
@@ -244,7 +250,7 @@ What a change has to pass before it reaches production, read from the workflows:
 | --- | --- | --- |
 | CI | — | (the reusable workflow above) |
 | Deploy | `ci` | Configure Pages → Download the validated site → The artefact is this commit → Upload Pages artifact → Wait until the artefact is listed → Deploy → Upload Pages artifact (second attempt) → Wait until the artefact is listed (second attempt) → Deploy (second attempt) |
-| Verify production | `deploy` | Production serves this commit → Install → Install Chromium → Browser checks against production → Upload test evidence |
+| Verify production | `deploy` | Production serves this commit → Install → Install Chromium → The kernel production serves → Browser checks against production → Upload test evidence |
 | Release | `verify` | Download the verified site → The artefact is this commit → The version and the tags follow the commits → Tag the verified commit with the derived version, or say why not |
 <!-- boxer:derived:end ci -->
 

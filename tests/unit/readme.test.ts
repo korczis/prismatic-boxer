@@ -1,5 +1,6 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
@@ -227,6 +228,29 @@ describe('the generator', () => {
     expect(Object.keys(FOLDERS)).toContain('analysis');
   });
 
+  it('follows every relative import, export and import() of a file, JSON included', () => {
+    const root = mkdtempSync(join(tmpdir(), 'closure-'));
+    const put = (p: string, text: string) => {
+      mkdirSync(dirname(join(root, p)), { recursive: true });
+      writeFileSync(join(root, p), text);
+    };
+    put('src/a.ts', "import { b } from './b';\nimport x from './x.json' with { type: 'json' };\n"
+      + "export * from './c';\nimport './side';\nconst v = () => import('./lazy');\n"
+      + "import { gone } from './missing';\nimport y from 'vitest';\n");
+    put('src/b/index.ts', "import { a } from '../a';\n");
+    put('src/x.json', '{}');
+    put('src/c.ts', '');
+    put('src/side.ts', '');
+    put('src/lazy.ts', '');
+    put('src/unrelated.ts', '');
+    try {
+      expect(graph.closure(root, 'src/a.ts')).toEqual(['src/a.ts', 'src/b/index.ts', 'src/c.ts',
+        'src/lazy.ts', 'src/side.ts', 'src/x.json']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('finds the committed README and figures current', () => {
     const run = spawnSync(process.execPath, ['scripts/readme.mjs', '--check'], {
       encoding: 'utf8',
@@ -278,11 +302,17 @@ describe('the .ai layer and the workflows', () => {
     });
     const jobs = ai.workflowJobs([
       'name: W', 'on: push', 'jobs:', '  a:', '    name: First', '    steps:',
-      '      - name: S1', '      - run: x', '  b:', '    needs: [a, c]', '    uses: ./x.yml', '',
+      '      - name: S1', '      - run: x', '  b:', '    needs: [a, c]', '    uses: ./x.yml',
+      '  c:', '    name: Shard ${{ matrix.shard }}/${{ strategy.job-total }}', '    strategy:',
+      '      matrix:', '        shard: [1, 2, 3]', '        side: [l, r]', '    steps:',
+      '      - name: S2',
+      '  d:', '    name: Part ${{ matrix.part }} of ${{ strategy.job-total }}', '',
     ].join('\n'));
     expect(jobs).toEqual([
       { id: 'a', name: 'First', needs: [], steps: ['S1'] },
       { id: 'b', name: 'b', needs: ['a', 'c'], steps: [] },
+      { id: 'c', name: 'Shard *shard*/6', needs: [], steps: ['S2'] },
+      { id: 'd', name: 'Part *part* of N', needs: [], steps: [] },
     ]);
     expect(ai.workflows(process.cwd()).map((w: { name: string }) => w.name)).toContain('Pages');
   });
@@ -463,4 +493,13 @@ describe('the measurements behind the figures', () => {
     expect(data.thin([1, 2, 3, 4], 2)).toEqual([1, 3, 4]);
     expect(data.times(100)).toHaveLength(3);
   }, 60000);
+});
+
+describe('the social card counts exercises in Czech', () => {
+  it('declines the noun by the plural Intl.PluralRules picks', async () => {
+    // @ts-expect-error -- plain ESM helper of the README generator, no type declarations
+    const { exercisesCs } = await import('../../scripts/readme/illustrations.mjs');
+    expect([1, 3, 4, 5, 7].map(exercisesCs)).toEqual(['1 cvik', '3 cviky', '4 cviky', '5 cviků',
+      '7 cviků']);
+  });
 });

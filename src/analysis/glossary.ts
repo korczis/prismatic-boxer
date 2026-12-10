@@ -1,4 +1,7 @@
+import { BUDGET_FILES } from '../content';
+import { t } from '../i18n/t';
 import { DETECT_HOLD, END_IDLE, type Fault } from './coach';
+import { COUNT_MIN_FPS, CUES_MIN_FPS, PROMPT_EVERY } from './gate';
 import { GRADES, RANKS, RANK_RECENT, SCORE_PARTS } from './grading';
 import { LUNGE_DOWN } from './lunges';
 import { PLANK_LINE } from './plank';
@@ -30,6 +33,8 @@ export interface GlossaryEntry {
   limits?: string;
   /** Exported thresholds it depends on. */
   constants: readonly string[];
+  /** The error budgets (content/budgets/) it is held to: each a page with its sources. */
+  budgets?: readonly string[];
   /** The file that implements it. */
   source: string;
   /** Repository documents (path#anchor) that explain it. */
@@ -187,9 +192,21 @@ export const TERMS: readonly GlossaryEntry[] = [
   { id: 'fps', group: 'term', name: 'Snímková frekvence', en: 'frame rate',
     text: 'Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, takže '
       + 'při nízké frekvenci z něj kamera vidí jen pár snímků.',
-    signal: `Pod ${SCORE_MIN_FPS} snímků za sekundu se údery počítají, ale nehodnotí.`,
+    signal: t('gate.glossary.fps', { count: COUNT_MIN_FPS.shadowbox,
+      cues: CUES_MIN_FPS.shadowbox, score: SCORE_MIN_FPS }),
     constants: ['SCORE_MIN_FPS', 'SIGNAL_FRAMES'], source: 'src/analysis/quality.ts',
-    docs: [DOC.grading], related: ['latency', 'score'] },
+    // A biomechanical number is shown from the rate its budget holds at (src/biomech/evidence.ts).
+    budgets: Object.values(BUDGET_FILES).filter((b) => b.tier === 'biomech').map((b) => b.name),
+    docs: [DOC.grading], related: ['latency', 'score', 'inputGate'] },
+  // The glossary's name is the Czech term and `en` the English one, as in every entry.
+  { id: 'inputGate', group: 'term', name: t('gate.glossary.name', undefined, 'cs'),
+    en: t('gate.glossary.name', undefined, 'en'), text: t('gate.glossary.text'),
+    signal: t('gate.glossary.signal', { s: PROMPT_EVERY / 1000 }),
+    constants: ['JITTER_MAX', 'JITTER_PUNCH', 'RATE_MS', 'RESUME_MS'],
+    // The budgets its rate limits are derived from: those of the count and the cues.
+    budgets: Object.values(BUDGET_FILES).filter((b) => b.tier !== 'biomech').map((b) => b.name),
+    source: 'src/analysis/gate.ts',
+    docs: [`${REC}#the-quality-gate-gatets`], related: ['visibility', 'fps', 'framing'] },
   { id: 'latency', group: 'term', name: 'Odezva', en: 'latency',
     text: 'Čas od snímku z kamery po hotovou pózu. Měří se 95. percentil z posledních snímků, '
       + 'aby jeden pomalý snímek nerozhodl.',

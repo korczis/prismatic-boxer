@@ -3,6 +3,7 @@ import {
 } from '../../analysis/glossary';
 import { GRADES, RANKS } from '../../analysis/grading';
 import { METRICS } from '../../biomech/metrics';
+import { t } from '../../i18n/t';
 import { docUrl } from '../../ui/glossary';
 import { href } from '../../ui/router';
 import { journalRank } from '../../ui/stats';
@@ -83,6 +84,7 @@ function glossaryEntity(e: GlossaryEntry, ctx: Context): Entity {
     ...e.related.map((id) => glossaryRef(id)).filter((r): r is NonNullable<typeof r> => r !== null)
       .map((r) => ({ ...r, via: 'souvisí' })),
     ...refsOf('constant', e.constants.filter(isConstant), 'rozhoduje práh'),
+    ...refsOf('budget', e.budgets ?? [], t('budgets.via.budget')),
   ];
   return entity({
     kind,

@@ -1,0 +1,14 @@
+{
+  "$schema": "../schema/budget.schema.json",
+  "name": "BUDGET_PUNCH_COUNT",
+  "quantity": "count",
+  "tier": "count",
+  "mode": "absolute",
+  "value": 1,
+  "unit": "punches",
+  "sources": [
+    "oliosi2026",
+    "atha1985"
+  ],
+  "doc": "One punch a round. No study counted punches from video; the rep count (oliosi2026) is the nearest analogue. A straight punch reaches its target within about 100 ms (atha1985), so a camera needs at least three pictures of that extension, 30 fps, before a count can be trusted at all."
+}

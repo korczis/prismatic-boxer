@@ -125,6 +125,38 @@ test('the demo saved on request becomes the journal, with its biomechanics', asy
   await expect(page.getByTestId('session-card')).toBeVisible();
 });
 
+// I007: a stored punch speed was measured by a phone's camera, whose error carries nothing as a
+// number: the page compares the trainings with each other only, and shows no m/s.
+test('stored punch speeds are compared with your own trainings, never shown in m/s',
+  async ({ page }) => {
+    await page.goto(`${PAGE}?demo=1&bio=punchSpeed`);
+    const frame = page.locator('[data-frame="biomech"]');
+    await expect(page.getByTestId('bio-select')).toHaveValue('punchSpeed');
+    await expect(page.getByTestId('bio-select').locator('option[value="punchSpeed"]'))
+      .toContainText('orientačně');
+    await expect(page.getByTestId('chart-biomech')).toBeVisible();
+    await expect(frame).not.toContainText('m/s');
+    await expect(frame.getByTestId('bio-relative')).toHaveText('Orientačně');
+    const table = page.getByTestId('table-biomech');
+    await table.locator('summary').click();
+    await expect(table).toContainText('Proti tvému průměru');
+    await expect(table).toContainText(/(rychlejší|pomalejší) než tvůj průměr|jako tvůj průměr/);
+    await expect(table).toContainText(/minulý trénink/);
+    // Another reading keeps its number and unit.
+    const other = await page.getByTestId('bio-select').locator('option:not([value="punchSpeed"])')
+      .first().getAttribute('value');
+    await page.getByTestId('bio-select').selectOption(other!);
+    await expect(frame.getByTestId('bio-relative')).toHaveCount(0);
+    // A force is a model of an assumed mass: every number of it carries the label beside it.
+    await page.getByTestId('bio-select').selectOption('punchForce');
+    const cells = table.locator('tbody tr td:nth-child(3)');
+    expect(await cells.count()).toBeGreaterThan(0);
+    for (const text of await cells.allTextContents()) {
+      expect(text).toMatch(/^≈\d+ N · Hypotetické: model, předpokládaná hmotnost [\d,]+ kg$/);
+    }
+    await expect(frame).toContainText('Hypotetické: model, předpokládaná hmotnost');
+  });
+
 test('filters, measures, insights and drill-downs live in the address', async ({ page }) => {
   await seed(page, OWN);
   await page.goto(PAGE);

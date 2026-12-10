@@ -46,6 +46,9 @@ export interface Plate {
   /** The rows of the app whose subject the plate explains (`#/k/<kind>/<id>`); a glossary entry
    *  is the row its glossary id resolves to (src/entities/kinds/refs.ts). */
   about: readonly Ref[];
+  /** The place in the app (a route of the app) where its subject is used, for a plate that
+   *  explains no row. */
+  app?: string;
   /** The sections of docs/*.md (`path#anchor`) where its subject is explained. */
   docs: readonly string[];
   /** The plate simulates physics a camera does not measure, so BoxER cites it as a model. */
@@ -94,6 +97,8 @@ export const ALGOGLYPH_URL = 'https://korczis.github.io/algoglyph/';
 
 /** How many live plates algoglyph's catalogue held when the snapshot was taken. */
 export const ALGOGLYPH_LIVE = ALGOGLYPH_CATALOGUE.live;
+/** The day the snapshot was taken (YYYY-MM-DD): the count is that day's, not today's. */
+export const ALGOGLYPH_TAKEN: string = ALGOGLYPH_CATALOGUE.taken;
 
 /** A linked plate's title, as algoglyph's own catalogue names it. */
 export function plateTitle(id: string): string {
@@ -269,7 +274,7 @@ export const PLATES: Plate[] = [
       en: 'The demo athlete\'s push-ups are an oscillation: the shoulders rise and fall as a '
         + 'cosine. The plate integrates the equation of such motion, damped and driven.',
     },
-    about: [],
+    about: [{ kind: 'exercise', id: 'pushups' }],
     docs: [],
   },
   {
@@ -424,6 +429,7 @@ export const PLATES: Plate[] = [
         + 'the plate shows how a detector\'s threshold and the frame rate shift such a time.',
     },
     about: [],
+    app: '#/ar?src=demo',
     docs: ['docs/ar.md#how-a-hit-is-judged'],
   },
 ];

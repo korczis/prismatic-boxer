@@ -1,15 +1,23 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { VIEW_MOTIONS } from '../../src/landing/controls';
+import { plannedTotals } from '../../src/landing/control';
 import {
-  ALGOGLYPH_URL, FAMILY, PLATES, plateTitle, plateUrl, SHARED,
+  ALGOGLYPH_TAKEN, ALGOGLYPH_URL, FAMILY, PLATES, plateTitle, plateUrl, SHARED,
 } from '../../src/landing/family';
 import { LAB_CHARTS } from '../../src/landing/lab';
 import { MOTIONS } from '../../src/landing/motions';
+import { pipelineLabel } from '../../src/landing/pipeline';
 import { PROJECT_SECTIONS, projectData } from '../../src/landing/project';
-import { BUILD_DOMAIN, programmeFamilies } from '../../src/landing/render';
-import { featureGroups } from '../../src/landing/showcase';
-import { REPO_URL, sourceUrl, STORY } from '../../src/landing/story';
+import {
+  BUILD_DOMAIN, landingSections, NAV_PRIMARY, programmeFamilies,
+} from '../../src/landing/render';
+import { featureGroups, landingBlock, uploadCalls } from '../../src/landing/showcase';
+import { num, REPO_URL, SCRIPTED, sourceUrl, STORY } from '../../src/landing/story';
 import { tileGroups, tiles } from '../../src/landing/tiles';
+import { circleVitals, elbowVitals } from '../../src/landing/vitals';
+import { PROGRAMME } from '../../src/postpartum/programme';
+import { countWord, EXERCISE_NAME } from '../../src/ui/labels';
 import { EXERCISES } from '../../src/vision/types';
 import { expect, test } from './fixtures';
 
@@ -159,11 +167,18 @@ test('the virtual camera takes every motion it offers', async ({ page }) => {
 });
 
 test('the hero and the laboratory take every motion of the picker', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./');
   for (const m of MOTIONS) {
     await page.getByTestId(`motion-${m.id}`).click();
     await expect(page.getByTestId(`motion-${m.id}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(page).toHaveURL(new RegExp(`motion=${m.id}`));
+    // The app's own coach recognises what the athlete does and counts it.
+    if (m.id === 'faults') continue;
+    await expect(page.getByTestId('sim-detected'), m.id).toHaveText(m.label, { timeout: 15_000 });
+    await expect.poll(() => page.getByTestId('hero-count').getAttribute('data-count')
+      .then(Number), { message: m.id, timeout: 20_000 }).toBeGreaterThan(0);
   }
   await page.locator('#laborator').scrollIntoViewIfNeeded();
   await expect(page.getByTestId('lab-charts').locator('[data-lab-chart]'))
@@ -172,6 +187,11 @@ test('the hero and the laboratory take every motion of the picker', async ({ pag
     await page.getByTestId(`lab-motion-${m.id}`).click();
     await expect(page.getByTestId(`lab-motion-${m.id}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(page).toHaveURL(new RegExp(`lab=${m.id}`));
+    // The laboratory runs the real coach over it: what it counted is in the actions chart.
+    const actions = page.getByTestId('lab-actions');
+    await expect(actions).toHaveAttribute('data-params', new RegExp(`^${m.id},`));
+    await expect.poll(() => actions.getAttribute('data-count').then(Number), { message: m.id })
+      .toBeGreaterThan(0);
   }
 });
 
@@ -221,7 +241,7 @@ test('the six stations of the chart are the story\'s, each with its sources', as
   page,
 }) => {
   await page.goto('./');
-  await expect(page.locator('[data-testid^="station-"]')).toHaveCount(STORY.chart.length);
+  await expect(page.locator('li[data-testid^="station-"]')).toHaveCount(STORY.chart.length);
   for (const c of STORY.chart) {
     const station = page.getByTestId(`station-${c.id}`);
     await expect(station.locator('h3')).toHaveText(c.title);
@@ -234,16 +254,48 @@ test('the six stations of the chart are the story\'s, each with its sources', as
   }
 });
 
-test.fixme('every station of the chart leads to the place in the app it describes', async ({
+test('every station of the chart leads to the place in the app it describes', async ({
   page,
 }) => {
-  // Audit item #7: each station links only to GitHub, never to the camera, the exercise or
-  // fault pages, the routine, the history or the settings it describes.
+  // Audit item #7 (plan I071).
+  test.setTimeout(120_000);
   await page.goto('./');
   for (const c of STORY.chart) {
     await expect(page.getByTestId(`station-${c.id}`).locator('a[href*="app/#/"]'), c.id)
       .not.toHaveCount(0);
   }
+  for (const c of STORY.chart) {
+    await page.goto('./');
+    await expect(page.getByTestId(`station-open-${c.id}`)).toHaveAttribute('href',
+      new RegExp(`app/${c.app.replace(/[?#&]/g, '\\$&')}$`));
+    await follows(page, `station-open-${c.id}`);
+  }
+});
+
+test('the stations quote the numbers of the default routine and every exercise', async ({
+  page,
+}) => {
+  // Audit items #3 and #7 (plans I068, I071): no number or exercise list is typed.
+  await page.goto('./');
+  const t = plannedTotals();
+  const report = page.getByTestId('station-propousteci-zprava');
+  for (const part of [`${num(t.workS)} s`, `${num(t.restS)} s`, t.reps, `${t.sets} `]) {
+    await expect(report).toContainText(part);
+  }
+  await expect(page.getByTestId('station-osetreni'))
+    .toContainText(t.order.map((e) => EXERCISE_NAME[e]).join(' → '));
+  const triage = (await page.getByTestId('station-triaz').innerText()).toLowerCase();
+  const description = (await page.locator('meta[name="description"]').getAttribute('content'))!
+    .toLowerCase();
+  for (const e of EXERCISES) {
+    expect(triage, e).toContain(EXERCISE_NAME[e].toLowerCase());
+    expect(description, e).toContain(EXERCISE_NAME[e].toLowerCase());
+  }
+  // The diagnosis names the scripted analysers, and where the phone stands is the guides'.
+  const diagnosis = (await page.getByTestId('station-diagnoza').innerText()).toLowerCase();
+  for (const e of SCRIPTED) expect(diagnosis, e).toContain(EXERCISE_NAME[e].toLowerCase());
+  const phone = STORY.faq.find((f) => 'link' in f && f.link?.path === 'src/guides/catalogue.ts')!;
+  await expect(page.locator('#faq')).toContainText(phone.a);
 });
 
 test('the pipeline draws the story\'s steps at every width, and the explainer is its prose', async ({
@@ -259,11 +311,17 @@ test('the pipeline draws the story\'s steps at every width, and the explainer is
   await expect(narrow).toBeHidden();
   for (const p of [wide, narrow]) {
     await expect(p.locator('[data-step]')).toHaveCount(steps.length);
-    await expect(p.locator('svg')).toHaveAttribute('aria-label', STORY.pipeline.label);
-    for (const s of steps.filter((x) => x.path)) {
+    await expect(p.locator('svg')).toHaveAttribute('aria-label', pipelineLabel());
+    for (const s of steps) {
       await expect(p.locator(`a:has([data-step="${s.id}"])`)).toHaveAttribute('href',
-        sourceUrl(s.path!));
+        new RegExp(`app/${s.app.replace(/[?#&]/g, '\\$&')}$`));
     }
+  }
+  // The code of each station stands under the figure.
+  const sources = page.getByTestId('pipeline-sources').locator('a[data-source]');
+  await expect(sources).toHaveCount(steps.length);
+  for (const [i, s] of steps.entries()) {
+    await expect(sources.nth(i)).toHaveAttribute('href', sourceUrl(s.path));
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(narrow).toBeVisible();
@@ -276,16 +334,68 @@ test('the pipeline draws the story\'s steps at every width, and the explainer is
   }
 });
 
-test.fixme('the pipeline says as many stations as it draws, and names each of them', async ({
+test('the pipeline says as many stations as it draws, and names each of them', async ({
   page,
 }) => {
-  // Audit item #5: the lead says "Pět stanic" while six are drawn, and the figure's label
-  // names five of them, leaving out the kernel.
+  // Audit item #5 (plan I070).
   await page.goto('./');
-  const label = await page.getByTestId('pipeline-h').locator('svg').getAttribute('aria-label');
-  for (const s of STORY.pipeline.steps) {
-    expect(label!.toLowerCase(), s.id).toContain(s.name.toLowerCase());
+  const steps = STORY.pipeline.steps;
+  await expect(page.getByTestId('pipeline-lead')).toContainText(String(steps.length));
+  for (const id of ['pipeline-h', 'pipeline-v']) {
+    const label = await page.getByTestId(id).locator('svg').getAttribute('aria-label');
+    for (const s of steps) expect(label!.toLowerCase(), s.id).toContain(s.name.toLowerCase());
   }
+});
+
+test('every station of the pipeline opens its place in the app, at both widths', async ({
+  page,
+}) => {
+  // Plan I070: a box leads into the product, never only to GitHub.
+  test.setTimeout(120_000);
+  for (const [width, id] of [[1280, 'pipeline-h'], [390, 'pipeline-v']] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const s of STORY.pipeline.steps) {
+      await page.goto('./#technika');
+      const node = page.getByTestId(id).locator(`a[data-step-link="${s.id}"]`);
+      await node.scrollIntoViewIfNeeded();
+      await node.click();
+      await expect(page, s.id).toHaveURL(/\/app\/#\//);
+      await expect(page.locator('h1').first(), s.id).toBeVisible();
+    }
+  }
+});
+
+test('the tech list names the Rhai scripts and the version each part stands on', async ({
+  page,
+}) => {
+  // Audit item #6 (plan I070): the analysers are scripts now, and every graph is not a picture.
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as {
+    devDependencies: Record<string, string>;
+  };
+  await page.goto('./');
+  const tech = page.getByTestId('tech');
+  await expect(tech.locator('[data-tech="content/exercises"] a[data-source]'))
+    .toHaveAttribute('href', sourceUrl('content/exercises'));
+  await expect(tech.locator('[data-tech="content/exercises"]'))
+    .toContainText(String(SCRIPTED.length));
+  for (const x of STORY.tech.items.filter((i) => i.pkg)) {
+    await expect(tech.locator(`[data-pkg="${x.pkg}"]`))
+      .toHaveText(`${x.pkg} ${pkg.devDependencies[x.pkg!]}`);
+  }
+  await expect(page.getByTestId('explainer').locator('a[data-source="content/exercises"]'))
+    .toHaveCount(1);
+});
+
+test('the vital signs say the counts their charts draw', async ({ page }) => {
+  // Audit item #15 (plan I073).
+  await page.goto('./');
+  const reps = elbowVitals().reps.length;
+  await expect(page.getByTestId('chart-elbow')).toHaveAttribute('aria-label',
+    new RegExp(countWord('pushups', reps)));
+  const turns = circleVitals().circles;
+  const label = (await page.getByTestId('chart-circles').getAttribute('aria-label'))!;
+  expect(label).toContain(`${turns.filter((c) => c.direction === 'forward').length} `);
+  expect(label).toContain(`${turns.filter((c) => c.direction === 'backward').length} `);
 });
 
 test('the showcase section holds the carousel', async ({ page }) => {
@@ -335,6 +445,13 @@ test('the family, what BoxER shares with it, and the algoglyph plates', async ({
     await expect(item).toContainText(names[x.from]);
     await expect(item.locator('a[data-source]')).toHaveAttribute('href', sourceUrl(x.path));
   }
+  // The figure and the FAQ name the family from its registry, each name in the FAQ a link.
+  const alt = (await page.locator('#prismatic img[alt]').first().getAttribute('alt'))!;
+  for (const x of FAMILY) {
+    expect(alt, x.id).toContain(x.name);
+    await expect(page.getByTestId(`faq-family-${x.id}`)).toHaveAttribute('href', x.url);
+    await expect(page.getByTestId(`faq-family-${x.id}`)).toHaveText(x.name);
+  }
   await expect(page.getByTestId('algoglyph-visit')).toHaveAttribute('href', ALGOGLYPH_URL);
   for (const p of PLATES) {
     const plate = page.getByTestId(`plate-${p.id}`);
@@ -380,62 +497,112 @@ test('the project page: the sidebar counts and reaches each section, each record
   }
 });
 
-test.fixme('each feature of the project page leads to the place it opens in the app', async ({
+test('each feature of the project page leads to the place it opens in the app', async ({
   page,
 }) => {
-  // Audit item #12: the cards link GitHub, the ADRs and the rules, never the app place the
-  // landing's card of the same record opens.
+  // Audit item #12 (plan I072).
   await page.goto('./projekt/');
-  for (const f of featureGroups().flatMap((g) => g.features)) {
-    if (!f.opens.startsWith('app/')) continue;
+  const opening = featureGroups().flatMap((g) => g.features).filter((f) => f.opens
+    .startsWith('app/'));
+  expect(opening.length).toBeGreaterThan(0);
+  for (const f of opening) {
     await expect(page.getByTestId(`feature-${f.id}`).locator('a[href*="app/#/"]'), f.id)
       .toHaveCount(1);
+    await expect(page.getByTestId(`feature-open-${f.id}`)).toHaveAttribute('href',
+      new RegExp(`${f.opens.replace(/[?#&]/g, '\\$&')}$`));
   }
+  // A feature used on the project page itself has no app link.
+  for (const r of projectData().features) {
+    if (!(landingBlock(r.body).Opens ?? '').startsWith('app/')) {
+      await expect(page.getByTestId(`feature-open-${String(r.meta.id)}`)).toHaveCount(0);
+    }
+  }
+  await follows(page, `feature-open-${opening[0].id}`);
 });
 
-test.fixme('the navbar reaches every section of the landing', async ({ page }) => {
-  // Audit item #17: seven hand-typed anchors; the vital signs, the news, Po porodu, how it is
-  // built, the family and algoglyph cannot be reached from the navbar.
+test('the navbar reaches every section of the landing', async ({ page }) => {
+  // Audit item #17 (plan I073): the links are the page's sections, read from it.
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('./');
   const sections = await page.locator('main section[id]').evaluateAll((s) => s.map((x) => x.id));
+  expect(sections).toEqual(landingSections());
   const linked = await page.locator('#nav-menu a[href^="#"]').evaluateAll((as) =>
     as.map((a) => a.getAttribute('href')!.slice(1)));
   expect(sections.filter((s) => !linked.includes(s))).toEqual([]);
+  for (const id of sections) {
+    await page.goto('./');
+    const primary = (NAV_PRIMARY as readonly string[]).includes(id);
+    if (!primary) await page.getByTestId('nav-more').click();
+    const link = page.locator(`#nav-menu a[data-section="${id}"]`);
+    await expect(link, id).toBeVisible();
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    await expect(page.locator(`#${id}`), id).toBeInViewport({ ratio: 0.01 });
+  }
 });
 
-test.fixme('the hero can show every exercise the coach recognises', async ({ page }) => {
-  // Audit item #3: the picker offers four hand-typed motions; squats, lunges, jumping jacks and
-  // the plank are recognised but can be shown neither in the hero nor in the laboratory.
+test('the hero can show every exercise the coach recognises', async ({ page }) => {
+  // Audit item #3 (plan I068).
   await page.goto('./');
   const offered = await page.locator('[data-testid^="motion-"]').evaluateAll((b) =>
     b.map((x) => (x as HTMLElement).dataset.testid!.slice(7)));
   for (const e of EXERCISES) expect(offered, e).toContain(e);
 });
 
-test.fixme('every algoglyph plate leads to the app rows it explains', async ({ page }) => {
-  // Audit item #10: a plate's `about` lists the rows it explains, but the landing renders no
-  // link from a plate into the app.
+test('every algoglyph plate leads to the app rows it explains', async ({ page }) => {
+  // Audit item #10 (plan I072): its `about` rows, each an entity page; a plate that explains no
+  // row, the place where its subject is used. The count says the day its snapshot was taken.
   await page.goto('./');
   for (const p of PLATES) {
-    await expect(page.getByTestId(`plate-${p.id}`).locator('a[href*="app/#/k/"]'), p.id)
-      .not.toHaveCount(0);
+    const about = page.getByTestId(`plate-about-${p.id}`).locator('a');
+    await expect(about, p.id).toHaveCount(p.about.length + (p.app ? 1 : 0));
+    for (const r of p.about) {
+      await expect(about.and(page.locator(`[data-about="${r.kind}/${r.id}"]`)), p.id)
+        .toHaveAttribute('href', new RegExp(`app/#/k/${r.kind}/${r.id}$`));
+    }
+  }
+  await expect(page.getByTestId('algoglyph-live')).toContainText(ALGOGLYPH_TAKEN);
+  const first = PLATES.find((p) => p.about.length)!;
+  await page.getByTestId(`plate-about-${first.id}`).locator('a').first().click();
+  await expect(page).toHaveURL(/\/app\/#\/k\//);
+  await expect(page.locator('main h1').first()).toBeVisible();
+});
+
+test('every number of the teaser leads to where it was counted', async ({ page }) => {
+  // Audit item #11 (plan I072): each number a link into the app; the uploads counted by the build.
+  await page.goto('./');
+  const stats = page.getByTestId('teaser').locator('dd, [data-stat]');
+  expect(await stats.count()).toBe(STORY.teaser.stats.length);
+  for (const s of await stats.all()) await expect(s.locator('xpath=ancestor-or-self::a')).toHaveCount(1);
+  await expect(page.getByTestId('teaser-uploads')).toHaveAttribute('data-value',
+    String(uploadCalls()));
+  for (const x of STORY.teaser.stats) {
+    await page.goto('./');
+    await follows(page, `teaser-${x.id}`);
   }
 });
 
-test.fixme('every number of the teaser leads to where it was counted', async ({ page }) => {
-  // Audit item #11: the teaser's numbers are plain text, with no link into the app.
-  await page.goto('./');
-  const stats = page.getByTestId('teaser').locator('dd, [data-stat]');
-  expect(await stats.count()).toBeGreaterThan(0);
-  for (const s of await stats.all()) await expect(s.locator('xpath=ancestor-or-self::a')).toHaveCount(1);
-});
-
-test.fixme('every style of Po porodu opens the programme filtered by it', async ({ page }) => {
-  // Audit item #18: the style pills are plain list items that lead nowhere.
+test('every style of Po porodu opens the programme filtered by it', async ({ page }) => {
+  // Audit item #18 (plan I072).
+  test.setTimeout(120_000);
   await page.goto('./');
   const pills = page.getByTestId('landing-postpartum').locator('ul > li');
-  expect(await pills.count()).toBeGreaterThan(0);
+  const styles = [...new Set(Object.values(PROGRAMME.moves).map((m) => m.style))];
+  await expect(pills).toHaveCount(styles.length);
   for (const p of await pills.all()) await expect(p.locator('a[href*="po-porodu"]')).toHaveCount(1);
+  for (const s of styles) {
+    await page.goto('./');
+    await page.getByTestId(`postpartum-style-${s}`).click();
+    await expect(page).toHaveURL(new RegExp(`#/po-porodu\\?style=${s}$`));
+    await expect(page.getByTestId('postpartum-style')).toHaveAttribute('data-style', s);
+    const days = PROGRAMME.days.filter((d) => d.blocks.some((b) => PROGRAMME.moves[b.move].style
+      === s));
+    await expect(page.getByTestId('postpartum-day')).toHaveCount(days.length);
+  }
+  await page.getByTestId('postpartum-style-clear').click();
+  await expect(page.getByTestId('postpartum-style')).toHaveCount(0);
+  await expect(page.getByTestId('postpartum-day')).toHaveCount(PROGRAMME.days.length);
 });
 
 test('the app shell: the camera button, the search and the install offer', async ({ page }) => {

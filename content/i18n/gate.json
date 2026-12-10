@@ -1,0 +1,62 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "gate",
+  "description": "The quality gate (src/analysis/gate.ts): why it stops counting or correcting and what to do about it, the live note of the training view and the prompt said aloud (src/ui/pause.ts); its glossary entry and the frame rate's (src/analysis/glossary.ts) and what its thresholds are for (src/entities/kinds/body.ts).",
+  "messages": {
+    "pause.fewer": {
+      "cs": "Počítám dál, ale na opravy techniky je kamera pomalá ({fps} snímků za sekundu, potřeba je aspoň {need}). Chyby v technice teď neopravuju.",
+      "en": "Still counting, but the camera is too slow to correct your technique ({fps} frames per second, at least {need} needed). I am not correcting faults for now."
+    },
+    "pause.slow": {
+      "cs": "Počítání stojí: kamera stíhá {fps} snímků za sekundu, potřeba je aspoň {need}. Zavři ostatní karty a aplikace.",
+      "en": "Counting has stopped: the camera manages {fps} frames per second, at least {need} are needed. Close other tabs and apps."
+    },
+    "pause.unsteady": {
+      "cs": "Počítám dál, ale body těla přeskakují ({joints}). Některá opakování můžou chybět a chyby v technice teď neopravuju. Pomůže víc světla.",
+      "en": "Still counting, but the body points are jumping ({joints}). Some reps may be missed, and I am not correcting faults for now. More light will help."
+    },
+    "pause.unjudged": {
+      "cs": "Počítám dál. Nevidím ale dost dobře {joints}, takže neohlídám {faults}.",
+      "en": "Still counting. But I cannot see your {joints} well enough, so I cannot watch for {faults}."
+    },
+    "pause.fault": {
+      "cs": "„{fault}“",
+      "en": "“{fault}”",
+      "note": "One fault the gate cannot watch for, quoted as the language quotes."
+    },
+    "pause.jumpy": {
+      "cs": "Počítání stojí: body těla přeskakují ({joints}). Přidej světlo a najdi klidné pozadí.",
+      "en": "Counting has stopped: the body points are jumping ({joints}). Add light and find a calm background."
+    },
+    "pause.unseenYou": {
+      "cs": "Počítání stojí: nevidím tě dost dobře. Postav se do záběru.",
+      "en": "Counting has stopped: I cannot see you well enough. Step into the frame."
+    },
+    "pause.unseen": {
+      "cs": "Počítání stojí: nevidím dost dobře {joints}. Ustup dál nebo otoč kameru.",
+      "en": "Counting has stopped: I cannot see your {joints} well enough. Step back or turn the camera."
+    },
+    "glossary.name": {
+      "cs": "Pojistka vstupu",
+      "en": "quality gate"
+    },
+    "glossary.text": {
+      "cs": "Když kamera nevidí kloub, podle kterého se cvik počítá, nebo je na cvik moc pomalá, nic se nepočítá ani neopravuje. Když by byla špatně jen rada, počítá se dál a zastaví se jen opravy. Trénink ukazuje proč.",
+      "en": "When the camera cannot see a joint the exercise is counted by, or is too slow for the exercise, nothing is counted or corrected. When only the advice would be wrong, counting goes on and only the corrections stop. The training view shows why."
+    },
+    "glossary.signal": {
+      "cs": "Co s tím, řekne nahlas nejvýš jednou za {s} sekund.",
+      "en": "What to do about it is said aloud at most once every {s} seconds."
+    },
+    "glossary.fps": {
+      "cs": "Pod {count} snímků za sekundu se údery nepočítají (počet by ujel víc, než dovoluje rozpočet chyby) a pod {cues} se neopravuje technika. Pod {score} se údery nehodnotí.",
+      "en": "Below {count} frames per second punches are not counted (the count would drift further than the error budget allows), and below {cues} technique is not corrected. Below {score} punches are not scored.",
+      "note": "The glossary entry of the frame rate (src/analysis/glossary.ts), for shadowboxing."
+    },
+    "role": {
+      "cs": "Hlídá, jestli je vstup z kamery dost dobrý na počítání a opravy",
+      "en": "Checks whether the camera input is good enough to count and correct",
+      "note": "What the thresholds of src/analysis/gate.ts are for, on its page (src/entities/kinds/body.ts)."
+    }
+  }
+}

@@ -2,8 +2,11 @@
 // `node scripts/content.mjs --write` rewrites it; `--check` refuses a hand edit.
 import academy from '../../content/i18n/academy.json' with { type: 'json' };
 import analyses from '../../content/i18n/analyses.json' with { type: 'json' };
+import budgets from '../../content/i18n/budgets.json' with { type: 'json' };
 import changelog from '../../content/i18n/changelog.json' with { type: 'json' };
 import diagnostics from '../../content/i18n/diagnostics.json' with { type: 'json' };
+import evidence from '../../content/i18n/evidence.json' with { type: 'json' };
+import gate from '../../content/i18n/gate.json' with { type: 'json' };
 import history from '../../content/i18n/history.json' with { type: 'json' };
 import labels from '../../content/i18n/labels.json' with { type: 'json' };
 import news from '../../content/i18n/news.json' with { type: 'json' };
@@ -26,7 +29,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { academy, analyses, changelog, diagnostics, history, labels, news, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
+export const NAMESPACES = { academy, analyses, budgets, changelog, diagnostics, evidence, gate, history, labels, news, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -50,6 +53,36 @@ export type MessageKey =
   | 'academy.done.journal'
   | 'analyses.punchError'
   | 'analyses.demoComputing'
+  | 'budgets.tier.count'
+  | 'budgets.tier.cues'
+  | 'budgets.tier.biomech'
+  | 'budgets.facet.count'
+  | 'budgets.facet.cues'
+  | 'budgets.facet.biomech'
+  | 'budgets.limit.relative'
+  | 'budgets.via.exercise'
+  | 'budgets.via.metric'
+  | 'budgets.via.glossary'
+  | 'budgets.via.budget'
+  | 'budgets.section.limit'
+  | 'budgets.fact.quantity'
+  | 'budgets.fact.holds'
+  | 'budgets.fact.limit'
+  | 'budgets.fact.file'
+  | 'budgets.section.sources'
+  | 'budgets.section.gauges'
+  | 'budgets.gauge.none'
+  | 'budgets.gauge.measured'
+  | 'budgets.gauge.estimate'
+  | 'budgets.title'
+  | 'budgets.one'
+  | 'budgets.intro'
+  | 'budgets.howTo.limit'
+  | 'budgets.howTo.sources'
+  | 'budgets.howTo.gauges'
+  | 'budgets.method'
+  | 'budgets.mistake.estimate'
+  | 'budgets.mistake.estimateFix'
   | 'changelog.title'
   | 'changelog.intro'
   | 'changelog.running'
@@ -95,6 +128,42 @@ export type MessageKey =
   | 'diagnostics.noData'
   | 'diagnostics.handsMissing'
   | 'diagnostics.handsReady'
+  | 'evidence.label.measured'
+  | 'evidence.label.estimate'
+  | 'evidence.label.indicative'
+  | 'evidence.label.hypothetical'
+  | 'evidence.hypotheticalMass'
+  | 'evidence.depth'
+  | 'evidence.versus.above'
+  | 'evidence.versus.below'
+  | 'evidence.versus.same'
+  | 'evidence.previous.above'
+  | 'evidence.previous.below'
+  | 'evidence.previous.same'
+  | 'evidence.coarse'
+  | 'evidence.error'
+  | 'evidence.slow'
+  | 'evidence.from'
+  | 'evidence.step.above'
+  | 'evidence.step.same'
+  | 'evidence.step.below'
+  | 'evidence.relative.short'
+  | 'evidence.relative.average'
+  | 'evidence.relative.previous'
+  | 'evidence.relative.about'
+  | 'gate.pause.fewer'
+  | 'gate.pause.slow'
+  | 'gate.pause.unsteady'
+  | 'gate.pause.unjudged'
+  | 'gate.pause.fault'
+  | 'gate.pause.jumpy'
+  | 'gate.pause.unseenYou'
+  | 'gate.pause.unseen'
+  | 'gate.glossary.name'
+  | 'gate.glossary.text'
+  | 'gate.glossary.signal'
+  | 'gate.glossary.fps'
+  | 'gate.role'
   | 'history.calendar.title'
   | 'history.calendar.label'
   | 'history.weekly.label'
@@ -285,6 +354,7 @@ export type MessageKey =
   | 'postpartum.landing.title'
   | 'postpartum.landing.body'
   | 'postpartum.landing.open'
+  | 'postpartum.ui.onlyStyle'
   | 'routes.overview.label'
   | 'routes.overview.blurb'
   | 'routes.training.label'
@@ -531,6 +601,28 @@ export type MessageKey =
   | 'showcase.feature.share-previews.title'
   | 'showcase.feature.share-previews.line'
   | 'showcase.feature.share-previews.action'
+  | 'showcase.motion.faults'
+  | 'showcase.nav.funkce'
+  | 'showcase.nav.zaber'
+  | 'showcase.nav.metoda'
+  | 'showcase.nav.vitalni-funkce'
+  | 'showcase.nav.cviky'
+  | 'showcase.nav.technika'
+  | 'showcase.nav.laborator'
+  | 'showcase.nav.ukazky'
+  | 'showcase.nav.novinky'
+  | 'showcase.nav.po-porodu'
+  | 'showcase.nav.jak-je-postaveny'
+  | 'showcase.nav.prismatic'
+  | 'showcase.nav.algoglyph'
+  | 'showcase.nav.faq'
+  | 'showcase.nav.more'
+  | 'showcase.chart.open'
+  | 'showcase.pipeline.code'
+  | 'showcase.nav.open'
+  | 'showcase.nav.ambientOff'
+  | 'showcase.nav.ambientOn'
+  | 'showcase.nav.menu'
   | 'terms.jab'
   | 'terms.cross'
   | 'terms.straight'
@@ -601,6 +693,9 @@ export interface MessageParams {
   'academy.lessonNo': { n: string | number; };
   'academy.done.journal': { n: string | number; };
   'analyses.punchError': { biasForce: string | number; biasSpeed: string | number; forceHigh: string | number; forceLow: string | number; speedHigh: string | number; speedLow: string | number; };
+  'budgets.limit.relative': { pct: string | number; };
+  'budgets.gauge.measured': { fps: string | number; };
+  'budgets.gauge.estimate': { fps: string | number; };
   'changelog.running': { version: string | number; };
   'changelog.unreleased': { version: string | number; };
   'changelog.count': { releases: string | number; shown: string | number; total: string | number; };
@@ -609,6 +704,19 @@ export interface MessageParams {
   'diagnostics.gate': { scores: string | number; side: string | number; source: string | number; state: string | number; };
   'diagnostics.modelConfidence': { value: string | number; };
   'diagnostics.handsMissing': { joints: string | number; };
+  'evidence.hypotheticalMass': { kg: string | number; };
+  'evidence.error': { fps: string | number; unit: string | number; value: string | number; };
+  'evidence.slow': { fps: string | number; };
+  'evidence.from': { fps: string | number; };
+  'gate.pause.fewer': { fps: string | number; need: string | number; };
+  'gate.pause.slow': { fps: string | number; need: string | number; };
+  'gate.pause.unsteady': { joints: string | number; };
+  'gate.pause.unjudged': { faults: string | number; joints: string | number; };
+  'gate.pause.fault': { fault: string | number; };
+  'gate.pause.jumpy': { joints: string | number; };
+  'gate.pause.unseen': { joints: string | number; };
+  'gate.glossary.signal': { s: string | number; };
+  'gate.glossary.fps': { count: string | number; cues: string | number; score: string | number; };
   'history.calendar.title': { weeks: string | number; };
   'history.calendar.label': { weeks: string | number; };
   'history.weekly.label': { weeks: string | number; };
@@ -635,6 +743,7 @@ export interface MessageParams {
   'labels.kernel.title': { list: string | number; };
   'labels.kernel.loading': { list: string | number; };
   'notfound.lead': { hash: string | number; path: string | number; };
+  'postpartum.ui.onlyStyle': { style: string | number; };
   'search.library': { q: string | number; };
   'search.count': { n: string | number; };
   'shell.version': { version: string | number; };

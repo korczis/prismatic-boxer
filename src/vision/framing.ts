@@ -1,3 +1,4 @@
+import type { Fault } from '../analysis/coach';
 import { EXERCISES, LM, type Exercise, type Landmark, type PoseFrame } from './types';
 
 /**
@@ -39,20 +40,54 @@ export const JOINT_GROUPS: Record<JointGroup, readonly number[]> = {
 };
 export const GROUPS = Object.keys(JOINT_GROUPS) as JointGroup[];
 
+/** A joint group an exercise needs: how many of its joints the picture should show, how many of
+ *  them the count reads, and the cues that need all of those shown when the count does not. */
+export type Need = readonly [
+  group: JointGroup, shown: number, counted: number, cues?: readonly Fault[],
+];
+
 /**
- * What each analyser needs in the picture, as [group, joints of it] pairs: one arm suffices for
- * arm circles; a punch needs both shoulders to tell the hands apart; a push-up is judged on one
- * side, shoulder to ankle (the body line), with the hips seen (body.ts `hipsSeen`).
+ * What each analyser needs in the picture: one arm suffices for arm circles; a punch shows both
+ * shoulders to tell the hands apart, and counts by one arm alone, as in a side-on stance; a push-up
+ * is judged on one side, shoulder to ankle (the body line), and counts without the ankles. A unit
+ * test hides every group and proves that the analysers read what `counted` says.
  */
-export const NEEDS: Record<Exercise, ReadonlyArray<readonly [JointGroup, number]>> = {
-  armCircles: [['shoulders', 1], ['elbows', 1], ['wrists', 1]],
-  shadowbox: [['shoulders', 2], ['elbows', 1], ['wrists', 1]],
-  pushups: [['shoulders', 1], ['elbows', 1], ['wrists', 1], ['hips', 1], ['ankles', 1]],
-  squats: [['shoulders', 1], ['hips', 1], ['knees', 1], ['ankles', 1]],
-  lunges: [['shoulders', 1], ['hips', 2], ['knees', 2], ['ankles', 2]],
-  jumpingJacks: [['shoulders', 2], ['wrists', 2], ['hips', 2], ['ankles', 2]],
-  plank: [['shoulders', 1], ['elbows', 1], ['hips', 1], ['ankles', 1]],
+export const NEEDS: Record<Exercise, readonly Need[]> = {
+  armCircles: [['shoulders', 1, 1], ['elbows', 1, 1], ['wrists', 1, 1]],
+  shadowbox: [['shoulders', 2, 1, ['guardDown']], ['elbows', 1, 1], ['wrists', 1, 1]],
+  pushups: [['shoulders', 1, 1], ['elbows', 1, 1], ['wrists', 1, 1], ['hips', 1, 1],
+    ['ankles', 1, 0, ['hipsSag', 'hipsPike']]],
+  squats: [['shoulders', 1, 1], ['hips', 1, 1], ['knees', 1, 1], ['ankles', 1, 1]],
+  lunges: [['shoulders', 1, 1], ['hips', 2, 2], ['knees', 2, 2], ['ankles', 2, 2]],
+  jumpingJacks: [['shoulders', 2, 1], ['elbows', 2, 1], ['wrists', 2, 1], ['hips', 2, 2],
+    ['ankles', 2, 2]],
+  plank: [['shoulders', 1, 1], ['elbows', 1, 1], ['wrists', 1, 1], ['hips', 1, 1],
+    ['ankles', 1, 1]],
 };
+
+/** The joint groups an exercise should show and `landmarks` do not; `seen` says what is a joint
+ *  in sight, by default its confidence alone. */
+export function missingIn(
+  landmarks: readonly Landmark[], ex: Exercise, seen: (l: Landmark | undefined) => boolean = sure,
+): JointGroup[] {
+  return NEEDS[ex].filter(([g, n]) =>
+    JOINT_GROUPS[g].filter((i) => seen(landmarks[i])).length < n).map(([g]) => g);
+}
+
+/** The joints of one arm and of one leg: a count that reads one joint of each reads one limb. */
+const LIMB_GROUPS: ReadonlyArray<readonly JointGroup[]> =
+  [['shoulders', 'elbows', 'wrists'], ['hips', 'knees', 'ankles']];
+
+/** The joint groups the count of an exercise reads and `landmarks` do not show: on the side that
+ *  shows more of the limb, or on both where both are read. */
+export function uncountable(landmarks: readonly Landmark[], ex: Exercise): JointGroup[] {
+  return LIMB_GROUPS.flatMap((limb) => {
+    const read = NEEDS[ex].filter(([g, , counted]) => counted > 0 && limb.includes(g));
+    const [left, right] = [0, 1].map((side) => read.filter(([g, , counted]) =>
+      JOINT_GROUPS[g].some((j, i) => (counted === 2 || i === side) && !sure(landmarks[j]))));
+    return (left.length <= right.length ? left : right).map(([g]) => g);
+  });
+}
 
 export type Advice = 'nobody' | 'back' | 'closer' | 'left' | 'right' | 'ok';
 
@@ -84,8 +119,10 @@ export interface Framing {
 
 const inside = (l: Landmark) =>
   l.x >= EDGE && l.x <= 1 - EDGE && l.y >= EDGE && l.y <= 1 - EDGE;
-const isSeen = (l: Landmark | undefined): l is Landmark =>
-  !!l && Number.isFinite(l.visibility) && (l.visibility ?? 0) >= SEEN_VISIBILITY && inside(l);
+function sure(l: Landmark | undefined): l is Landmark {
+  return !!l && Number.isFinite(l.visibility) && (l.visibility ?? 0) >= SEEN_VISIBILITY;
+}
+const isSeen = (l: Landmark | undefined): l is Landmark => sure(l) && inside(l);
 
 /**
  * Judges one frame. `aspect` is the picture's width over its height (a 1280x720 camera: 16/9),
@@ -101,8 +138,8 @@ export function assessFraming(frame: PoseFrame | null, aspect = 4 / 3, mirror = 
     return [g, values.length ? values.reduce((a, b) => a + b, 0) / values.length : null];
   })) as Record<JointGroup, number | null>;
   for (const g of GROUPS) seen[g] = JOINT_GROUPS[g].filter((i) => isSeen(img[i])).length;
-  const missing = Object.fromEntries(EXERCISES.map((ex) => [ex, NEEDS[ex]
-    .filter(([g, n]) => seen[g] < n).map(([g]) => g)])) as Record<Exercise, JointGroup[]>;
+  const missing = Object.fromEntries(EXERCISES.map((ex) => [ex,
+    missingIn(img, ex, isSeen)])) as Record<Exercise, JointGroup[]>;
   if (!frame || seen.shoulders === 0) {
     return { advice: 'nobody', seen, confidence, missing, reach: [], lying: false, shoulders: null };
   }

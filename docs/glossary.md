@@ -46,7 +46,7 @@ How reliable any of it is: every entry is tested on the synthetic athlete
 | Score and its parts | **Měření** | [Technické skóre](#score) · [Propnutí](#extension) · [Návrat do gardy](#retraction) · [Rotace ramen](#rotation) · [Kryt druhé ruky](#cover) · [Rychlost](#speed) · [Údery za minutu](#ppm) · [Čas v gardě](#guardShare) · [Výdrž v planku](#heldS) | 2 |
 | Grades | **Známky** | [Známka 1: výborně](#grade-1) · [Známka 2: chvalitebně](#grade-2) · [Známka 3: dobře](#grade-3) · [Známka 4: dostatečně](#grade-4) · [Známka 5: nedostatečně](#grade-5) | 0 |
 | Ranks | **Hodnosti** | [Nováček](#rank-novacek) · [Učeň](#rank-ucen) · [Amatér](#rank-amater) · [Borec](#rank-borec) · [Mistr techniky](#rank-mistr) | 0 |
-| Words of training and measuring | **Pojmy** | [Opakování](#rep) · [Kruh](#circle) · [Série](#set) · [Kolo](#round) · [Pauza](#rest) · [Garda](#guard) · [Rozpoznání cviku](#recognition) · [Bod těla](#landmark) · [Viditelnost](#visibility) · [Záběr](#framing) · [Snímková frekvence](#fps) · [Odezva](#latency) · [Filtr One Euro](#oneEuro) · [Progrese](#progression) · [Rozcvička](#warmup) · [Interval](#interval) · [Výdrž](#hold) · [Rozsah pohybu](#range) · [Odlehčený den](#deload) · [Deník](#journal) | 0 |
+| Words of training and measuring | **Pojmy** | [Opakování](#rep) · [Kruh](#circle) · [Série](#set) · [Kolo](#round) · [Pauza](#rest) · [Garda](#guard) · [Rozpoznání cviku](#recognition) · [Bod těla](#landmark) · [Viditelnost](#visibility) · [Záběr](#framing) · [Snímková frekvence](#fps) · [Pojistka vstupu](#inputGate) · [Odezva](#latency) · [Filtr One Euro](#oneEuro) · [Progrese](#progression) · [Rozcvička](#warmup) · [Interval](#interval) · [Výdrž](#hold) · [Rozsah pohybu](#range) · [Odlehčený den](#deload) · [Deník](#journal) | 0 |
 <!-- boxer:derived:end index -->
 
 <!-- boxer:derived:begin entries -->
@@ -758,7 +758,7 @@ Trenér pozná cvik sám: když důkaz pro jeden cvik chvíli vydrží, otevře 
 
 **Jak se pozná:** Důkaz musí vydržet 800 ms; 6 s bez cviku záznam zavře.
 
-[`DETECT_HOLD` = 800](../src/analysis/coach.ts#L13), [`END_IDLE` = 6000](../src/analysis/coach.ts#L19) · [`src/analysis/coach.ts`](../src/analysis/coach.ts) · [which-exercise-coachts](recognition.md#which-exercise-coachts) · [Bod těla](#landmark) · [Deník](#journal)
+[`DETECT_HOLD` = 800](../src/analysis/coach.ts#L14), [`END_IDLE` = 6000](../src/analysis/coach.ts#L20) · [`src/analysis/coach.ts`](../src/analysis/coach.ts) · [which-exercise-coachts](recognition.md#which-exercise-coachts) · [Bod těla](#landmark) · [Deník](#journal)
 
 ### <a id="landmark"></a>Bod těla (landmark)
 
@@ -770,21 +770,29 @@ Jeden z 33 bodů, které model MediaPipe Pose najde na těle: nos, ramena, lokty
 
 Jak moc si je model jistý, že bod opravdu vidí, od 0 do 1. Bod pod hranicí se bere jako neviděný a nic se z něj nesoudí.
 
-[`LINE_VISIBILITY` = 0.5](../content/thresholds/LINE_VISIBILITY.json#L4), [`SEEN_VISIBILITY` = 0.5](../src/vision/framing.ts#L10) · [`src/analysis/geometry.ts`](../src/analysis/geometry.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Bod těla](#landmark) · [Záběr](#framing)
+[`LINE_VISIBILITY` = 0.5](../content/thresholds/LINE_VISIBILITY.json#L4), [`SEEN_VISIBILITY` = 0.5](../src/vision/framing.ts#L11) · [`src/analysis/geometry.ts`](../src/analysis/geometry.ts) · [presence-bodyts](recognition.md#presence-bodyts) · [Bod těla](#landmark) · [Záběr](#framing)
 
 ### <a id="framing"></a>Záběr (framing)
 
 Kontrola před tréninkem: kamera vidí celé tělo a klouby, které cvik potřebuje, a úhel pohledu cviku sedí, třeba kliky z boku. Když ne, řekne jednu opravu.
 
-[`EDGE` = 0.02](../src/vision/framing.ts#L12), [`CENTRE_BAND` = 0.22](../src/vision/framing.ts#L24), [`MIN_SHOULDERS` = 0.08](../src/vision/framing.ts#L22) · [`src/vision/framing.ts`](../src/vision/framing.ts) · [framing-srcvisionframingts](recognition.md#framing-srcvisionframingts) · [Bod těla](#landmark) · [Viditelnost](#visibility)
+[`EDGE` = 0.02](../src/vision/framing.ts#L13), [`CENTRE_BAND` = 0.22](../src/vision/framing.ts#L25), [`MIN_SHOULDERS` = 0.08](../src/vision/framing.ts#L23) · [`src/vision/framing.ts`](../src/vision/framing.ts) · [framing-srcvisionframingts](recognition.md#framing-srcvisionframingts) · [Bod těla](#landmark) · [Viditelnost](#visibility)
 
 ### <a id="fps"></a>Snímková frekvence (frame rate)
 
 Kolik snímků za sekundu model zpracuje. Rychlý úder trvá desetiny sekundy, takže při nízké frekvenci z něj kamera vidí jen pár snímků.
 
-**Jak se pozná:** Pod 24 snímků za sekundu se údery počítají, ale nehodnotí.
+**Jak se pozná:** Pod 20 snímků za sekundu se údery nepočítají (počet by ujel víc, než dovoluje rozpočet chyby) a pod 20 se neopravuje technika. Pod 24 se údery nehodnotí.
 
-[`SCORE_MIN_FPS` = 24](../src/analysis/quality.ts#L8), [`SIGNAL_FRAMES` = 60](../src/analysis/quality.ts#L12) · [`src/analysis/quality.ts`](../src/analysis/quality.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Odezva](#latency) · [Technické skóre](#score)
+[`SCORE_MIN_FPS` = 24](../src/analysis/quality.ts#L8), [`SIGNAL_FRAMES` = 60](../src/analysis/quality.ts#L12) · [`src/analysis/quality.ts`](../src/analysis/quality.ts) · [grading-gradingts](recognition.md#grading-gradingts) · [Odezva](#latency) · [Technické skóre](#score) · [Pojistka vstupu](#inputGate)
+
+### <a id="inputGate"></a>Pojistka vstupu (quality gate)
+
+Když kamera nevidí kloub, podle kterého se cvik počítá, nebo je na cvik moc pomalá, nic se nepočítá ani neopravuje. Když by byla špatně jen rada, počítá se dál a zastaví se jen opravy. Trénink ukazuje proč.
+
+**Jak se pozná:** Co s tím, řekne nahlas nejvýš jednou za 10 sekund.
+
+[`JITTER_MAX` = 0.05](../src/analysis/gate.ts#L50), [`JITTER_PUNCH` = 0.1](../src/analysis/gate.ts#L53), [`RATE_MS` = 2000](../src/analysis/gate.ts#L41), [`RESUME_MS` = 1000](../src/analysis/gate.ts#L47) · [`src/analysis/gate.ts`](../src/analysis/gate.ts) · [the-quality-gate-gatets](recognition.md#the-quality-gate-gatets) · [Viditelnost](#visibility) · [Snímková frekvence](#fps) · [Záběr](#framing)
 
 ### <a id="latency"></a>Odezva (latency)
 

@@ -412,7 +412,7 @@ algoglyph's [catalogue](https://korczis.github.io/algoglyph/catalogue.json) held
 
 | algoglyph plate | BoxER code | Linked from | Why it belongs here |
 | --- | --- | --- | --- |
-| [The Driven Oscillator](https://korczis.github.io/algoglyph/#/p/driven-oscillator) | [`src/demo/synth.ts`](src/demo/synth.ts) | the landing page | The demo athlete's push-ups are an oscillation: the shoulders rise and fall as a cosine. The plate integrates the equation of such motion, damped and driven. |
+| [The Driven Oscillator](https://korczis.github.io/algoglyph/#/p/driven-oscillator) | [`src/demo/synth.ts`](src/demo/synth.ts) | [Kliky](https://korczis.github.io/prismatic-boxer/app/#/k/exercise/pushups) | The demo athlete's push-ups are an oscillation: the shoulders rise and fall as a cosine. The plate integrates the equation of such motion, damped and driven. |
 | [Lissajous figures and phase](https://korczis.github.io/algoglyph/#/p/lissajous) | [`src/analysis/armCircles.ts`](src/analysis/armCircles.ts) | [Točení rukama](https://korczis.github.io/prismatic-boxer/app/#/k/exercise/armCircles), [Kruh](https://korczis.github.io/prismatic-boxer/app/#/k/term/circle), [recognition.md § arm-circles-armcirclests](docs/recognition.md#arm-circles-armcirclests) | In arm circles the wrist orbits the shoulder: its two coordinates are two sinusoids a quarter period apart, the 1 : 1 Lissajous figure. A circle from the side, a line from the front. |
 | [A hand on the mouse](https://korczis.github.io/algoglyph/#/p/human-pointing) | [`src/analysis/shadowbox.ts`](src/analysis/shadowbox.ts) | [Direkt přední rukou](https://korczis.github.io/prismatic-boxer/app/#/k/technique/jab), [Ryv (j)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/jerk) | A real hand reaches along a minimum-jerk profile. The demo jab is a simpler half sine; the figure below draws the two side by side. |
 | [Biquad filters, poles and zeros](https://korczis.github.io/algoglyph/#/p/biquad-filters) | [`src/kernel/index.ts`](src/kernel/index.ts) | [Filtr One Euro](https://korczis.github.io/prismatic-boxer/app/#/k/term/oneEuro), [wasm.md § the-filter](docs/wasm.md#the-filter) | BoxER's kernel calms camera jitter with a One Euro filter, an adaptive low-pass. The plate shows what a low-pass does to a signal, pole by pole. |
@@ -476,13 +476,13 @@ generated), and Open Graph and Twitter cards. The rendered tags, as the build wr
 <!-- boxer:derived:begin head -->
 | Tag | Content |
 | --- | --- |
-| `description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky i shadowboxing, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
+| `description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky, shadowboxing, dřepy, výpady, panáky a plank, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
 | `author` | Tomas Korcak |
 | `og:type` | website |
 | `og:site_name` | Prismatic BoxER |
 | `og:url` | https://korczis.github.io/prismatic-boxer/ |
 | `og:title` | Prismatic BoxER — pohotovost pro tvou techniku |
-| `og:description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky i shadowboxing, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
+| `og:description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky, shadowboxing, dřepy, výpady, panáky a plank, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
 | `og:image` | https://korczis.github.io/prismatic-boxer/og/og.png |
 | `og:image:type` | image/png |
 | `og:image:width` | 1200 |
@@ -491,7 +491,7 @@ generated), and Open Graph and Twitter cards. The rendered tags, as the build wr
 | `og:locale` | cs_CZ |
 | `twitter:card` | summary_large_image |
 | `twitter:title` | Prismatic BoxER — pohotovost pro tvou techniku |
-| `twitter:description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky i shadowboxing, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
+| `twitter:description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky, shadowboxing, dřepy, výpady, panáky a plank, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
 | `twitter:image` | https://korczis.github.io/prismatic-boxer/og/og.png |
 | `twitter:image:alt` | Prismatic BoxER: ukázkový sportovec při klicích, točení a shadowboxingu |
 | `link rel=canonical` | https://korczis.github.io/prismatic-boxer/ |
@@ -520,7 +520,7 @@ fact ([`scripts/share/card.mjs`](scripts/share/card.mjs)). Chromium rasterises e
 the sha256 of its SVG, so the same registry gives the same bytes and a stale image is visible.
 
 <!-- boxer:derived:begin share -->
-**452 share pages in each of 2 languages** (cs, en): 904 pages and 904 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
+**475 share pages in each of 2 languages** (cs, en): 950 pages and 950 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
 
 | Pages | Per language | Example |
 | --- | --- | --- |
@@ -535,14 +535,15 @@ the sha256 of its SVG, so the same registry gives the same bytes and a stale ima
 | Měření (`measure`) | 9 + index | [s/k/measure/score/](https://korczis.github.io/prismatic-boxer/s/k/measure/score/) |
 | Známky (`grade`) | 5 + index | [s/k/grade/grade-1/](https://korczis.github.io/prismatic-boxer/s/k/grade/grade-1/) |
 | Hodnosti (`rank`) | 5 + index | [s/k/rank/rank-novacek/](https://korczis.github.io/prismatic-boxer/s/k/rank/rank-novacek/) |
-| Pojmy (`term`) | 20 + index | [s/k/term/rep/](https://korczis.github.io/prismatic-boxer/s/k/term/rep/) |
+| Pojmy (`term`) | 21 + index | [s/k/term/rep/](https://korczis.github.io/prismatic-boxer/s/k/term/rep/) |
 | Plány (`plan`) | 13 + index | [s/k/plan/zacatecnik/](https://korczis.github.io/prismatic-boxer/s/k/plan/zacatecnik/) |
 | Dny plánů (`planDay`) | 50 + index | [s/k/planDay/zacatecnik-1/](https://korczis.github.io/prismatic-boxer/s/k/planDay/zacatecnik-1/) |
 | Klouby (`joint`) | 7 + index | [s/k/joint/head/](https://korczis.github.io/prismatic-boxer/s/k/joint/head/) |
 | Segmenty těla (`segment`) | 14 + index | [s/k/segment/head/](https://korczis.github.io/prismatic-boxer/s/k/segment/head/) |
-| Prahy a konstanty (`constant`) | 149 + index | [s/k/constant/ARM_TO_SHOULDERS/](https://korczis.github.io/prismatic-boxer/s/k/constant/ARM_TO_SHOULDERS/) |
+| Prahy a konstanty (`constant`) | 159 + index | [s/k/constant/ARM_TO_SHOULDERS/](https://korczis.github.io/prismatic-boxer/s/k/constant/ARM_TO_SHOULDERS/) |
+| Rozpočty chyby (`budget`) | 11 + index | [s/k/budget/BUDGET_CYCLE_COUNT/](https://korczis.github.io/prismatic-boxer/s/k/budget/BUDGET_CYCLE_COUNT/) |
 
-English text the registry does not have yet, said in Czech on the English pages: `kind.title` ×435, `kind.intro` ×16, `kind.one` ×419, `entity.title` ×257, `entity.summary` ×419, `entity.facet` ×419, `entity.fact` ×419.
+English text the registry does not have yet, said in Czech on the English pages: `kind.title` ×458, `kind.intro` ×17, `kind.one` ×441, `entity.title` ×278, `entity.summary` ×441, `entity.facet` ×441, `entity.fact` ×441.
 
 <img src="docs/img/share-exercise-armCircles.svg" alt="The preview card of s/k/exercise/armCircles/" width="49%">
 <img src="docs/img/share-technique-jab.svg" alt="The preview card of s/k/technique/jab/" width="49%">
@@ -755,7 +756,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 84 rules in force (project: 20, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 86 rules in force (project: 21, vendor/fleet: 4, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->
@@ -797,6 +798,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Definitions, one file each](docs/content.md) | A threshold is one file under `content/thresholds/`; an exercise is its logic beside its interface (`content/exercises/<id>.rhai` and `<id>.json`). |
 | [Embedding the 3D skeleton](docs/embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](docs/entities.md) | Everything that can have a page has one. |
+| [Evidence for BoxER's measurements](docs/evidence/README.md) | Every biomechanical number BoxER shows is held to an error budget taken from the literature, and this folder holds that literature and the simulations behind it. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Live camera diagnostics](docs/live-input-diagnostics.md) | Punches and shoulder-height arm circles need shoulders, at least one elbow and one wrist to be inside the frame with usable model visibility. |
@@ -827,7 +829,7 @@ build of this page.
 | UI | [`flowbite`](https://www.npmjs.com/package/flowbite) | `5.0.0` | Flowbite Pro components on Tailwind (owner licence) |
 | UI | [`flowbite-typography`](https://www.npmjs.com/package/flowbite-typography) | `1.0.5` | Long-form typography for the story and docs pages |
 | UI | [`tailwindcss`](https://www.npmjs.com/package/tailwindcss) | `4.3.5` | Utility CSS, theme tokens |
-| Charts | [`chart.js`](https://www.npmjs.com/package/chart.js) | `4.6.2` | The punch and session figure of this README, rendered in Chromium |
+| Charts | [`chart.js`](https://www.npmjs.com/package/chart.js) | `4.6.3` | The punch and session figure of this README, rendered in Chromium |
 | Charts | [`echarts`](https://www.npmjs.com/package/echarts) | `6.1.0` | History charts in the app; server-side SVG figures in this README |
 | Visuals | [`@types/three`](https://www.npmjs.com/package/@types/three) | `0.187.0` | Types for three.js |
 | Visuals | [`d3`](https://www.npmjs.com/package/d3) | `7.9.2` | The body map of this README: scales and curves in Node |

@@ -373,7 +373,8 @@ describe('the live exercise chart', () => {
     const c = new Coach();
     const s = new LiveSeries(LIVE.plank);
     let taken = 0;
-    for (let t = 0; t < 40_000; t += 100) {
+    // 40 poses a second: above the plank's counted rate, and on the chart's 200 ms grid.
+    for (let t = 0; t < 40_000; t += 25) {
       c.update(pose('plank', t, t) as PoseFrame, t);
       if (s.push(c, t)) taken++;
     }

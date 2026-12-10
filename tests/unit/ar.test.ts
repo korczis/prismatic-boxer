@@ -21,6 +21,7 @@ import { createTsKernel } from '../../src/kernel';
 import { shake } from '../../src/landing/lab';
 import { decodeFrame, encodeFrame } from '../../src/replay/trace';
 import { validateSession } from '../../src/store/journal';
+import { HYPOTHETICAL_DEPTH } from '../../src/biomech/evidence';
 import { arGuide } from '../../src/ui/ar-guide';
 import { DemoSource } from '../../src/vision/demo';
 import { drawDetection } from '../../src/vision/draw';
@@ -791,6 +792,8 @@ describe('the page\'s guide', () => {
     const html = arGuide();
     for (const k of PAD_KINDS) expect(html).toContain(padName(k));
     for (const l of Object.values(LEVELS)) expect(html).toContain(`${l.speed.toLocaleString('cs-CZ')} m/s`);
+    // The speed is a threshold of the judge, labelled for what it rests on.
+    expect(html).toContain(HYPOTHETICAL_DEPTH.cs);
     expect(html).toContain(`${STRIKE_WINDOW} ms`);
     for (const id of ['steps', 'legend', 'method', 'limits', 'mistakes', 'more']) {
       expect(html).toContain(`data-testid="ar-guide-${id}"`);

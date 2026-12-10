@@ -18,28 +18,32 @@ any table has its page, its library card and its relations the day it lands, wit
 <!-- boxer:derived:begin kinds -->
 | Kind | Czech | Source table | Pages | Relations out | Relations in | Index |
 | --- | --- | --- | --- | --- | --- | --- |
-| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 7 | 411 | 814 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
+| `exercise` | Cviky | [`src/vision/types.ts`](../src/vision/types.ts) | 7 | 413 | 837 | <https://korczis.github.io/prismatic-boxer/app/#/k/exercise> |
 | `technique` | Techniky | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 21 | 620 | 82 | <https://korczis.github.io/prismatic-boxer/app/#/k/technique> |
 | `defence` | Obrana | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 5 | 71 | 15 | <https://korczis.github.io/prismatic-boxer/app/#/k/defence> |
 | `combo` | Kombinace | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 7 | 96 | 13 | <https://korczis.github.io/prismatic-boxer/app/#/k/combo> |
 | `stance` | Postoje | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | 2 | 32 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/stance> |
 | `fault` | Chyby | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 16 | 95 | 37 | <https://korczis.github.io/prismatic-boxer/app/#/k/fault> |
-| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 643 | 861 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
+| `metric` | Veličiny | [`src/biomech/metrics.ts`](../src/biomech/metrics.ts) | 89 | 643 | 865 | <https://korczis.github.io/prismatic-boxer/app/#/k/metric> |
 | `measure` | Měření | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 9 | 35 | 35 | <https://korczis.github.io/prismatic-boxer/app/#/k/measure> |
 | `grade` | Známky | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 5 | 1 | <https://korczis.github.io/prismatic-boxer/app/#/k/grade> |
 | `rank` | Hodnosti | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 5 | 14 | 4 | <https://korczis.github.io/prismatic-boxer/app/#/k/rank> |
-| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 20 | 74 | 82 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
+| `term` | Pojmy | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | 21 | 93 | 107 | <https://korczis.github.io/prismatic-boxer/app/#/k/term> |
 | `plan` | Plány | [`src/workout/plans.json`](../src/workout/plans.json) | 13 | 93 | 50 | <https://korczis.github.io/prismatic-boxer/app/#/k/plan> |
 | `planDay` | Dny plánů | [`src/workout/plans.json`](../src/workout/plans.json) | 50 | 208 | 50 | <https://korczis.github.io/prismatic-boxer/app/#/k/planDay> |
 | `session` | Tréninky | [`src/store/journal.ts`](../src/store/journal.ts) | 0 (the journal: one per training) | 0 | 0 | <https://korczis.github.io/prismatic-boxer/app/#/k/session> |
-| `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 287 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
+| `joint` | Klouby | [`src/vision/framing.ts`](../src/vision/framing.ts) | 7 | 0 | 289 | <https://korczis.github.io/prismatic-boxer/app/#/k/joint> |
 | `segment` | Segmenty těla | [`src/kernel/biomech.ts`](../src/kernel/biomech.ts) | 14 | 37 | 14 | <https://korczis.github.io/prismatic-boxer/app/#/k/segment> |
-| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 149 | 200 | 285 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
+| `constant` | Prahy a konstanty | [`src/guides/sources.json`](../src/guides/sources.json) | 159 | 210 | 289 | <https://korczis.github.io/prismatic-boxer/app/#/k/constant> |
+| `budget` | Rozpočty chyby | [`content/budgets`](../content/budgets) | 11 | 38 | 11 | <https://korczis.github.io/prismatic-boxer/app/#/k/budget> |
 
-**419 pages** without a journal, joined by **2162 links** (distinct pairs of pages). The tables declare them in 2634 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **150 pages** draw a live chart of the synthetic athlete, 137 a chart of the journal; the rest have nothing that moves to draw.
+**441 pages** without a journal, joined by **2215 links** (distinct pairs of pages). The tables declare them in 2703 relations, 0 unresolved: some links are declared from both ends. Every link is walkable both ways and is one card on either page. **147 pages** draw a live chart of the synthetic athlete, 137 a chart of the journal; the rest have nothing that moves to draw.
 
 ```mermaid
 graph LR
+  budget -->|23| exercise
+  budget -->|4| metric
+  budget -->|11| term
   combo -->|11| constant
   combo -->|7| exercise
   combo -->|7| joint
@@ -49,7 +53,7 @@ graph LR
   constant -->|10| defence
   constant -->|118| exercise
   constant -->|24| technique
-  constant -->|44| term
+  constant -->|54| term
   defence -->|19| constant
   defence -->|5| exercise
   defence -->|5| fault
@@ -59,7 +63,7 @@ graph LR
   exercise -->|46| constant
   exercise -->|5| defence
   exercise -->|16| fault
-  exercise -->|27| joint
+  exercise -->|29| joint
   exercise -->|287| metric
   exercise -->|2| stance
   exercise -->|21| technique
@@ -99,10 +103,11 @@ graph LR
   technique -->|453| metric
   technique -->|2| stance
   technique -->|2| technique
-  term -->|23| constant
+  term -->|11| budget
+  term -->|27| constant
   term -->|9| fault
   term -->|4| measure
-  term -->|38| term
+  term -->|42| term
 ```
 <!-- boxer:derived:end kinds -->
 
@@ -199,10 +204,9 @@ keeps its search (`q`) and filter (`f`). A link reopens the page exactly as it w
 
 Pages with a figure render it inside `[data-skeleton-slot="<kind>:<id>"]` with the motion, its
 window, the hand and the joints as data attributes; pages without one carry the same slot hidden,
-keyed and with their joints. The [3D skeleton](embedding.md#the-figure-of-a-page)
-fills them when the figure comes near the screen
-([`src/viz3d/panel.ts`](../src/viz3d/panel.ts)); until then, and without WebGL, the 2D figure
-does. A hook that names a `technique` links to it in the 3D laboratory.
+keyed and with their joints. The 2D figure of [`src/ui/figure.ts`](../src/ui/figure.ts) fills
+them. A hook that names a `technique` adds a card with the [3D skeleton](embedding.md) doing it
+([`src/viz3d/panel.ts`](../src/viz3d/panel.ts)), loaded when the card comes near the screen.
 
 ## Integration with the other pages
 

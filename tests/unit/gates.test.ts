@@ -508,6 +508,9 @@ describe('gate plumbing', () => {
   it('runs commands, walks trees and reports', () => {
     expect(shell(process.cwd())(['node', '-e', 'process.stdout.write("x")']))
       .toEqual({ status: 0, stdout: 'x' });
+    // More than spawnSync's default buffer of 1 MiB: a long branch's `git log -p`.
+    expect(shell(process.cwd())(['node', '-e', 'process.stdout.write("x".repeat(3 << 20))'])
+      .stdout).toHaveLength(3 << 20);
     const root = tree({ 'a/b.ts': '', 'node_modules/x.ts': '', 'c.md': '' });
     expect(walk(root, '', (f: string) => f.endsWith('.ts'))).toEqual(['a/b.ts']);
     expect(walk(root, 'missing', () => true)).toEqual([]);

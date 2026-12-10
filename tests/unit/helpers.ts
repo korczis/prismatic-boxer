@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Coach, type CoachEvent } from '../../src/analysis/coach';
+import { QualityGate } from '../../src/analysis/gate';
 import { pose, programmeAt, type Motion, type Segment } from '../../src/demo/synth';
 import { LM, type Exercise, type PoseFrame } from '../../src/vision/types';
 
@@ -99,8 +100,9 @@ export interface Scene {
 }
 
 /** Runs a coach over scenes and returns its events, the last session closed by stop(). */
-export function play(scenes: Scene[], fixed: Exercise | null = null, fps = 30): CoachEvent[] {
-  const c = new Coach(fixed);
+export function play(scenes: Scene[], fixed: Exercise | null = null, fps = 30,
+  gate = new QualityGate()): CoachEvent[] {
+  const c = new Coach(fixed, {}, gate);
   const events = c.begin(0);
   let from = 0;
   for (const { ms, motion = 'idle', map } of scenes) {

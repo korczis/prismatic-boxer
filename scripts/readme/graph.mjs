@@ -1,7 +1,7 @@
 // The architecture figure, derived from the code: every `import` and `export ... from` between
 // files under src/ is an edge. Cytoscape lays the graph out headless (breadthfirst, no
 // randomness); the SVG is drawn here from its positions.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix, relative } from 'node:path';
 import cytoscape from 'cytoscape';
 import { BRAND, esc, r } from './svg.mjs';
@@ -24,6 +24,31 @@ export function sourceFiles(root, dir = 'src') {
 
 const SPEC = /(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+['"](\.[^'"]+)['"]/g;
 const BARE = /(?:^|\n)\s*import\s+['"](\.[^'"]+)['"]/g;
+
+const DYNAMIC = /\bimport\(\s*['"](\.[^'"]+)['"]\s*\)/g;
+
+/** Every file `entry` (relative to `root`) loads, itself included, sorted: the relative
+ *  specifiers of `import`, `export ... from` and `import()`, resolved as the import graph does,
+ *  JSON files included. What a cache derived from `entry` must be named by. */
+export function closure(root, entry) {
+  const seen = new Set();
+  const todo = [entry];
+  const isFile = (p) => existsSync(join(root, p)) && statSync(join(root, p)).isFile();
+  while (todo.length) {
+    const path = todo.pop();
+    if (seen.has(path)) continue;
+    seen.add(path);
+    if (!path.endsWith('.ts')) continue;
+    const text = readFileSync(join(root, path), 'utf8');
+    const specs = [SPEC, BARE, DYNAMIC].flatMap((re) => [...text.matchAll(re)].map((m) => m[1]));
+    for (const s of new Set(specs)) {
+      const base = posix.normalize(posix.join(posix.dirname(path), s));
+      const target = [base, `${base}.ts`, `${base}/index.ts`].find(isFile);
+      if (target) todo.push(target);
+    }
+  }
+  return [...seen].sort();
+}
 
 /** The import graph of `files`: nodes are paths, edges importer -> imported (type-only too). */
 export function importGraph(files) {

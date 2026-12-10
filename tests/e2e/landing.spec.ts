@@ -53,12 +53,15 @@ test('the hero simulator draws the athlete and counts push-ups', async ({ page }
 
 test('the motion picker keeps its state in the address', async ({ page }) => {
   await page.goto('./?utm=x');
-  await page.getByTestId('motion-circles').click();
-  await expect(page).toHaveURL(/\?utm=x&motion=circles$/);
-  await expect(page.getByTestId('motion-circles')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('motion-armCircles').click();
+  await expect(page).toHaveURL(/\?utm=x&motion=armCircles$/);
+  await expect(page.getByTestId('motion-armCircles')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('sim-detected')).toHaveText('Točení rukama', { timeout: 10_000 });
   await page.reload();
-  await expect(page.getByTestId('motion-circles')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('motion-armCircles')).toHaveAttribute('aria-pressed', 'true');
+  // An old link that named arm circles by their programme still opens them.
+  await page.goto('./?motion=circles');
+  await expect(page.getByTestId('motion-armCircles')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('motion-shadowbox').click();
   await expect(page.getByTestId('sim-detected')).toHaveText('Shadowboxing', { timeout: 10_000 });
 });
@@ -105,7 +108,7 @@ test('reduced motion shows a still, drawn athlete', async ({ page }) => {
   const first = await count(page);
   await page.waitForTimeout(1500);
   expect(await count(page)).toBe(first);
-  await page.getByTestId('motion-circles').click();
+  await page.getByTestId('motion-armCircles').click();
   await expect.poll(() => inked(page), { timeout: 10_000 }).toBeGreaterThan(500);
 });
 

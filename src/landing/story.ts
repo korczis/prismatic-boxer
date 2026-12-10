@@ -8,14 +8,17 @@ import {
   PLANK_TILT, PUSHUP_DOWN, PUSHUP_LINE, PUSHUP_SHALLOW,
 } from '../analysis/pushups';
 import { GUARD_GRACE, STRAIGHT_ELBOW } from '../analysis/shadowbox';
+import { EXERCISE_FILES } from '../content';
+import { GUIDES } from '../guides/catalogue';
 import { CHANNELS, ANGLES } from '../kernel/index';
 import { plural } from '../ui/format';
-import { ADVICE_TEXT, EXERCISE_NAME, JOINT_TEXT } from '../ui/labels';
+import { ADVICE_TEXT, enumerate, EXERCISE_NAME, JOINT_TEXT } from '../ui/labels';
 import {
   ARM_TO_SHOULDERS, CENTRE_BAND, EDGE, GROUPS, LYING_TILT, MIN_SHOULDERS, REACH_SLACK,
   SEEN_VISIBILITY,
 } from '../vision/framing';
-import { EXERCISES, LANDMARK_COUNT } from '../vision/types';
+import { EXERCISES, LANDMARK_COUNT, type Exercise } from '../vision/types';
+import { FAMILY } from './family';
 
 export const STORY_STATUS = 'draft' as const;
 
@@ -38,13 +41,45 @@ export const num = (n: number): string => n.toLocaleString('cs-CZ');
 export const exerciseWord = (n: number = EXERCISES.length): string =>
   plural(n, 'cvik', 'cviky', 'cviků').split(' ')[1];
 
+/** Exercises in the page's words, as one list: "točení rukama, kliky … a plank". */
+export const exerciseList = (xs: readonly Exercise[] = EXERCISES): string =>
+  enumerate(xs.map((e) => EXERCISE_NAME[e].toLowerCase()));
+
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The exercises a Rhai script counts (content/exercises, ADR 0012), and those left in code. */
+export const SCRIPTED = EXERCISES.filter((e) => e in EXERCISE_FILES);
+export const CODED = EXERCISES.filter((e) => !(e in EXERCISE_FILES));
+
+/** The exercises the triage names no rule of its own for: each has its script's. */
+const OTHERS = EXERCISES.filter((e) => !['pushups', 'armCircles', 'shadowbox'].includes(e));
+
+/** The exercises whose guide puts the camera at a side, or in front (src/guides/catalogue.ts). */
+const facing = (f: 'front' | 'side') => EXERCISES.filter((e) => GUIDES[e].camera.facing === f);
+/** The exercises the camera needs to see only from the waist up. */
+const upper = EXERCISES.filter((e) => GUIDES[e].camera.body === 'upper');
+
+/** What the default routine plans (src/landing/control.ts): the numbers a station quotes. */
+export interface ControlTotals {
+  workS: number;
+  restS: number;
+  sets: number;
+  /** The counted reps in the page's words, "20 kliků". */
+  reps: string;
+  /** The routine's exercises, in order. */
+  order: readonly Exercise[];
+}
+
 export interface ChartSection {
   /** Anchor id on the page. */
   id: string;
   /** "Příjem", "Triáž"... — the stations of an emergency visit. */
   station: string;
   title: string;
-  body: string;
+  /** Its text; a function where it quotes the numbers of the default routine. */
+  body: string | ((t: ControlTotals) => string);
+  /** The place in the app it describes (a route of the app, relative to its address). */
+  app: string;
   /** The mechanism that does it, named plainly. */
   mechanism: string;
   points: string[];
@@ -58,6 +93,8 @@ export interface Faq {
   q: string;
   a: string;
   link?: SourceLink;
+  /** The answer names the family (FAMILY): each name links to its site. */
+  family?: boolean;
 }
 
 /** App routes the page links to, relative to the app's own address. */
@@ -75,6 +112,7 @@ export const APP_ROUTES = {
   analyses: '#/analyza?demo=1',
   technique: '#/trenink?mode=auto&src=demo&demo=shadowbox',
   lab3d: '#/laborator',
+  gallery: '#/galerie',
   analyser: '#/analyzator',
 } as const;
 
@@ -91,28 +129,13 @@ export const STORY = {
     imageAlt: 'Prismatic BoxER: ukázkový sportovec při klicích, točení a shadowboxingu',
     siteName: 'Prismatic BoxER',
     description:
-      'Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky i shadowboxing, '
+      `Zapni kameru a trénuj. BoxER v prohlížeči pozná ${exerciseList()}, `
       + 'počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení.',
   },
   /** The social card's words; its numbers are added by the generator from the code. */
   card: {
     tagline: 'Kamera pozná cvik, spočítá ho a řekne, kde ti povoluje forma.',
     sub: 'Bez instalace a účtu. Obraz ani deník neopustí zařízení.',
-  },
-  nav: {
-    links: [
-      { href: '#funkce', label: 'Funkce' },
-      { href: '#zaber', label: 'Záběr' },
-      { href: '#metoda', label: 'Metoda' },
-      { href: '#cviky', label: 'Techniky' },
-      { href: '#technika', label: 'Jak to funguje' },
-      { href: '#laborator', label: 'Laboratoř' },
-      { href: '#faq', label: 'Otázky' },
-    ],
-    open: 'Otevřít deník',
-    ambientOff: 'Vypnout živé pozadí',
-    ambientOn: 'Zapnout živé pozadí',
-    menu: 'Otevřít menu',
   },
   hero: {
     kicker: 'Pohotovost pro tvou techniku',
@@ -287,6 +310,7 @@ export const STORY = {
       title: 'Zapni kameru. Nic víc.',
       body:
         'Žádný formulář, žádný účet. Telefon opřeš o láhev, nasadíš rukavice a klepneš jednou.',
+      app: APP_ROUTES.camera,
       mechanism:
         `Kamera v prohlížeči; model MediaPipe Pose z každého snímku vyčte ${LANDMARK_COUNT} `
         + 'bodů těla.',
@@ -304,8 +328,8 @@ export const STORY = {
       id: 'triaz',
       station: 'Triáž',
       title: 'Pozná, co právě děláš.',
-      body:
-        'Kliky, točení rukama, nebo shadowboxing. Záznam otevře sám a po pauze ho sám zavře.',
+      body: `${capital(exerciseList())}. Záznam otevře sám a po pauze ho sám zavře.`,
+      app: '#/k/exercise',
       mechanism:
         `Trenér (Coach) uzná cvik, když důkaz vydrží ${num(DETECT_HOLD / 1000)} s, a záznam `
         + `zavře po ${num(END_IDLE / 1000)} s bez cviku.`,
@@ -313,10 +337,12 @@ export const STORY = {
         `Kliky: trup nakloněný aspoň ${PLANK_TILT}° od svislice`,
         'Točení: paže opisují celé kruhy a pořád se točí',
         'Shadowbox: přišel úder, nebo držíš kryt',
+        `${capital(exerciseList(OTHERS))}: každý podle pravidla v content/exercises`,
       ],
       links: [
         { label: 'src/analysis/coach.ts', path: 'src/analysis/coach.ts' },
         { label: 'Pravidla: který cvik', path: `${RULES}#which-exercise-coachts` },
+        { label: 'content/exercises', path: 'content/exercises' },
       ],
     },
     {
@@ -325,7 +351,9 @@ export const STORY = {
       title: 'Chyby pojmenované napřímo.',
       body:
         'Každá diagnóza má pravidlo a práh. Dozvíš se ji během série, ne z grafu po tréninku.',
-      mechanism: 'Analyzátory kliků, točení a úderů: čisté funkce, snímek dovnitř, nález ven.',
+      app: '#/k/fault',
+      mechanism: `Analyzátory: ${exerciseList(SCRIPTED)} jako skripty Rhai, které pouští jádro, `
+        + `${exerciseList(CODED)} v TypeScriptu. Snímek dovnitř, nález ven.`,
       points: [
         `Mělký klik: loket klesl pod ${PUSHUP_SHALLOW}°, ale ne pod ${PUSHUP_DOWN}°. `
         + 'Nepočítá se.',
@@ -345,9 +373,9 @@ export const STORY = {
       id: 'osetreni',
       station: 'Ošetření',
       title: 'Sestava vede tebe, ne ty ji.',
-      body:
-        'Točení rukama → kliky → shadowboxing. Mezi kliky a boxem počká, než si nasadíš '
-        + 'rukavice. Čekání se do práce nepočítá.',
+      body: (t: ControlTotals) => `${t.order.map((e) => EXERCISE_NAME[e]).join(' → ')}. Mezi `
+        + 'cviky počká, než si nasadíš rukavice. Čekání se do práce nepočítá.',
+      app: APP_ROUTES.routine,
       mechanism:
         'Program fází (práce, pauza, čekání) se zvukovými signály: začátek, otočení směru, '
         + 'pauza, konec. Opravy techniky řekne nahlas.',
@@ -366,9 +394,10 @@ export const STORY = {
       id: 'propousteci-zprava',
       station: 'Propouštěcí zpráva',
       title: 'Jeden trénink, jeden záznam.',
-      body:
-        'Čísla jsou naměřená, ne odhadnutá. Kontrolní trénink: 900 s měřené práce, 285 s pauz, '
-        + '20 kliků, 8 sérií a kol. Jeden zápis, i když se uložení opakuje.',
+      body: (t: ControlTotals) => 'Čísla jsou naměřená, ne odhadnutá. Výchozí sestava: '
+        + `${num(t.workS)} s měřené práce, ${num(t.restS)} s pauz, ${t.reps}, ${t.sets} sérií a `
+        + 'kol. Jeden zápis, i když se uložení opakuje.',
+      app: '#/historie',
       mechanism:
         'Deník ukládá záznam pod identitou běhu; stejný obsah podruhé je duplikát, '
         + 'ne nový zápis.',
@@ -389,6 +418,7 @@ export const STORY = {
       body:
         'Snímek se nikam neposílá. Neexistuje server, kam by mohl jít. Deník leží v úložišti '
         + 'tvého prohlížeče.',
+      app: '#/nastaveni',
       mechanism:
         'MediaPipe ve WebAssembly, na grafické kartě, když to jde, jinak na procesoru.',
       points: ['Žádný účet', 'Model se stáhne jednou', 'Deník smažeš jedním klepnutím'],
@@ -419,7 +449,8 @@ export const STORY = {
       + 'analyzátoru. Nic tu není nakreslené ručně.',
     elbow: {
       title: 'Úhel lokte při klicích',
-      label: 'Úhel lokte v čase během deseti kliků s prahy pro nahoře, mělký klik a dole',
+      /** `reps`: the reps the chart draws, counted ("10 kliků"). */
+      label: (reps: string) => `Úhel lokte v čase během ${reps} s prahy pro nahoře, mělký klik a dole`,
       explain:
         'Klik platí, když loket klesne pod spodní práh a vrátí se nad horní. Mezi spodním '
         + 'prahem a mělkým je pásmo, kde se klik nepočítá.',
@@ -432,7 +463,9 @@ export const STORY = {
     },
     circles: {
       title: 'Rotace paží při točení',
-      label: 'Úhel paží v předozadní rovině v čase, pět otáček dopředu a pět dozadu',
+      /** `forward`: the turns forward the chart draws, with their word; `backward` their count. */
+      label: (forward: string, backward: number) =>
+        `Úhel paží v předozadní rovině v čase, ${forward} dopředu a ${backward} dozadu`,
       explain:
         'Úhel zápěstí kolem ramene v rovině těla. Dopředu roste, dozadu klesá; každá celá '
         + 'otáčka je jeden kruh.',
@@ -478,35 +511,52 @@ export const STORY = {
   },
   pipeline: {
     title: 'Jak to funguje',
-    lead: 'Pět stanic, jeden směr. Každá dělá jednu věc a dá se otestovat zvlášť.',
-    label: 'Schéma: kamera, body těla, trenér, časovač, deník',
+    lead: (n: number) => `${capital(plural(n, 'stanice', 'stanice', 'stanic'))}, jeden `
+      + 'směr. Každá dělá jednu věc a dá se otestovat zvlášť.',
+    label: (names: readonly string[]) => `Schéma: ${names.map((x) => x.toLowerCase()).join(', ')}`,
     steps: [
-      { id: 'camera', name: 'Kamera', detail: 'getUserMedia', path: 'src/vision/camera.ts' },
+      {
+        id: 'camera',
+        name: 'Kamera',
+        detail: 'getUserMedia',
+        path: 'src/vision/camera.ts',
+        app: APP_ROUTES.camera,
+      },
       {
         id: 'pose',
         name: 'Body těla',
         detail: `${LANDMARK_COUNT} bodů, MediaPipe`,
         path: 'src/vision/pose.ts',
+        app: '#/k/term/landmark',
       },
       {
         id: 'kernel',
         name: 'Jádro',
         detail: `Rust → WASM, ${ANGLES.length} úhlů`,
         path: 'src/kernel/index.ts',
+        app: '#/k/term/oneEuro',
       },
       {
         id: 'coach',
         name: 'Trenér',
         detail: 'cvik, počty, chyby',
         path: 'src/analysis/coach.ts',
+        app: APP_ROUTES.analyser,
       },
       {
         id: 'runner',
         name: 'Časovač',
         detail: 'fáze, pauzy, signály',
         path: 'src/workout/runner.ts',
+        app: APP_ROUTES.routine,
       },
-      { id: 'journal', name: 'Deník', detail: 'jeden záznam', path: 'src/store/journal.ts' },
+      {
+        id: 'journal',
+        name: 'Deník',
+        detail: 'jeden záznam',
+        path: 'src/store/journal.ts',
+        app: '#/historie',
+      },
     ],
     prose: [
       [
@@ -531,8 +581,10 @@ export const STORY = {
         `Trenér pošle každý snímek všem ${EXERCISES.length} analyzátorům najednou a podle `
         + 'důkazů pozná cvik (',
         { text: 'coach.ts', path: 'src/analysis/coach.ts' },
-        '). Analyzátory jsou čisté funkce, takže je testy krmí stejnými snímky jako kamera. '
-        + 'Prahy a pravidla popisuje ',
+        `). Analyzátory ${exerciseList(SCRIPTED)} jsou skripty Rhai (`,
+        { text: 'content/exercises', path: 'content/exercises' },
+        `), které pouští jádro; ${exerciseList(CODED)} zůstává v TypeScriptu. Testy je krmí `
+        + 'stejnými snímky jako kamera. Prahy a pravidla popisuje ',
         { text: 'docs/recognition.md', path: RULES },
         '.',
       ],
@@ -558,31 +610,43 @@ export const STORY = {
         name: 'MediaPipe Pose Landmarker',
         detail: 'Rozpoznání pózy ve WebAssembly, GPU s náhradou na CPU.',
         path: 'src/vision/pose.ts',
+        pkg: '@mediapipe/tasks-vision',
       },
       {
         name: 'TypeScript a Vite',
-        detail: 'Analyzátory jako čisté funkce, otestované bez prohlížeče.',
+        detail: 'Trenér, stránka i aplikace, otestované i bez prohlížeče.',
         path: 'src/analysis/coach.ts',
+        pkg: 'vite',
+      },
+      {
+        name: 'Rhai',
+        detail: `Analyzátory cviků jako skripty (${SCRIPTED.length}), které pouští jádro.`,
+        path: 'content/exercises',
+        pkg: null,
       },
       {
         name: 'Flowbite Pro a Tailwind',
         detail: 'Jeden vizuální systém pro web i aplikaci.',
         path: 'src/landing/landing.css',
+        pkg: 'flowbite',
       },
       {
         name: 'p5.js a ECharts',
-        detail: 'Simulátory místo obrázků. Každý graf je živý výpočet.',
+        detail: 'Simulátory a grafy počítané živě; obrázky stránky generuje kód při sestavení.',
         path: 'src/landing/hero.ts',
+        pkg: 'echarts',
       },
       {
         name: 'Alpine.js',
         detail: 'Stav stránky v adrese: odkaz otevře přesně ten pohled.',
         path: 'src/landing/main.ts',
+        pkg: 'alpinejs',
       },
       {
         name: 'Playwright',
         detail: 'Testy ve skutečném Chromiu, včetně falešné kamery.',
         path: 'tests/e2e/landing.spec.ts',
+        pkg: '@playwright/test',
       },
     ],
   },
@@ -590,11 +654,17 @@ export const STORY = {
     title: 'Jak to počítá',
     lead: 'Grafy a přehrání na téhle stránce počítá stejný kód, který běží v aplikaci; odhady '
       + 'jsou označené ≈.',
+    /** Each number, what it counts and where (an app route; `uploads` is counted by the build:
+     *  the local-only gate's findings, src/landing/showcase.ts `uploadCalls`). */
     stats: [
-      { value: String(LANDMARK_COUNT), label: 'bodů těla v každém snímku' },
-      { value: String(EXERCISES.length), label: `${exerciseWord()}, každý s vlastním analyzátorem` },
-      { value: String(ANGLES.length), label: 'úhlů kloubů z jádra v Rustu' },
-      { value: '0', label: 'snímků odeslaných mimo tvé zařízení' },
+      { id: 'landmarks', value: LANDMARK_COUNT, label: 'bodů těla v každém snímku',
+        href: '#/k/term/landmark' },
+      { id: 'exercises', value: EXERCISES.length,
+        label: `${exerciseWord()}, každý s vlastním analyzátorem`, href: '#/k/exercise' },
+      { id: 'angles', value: ANGLES.length, label: 'úhlů kloubů z jádra v Rustu',
+        href: '#/k/joint' },
+      { id: 'uploads', value: null, label: 'míst v kódu, která by snímek poslala ze zařízení',
+        href: '#/nastaveni' },
     ],
     more: 'Podívej se na vitální funkce',
   },
@@ -652,8 +722,8 @@ export const STORY = {
   figureOpen: 'Otevřít v plné velikosti',
   journey: {
     title: 'Snímek po snímku',
-    lead: 'Co se stane s jedním snímkem z kamery, než se z něj stane číslo v deníku. Šest '
-      + 'stanic, jeden směr, všechno v tvém prohlížeči.',
+    lead: 'Co se stane s jedním snímkem z kamery, než se z něj stane číslo v deníku. Stanici '
+      + 'po stanici, jeden směr, všechno v tvém prohlížeči.',
     figure: 'journey',
     alt: 'Šest stanic jednoho snímku: kamera, body těla, jádro, analyzátory, trenér, deník',
   },
@@ -678,7 +748,7 @@ export const STORY = {
     site: 'Web',
     source: 'Kód',
     figure: 'family',
-    alt: 'BoxER uprostřed rodiny Prismatic: Prismatic, Majordomus, Prismatic Pocket, algoglyph',
+    alt: `BoxER uprostřed rodiny Prismatic: ${FAMILY.map((x) => x.name).join(', ')}`,
   },
   algoglyph: {
     title: 'algoglyph: fyzika za pohybem',
@@ -687,7 +757,8 @@ export const STORY = {
       + 'změřené z běžícího stavu. Několik tabulí vysvětluje přesně to, co dělá BoxER.',
     figure: 'algoglyph-bridge',
     alt: 'Čtyři grafy z ukázkového sportovce vedle tabulí algoglyphu, které je vysvětlují',
-    live: (n: number) => `Živých tabulí v katalogu algoglyphu: ${n}.`,
+    live: (n: number, taken: string) => `Živých tabulí v katalogu algoglyphu ke dni ${taken}: ${n}.`,
+    about: 'V aplikaci',
     open: 'Otevřít tabuli',
     code: 'Kód v BoxERu',
     visit: 'Otevřít algoglyph',
@@ -747,7 +818,10 @@ export const STORY = {
     },
     {
       q: 'Kam postavit telefon?',
-      a: 'Na kliky z boku, na točení a box zepředu. Celé tělo v záběru, světlo za kamerou.',
+      a: `Z boku na ${exerciseList(facing('side'))}, zepředu na ${exerciseList(facing('front'))}. `
+        + `Na ${exerciseList(upper)} stačí horní polovina těla, jinak celé tělo v záběru; světlo `
+        + 'za kamerou.',
+      link: { label: 'src/guides/catalogue.ts', path: 'src/guides/catalogue.ts' },
     },
     {
       q: 'Funguje to s notebookem na stole?',
@@ -757,8 +831,9 @@ export const STORY = {
     },
     {
       q: 'Co je Prismatic?',
-      a: 'Rodina projektů stejného autora: rozhodovací a OSINT pracoviště Prismatic, dohled nad '
-        + 'AI agenty Majordomus, Prismatic Pocket pro Flipper Zero a galerie simulací algoglyph.',
+      a: `Rodina projektů stejného autora: ${enumerate(FAMILY.map((x) => x.name))}. Každý `
+        + 'z nich má výše svou kartu.',
+      family: true,
       link: { label: 'Pravidla dohledu', path: '.ai/README.md' },
     },
     {

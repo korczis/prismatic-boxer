@@ -363,6 +363,199 @@ the picture are scaled by its aspect, so a step measures the same on a wide and 
   latest `TIMELINE_CHIPS` moves listed under it as links to their guides. The chart is hidden while
   no move falls in the last `TIMELINE_SPAN`, so a desk camera shows nothing.
 
+## The quality gate (`gate.ts`)
+
+Every frame passes [`QualityGate`](../src/analysis/gate.ts) before an analyser may count it. The
+principle: reps pause only where the count would be wrong. Where only the advice would be wrong, the
+cues pause and counting goes on. Three things are judged for each exercise, always on the joints
+[`NEEDS`](../src/vision/framing.ts) lists for it:
+
+- **Visibility.** `NEEDS` says which joints the count reads; a test hides every joint group and
+  proves it. Without one of them (under `SEEN_VISIBILITY`) there is no rep and no cue. What is
+  finished within `POSE_GAP` of the loss waits: it counts when the joint comes back in that time,
+  and is dropped when it does not. Two exercises show joints that only a cue reads. Push-ups count
+  with the feet out of the picture, and only the body line is not judged. Punches count by each
+  hand whose shoulder, elbow and wrist are seen, so a side-on stance with the far shoulder hidden
+  counts, and only the dropped guard is not judged.
+- **Jitter.** A bone keeps its length in every movement. A joint is unsteady when most pictures of
+  the last `JITTER_MS` put the length of each bone that meets in it at least `JITTER_MAX` off its
+  neighbours. Then the cues pause and a note says that reps may be missing. Counting goes on,
+  because noise only makes the analysers lose reps, gradually. Punches are the exception: noise
+  invents them, so from `JITTER_PUNCH` they are not counted. On the synthetic athlete that holds
+  back nothing up to 5 cm of white noise (standard deviation) and nearly everything from 10 cm.
+  Between the two, invented punches still get through. Under `JITTER_FRAMES` pictures nothing is
+  judged.
+- **Pose rate**, averaged over `RATE_MS`. Each exercise has two limits, and neither is typed: they
+  follow from the measured accuracy of its gauges ([method and
+  evidence](#metodika-a-důkazy-method-and-evidence)). Reps pause below the rate the slowest gauge
+  of its count tier (the count, a plank's hold) needs to stay within its error budget; cues pause
+  below the rate any gauge of its cue tier (a depth) needs, never below the count's. A count that
+  no rate keeps within its budget is shown as an estimate, from the rate where its error stops
+  growing. A gap over `RATE_BREAK` is a break, no rate.
+
+Bad input stops an exercise at once. After jitter or a slow rate it must be good for `RESUME_MS`
+again; a rep finished meanwhile waits and counts once, then. A rep finished while counting is paused
+is dropped. A plank stops its clock instead.
+
+A pause that lasts `PAUSE_SHOWN` is explained under the count for as long as it holds, and said
+aloud at most once in `PROMPT_EVERY`. While only cues pause, the note says so and nothing is spoken. `?hide=ankles` in the address hides joints of the demo athlete:
+[squats without ankles](https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=single&ex=squats&src=demo&demo=squats&hide=ankles).
+
+The rate is the movement's own. The demo athlete hands on frame k at exactly k steps of movement
+([`DemoSource`](../src/vision/demo.ts)), so `?speed=` plays it faster and still samples it
+`DEMO_FPS` times a second of movement, and `?fps=` makes it a slower camera:
+[lunges at 12 fps](https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=single&ex=lunges&src=demo&demo=lunges&fps=12)
+pause for a slow camera. The camera takes `?speed=` too, for a slowed film (the tests' fake camera):
+[`CameraSource`](../src/vision/camera.ts) times its frames in the movement's own time.
+
+### What a number may claim
+
+Every biomechanical number carries one of the dossier's four classes (section 8b), derived in
+[`src/biomech/evidence.ts`](../src/biomech/evidence.ts): **Measured ±U**, **Estimate**,
+**Indicative** (peaks, acceleration, rotation, depth: a relative value with no unit claim) or
+**Hypothetical: model, assumed mass** (force, energy, work, power). The dossier's bullets of what a
+30 fps phone never shows as measured are matched verbatim by a test. A number whose values a
+quality file measured is hidden below the rate that file shows it from. In its place, *the camera
+is too slow for this measurement (needs ≥ N fps)*. Above that rate it states *±X at N fps*, the
+95th-percentile error at the highest measured rate not above the current one. Where that error
+is more than `UNINFORMATIVE_BUDGETS` times the budget, or more than `UNINFORMATIVE_SHARE` of the
+value, or the runs lost the events, the number carries no information. Then no number is shown,
+anywhere: only *faster / slower than your average* within the session, labelled Indicative,
+with the rate the dossier's simulation needs (a punch's peak speed: 120 fps for a 5 % bias). This
+is how a punch's peak speed reads from a phone at every rate the quality file measured. The
+analyses page applies the same rule to the readings the journal keeps: their values stay stored,
+and a stored punch speed is shown only as faster, the same or slower than the person's average
+and previous training. The AR pads' fist speed towards the camera rests on monocular depth. It
+is labelled Hypothetical, serves only as the judge's threshold, and is never shown as a number;
+a pad shows a hit or a miss. Every budget is a page of the library, with its sources and the
+gauges held to it.
+
+The limits, from [`content/quality/`](../content/quality/) through
+[`COUNT_MIN_FPS` and `CUES_MIN_FPS`](../src/analysis/gate.ts). It is the synthetic athlete on the
+camera's path, filter included. **No real person has been measured.**
+
+<!-- boxer:derived:begin limits -->
+| Exercise | Counted from | Corrected from | Count tier | Cue tier |
+| --- | --- | --- | --- | --- |
+| Arm circles | 10 fps | 10 fps | `count` 10 fps | none measured: corrected from its count's rate |
+| Push-ups | 30 fps | 30 fps | `count` 30 fps | `rep.depth` 20 fps |
+| Shadowboxing | 20 fps | 20 fps | `count` estimate from 20 fps | none measured: corrected from its count's rate |
+| Squats | 8 fps | 8 fps | `count` 8 fps | `rep.depth` 8 fps |
+| Lunges | 24 fps | 30 fps | `count` 24 fps | `rep.depth` 30 fps |
+| Jumping jacks | 12 fps | 12 fps | `count` 12 fps | none measured: corrected from its count's rate |
+| Plank (s held) | 24 fps | 24 fps | `count` 24 fps, `heldMs` 24 fps | none measured: corrected from its count's rate |
+<!-- boxer:derived:end limits -->
+
+## Metodika a důkazy (method and evidence)
+
+Every number BoxER measures is held to an **error budget** taken from the literature: the
+[literature dossier](evidence/forensic-biomechanics.md) collects what peer-reviewed studies and
+forensic standards (Daubert, ISO/IEC 17025, GUM, ENFSI, SWGDE, the FSR gait code) say about
+sampling rates, filtering, the accuracy of monocular pose estimation and punch biomechanics, and
+its section 8a gives a budget per quantity. Each budget is one file,
+[`content/budgets/`](../content/budgets/), citing its sources in
+[`content/sources.json`](../content/sources.json); a budget without a source, or citing one the
+file lacks, stops the build ([`scripts/content.mjs`](../scripts/content.mjs)).
+
+[`scripts/quality.mjs`](../scripts/quality.mjs) measures every gauge against the synthetic
+athlete's exact truth ([`src/replay/accuracy.ts`](../src/replay/accuracy.ts)): through the
+camera's own path (the filter, the pose rate, 0–3 cm of noise, two starting phases, three paces),
+with Bland–Altman bias and 95 % limits of agreement, RMS, 95th-percentile and largest error, and
+the median lag. It writes one file per gauge, [`content/quality/`](../content/quality/), and the
+lowest pose rate at which, and above which, the largest error stays within the budget is the rate
+the number may be shown from. The gate refuses a quality file measured by other code than the
+harness of now, and a rate that grew past
+[`docs/measured/accuracy.json`](measured/accuracy.json) by more than 1.05× without a reason. No
+real person has been measured yet: this is the dossier's validation step V0, the known truth.
+
+### The budgets
+
+<!-- boxer:derived:begin budgets -->
+| Budget | Quantity | Tier | Largest error | Sources | Why |
+| --- | --- | --- | --- | --- | --- |
+| `BUDGET_CYCLE_COUNT` | count | count | 1 reps | [oliosi2026](https://doi.org/10.2196/82412) | One cycle a set, for jumping jacks and arm circles. The dossier found no study that counted them from video, so they are held to the rep count of squats and push-ups (oliosi2026), the nearest measured analogue, and stay an estimate until BoxER validates its own counter on people. |
+| `BUDGET_CYCLE_SPEED` | angularVelocity | biomech | 10 % | [gum2008](https://doi.org/10.59161/JCGM100-2008E) | A tenth of an arm circle's mean angular velocity. The dossier found no validation of angular velocity from video; a circle's mean angular velocity is 2 pi over its period, so it inherits the period's budget, a tenth of the duration measured (gum2008, 4.3.7). |
+| `BUDGET_ELBOW_DEPTH` | extremeAngle | cues | 22 deg | [lafayette2022](https://doi.org/10.3390/s23010003) | The deepest elbow angle of a push-up: 22 deg, the RMS error of MediaPipe's elbow flexion against Qualisys at 30 fps (lafayette2022, RMS 21.9-22.5 deg, median absolute error 13.6-15.9 deg). |
+| `BUDGET_EVENT_TIME` | repTime | biomech (tempo) | 20 ms | [stenum2021](https://doi.org/10.1371/journal.pcbi.1008935), [gum2008](https://doi.org/10.59161/JCGM100-2008E) | When a rep, circle or punch ends: 20 ms, the temporal error of gait events read by pose estimation from 25 Hz video (stenum2021, MAE 0.02 s). Frame quantisation alone gives u = T/sqrt(12), 9.6 ms at 30 fps with a bound of 16.7 ms (gum2008, 4.3.7). The lag of the filter counts in it, because the moment is what is measured. |
+| `BUDGET_HOLD_SECONDS` | count | count | 1 s | [gum2008](https://doi.org/10.59161/JCGM100-2008E) | One second of a plank counted in whole seconds: a count of whole seconds can be off by the second it is in, the rectangular bound of a quantised reading (gum2008, 4.3.7). |
+| `BUDGET_HOLD_TIME` | holdTime | count | 1200 ms | [gum2008](https://doi.org/10.59161/JCGM100-2008E) | One picture at the slowest measured rate (200 ms at 5 fps) plus the plank's proof dwell (PLANK_PROOF, 1000 ms): a hold is known only to the frame it starts and ends in (gum2008, 4.3.7), and is counted only once the line has held for the dwell. |
+| `BUDGET_KNEE_DEPTH` | extremeAngle | cues | 15.5 deg | [yue2026](https://doi.org/10.2196/102399), [dill2024](https://doi.org/10.3390/s24237772), [rs-primer2017](https://royalsociety.org/-/media/about-us/programmes/science-and-law/royal-society-forensic-gait-analysis-primer-for-courts.pdf) | The deepest knee angle of a squat or lunge: 15.5 deg, the static error of BlazePose against a goniometer (yue2026, RMSE 15.49 deg, angle-dependent and signed). MediaPipe read a squatting knee to 10.7 deg on the camera side and 25.1 deg on the far side (dill2024), and the forensic primer expects at best 5 deg from video (rs-primer2017). |
+| `BUDGET_PEAK_SPEED` | linearSpeed | biomech | 5 % | [sim-peak-recovery](../scripts/evidence/sim.py), [atha1985](https://doi.org/10.1136/bmj.291.6511.1756), [whiting1988](https://doi.org/10.1177/036354658801600207) | Five percent of a punch's peak wrist speed. Real straight punches peak at 6.6-12.5 m/s, 8-21 ms before contact (whiting1988), within about 100 ms of their start (atha1985); sampled by central differences, an 80-100 ms speed pulse reads 0.57-0.67 of its peak at 30 fps and 0.96-0.97 at 120 fps (sim-peak-recovery). Never shown as measured from a 30 fps phone. |
+| `BUDGET_PUNCH_COUNT` | count | count | 1 punches | [oliosi2026](https://doi.org/10.2196/82412), [atha1985](https://doi.org/10.1136/bmj.291.6511.1756) | One punch a round. No study counted punches from video; the rep count (oliosi2026) is the nearest analogue. A straight punch reaches its target within about 100 ms (atha1985), so a camera needs at least three pictures of that extension, 30 fps, before a count can be trusted at all. |
+| `BUDGET_REP_COUNT` | count | count | 1 reps | [oliosi2026](https://doi.org/10.2196/82412) | One rep a set. A well-placed phone counted squats and push-ups with a mean absolute error of 0.05-0.29 reps a set and a badly placed one with 1-5 (oliosi2026, MoveNet at 30 fps, 44 participants): a count off by more than one rep is no better than a badly placed camera. The largest error of any run must stay within it, not the mean. |
+| `BUDGET_REP_DURATION` | repDuration | biomech (tempo) | 10 % | [gum2008](https://doi.org/10.59161/JCGM100-2008E), [stenum2021](https://doi.org/10.1371/journal.pcbi.1008935) | A tenth of the rep's own duration. A duration is the difference of two quantised instants, u = T/sqrt(6) (gum2008, 4.3.7 applied twice); the dossier's rule keeps that uncertainty within 10 % of the phase measured, the event timing of stenum2021 being 0.02 s against phases of 0.2-2 s. |
+<!-- boxer:derived:end budgets -->
+
+### The error per gauge and pose rate
+
+The largest error over every pace, noise level and start, in the budget's terms; **bold** is
+within the budget, *lost* means a run read fewer than half of the truth's events. A moment (rep
+time) carries its lag in it; every other error has its lag removed and reported apart.
+
+<!-- boxer:derived:begin accuracy -->
+| Gauge | Budget | Shown from | 5 fps | 8 fps | 10 fps | 12 fps | 15 fps | 20 fps | 24 fps | 30 fps | 45 fps | 60 fps |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `armCircles.circle.speed` | `BUDGET_CYCLE_SPEED` 10 % | estimate from 30 fps | 56.9 % | 150.7 % | 56.38 % | 32.79 % | 180.9 % | 137.4 % | 490.2 % | 19.18 % | 28.17 % | 60.89 % |
+| `armCircles.circle.time` | `BUDGET_EVENT_TIME` 20 ms | estimate from 60 fps | 400 | 375 | 650 | 916.7 | 233.3 | 450 | 395.8 | 50 | 55.56 | 33.33 |
+| `armCircles.count` | `BUDGET_CYCLE_COUNT` 1 reps | 10 fps | **1** | 2 | **1** | **1** | **1** | **1** | **1** | **1** | **1** | **1** |
+| `jumpingJacks.count` | `BUDGET_CYCLE_COUNT` 1 reps | 12 fps | 13 | 3 | 2 | **1** | **0** | **0** | **0** | **0** | **0** | **0** |
+| `jumpingJacks.rep.durationMs` | `BUDGET_REP_DURATION` 10 % | estimate from 45 fps | lost | 187.7 % | 193 % | 39.51 % | 39.51 % | 36.02 % | 22.07 % | 39.51 % | 11.64 % | 16.26 % |
+| `jumpingJacks.rep.time` | `BUDGET_EVENT_TIME` 20 ms | estimate from 60 fps | lost | 408.2 | 283.2 | 241.5 | 249.9 | 233.2 | 162.4 | 194.4 | 83.46 | 75.13 |
+| `lunges.count` | `BUDGET_REP_COUNT` 1 reps | 24 fps | 8 | 4 | 3 | 3 | 2 | 2 | **1** | **1** | **0** | **1** |
+| `lunges.rep.depth` | `BUDGET_KNEE_DEPTH` 15.5 deg | 30 fps | lost | 17.3 | **14.58** | **15.3** | **12.58** | **14.3** | 16.58 | **11.3** | **9.577** | **8.577** |
+| `lunges.rep.durationMs` | `BUDGET_REP_DURATION` 10 % | 45 fps | lost | 232.1 % | 123.7 % | 127.2 % | 119.1 % | 116.8 % | 115.6 % | 116.8 % | **7.213 %** | **6.047 %** |
+| `lunges.rep.time` | `BUDGET_EVENT_TIME` 20 ms | estimate from 45 fps | lost | 367.2 | 254.7 | 238.1 | 221.4 | 204.7 | 238.1 | 188.1 | 143.6 | 146.4 |
+| `plank.count` | `BUDGET_HOLD_SECONDS` 1 s | 24 fps | 7 | 5 | 3 | 4 | 2 | 2 | **1** | **1** | **1** | **1** |
+| `plank.heldMs` | `BUDGET_HOLD_TIME` 1200 ms | 24 fps | 7000 | 4125 | 2700 | 3750 | 1533 | 1700 | **791.7** | **400** | **555.6** | **216.7** |
+| `pushups.count` | `BUDGET_REP_COUNT` 1 reps | 30 fps | 10 | 10 | 10 | 10 | 7 | 5 | 2 | **1** | **0** | **1** |
+| `pushups.rep.depth` | `BUDGET_ELBOW_DEPTH` 22 deg | 20 fps | lost | lost | lost | lost | lost | **13.78** | **12.78** | **11.78** | **13.78** | **11.78** |
+| `pushups.rep.durationMs` | `BUDGET_REP_DURATION` 10 % | 45 fps | lost | lost | lost | lost | lost | 235.9 % | 126.1 % | 11.98 % | **9.109 %** | **6.683 %** |
+| `pushups.rep.time` | `BUDGET_EVENT_TIME` 20 ms | estimate from 60 fps | lost | lost | lost | lost | lost | 308.6 | 342 | 175.3 | 192 | 150.3 |
+| `shadowbox.count` | `BUDGET_PUNCH_COUNT` 1 punches | estimate from 20 fps | 22 | 21 | 11 | 7 | 6 | 2 | 2 | **0** | **0** | 4 |
+| `shadowbox.punch.peakSpeed` | `BUDGET_PEAK_SPEED` 5 % | estimate from 15 fps | lost | lost | lost | lost | 75.73 % | 113.1 % | 92.85 % | 70.15 % | 107.3 % | 135.1 % |
+| `shadowbox.punch.time` | `BUDGET_EVENT_TIME` 20 ms | estimate from 60 fps | lost | lost | 250 | 200 | 200 | 175 | 158.3 | 133.3 | 155.6 | 141.7 |
+| `squats.count` | `BUDGET_REP_COUNT` 1 reps | 8 fps | 8 | **1** | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** |
+| `squats.rep.depth` | `BUDGET_KNEE_DEPTH` 15.5 deg | 8 fps | lost | **14** | **12** | **9.995** | **10** | **9.005** | **9.005** | **11** | **8.005** | **11** |
+| `squats.rep.durationMs` | `BUDGET_REP_DURATION` 10 % | estimate from 60 fps | lost | 28.97 % | 28.97 % | 28.97 % | 31.84 % | 16.08 % | 14.64 % | **7.33 %** | 10.82 % | 10.34 % |
+| `squats.rep.time` | `BUDGET_EVENT_TIME` 20 ms | estimate from 60 fps | lost | 442.9 | 405.4 | 297.1 | 355.4 | 305.4 | 276.3 | 238.8 | 222.3 | 152.9 |
+<!-- boxer:derived:end accuracy -->
+
+### Agreement at 30 fps
+
+Bland–Altman bias and 95 % limits of agreement of the worst run, its 95th-percentile and RMS
+error, and the median lag. The depths' bias is the camera's: a 2D angle of the side seen best
+against the 3D anatomy, plus the filter. It is reported as it is, beside the literature's
+(MediaPipe read a squatting knee to 10.7° on the camera's side and 25.1° on the far side,
+[dill2024](https://doi.org/10.3390/s24237772)), never tuned away.
+
+<!-- boxer:derived:begin agreement -->
+| Gauge | Bias | 95 % limits of agreement | p95 |error| | RMSE | Lag (ms) |
+| --- | --- | --- | --- | --- | --- |
+| `armCircles.circle.speed` | 2.574 % | -16.45 % to 21.6 % | 19.18 % | 9.792 % | 33.33 |
+| `armCircles.circle.time` | 27.19 | -4.008 to 58.39 | 50 | 31.3 | 33.33 |
+| `armCircles.count` | -1 | -1 to -1 | 1 | 1 | 0 |
+| `jumpingJacks.count` | 0 | 0 to 0 | 0 | 0 | 0 |
+| `jumpingJacks.rep.durationMs` | 7.771 % | -15.9 % to 31.44 % | 32.53 % | 14.1 % | 33.21 |
+| `jumpingJacks.rep.time` | 39.4 | -51.21 to 130 | 94.4 | 59.86 | 33.21 |
+| `lunges.count` | -1 | -1 to -1 | 1 | 1 | 0 |
+| `lunges.rep.depth` | -8.438 | -13.83 to -3.043 | 11.3 | 8.822 | 77.37 |
+| `lunges.rep.durationMs` | 19.2 % | -65.22 % to 103.6 % | 116.8 % | 44.26 % | 77.37 |
+| `lunges.rep.time` | 88.07 | -37.85 to 214 | 188.1 | 106.6 | 77.37 |
+| `plank.count` | -1 | -1 to -1 | 1 | 1 | 0 |
+| `plank.heldMs` | -400 | -400 to -400 | 400 | 400 | 0 |
+| `pushups.count` | -1 | -1 to -1 | 1 | 1 | 0 |
+| `pushups.rep.depth` | -6.08 | -12.94 to 0.7754 | 11.78 | 6.926 | 75.29 |
+| `pushups.rep.durationMs` | 3.941 % | -5.551 % to 13.43 % | 11.98 % | 6.053 % | 75.29 |
+| `pushups.rep.time` | 75.29 | -47.9 to 198.5 | 175.3 | 96.04 | 75.29 |
+| `shadowbox.count` | 0 | 0 to 0 | 0 | 0 | 0 |
+| `shadowbox.punch.peakSpeed` | 21.13 % | -32.97 % to 75.22 % | 66.87 % | 34.35 % | -2.274e-13 |
+| `shadowbox.punch.time` | 38.69 | -51.13 to 128.5 | 100 | 59.34 | 33.33 |
+| `squats.count` | 0 | 0 to 0 | 0 | 0 | 0 |
+| `squats.rep.depth` | -5.255 | -10.47 to -0.04288 | 11 | 5.814 | 72.12 |
+| `squats.rep.durationMs` | -0.8818 % | -8.012 % to 6.248 % | 7.33 % | 3.515 % | 72.12 |
+| `squats.rep.time` | 80.45 | -110 to 270.9 | 238.8 | 121.4 | 72.12 |
+<!-- boxer:derived:end agreement -->
+
 ## Grading (`grading.ts`)
 
 - Each punch scores 0 to 100 once its fist is home, or `RETURN_SLOW` after the punch if it never
@@ -648,12 +841,12 @@ it.
 | `TURN_BACK` | `1.2` | [`content/thresholds/TURN_BACK.json:4`](../content/thresholds/TURN_BACK.json#L4) |
 | `UPRIGHT_TILT` | `35` | [`content/thresholds/UPRIGHT_TILT.json:4`](../content/thresholds/UPRIGHT_TILT.json#L4) |
 | `POSE_GAP` | `500` | [`analysis/body.ts:35`](../src/analysis/body.ts#L35) |
-| `DETECT_HOLD` | `800` | [`analysis/coach.ts:13`](../src/analysis/coach.ts#L13) |
-| `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:15`](../src/analysis/coach.ts#L15) |
-| `SQUAT_PAIR` | `10000` | [`analysis/coach.ts:17`](../src/analysis/coach.ts#L17) |
-| `END_IDLE` | `6000` | [`analysis/coach.ts:19`](../src/analysis/coach.ts#L19) |
-| `PUSHUP_REST` | `6000` | [`analysis/coach.ts:21`](../src/analysis/coach.ts#L21) |
-| `REP_RECENT` | `3000` | [`analysis/coach.ts:23`](../src/analysis/coach.ts#L23) |
+| `DETECT_HOLD` | `800` | [`analysis/coach.ts:14`](../src/analysis/coach.ts#L14) |
+| `SQUAT_HOLD` | `3500` | [`analysis/coach.ts:16`](../src/analysis/coach.ts#L16) |
+| `SQUAT_PAIR` | `10000` | [`analysis/coach.ts:18`](../src/analysis/coach.ts#L18) |
+| `END_IDLE` | `6000` | [`analysis/coach.ts:20`](../src/analysis/coach.ts#L20) |
+| `PUSHUP_REST` | `6000` | [`analysis/coach.ts:22`](../src/analysis/coach.ts#L22) |
+| `REP_RECENT` | `3000` | [`analysis/coach.ts:24`](../src/analysis/coach.ts#L24) |
 | `SLIP_SHIFT` | `0.3` | [`analysis/defence.ts:9`](../src/analysis/defence.ts#L9) |
 | `ROLL_DIP` | `0.5` | [`analysis/defence.ts:11`](../src/analysis/defence.ts#L11) |
 | `ROLL_SHIFT` | `0.4` | [`analysis/defence.ts:13`](../src/analysis/defence.ts#L13) |
@@ -682,6 +875,16 @@ it.
 | `CHECK_HOOK_GAP` | `600` | [`analysis/footwork.ts:39`](../src/analysis/footwork.ts#L39) |
 | `FOOT_VISIBILITY` | `0.5` | [`analysis/footwork.ts:41`](../src/analysis/footwork.ts#L41) |
 | `FOOT_GAP` | `150` | [`analysis/footwork.ts:44`](../src/analysis/footwork.ts#L44) |
+| `RATE_MS` | `2000` | [`analysis/gate.ts:41`](../src/analysis/gate.ts#L41) |
+| `RATE_INTERVALS` | `4` | [`analysis/gate.ts:42`](../src/analysis/gate.ts#L42) |
+| `RATE_BREAK` | `2000` | [`analysis/gate.ts:44`](../src/analysis/gate.ts#L44) |
+| `RESUME_MS` | `1000` | [`analysis/gate.ts:47`](../src/analysis/gate.ts#L47) |
+| `JITTER_MAX` | `0.05` | [`analysis/gate.ts:50`](../src/analysis/gate.ts#L50) |
+| `JITTER_PUNCH` | `0.1` | [`analysis/gate.ts:53`](../src/analysis/gate.ts#L53) |
+| `JITTER_MS` | `3000` | [`analysis/gate.ts:56`](../src/analysis/gate.ts#L56) |
+| `JITTER_FRAMES` | `30` | [`analysis/gate.ts:57`](../src/analysis/gate.ts#L57) |
+| `PAUSE_SHOWN` | `1000` | [`analysis/gate.ts:59`](../src/analysis/gate.ts#L59) |
+| `PROMPT_EVERY` | `10000` | [`analysis/gate.ts:60`](../src/analysis/gate.ts#L60) |
 | `EXTENSION_MIN` | `120` | [`analysis/grading.ts:10`](../src/analysis/grading.ts#L10) |
 | `EXTENSION_FULL` | `165` | [`analysis/grading.ts:11`](../src/analysis/grading.ts#L11) |
 | `BENT_BEST_MIN` | `70` | [`analysis/grading.ts:13`](../src/analysis/grading.ts#L13) |
@@ -723,13 +926,13 @@ it.
 | `FROM_GUARD` | `700` | [`analysis/shadowbox.ts:102`](../src/analysis/shadowbox.ts#L102) |
 | `STANCE_MARGIN` | `0.08` | [`analysis/stance.ts:9`](../src/analysis/stance.ts#L9) |
 | `STANCE_SMOOTH` | `0.05` | [`analysis/stance.ts:11`](../src/analysis/stance.ts#L11) |
-| `SEEN_VISIBILITY` | `0.5` | [`vision/framing.ts:10`](../src/vision/framing.ts#L10) |
-| `EDGE` | `0.02` | [`vision/framing.ts:12`](../src/vision/framing.ts#L12) |
-| `ARM_TO_SHOULDERS` | `1.5` | [`vision/framing.ts:18`](../src/vision/framing.ts#L18) |
-| `REACH_SLACK` | `0.1` | [`vision/framing.ts:20`](../src/vision/framing.ts#L20) |
-| `MIN_SHOULDERS` | `0.08` | [`vision/framing.ts:22`](../src/vision/framing.ts#L22) |
-| `CENTRE_BAND` | `0.22` | [`vision/framing.ts:24`](../src/vision/framing.ts#L24) |
-| `LYING_TILT` | `55` | [`vision/framing.ts:26`](../src/vision/framing.ts#L26) |
+| `SEEN_VISIBILITY` | `0.5` | [`vision/framing.ts:11`](../src/vision/framing.ts#L11) |
+| `EDGE` | `0.02` | [`vision/framing.ts:13`](../src/vision/framing.ts#L13) |
+| `ARM_TO_SHOULDERS` | `1.5` | [`vision/framing.ts:19`](../src/vision/framing.ts#L19) |
+| `REACH_SLACK` | `0.1` | [`vision/framing.ts:21`](../src/vision/framing.ts#L21) |
+| `MIN_SHOULDERS` | `0.08` | [`vision/framing.ts:23`](../src/vision/framing.ts#L23) |
+| `CENTRE_BAND` | `0.22` | [`vision/framing.ts:25`](../src/vision/framing.ts#L25) |
+| `LYING_TILT` | `55` | [`vision/framing.ts:27`](../src/vision/framing.ts#L27) |
 <!-- boxer:derived:end constants -->
 
 ## Explained on algoglyph

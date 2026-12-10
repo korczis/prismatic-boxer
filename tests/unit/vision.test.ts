@@ -3,7 +3,7 @@ import { PROGRAMMES } from '../../src/demo/synth';
 import {
   CameraSource, FrameClock, mapMediaError, MAX_FRAME_FAILURES, MAX_LATE_MS,
 } from '../../src/vision/camera';
-import { DemoSource } from '../../src/vision/demo';
+import { DemoSource, frameStep, MAX_BURST } from '../../src/vision/demo';
 import { drawPose } from '../../src/vision/draw';
 import { detectorFrom, toPoseFrame, type PoseDetector } from '../../src/vision/pose';
 import { FrameSourceError } from '../../src/vision/source';
@@ -391,6 +391,28 @@ describe('camera source', () => {
     cam.stop();
   });
 
+  it('times a slowed film in the movement\'s own time, its latency on the page', async () => {
+    const r = rig({ vfc: true, detect: (t) => ({ ...pose('idle', 0)!, t }) });
+    const cam = r.make({ speed: 0.1 });
+    const got: Array<[number | undefined, number, number | undefined]> = [];
+    await cam.start((f, _v, t, raw) => got.push([f?.t, t, raw?.t]));
+    // A slow pose model: one detection every 500 ms of the page, 50 ms of the slowed movement.
+    for (let i = 0; i < 4; i++) r.step(500);
+    expect(got.map(([, t]) => t)).toEqual([1500, 1550, 1600, 1650]);
+    expect(got.every(([f, t, raw]) => f === t && raw === t)).toBe(true);
+    // The model was handed the page's own, strictly increasing times.
+    expect(r.times).toEqual([1500, 2000, 2500, 3000]);
+    expect(cam.fps).toBe(2);
+    r.setClock(3040);
+    expect(cam.age()).toBe(40);
+    // A new start counts the movement from its own first frame.
+    cam.stop();
+    await cam.start((f, _v, t) => got.push([f?.t, t, undefined]));
+    r.step(500);
+    expect(got.at(-1)![1]).toBe(3540);
+    cam.stop();
+  });
+
   it('hands on a time with every frame, also when nobody is in view', async () => {
     const r = rig({ vfc: true });
     const cam = r.make();
@@ -404,7 +426,7 @@ describe('camera source', () => {
 });
 
 describe('demo source', () => {
-  it('plays the programme at its fps, in programme time, until stopped', async () => {
+  it('plays the programme faster, sampled at its fps of movement, until stopped', async () => {
     vi.useFakeTimers();
     let now = 0;
     const demo = new DemoSource(PROGRAMMES.pushups, { now: () => now, fps: 10, speed: 2 });
@@ -418,12 +440,97 @@ describe('demo source', () => {
       now += 100;
       vi.advanceTimersByTime(100);
     }
-    expect(frames.map((f) => f?.t)).toEqual([0, 200, 400, 600, 800, 1000]);
+    // Half a second of the wall is a second of movement, 10 poses of it: twice as many frames
+    // as the wall's rate, never sparser ones.
+    expect(frames.map((f) => f?.t)).toEqual([0, 100, 200, 300, 400, 500, 600, 700, 800, 900,
+      1000]);
     demo.stop();
     demo.stop();
     vi.advanceTimersByTime(1000);
-    expect(frames).toHaveLength(6);
+    expect(frames).toHaveLength(11);
     expect(demo.kind).toBe('demo');
+  });
+
+  it('times every frame exactly one step on, however late or early the timer fires', async () => {
+    vi.useFakeTimers();
+    let now = 0;
+    const times: number[] = [];
+    const demo = new DemoSource([{ motion: 'idle', ms: 60_000 }], { now: () => now, speed: 8 });
+    await demo.start((_f, _v, t) => times.push(t));
+    // A busy page: the timer fires at uneven moments, some of them 50 ms late.
+    for (const gap of [3, 5, 50, 1, 4, 30, 7, 2, 50]) {
+      now += gap;
+      vi.advanceTimersByTime(gap);
+    }
+    const step = 1000 / 30;
+    expect(times).toEqual(times.map((_, k) => k * step));
+    // 152 ms of the wall at 8 times the pace is 1216 ms of movement: 30 poses a second of it.
+    expect(times).toHaveLength(Math.floor((152 * 8) / step) + 1);
+    demo.stop();
+  });
+
+  it('after a stall it falls behind rather than skip movement', async () => {
+    vi.useFakeTimers();
+    let now = 0;
+    const times: number[] = [];
+    const demo = new DemoSource([{ motion: 'idle', ms: 60_000 }], { now: () => now, speed: 3 });
+    await demo.start((_f, _v, t) => times.push(t));
+    // A hidden tab: two seconds without a tick, then one.
+    now = 2000;
+    vi.advanceTimersToNextTimer();
+    expect(times).toHaveLength(1 + MAX_BURST);
+    for (let i = 0; i < 30; i++) {
+      now += 10;
+      vi.advanceTimersByTime(10);
+    }
+    const gaps = times.slice(1).map((t, k) => t - times[k]);
+    expect(Math.max(...gaps)).toBeCloseTo(1000 / 30, 9);
+    expect(Math.min(...gaps)).toBeCloseTo(1000 / 30, 9);
+    demo.stop();
+  });
+
+  it('slow motion keeps the wall clock\'s rate and samples the movement finer', async () => {
+    expect(frameStep(30, 0.5)).toBeCloseTo(1000 / 60, 9);
+    expect(frameStep(30, 4)).toBeCloseTo(1000 / 30, 9);
+    expect(frameStep(15, 1)).toBeCloseTo(1000 / 15, 9);
+    vi.useFakeTimers();
+    let now = 0;
+    const times: number[] = [];
+    const demo = new DemoSource([{ motion: 'idle', ms: 60_000 }],
+      { now: () => now, speed: 0.5, fps: 10 });
+    await demo.start((_f, _v, t) => times.push(t));
+    for (let i = 0; i < 10; i++) {
+      now += 100;
+      vi.advanceTimersByTime(100);
+    }
+    expect(times).toEqual([0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500]);
+    demo.stop();
+  });
+
+  it('a stop inside a frame ends the burst; a bad option falls back to the default', async () => {
+    vi.useFakeTimers();
+    let now = 0;
+    const times: number[] = [];
+    const demo = new DemoSource([{ motion: 'idle', ms: 60_000 }],
+      { now: () => now, speed: Number.NaN, fps: -5 });
+    await demo.start((_f, _v, t) => {
+      times.push(t);
+      if (times.length === 3) demo.stop();
+    });
+    now = 1000;
+    vi.advanceTimersByTime(40);
+    expect(times).toEqual([0, 1000 / 30, 2000 / 30]);
+    vi.advanceTimersByTime(1000);
+    expect(times).toHaveLength(3);
+    // Stopped in its very first frame, it starts no timer.
+    const once = new DemoSource([{ motion: 'idle', ms: 1000 }], { now: () => now });
+    let n = 0;
+    await once.start(() => {
+      n++;
+      once.stop();
+    });
+    vi.advanceTimersByTime(1000);
+    expect(n).toBe(1);
   });
 
   it('defaults to real time at 30 fps', async () => {

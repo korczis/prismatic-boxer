@@ -3,6 +3,7 @@ import { optionFor, CHARTS, seriesFor } from '../../src/biomech/charts';
 import {
   diagnose, DIAGNOSES, Hint, HINT_HOLD_MS, MIN_FPS, type Evidence,
 } from '../../src/biomech/diagnose';
+import { hypotheticalText } from '../../src/biomech/evidence';
 import { Hud, LAYERS, type HudView } from '../../src/biomech/hud';
 import { applies, format, metric, METRICS } from '../../src/biomech/metrics';
 import { devPanelHtml, GROUPS, helpHtml, panelValue } from '../../src/biomech/panel';
@@ -58,7 +59,9 @@ describe('metric table', () => {
     expect(format({ ...si, digits: 1 }, -0.5)).toBe('-0.5 °');
     expect(format({ ...si, digits: 1 }, -0.04)).toBe('0.0 °');
     expect(format(si, -0.4)).toBe('0 °');
-    expect(format(metric('punchForce'), 23.4)).toBe('≈23 N');
+    // A model of an assumed mass carries its label and the mass (the default, in a test).
+    expect(format(metric('punchForce'), 23.4)).toBe(`≈23 N · ${hypotheticalText().cs}`);
+    expect(hypotheticalText().cs).toMatch(/^Hypotetické: model, předpokládaná hmotnost [\d,]+ kg$/);
     expect(format(metric('punchForce'), null)).toBe('–');
     expect([applies(si, true), applies(si, false)]).toEqual([false, true]);
   });
@@ -239,7 +242,11 @@ describe('live chart series', () => {
     const speed = optionFor(CHARTS[0], rec, TOKENS) as { series: Array<{ id: string; tooltip: {
       formatter(p: { value: number[] }): string } }> };
     const mark = speed.series.find((s) => s.id === 'punches')!;
-    expect(mark.tooltip.formatter({ value: [1, 3.44, 22.6, 1] })).toBe('úder P: 3.4 m/s, ≈ 23 N');
+    // Each number with its class (src/biomech/evidence.ts): the peak indicative, the force a model.
+    // A punch's speed carries no information at any measured rate: no number, only why.
+    expect(mark.tooltip.formatter({ value: [1, 3.44, 22.6, 1] })).toBe('úder P: – (Orientačně · '
+      + `kamera je na toto měření pomalá (potřeba ≥ 120 snímků/s)), ≈ 23 N (${
+        hypotheticalText().cs})`);
   });
 });
 

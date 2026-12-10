@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content/schema/budget.schema.json",
+  "title": "An error budget: the largest error a measured quantity may have to be shown (I007)",
+  "description": "content/budgets/<NAME>.json. The file name is the name. Every value is taken from the literature dossier's section 8a and names its sources in content/sources.json; the harness (scripts/quality.mjs) holds every gauge of the quantity to it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "quantity", "tier", "mode", "value", "unit", "sources", "doc"],
+  "properties": {
+    "$schema": { "type": "string", "const": "../schema/budget.schema.json" },
+    "name": {
+      "type": "string",
+      "pattern": "^BUDGET_[A-Z0-9_]+$",
+      "description": "BUDGET_ and SCREAMING_SNAKE_CASE, equal to the file name."
+    },
+    "quantity": {
+      "type": "string",
+      "enum": ["count", "repTime", "repDuration", "holdTime", "extremeAngle", "angularVelocity",
+        "linearSpeed", "acceleration", "force", "power", "energy", "punchDuration",
+        "defenceWindow"],
+      "description": "What is measured. The tier follows from it; repTime and repDuration are the tempo sub-tier of biomech."
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["count", "cues", "biomech"],
+      "description": "What the quantity drives: the count, the cues, or a biomechanical readout. Must be the quantity's own tier."
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["absolute", "relative"],
+      "description": "absolute: an error in the unit; relative: a share of the true value."
+    },
+    "value": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The largest error allowed at a rate, over every pace, noise level and start."
+    },
+    "unit": {
+      "type": "string",
+      "enum": ["reps", "punches", "s", "ms", "deg", "share", "rad/s", "m/s"],
+      "description": "The unit of the value; share for a relative budget."
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+      "description": "Ids of content/sources.json the value is taken from."
+    },
+    "doc": {
+      "type": "string",
+      "minLength": 40,
+      "description": "How the value follows from its sources, in English."
+    }
+  }
+}

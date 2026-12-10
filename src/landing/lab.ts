@@ -10,7 +10,7 @@ import { programmeAt } from '../demo/synth';
 import { ANGLES, createTsKernel, type AngleName } from '../kernel/index';
 import { EXERCISES, type Exercise, type PoseFrame } from '../vision/types';
 import { EXERCISE_LABEL } from './live';
-import { DEFAULT_MOTION, isMotion, programmeOf, type MotionId } from './motions';
+import { DEFAULT_MOTION, motionOf, programmeOf, type MotionId } from './motions';
 import { tokens, type ChartTheme, type Point } from './vitals';
 
 export interface LabParams {
@@ -40,7 +40,7 @@ export function readLab(search: string): LabParams {
   const speed = Number(q.get('speed'));
   const noise = Number(q.get('noise'));
   return {
-    motion: isMotion(m) ? m : LAB_DEFAULTS.motion,
+    motion: motionOf(m) ?? LAB_DEFAULTS.motion,
     speed: (SPEEDS as readonly number[]).includes(speed) ? speed : LAB_DEFAULTS.speed,
     noise: Number.isFinite(noise) && q.has('noise') ? clampNoise(noise) : LAB_DEFAULTS.noise,
   };

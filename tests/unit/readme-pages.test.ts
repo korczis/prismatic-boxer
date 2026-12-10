@@ -3,9 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  accuracyRegion, agreementRegion, budgetsRegion, limitsRegion, shownText,
+  // @ts-expect-error -- plain ESM script, no type declarations
+} from '../../scripts/readme/accuracy.mjs';
+import {
   appViews, assetsRegion, cameraRegion, featureCounts, gatesRegion, glossaryIndex, GROUP_EN,
   headerSentence, jitterRegion, lensRegion, libraryRegion, namedRegion, ROUTE_FILES,
-  plansRegion, projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell, testGroups,
+  plansRegion, projectsRegion, recordRegion, replayRegion, signalRegion, suiteCell,
+  testGroups,
   testTitles, typedCounts, VIEW_TEXT, viewsRegion,
   // @ts-expect-error -- plain ESM helpers of the README generator, no type declarations
 } from '../../scripts/readme/pages.mjs';
@@ -446,3 +451,49 @@ describe('the storage keys of docs/privacy.md', () => {
     }
   });
 });
+
+describe('the accuracy tables', () => {
+  const budgets = [
+    { name: 'BUDGET_A', quantity: 'count', tier: 'count', mode: 'absolute', value: 1,
+      unit: 'reps', sources: ['x2020'], doc: 'why A' },
+    { name: 'BUDGET_B', quantity: 'repDuration', tier: 'biomech', mode: 'relative', value: 0.1,
+      unit: 'share', sources: ['x2020', 'sim'], doc: 'why B' },
+  ];
+  const sources = [{ id: 'x2020', url: 'https://doi.org/x' }, { id: 'sim', url: 'scripts/s.py' }];
+  const cell = (max: number | null, extra = {}) => ({ lagMs: 40, bias: -0.5, loa95: [-1, 0],
+    rmse: 0.6, p95abs: 0.9, max, runs: 24, ...extra });
+  const quality = [
+    { id: 'squats.count', budget: 'BUDGET_A', minFps: 30, byFps: { 15: cell(2), 30: cell(1) } },
+    { id: 'squats.rep.durationMs', budget: 'BUDGET_B', minFps: null,
+      byFps: { 15: cell(null), 30: cell(0.25) } },
+  ];
+  const shownFrom = (q: { minFps: number | null }) => (q.minFps ? { fps: q.minFps, measured: true }
+    : { fps: 30, measured: false });
+
+  it('lists every budget with its tier, value and linked sources', () => {
+    const rows = budgetsRegion({ budgets, sources });
+    expect(rows).toContain('| `BUDGET_A` | count | count | 1 reps | [x2020](https://doi.org/x) | '
+      + 'why A |');
+    expect(rows).toContain('| `BUDGET_B` | repDuration | biomech (tempo) | 10 % | '
+      + '[x2020](https://doi.org/x), [sim](../scripts/s.py) | why B |');
+  });
+
+  it('marks each error within its budget, and a lost rate', () => {
+    const rows = accuracyRegion({ budgets, quality }, shownFrom);
+    expect(rows).toContain('| `squats.count` | `BUDGET_A` 1 reps | 30 fps | 2 | **1** |');
+    expect(rows).toContain('| `squats.rep.durationMs` | `BUDGET_B` 10 % | estimate from 30 fps '
+      + '| lost | 25 % |');
+    expect(shownText({ fps: null, measured: false })).toBe('never (no rate reads it)');
+  });
+
+  it('gives the agreement at 30 fps and the gate\'s limits per exercise', () => {
+    expect(agreementRegion({ budgets, quality })).toContain(
+      '| `squats.count` | -0.5 | -1 to 0 | 0.9 | 0.6 | 40 |');
+    const limits = limitsRegion({ COUNT_MIN_FPS: { squats: 30 }, CUES_MIN_FPS: { squats: 30 },
+      gaugesIn: (_: string, tier: string) => (tier === 'count' ? ['squats.count'] : []) },
+    { squats: 'Squats' }, shownFrom, quality);
+    expect(limits).toContain('| Squats | 30 fps | 30 fps | `count` 30 fps | none measured: '
+      + 'corrected from its count\'s rate |');
+  });
+});
+

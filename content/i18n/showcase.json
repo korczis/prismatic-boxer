@@ -168,8 +168,8 @@
       "en": "Open the 3D lab"
     },
     "next.gallery": {
-      "cs": "Všechny obrázky pod kapotou",
-      "en": "Every figure, under the hood"
+      "cs": "3D galerie technik",
+      "en": "The 3D gallery of techniques"
     },
     "next.family": {
       "cs": "Jak dohlíží Majordomus",
@@ -566,6 +566,95 @@
     "feature.share-previews.action": {
       "cs": "Záznam funkce",
       "en": "Feature record"
+    },
+    "motion.faults": {
+      "cs": "Chyby",
+      "en": "Faults"
+    },
+    "nav.funkce": {
+      "cs": "Funkce",
+      "en": "Features"
+    },
+    "nav.zaber": {
+      "cs": "Záběr",
+      "en": "Framing"
+    },
+    "nav.metoda": {
+      "cs": "Metoda",
+      "en": "Method"
+    },
+    "nav.vitalni-funkce": {
+      "cs": "Vitální funkce",
+      "en": "Vital signs"
+    },
+    "nav.cviky": {
+      "cs": "Techniky",
+      "en": "Techniques"
+    },
+    "nav.technika": {
+      "cs": "Jak to funguje",
+      "en": "How it works"
+    },
+    "nav.laborator": {
+      "cs": "Laboratoř",
+      "en": "Laboratory"
+    },
+    "nav.ukazky": {
+      "cs": "Novinky naživo",
+      "en": "What's new, live"
+    },
+    "nav.novinky": {
+      "cs": "Novinky",
+      "en": "News"
+    },
+    "nav.po-porodu": {
+      "cs": "Po porodu",
+      "en": "After birth"
+    },
+    "nav.jak-je-postaveny": {
+      "cs": "Jak je postavený",
+      "en": "How it is built"
+    },
+    "nav.prismatic": {
+      "cs": "Rodina Prismatic",
+      "en": "The Prismatic family"
+    },
+    "nav.algoglyph": {
+      "cs": "algoglyph",
+      "en": "algoglyph",
+      "same": true
+    },
+    "nav.faq": {
+      "cs": "Otázky",
+      "en": "Questions"
+    },
+    "nav.more": {
+      "cs": "Další sekce",
+      "en": "More sections"
+    },
+    "chart.open": {
+      "cs": "Otevřít v aplikaci",
+      "en": "Open in the app"
+    },
+    "pipeline.code": {
+      "cs": "Kód stanic",
+      "en": "The stations' code"
+    },
+    "nav.open": {
+      "cs": "Otevřít deník",
+      "en": "Open the journal"
+    },
+    "nav.ambientOff": {
+      "cs": "Vypnout živé pozadí",
+      "en": "Turn the live background off"
+    },
+    "nav.ambientOn": {
+      "cs": "Zapnout živé pozadí",
+      "en": "Turn the live background on"
+    },
+    "nav.menu": {
+      "cs": "Otevřít menu",
+      "en": "Open the menu"
     }
   }
 }

@@ -16,6 +16,16 @@
 // column), a declaration the script never uses, a number written into a
 // script instead of a threshold file, and a derived file edited by hand or left stale.
 //
+// The measurement science (I007) adds three kinds. An error budget, content/budgets/<NAME>.json,
+// is the largest error a quantity may have, taken from the literature dossier and citing its
+// sources in content/sources.json. A quality file, content/quality/<exercise>.<gauge>.json, is
+// what scripts/quality.mjs measured of one gauge against the synthetic truth; nothing else
+// writes it. The gate refuses a budget without sources or citing an unknown one, a budget whose
+// tier is not its quantity's, a quality file whose budget does not exist, whose minFps does not
+// follow from its own errors and the budget, whose corpus hash is not the harness's of now, or
+// whose minFps grew past docs/measured/accuracy.json by more than GROWTH without a `because`
+// there, and a gauge without a quality file. A source still "pending-dossier" is reported.
+//
 //   node scripts/content.mjs --check    exit 1 listing every problem, 0 when the tree holds
 //   node scripts/content.mjs --write    rewrite the derived files
 //   node scripts/content.mjs            print what the tree defines
@@ -23,9 +33,12 @@
 // No dependency: the schema subset the kinds use (type, const, enum, pattern, minLength,
 // minimum, maximum, exclusiveMinimum, minItems, maxItems, uniqueItems, required, properties,
 // additionalProperties, items) is checked here.
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { closure } from './readme/graph.mjs';
+import { sourceHash } from './wasm.mjs';
 import { i18nDerived, loadCatalogue } from './i18n.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,7 +47,59 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const KINDS = {
   thresholds: { schema: 'threshold', key: 'name' },
   exercises: { schema: 'exercise', key: 'id' },
+  budgets: { schema: 'budget', key: 'name' },
+  quality: { schema: 'quality', key: null },
 };
+
+/** The sources a budget may cite: one file, not a kind. */
+export const SOURCES = 'content/sources.json';
+/** A source id a budget may carry until the literature dossier names the real one: reported. */
+export const PENDING = 'pending-dossier';
+/** The harness whose code the quality files are measured by. */
+export const HARNESS = 'src/replay/accuracy.ts';
+/** The record minFps may not grow past without a `because`, and by how much. */
+export const RECORD = 'docs/measured/accuracy.json';
+export const GROWTH = 1.05;
+/** A quality file's name: the gauge's id, `<exercise>.<gauge>`. */
+const QUALITY_ID = /^[a-z][A-Za-z]*\.[A-Za-z][A-Za-z.]*$/;
+
+/** The tier of each quantity (src/replay/accuracy.ts TIER_OF): what a budget's tier must be. */
+export const TIER_OF = {
+  count: 'count', holdTime: 'count', extremeAngle: 'cues',
+  repTime: 'biomech', repDuration: 'biomech', angularVelocity: 'biomech',
+  linearSpeed: 'biomech', acceleration: 'biomech', force: 'biomech', power: 'biomech',
+  energy: 'biomech', punchDuration: 'biomech', defenceWindow: 'biomech',
+};
+
+/** The lowest rate whose largest error is within `budget` at it and at every rate above; null
+ *  when none is (src/replay/accuracy.ts minFps, which writes it). */
+export function minFpsOf(byFps, budget) {
+  let limit = null;
+  for (const fps of Object.keys(byFps).map(Number).sort((a, b) => b - a)) {
+    const max = byFps[fps].max;
+    if (max === null || max > budget) break;
+    limit = fps;
+  }
+  return limit;
+}
+
+/** What the quality files are measured from, 16 hex digits: every file the harness loads (the
+ *  analysers, the synthetic athlete, the thresholds, not the derived index nor the files it
+ *  writes), the mode of every budget, which decides whether an error is relative, and the
+ *  sources of the kernel the push-up script runs in. */
+export function corpusHash(root = ROOT) {
+  const own = (p) => p === TS_OUT || p === SOURCES || /^content\/(quality|budgets)\//.test(p);
+  const h = createHash('sha256');
+  for (const p of closure(root, HARNESS).filter((x) => !own(x))) {
+    h.update(`${p}\0`).update(readFileSync(join(root, p))).update('\0');
+  }
+  const dir = join(root, 'content/budgets');
+  for (const f of existsSync(dir) ? readdirSync(dir).sort() : []) {
+    const b = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+    h.update(`${b.name}\0${b.mode}\0`);
+  }
+  return h.update(`kernel\0${sourceHash(root)}`).digest('hex').slice(0, 16);
+}
 
 /** The files derived from the tree. */
 export const RUST_OUT = 'crates/kernel/src/content.rs';
@@ -306,19 +371,25 @@ export function scriptProblems(ex, source, thresholds) {
  * Reads and checks the tree under `root`/content. Returns every definition with the file and
  * line it comes from, and every problem found (an empty list when the tree holds).
  */
-export function loadContent(root = ROOT) {
+export function loadContent(root = ROOT, options = {}) {
   const dir = join(root, 'content');
   const errors = [];
   const thresholds = [];
   const exercises = [];
+  const budgets = [];
+  const quality = [];
+  const sources = [];
+  const pending = [];
   if (!existsSync(dir)) {
     const catalogue = { namespaces: [], errors: [] };
-    return { thresholds, exercises, catalogue, errors: ['content/ is missing'] };
+    return { thresholds, exercises, budgets, quality, sources, pending, catalogue,
+      errors: ['content/ is missing'] };
   }
   for (const entry of readdirSync(dir).sort()) {
     // content/i18n is the message catalogue (ADR 0014), and content/postpartum a programme whose
     // words are LocalizedText; scripts/i18n.mjs reads both below.
-    if (entry === 'schema' || entry === 'i18n' || entry === 'postpartum') continue;
+    if (entry === 'schema' || entry === 'i18n' || entry === 'postpartum'
+      || `content/${entry}` === SOURCES) continue;
     if (!KINDS[entry] || !statSync(join(dir, entry)).isDirectory()) {
       errors.push(`content/${entry}: not a kind of definition (${Object.keys(KINDS).join(', ')})`);
     }
@@ -354,11 +425,24 @@ export function loadContent(root = ROOT) {
         continue;
       }
       const problems = validate(schema, data);
-      if (data?.[key] !== file.slice(0, -5)) problems.push(`/${key}: must equal the file name`);
-      errors.push(...problems.map((p) => `${path}${p.startsWith('/') ? '' : ' '}${p}`));
+      if (key && data?.[key] !== file.slice(0, -5)) {
+        problems.push(`/${key}: must equal the file name`);
+      }
+      if (!key && !QUALITY_ID.test(file.slice(0, -5))) {
+        problems.push(': not named <exercise>.<gauge>.json');
+      }
+      errors.push(...problems.map((p) => `${path}${/^[/:]/.test(p) ? '' : ' '}${p}`));
       if (problems.length) continue;
       if (kind === 'thresholds') {
         thresholds.push({ ...data, path, line: lineOf(text, 'value') });
+        continue;
+      }
+      if (kind === 'budgets') {
+        budgets.push({ ...data, path, line: lineOf(text, 'value') });
+        continue;
+      }
+      if (kind === 'quality') {
+        quality.push({ ...data, id: file.slice(0, -5), path });
         continue;
       }
       const scriptPath = path.replace(/\.json$/, '.rhai');
@@ -375,9 +459,86 @@ export function loadContent(root = ROOT) {
     errors.push(...scriptProblems(ex, ex.source, names).map((p) =>
       (p.startsWith('.rhai') ? `${ex.script}${p.slice(5)}` : `${ex.path}${p}`)));
   }
+  const evidence = { budgets, quality, sources, pending };
+  errors.push(...evidenceProblems(root, evidence, exercises, options));
   const catalogue = loadCatalogue(root);
   errors.push(...catalogue.errors);
-  return { thresholds, exercises, catalogue, errors };
+  return { thresholds, exercises, ...evidence, catalogue, errors };
+}
+
+/** The gauges an exercise interface declares with a quantity (the Rhai side of I007), by id. */
+const declaredGauges = (exercises) => exercises.flatMap((ex) => ex.gauges
+  .filter((g) => g && typeof g === 'object' && g.quantity).map((g) => `${ex.id}.${g.name}`));
+
+/** Reads content/sources.json into `sources`, and returns what is wrong with the budgets, the
+ *  quality files and the gauges: see the head of this file. */
+function evidenceProblems(root, { budgets, quality, sources, pending }, exercises, options) {
+  const out = [];
+  const path = join(root, SOURCES);
+  if (existsSync(path)) {
+    const schemaPath = join(root, 'content/schema/sources.schema.json');
+    let data = null;
+    try {
+      data = JSON.parse(readFileSync(path, 'utf8'));
+    } catch (e) {
+      out.push(`${SOURCES}: ${e.message}`);
+    }
+    if (data && !existsSync(schemaPath)) out.push('content/schema/sources.schema.json is missing');
+    else if (data) {
+      const problems = validate(JSON.parse(readFileSync(schemaPath, 'utf8')), data);
+      out.push(...problems.map((p) => `${SOURCES}${p}`));
+      if (!problems.length) sources.push(...data.sources);
+    }
+  } else if (budgets.length) out.push(`${SOURCES} is missing; every budget cites it`);
+  const ids = new Set(sources.map((x) => x.id));
+  if (ids.size !== sources.length) out.push(`${SOURCES}: an id repeats`);
+  for (const b of budgets) {
+    for (const id of b.sources) {
+      if (id === PENDING) pending.push(b.name);
+      else if (!ids.has(id)) out.push(`${b.path}/sources: no source ${id} in ${SOURCES}`);
+    }
+    if (TIER_OF[b.quantity] !== b.tier) {
+      out.push(`${b.path}/tier: ${b.quantity} is tier ${TIER_OF[b.quantity]}, not ${b.tier}`);
+    }
+  }
+  const budget = new Map(budgets.map((b) => [b.name, b]));
+  // While measuring, the files are about to be rewritten: only their budgets are judged.
+  const measuring = options.measuring === true;
+  const corpus = quality.length && !measuring ? options.corpus ?? corpusHash(root) : null;
+  const recordPath = join(root, RECORD);
+  const record = options.record
+    ?? (existsSync(recordPath) ? JSON.parse(readFileSync(recordPath, 'utf8')).gauges : {});
+  for (const q of quality) {
+    const b = budget.get(q.budget);
+    if (!b) out.push(`${q.path}/budget: no content/budgets/${q.budget}.json`);
+    if (measuring) continue;
+    for (const fps of Object.keys(q.byFps)) {
+      if (!(Number(fps) > 0)) out.push(`${q.path}/byFps: ${fps} is not a pose rate`);
+    }
+    const derivedFps = b ? minFpsOf(q.byFps, b.value) : q.minFps;
+    if (derivedFps !== q.minFps) {
+      out.push(`${q.path}/minFps: ${q.minFps}, but its errors and ${q.budget} (${b.value}) give `
+        + `${derivedFps}; run node scripts/quality.mjs`);
+    }
+    if (q.corpus !== corpus) {
+      out.push(`${q.path}/corpus: measured on ${q.corpus}, the harness is now ${corpus}; `
+        + 'run node scripts/quality.mjs');
+    }
+    const r = record[q.id];
+    if (!r) {
+      out.push(`${q.path}: not in ${RECORD}; run node scripts/quality.mjs --record`);
+    } else if ((q.minFps ?? Infinity) > (r.minFps ?? Infinity) * GROWTH && !r.because) {
+      out.push(`${q.path}/minFps: ${q.minFps ?? 'none'}, grown past the recorded `
+        + `${r.minFps ?? 'none'} by more than ${GROWTH}x; write the reason as \`because\` in `
+        + `${RECORD}, or fix what grew it`);
+    }
+  }
+  const measured = new Set(quality.map((q) => q.id));
+  for (const id of [...declaredGauges(exercises), ...(options.gauges ?? [])]) {
+    if (!measured.has(id)) out.push(`content/quality/${id}.json is missing: a gauge is shown `
+      + 'only with its measured accuracy; run node scripts/quality.mjs');
+  }
+  return out;
 }
 
 /** Which exercises read a threshold, by threshold name. */
@@ -430,15 +591,20 @@ export function rustSource({ thresholds, exercises }) {
 }
 
 /** src/content/generated.ts: every definition imported into the app, in file order. */
-export function tsSource({ thresholds, exercises }) {
+export function tsSource({ thresholds, exercises, budgets = [], quality = [], sources = [] }) {
   const id = (p) => p.replace(/^content\//, '').replace(/\.json$/, '').replace(/\W/g, '_');
   // The attribute is for Node, which loads this module unbundled under Playwright.
-  const imports = [...thresholds, ...exercises].map((d) =>
+  const imports = [...thresholds, ...exercises, ...budgets, ...quality].map((d) =>
     `import ${id(d.path)} from '../../${d.path}' with { type: 'json' };`);
+  const evidence = sources.length ? [`import sources from '../../${SOURCES}' with { type: 'json' };`]
+    : [];
   return [
     ...HEADER.map((l) => `// ${l}`),
     ...imports,
-    "import type { ExerciseFile, ThresholdFile } from './types';",
+    ...evidence,
+    'import type {',
+    '  BudgetFile, ExerciseFile, QualityFile, SourceFile, ThresholdFile,',
+    "} from './types';",
     '',
     '/** Every threshold file, in the order of its name. */',
     'export const THRESHOLD_LIST = [',
@@ -449,6 +615,19 @@ export function tsSource({ thresholds, exercises }) {
     'export const EXERCISE_LIST = [',
     ...exercises.map((e) => `  ${id(e.path)},`),
     '] as ExerciseFile[];',
+    '',
+    '/** Every error budget, in the order of its name. */',
+    'export const BUDGET_LIST = [',
+    ...budgets.map((b) => `  ${id(b.path)},`),
+    '] as BudgetFile[];',
+    '',
+    '/** Every gauge\'s measured accuracy, by the gauge\'s id, in its order. */',
+    'export const QUALITY_LIST: Array<[string, QualityFile]> = [',
+    ...quality.map((q) => `  [${str(q.id)}, ${id(q.path)} as QualityFile],`),
+    '];',
+    '',
+    '/** Every source a budget may cite. */',
+    `export const SOURCE_LIST = ${sources.length ? 'sources.sources' : '[]'} as SourceFile[];`,
     '',
   ].join('\n');
 }
@@ -466,8 +645,9 @@ export function stale(root, content) {
     !existsSync(join(root, p)) || readFileSync(join(root, p), 'utf8') !== text).map(([p]) => p);
 }
 
-export function main(argv, root = process.env.CONTENT_ROOT || ROOT, log = console) {
-  const content = loadContent(root);
+export function main(argv, root = process.env.CONTENT_ROOT || ROOT, log = console,
+  options = {}) {
+  const content = loadContent(root, options);
   const { thresholds, exercises, errors } = content;
   if (!errors.length && argv.includes('--write')) {
     for (const [p, text] of Object.entries(derived(content))) writeFileSync(join(root, p), text);
@@ -482,14 +662,22 @@ export function main(argv, root = process.env.CONTENT_ROOT || ROOT, log = consol
     log.error(`content: ${errors.length} problem(s); see ADR 0012 and content/schema/`);
     return 1;
   }
+  const { budgets, quality, sources, pending } = content;
   const { namespaces } = content.catalogue;
   const keys = namespaces.reduce((n, ns) => n + Object.keys(ns.messages).length, 0);
   log.log(`content: ${thresholds.length} threshold(s), ${exercises.length} exercise(s), `
+    + `${budgets.length} budget(s), ${quality.length} quality file(s), ${sources.length} source(s), `
     + `${keys} message(s) in ${namespaces.length} namespace(s)`
     + `${argv.includes('--check') ? '; the tree holds' : ''}`);
+  for (const name of pending) log.log(`content: ${name} still cites ${PENDING}`);
   if (!argv.includes('--check') && !argv.includes('--write')) {
     for (const t of thresholds) log.log(`  ${t.name} = ${t.value} ${t.unit}  ${t.path}:${t.line}`);
     for (const e of exercises) log.log(`  ${e.id}  ${e.script}`);
+    for (const b of budgets) {
+      log.log(`  ${b.name} = ${b.value} ${b.unit} (${b.mode}, ${b.quantity})  `
+        + `${b.sources.join(', ')}  ${b.path}:${b.line}`);
+    }
+    for (const q of quality) log.log(`  ${q.id}  ${q.budget}  from ${q.minFps ?? 'no'} fps`);
   }
   return 0;
 }

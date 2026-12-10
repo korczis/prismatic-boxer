@@ -31,6 +31,13 @@ export interface VideoSpec {
    * which has no direction (#18, tests/unit/low-frame-rate.test.ts).
    */
   pace?: number;
+  /**
+   * How many times slowed the film plays: each frame still holds 1/fps s of movement, and the
+   * fake camera shows it for `slow` times as long (a Y4M frame rate of fps/slow). The app is told
+   * with ?speed=1/slow and times the frames in the movement's own time, so a runner whose pose
+   * model manages two poses a second samples the movement `slow` times as finely.
+   */
+  slow?: number;
 }
 
 type Rgb = readonly [number, number, number];
@@ -137,7 +144,9 @@ export function writeY4m(path: string, spec: VideoSpec): number {
   const H = spec.height ?? 480;
   const fps = spec.fps ?? 30;
   const n = Math.round(spec.seconds * fps);
-  const parts: Uint8Array[] = [Buffer.from(`YUV4MPEG2 W${W} H${H} F${fps}:1 Ip A1:1 C420jpeg\n`)];
+  const slow = spec.slow ?? 1;
+  const parts: Uint8Array[] = [
+    Buffer.from(`YUV4MPEG2 W${W} H${H} F${fps}:${slow} Ip A1:1 C420jpeg\n`)];
   for (let k = 0; k < n; k++) {
     const rgb = renderFrame(spec, (k * 1000) / fps);
     const y = new Uint8Array(W * H);
