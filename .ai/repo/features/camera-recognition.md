@@ -42,3 +42,4 @@ athlete (`.ai/repo/knowledge/curated/recognition-tuned-on-a-model.md`).
 ## On the landing
 
 - Opens: `app/#/trenink?mode=auto&src=camera`
+- Plays: `exercise=shadowbox camera=front hidden=hips,knees,ankles`

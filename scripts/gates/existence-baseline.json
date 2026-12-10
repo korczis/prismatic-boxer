@@ -1,0 +1,14 @@
+{
+  "description": "The gaps of the existence matrix (scripts/existence.mjs) the gate scripts/gates/existence.mjs tolerates: each pair feature:column is a capability that is not yet tested, documented, deployed, explained, on the landing, served by the API or MCP, or verified on production. The list only shrinks; write it with --shrink, never by hand.",
+  "gaps": {
+    "academy": ["explained"],
+    "biomech-3d": ["api", "mcp"],
+    "biomechanics-hud": ["api", "mcp"],
+    "entity-pages": ["explained"],
+    "existence-matrix": ["api", "mcp"],
+    "guided-routine": ["api", "mcp"],
+    "journal-history": ["explained"],
+    "library": ["explained"],
+    "postpartum": ["api", "mcp"]
+  }
+}

@@ -88,6 +88,7 @@ export const PATHS: Record<string, string> = {
     + '3.41H4.83c-1.78 0-2.67-2.15-1.41-3.41l5-5A2 2 0 009 10.17V5L8 4z',
   tag: 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0'
     + 'l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z',
+  code: 'M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4',
 };
 
 /** An outline icon (24px grid), decorative unless a label is given. */

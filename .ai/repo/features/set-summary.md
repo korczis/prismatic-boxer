@@ -13,7 +13,7 @@ rules: [project.new-code-tested, project.e2e-covers-ui, project.mobile-first, pr
 docs: [docs/routine.md]
 adrs: [adr-0002]
 related: [guided-routine, camera-recognition, journal-history]
-tags: [routine, coaching, progression, journal]
+tags: [routine, coaching, progression, journal, workout]
 ---
 
 ## What it does
@@ -31,3 +31,8 @@ across sessions, because the journal keeps totals.
 ## On the landing
 
 - Opens: `app/#/trenink?mode=routine&src=demo&go=1`
+
+## Existence
+
+- api: not applicable, the card is computed from the set just done and the person's journal, which never leave the device (project.user-data-stays-local)
+- mcp: not applicable, the card is computed from the person's own sets, which never leave the device; the MCP server holds nothing about a person

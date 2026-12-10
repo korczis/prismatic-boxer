@@ -71,6 +71,7 @@ const VIEWS: Record<RoutePath, View> = {
   '/analyzator': simulated(async () => renderAnalyser),
   '/k': simulated(() => import('./entity').then((m) => m.renderEntities)),
   '/zmeny': lazy(() => import('./changelog').then((m) => m.renderChangelog)),
+  '/api': lazy(() => import('./api').then((m) => m.renderApi)),
   '/nastaveni': (root) => renderSettings(root),
 };
 

@@ -28,3 +28,8 @@ It does not sync between devices: the data never leaves the one it was recorded 
 ## On the landing
 
 - Opens: `app/#/historie`
+
+## Existence
+
+- api: not applicable, the journal is the person's own record and never leaves the device (project.user-data-stays-local); the API holds nothing about a person
+- mcp: not applicable, the journal never leaves the device; the MCP server holds nothing about a person

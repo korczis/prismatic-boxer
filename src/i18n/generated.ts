@@ -2,10 +2,12 @@
 // `node scripts/content.mjs --write` rewrites it; `--check` refuses a hand edit.
 import academy from '../../content/i18n/academy.json' with { type: 'json' };
 import analyses from '../../content/i18n/analyses.json' with { type: 'json' };
+import api from '../../content/i18n/api.json' with { type: 'json' };
 import budgets from '../../content/i18n/budgets.json' with { type: 'json' };
 import changelog from '../../content/i18n/changelog.json' with { type: 'json' };
 import diagnostics from '../../content/i18n/diagnostics.json' with { type: 'json' };
 import evidence from '../../content/i18n/evidence.json' with { type: 'json' };
+import existence from '../../content/i18n/existence.json' with { type: 'json' };
 import gate from '../../content/i18n/gate.json' with { type: 'json' };
 import history from '../../content/i18n/history.json' with { type: 'json' };
 import labels from '../../content/i18n/labels.json' with { type: 'json' };
@@ -29,7 +31,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { academy, analyses, budgets, changelog, diagnostics, evidence, gate, history, labels, news, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
+export const NAMESPACES = { academy, analyses, api, budgets, changelog, diagnostics, evidence, existence, gate, history, labels, news, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -53,6 +55,50 @@ export type MessageKey =
   | 'academy.done.journal'
   | 'analyses.punchError'
   | 'analyses.demoComputing'
+  | 'api.title'
+  | 'api.intro'
+  | 'api.local'
+  | 'api.index'
+  | 'api.openapi'
+  | 'api.docs'
+  | 'api.serves'
+  | 'api.how.title'
+  | 'api.how.start'
+  | 'api.how.try'
+  | 'api.how.openapi'
+  | 'api.how.mcp'
+  | 'api.resources'
+  | 'api.langLabel'
+  | 'api.lang.cs'
+  | 'api.lang.en'
+  | 'api.try'
+  | 'api.one'
+  | 'api.loading'
+  | 'api.status'
+  | 'api.truncated'
+  | 'api.failed'
+  | 'api.mcp.title'
+  | 'api.mcp.intro'
+  | 'api.mcp.tools'
+  | 'api.mcp.docs'
+  | 'api.endpoint.exercises.title'
+  | 'api.endpoint.exercises.text'
+  | 'api.endpoint.thresholds.title'
+  | 'api.endpoint.thresholds.text'
+  | 'api.endpoint.techniques.title'
+  | 'api.endpoint.techniques.text'
+  | 'api.endpoint.glossary.title'
+  | 'api.endpoint.glossary.text'
+  | 'api.endpoint.plans.title'
+  | 'api.endpoint.plans.text'
+  | 'api.endpoint.academy.title'
+  | 'api.endpoint.academy.text'
+  | 'api.endpoint.changelog.title'
+  | 'api.endpoint.changelog.text'
+  | 'api.endpoint.kinds.title'
+  | 'api.endpoint.kinds.text'
+  | 'api.endpoint.routes.title'
+  | 'api.endpoint.routes.text'
   | 'budgets.tier.count'
   | 'budgets.tier.cues'
   | 'budgets.tier.biomech'
@@ -151,6 +197,47 @@ export type MessageKey =
   | 'evidence.relative.average'
   | 'evidence.relative.previous'
   | 'evidence.relative.about'
+  | 'existence.title'
+  | 'existence.lead'
+  | 'existence.feature'
+  | 'existence.gaps'
+  | 'existence.col.unit'
+  | 'existence.col.e2e'
+  | 'existence.col.docs'
+  | 'existence.col.deployed'
+  | 'existence.col.explained'
+  | 'existence.col.landing'
+  | 'existence.col.api'
+  | 'existence.col.mcp'
+  | 'existence.col.prod'
+  | 'existence.rule.unit'
+  | 'existence.rule.e2e'
+  | 'existence.rule.docs'
+  | 'existence.rule.deployed'
+  | 'existence.rule.explained'
+  | 'existence.rule.landing'
+  | 'existence.rule.api'
+  | 'existence.rule.mcp'
+  | 'existence.rule.prod'
+  | 'existence.state.ok'
+  | 'existence.state.gap'
+  | 'existence.state.na'
+  | 'existence.legend'
+  | 'existence.legend.ok'
+  | 'existence.legend.gap'
+  | 'existence.legend.na'
+  | 'existence.search'
+  | 'existence.domain'
+  | 'existence.column'
+  | 'existence.any'
+  | 'existence.gapsOnly'
+  | 'existence.reset'
+  | 'existence.shown'
+  | 'existence.empty'
+  | 'existence.max'
+  | 'existence.how'
+  | 'existence.how.body'
+  | 'existence.sidebar'
   | 'gate.pause.fewer'
   | 'gate.pause.slow'
   | 'gate.pause.unsteady'
@@ -296,21 +383,11 @@ export type MessageKey =
   | 'news.carousel.plays'
   | 'news.carousel.failed'
   | 'news.carousel.all'
-  | 'news.desk.title'
-  | 'news.desk.body'
-  | 'news.desk.alt'
-  | 'news.planes.title'
-  | 'news.planes.body'
-  | 'news.planes.alt'
-  | 'news.biomechanics.title'
-  | 'news.biomechanics.body'
-  | 'news.plans.title'
-  | 'news.plans.body'
-  | 'news.plans.alt'
-  | 'news.guides.title'
-  | 'news.guides.body'
-  | 'news.glossary.title'
-  | 'news.glossary.body'
+  | 'news.carousel.entry'
+  | 'news.list.title'
+  | 'news.list.lead'
+  | 'news.list.changes'
+  | 'news.list.all'
   | 'notfound.title'
   | 'notfound.lead'
   | 'notfound.home'
@@ -385,6 +462,8 @@ export type MessageKey =
   | 'routes.index.blurb'
   | 'routes.changes.label'
   | 'routes.changes.blurb'
+  | 'routes.api.label'
+  | 'routes.api.blurb'
   | 'routes.settings.label'
   | 'routes.settings.blurb'
   | 'search.open'
@@ -510,7 +589,6 @@ export type MessageKey =
   | 'showcase.next.lab3d'
   | 'showcase.next.installNote'
   | 'showcase.next.method'
-  | 'showcase.next.news'
   | 'showcase.feature.ambient-background.title'
   | 'showcase.feature.ambient-background.line'
   | 'showcase.feature.ambient-background.action'
@@ -562,6 +640,9 @@ export type MessageKey =
   | 'showcase.feature.legs-and-core.title'
   | 'showcase.feature.legs-and-core.line'
   | 'showcase.feature.legs-and-core.action'
+  | 'showcase.feature.postpartum.title'
+  | 'showcase.feature.postpartum.line'
+  | 'showcase.feature.postpartum.action'
   | 'showcase.feature.academy.title'
   | 'showcase.feature.academy.line'
   | 'showcase.feature.academy.action'
@@ -571,9 +652,15 @@ export type MessageKey =
   | 'showcase.feature.readme-figures.title'
   | 'showcase.feature.readme-figures.line'
   | 'showcase.feature.readme-figures.action'
+  | 'showcase.feature.existence-matrix.title'
+  | 'showcase.feature.existence-matrix.line'
+  | 'showcase.feature.existence-matrix.action'
   | 'showcase.feature.release-train.title'
   | 'showcase.feature.release-train.line'
   | 'showcase.feature.release-train.action'
+  | 'showcase.feature.api-and-mcp.title'
+  | 'showcase.feature.api-and-mcp.line'
+  | 'showcase.feature.api-and-mcp.action'
   | 'showcase.feature.set-summary.title'
   | 'showcase.feature.set-summary.line'
   | 'showcase.feature.set-summary.action'
@@ -693,6 +780,13 @@ export interface MessageParams {
   'academy.lessonNo': { n: string | number; };
   'academy.done.journal': { n: string | number; };
   'analyses.punchError': { biasForce: string | number; biasSpeed: string | number; forceHigh: string | number; forceLow: string | number; speedHigh: string | number; speedLow: string | number; };
+  'api.how.start': { resources: string | number; };
+  'api.how.mcp': { tools: string | number; };
+  'api.one': { path: string | number; };
+  'api.loading': { path: string | number; };
+  'api.status': { count: string | number; kb: string | number; path: string | number; revision: string | number; };
+  'api.failed': { path: string | number; reason: string | number; };
+  'api.mcp.tools': { n: string | number; };
   'budgets.limit.relative': { pct: string | number; };
   'budgets.gauge.measured': { fps: string | number; };
   'budgets.gauge.estimate': { fps: string | number; };

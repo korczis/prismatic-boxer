@@ -102,3 +102,8 @@ measures the same on production after every deploy.
 ## On the landing
 
 - Opens: `app/#/nastaveni`
+
+## Existence
+
+- api: not applicable, a visual effect drawn behind the pages from the demo athlete; it holds no data a program could read
+- mcp: not applicable, a visual effect behind the pages; there is nothing for an assistant to ask it

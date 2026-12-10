@@ -28,3 +28,4 @@ It defines nothing the code does not recognise: an entry comes from the analyser
 ## On the landing
 
 - Opens: `app/#/slovnik`
+- Plays: `technique=jab`

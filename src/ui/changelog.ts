@@ -1,6 +1,8 @@
 // The changes page (#/zmeny): every release of CHANGELOG.md as a Flowbite timeline, filtered by
-// kind, scope, version and words, the filter kept in the address so a view can be shared. A
-// release links to its notes, a plan issue (I042) to its record and a pull request to GitHub.
+// kind, scope, version and words, the filter kept in the address so a view can be shared. The
+// build's data as a static API and an MCP server has its own page (#/api, src/ui/api.ts); the
+// address it had here (#/zmeny?api) leads there. A release links to its notes, a plan issue
+// (I042) to its record and a pull request to GitHub.
 
 import {
   filterReleases, KIND_ORDER, RELEASED, RELEASES, scopes, type Change, type Kind,
@@ -11,7 +13,7 @@ import { t } from '../i18n/t';
 import { REPO_URL } from '../landing/story';
 import { esc, icon, INPUT, pageHeader } from './dom';
 import { matches } from './format';
-import { setParams, type Route } from './router';
+import { href, setParams, type Route } from './router';
 import { build, releaseUrl } from './version';
 
 const LINK = 'font-medium text-primary-800 underline hover:no-underline dark:text-primary-400';
@@ -21,10 +23,16 @@ export const refUrl = (ref: string): string => (ref.startsWith('#')
   ? `${REPO_URL}/issues/${ref.slice(1)}`
   : `${REPO_URL}/blob/main/.ai/repo/project/issues/${ref}.yaml`);
 
-/** The change's words with each reference it names linked. */
+/**
+ * The change's words with each reference it names linked. The references are found in the raw
+ * words and each piece is escaped once: matched after escaping, `#39` inside `&#39;` (an
+ * apostrophe) was taken for pull request 39 and the entity broke into literal text.
+ */
 export function linkRefs(text: string): string {
-  return esc(text).replace(/\bI\d{3}\b|#\d+\b/g, (ref) => `<a href="${refUrl(ref)}" `
-    + `target="_blank" rel="noopener" data-testid="change-ref" class="${LINK}">${ref}</a>`);
+  return text.split(/(\bI\d{3}\b|#\d+\b)/).map((piece, i) => (i % 2
+    ? `<a href="${refUrl(piece)}" target="_blank" rel="noopener" data-testid="change-ref" `
+      + `class="${LINK}">${piece}</a>`
+    : esc(piece))).join('');
 }
 
 const KIND_TONE: Record<Kind, string> = {
@@ -84,7 +92,23 @@ function releaseHtml(r: Release, running: string): string {
       r.changes.map(changeHtml).join('')}</ul></li>`;
 }
 
+/**
+ * Where an address of this page that asked for the API leads now that it has its own page:
+ * `#/zmeny?api`, or a resource tried here (`?try=`), to #/api with what it tried and in which
+ * language; null for every other address.
+ */
+export function apiAddress(route: Route): string | null {
+  const p = route.params;
+  if (!p.has('api') && !p.has('try')) return null;
+  return href('/api', { try: p.get('try') ?? undefined, lang: p.get('lang') ?? undefined });
+}
+
 export function renderChangelog(root: HTMLElement, route: Route): () => void {
+  const moved = apiAddress(route);
+  if (moved) {
+    location.replace(moved);
+    return () => {};
+  }
   const p = route.params;
   const kindParam = p.get('kind');
   const kind = isKind(kindParam) ? kindParam : null;

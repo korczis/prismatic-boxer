@@ -31,3 +31,8 @@ training saves the kernel's summary, and it never sends the journal anywhere.
 ## On the landing
 
 - Opens: `app/#/analyza?demo=1`
+
+## Existence
+
+- api: not applicable, every chart is computed from the person's journal, which never leaves the device (project.user-data-stays-local); the API holds nothing about a person
+- mcp: not applicable, every chart is computed from the person's journal, which never leaves the device; the MCP server holds nothing about a person

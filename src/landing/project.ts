@@ -3,7 +3,9 @@
 // force, curated knowledge) and the derived figures. Nothing on it is typed by hand: a new
 // feature, ADR, rule or lesson appears on the next build. Every record links its source on
 // GitHub. Read in Node only (the Vite plugin in src/landing/html.ts and the unit tests).
+import { counts, matrix } from '../../scripts/existence.mjs';
 import { records } from './ai-records';
+import { renderExistence } from './existence';
 import { figures } from './figures';
 import { esc, externalChip, figureImg, sourceChip } from './render';
 import { landingBlock } from './showcase';
@@ -33,23 +35,30 @@ export function projectData(root = process.cwd()) {
   };
 }
 
-/** The page's sections, in order: anchor and the story key of its title. */
+/** The page's sections, in order: anchor and the story key of its title (for existence, the
+ *  catalogue's: src/landing/existence.ts). */
 export const PROJECT_SECTIONS = [
-  ['funkce', 'features'], ['rozhodnuti', 'adrs'], ['pravidla', 'rules'],
+  ['funkce', 'features'], ['existence', 'existence'], ['rozhodnuti', 'adrs'],
+  ['pravidla', 'rules'],
   ['znalosti', 'knowledge'], ['obrazky', 'figures'],
 ] as const;
 
 /** The Pro sidebar's links: one per section of the page, with how many records it holds. */
 export function renderSidebar(root = process.cwd()): string {
   const d = projectData(root);
+  const gaps = Object.values(counts(matrix(root, { built: 'baseline' })))
+    .reduce((a, c) => a + c.gap, 0);
   const count: Record<string, number> = {
-    funkce: d.features.length, rozhodnuti: d.adrs.length, pravidla: d.rules.length,
+    funkce: d.features.length, existence: gaps, rozhodnuti: d.adrs.length,
+    pravidla: d.rules.length,
     znalosti: d.knowledge.length, obrazky: figures(root).length,
   };
   return '<ul class="space-y-2 font-medium">' + PROJECT_SECTIONS.map(([id, key]) => '<li>'
     + `<a href="#${id}" data-testid="sidebar-${id}" class="flex min-h-12 items-center `
     + 'justify-between rounded-lg px-3 text-gray-900 hover:bg-gray-100 dark:text-white '
-    + `dark:hover:bg-gray-700"><span>${esc(STORY.project[key])}</span><span class="rounded-full `
+    + `dark:hover:bg-gray-700">${key === 'existence'
+      ? '<span lang="{{lang}}">{{t:existence.sidebar}}</span>'
+      : `<span>${esc(STORY.project[key])}</span>`}<span class="rounded-full `
     + 'bg-gray-100 px-2 text-sm text-gray-800 dark:bg-gray-700 dark:text-gray-300">'
     + `${count[id]}</span></a></li>`).join('') + '</ul>';
 }
@@ -150,6 +159,7 @@ export function renderProject(base: string, root = process.cwd()): string {
     + externalChip('majordomus.dev', 'https://majordomus.dev/') + '</div></div></section>'
     + section('funkce', p.features, p.featuresLead,
       `<div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">${features}</div>`, true)
+    + renderExistence(base, matrix(root, { built: 'baseline' }))
     + section('rozhodnuti', p.adrs, p.adrsLead, `<ol class="grid grid-cols-1 gap-6 xl:grid-cols-3">${adrs}</ol>`)
     + section('pravidla', p.rules, p.rulesLead,
       `<dl class="mb-8 grid grid-cols-2 gap-6 md:grid-cols-4">${counts}</dl>`

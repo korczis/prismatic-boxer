@@ -727,16 +727,12 @@ export const STORY = {
     figure: 'journey',
     alt: 'Šest stanic jednoho snímku: kamera, body těla, jádro, analyzátory, trenér, deník',
   },
+  /** The app's pages the footer opens by name (the news itself: src/landing/news.ts). */
   news: {
-    title: 'Novinky',
-    lead: 'Co v aplikaci přibylo. Všechno jde hned vyzkoušet a všechno má dokumentaci.',
-    doc: 'Dokumentace',
     open: {
-      camera: 'Trénovat s kamerou',
       glossary: 'Otevřít slovník',
       guides: 'Otevřít návody',
       plans: 'Otevřít plány',
-      technique: 'Ukázka bez kamery',
     },
   },
   family: {

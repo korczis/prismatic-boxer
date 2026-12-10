@@ -82,6 +82,10 @@ export const ROUTES = [
     blurb: t('routes.changes.blurb'), id: 'changes',
   },
   {
+    path: '/api', label: t('routes.api.label'), icon: 'code', tab: false, group: 2,
+    blurb: t('routes.api.blurb'), id: 'api',
+  },
+  {
     path: '/nastaveni', label: t('routes.settings.label'), icon: 'settings', tab: false, group: 2,
     blurb: t('routes.settings.blurb'), id: 'settings',
   },

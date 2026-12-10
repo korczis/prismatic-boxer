@@ -36,3 +36,4 @@ It does not count circles whose wrists leave the picture; it asks the person to 
 ## On the landing
 
 - Opens: `app/#/navody`
+- Plays: `exercise=shadowbox`

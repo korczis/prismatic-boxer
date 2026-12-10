@@ -14,7 +14,7 @@ scope:
   - "tests/unit"
 depends_on: []
 acceptance_criteria:
-  - "src/landing/family.ts holds no NEWS list; the news are computed from CHANGELOG.md through src/changelog/changelog.ts"
+  - "src/landing/family.ts holds no NEWS list; the news are computed from CHANGELOG.md through src/changelog/parse.ts (the parser src/changelog/changelog.ts re-exports) and the feature records (src/landing/news.ts)"
   - "a Playwright test opens / and finds the newest release's first feat entry in #novinky, clicks its button and sees the h1 of the app page or project anchor it opens"
 validation:
   - "yarn verify"

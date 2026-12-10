@@ -13,7 +13,7 @@ rules: [project.wasm-kernel-tested, project.viz-ergonomics, project.new-code-tes
 docs: [docs/biomechanics.md, docs/wasm.md]
 adrs: [adr-0003, adr-0009]
 related: [camera-recognition, wasm-kernel]
-tags: [biomechanics, hud, echarts, wasm]
+tags: [biomechanics, hud, echarts, wasm, biomech]
 ---
 
 ## What it does
@@ -46,3 +46,4 @@ No real person has been measured; the errors are against the synthetic athlete's
 ## On the landing
 
 - Opens: `app/#/trenink?mode=auto&src=demo&demo=shadowbox&panel=charts&go=1`
+- Plays: `exercise=shadowbox colorBy=speed`

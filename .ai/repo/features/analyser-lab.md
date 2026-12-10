@@ -13,7 +13,7 @@ rules: [project.new-code-tested, project.e2e-covers-ui, project.viz-ergonomics, 
 docs: [docs/biomechanics.md]
 adrs: []
 related: [biomechanics-hud, exercise-guides, glossary]
-tags: [analysers, overlay, echarts, thresholds]
+tags: [analysers, overlay, echarts, thresholds, analyser]
 ---
 
 ## What it does

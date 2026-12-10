@@ -67,3 +67,8 @@ it registers only when asked (`docs/testing.md`).
 ## On the landing
 
 - Opens: `app/#/`
+
+## Existence
+
+- api: not applicable, the web manifest and the service worker are the installation itself, served as files to the browser; there is no data of its own to serve
+- mcp: not applicable, installing and caching the app is the browser's act; there is nothing for an assistant to ask it

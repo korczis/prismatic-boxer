@@ -41,3 +41,9 @@ A labelled landmark trace of real punches, from a person who consented, replayed
 ## On the landing
 
 - Opens: `app/#/ar?src=demo`
+- Plays: `exercise=shadowbox camera=front`
+
+## Existence
+
+- api: not applicable, the pads are placed live from the person's own shoulders in the camera picture and the hits are saved to the journal on the device; nothing static to serve
+- mcp: not applicable, the pads and hits exist only in the live camera session and the person's journal on the device

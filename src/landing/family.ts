@@ -1,10 +1,9 @@
-// Where BoxER belongs: the Prismatic family it is part of, algoglyph (its sister gallery of live
-// simulations), and the capabilities that landed lately. One module in two languages: the landing
-// page reads the Czech half (src/landing/render.ts), the README the English one
-// (scripts/readme.mjs), so the two never tell different stories; the news's words are the
-// catalogue's (content/i18n/news.json). Every claim links either to a
-// public page of the project it names or to the file of this repository that makes it true; no
-// private repository or path is named (rule project.nda-never-named).
+// Where BoxER belongs: the Prismatic family it is part of and algoglyph (its sister gallery of
+// live simulations); what landed lately is derived from the changelog (src/landing/news.ts). One
+// module in two languages: the landing page reads the Czech half (src/landing/render.ts), the
+// README the English one (scripts/readme.mjs), so the two never tell different stories. Every
+// claim links either to a public page of the project it names or to the file of this repository
+// that makes it true; no private repository or path is named (rule project.nda-never-named).
 
 /** A text in the landing's language and the README's. */
 export interface Bilingual {
@@ -55,42 +54,7 @@ export interface Plate {
   model?: boolean;
 }
 
-/**
- * What a news item's live card plays (src/landing/previews.ts): one exercise of EXERCISES, one
- * technique of TECHNIQUES, or the exercises of a plan's first day (content of
- * src/workout/plans.json), seen from a camera preset, with the joint groups a camera would not
- * see hidden and the joints coloured by speed if asked.
- */
-export interface LivePreview {
-  exercise?: Exercise;
-  technique?: string;
-  plan?: string;
-  camera?: CameraPreset;
-  hidden?: JointGroup[];
-  colorBy?: 'speed';
-}
-
-/** A capability that landed lately: where to use it, where it is explained, what plays live. */
-export interface News {
-  id: string;
-  /** Its documentation in this repository. */
-  doc: string;
-  /** The pages of the app that hold it; the first is where its live card leads. */
-  routes?: Array<'camera' | 'glossary' | 'guides' | 'plans' | 'technique'>;
-  /** A derived figure of public/fig/ (landing and README); its words are `news.<id>.alt`. */
-  figure?: { name: string };
-  /** One of docs/img/ (README only). */
-  image?: { path: string; alt: string };
-  live: LivePreview;
-}
-
 import type { Ref } from '../entities/types';
-import { pageLocale } from '../i18n/locale';
-import type { Locale } from '../i18n/scheme.mjs';
-import { translate } from '../i18n/t';
-import type { JointGroup } from '../vision/framing';
-import type { Exercise } from '../vision/types';
-import type { CameraPreset } from '../viz3d/spec';
 import { ALGOGLYPH_CATALOGUE } from './algoglyph-catalogue';
 
 export const ALGOGLYPH_URL = 'https://korczis.github.io/algoglyph/';
@@ -443,59 +407,3 @@ export const platesAbout = (r: Ref): Plate[] =>
 /** The plates whose subject a document (`docs/<name>.md`) explains. */
 export const platesInDoc = (file: string): Plate[] =>
   PLATES.filter((p) => p.docs.some((d) => d.split('#')[0] === file));
-
-/**
- * What landed lately. The words are the catalogue's (content/i18n/news.json, `news.<id>.title`,
- * `.body`, `.alt`); each item says what plays on its live card of the landing's carousel, which
- * is built from this list: an item added here is a card there.
- */
-export const NEWS: News[] = [
-  {
-    id: 'desk',
-    doc: 'docs/recognition.md#presence-bodyts',
-    routes: ['camera'],
-    figure: { name: 'desk-view' },
-    live: { exercise: 'shadowbox', camera: 'front', hidden: ['hips', 'knees', 'ankles'] },
-  },
-  {
-    id: 'planes',
-    doc: 'docs/recognition.md#arm-circles-armcirclests',
-    figure: { name: 'arm-planes' },
-    live: { exercise: 'armCircles', camera: 'side' },
-  },
-  {
-    id: 'biomechanics',
-    doc: 'docs/biomechanics.md',
-    routes: ['technique', 'camera'],
-    image: {
-      path: 'docs/img/biomech-punches.svg',
-      alt: 'Wrist speed over four punches of the demo athlete, each with its estimated force',
-    },
-    live: { exercise: 'shadowbox', colorBy: 'speed' },
-  },
-  {
-    id: 'plans',
-    doc: 'docs/routine.md#training-plans',
-    routes: ['plans'],
-    figure: { name: 'routine-timeline' },
-    live: { plan: 'zacatecnik' },
-  },
-  {
-    id: 'guides',
-    doc: 'docs/recognition.md#guides-srcguidescataloguets',
-    routes: ['guides'],
-    image: { path: 'public/guides/shadowbox.svg', alt: 'The shadowboxing guide\'s figure' },
-    live: { exercise: 'shadowbox' },
-  },
-  {
-    id: 'glossary',
-    doc: 'docs/glossary.md',
-    routes: ['glossary'],
-    image: { path: 'docs/img/technique-jab.svg', alt: 'The glossary\'s drawing of a jab' },
-    live: { technique: 'jab' },
-  },
-];
-
-/** A news item's title, body or figure description in `lang` (the catalogue's, ADR 0014). */
-export const newsText = (x: Pick<News, 'id'>, field: 'title' | 'body' | 'alt',
-  lang: Locale = pageLocale()): string => translate(`news.${x.id}.${field}`, undefined, lang);

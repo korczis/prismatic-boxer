@@ -203,10 +203,6 @@
       "cs": "Otevřít tréninkové plány",
       "en": "Open the training plans"
     },
-    "next.news": {
-      "cs": "Otevřít aplikaci",
-      "en": "Open the app"
-    },
     "feature.ambient-background.title": {
       "cs": "Živé pozadí",
       "en": "Living background"
@@ -411,6 +407,18 @@
       "cs": "Návod na dřep",
       "en": "Squat guide"
     },
+    "feature.postpartum.title": {
+      "cs": "Po porodu",
+      "en": "After birth"
+    },
+    "feature.postpartum.line": {
+      "cs": "Dech, pánevní dno, jemná mobilita, kalanetika, jóga a pilates v krátkých dnech, které začnou až po svolení lékaře nebo fyzioterapeuta, v růžovém vzhledu.",
+      "en": "Breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days that start only once a doctor or physiotherapist has said yes, in the pink theme."
+    },
+    "feature.postpartum.action": {
+      "cs": "Otevřít Po porodu",
+      "en": "Open After birth"
+    },
     "feature.academy.title": {
       "cs": "Akademie",
       "en": "Academy"
@@ -447,6 +455,18 @@
       "cs": "Záznam funkce",
       "en": "Feature record"
     },
+    "feature.existence-matrix.title": {
+      "cs": "Existuje to doopravdy?",
+      "en": "Does it really exist?"
+    },
+    "feature.existence-matrix.line": {
+      "cs": "U každé funkce tabulka odvozená při sestavení ukáže testy, dokumentaci, nasazení, vysvětlení, úvodní stránku, API, MCP a ověření na produkci, každou buňku s odkazem na důkaz.",
+      "en": "For every feature, a table derived at build time shows its tests, docs, deployment, explanation, landing, API, MCP and production check, each cell linked to its evidence."
+    },
+    "feature.existence-matrix.action": {
+      "cs": "Otevřít tabulku",
+      "en": "Open the table"
+    },
     "feature.release-train.title": {
       "cs": "Vydání na ověřeném commitu",
       "en": "Releases on a verified commit"
@@ -458,6 +478,18 @@
     "feature.release-train.action": {
       "cs": "Záznam funkce",
       "en": "Feature record"
+    },
+    "feature.api-and-mcp.title": {
+      "cs": "API a server MCP",
+      "en": "API and MCP server"
+    },
+    "feature.api-and-mcp.line": {
+      "cs": "Cviky, prahy, techniky, slovník, plány i změny jako soubory JSON s OpenAPI v obou jazycích a tytéž dokumenty jako nástroje MCP.",
+      "en": "Exercises, thresholds, techniques, glossary, plans and changes as JSON files with OpenAPI in both languages, and the same documents as MCP tools."
+    },
+    "feature.api-and-mcp.action": {
+      "cs": "Vyzkoušet API",
+      "en": "Try the API"
     },
     "feature.set-summary.title": {
       "cs": "Shrnutí série",

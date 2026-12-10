@@ -78,6 +78,11 @@
       "cs": "Co přinesla která verze: každá změna z commitů, s filtry a odkazy.",
       "en": "What each version brought: every change from the commits, with filters and links."
     },
+    "api.label": { "cs": "API a MCP", "en": "API and MCP" },
+    "api.blurb": {
+      "cs": "Data aplikace jako statické soubory JSON s dokumentem OpenAPI a server MCP nad nimi.",
+      "en": "The app's data as static JSON files with an OpenAPI document, and an MCP server over them."
+    },
     "settings.label": { "cs": "Nastavení", "en": "Settings" },
     "settings.blurb": {
       "cs": "Série a opakování cviků, sestava, týdenní cíl, údaje o těle, zvuk a vzhled.",

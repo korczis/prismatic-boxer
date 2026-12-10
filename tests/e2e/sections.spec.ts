@@ -1,6 +1,6 @@
-import { FAMILY, NEWS, PLATES, plateUrl } from '../../src/landing/family';
+import { FAMILY, PLATES, plateUrl } from '../../src/landing/family';
+import { liveCards } from '../../src/landing/live-cards';
 import { LAB_CHARTS } from '../../src/landing/lab';
-import { appHref } from '../../src/landing/render';
 import { SITE_URL } from '../../src/landing/story';
 import { expect, test } from './fixtures';
 
@@ -117,7 +117,7 @@ test('the glossary and the guides lead to each other', async ({ page }) => {
 
 test('the carousel moves by buttons, dots and keys, and pauses', async ({ page }) => {
   await page.goto('./');
-  const n = NEWS.length;
+  const n = liveCards('/').length;
   const carousel = page.getByTestId('carousel');
   await carousel.scrollIntoViewIfNeeded();
   await expect(page.getByTestId('slide-0')).toBeVisible();
@@ -158,17 +158,11 @@ test('the carousel plays by itself, and never under reduced motion', async ({ pa
   await expect(page.getByTestId('slide-0')).toBeVisible();
 });
 
-test('news, family and algoglyph show their figures and link out', async ({ page }) => {
+test('family and algoglyph show their figures and link out', async ({ page }) => {
   await page.goto('./');
-  for (const id of ['novinky', 'prismatic', 'algoglyph']) {
+  for (const id of ['prismatic', 'algoglyph']) {
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     await expect.poll(() => imagesLoaded(page, `#${id}`), { timeout: 10_000 }).toBe(true);
-  }
-  for (const x of NEWS) {
-    const card = page.getByTestId(`news-${x.id}`);
-    for (const r of x.routes ?? []) {
-      await expect(card.getByTestId(`news-open-${r}`)).toHaveAttribute('href', appHref('/', r));
-    }
   }
   for (const f of FAMILY) {
     await expect(page.getByTestId(`family-site-${f.id}`)).toHaveAttribute('href', f.url);

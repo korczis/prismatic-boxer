@@ -31,3 +31,8 @@ are on the landing page.
 ## On the landing
 
 - Opens: `projekt/#f-readme-figures`
+
+## Existence
+
+- api: not applicable, the figures are pictures rendered into the repository's Markdown from data the API already serves through its own resources
+- mcp: not applicable, the figures are pictures in the repository's Markdown; an assistant reads the data behind them through the resources' tools

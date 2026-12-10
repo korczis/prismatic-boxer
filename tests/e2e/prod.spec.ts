@@ -5,6 +5,8 @@ import { ECOSYSTEM } from '../../src/landing/ecosystem';
 import { runReplay } from '../../src/landing/evidence';
 import { LAB_CHARTS } from '../../src/landing/lab';
 import { liveCards } from '../../src/landing/live-cards';
+import { news } from '../../src/landing/news';
+import { projectData } from '../../src/landing/project';
 import { tiles } from '../../src/landing/tiles';
 import { cspMeta } from '../../src/privacy/local';
 import { ROUTES, routeName } from '../../src/ui/routes';
@@ -66,11 +68,16 @@ test('the landing links the owner\'s projects BoxER is built on', async ({ page 
   }
 });
 
-test('the carousel\'s live cards play on production and lead into the app, in both languages',
+test('the news and the live cards are derived on production and lead on, in both languages',
   async ({ page, baseURL }) => {
     const base = new URL(baseURL!).pathname;
     for (const [prefix, lang] of [['', 'cs'], ['en/', 'en']] as const) {
       await page.goto(`./${prefix}`);
+      // The news is the changelog's feat changes over the feature records (src/landing/news.ts).
+      const entries = page.locator('#novinky [data-news]');
+      await expect(entries).toHaveCount(news().length);
+      expect(await entries.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.news)))
+        .toEqual(news().map((e) => e.id));
       const carousel = page.getByTestId('carousel');
       await carousel.scrollIntoViewIfNeeded();
       await expect(page.locator('#ukazky')).toHaveAttribute('lang', lang);
@@ -295,6 +302,20 @@ for (const locale of LOCALES) {
   });
 }
 
+// Each feature record opens a place; those on the project page are verified here, and the
+// existence matrix (#existence) shows one row per record, in both languages.
+for (const locale of LOCALES) {
+  test(`every feature card and the existence matrix are on production in ${locale}`, async ({
+    page,
+  }) => {
+    const features = projectData().features.map((f) => String(f.meta.id));
+    await page.goto(`./${prefixOf(locale)}projekt/#existence`);
+    for (const id of features) await expect(page.getByTestId(`feature-${id}`)).toHaveCount(1);
+    await expect(page.getByTestId('existence-row')).toHaveCount(features.length);
+    await expect(page.getByTestId('project-existence')).toHaveAttribute('lang', locale);
+  });
+}
+
 test('the vital signs draw the analyser thresholds on production', async ({ page }) => {
   await page.goto('./');
   await page.locator('#vitalni-funkce').scrollIntoViewIfNeeded();
@@ -347,3 +368,33 @@ test('a 3D card of the landing plays its motion on production', async ({ page })
   const t0 = await skeleton.getAttribute('data-t');
   await expect.poll(() => skeleton.getAttribute('data-t'), { timeout: 15_000 }).not.toBe(t0);
 });
+
+test('the static API answers on production from the commit it serves, held to its schemas',
+  async ({ request, page }) => {
+    // ADR 0015, docs/api.md. Imported here so this block stays one hunk of its own.
+    const { ENDPOINTS, listPath, listSchema, SCHEMAS } = await import('../../src/api/schema');
+    const { validate } = await import('../../src/api/validate');
+    const revision = (await (await request.get(`revision.txt?nocache=${Date.now()}`)).text())
+      .trim();
+    const json = async (path: string) => {
+      const res = await request.get(`${path}?nocache=${revision}`);
+      expect(res.ok(), path).toBe(true);
+      return res.json();
+    };
+    const index = await json('api/v1/index.json');
+    expect(index.revision).toBe(revision);
+    expect(validate(index, SCHEMAS.Index, SCHEMAS)).toEqual([]);
+    const openapi = await json('api/v1/openapi.json');
+    expect(openapi.info.version).toBe(index.version);
+    for (const e of ENDPOINTS) {
+      for (const lang of index.languages as string[]) {
+        const doc = await json(listPath(e.id, lang));
+        expect(validate(doc, listSchema(e.schema), openapi.components.schemas), `${lang} ${e.id}`)
+          .toEqual([]);
+        expect(doc.revision).toBe(revision);
+      }
+    }
+    // The app's page fetches it from the same site and shows it.
+    await page.goto('app/#/api?try=exercises&lang=en');
+    await expect(page.getByTestId('api-result')).toContainText(`"revision": "${revision}"`);
+  });

@@ -30,8 +30,9 @@ import ts from 'typescript';
 import { read, report, ROOT, walk } from './lib.mjs';
 
 const PERCENT = /(?<![\w$}])\d+(?:[.,]\d+)?\s?(?:%|procent|percent)/i;
-// A word of prose, not an identifier: `m.accuracy`, `accuracyBody`, `sample-accuracy` are code.
-const ACCURACY = new RegExp('(?<![\\p{L}\\d_.$-])(?:přesnost\\p{L}*|úspěšnost\\p{L}*'
+// A word of prose, not an identifier: `m.accuracy`, `accuracyBody`, `sample-accuracy` are code,
+// and so is a path (`tests/unit/accuracy.test.ts`, named in the existence matrix's cells).
+const ACCURACY = new RegExp('(?<![\\p{L}\\d_.$/-])(?:přesnost\\p{L}*|úspěšnost\\p{L}*'
   + '|spolehlivost\\p{L}*|správnost\\p{L}*|accuracy|precision|recall|F1)(?![\\p{L}\\d_-])', 'iu');
 const FIGURE = /\d|\$\{/;
 /** A unit that is nothing but a figure: "97 %", "0,97", "${p} %", "97 / 100". */

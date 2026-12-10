@@ -495,6 +495,7 @@ describe('claims gate (plan issue I014)', () => {
     ]);
     expect(claimOf('m.accuracy ${x}')).toBeNull();
     expect(claimOf('accuracyBody: 1')).toBeNull();
+    expect(claimOf('tests/unit/accuracy.test.ts · tests/unit/viz3d.test.ts')).toBeNull();
     expect(claimOf('přesnosti ${x}')).toBe('an accuracy figure');
     expect(claimOf('F1 0,8')).toBe('an accuracy figure');
     expect(claimOf('60 % délky', true)).toBeNull();
@@ -523,7 +524,7 @@ describe('gate plumbing', () => {
   it('runs every offline gate and returns the first failure', () => {
     const ok = () => 0;
     const rest = { flowbite: ok, head: ok, mobileFirst: ok, claims: ok, i18n: ok, semver: ok,
-      sections: ok };
+      sections: ok, existence: ok };
     const seen: string[][] = [];
     const nd = (argv: string[]) => {
       seen.push(argv);

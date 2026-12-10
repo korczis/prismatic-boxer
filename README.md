@@ -86,6 +86,7 @@ first pull request; [the app, view by view](docs/app.md) says in English what ea
 - [The landing page and its social card](#the-landing-page-and-its-social-card)
 - [Run it locally](#run-it-locally)
 - [Quality and gates](#quality-and-gates)
+- [Does it really exist?](#does-it-really-exist)
 - [Deployment](#deployment)
 - [Releases](#releases)
 - [What it does](#what-it-does)
@@ -275,44 +276,54 @@ sequenceDiagram
 
 ## New in the app
 
-What landed lately. The figures are computed by the real code from the demo athlete.
+What landed lately, release by release: every [feature record](.ai/repo/features) that a
+feat change of [CHANGELOG.md](CHANGELOG.md) names by its id or one of its tags, once, at the
+newest release that names it ([`src/landing/news.ts`](src/landing/news.ts)). The landing's
+"Novinky" (`#novinky`) shows the same list with the release being built on top.
 
 <!-- boxer:derived:begin news -->
-### A camera at a desk
+### [v1.6.0](https://korczis.github.io/prismatic-boxer/app/#/zmeny?v=1.6.0) (2026-12-09)
 
-A laptop sees only the upper body. Presence now needs one visible shoulder; push-ups are never recognised from such a picture, arm circles and shadowboxing are. How it works: [docs/recognition.md](docs/recognition.md#presence-bodyts). In the app: <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera>.
+- **Releases on a verified commit.** The version follows the conventional commits under a blocking gate, and a release is tagged on the commit production is proven to serve. Open it: <https://korczis.github.io/prismatic-boxer/projekt/#f-release-train>. How it works: [README.md](README.md). Changes: read the breaking changes the release script lists first; the version beside the brand and every change at #/zmeny.
 
-![The demo athlete in full view and the same pose at a desk, hips, knees and ankles out of frame](public/fig/desk-view.svg)
+### [v1.5.0](https://korczis.github.io/prismatic-boxer/app/#/zmeny?v=1.5.0) (2026-12-09)
 
-### Arm circles in both planes
+- **Academy.** A curriculum of everything the camera recognises: a course for the exercises and each kind of technique, combinations after their punches, done from the journal. Open it: <https://korczis.github.io/prismatic-boxer/app/#/akademie>. How it works: [docs/app.md](docs/app.md). Changes: a curriculum derived from everything the app recognises.
 
-A circle you see whole from the side is a line from the front, and a windmill the other way round. Each arm is now read in both planes on its own, and the arms' turns are averaged, never their positions. How it works: [docs/recognition.md](docs/recognition.md#arm-circles-armcirclests).
+### [v1.4.0](https://korczis.github.io/prismatic-boxer/app/#/zmeny?v=1.4.0) (2026-12-09)
 
-![The wrist's path in arm circles seen from the side and from the front, for forward circles and for a windmill](public/fig/arm-planes.svg)
+- **Czech and English.** Every page in Czech at its own address and in English under en/, with a switcher that keeps your place, and the language chosen by the address, your choice or the browser. Open it: <https://korczis.github.io/prismatic-boxer/projekt/#f-i18n>. How it works: [README.md](README.md). Changes: train 8's new UI words in the catalogue (xr, plates); the gate refuses a second translation mechanism; bilingual web foundation, cs at its addresses and en under en/; one module for the bilingual URL scheme.
+- **Rust kernel.** Smoothing, joint angles and biomechanics run in a Rust kernel compiled to WebAssembly, kept equal to its TypeScript twin by a test. Open it: <https://korczis.github.io/prismatic-boxer/projekt/#f-wasm-kernel>. How it works: [docs/wasm.md](docs/wasm.md). Changes: time an event between frames, with its uncertainty.
+- **A preview for every page.** Every page of the app and every record has its own page to share, with a picture, so a link in a message shows where it leads. Open it: <https://korczis.github.io/prismatic-boxer/projekt/#f-share-previews>. How it works: [README.md](README.md). Changes: every route and entity page has its own link preview.
+- **After birth.** Breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days that start only once a doctor or physiotherapist has said yes, in the pink theme. Open it: <https://korczis.github.io/prismatic-boxer/app/#/po-porodu>. How it works: [docs/postpartum.md](docs/postpartum.md). Changes: themes as data with Růžová, and the Po porodu programme.
+- **This page.** The story with a live athlete and the real analysers; every section links to the code it describes. Open it: <https://korczis.github.io/prismatic-boxer/projekt/#f-landing>. How it works: [README.md](README.md). Changes: every feature and how BoxER is built, derived from the repository.
+- **3D skeleton.** Every technique as a see-through body with bones, joints and hand trails; turn it, slow it down and switch biomechanics layers on. Open it: <https://korczis.github.io/prismatic-boxer/app/#/laborator>. How it works: [docs/embedding.md](docs/embedding.md). Changes: the skeleton in VR, and in AR where the device has it, loaded on the click.
 
-### Biomechanics, live
+### [v1.3.0](https://korczis.github.io/prismatic-boxer/app/#/zmeny?v=1.3.0) (2026-12-08)
 
-Wrist speed, joint angles and the energy of the movement over the camera picture and in live charts, computed by the Rust kernel. Anything with a mass or a force in it is an estimate and marked as one; the camera sees no force. How it works: [docs/biomechanics.md](docs/biomechanics.md). In the app: <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=demo&demo=shadowbox>, <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera>.
+- **Legs and core.** Squats counted to depth, lunges per leg, jumping jacks with their tempo, and a plank timed only while your body line holds. Open it: <https://korczis.github.io/prismatic-boxer/app/#/navody?ex=squats>. How it works: [docs/recognition.md](docs/recognition.md). Changes: the plank is a Rhai script the kernel runs (I046).
+- **Library.** Exercises, plans, techniques, faults, measures, thresholds and terms on one shelf; search ignores accents and every card leads to its page. Open it: <https://korczis.github.io/prismatic-boxer/app/#/knihovna>. How it works: [docs/app.md](docs/app.md). Changes: every word a Czech and English pair, and English finds the same; search from anywhere, Ctrl/Cmd+K and the sheet Víc.
+- **An exercise is a file.** One file per threshold and per exercise; push-ups are a Rhai script the WebAssembly kernel runs. Open it: <https://korczis.github.io/prismatic-boxer/projekt/#f-content-per-file>. How it works: [docs/content.md](docs/content.md). Changes: lunges as a Rhai script in the kernel (I044); jumping jacks as a Rhai script in the kernel (I045); arm circles as a Rhai script in the kernel (I043); squats as a Rhai script in the kernel, one file per definition (I042); push-ups as a Rhai script in the kernel, one file per definition (I037, wip).
+- **Living background.** A blurred field behind every page moves with the demo athlete and makes way for training; switch it off in the settings. Open it: <https://korczis.github.io/prismatic-boxer/app/#/nastaveni>. How it works: [docs/architecture.md](docs/architecture.md). Changes: stand still wherever a 3D skeleton is on screen, by the skeletons' own signal; a living, data-driven p5 background behind every page.
+- **Install and offline.** The app installs from the browser and runs a whole workout offline; each release has its own cache. Open it: <https://korczis.github.io/prismatic-boxer/app/#/>. How it works: [docs/testing.md](docs/testing.md). Changes: start, navigate and read on a phone without scrolling first.
+- **Analyses.** Trends per exercise, punch mix, grades, faults with their fixes, weekly load and personal bests; every chart leads to the workouts behind it. Open it: <https://korczis.github.io/prismatic-boxer/app/#/analyza?demo=1>. How it works: [docs/analyses.md](docs/analyses.md). Changes: configure synthetic push-up motion.
+- **A page for everything.** Every exercise, technique, fault, measure, threshold, plan and workout has its own page, with its relations, the way back and a live chart. Open it: <https://korczis.github.io/prismatic-boxer/app/#/k>. How it works: [docs/entities.md](docs/entities.md). Changes: a live chart for every exercise, and every app chart fills the screen.
+- **Analyser.** Each exercise done well and with each fault, counted by the real analyser; every threshold is a slider that recounts the run. Open it: <https://korczis.github.io/prismatic-boxer/app/#/analyzator>. How it works: [docs/biomechanics.md](docs/biomechanics.md). Changes: link the analyser and the 3D laboratory both ways; the laboratory explains itself for each exercise.
+- **Training plans.** Plans from a morning warm-up and a desk break to boxing rounds; each day runs as a routine and ticks itself off from the journal. Open it: <https://korczis.github.io/prismatic-boxer/app/#/plany>. How it works: [docs/routine.md](docs/routine.md). Changes: legs, core and whole-body boxing plans.
+- **Set summary.** After a set, a card names the one fix that matters most, how your faults changed since last time, and the next target. Open it: <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=routine&src=demo&go=1>. How it works: [docs/routine.md](docs/routine.md). Changes: work out the fix, trend and target after a set.
 
-![Wrist speed over four punches of the demo athlete, each with its estimated force](docs/img/biomech-punches.svg)
+### [v1.2.0](https://korczis.github.io/prismatic-boxer/app/#/zmeny?v=1.2.0) (2026-12-08)
 
-### Training plans
+- **Glossary.** Every technique, fault, measure, grade and training term, with a figure drawn from the athlete and what the camera cannot tell apart. Open it: <https://korczis.github.io/prismatic-boxer/app/#/slovnik>. How it works: [docs/glossary.md](docs/glossary.md). Changes: the glossary explains itself, its counts from the code (I033).
+- **Guides and framing.** A guide for every exercise and technique with the thresholds the code uses, and an overlay that tells you to step back, come closer or move over. Open it: <https://korczis.github.io/prismatic-boxer/app/#/navody>. How it works: [docs/recognition.md](docs/recognition.md). Changes: a structured guide for every technique and combination.
+- **AR pads.** Virtual pads placed from your own shoulders; only a punch the camera recognises hits them, and the round is saved as a workout. Open it: <https://korczis.github.io/prismatic-boxer/app/#/ar?src=demo>. How it works: [docs/ar.md](docs/ar.md). Changes: AR pads with hit detection, detection overlays and optional WebXR (I026).
+- **Camera recognition.** The camera recognises push-ups, arm circles, shadowboxing, squats, lunges, jumping jacks and the plank, counts them and names your form faults, all in the browser. Open it: <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera>. How it works: [docs/recognition.md](docs/recognition.md). Changes: prove nothing leaves the device: page policy, request audit, delete-all.
 
-A series of trainings with targets for each exercise. A plan's day runs as a routine of phases like the one drawn here, and is met only when the journal's record says so. How it works: [docs/routine.md](docs/routine.md#training-plans). In the app: <https://korczis.github.io/prismatic-boxer/app/#/plany>.
+### [v1.1.0](https://korczis.github.io/prismatic-boxer/app/#/zmeny?v=1.1.0) (2026-12-07)
 
-![The default routine's timeline: work, rest and ready phases by exercise](public/fig/routine-timeline.svg)
-
-### Exercise guides
-
-Where the camera goes, what the exercise should look like, which faults BoxER watches for and how to fix them. The thresholds in the text are the ones the code uses. How it works: [docs/recognition.md](docs/recognition.md#guides-srcguidescataloguets). In the app: <https://korczis.github.io/prismatic-boxer/app/#/navody>.
-
-![The shadowboxing guide's figure](public/guides/shadowbox.svg)
-
-### Boxing glossary
-
-Every technique, fault, metric, grade and rank the app knows, with what it cannot tell apart. Recognition is tested on the synthetic athlete; accuracy on people is not measured. How it works: [docs/glossary.md](docs/glossary.md). In the app: <https://korczis.github.io/prismatic-boxer/app/#/slovnik>.
-
-![The glossary's drawing of a jab](docs/img/technique-jab.svg)
+- **Does it really exist?.** For every feature, a table derived at build time shows its tests, docs, deployment, explanation, landing, API, MCP and production check, each cell linked to its evidence. Open it: <https://korczis.github.io/prismatic-boxer/projekt/#existence>. How it works: [docs/existence.md](docs/existence.md). Changes: one blocking mobile-first gate for every page, in both themes; the head, social card and site files are checked.
+- **Derived figures.** Every figure in the README and the docs is drawn from the repository, and CI refuses a stale one. Open it: <https://korczis.github.io/prismatic-boxer/projekt/#f-readme-figures>. How it works: [docs/testing.md](docs/testing.md). Changes: illustrated figures, social card, icons and link check.
+- **Live biomechanics.** Joint angles, punch speed, sway, energy and tempo over the live picture, charted, with each formula and its limits explained. Open it: <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=demo&demo=shadowbox&panel=charts&go=1>. How it works: [docs/biomechanics.md](docs/biomechanics.md). Changes: live charts through the one ECharts layer; overlay layers, skeleton and developer panel; one metric table, telemetry, hints and preferences.
 <!-- boxer:derived:end news -->
 
 ## Privacy
@@ -446,14 +457,17 @@ of a card are messages of the catalogue's showcase namespace, keyed by the recor
 "Jak je BoxER postavený" (`#jak-je-postaveny`) shows the `.ai` layer, Majordomus supervision, the Rust kernel with its Rhai scripts and local-only
 privacy, with every number (rules, decisions, features, gates, tests, releases, plan issues,
 kernel tests) counted from the repository at build time beside the file it was counted in.
-"Novinky naživo" (`#ukazky`) is the carousel of the [news list](#new-in-the-app)
-([`src/landing/live-cards.ts`](src/landing/live-cards.ts)): every item declares what the demo
-athlete plays on its card (an exercise, a technique or a plan's first day, a camera, the joints a
-desk hides), the slide on show mounts the shared 3D skeleton and drops it when another slide
-comes ([`src/landing/carousel.ts`](src/landing/carousel.ts)), reduced motion or data saving keeps a still until
-play is pressed, and the whole card links to the item's page in the app; its words are the
+"Novinky naživo" (`#ukazky`) is the carousel of the [news](#new-in-the-app)
+([`src/landing/live-cards.ts`](src/landing/live-cards.ts)): one live card per entry whose feature
+record says what the demo athlete plays on it, in its `## On the landing` block as a `Plays` line
+(an exercise, a technique or a plan's first day, a camera, the joints a desk hides), the slide on
+show mounts the shared 3D skeleton and drops it when another slide comes
+([`src/landing/carousel.ts`](src/landing/carousel.ts)), reduced motion or data saving keeps a
+still until play is pressed, the whole card links to the feature's `Opens` place, and a link under
+it leads to the feature's entry of the news. Its words are the record's card copy and the
 catalogue's news namespace ([`content/i18n/news.json`](content/i18n/news.json)) in the page's
-language, so a new item is a new card with no edit of the carousel.
+language, so a record that gains a `Plays` line and a feat change is a new card with no edit of
+the carousel.
 Every section of the landing ends with one call to action (`data-cta`).
 
 <table>
@@ -520,11 +534,11 @@ fact ([`scripts/share/card.mjs`](scripts/share/card.mjs)). Chromium rasterises e
 the sha256 of its SVG, so the same registry gives the same bytes and a stale image is visible.
 
 <!-- boxer:derived:begin share -->
-**475 share pages in each of 2 languages** (cs, en): 950 pages and 950 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
+**476 share pages in each of 2 languages** (cs, en): 952 pages and 952 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
 
 | Pages | Per language | Example |
 | --- | --- | --- |
-| App routes (`src/ui/routes.ts`) | 17 | [s/trenink/](https://korczis.github.io/prismatic-boxer/s/trenink/) |
+| App routes (`src/ui/routes.ts`) | 18 | [s/trenink/](https://korczis.github.io/prismatic-boxer/s/trenink/) |
 | Cviky (`exercise`) | 7 + index | [s/k/exercise/armCircles/](https://korczis.github.io/prismatic-boxer/s/k/exercise/armCircles/) |
 | Techniky (`technique`) | 21 + index | [s/k/technique/jab/](https://korczis.github.io/prismatic-boxer/s/k/technique/jab/) |
 | Obrana (`defence`) | 5 + index | [s/k/defence/slip/](https://korczis.github.io/prismatic-boxer/s/k/defence/slip/) |
@@ -637,6 +651,23 @@ The demo athlete's recording, read as the app reads a steady camera (with its fi
 
 Suites, gates and the production check: [docs/testing.md](docs/testing.md).
 
+## Does it really exist?
+
+A feature exists only when it is tested, documented, deployed, explained where it is used, shown
+on the landing, served by the API and MCP and verified on production. The existence matrix
+([`scripts/existence.mjs`](scripts/existence.mjs)) derives each of those for every feature record,
+and the gate [`scripts/gates/existence.mjs`](scripts/gates/existence.mjs) refuses a new gap
+([`project.existence-matrix`](.ai/repo/rules/project/existence-matrix.v1.md)).
+
+<!-- boxer:derived:begin existence -->
+29 features, 14 open gaps, listed in [`scripts/gates/existence-baseline.json`](scripts/gates/existence-baseline.json), which only shrinks. The whole matrix: [docs/existence.md](docs/existence.md) and [/projekt/#existence](https://korczis.github.io/prismatic-boxer/projekt/#existence).
+
+| Column | unit | e2e | docs | deployed | explained | landing | api | mcp | prod |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gaps | 0 | 0 | 0 | 0 | 4 | 0 | 5 | 5 | 0 |
+| not applicable | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 10 | 0 |
+<!-- boxer:derived:end existence -->
+
 ## Deployment
 
 A push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/pages.yml): CI (the
@@ -691,6 +722,7 @@ rests on:
 | [Czech and English](.ai/repo/features/i18n.md) | Every page in Czech at its own address and in English under en/, chosen by the address, the visitor's choice or the browser, with a switcher that keeps the place. | [ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `draft` |
 | [Installable app](.ai/repo/features/installable-app.md) | Nainstalovat - the app installs from the browser and serves a whole training offline, with the camera too once the app is installed or the camera was used, one cache per deployed commit. | — | `stable` |
 | [Legs and core](.ai/repo/features/legs-and-core.md) | Squats counted to depth, lunges counted per leg, jumping jacks with their tempo and a plank timed only while the body line holds, each told apart from the other exercises by itself. | — | `stable` |
+| [Existence matrix](.ai/repo/features/existence-matrix.md) | Does it really exist? For every feature, its tests, documents, build, explanation, landing card, API, MCP tool and production check, derived and linked. | — | `stable` |
 | [Biomechanics HUD](.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Guided routine](.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [README figures](.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
@@ -703,8 +735,10 @@ rests on:
 | [Entity pages](.ai/repo/features/entity-pages.md) | Stránky - every exercise, technique, fault, metric, threshold, plan, plan day, term, joint and training has its own page with its relations and the way back, and a live chart where something moves. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Guides and framing](.ai/repo/features/exercise-guides.md) | A guide for each exercise and each boxing technique quotes the thresholds of the code, and an overlay over the camera says whether to step back, come closer or move. | [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
 | [Library](.ai/repo/features/library.md) | Knihovna - every exercise, plan, technique, fault, metric, threshold and term on one shelf, searched without accents, each card leading to its own page. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
+| [API and MCP](.ai/repo/features/api-and-mcp.md) | Exercises with their scripts and thresholds, techniques, glossary, plans, academy, changes, kinds and routes served as versioned JSON files with an OpenAPI document, in Czech and English, and the same documents as MCP tools with a replay that scores a pose trace. | [ADR 0015](.ai/repo/adrs/0015-the-registries-as-a-static-json-api-on-pages-and-an-mcp-ser.md) | `stable` |
 | [Boxing techniques](.ai/repo/features/boxing-techniques.md) | Every basic punch (head and body), defences, footwork, pivots, combinations and the stance recognised in shadowboxing, each punch graded, the session marked and a rank earned. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0005](.ai/repo/adrs/0005-one-source-of-poses-the-kinematic-athlete-drives-the-demo-th.md) | `stable` |
 | [Journal and history](.ai/repo/features/journal-history.md) | Every training is one record on this device; the weekly goal and the history are derived from those records alone. | [ADR 0001](.ai/repo/adrs/0001-camera-first-recognition-in-the-browser-mediapipe-in-webasse.md) [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) | `stable` |
+| [Po porodu](.ai/repo/features/postpartum.md) | Po porodu - breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days that start only once a doctor or physiotherapist has cleared the person, opened from the landing in the Růžová theme. | — | `stable` |
 | [WASM kernel](.ai/repo/features/wasm-kernel.md) | Smoothing, joint angles and biomechanics run in a Rust WebAssembly kernel held equal to its TypeScript oracle by a test; the kernel also runs the exercise scripts. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | `stable` |
 | [Analyses](.ai/repo/features/analyses.md) | Analýzy - trends per exercise, punch mix, grades, faults with their fixes, weekly load, personal bests, biomechanics and inferred insights, every chart, table row and best drilling to the trainings behind it and every insight leading to its trend or fix. | [ADR 0007](.ai/repo/adrs/0007-one-ui-layer-flowbite-pro-on-tailwind-with-alpine-js-echarts.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Content per file](.ai/repo/features/content-per-file.md) | One file per threshold and per exercise; push-ups, squats, arm circles, jumping jacks, lunges and the plank are Rhai scripts the WebAssembly kernel runs, and the analyser laboratory turns their thresholds. | [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | `stable` |
@@ -736,8 +770,9 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 | [ADR 0012](.ai/repo/adrs/0012-one-file-per-definition-and-exercise-logic-as-rhai-scripts-i.md) | One file per definition, and exercise logic as Rhai scripts in the WebAssembly kernel | `accepted` | 2026-12-07 |
 | [ADR 0013](.ai/repo/adrs/0013-a-release-is-a-tag-on-the-verified-commit-declared-by-a-relea.md) | A release is a tag on the verified commit, its version derived from the commits since the last tag | `proposed` | 2026-12-07 |
 | [ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md) | The served web speaks Czech and English, with a switcher and language detection; code, documents and records stay English | `accepted` | 2026-12-08 |
+| [ADR 0015](.ai/repo/adrs/0015-the-registries-as-a-static-json-api-on-pages-and-an-mcp-ser.md) | The registries as a static JSON API beside the site, and an MCP server over the same documents | `accepted` | 2026-12-10 |
 
-14 decisions (12 accepted, 1 superseded, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
+15 decisions (13 accepted, 1 superseded, 1 proposed), read from [`.ai/repo/adrs/`](.ai/repo/adrs/). The owner's answers behind them, verbatim: [0001: Rebuild from scratch, public repository, camera-first](docs/decisions/0001-source-and-visibility.md) · [0002: The owner's standard layers, and every architecture decision accepted](docs/decisions/0002-ai-layer-records.md).
 <!-- boxer:derived:end decisions -->
 
 ## Built on the owner's projects
@@ -756,7 +791,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 86 rules in force (project: 21, vendor/fleet: 4, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 87 rules in force (project: 22, vendor/fleet: 4, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->
@@ -790,6 +825,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | --- | --- |
 | [AI supervision](docs/ai.md) | Agents write much of this code, so the repository tells them how. |
 | [Analyses](docs/analyses.md) | The analyses page turns the journal on this device into analysis you drive: trends per exercise, the punch mix, technique grades, form faults, weekly load against the goal, personal bests with the latest progression, biomechanics over trainings, and insights inferred from them. |
+| [The static API](docs/api.md) | Everything the app knows about its exercises, thresholds, techniques, glossary, plans, academy, changes, entity kinds and places is also served as static JSON files beside the site, under `api/v1/`, derived at build time from the same registries the app draws from (ADR 0015). |
 | [The app, view by view](docs/app.md) | The app is one page with a view for each place, chosen by the address after `#`. |
 | [AR pads](docs/ar.md) | A coach with focus mitts holds them where a punch should land and calls a number. |
 | [Architecture](docs/architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
@@ -799,9 +835,11 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Embedding the 3D skeleton](docs/embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](docs/entities.md) | Everything that can have a page has one. |
 | [Evidence for BoxER's measurements](docs/evidence/README.md) | Every biomechanical number BoxER shows is held to an error budget taken from the literature, and this folder holds that literature and the simulations behind it. |
+| [Does it really exist?](docs/existence.md) | Every feature of BoxER, judged on whether it really exists: tested, documented, deployed, explained where it is used, shown on the landing, served by the API and MCP, and verified on production. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Live camera diagnostics](docs/live-input-diagnostics.md) | Punches and shoulder-height arm circles need shoulders, at least one elbow and one wrist to be inside the frame with usable model visibility. |
+| [The MCP server](docs/mcp.md) | An assistant (Claude Code or any other Model Context Protocol client) can read BoxER's registries and score a pose trace through an MCP server that runs from a clone of this repository: `node scripts/mcp.mjs`. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Po porodu: the programme after birth](docs/postpartum.md) | A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |

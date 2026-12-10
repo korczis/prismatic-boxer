@@ -1,0 +1,90 @@
+{
+  "$schema": "../schema/i18n.schema.json",
+  "namespace": "existence",
+  "description": "The existence matrix of the project page (src/landing/existence.ts, section #existence of /projekt/): one row per feature record, one column per kind of evidence, read from scripts/existence.mjs at build time; the filters, the legend and how it is worked out.",
+  "messages": {
+    "title": { "cs": "Existuje to doopravdy?", "en": "Does it really exist?" },
+    "lead": {
+      "cs": "Funkce existuje, jen když ji testy spouštějí, dokumentace ji jmenuje, web ji nasazuje, stránka, kde se používá, ji vysvětluje, úvodní stránka ji ukazuje, API a MCP ji obsluhují a testy na produkci ji ověřují. Každá buňka se odvozuje z repozitáře a ze sestavení, nic v ní není napsané rukou, a každá vede na svůj důkaz.",
+      "en": "A feature exists only when tests run it, the documentation names it, the site deploys it, the page where it is used explains it, the landing shows it, the API and MCP serve it and the production tests verify it. Every cell is derived from the repository and the build, nothing in it is typed by hand, and each one leads to its evidence."
+    },
+    "feature": { "cs": "Funkce", "en": "Feature" },
+    "gaps": { "cs": "Mezery", "en": "Gaps" },
+    "col.unit": { "cs": "Unit testy", "en": "Unit tests" },
+    "col.e2e": { "cs": "E2E testy", "en": "E2E tests" },
+    "col.docs": { "cs": "Dokumentace", "en": "Docs" },
+    "col.deployed": { "cs": "Nasazeno", "en": "Deployed" },
+    "col.explained": { "cs": "Vysvětleno v UI", "en": "Explained in the UI" },
+    "col.landing": { "cs": "Na úvodní stránce", "en": "On the landing" },
+    "col.api": { "cs": "API", "en": "API", "same": true },
+    "col.mcp": { "cs": "MCP", "en": "MCP", "same": true },
+    "col.prod": { "cs": "Ověřeno na produkci", "en": "Verified on production" },
+    "rule.unit": {
+      "cs": "Unit test pod tests/unit, který záznam funkce jmenuje, který nese jméno funkce nebo jejího štítku, nebo který importuje modul ze src, jenž záznam jmenuje.",
+      "en": "A unit test under tests/unit that the feature record names, that is named after the feature or one of its tags, or that imports a src module the record names."
+    },
+    "rule.e2e": {
+      "cs": "Playwright spec pod tests/e2e, který záznam jmenuje, který nese jméno funkce nebo štítku, nebo který jmenuje místo, kam funkce vede (trasu aplikace, kotvu, kartu).",
+      "en": "A Playwright spec under tests/e2e that the record names, that is named after the feature or a tag, or that names the place the feature opens (the app route, the anchor, the card)."
+    },
+    "rule.docs": {
+      "cs": "README.md nebo dokument v docs/, který funkci jmenuje (trasou, kotvou, záznamem, id nebo krátkým názvem); každý dokument, který záznam deklaruje, musí existovat.",
+      "en": "README.md or a document under docs/ that names the feature (by route, anchor, record, id or short title); every document the record declares must exist."
+    },
+    "rule.deployed": {
+      "cs": "Stránka, kam funkce vede, je v sestavení v obou jazycích i s trasou nebo kotvou.",
+      "en": "The page the feature opens is in the build in both languages, with its route or anchor."
+    },
+    "rule.explained": {
+      "cs": "Místo, kam funkce vede, ji vysvětluje: pohled aplikace má rámeček s vysvětlením, průvodce nebo nápovědu; na stránce Pod kapotou karta s jejím shrnutím.",
+      "en": "The place the feature opens explains it: the app view carries an explanation box, a guide or a help; on the project page, its card with its summary."
+    },
+    "rule.landing": {
+      "cs": "Úvodní stránka v obou jazycích odkazuje na místo, kam funkce vede.",
+      "en": "The landing, in both languages, links to the place the feature opens."
+    },
+    "rule.api": {
+      "cs": "Cesta statického API, jejíž zdroj ve smlouvě src/api/schema.ts funkci slouží (pole features).",
+      "en": "A path of the static API whose resource in the contract src/api/schema.ts serves the feature (its features)."
+    },
+    "rule.mcp": {
+      "cs": "Nástroj serveru MCP (src/api/tools.ts), který funkci slouží: zdědí funkce svého zdroje, nebo má vlastní.",
+      "en": "A tool of the MCP server (src/api/tools.ts) that serves the feature: it inherits its resource's features, or has its own."
+    },
+    "rule.prod": {
+      "cs": "Produkční testy (tests/e2e/prod.spec.ts) jmenují místo, kam funkce vede, nebo projdou každou trasu aplikace.",
+      "en": "The production tests (tests/e2e/prod.spec.ts) name the place the feature opens, or visit every route of the app."
+    },
+    "state.ok": { "cs": "doloženo", "en": "evidenced" },
+    "state.gap": { "cs": "mezera", "en": "gap" },
+    "state.na": { "cs": "nedává smysl", "en": "not applicable" },
+    "legend": { "cs": "Co buňka znamená", "en": "What a cell means" },
+    "legend.ok": {
+      "cs": "Důkaz nalezen; buňka vede na první z nich a počet říká, kolik jich je.",
+      "en": "Evidence found; the cell leads to the first item and the number says how many there are."
+    },
+    "legend.gap": {
+      "cs": "Nic nenalezeno; buňka vede na úkol v plánu, který mezeru zavírá.",
+      "en": "Nothing found; the cell leads to the plan issue that closes the gap."
+    },
+    "legend.na": {
+      "cs": "Záznam funkce píše, proč sloupec nedává smysl; buňka vede na ten záznam.",
+      "en": "The feature record says why the column does not apply; the cell leads to that record."
+    },
+    "search": { "cs": "Hledat funkci", "en": "Search a feature" },
+    "domain": { "cs": "Oblast", "en": "Domain" },
+    "column": { "cs": "Mezera ve sloupci", "en": "Gap in the column" },
+    "any": { "cs": "Kterékoli", "en": "Any" },
+    "gapsOnly": { "cs": "Jen funkce s mezerou", "en": "Only features with a gap" },
+    "reset": { "cs": "Zrušit filtry", "en": "Clear the filters" },
+    "shown": { "cs": "Zobrazeno funkcí", "en": "Features shown" },
+    "empty": { "cs": "Filtru neodpovídá žádná funkce.", "en": "No feature matches the filters." },
+    "max": { "cs": "Zvětšit tabulku (Esc vrátí)", "en": "Maximise the table (Escape restores it)" },
+    "how": { "cs": "Jak se to počítá a hlídá", "en": "How it is worked out and enforced" },
+    "how.body": {
+      "cs": "Generátor scripts/existence.mjs čte záznamy funkcí v .ai/repo/features a pro každý sloupec hledá důkaz podle pravidla níže. Brána scripts/gates/existence.mjs v CI odmítne každou novou mezeru a každou mezeru, která se zavřela, ale zůstala v seznamu; seznam dnešních mezer (scripts/gates/existence-baseline.json) se smí jen zkracovat. Sloupce Nasazeno a Na úvodní stránce brána čte ze sestavení; tato stránka je čte ze seznamu mezer, který brána drží shodný se sestavením.",
+      "en": "The generator scripts/existence.mjs reads the feature records in .ai/repo/features and looks for each column's evidence by the rule below. The gate scripts/gates/existence.mjs in CI refuses every new gap and every gap that closed but stays listed; the list of today's gaps (scripts/gates/existence-baseline.json) may only shrink. The gate reads the Deployed and On the landing columns from the build; this page reads them from the list of gaps, which the gate holds equal to the build."
+    },
+    "sidebar": { "cs": "Existuje to?", "en": "Does it exist?" }
+  }
+}

@@ -48,7 +48,7 @@
     "src/landing/family.ts {cs,en}": 32,
     "src/landing/insight.ts": 7,
     "src/landing/render.ts": 2,
-    "src/landing/story.ts": 371,
+    "src/landing/story.ts": 368,
     "src/store/analyses.ts": 4,
     "src/store/journal.ts": 1,
     "src/ui/analyser-explain.ts": 30,

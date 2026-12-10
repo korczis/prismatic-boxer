@@ -13,14 +13,15 @@ rules: [project.wasm-kernel-tested, project.new-code-tested]
 docs: [docs/wasm.md, docs/biomechanics.md]
 adrs: [adr-0003, adr-0012]
 related: [camera-recognition, content-per-file]
-tags: [wasm, rust, performance]
+tags: [wasm, rust, performance, kernel]
 ---
 
 ## What it does
 
 It moves the hot arithmetic of every camera frame into WebAssembly next to the pose model:
 the One Euro filter, the joint angles, the biomechanics (`crates/kernel/src/biomech.rs`) and the
-exercise scripts of `content/` (`crates/kernel/src/scripts.rs`).
+exercise scripts of `content/` (`crates/kernel/src/scripts.rs`). The Vitest equivalence test
+(`tests/unit/kernel-wasm.test.ts`) runs the built kernel against its TypeScript oracle.
 
 ## What it does not do
 
@@ -30,3 +31,7 @@ plank are scripts in the kernel; shadowboxing and its techniques are still TypeS
 ## On the landing
 
 - Opens: `projekt/#f-wasm-kernel`
+
+## Existence
+
+- api: not applicable, a runtime rather than data: the exercise scripts it runs are served by the exercises resource (api/v1/<lang>/exercises/<id>.json), and boxer_replay_score runs the kernel itself

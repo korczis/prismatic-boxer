@@ -31,7 +31,11 @@ import {
   abi, accounting, circleSeries, coachSummary, corpus, earlyStop, featureLayout, kernelMeasure,
   loadModules, NAMES, networkLayers, programPhases, pushupSeries, shadowSeries, trail,
 } from './readme/data.mjs';
+import { endpointsRegion, loadApi, toolsRegion } from './readme/api.mjs';
+import { traceFiles } from './replay.mjs';
+import { LOCALES } from '../src/i18n/scheme.mjs';
 import { entitiesRegion } from './readme/entities.mjs';
+import { existenceRegion, existenceSummary } from './readme/existence.mjs';
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
 import { docRegions, entryPlates, readmeRegion } from './readme/plates.mjs';
 import { daysRegion, movesRegion, themesRegion } from './readme/postpartum.mjs';
@@ -74,6 +78,9 @@ export const FOLDERS = {
     + 'by what they are made of, done from the journal or a tick kept on the device',
   ambient: 'The living background of every page: a lazy p5 field stirred by the athlete, in '
     + 'the hue of the page\'s kind, within a contrast budget',
+  api: 'The static API and the MCP server (ADR 0015): the contract of every resource, the '
+    + 'documents derived from the registries, the OpenAPI document, the tools and the JSON-RPC '
+    + 'server over stdio',
   ar: 'AR pads: targets placed from the body, the hit judge, the sparring demo, WebXR',
   analysis: 'Geometry, the analysers, boxing techniques and grading, and the coach that '
     + 'recognises the exercise',
@@ -272,19 +279,23 @@ export function exercisesRegion({ analysers, constants, m }) {
     ]));
 }
 
-/** What landed lately, illustrated, each with its documentation and its pages of the app. */
-export function newsRegion(family, story) {
-  return family.NEWS.map((x) => {
-    const image = x.figure
-      ? { path: figPath(x.figure.name, 'en'), alt: family.newsText(x, 'alt', 'en') } : x.image;
-    const open = (x.routes ?? []).map((k) => `<${story.SITE_URL}app/${story.APP_ROUTES[k]}>`);
+/**
+ * What landed lately (src/landing/news.ts over the releases CHANGELOG.md holds): each release with
+ * the features its feat changes name, in the feature's own card words, where it is used, its
+ * document and the changes that made it news.
+ */
+export function newsRegion(entries, translate, site) {
+  const word = (id, field) => translate(`showcase.feature.${id}.${field}`, undefined, 'en');
+  const releases = [...new Set(entries.map((e) => e.version))];
+  return releases.map((v) => {
+    const list = entries.filter((e) => e.version === v);
     return [
-      `### ${family.newsText(x, 'title', 'en')}`,
+      `### [v${v}](${site}app/#/zmeny?v=${v}) (${list[0].date})`,
       '',
-      `${family.newsText(x, 'body', 'en')} How it works: [${x.doc.split('#')[0]}](${x.doc}).`
-        + (open.length ? ` In the app: ${open.join(', ')}.` : ''),
-      '',
-      `![${image.alt}](${image.path})`,
+      ...list.map((e) => `- **${word(e.id, 'title')}.** ${word(e.id, 'line')} `
+        + `Open it: <${site}${e.opens}>.`
+        + (e.doc ? ` How it works: [${e.doc}](${e.doc}).` : '')
+        + ` Changes: ${e.changes.join('; ')}.`),
     ].join('\n');
   }).join('\n\n');
 }
@@ -331,6 +342,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
   const { acc, flows, ruleList, policy, stop, phases, files, analysisModules, thresholds,
     analysers, groups,
     m, pkg, tests, docsIndex, kern, ffi, synthetic, features, family, story, head, root, adrList,
+    news, translate,
     notes, products, owner, views, replays, world, refs, postpartumData, themeData, shared } = d;
   const registers = (b) => ({
     decisions: decisionsRegion(adrList, owner, b),
@@ -379,7 +391,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       journey: journeyRegion(d),
       exercises: exercisesRegion(d),
       'demo-replay': demoReplayRegion(replays.demo),
-      news: newsRegion(family, story),
+      news: newsRegion(news, translate, story.SITE_URL),
       family: familyRegion(family),
       algoglyph: algoglyphRegion(family, world, story.SITE_URL),
       head: headRegion(head),
@@ -389,6 +401,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       stack: stackTable(pkg),
       ...registers(''),
       docs: docsTable(docsIndex, 'docs/'),
+      existence: existenceSummary(root),
       ai: [
         `Default profile \`${policy.profile}\` · UI kit declared ${kit} · visibility `
           + `\`${policy.visibility}\` · ${ruleList.length} rules in force (`
@@ -486,6 +499,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         (id) => entryPlates(family, refs.glossaryRef(id))),
     },
     'docs/entities.md': { kinds: entitiesRegion(world) },
+    'docs/existence.md': { matrix: existenceRegion(root) },
     'docs/postpartum.md': { days: daysRegion(postpartumData), moves: movesRegion(postpartumData) },
     'docs/themes.md': { themes: themesRegion(themeData) },
     'docs/routine.md': {
@@ -682,6 +696,8 @@ export async function build(root = ROOT) {
     const story = await loader.load('/src/landing/story.ts');
     const live = await loader.load('/src/landing/live.ts');
     const family = await loader.load('/src/landing/family.ts');
+    const news = (await loader.load('/src/landing/news.ts')).releasedNews(root);
+    const { translate } = await loader.load('/src/i18n/t.ts');
     const { renderHead } = await loader.load('/src/landing/html.ts');
     const summary = coachSummary(m);
     const phases = programPhases(m);
@@ -768,6 +784,8 @@ export async function build(root = ROOT) {
       kern,
       ffi,
       family,
+      news,
+      translate,
       story,
       head: renderHead(),
       thresholds,
@@ -789,6 +807,11 @@ export async function build(root = ROOT) {
       themeData: await loader.load('/src/theme/themes.ts'),
       shared,
     });
+    // The static API's resources and the MCP server's tools (ADR 0015), from their tables.
+    const api = await loadApi((path) => loader.load(path));
+    pages['docs/api.md'] = { endpoints: endpointsRegion(api, LOCALES) };
+    pages['docs/mcp.md'] = { tools: toolsRegion(api, traceFiles(root)
+      .map((f) => f.replace(/\.trace\.json$/, ''))) };
     for (const [path, regions] of Object.entries(pages)) {
       const abs = join(root, path);
       if (!existsSync(abs)) throw new Error(`${path} is missing`);

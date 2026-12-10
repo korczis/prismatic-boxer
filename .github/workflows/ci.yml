@@ -180,6 +180,8 @@ jobs:
         run: node scripts/gates/i18n.mjs --self-test
       - name: The section registry gate refuses a region no spec names
         run: node scripts/gates/sections.mjs --self-test
+      - name: The existence gate refuses a new gap and a baseline that grows
+        run: node scripts/gates/existence.mjs --self-test
       - name: Offline gates
         run: node scripts/gates/run.mjs --ci
         env:
