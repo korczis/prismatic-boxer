@@ -237,8 +237,14 @@ export function mountBiomech(o: ViewOptions): BiomechView {
     d.captureFps = latestInfo?.captureFps ? String(latestInfo.captureFps) : '';
     const gatePose = latestInfo?.raw ?? latestPose;
     d.worldGateSource = gatePose ? (latestInfo?.raw ? 'raw' : 'filtered') : 'unknown';
-    d.worldLeftGate = gatePose ? String(arm(gatePose, 'left').visibility >= 0.5) : '';
-    d.worldRightGate = gatePose ? String(arm(gatePose, 'right').visibility >= 0.5) : '';
+    // No pose, no gate to report: the attributes go, rather than read as an empty answer.
+    if (gatePose) {
+      d.worldLeftGate = String(arm(gatePose, 'left').visibility >= 0.5);
+      d.worldRightGate = String(arm(gatePose, 'right').visibility >= 0.5);
+    } else {
+      delete d.worldLeftGate;
+      delete d.worldRightGate;
+    }
     // What the exercise layer concluded, for the page's tests: the exercise, the gauge's tone
     // and status, where the gauge sits, and the tones of the marks on the body.
     const gauge = hud.marks.find((m) => m.kind === 'gauge');
