@@ -7,8 +7,7 @@ import { table } from './regions.mjs';
 const SITE = 'https://korczis.github.io/prismatic-boxer/';
 
 /** Where an item of evidence leads, from a page `prefix` away from the repository's root. */
-const href = (e, prefix) => (e.kind === 'site' ? `${SITE}${e.ref}`
-  : e.kind === 'repo' ? `${prefix}${e.ref}` : `${SITE}${e.ref.replace(/^public\//, '')}`);
+const href = (e, prefix) => (e.kind === 'site' ? `${SITE}${e.ref}` : `${prefix}${e.ref}`);
 
 /** One cell: the count of evidence linked to the first, a gap linked to its issue, or n/a. */
 export function cellText(cell, record, prefix) {

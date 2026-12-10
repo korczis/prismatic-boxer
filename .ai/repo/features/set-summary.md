@@ -31,3 +31,8 @@ across sessions, because the journal keeps totals.
 ## On the landing
 
 - Opens: `app/#/trenink?mode=routine&src=demo&go=1`
+
+## Existence
+
+- api: not applicable, the card is computed from the set just done and the person's journal, which never leave the device (project.user-data-stays-local)
+- mcp: not applicable, the card is computed from the person's own sets, which never leave the device; the MCP server holds nothing about a person

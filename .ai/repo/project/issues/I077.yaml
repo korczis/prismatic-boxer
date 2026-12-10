@@ -4,11 +4,10 @@ title: "Every feature is served by the static API: no api gap left in the existe
 slug: "existence-api"
 priority: "p2"
 profile: "implementation"
-objective: "Serve every feature record through the static JSON API (public/api/*.json described by public/api/openapi.json, branch feature/api-mcp): one path per feature named after its id or carrying x-feature, so scripts/existence.mjs finds it, then shrink scripts/gates/existence-baseline.json with node scripts/gates/existence.mjs --shrink."
+objective: "Serve the data of every feature record through the static JSON API (dist/api/v1/, contract src/api/schema.ts, ADR 0015): a resource of ENDPOINTS naming the feature in its features (the OpenAPI document marks the paths x-features), so scripts/existence.mjs finds it, then shrink scripts/gates/existence-baseline.json with node scripts/gates/existence.mjs --shrink. Integration train 13 closed it for 13 features and declared 11 not applicable; open: biomech-3d, biomechanics-hud, existence-matrix, guided-routine, postpartum."
 why: "The existence matrix (rule project.existence-matrix, 2026-12-10) found no OpenAPI document, so the api column is a gap for every feature; the owner asks of every capability whether it has an API."
 scope:
   - "scripts"
-  - "public/api"
   - "src/api"
   - "scripts/gates/existence-baseline.json"
 depends_on: []

@@ -3,8 +3,8 @@ export type Column = 'unit' | 'e2e' | 'docs' | 'deployed' | 'explained' | 'landi
   | 'mcp' | 'prod';
 export type State = 'ok' | 'gap' | 'na' | 'unjudged';
 export interface Evidence {
-  /** repo: a repository path; site: an address under the site's base; api, mcp: an entry. */
-  kind: 'repo' | 'site' | 'api' | 'mcp';
+  /** repo: a repository path; site: an address under the site's base. */
+  kind: 'repo' | 'site';
   label: string;
   ref: string;
 }
@@ -40,8 +40,17 @@ export interface Opens {
 export const COLUMNS: Column[];
 export const BUILT: Column[];
 export const BASELINE: string;
-export const OPENAPI: string[];
-export const MCP: string[];
+export const API_CONTRACT: string;
+export const MCP_TOOLS: string;
+/** The API and its MCP tools as the contract's source declares them, each with its features. */
+export interface ApiContract {
+  paths: Array<{ path: string; href: string; features: string[] }>;
+  tools: Array<{ name: string; features: string[] }>;
+}
+export function apiContract(root: string): ApiContract | null;
+/** Every feature record of .ai/repo/features (the fields the tests read). */
+export function features(root: string): Array<{ id: string; path: string; title: string;
+  na: Record<string, string>; errors: string[] }>;
 export const EXPLAINS: RegExp;
 export function frontMatter(text: string): Record<string, string | string[]>;
 export function block(body: string, heading: string): Array<[string, string]>;

@@ -25,9 +25,12 @@ export const COLUMNS = ['unit', 'e2e', 'docs', 'deployed', 'explained', 'landing
 export const BUILT = ['deployed', 'landing'];
 /** The committed baseline of today's gaps (the gate's ratchet). */
 export const BASELINE = 'scripts/gates/existence-baseline.json';
-/** Where the static API and the MCP tool registry are looked for (feature/api-mcp's contract). */
-export const OPENAPI = ['public/api/openapi.json'];
-export const MCP = ['public/api/mcp.json', 'public/mcp/tools.json'];
+/**
+ * The static API's contract and the MCP tools derived from it (ADR 0015), read as source so no
+ * build is needed: each resource of ENDPOINTS names the features it serves.
+ */
+export const API_CONTRACT = 'src/api/schema.ts';
+export const MCP_TOOLS = 'src/api/tools.ts';
 
 const FEATURES = '.ai/repo/features';
 const read = (root, p) => readFileSync(join(root, p), 'utf8');
@@ -158,6 +161,45 @@ const item = (kind, label, ref) => ({ kind, label, ref });
 const repo = (p) => item('repo', p, p);
 const site = (p, label = p) => item('site', label, p);
 
+const quoted = (list) => [...(list ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+/** The quoted strings of `export const <name>… = [ … ]` in `src`. */
+const constList = (src, name) => quoted(
+  new RegExp(`export const ${name}\\b[^=]*= \\[([^\\]]*)\\]`).exec(src)?.[1]);
+
+/**
+ * The API and its MCP tools as src/api/schema.ts and src/api/tools.ts declare them: every path
+ * src/api/openapi.ts derives (the catalogue, a list per resource, a document per row where the
+ * resource has `item`) and every tool src/api/tools.ts derives (boxer_catalogue, boxer_<id>,
+ * boxer_<id>_get, boxer_replay_score), each with the features it serves. null without a contract.
+ * tests/unit/existence.test.ts holds this reading equal to the modules' own answer.
+ */
+export function apiContract(root) {
+  if (!has(root, API_CONTRACT)) return null;
+  const src = read(root, API_CONTRACT);
+  const at = src.indexOf('export const ENDPOINTS');
+  const table = at < 0 ? '' : src.slice(at, src.indexOf('\n];', at));
+  const resources = table.split(/\{\s*(?=id: ')/).slice(1).map((e) => ({
+    id: /id: '([\w-]+)'/.exec(e)[1], key: /key: '(\w+)'/.exec(e)?.[1] ?? 'id',
+    item: /item: '(\w+)'/.exec(e)?.[1] ?? null,
+    features: quoted(/features: \[([^\]]*)\]/.exec(e)?.[1]),
+  }));
+  const catalogue = constList(src, 'CATALOGUE_FEATURES');
+  const tools = has(root, MCP_TOOLS) ? read(root, MCP_TOOLS) : null;
+  const v1 = 'api/v1/';
+  const path = (p, href, features) => ({ path: `/${v1}${p}`, href: `${v1}${href}`, features });
+  return {
+    paths: [path('index.json', 'index.json', catalogue),
+      path('openapi.json', 'openapi.json', catalogue),
+      ...resources.flatMap((r) => [path(`{lang}/${r.id}.json`, `en/${r.id}.json`, r.features),
+        ...(r.item ? [path(`{lang}/${r.id}/{${r.key}}.json`, `en/${r.id}.json`, r.features)]
+          : [])])],
+    tools: tools === null ? [] : [{ name: 'boxer_catalogue', features: catalogue },
+      ...resources.flatMap((r) => [{ name: `boxer_${r.id}`, features: r.features },
+        ...(r.item ? [{ name: `boxer_${r.id}_get`, features: r.features }] : [])]),
+      { name: 'boxer_replay_score', features: constList(tools, 'REPLAY_FEATURES') }],
+  };
+}
+
 /** The facts every judgement reads, gathered once. */
 export function facts(root) {
   const specs = files(root, 'tests/e2e', (n) => n.endsWith('.spec.ts'))
@@ -166,22 +208,13 @@ export function facts(root) {
     .map((p) => ({ path: p, src: read(root, p), imports: importsOf(read(root, p)) }));
   const docs = ['README.md', ...files(root, 'docs', (n) => n.endsWith('.md'))]
     .filter((p) => has(root, p)).map((p) => ({ path: p, src: read(root, p) }));
-  const json = (paths) => {
-    const p = paths.find((x) => has(root, x));
-    if (!p) return null;
-    try {
-      return { path: p, data: JSON.parse(read(root, p)) };
-    } catch {
-      return { path: p, data: null };
-    }
-  };
   const routes = has(root, 'src/ui/routes.ts')
     ? [...read(root, 'src/ui/routes.ts').matchAll(/path: '(\/[^']*)'/g)].map((m) => m[1]) : [];
   const prod = specs.find((s) => s.path.endsWith('/prod.spec.ts'));
   return {
     specs: specs.map((s) => ({ ...s, named: namer([s.src]), strings: literals(s.src) })),
     units, docs, routes, views: viewModules(root), prod,
-    openapi: json(OPENAPI), mcp: json(MCP), dist: has(root, 'dist/index.html') ? distFacts(root) : null,
+    api: apiContract(root), dist: has(root, 'dist/index.html') ? distFacts(root) : null,
   };
 }
 
@@ -293,27 +326,20 @@ export const JUDGES = {
     };
   },
   api(f, x) {
-    if (!x.openapi?.data) {
-      return { evidence: [], looked: `no OpenAPI document (${OPENAPI.join(', ')})` };
-    }
-    const paths = Object.entries(x.openapi.data.paths ?? {}).filter(([p, ops]) =>
-      p.split('/').pop().replace(/\.json$/, '') === f.id
-      || Object.values(ops ?? {}).some((o) => o?.['x-feature'] === f.id
-        || (o?.tags ?? []).includes(f.id)));
+    if (!x.api) return { evidence: [], looked: `no API contract (${API_CONTRACT})` };
     return {
-      evidence: paths.map(([p]) => item('api', p, `${x.openapi.path}#${p}`)),
-      looked: `a path of ${x.openapi.path} named after the feature or tagged with it`,
+      evidence: x.api.paths.filter((p) => p.features.includes(f.id))
+        .map((p) => site(p.href, p.path)),
+      looked: `a path of the static API whose resource in ${API_CONTRACT} serves the feature`,
     };
   },
   mcp(f, x) {
-    const tools = x.mcp?.data?.tools;
-    if (!Array.isArray(tools)) return { evidence: [], looked: `no MCP tool registry (${MCP.join(', ')})` };
-    const norm = (s) => String(s ?? '').replace(/[_.]/g, '-');
+    if (!x.api) return { evidence: [], looked: `no API contract (${API_CONTRACT})` };
     return {
-      evidence: tools.filter((t) => t?.feature === f.id || (t?.features ?? []).includes(f.id)
-        || norm(t?.name).includes(f.id)).map((t) =>
-        item('mcp', String(t.name), `${x.mcp.path}#${t.name}`)),
-      looked: `a tool of ${x.mcp.path} for the feature`,
+      evidence: x.api.tools.filter((t) => t.features.includes(f.id))
+        .map((t) => item('repo', t.name, MCP_TOOLS)),
+      looked: `an MCP tool of ${MCP_TOOLS} that serves the feature (its resource's features in `
+        + `${API_CONTRACT}, or its own)`,
     };
   },
   prod(f, x) {

@@ -534,11 +534,11 @@ fact ([`scripts/share/card.mjs`](scripts/share/card.mjs)). Chromium rasterises e
 the sha256 of its SVG, so the same registry gives the same bytes and a stale image is visible.
 
 <!-- boxer:derived:begin share -->
-**475 share pages in each of 2 languages** (cs, en): 950 pages and 950 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
+**476 share pages in each of 2 languages** (cs, en): 952 pages and 952 preview images of 1200 × 630, all listed in [`sitemap.xml`](public/sitemap.xml) with their language alternates.
 
 | Pages | Per language | Example |
 | --- | --- | --- |
-| App routes (`src/ui/routes.ts`) | 17 | [s/trenink/](https://korczis.github.io/prismatic-boxer/s/trenink/) |
+| App routes (`src/ui/routes.ts`) | 18 | [s/trenink/](https://korczis.github.io/prismatic-boxer/s/trenink/) |
 | Cviky (`exercise`) | 7 + index | [s/k/exercise/armCircles/](https://korczis.github.io/prismatic-boxer/s/k/exercise/armCircles/) |
 | Techniky (`technique`) | 21 + index | [s/k/technique/jab/](https://korczis.github.io/prismatic-boxer/s/k/technique/jab/) |
 | Obrana (`defence`) | 5 + index | [s/k/defence/slip/](https://korczis.github.io/prismatic-boxer/s/k/defence/slip/) |
@@ -660,12 +660,12 @@ and the gate [`scripts/gates/existence.mjs`](scripts/gates/existence.mjs) refuse
 ([`project.existence-matrix`](.ai/repo/rules/project/existence-matrix.v1.md)).
 
 <!-- boxer:derived:begin existence -->
-29 features, 63 open gaps, listed in [`scripts/gates/existence-baseline.json`](scripts/gates/existence-baseline.json), which only shrinks. The whole matrix: [docs/existence.md](docs/existence.md) and [/projekt/#existence](https://korczis.github.io/prismatic-boxer/projekt/#existence).
+29 features, 14 open gaps, listed in [`scripts/gates/existence-baseline.json`](scripts/gates/existence-baseline.json), which only shrinks. The whole matrix: [docs/existence.md](docs/existence.md) and [/projekt/#existence](https://korczis.github.io/prismatic-boxer/projekt/#existence).
 
 | Column | unit | e2e | docs | deployed | explained | landing | api | mcp | prod |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| gaps | 0 | 0 | 0 | 0 | 5 | 0 | 29 | 29 | 0 |
-| not applicable | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| gaps | 0 | 0 | 0 | 0 | 4 | 0 | 5 | 5 | 0 |
+| not applicable | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 10 | 0 |
 <!-- boxer:derived:end existence -->
 
 ## Deployment

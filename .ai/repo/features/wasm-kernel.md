@@ -31,3 +31,7 @@ plank are scripts in the kernel; shadowboxing and its techniques are still TypeS
 ## On the landing
 
 - Opens: `projekt/#f-wasm-kernel`
+
+## Existence
+
+- api: not applicable, a runtime rather than data: the exercise scripts it runs are served by the exercises resource (api/v1/<lang>/exercises/<id>.json), and boxer_replay_score runs the kernel itself

@@ -32,3 +32,8 @@ share button yet; the share pages are found through the sitemap and by their add
 ## On the landing
 
 - Opens: `projekt/#f-share-previews`
+
+## Existence
+
+- api: not applicable, its output is already a static share page and preview image per route and entity, which crawlers read as they are; it has no data beyond the resources the API serves
+- mcp: not applicable, the previews are pages and images for link unfurlers; an assistant reads the same entities through boxer_kinds_get

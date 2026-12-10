@@ -17,12 +17,9 @@ export const EXISTENCE_ID = 'existence';
 
 const T = (key: string): string => `{{t:existence.${key}}}`;
 
-/** Where an item of evidence leads: a repository file on GitHub, a page of the site, an entry. */
+/** Where an item of evidence leads: a repository file on GitHub, or a page or file of the site. */
 export function evidenceHref(e: Evidence, base: string): string {
-  if (e.kind === 'site') return `${base}${e.ref}`;
-  if (e.kind === 'repo') return sourceUrl(e.ref);
-  // An endpoint or a tool: its document, served from public/ at the site's base.
-  return `${base}${e.ref.replace(/^public\//, '')}`;
+  return e.kind === 'site' ? `${base}${e.ref}` : sourceUrl(e.ref);
 }
 
 /** Where a cell leads: its first evidence, the issue that closes its gap, or its record. */

@@ -140,3 +140,8 @@ noise; on a real camera light, clothing and gloves matter too.
 ## On the landing
 
 - Opens: `projekt/#f-landing`
+
+## Existence
+
+- api: not applicable, a page that tells the story; the data it shows live (exercises, techniques, changes) is served by those resources
+- mcp: not applicable, a page that tells the story; an assistant reads what it shows through the exercises, techniques and changelog tools

@@ -127,6 +127,17 @@ const FEATURE = (id, extra = '') => `---\nschema: feature/v1\nid: ${id}\nkind: f
   + `## What it does\n\nIt is tested in \`tests/unit/${id}.test.ts\`.\n\n## On the landing\n\n`
   + `- Opens: \`app/#/${id}\`\n${extra}`;
 
+const quote = (xs) => xs.map((x) => `'${x}'`).join(', ');
+/** An API contract (src/api/schema.ts) with a resource per [id, features], as the real one reads. */
+export const SCHEMA = (resources, catalogue = []) => 'export const CATALOGUE_FEATURES: '
+  + `readonly string[] = [${quote(catalogue)}];\nexport const ENDPOINTS: readonly Endpoint[] = [\n`
+  + resources.map(([id, features, item]) => `  { id: '${id}', schema: 'Row', key: 'id',`
+    + `${item ? ` item: '${item}',` : ''} sources: [],\n    features: [${quote(features)}] },\n`)
+    .join('') + '];\n';
+/** The MCP tools (src/api/tools.ts): the replay's features. */
+export const TOOLS = (replay = []) => `export const REPLAY_FEATURES: readonly string[] = [${
+  quote(replay)}];\n`;
+
 /** A fixture tree in which every cell of `alpha` holds and `beta` lacks only api and mcp. */
 export function fixture(change = {}) {
   const root = mkdtempSync(join(tmpdir(), 'boxer-existence-'));
@@ -148,8 +159,8 @@ export function fixture(change = {}) {
       + "const VIEWS = {\n  '/alpha': renderAlpha,\n  '/beta': renderBeta,\n};\n",
     'src/ui/alpha.ts': '<div data-testid="explain-alpha"></div>',
     'src/ui/beta.ts': '<div data-testid="beta-guide"></div>',
-    'public/api/openapi.json': JSON.stringify({ paths: { '/api/alpha.json': { get: {} } } }),
-    'public/api/mcp.json': JSON.stringify({ tools: [{ name: 'alpha_list', feature: 'alpha' }] }),
+    'src/api/schema.ts': SCHEMA([['alpha', ['alpha']]]),
+    'src/api/tools.ts': TOOLS(),
     'dist/index.html': page,
     'dist/en/index.html': page.replaceAll('/app/', '/en/app/'),
     'dist/app/index.html': '<html></html>',
@@ -183,12 +194,14 @@ export const BREAKAGES = [
   ['a route the build lacks', { 'dist/assets/app.js': 'path:"/beta"' }, 'deployed: a new gap'],
   ['a view that explains nothing', { 'src/ui/alpha.ts': '<div></div>' }, 'explained: a new gap'],
   ['a landing without its link', { 'dist/en/index.html': '<html></html>' }, 'landing: a new gap'],
-  ['an endpoint taken away', { 'public/api/openapi.json': '{"paths":{}}' }, 'api: a new gap'],
-  ['an MCP tool taken away', { 'public/api/mcp.json': '{"tools":[]}' }, 'mcp: a new gap'],
+  ['a resource that no longer serves the feature', { 'src/api/schema.ts': SCHEMA([['alpha', []]]) },
+    'api: a new gap'],
+  ['the API contract taken away', { 'src/api/schema.ts': null }, 'api: a new gap'],
+  ['the MCP tools taken away', { 'src/api/tools.ts': null }, 'mcp: a new gap'],
   ['production that visits no route', { 'tests/e2e/prod.spec.ts': "await page.goto('./');\n" },
     'prod: a new gap'],
-  ['a gap that closed but stays listed', { 'public/api/openapi.json': JSON.stringify({ paths: {
-    '/api/alpha.json': {}, '/api/beta.json': {} } }) }, 'beta:api is no longer a gap'],
+  ['a gap that closed but stays listed', { 'src/api/schema.ts': SCHEMA([['alpha', ['alpha']],
+    ['beta', ['beta']]]) }, 'beta:api is no longer a gap'],
   ['a baseline entry naming nothing', { [BASELINE]: JSON.stringify({ gaps: { beta: ['api', 'mcp'],
     gamma: ['api'] } }) }, 'gamma:api names no feature or no column'],
   ['a not-applicable without a reason', { '.ai/repo/features/beta.md': `${FEATURE('beta')}`
@@ -199,6 +212,10 @@ export const BREAKAGES = [
   ['a not-applicable cell that has evidence', { '.ai/repo/features/alpha.md': FEATURE('alpha')
     + '\n## Existence\n\n- api: not applicable, alpha would have no data to serve at all\n' },
   'api is declared not applicable but has evidence'],
+  ['a not-applicable MCP cell a tool serves', { 'src/api/tools.ts': TOOLS(['beta']),
+    '.ai/repo/features/beta.md': `${FEATURE('beta')}\n## Existence\n\n- mcp: not applicable, `
+      + 'beta is a gesture the camera reads and has no data\n' },
+  'mcp is declared not applicable but has evidence'],
   ['a record that names no place', { '.ai/repo/features/beta.md': FEATURE('beta')
     .replace(/## On the landing[\s\S]*$/, '') }, 'names no place'],
 ];
@@ -221,7 +238,7 @@ export function selfTest(log = console.log) {
   attempt('a declared not-applicable cell, listed', { '.ai/repo/features/beta.md':
     `${FEATURE('beta')}${NA_API}`, [BASELINE]: JSON.stringify({ gaps: { beta: ['mcp'] } }) }, null);
   attempt('the baseline grew against the base', { [BASELINE]: JSON.stringify({ gaps: {
-    alpha: ['api'], beta: ['api', 'mcp'] } }), 'public/api/openapi.json': '{"paths":{}}' },
+    alpha: ['api'], beta: ['api', 'mcp'] } }), 'src/api/schema.ts': SCHEMA([]) },
   'alpha:api was added: the baseline only shrinks');
   for (const [name, change, want] of BREAKAGES) attempt(name, change, want);
   // Without a build the built columns are not judged: their entries are neither stale nor new.

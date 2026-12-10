@@ -4,11 +4,10 @@ title: "Every feature has an MCP tool: no mcp gap left in the existence matrix"
 slug: "existence-mcp"
 priority: "p2"
 profile: "implementation"
-objective: "Give every feature record a tool in the MCP registry (public/api/mcp.json, a JSON object with tools, each naming its feature in feature or features; branch feature/api-mcp), so scripts/existence.mjs finds it, then shrink scripts/gates/existence-baseline.json with --shrink."
+objective: "Give every feature record a tool of the MCP server (src/api/tools.ts): a resource's tools inherit its features from src/api/schema.ts, boxer_replay_score those of REPLAY_FEATURES, each said in the tool's _meta boxer/features, so scripts/existence.mjs finds it, then shrink scripts/gates/existence-baseline.json with --shrink. Integration train 13 closed it for 14 features and declared 10 not applicable; open: biomech-3d, biomechanics-hud, existence-matrix, guided-routine, postpartum."
 why: "The existence matrix (rule project.existence-matrix, 2026-12-10) found no MCP tool registry, so the mcp column is a gap for every feature; the owner asks of every capability whether it has MCP."
 scope:
   - "scripts"
-  - "public/api"
   - "src/api"
   - "scripts/gates/existence-baseline.json"
 depends_on: ["I077"]

@@ -2,12 +2,16 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  BASELINE, block, type Column, COLUMNS, counts, frontMatter, gapsOf, importsOf, issuesFor, main, matrix,
-  namedDirs, namedPaths, notApplicable, parseOpens, readBaseline, text, viewModules,
+  apiContract, BASELINE, block, type Column, COLUMNS, counts, frontMatter, gapsOf, importsOf,
+  issuesFor, main, matrix, namedDirs, namedPaths, notApplicable, parseOpens, readBaseline, text,
+  viewModules,
 } from '../../scripts/existence.mjs';
 import {
-  baseBaseline, BREAKAGES, check, declarations, fixture, judge, main as gateMain, selfTest, shrunk,
+  baseBaseline, BREAKAGES, check, declarations, fixture, judge, main as gateMain, SCHEMA,
+  selfTest, shrunk, TOOLS,
 } from '../../scripts/gates/existence.mjs';
+import { CATALOGUE_FEATURES, ENDPOINTS, listPath } from '../../src/api/schema';
+import { FEATURES_META, toolDefinitions, TOOL_NAMES } from '../../src/api/tools';
 import { cellHref, evidenceHref, renderCell, renderExistence } from '../../src/landing/existence';
 import { passes, readFilter, writeFilter } from '../../src/landing/existence-view';
 import { renderProject, renderSidebar } from '../../src/landing/project';
@@ -95,9 +99,10 @@ describe('existence matrix: judging', () => {
     const alpha = m.rows.find((r) => r.id === 'alpha')!;
     expect(COLUMNS.every((c) => alpha.cells[c].state === 'ok')).toBe(true);
     expect(alpha.cells.landing.evidence.map((e) => e.ref)).toEqual(['#funkce', 'en/#funkce']);
-    expect(alpha.cells.api.evidence[0]).toEqual({ kind: 'api', label: '/api/alpha.json',
-      ref: 'public/api/openapi.json#/api/alpha.json' });
-    expect(alpha.cells.mcp.evidence[0].label).toBe('alpha_list');
+    expect(alpha.cells.api.evidence[0]).toEqual({ kind: 'site', label: '/api/v1/{lang}/alpha.json',
+      ref: 'api/v1/en/alpha.json' });
+    expect(alpha.cells.mcp.evidence[0]).toEqual({ kind: 'repo', label: 'boxer_alpha',
+      ref: 'src/api/tools.ts' });
     expect(gapsOf(m)).toEqual({ beta: ['api', 'mcp'] });
     expect(counts(m).api).toEqual({ ok: 1, gap: 1, na: 0, unjudged: 0 });
   });
@@ -115,13 +120,63 @@ describe('existence matrix: judging', () => {
       .toEqual(['app/#/alpha', 'en/app/#/alpha']);
   });
 
-  it('says what it looked for when there is no API, no MCP registry or a broken one', () => {
-    const none = matrix(keep(fixture({ 'public/api/openapi.json': null,
-      'public/api/mcp.json': null })));
-    expect(none.rows[0].cells.api.looked).toMatch(/no OpenAPI document/);
-    expect(none.rows[0].cells.mcp.looked).toMatch(/no MCP tool registry/);
-    const broken = matrix(keep(fixture({ 'public/api/openapi.json': '{not json' })));
-    expect(broken.rows[0].cells.api.state).toBe('gap');
+  it('says what it looked for when there is no API contract or no MCP tools', () => {
+    const none = matrix(keep(fixture({ 'src/api/schema.ts': null })));
+    expect(none.rows[0].cells.api.looked).toBe('no API contract (src/api/schema.ts)');
+    expect(none.rows[0].cells.mcp.looked).toBe('no API contract (src/api/schema.ts)');
+    const toolless = matrix(keep(fixture({ 'src/api/tools.ts': null })));
+    expect(toolless.rows[0].cells.api.state).toBe('ok');
+    expect(toolless.rows[0].cells.mcp.state).toBe('gap');
+    expect(toolless.rows[0].cells.mcp.looked).toMatch(/an MCP tool of src\/api\/tools\.ts/);
+    expect(apiContract(keep(fixture({ 'src/api/schema.ts': 'export const X = 1;\n' }))))
+      .toEqual({ paths: [{ path: '/api/v1/index.json', href: 'api/v1/index.json', features: [] },
+        { path: '/api/v1/openapi.json', href: 'api/v1/openapi.json', features: [] }],
+      tools: [{ name: 'boxer_catalogue', features: [] },
+        { name: 'boxer_replay_score', features: [] }] });
+  });
+
+  it('closes a feature\'s api and mcp gaps by the features its resource names', () => {
+    // beta lacks api and mcp until a resource names it; its tools inherit the resource's features.
+    const root = keep(fixture({ 'src/api/schema.ts': SCHEMA([['alpha', ['alpha']],
+      ['shelf', ['beta', 'alpha'], 'ShelfRow']], ['beta']) }));
+    const m = matrix(root);
+    expect(gapsOf(m)).toEqual({});
+    const beta = m.rows.find((r) => r.id === 'beta')!;
+    expect(beta.cells.api.evidence.map((e) => e.label)).toEqual(['/api/v1/index.json',
+      '/api/v1/openapi.json', '/api/v1/{lang}/shelf.json', '/api/v1/{lang}/shelf/{id}.json']);
+    expect(beta.cells.mcp.evidence.map((e) => e.label)).toEqual(['boxer_catalogue',
+      'boxer_shelf', 'boxer_shelf_get']);
+    // The replay's own features close an mcp gap and nothing else.
+    const replay = matrix(keep(fixture({ 'src/api/tools.ts': TOOLS(['beta']) })));
+    expect(gapsOf(replay)).toEqual({ beta: ['api'] });
+    expect(replay.rows[1].cells.mcp.evidence.map((e) => e.label)).toEqual(['boxer_replay_score']);
+  });
+
+  it('reads the API contract of this repository as its modules declare it', () => {
+    const api = apiContract(process.cwd())!;
+    // Every tool the server lists, with the features it says it serves.
+    expect(api.tools.map((t) => t.name)).toEqual([...TOOL_NAMES]);
+    expect(Object.fromEntries(api.tools.map((t) => [t.name, t.features]))).toEqual(
+      Object.fromEntries(toolDefinitions().map((d) => [d.name, d._meta[FEATURES_META]])));
+    // Every resource's list, with the features of ENDPOINTS, and the catalogue's.
+    for (const e of ENDPOINTS) {
+      expect(api.paths.find((p) => p.path === `/${listPath(e.id, '{lang}')}`)?.features)
+        .toEqual([...e.features]);
+    }
+    expect(api.paths[0].features).toEqual([...CATALOGUE_FEATURES]);
+    expect(api.paths).toHaveLength(2 + ENDPOINTS.length + ENDPOINTS.filter((e) => e.item).length);
+  });
+
+  it('refuses a feature declared not applicable that a resource serves', () => {
+    const na = '\n## Existence\n\n- api: not applicable, beta has no data a client could read\n';
+    const beta = readFileSync(join(keep(fixture()), '.ai/repo/features/beta.md'), 'utf8') + na;
+    const root = keep(fixture({ '.ai/repo/features/beta.md': beta,
+      'src/api/schema.ts': SCHEMA([['alpha', ['alpha', 'beta']]]),
+      [BASELINE]: JSON.stringify({ gaps: {} }) }));
+    const { m, findings } = check(root, git(null), {});
+    expect(m.rows[1].cells.api).toMatchObject({ state: 'na' });
+    expect(findings.map((f) => f.message)).toEqual(
+      ['api is declared not applicable but has evidence: drop the declaration']);
   });
 
   it('judges a feature opened on the project page by its card and its anchor', () => {
@@ -223,8 +278,7 @@ describe('existence gate', () => {
     expect(gateMain(['--root', root], env)).toBe(0);
     expect(gateMain(['--root', root, '--init'], env)).toBe(1);
     expect(err.mock.calls.flat().join('\n')).toMatch(/it only shrinks/);
-    writeFileSync(join(root, 'public/api/mcp.json'), JSON.stringify({ tools: [
-      { name: 'alpha_list', feature: 'alpha' }, { name: 'b', features: ['beta'] }] }));
+    writeFileSync(join(root, 'src/api/tools.ts'), TOOLS(['beta']));
     expect(gateMain(['--root', root], env)).toBe(1);
     expect(gateMain(['--root', root, '--shrink'], env)).toBe(0);
     expect(readBaseline(root).gaps).toEqual({});
@@ -251,8 +305,8 @@ describe('existence matrix on the project page', () => {
       .toBe('/prismatic-boxer/app/#/a');
     expect(evidenceHref({ kind: 'repo', label: 'x', ref: 'docs/a.md' }, base))
       .toBe('https://github.com/korczis/prismatic-boxer/blob/main/docs/a.md');
-    expect(evidenceHref({ kind: 'api', label: 'x', ref: 'public/api/openapi.json#/a' }, base))
-      .toBe('/prismatic-boxer/api/openapi.json#/a');
+    expect(evidenceHref({ kind: 'site', label: 'x', ref: 'api/v1/en/a.json' }, base))
+      .toBe('/prismatic-boxer/api/v1/en/a.json');
     const rec = '.ai/repo/features/a.md';
     expect(cellHref({ state: 'gap', evidence: [], issue: 'i.yaml' }, rec, base))
       .toMatch(/blob\/main\/i\.yaml$/);

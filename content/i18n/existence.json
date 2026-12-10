@@ -44,12 +44,12 @@
       "en": "The landing, in both languages, links to the place the feature opens."
     },
     "rule.api": {
-      "cs": "Cesta statického API (public/api/openapi.json) nese jméno funkce nebo je jí označená.",
-      "en": "A path of the static API (public/api/openapi.json) is named after the feature or tagged with it."
+      "cs": "Cesta statického API, jejíž zdroj ve smlouvě src/api/schema.ts funkci slouží (pole features).",
+      "en": "A path of the static API whose resource in the contract src/api/schema.ts serves the feature (its features)."
     },
     "rule.mcp": {
-      "cs": "Nástroj v registru MCP (public/api/mcp.json) patří k funkci.",
-      "en": "A tool of the MCP registry (public/api/mcp.json) belongs to the feature."
+      "cs": "Nástroj serveru MCP (src/api/tools.ts), který funkci slouží: zdědí funkce svého zdroje, nebo má vlastní.",
+      "en": "A tool of the MCP server (src/api/tools.ts) that serves the feature: it inherits its resource's features, or has its own."
     },
     "rule.prod": {
       "cs": "Produkční testy (tests/e2e/prod.spec.ts) jmenují místo, kam funkce vede, nebo projdou každou trasu aplikace.",
