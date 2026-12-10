@@ -9,10 +9,14 @@ import { createMcp, PROTOCOL_VERSION, RESOURCE_SCHEME, type McpHost } from '../.
 import { openapi } from '../../src/api/openapi';
 import { scoreTrace } from '../../src/api/replay';
 import {
-  API_ID, API_ROOT, ENDPOINTS, itemPath, itemSchema, listPath, listSchema, SCHEMAS, type Schema,
+  API_ID, API_ROOT, CATALOGUE_FEATURES, ENDPOINTS, itemPath, itemSchema, listPath, listSchema,
+  SCHEMAS, type Schema,
 } from '../../src/api/schema';
-import { REPORT_SCHEMA, selfContained, TOOL_NAMES, toolDefinitions, toolRoutes } from
-  '../../src/api/tools';
+import {
+  FEATURES_META, REPLAY_FEATURES, REPORT_SCHEMA, selfContained, TOOL_NAMES, toolDefinitions,
+  toolRoutes,
+} from '../../src/api/tools';
+import { features as featureRecords } from '../../scripts/existence.mjs';
 import { validate } from '../../src/api/validate';
 import { GLOSSARY } from '../../src/analysis/glossary';
 import { TECHNIQUES } from '../../src/analysis/techniques';
@@ -175,6 +179,39 @@ describe('the OpenAPI document', () => {
     }
     for (const path of Object.keys(doc.paths)) {
       expect(served.some((f) => pattern(path).test(f)), path).toBe(true);
+    }
+  });
+
+  it('marks every path with the features its resource serves (x-features)', () => {
+    const marks = (path: string) => (doc.paths[path].get as { 'x-features'?: string[] })[
+      'x-features'];
+    expect(marks(`/${API_ROOT}index.json`)).toEqual(CATALOGUE_FEATURES);
+    expect(marks(`/${API_ROOT}openapi.json`)).toEqual(CATALOGUE_FEATURES);
+    for (const e of ENDPOINTS) {
+      expect(marks(`/${listPath(e.id, '{lang}')}`), e.id).toEqual(e.features);
+      if (e.item) expect(marks(`/${API_ROOT}{lang}/${e.id}/{${e.key}}.json`)).toEqual(e.features);
+    }
+  });
+});
+
+describe('the features the API serves', () => {
+  it('name feature records that exist, and every resource serves at least one', () => {
+    const ids = new Set(featureRecords(process.cwd()).map((f) => f.id));
+    for (const e of ENDPOINTS) {
+      expect(e.features.length, e.id).toBeGreaterThan(0);
+      expect(e.features.filter((f) => !ids.has(f)), e.id).toEqual([]);
+    }
+    expect([...CATALOGUE_FEATURES, ...REPLAY_FEATURES].filter((f) => !ids.has(f))).toEqual([]);
+  });
+
+  it('are inherited by each resource\'s MCP tools, and said in each tool\'s _meta', () => {
+    const served = Object.fromEntries(toolDefinitions().map((t) => [t.name,
+      t._meta[FEATURES_META]]));
+    expect(served.boxer_catalogue).toEqual(CATALOGUE_FEATURES);
+    expect(served.boxer_replay_score).toEqual(REPLAY_FEATURES);
+    for (const e of ENDPOINTS) {
+      expect(served[`boxer_${e.id}`]).toEqual(e.features);
+      if (e.item) expect(served[`boxer_${e.id}_get`]).toEqual(e.features);
     }
   });
 });

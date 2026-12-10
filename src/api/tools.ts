@@ -3,10 +3,15 @@
  * list tool per resource, one `_get` tool per resource with a document per row, the catalogue,
  * and the replay that scores a pose trace with the app's own coach. Names follow the owner's MCP
  * servers (algoglyph): `<product>_<resource>[_<verb>]`, snake case. Every output schema is the
- * contract's schema made self-contained (`$defs`), so a client can check what it receives.
+ * contract's schema made self-contained (`$defs`), so a client can check what it receives. Each
+ * tool says in `_meta` which features it serves: a resource's tools inherit its `features`, the
+ * catalogue the API's own, the replay those of REPLAY_FEATURES; the existence matrix
+ * (scripts/existence.mjs) reads the same declarations to judge each feature's mcp column.
  */
 import { LOCALES } from '../i18n/scheme.mjs';
-import { ENDPOINTS, listSchema, itemSchema, SCHEMAS, type Schema } from './schema';
+import {
+  CATALOGUE_FEATURES, ENDPOINTS, listSchema, itemSchema, SCHEMAS, type Schema,
+} from './schema';
 
 export interface ToolDefinition {
   name: string;
@@ -15,7 +20,18 @@ export interface ToolDefinition {
   inputSchema: Schema;
   outputSchema: Schema;
   annotations: Record<string, boolean>;
+  /** The features (.ai/repo/features/<id>.md) the tool serves, under FEATURES_META. */
+  _meta: Record<string, readonly string[]>;
 }
+
+/** The key of a tool's `_meta` that names the features it serves. */
+export const FEATURES_META = 'boxer/features';
+/**
+ * The features the replay serves: it runs a trace through the coach that recognises and counts
+ * the exercises from the camera, on the WebAssembly kernel that runs their scripts.
+ */
+export const REPLAY_FEATURES: readonly string[] = ['camera-recognition', 'wasm-kernel'];
+const serves = (features: readonly string[]) => ({ [FEATURES_META]: [...features] });
 
 /** What a tool reads, for the server: a resource's list, one row's document, or neither. */
 export interface ToolRoute {
@@ -58,7 +74,7 @@ export function toolDefinitions(fixtures: readonly string[] = []): ToolDefinitio
     description: 'What the API holds: every resource with its count, its sources and its URLs '
       + 'in each language, the build\'s version and commit.',
     inputSchema: object({}), outputSchema: selfContained({ $ref: '#/components/schemas/Index' }),
-    annotations: READ,
+    annotations: READ, _meta: serves(CATALOGUE_FEATURES),
   }];
   for (const e of ENDPOINTS) {
     const list = listSchema(e.schema);
@@ -73,7 +89,7 @@ export function toolDefinitions(fixtures: readonly string[] = []): ToolDefinitio
       outputSchema: selfContained({ ...list,
         properties: { ...props, total: { type: 'integer' } },
         required: [...(list.required as string[]), 'total'] }),
-      annotations: READ,
+      annotations: READ, _meta: serves(e.features),
     });
     if (!e.item) continue;
     tools.push({
@@ -82,7 +98,7 @@ export function toolDefinitions(fixtures: readonly string[] = []): ToolDefinitio
         + `${e.id}/<${e.key}>.json).`,
       inputSchema: object({ id: { type: 'string' }, lang: LANG }, ['id']),
       outputSchema: selfContained(itemSchema(e.item)),
-      annotations: READ,
+      annotations: READ, _meta: serves(e.features),
     });
   }
   tools.push({
@@ -96,7 +112,7 @@ export function toolDefinitions(fixtures: readonly string[] = []): ToolDefinitio
       fixture: { type: 'string', enum: [...fixtures] },
     }),
     outputSchema: REPORT_SCHEMA,
-    annotations: { ...READ, idempotentHint: true },
+    annotations: { ...READ, idempotentHint: true }, _meta: serves(REPLAY_FEATURES),
   });
   return tools;
 }

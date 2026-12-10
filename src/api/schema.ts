@@ -134,22 +134,39 @@ export interface Endpoint {
   sources: readonly string[];
   /** One document per row under `<id>/<key>.json`, with this schema (SCHEMAS). */
   item?: string;
+  /**
+   * The features (.ai/repo/features/<id>.md) whose data the resource serves: the OpenAPI document
+   * marks its paths with them (`x-features`), its MCP tools inherit them, and the existence matrix
+   * (scripts/existence.mjs) reads them here to judge each feature's api and mcp columns.
+   */
+  features: readonly string[];
 }
+
+/** The features the catalogue (index.json, openapi.json, boxer_catalogue) serves: the API. */
+export const CATALOGUE_FEATURES: readonly string[] = ['api-and-mcp'];
 
 /** Every resource, in the order the index, the page and the OpenAPI document list them. */
 export const ENDPOINTS: readonly Endpoint[] = [
   { id: 'exercises', schema: 'ExerciseSummary', key: 'id', item: 'ExerciseDetail',
-    sources: ['src/vision/types.ts', 'content/exercises', 'src/guides/catalogue.ts'] },
-  { id: 'thresholds', schema: 'Threshold', key: 'name', sources: ['content/thresholds'] },
-  { id: 'techniques', schema: 'Technique', key: 'id', sources: ['src/analysis/techniques.ts'] },
-  { id: 'glossary', schema: 'GlossaryEntry', key: 'id', sources: ['src/analysis/glossary.ts'] },
-  { id: 'plans', schema: 'Plan', key: 'id', sources: ['src/workout/plans.json'] },
+    sources: ['src/vision/types.ts', 'content/exercises', 'src/guides/catalogue.ts'],
+    features: ['camera-recognition', 'legs-and-core', 'exercise-guides', 'content-per-file'] },
+  { id: 'thresholds', schema: 'Threshold', key: 'name', sources: ['content/thresholds'],
+    features: ['content-per-file', 'analyser-lab'] },
+  { id: 'techniques', schema: 'Technique', key: 'id', sources: ['src/analysis/techniques.ts'],
+    features: ['boxing-techniques'] },
+  { id: 'glossary', schema: 'GlossaryEntry', key: 'id', sources: ['src/analysis/glossary.ts'],
+    features: ['glossary'] },
+  { id: 'plans', schema: 'Plan', key: 'id', sources: ['src/workout/plans.json'],
+    features: ['training-plans'] },
   { id: 'academy', schema: 'Course', key: 'id',
-    sources: ['src/academy/curriculum.ts', 'src/entities/kinds'] },
-  { id: 'changelog', schema: 'Release', key: 'version', sources: ['CHANGELOG.md'] },
+    sources: ['src/academy/curriculum.ts', 'src/entities/kinds'], features: ['academy'] },
+  { id: 'changelog', schema: 'Release', key: 'version', sources: ['CHANGELOG.md'],
+    features: ['release-train'] },
   { id: 'kinds', schema: 'Kind', key: 'id', item: 'KindRows',
-    sources: ['src/entities/registry.ts', 'src/entities/kinds'] },
-  { id: 'routes', schema: 'Route', key: 'id', sources: ['src/ui/routes.ts'] },
+    sources: ['src/entities/registry.ts', 'src/entities/kinds'],
+    features: ['entity-pages', 'library'] },
+  { id: 'routes', schema: 'Route', key: 'id', sources: ['src/ui/routes.ts'],
+    features: ['api-and-mcp'] },
 ];
 
 /** The catalogue's words of a resource: its name and one sentence (content/i18n/api.json). */
