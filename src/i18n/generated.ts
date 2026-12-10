@@ -354,6 +354,7 @@ export type MessageKey =
   | 'postpartum.landing.title'
   | 'postpartum.landing.body'
   | 'postpartum.landing.open'
+  | 'postpartum.ui.onlyStyle'
   | 'routes.overview.label'
   | 'routes.overview.blurb'
   | 'routes.training.label'
@@ -600,6 +601,28 @@ export type MessageKey =
   | 'showcase.feature.share-previews.title'
   | 'showcase.feature.share-previews.line'
   | 'showcase.feature.share-previews.action'
+  | 'showcase.motion.faults'
+  | 'showcase.nav.funkce'
+  | 'showcase.nav.zaber'
+  | 'showcase.nav.metoda'
+  | 'showcase.nav.vitalni-funkce'
+  | 'showcase.nav.cviky'
+  | 'showcase.nav.technika'
+  | 'showcase.nav.laborator'
+  | 'showcase.nav.ukazky'
+  | 'showcase.nav.novinky'
+  | 'showcase.nav.po-porodu'
+  | 'showcase.nav.jak-je-postaveny'
+  | 'showcase.nav.prismatic'
+  | 'showcase.nav.algoglyph'
+  | 'showcase.nav.faq'
+  | 'showcase.nav.more'
+  | 'showcase.chart.open'
+  | 'showcase.pipeline.code'
+  | 'showcase.nav.open'
+  | 'showcase.nav.ambientOff'
+  | 'showcase.nav.ambientOn'
+  | 'showcase.nav.menu'
   | 'terms.jab'
   | 'terms.cross'
   | 'terms.straight'
@@ -720,6 +743,7 @@ export interface MessageParams {
   'labels.kernel.title': { list: string | number; };
   'labels.kernel.loading': { list: string | number; };
   'notfound.lead': { hash: string | number; path: string | number; };
+  'postpartum.ui.onlyStyle': { style: string | number; };
   'search.library': { q: string | number; };
   'search.count': { n: string | number; };
   'shell.version': { version: string | number; };

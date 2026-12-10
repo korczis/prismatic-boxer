@@ -31,8 +31,9 @@ import { EXERCISES } from '../../src/vision/types';
 describe('the laboratory', () => {
   it('reads and writes its parameters in the address, refusing nonsense', () => {
     expect(readLab('')).toEqual(LAB_DEFAULTS);
+    // An old link's programme name still opens arm circles.
     expect(readLab('?lab=circles&speed=1.5&noise=1.2')).toEqual({
-      motion: 'circles', speed: 1.5, noise: 1,
+      motion: 'armCircles', speed: 1.5, noise: 1,
     });
     expect(readLab('?lab=nope&speed=7&noise=99')).toEqual({ ...LAB_DEFAULTS, noise: NOISE_MAX });
     expect(readLab('?noise=-3').noise).toBe(0);
@@ -54,12 +55,12 @@ describe('the laboratory', () => {
     expect(push.angles).toHaveLength(LAB_ANGLES);
     expect(push.actions.length).toBeGreaterThan(2);
     expect(push.state.some(([, v]) => v === EXERCISES.indexOf('pushups') + 1)).toBe(true);
-    const circles = runLab({ motion: 'circles', speed: 1, noise: 0 });
+    const circles = runLab({ motion: 'armCircles', speed: 1, noise: 0 });
     const last = (xs: Array<[number, number]>) => Math.abs(xs.at(-1)![1]);
     expect(last(circles.winding.sagittal)).toBeGreaterThan(5);
     expect(last(circles.winding.frontal)).toBeLessThan(1);
     // Camera noise must not wind the plane the wrist never reaches out in.
-    const noisy = runLab({ motion: 'circles', speed: 1, noise: NOISE_MAX });
+    const noisy = runLab({ motion: 'armCircles', speed: 1, noise: NOISE_MAX });
     expect(last(noisy.winding.frontal)).toBeLessThan(1.5);
   });
 

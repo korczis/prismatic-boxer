@@ -127,8 +127,8 @@ describe('the evidence the page states', () => {
   it('counts the exercises in words that agree with how many there are', () => {
     expect([1, 2, 4, 5, 7].map((n) => exerciseWord(n)))
       .toEqual(['cvik', 'cviky', 'cviky', 'cviků', 'cviků']);
-    expect(STORY.teaser.stats).toContainEqual({ value: String(EXERCISES.length),
-      label: `${exerciseWord()}, každý s vlastním analyzátorem` });
+    expect(STORY.teaser.stats).toContainEqual(expect.objectContaining({ value: EXERCISES.length,
+      label: `${exerciseWord()}, každý s vlastním analyzátorem`, href: '#/k/exercise' }));
     const { lead } = STORY.techniques;
     expect(lead).toContain(`${EXERCISES.length} ${exerciseWord()}:`);
     for (const e of EXERCISES) expect(lead).toContain(EXERCISE_NAME[e].toLowerCase());

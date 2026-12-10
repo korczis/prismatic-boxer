@@ -6,6 +6,8 @@
 import { records } from './ai-records';
 import { figures } from './figures';
 import { esc, externalChip, figureImg, sourceChip } from './render';
+import { landingBlock } from './showcase';
+import { tr } from './showcase-i18n';
 import { sourceUrl, STORY } from './story';
 
 export { firstParagraph, frontMatter, records, type AiRecord } from './ai-records';
@@ -75,6 +77,16 @@ export function renderProject(base: string, root = process.cwd()): string {
     const r = d.rules.find((x) => x.meta.id === id);
     return r ? sourceChip({ label: id, path: r.path }) : '';
   };
+  // The place in the app a feature opens, as its landing card leads (its record's `Opens`); a
+  // feature used on this page itself has none here.
+  const opens = (f: (typeof d.features)[number]) => {
+    const to = landingBlock(f.body).Opens ?? '';
+    return to.startsWith('app/') ? `<a href="${esc(base + to)}" data-feature-open `
+      + `data-testid="feature-open-${esc(str(f.meta.id))}" class="mb-4 inline-flex min-h-12 w-fit `
+      + 'items-center gap-2 rounded-lg bg-primary-400 px-4 text-sm font-semibold text-gray-950 '
+      + 'hover:bg-primary-300 focus:ring-4 focus:ring-primary-300">'
+      + `${esc(tr(`feature.${str(f.meta.id)}.action`))}</a>` : '';
+  };
   // Each record has an anchor, recordAnchor() in src/landing/showcase.ts: the landing links it.
   const features = d.features.map((f) => `<article class="${CARD} scroll-mt-20" `
     + `id="f-${esc(str(f.meta.id))}" data-testid="feature-${esc(str(f.meta.id))}">`
@@ -83,6 +95,7 @@ export function renderProject(base: string, root = process.cwd()): string {
     + `dark:text-white">${esc(str(f.meta.short_title) || str(f.meta.title))}</h3>`
     + `<p class="mb-3 text-gray-600 dark:text-gray-300">${esc(str(f.meta.headline))}</p>`
     + `<p class="mb-4 text-sm text-gray-500 dark:text-gray-400">${esc(str(f.meta.summary))}</p>`
+    + opens(f)
     + '<div class="mt-auto flex flex-wrap gap-1 border-t border-gray-200 pt-2 '
     + 'dark:border-gray-800">'
     + sourceChip({ label: f.path.split('/').pop()!, path: f.path })

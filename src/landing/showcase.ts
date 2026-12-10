@@ -5,6 +5,7 @@
 // at the next build. Node only (node:fs), like src/landing/project.ts.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { check as localOnly } from '../../scripts/gates/local-only.mjs';
 import { records, type AiRecord } from './ai-records';
 import { STRINGS, tr, type Pair } from './showcase-i18n';
 
@@ -184,6 +185,13 @@ function filesUnder(root: string, dir: string): string[] {
 const read = (root: string, p: string): string =>
   (existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8') : '');
 const count = (text: string, re: RegExp): number => text.match(re)?.length ?? 0;
+
+/**
+ * The network requests the app's own code makes with no reason written beside them: the findings
+ * of the local-only gate (scripts/gates/local-only.mjs, rule project.user-data-stays-local). The
+ * landing's "frames sent off the device" is this count; CI refuses any build where it is not 0.
+ */
+export const uploadCalls = (root = process.cwd()): number => localOnly(root).length;
 
 /** A test declared in source: `test('…'`, `it('…'`, `test.skip(…` and the like. */
 export const TEST_DECLARATION = /^\s*(?:test|it)(?:\.(?:only|skip|fixme|fail))?\(\s*['"`]/gm;

@@ -412,7 +412,7 @@ algoglyph's [catalogue](https://korczis.github.io/algoglyph/catalogue.json) held
 
 | algoglyph plate | BoxER code | Linked from | Why it belongs here |
 | --- | --- | --- | --- |
-| [The Driven Oscillator](https://korczis.github.io/algoglyph/#/p/driven-oscillator) | [`src/demo/synth.ts`](src/demo/synth.ts) | the landing page | The demo athlete's push-ups are an oscillation: the shoulders rise and fall as a cosine. The plate integrates the equation of such motion, damped and driven. |
+| [The Driven Oscillator](https://korczis.github.io/algoglyph/#/p/driven-oscillator) | [`src/demo/synth.ts`](src/demo/synth.ts) | [Kliky](https://korczis.github.io/prismatic-boxer/app/#/k/exercise/pushups) | The demo athlete's push-ups are an oscillation: the shoulders rise and fall as a cosine. The plate integrates the equation of such motion, damped and driven. |
 | [Lissajous figures and phase](https://korczis.github.io/algoglyph/#/p/lissajous) | [`src/analysis/armCircles.ts`](src/analysis/armCircles.ts) | [Točení rukama](https://korczis.github.io/prismatic-boxer/app/#/k/exercise/armCircles), [Kruh](https://korczis.github.io/prismatic-boxer/app/#/k/term/circle), [recognition.md § arm-circles-armcirclests](docs/recognition.md#arm-circles-armcirclests) | In arm circles the wrist orbits the shoulder: its two coordinates are two sinusoids a quarter period apart, the 1 : 1 Lissajous figure. A circle from the side, a line from the front. |
 | [A hand on the mouse](https://korczis.github.io/algoglyph/#/p/human-pointing) | [`src/analysis/shadowbox.ts`](src/analysis/shadowbox.ts) | [Direkt přední rukou](https://korczis.github.io/prismatic-boxer/app/#/k/technique/jab), [Ryv (j)](https://korczis.github.io/prismatic-boxer/app/#/k/metric/jerk) | A real hand reaches along a minimum-jerk profile. The demo jab is a simpler half sine; the figure below draws the two side by side. |
 | [Biquad filters, poles and zeros](https://korczis.github.io/algoglyph/#/p/biquad-filters) | [`src/kernel/index.ts`](src/kernel/index.ts) | [Filtr One Euro](https://korczis.github.io/prismatic-boxer/app/#/k/term/oneEuro), [wasm.md § the-filter](docs/wasm.md#the-filter) | BoxER's kernel calms camera jitter with a One Euro filter, an adaptive low-pass. The plate shows what a low-pass does to a signal, pole by pole. |
@@ -476,13 +476,13 @@ generated), and Open Graph and Twitter cards. The rendered tags, as the build wr
 <!-- boxer:derived:begin head -->
 | Tag | Content |
 | --- | --- |
-| `description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky i shadowboxing, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
+| `description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky, shadowboxing, dřepy, výpady, panáky a plank, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
 | `author` | Tomas Korcak |
 | `og:type` | website |
 | `og:site_name` | Prismatic BoxER |
 | `og:url` | https://korczis.github.io/prismatic-boxer/ |
 | `og:title` | Prismatic BoxER — pohotovost pro tvou techniku |
-| `og:description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky i shadowboxing, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
+| `og:description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky, shadowboxing, dřepy, výpady, panáky a plank, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
 | `og:image` | https://korczis.github.io/prismatic-boxer/og/og.png |
 | `og:image:type` | image/png |
 | `og:image:width` | 1200 |
@@ -491,7 +491,7 @@ generated), and Open Graph and Twitter cards. The rendered tags, as the build wr
 | `og:locale` | cs_CZ |
 | `twitter:card` | summary_large_image |
 | `twitter:title` | Prismatic BoxER — pohotovost pro tvou techniku |
-| `twitter:description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky i shadowboxing, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
+| `twitter:description` | Zapni kameru a trénuj. BoxER v prohlížeči pozná točení rukama, kliky, shadowboxing, dřepy, výpady, panáky a plank, počítá opakování, hlídá techniku a zapíše jeden záznam. Snímky neopustí zařízení. |
 | `twitter:image` | https://korczis.github.io/prismatic-boxer/og/og.png |
 | `twitter:image:alt` | Prismatic BoxER: ukázkový sportovec při klicích, točení a shadowboxingu |
 | `link rel=canonical` | https://korczis.github.io/prismatic-boxer/ |
@@ -756,7 +756,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 85 rules in force (project: 21, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 86 rules in force (project: 21, vendor/fleet: 4, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->

@@ -106,6 +106,10 @@
     "landing.open": {
       "cs": "Otevřít program Po porodu",
       "en": "Open the After birth programme"
+    },
+    "ui.onlyStyle": {
+      "cs": "Jen dny, ve kterých je {style}.",
+      "en": "Only the days with {style}."
     }
   }
 }
