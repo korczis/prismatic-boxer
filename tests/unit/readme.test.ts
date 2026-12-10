@@ -278,11 +278,17 @@ describe('the .ai layer and the workflows', () => {
     });
     const jobs = ai.workflowJobs([
       'name: W', 'on: push', 'jobs:', '  a:', '    name: First', '    steps:',
-      '      - name: S1', '      - run: x', '  b:', '    needs: [a, c]', '    uses: ./x.yml', '',
+      '      - name: S1', '      - run: x', '  b:', '    needs: [a, c]', '    uses: ./x.yml',
+      '  c:', '    name: Shard ${{ matrix.shard }}/${{ strategy.job-total }}', '    strategy:',
+      '      matrix:', '        shard: [1, 2, 3]', '        side: [l, r]', '    steps:',
+      '      - name: S2',
+      '  d:', '    name: Part ${{ matrix.part }} of ${{ strategy.job-total }}', '',
     ].join('\n'));
     expect(jobs).toEqual([
       { id: 'a', name: 'First', needs: [], steps: ['S1'] },
       { id: 'b', name: 'b', needs: ['a', 'c'], steps: [] },
+      { id: 'c', name: 'Shard *shard*/6', needs: [], steps: ['S2'] },
+      { id: 'd', name: 'Part *part* of N', needs: [], steps: [] },
     ]);
     expect(ai.workflows(process.cwd()).map((w: { name: string }) => w.name)).toContain('Pages');
   });
