@@ -312,7 +312,7 @@ describe('page markup', () => {
       expect(page).toContain(`data-testid="${id}"`);
     }
     for (const f of STORY.faq) expect(page).toContain(esc(f.q));
-    for (const id of landingSections()) expect(page).toContain(`href="#${id}" data-nav="${id}"`);
+    for (const id of landingSections()) expect(page).toContain(`href="#${id}" data-section="${id}"`);
   });
 
   it('renders source links as chips and prose with inline links', () => {
@@ -333,7 +333,7 @@ describe('page markup', () => {
 
   it('builds the navbar from the sections: the primary ones in its row, the rest behind more', () => {
     const bar = navbar('/', '', ['funkce', 'novinky']);
-    expect(bar).toContain('href="#funkce" data-nav="funkce" class="flex');
+    expect(bar).toContain('href="#funkce" data-section="funkce" class="flex');
     expect(bar).toContain('data-dropdown-toggle="nav-more"');
     expect(bar).toMatch(/id="nav-more"[^]*href="#novinky"/);
     expect(navbar('/', '', ['funkce'])).not.toContain('nav-more');

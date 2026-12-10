@@ -534,7 +534,7 @@ test('the navbar reaches every section of the landing', async ({ page }) => {
     await page.goto('./');
     const primary = (NAV_PRIMARY as readonly string[]).includes(id);
     if (!primary) await page.getByTestId('nav-more').click();
-    const link = page.locator(`#nav-menu a[data-nav="${id}"]`);
+    const link = page.locator(`#nav-menu a[data-section="${id}"]`);
     await expect(link, id).toBeVisible();
     await link.click();
     await expect(page).toHaveURL(new RegExp(`#${id}$`));

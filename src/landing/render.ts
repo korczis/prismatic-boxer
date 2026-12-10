@@ -197,7 +197,7 @@ export function navbar(base: string, prefix = '', ids: readonly string[] = landi
     + 'xl:px-3 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 '
     + 'dark:hover:bg-gray-800 dark:lg:hover:bg-transparent dark:lg:hover:text-primary-400';
   const links = primary.map((id) => `<li><a href="${esc(`${prefix}#${id}`)}" `
-    + `data-nav="${esc(id)}" class="${item}">${label(id)}</a></li>`);
+    + `data-section="${esc(id)}" class="${item}">${label(id)}</a></li>`);
   // The rest behind one Flowbite dropdown, so the row stays one line and every section is reached.
   if (rest.length) {
     links.push('<li><button type="button" id="nav-more-button" data-dropdown-toggle="nav-more" '
@@ -206,7 +206,7 @@ export function navbar(base: string, prefix = '', ids: readonly string[] = landi
       + '<div id="nav-more" class="z-50 hidden w-60 rounded-lg border border-gray-200 bg-white '
       + 'shadow-lg dark:border-gray-700 dark:bg-gray-900"><ul class="py-2" '
       + 'aria-labelledby="nav-more-button">' + rest.map((id) => `<li><a href="${esc(
-        `${prefix}#${id}`)}" data-nav="${esc(id)}" class="flex min-h-12 items-center px-4 `
+        `${prefix}#${id}`)}" data-section="${esc(id)}" class="flex min-h-12 items-center px-4 `
         + 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">'
         + `${label(id)}</a></li>`).join('') + '</ul></div></li>');
   }
