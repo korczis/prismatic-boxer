@@ -391,7 +391,7 @@ README and these pages; `--check` refuses a stale one, and
 | --- | --- | --- |
 | CI | — | (the reusable workflow above) |
 | Deploy | `ci` | Configure Pages → Download the validated site → The artefact is this commit → Upload Pages artifact → Wait until the artefact is listed → Deploy → Upload Pages artifact (second attempt) → Wait until the artefact is listed (second attempt) → Deploy (second attempt) |
-| Verify production | `deploy` | Production serves this commit → Install → Install Chromium → Browser checks against production → Upload test evidence |
+| Verify production | `deploy` | Production serves this commit → Install → Install Chromium → The kernel production serves → Browser checks against production → Upload test evidence |
 | Release | `verify` | Download the verified site → The artefact is this commit → The version and the tags follow the commits → Tag the verified commit with the derived version, or say why not |
 <!-- boxer:derived:end ci -->
 
