@@ -2,6 +2,7 @@
 // `node scripts/content.mjs --write` rewrites it; `--check` refuses a hand edit.
 import academy from '../../content/i18n/academy.json' with { type: 'json' };
 import analyses from '../../content/i18n/analyses.json' with { type: 'json' };
+import api from '../../content/i18n/api.json' with { type: 'json' };
 import changelog from '../../content/i18n/changelog.json' with { type: 'json' };
 import diagnostics from '../../content/i18n/diagnostics.json' with { type: 'json' };
 import history from '../../content/i18n/history.json' with { type: 'json' };
@@ -26,7 +27,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { academy, analyses, changelog, diagnostics, history, labels, news, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
+export const NAMESPACES = { academy, analyses, api, changelog, diagnostics, history, labels, news, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -50,6 +51,44 @@ export type MessageKey =
   | 'academy.done.journal'
   | 'analyses.punchError'
   | 'analyses.demoComputing'
+  | 'api.title'
+  | 'api.intro'
+  | 'api.local'
+  | 'api.index'
+  | 'api.openapi'
+  | 'api.docs'
+  | 'api.resources'
+  | 'api.langLabel'
+  | 'api.lang.cs'
+  | 'api.lang.en'
+  | 'api.try'
+  | 'api.one'
+  | 'api.loading'
+  | 'api.status'
+  | 'api.truncated'
+  | 'api.failed'
+  | 'api.mcp.title'
+  | 'api.mcp.intro'
+  | 'api.mcp.tools'
+  | 'api.mcp.docs'
+  | 'api.endpoint.exercises.title'
+  | 'api.endpoint.exercises.text'
+  | 'api.endpoint.thresholds.title'
+  | 'api.endpoint.thresholds.text'
+  | 'api.endpoint.techniques.title'
+  | 'api.endpoint.techniques.text'
+  | 'api.endpoint.glossary.title'
+  | 'api.endpoint.glossary.text'
+  | 'api.endpoint.plans.title'
+  | 'api.endpoint.plans.text'
+  | 'api.endpoint.academy.title'
+  | 'api.endpoint.academy.text'
+  | 'api.endpoint.changelog.title'
+  | 'api.endpoint.changelog.text'
+  | 'api.endpoint.kinds.title'
+  | 'api.endpoint.kinds.text'
+  | 'api.endpoint.routes.title'
+  | 'api.endpoint.routes.text'
   | 'changelog.title'
   | 'changelog.intro'
   | 'changelog.running'
@@ -504,6 +543,9 @@ export type MessageKey =
   | 'showcase.feature.release-train.title'
   | 'showcase.feature.release-train.line'
   | 'showcase.feature.release-train.action'
+  | 'showcase.feature.api-and-mcp.title'
+  | 'showcase.feature.api-and-mcp.line'
+  | 'showcase.feature.api-and-mcp.action'
   | 'showcase.feature.set-summary.title'
   | 'showcase.feature.set-summary.line'
   | 'showcase.feature.set-summary.action'
@@ -601,6 +643,11 @@ export interface MessageParams {
   'academy.lessonNo': { n: string | number; };
   'academy.done.journal': { n: string | number; };
   'analyses.punchError': { biasForce: string | number; biasSpeed: string | number; forceHigh: string | number; forceLow: string | number; speedHigh: string | number; speedLow: string | number; };
+  'api.one': { path: string | number; };
+  'api.loading': { path: string | number; };
+  'api.status': { count: string | number; kb: string | number; path: string | number; revision: string | number; };
+  'api.failed': { path: string | number; reason: string | number; };
+  'api.mcp.tools': { n: string | number; };
   'changelog.running': { version: string | number; };
   'changelog.unreleased': { version: string | number; };
   'changelog.count': { releases: string | number; shown: string | number; total: string | number; };
