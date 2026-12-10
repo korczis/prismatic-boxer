@@ -34,8 +34,9 @@ browser test keep it that way ([what they prove, and what not](docs/privacy.md))
 The web speaks Czech and English ([ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md)): Czech at the addresses below, English under
 [`/en/`](https://korczis.github.io/prismatic-boxer/en/). The address decides, then the language
 you chose with the switcher on every page, then your browser's (Czech or Slovak stay Czech).
-The app's shell, its navigation and the not-found page are in English already; the views, the
-guides and the landing's story follow ([milestone M012](.ai/repo/project/milestones/M012.yaml)),
+The app's shell, its navigation, the not-found page and the academy are in English already
+(the views extracted so far are listed in [`src/i18n/views.ts`](src/i18n/views.ts)); the other
+views, the guides and the landing's story follow ([milestone M012](.ai/repo/project/milestones/M012.yaml)),
 and a gate lets no new Czech word in without its English
 ([`project.bilingual-web`](.ai/repo/rules/project/bilingual-web.v1.md)).
 
@@ -279,7 +280,7 @@ What landed lately. The figures are computed by the real code from the demo athl
 <!-- boxer:derived:begin news -->
 ### A camera at a desk
 
-A laptop sees only the upper body. Presence now needs one visible shoulder; push-ups are never recognised from such a picture, arm circles and shadowboxing are. How it works: [docs/recognition.md](docs/recognition.md#presence-bodyts).
+A laptop sees only the upper body. Presence now needs one visible shoulder; push-ups are never recognised from such a picture, arm circles and shadowboxing are. How it works: [docs/recognition.md](docs/recognition.md#presence-bodyts). In the app: <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera>.
 
 ![The demo athlete in full view and the same pose at a desk, hips, knees and ankles out of frame](public/fig/desk-view.svg)
 
@@ -291,7 +292,7 @@ A circle you see whole from the side is a line from the front, and a windmill th
 
 ### Biomechanics, live
 
-Wrist speed, joint angles and the energy of the movement over the camera picture and in live charts, computed by the Rust kernel. Anything with a mass or a force in it is an estimate and marked as one; the camera sees no force. How it works: [docs/biomechanics.md](docs/biomechanics.md). In the app: <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera>, <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=demo&demo=shadowbox>.
+Wrist speed, joint angles and the energy of the movement over the camera picture and in live charts, computed by the Rust kernel. Anything with a mass or a force in it is an estimate and marked as one; the camera sees no force. How it works: [docs/biomechanics.md](docs/biomechanics.md). In the app: <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=demo&demo=shadowbox>, <https://korczis.github.io/prismatic-boxer/app/#/trenink?mode=auto&src=camera>.
 
 ![Wrist speed over four punches of the demo athlete, each with its estimated force](docs/img/biomech-punches.svg)
 
@@ -445,6 +446,14 @@ of a card are messages of the catalogue's showcase namespace, keyed by the recor
 "Jak je BoxER postavený" (`#jak-je-postaveny`) shows the `.ai` layer, Majordomus supervision, the Rust kernel with its Rhai scripts and local-only
 privacy, with every number (rules, decisions, features, gates, tests, releases, plan issues,
 kernel tests) counted from the repository at build time beside the file it was counted in.
+"Novinky naživo" (`#ukazky`) is the carousel of the [news list](#new-in-the-app)
+([`src/landing/live-cards.ts`](src/landing/live-cards.ts)): every item declares what the demo
+athlete plays on its card (an exercise, a technique or a plan's first day, a camera, the joints a
+desk hides), the slide on show mounts the shared 3D skeleton and drops it when another slide
+comes ([`src/landing/carousel.ts`](src/landing/carousel.ts)), reduced motion or data saving keeps a still until
+play is pressed, and the whole card links to the item's page in the app; its words are the
+catalogue's news namespace ([`content/i18n/news.json`](content/i18n/news.json)) in the page's
+language, so a new item is a new card with no edit of the carousel.
 Every section of the landing ends with one call to action (`data-cta`).
 
 <table>
@@ -790,6 +799,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Entity pages](docs/entities.md) | Everything that can have a page has one. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
+| [Live camera diagnostics](docs/live-input-diagnostics.md) | Punches and shoulder-height arm circles need shoulders, at least one elbow and one wrist to be inside the frame with usable model visibility. |
 | [Learned recognition (plan)](docs/ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Po porodu: the programme after birth](docs/postpartum.md) | A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. |
 | [Privacy](docs/privacy.md) | Your camera sees you sweat; nobody else does. |

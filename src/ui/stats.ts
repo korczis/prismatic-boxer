@@ -59,8 +59,12 @@ export function weekDays(sessions: Session[], today: Date): Array<{ day: string;
   });
 }
 
+/** The weeks the history's calendar and weekly chart cover; their titles are written from it. */
+export const HISTORY_WEEKS = 6;
+
 /** Training minutes per day for the last `weeks` weeks, Monday-aligned, ending this Sunday. */
-export function dailyMinutes(sessions: Session[], today: Date, weeks = 6): Array<[string, number]> {
+export function dailyMinutes(sessions: Session[], today: Date,
+  weeks = HISTORY_WEEKS): Array<[string, number]> {
   const start = addDays(weekStart(today), -7 * (weeks - 1));
   const by = new Map<string, number>();
   for (const s of sessions) by.set(s.day, (by.get(s.day) ?? 0) + s.totals.workMs / 60000);
@@ -71,7 +75,7 @@ export function dailyMinutes(sessions: Session[], today: Date, weeks = 6): Array
 }
 
 /** Sessions per exercise per week (Monday labels) for the last `weeks` weeks. */
-export function weeklyByExercise(sessions: Session[], today: Date, weeks = 6) {
+export function weeklyByExercise(sessions: Session[], today: Date, weeks = HISTORY_WEEKS) {
   const starts = Array.from({ length: weeks }, (_, i) =>
     addDays(weekStart(today), -7 * (weeks - 1 - i)));
   const keys = starts.map(dayOf);

@@ -1,3 +1,6 @@
+import { pageLocale } from '../i18n/locale';
+import { t } from '../i18n/t';
+import { viewLocale } from '../i18n/views';
 import type { Session } from '../store/types';
 import { EXERCISES } from '../vision/types';
 import { journal } from './adapters';
@@ -6,13 +9,11 @@ import { $, BTN, CARD, esc, icon, onAction, pageHeader } from './dom';
 import { clock, duration, isDay, longDate, parseDay, shortDate, timeOf } from './format';
 import { countOf, EXERCISE_NAME, FAULT_TEXT, SOURCE_TEXT } from './labels';
 import { go, href, type Route } from './router';
-import { dailyMinutes, repsOf, weeklyByExercise } from './stats';
+import { dailyMinutes, HISTORY_WEEKS, repsOf, weeklyByExercise } from './stats';
 import { toast } from './stores';
 import { detailChips } from './technique';
 import { maxButton, maximisable } from './viz-frame';
 import type { Fault } from '../analysis/coach';
-
-const WEEKS = 6;
 
 export function renderHistory(root: HTMLElement, route: Route): () => void {
   // A malformed ?day= (a hand-edited or truncated link) is ignored, not rendered as a blank page.
@@ -24,6 +25,9 @@ export function renderHistory(root: HTMLElement, route: Route): () => void {
   const daySessions = day ? sessions.filter((s) => s.day === day) : [];
   const session = sessionId ? journal.get(sessionId) : undefined;
 
+  // The view speaks Czech until it is extracted (I061); its words from the catalogue agree.
+  const locale = viewLocale(pageLocale(), '/historie');
+  const weeks = { weeks: HISTORY_WEEKS };
   const crumbs: Array<[string, string]> = [['Historie', '#/historie']];
   if (day) crumbs.push([shortDate(parseDay(day)), href('/historie', { day })]);
   if (session) crumbs.push(['Zápis', '']);
@@ -32,10 +36,11 @@ export function renderHistory(root: HTMLElement, route: Route): () => void {
     ${pageHeader(session ? 'Zápis tréninku' : day ? longDate(parseDay(day)) : 'Historie',
       crumbs)}
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      ${frame('calendar', 'Šest týdnů', 'Minuty odměřené práce po dnech; klepni na den.',
-        'Kalendář tréninků za posledních šest týdnů, minuty práce po dnech')}
+      ${frame('calendar', t('history.calendar.title', weeks, locale),
+        'Minuty odměřené práce po dnech; klepni na den.',
+        t('history.calendar.label', weeks, locale))}
       ${frame('weekly', 'Cviky po týdnech', 'Kolikrát který cvik; klepni na týden.',
-        'Počet cviků po týdnech za posledních šest týdnů')}
+        t('history.weekly.label', weeks, locale))}
     </div>
     <p class="mt-2"><a href="#/analyza" class="${BTN.ghost}" data-testid="to-analyses">Trendy,
       chyby a rekordy v Analýzách</a></p>
@@ -64,7 +69,7 @@ export function renderHistory(root: HTMLElement, route: Route): () => void {
     const t = themeTokens();
     const cal = ecInit($('[data-chart="calendar"]', root));
     if (cal) {
-      const data = dailyMinutes(sessions, today, WEEKS);
+      const data = dailyMinutes(sessions, today, HISTORY_WEEKS);
       const max = Math.max(10, ...data.map((d) => d[1]));
       cal.set({
         tooltip: {
@@ -102,7 +107,7 @@ export function renderHistory(root: HTMLElement, route: Route): () => void {
     }
     const wk = ecInit($('[data-chart="weekly"]', root));
     if (wk) {
-      const w = weeklyByExercise(sessions, today, WEEKS);
+      const w = weeklyByExercise(sessions, today, HISTORY_WEEKS);
       wk.set({
         color: t.palette,
         tooltip: { trigger: 'axis' },

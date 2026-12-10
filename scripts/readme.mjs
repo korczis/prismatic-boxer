@@ -273,12 +273,12 @@ export function exercisesRegion({ analysers, constants, m }) {
 export function newsRegion(family, story) {
   return family.NEWS.map((x) => {
     const image = x.figure
-      ? { path: figPath(x.figure.name, 'en'), alt: x.figure.alt.en } : x.image;
+      ? { path: figPath(x.figure.name, 'en'), alt: family.newsText(x, 'alt', 'en') } : x.image;
     const open = (x.routes ?? []).map((k) => `<${story.SITE_URL}app/${story.APP_ROUTES[k]}>`);
     return [
-      `### ${x.title.en}`,
+      `### ${family.newsText(x, 'title', 'en')}`,
       '',
-      `${x.body.en} How it works: [${x.doc.split('#')[0]}](${x.doc}).`
+      `${family.newsText(x, 'body', 'en')} How it works: [${x.doc.split('#')[0]}](${x.doc}).`
         + (open.length ? ` In the app: ${open.join(', ')}.` : ''),
       '',
       `![${image.alt}](${image.path})`,

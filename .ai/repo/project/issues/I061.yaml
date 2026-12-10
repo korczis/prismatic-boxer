@@ -22,6 +22,7 @@ acceptance_criteria:
   - "every file of the scope leaves scripts/gates/i18n-allowlist.json"
   - "EXTRACTED_VIEWS holds every route of src/ui/routes.ts, and 'embed/' is in EXTRACTED_PAGES"
   - "tests/e2e/i18n.spec.ts asserts each route's h1 in English on /en/app/"
+  - "the app-route test of tests/e2e/i18n.spec.ts, which derives its expectation from EXTRACTED_VIEWS (an extracted route: its h1 is its English name, #app has no lang and unmarkedCzech(page) is empty; any other: #app lang=\"cs\"), takes the extracted branch for every route; /akademie took it first (liveness audit row #2 of 2026-12-09)"
 validation:
   - "node scripts/gates/i18n.mjs"
   - "yarn verify"

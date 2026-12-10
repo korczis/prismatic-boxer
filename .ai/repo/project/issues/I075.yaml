@@ -1,0 +1,25 @@
+id: "I075"
+milestone: "M006"
+title: "A section registry gate and a production check for every landing simulator and route"
+slug: "section-gate-and-production-checks"
+priority: "p1"
+profile: "implementation"
+objective: "Add a gate (scripts/gates/sections.mjs, run by scripts/gates/run.mjs) that refuses a <section id> or data-testid emitted by src/landing/render.ts or project.ts that no Playwright spec names, an e2e test iterating the same registry, and production checks: one per landing simulator reaching its computed data-* state, and every route of ROUTES in Czech and English with its h1 and no console error, the kind count taken from the registry."
+why: "Audit rows #8 and #13 (the liveness audit of 2026-12-09 at bcd31589): scripts/coverage.mjs accepts unit coverage for the prerendered landing, so pipeline, explainer, tech, Chorobopis, why, FAQ, shared-*, features-group-*, programmes, algoglyph-visit and footer links have no Playwright assertion; prod.spec.ts has no /en/ page, no landing lab, viewfinder, 3D cards, method replay or vitals, and checks 'kinds.count() > 10' by hand. Being implemented on branch feature/section-gates."
+scope:
+  - "scripts/gates"
+  - "tests/e2e/sections.spec.ts"
+  - "tests/e2e/prod.spec.ts"
+  - "tests/unit/landing-sections.test.ts"
+  - ".github/workflows"
+depends_on: []
+acceptance_criteria:
+  - "node scripts/gates/sections.mjs exits 1 naming a section id no spec names, proven by its --self-test, and exits 0 on the repository"
+  - "tests/e2e/prod.spec.ts opens every route of ROUTES under / and /en/ against production and asserts its h1 and no console error"
+  - "tests/e2e/prod.spec.ts reaches each landing simulator's computed data-* state against production"
+validation:
+  - "yarn verify"
+  - "BASE_URL=https://korczis.github.io/prismatic-boxer/ npx playwright test --project=production"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-09"

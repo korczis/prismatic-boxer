@@ -1,0 +1,28 @@
+id: "I067"
+milestone: "M003"
+title: "Synthetic scenarios as content, seen through a seeded lossy camera"
+slug: "synthetic-scenarios-and-lossy-camera"
+priority: "p3"
+profile: "implementation"
+objective: "What PR #46 (feat/athlete-engine) carried that main still lacks, rebuilt on today's src/demo/synth.ts rather than ported: a scenario file under content/scenarios/ (one file per definition, ADR 0012) that composes the athlete's existing motions (sequence, repeat, mirror, time scale) with stance and lead/rear hands resolved to anatomical sides and a content hash; one seeded observer layer that adds noise, occlusion by joint or role, dropout and a crop to synth.ts poses, and is the only place a pose is corrupted; scripts/replay.mjs --scenario that replays one scenario and reports matched, missed and extra actions and false starts; and an import-boundary test that src/demo/ imports nothing from the analysers but geometry."
+why: "PR #46 was closed on 2026-12-09 as superseded: main delivers its substance in another form (synth.ts with minimum-jerk strokes and southpaw drills, labelled traces and the replay harness of I002, the seeded noise of src/replay/lens.ts, the landing, analyser and 3D laboratories). Its 539-commit-old rewrite of synth.ts into a facade conflicts with ADR 0005 (synth.ts is the one source of poses) and cannot be merged. These four pieces were not delivered elsewhere and serve M003: bad input (occlusion, dropout, a cropped frame) is measured on a known truth before it is refused, and the risk register's H-05 (generator and recogniser sharing assumptions) gets an enforced boundary."
+scope:
+  - "content/scenarios"
+  - "src/demo"
+  - "src/replay"
+  - "scripts/replay.mjs"
+  - "tests"
+  - "docs/replay.md"
+depends_on: []
+acceptance_criteria:
+  - "A scenario file validates against its JSON Schema, every error names a JSON pointer, and the same file and seed give byte-identical frames and the same hash"
+  - "The observer leaves the truth unchanged: a test compares the truth before and after observation, and the noise standard deviation, occlusion and dropout rates it applies are measured back from the frames within a stated error budget"
+  - "node scripts/replay.mjs --scenario <file> reports matched, missed, extra and false starts against the scenario's truth, and CI replays the committed scenarios against a baseline"
+  - "A unit test refuses an import from src/analysis (other than geometry) or src/kernel into src/demo or the observer"
+validation:
+  - "yarn test"
+  - "node scripts/replay.mjs"
+  - "node scripts/coverage.mjs"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-09"

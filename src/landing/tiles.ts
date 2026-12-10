@@ -32,11 +32,14 @@ const W = 160;
 const H = 120;
 const PAD = 12;
 
-/** One pose as a light SVG drawing, seen from the card's own camera. */
-export function stillSvg(motion: Motion, t: number, [yaw, pitch]: Tile['view']): string {
+/** One pose as a light SVG drawing, seen from the card's own camera, without the `hidden`
+ *  landmarks (a camera at a desk does not see the legs) or a bone that ends in one. */
+export function stillSvg(motion: Motion, t: number, [yaw, pitch]: Tile['view'],
+  hidden: readonly number[] = []): string {
   const y = (yaw * Math.PI) / 180;
   const p = (pitch * Math.PI) / 180;
-  const joints = [...new Set(BONES.flat())];
+  const bones = BONES.filter((b) => !b.some((j) => hidden.includes(j)));
+  const joints = [...new Set(bones.flat())];
   const pts = pose(motion, t, t)!.world.map((l) => [l.x * Math.cos(y) + l.z * Math.sin(y),
     l.y * Math.cos(p) - (l.z * Math.cos(y) - l.x * Math.sin(y)) * Math.sin(p)]);
   const range = (k: number) => [Math.min(...joints.map((j) => pts[j][k])),
@@ -49,7 +52,7 @@ export function stillSvg(motion: Motion, t: number, [yaw, pitch]: Tile['view']):
   const [nx, ny] = at(LM.nose).split(' ');
   return `<svg viewBox="0 0 ${W} ${H}" class="h-full w-full" aria-hidden="true" fill="none" `
     + 'stroke="#d9f63f" stroke-width="3" stroke-linecap="round">'
-    + `<path d="${BONES.map(([a, b]) => `M${at(a)}L${at(b)}`).join('')}"/>`
+    + `<path d="${bones.map(([a, b]) => `M${at(a)}L${at(b)}`).join('')}"/>`
     + `<circle cx="${nx}" cy="${ny}" r="5" fill="#d9f63f"/></svg>`;
 }
 

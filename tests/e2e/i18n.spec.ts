@@ -1,9 +1,11 @@
 import type { Page } from '@playwright/test';
 import { translate } from '../../src/i18n/t';
+import { EXTRACTED_VIEWS } from '../../src/i18n/views';
 import { routeName, ROUTES } from '../../src/ui/routes';
 import { onItsDevice, withoutLayer } from './a11y';
 import { axeOn } from './axe';
 import { expect, test } from './fixtures';
+import { unmarkedCzech } from './language';
 
 // Rule project.bilingual-web (ADR 0014): the landing and every route in both languages, the
 // entry by the browser's language, the switcher's round trip and the choice kept, and axe in both
@@ -44,6 +46,9 @@ test.describe('a browser that speaks English', () => {
   });
 
   test('every route of the app has its English name, title and navigation', async ({ page }) => {
+    // Every extracted view but the 404 page is a route, so the loop below judges each of them.
+    expect(ROUTES.filter((r) => EXTRACTED_VIEWS.has(r.path)))
+      .toHaveLength(EXTRACTED_VIEWS.size - 1);
     await page.goto('./en/app/');
     await expectLanguage(page, 'en');
     await expect(page.getByTestId('skip')).toHaveText('Skip to content');
@@ -54,8 +59,16 @@ test.describe('a browser that speaks English', () => {
       await expect(page).toHaveTitle(r.path === '/k' ? /Prismatic BoxER/
         : `${name} · Prismatic BoxER`);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-      // A view not yet extracted says it is Czech; the shell around it is English.
-      await expect(page.locator('#app')).toHaveAttribute('lang', 'cs');
+      if (EXTRACTED_VIEWS.has(r.path)) {
+        // An extracted view (src/i18n/views.ts) is English: it inherits the page's language,
+        // and what is still Czech in it (the registry's rows) says so itself.
+        await expect(page.locator('#app h1')).toHaveText(name);
+        await expect(page.locator('#app')).not.toHaveAttribute('lang', /./);
+        expect(await unmarkedCzech(page), r.path).toEqual([]);
+      } else {
+        // A view not yet extracted says it is Czech; the shell around it is English.
+        await expect(page.locator('#app')).toHaveAttribute('lang', 'cs');
+      }
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('./en/app/#/historie');

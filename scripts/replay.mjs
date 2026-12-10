@@ -56,7 +56,9 @@ async function main(argv) {
       for (const exercise of ['pushups', 'armCircles']) {
         const result = report.byExercise[exercise];
         console.log(`${exercise.padEnd(11)} labelled ${result.labelled}  counted ${result.counted}`
-          + `  precision ${result.precision.toFixed(4)}  recall ${result.recall.toFixed(4)}`);
+          + `  precision ${score.formatMetric(result.precision)}`
+          + `  recall ${score.formatMetric(result.recall)}`
+          + `  F1 ${score.formatMetric(result.f1)}`);
       }
       console.log(`${definition.id}: cycleMs=${definition.cycleMs}, `
         + `bottomHeightM=${definition.bottomHeightM} m; 4 push-ups and arm-circle flow expected`);
@@ -85,12 +87,17 @@ async function main(argv) {
     const broken = [];
     for (const r of reports) {
       for (const [ex, s] of Object.entries(r.byExercise)) {
+        const interval = s.recallInterval?.map(score.formatMetric).join('-') ?? 'n/a';
         console.log(`${r.trace.padEnd(12)} ${ex.padEnd(11)} labelled ${String(s.labelled).padStart(4)}`
-          + `  counted ${String(s.counted).padStart(4)}  precision ${s.precision.toFixed(4)}`
-          + `  recall ${s.recall.toFixed(4)}`);
+          + `  counted ${String(s.counted).padStart(4)}`
+          + `  precision ${score.formatMetric(s.precision)}`
+          + `  recall ${score.formatMetric(s.recall)}`
+          + `  recall 95% CI ${interval}`
+          + `  F1 ${score.formatMetric(s.f1)}`);
       }
       console.log(`${r.trace.padEnd(12)} false starts ${r.falseStarts} in ${r.negativeMinutes} `
-        + 'negative minute(s)');
+        + `negative minute(s); rate ${r.falseStartsPerNegativeMinute ?? 'n/a'}`
+        + ' false-start session(s) per negative minute');
       if (!baseline[r.trace]) broken.push(`${r.trace}: no baseline; run --baseline`);
       else broken.push(...score.regressions(r, baseline[r.trace]));
     }

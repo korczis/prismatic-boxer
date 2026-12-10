@@ -78,6 +78,17 @@ describe('framing', () => {
     for (const ex of EXERCISES) expect(NEEDS[ex].length).toBeGreaterThan(0);
   });
 
+  it('reports the model confidence separately from joints that are clipped out of the picture', () => {
+    const clipped = structuredClone(windmill);
+    for (const id of [LM.lElbow, LM.rElbow, LM.lWrist, LM.rWrist]) clipped.image[id].x = 1.2;
+    const f = assessFraming(clipped);
+    expect(f.missing.armCircles).toContain('elbows');
+    expect(f.missing.armCircles).toContain('wrists');
+    // The model can be confident about a point and still place it outside the visible frame.
+    expect(f.confidence.elbows).toBeGreaterThan(0.5);
+    expect(f.confidence.wrists).toBeGreaterThan(0.5);
+  });
+
   it('keeps the arm reach in proportion to the synthetic athlete', () => {
     const w = pose('idle', 0)!.world;
     const armLen = dist(w[LM.lShoulder], w[LM.lElbow]) + dist(w[LM.lElbow], w[LM.lWrist]);

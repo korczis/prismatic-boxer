@@ -179,7 +179,8 @@ test('the analyses show each new exercise: its trend and its bests', async ({ pa
   for (const [ex, metric] of [['lunges', 'volume'], ['jumpingJacks', 'tempo'],
     ['plank', 'work']] as const) {
     await page.goto(`${APP}#/analyza?demo=1&ex=${ex}&metric=${metric}`);
-    await expect(page.getByTestId('filter-ex')).toHaveValue(ex);
+    // The filters come with the drawn demo, computed in workers (#117): CI-sized limit.
+    await expect(page.getByTestId('filter-ex')).toHaveValue(ex, { timeout: 30_000 });
     await expect(page.getByTestId('chart-trend')).toBeVisible();
     await expect(page.getByTestId(`bests-${ex}`).getByTestId('best').first()).toBeVisible();
   }
