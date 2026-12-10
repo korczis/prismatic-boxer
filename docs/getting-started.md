@@ -108,6 +108,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Definitions, one file each](content.md) | A threshold is one file under `content/thresholds/`; an exercise is its logic beside its interface (`content/exercises/<id>.rhai` and `<id>.json`). |
 | [Embedding the 3D skeleton](embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](entities.md) | Everything that can have a page has one. |
+| [Does it really exist?](existence.md) | Every feature of BoxER, judged on whether it really exists: tested, documented, deployed, explained where it is used, shown on the landing, served by the API and MCP, and verified on production. |
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Live camera diagnostics](live-input-diagnostics.md) | Punches and shoulder-height arm circles need shoulders, at least one elbow and one wrist to be inside the frame with usable model visibility. |

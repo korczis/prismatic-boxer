@@ -447,6 +447,18 @@
       "cs": "Záznam funkce",
       "en": "Feature record"
     },
+    "feature.existence-matrix.title": {
+      "cs": "Existuje to doopravdy?",
+      "en": "Does it really exist?"
+    },
+    "feature.existence-matrix.line": {
+      "cs": "U každé funkce tabulka odvozená při sestavení ukáže testy, dokumentaci, nasazení, vysvětlení, úvodní stránku, API, MCP a ověření na produkci, každou buňku s odkazem na důkaz.",
+      "en": "For every feature, a table derived at build time shows its tests, docs, deployment, explanation, landing, API, MCP and production check, each cell linked to its evidence."
+    },
+    "feature.existence-matrix.action": {
+      "cs": "Otevřít tabulku",
+      "en": "Open the table"
+    },
     "feature.release-train.title": {
       "cs": "Vydání na ověřeném commitu",
       "en": "Releases on a verified commit"

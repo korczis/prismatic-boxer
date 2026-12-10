@@ -86,6 +86,7 @@ first pull request; [the app, view by view](docs/app.md) says in English what ea
 - [The landing page and its social card](#the-landing-page-and-its-social-card)
 - [Run it locally](#run-it-locally)
 - [Quality and gates](#quality-and-gates)
+- [Does it really exist?](#does-it-really-exist)
 - [Deployment](#deployment)
 - [Releases](#releases)
 - [What it does](#what-it-does)
@@ -636,6 +637,23 @@ The demo athlete's recording, read as the app reads a steady camera (with its fi
 
 Suites, gates and the production check: [docs/testing.md](docs/testing.md).
 
+## Does it really exist?
+
+A feature exists only when it is tested, documented, deployed, explained where it is used, shown
+on the landing, served by the API and MCP and verified on production. The existence matrix
+([`scripts/existence.mjs`](scripts/existence.mjs)) derives each of those for every feature record,
+and the gate [`scripts/gates/existence.mjs`](scripts/gates/existence.mjs) refuses a new gap
+([`project.existence-matrix`](.ai/repo/rules/project/existence-matrix.v1.md)).
+
+<!-- boxer:derived:begin existence -->
+27 features, 58 open gaps, listed in [`scripts/gates/existence-baseline.json`](scripts/gates/existence-baseline.json), which only shrinks. The whole matrix: [docs/existence.md](docs/existence.md) and [/projekt/#existence](https://korczis.github.io/prismatic-boxer/projekt/#existence).
+
+| Column | unit | e2e | docs | deployed | explained | landing | api | mcp | prod |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gaps | 0 | 0 | 0 | 0 | 4 | 0 | 27 | 27 | 0 |
+| not applicable | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+<!-- boxer:derived:end existence -->
+
 ## Deployment
 
 A push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/pages.yml): CI (the
@@ -690,6 +708,7 @@ rests on:
 | [Czech and English](.ai/repo/features/i18n.md) | Every page in Czech at its own address and in English under en/, chosen by the address, the visitor's choice or the browser, with a switcher that keeps the place. | [ADR 0014](.ai/repo/adrs/0014-the-served-web-speaks-czech-and-english-with-a-switcher-and-.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `draft` |
 | [Installable app](.ai/repo/features/installable-app.md) | Nainstalovat - the app installs from the browser and serves a whole training offline, with the camera too once the app is installed or the camera was used, one cache per deployed commit. | — | `stable` |
 | [Legs and core](.ai/repo/features/legs-and-core.md) | Squats counted to depth, lunges counted per leg, jumping jacks with their tempo and a plank timed only while the body line holds, each told apart from the other exercises by itself. | — | `stable` |
+| [Existence matrix](.ai/repo/features/existence-matrix.md) | Does it really exist? For every feature, its tests, documents, build, explanation, landing card, API, MCP tool and production check, derived and linked. | — | `stable` |
 | [Biomechanics HUD](.ai/repo/features/biomechanics-hud.md) | Joint angles, punch speed, sway, energy and rep tempo drawn over the live picture, charted live, and explained with their formula and limits. | [ADR 0003](.ai/repo/adrs/0003-a-dependency-free-rust-webassembly-kernel-with-a-typescript-.md) [ADR 0009](.ai/repo/adrs/0009-one-metric-table-declares-every-biomechanical-measure-and-ev.md) | `stable` |
 | [Guided routine](.ai/repo/features/guided-routine.md) | Točení rukama, Kliky and Shadowboxing as one live-guided routine with sound cues, gloves-first controls and one record at the end. | [ADR 0002](.ai/repo/adrs/0002-one-guided-routine-makes-one-journal-record-idempotent-by-ru.md) [ADR 0008](.ai/repo/adrs/0008-the-product-speaks-czech-code-documents-and-records-are-engl.md) | `stable` |
 | [README figures](.ai/repo/features/readme-figures.md) | Every figure in the README and docs is rendered from the repository - the engine, the analysers, the import graph - and CI refuses a stale one. | [ADR 0010](.ai/repo/adrs/0010-documentation-is-derived-from-the-repository-and-refused-in-.md) | `stable` |
@@ -755,7 +774,7 @@ rejected and what it costs. Knowledge, rules and gates: [docs/ai.md](docs/ai.md)
 ## Supervised by Majordomus
 
 <!-- boxer:derived:begin ai -->
-Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 84 rules in force (project: 20, vendor/fleet: 3, vendor/majordomus: 61).
+Default profile `implementation` · UI kit declared `flowbite-pro` · visibility `public` · 85 rules in force (project: 21, vendor/fleet: 3, vendor/majordomus: 61).
 
 A task finishes only when `scope_respected`, `verification_ran`, `state_updated`, `no_open_blockers`, `note_present`, `publication_current` hold. Every rule, linked: [docs/ai.md](docs/ai.md).
 <!-- boxer:derived:end ai -->
@@ -797,6 +816,7 @@ every line you add (the UI in Playwright), `yarn verify` green, and a pull reque
 | [Definitions, one file each](docs/content.md) | A threshold is one file under `content/thresholds/`; an exercise is its logic beside its interface (`content/exercises/<id>.rhai` and `<id>.json`). |
 | [Embedding the 3D skeleton](docs/embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](docs/entities.md) | Everything that can have a page has one. |
+| [Does it really exist?](docs/existence.md) | Every feature of BoxER, judged on whether it really exists: tested, documented, deployed, explained where it is used, shown on the landing, served by the API and MCP, and verified on production. |
 | [Getting started](docs/getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](docs/glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Live camera diagnostics](docs/live-input-diagnostics.md) | Punches and shoulder-height arm circles need shoulders, at least one elbow and one wrist to be inside the frame with usable model visibility. |
