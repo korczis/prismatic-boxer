@@ -129,6 +129,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 <!-- boxer:derived:begin knowledge -->
 | Note | Class | Read it | Date |
 | --- | --- | --- | --- |
+| [Why CI fails where local runs pass: worker-computed views, swallowed lost-chunk events, a missing kernel in the production job, one test per item](../.ai/repo/knowledge/curated/ci-timing-and-production-checks.md) | `fact` | Before writing or fixing an end-to-end test that waits on the demo analyses, a lost chunk, the landing's live parts or a long sweep, or a production check that computes an expected value in Node. | 2026-12-10 |
 | [A speed over one frame needs the camera's frame spacing, not the page's callback time](../.ai/repo/knowledge/curated/frame-times-from-the-stream.md) | `lesson` | Before computing any per-frame speed, velocity, power or tempo from camera frames, or when a measured speed varies more than the movement did. | 2026-12-07 |
 | [Running the end-to-end suite in a worktree: its own port, a root-based build, the pose specs alone](../.ai/repo/knowledge/curated/running-the-suites-locally.md) | `fact` | Before running Playwright locally, in a linked worktree, beside another checkout's preview server, or when a pose spec times out only locally. | 2026-12-07 |
 | [Independent review: Codex works when its stdin is closed; the Gemini CLI is no longer supported](../.ai/repo/knowledge/curated/advisors-on-this-machine.md) | `lesson` | When a step should be discussed with another model before it lands (the owner asks for it), or when an advisor command hangs or fails. | 2026-12-06 |
@@ -163,6 +164,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 | [`project.viz-ergonomics`](../.ai/repo/rules/project/viz-ergonomics.v1.md) | Every visual is a model the person drives, through one chart layer | blocking | project |
 | [`project.wasm-kernel-tested`](../.ai/repo/rules/project/wasm-kernel-tested.v1.md) | The Rust WebAssembly kernel agrees with its TypeScript oracle | blocking | project |
 | [`fleet.a-missing-or-cancelled-check-is-not-a-verdict`](../.ai/repo/rules/vendor/fleet/rules/a-missing-or-cancelled-check-is-not-a-verdict.v1.md) | A missing or cancelled check is not a verdict | advisory | vendor/fleet |
+| [`fleet.capability-exists-on-every-surface`](../.ai/repo/rules/vendor/fleet/rules/capability-exists-on-every-surface.v1.md) | A capability exists only when it is tested, documented, deployed, explained, wired into the UI, served by an API and an MCP tool, and shown on the landing | blocking | vendor/fleet |
 | [`fleet.done-means-deployed-and-verified`](../.ai/repo/rules/vendor/fleet/rules/done-means-deployed-and-verified.v1.md) | Work exists only once it is on the trunk, deployed and verified in production | blocking | vendor/fleet |
 | [`fleet.ui-uses-flowbite-pro`](../.ai/repo/rules/vendor/fleet/rules/ui-uses-flowbite-pro.v1.md) | Every user interface is built on Flowbite Pro | blocking | vendor/fleet |
 | [`majordomus.adr-integrity`](../.ai/repo/rules/vendor/majordomus/rules/adr-integrity.v1.md) | Architecture decision integrity | blocking | vendor/majordomus |
