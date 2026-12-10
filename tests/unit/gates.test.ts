@@ -495,6 +495,7 @@ describe('claims gate (plan issue I014)', () => {
     ]);
     expect(claimOf('m.accuracy ${x}')).toBeNull();
     expect(claimOf('accuracyBody: 1')).toBeNull();
+    expect(claimOf('tests/unit/accuracy.test.ts · tests/unit/viz3d.test.ts')).toBeNull();
     expect(claimOf('přesnosti ${x}')).toBe('an accuracy figure');
     expect(claimOf('F1 0,8')).toBe('an accuracy figure');
     expect(claimOf('60 % délky', true)).toBeNull();
