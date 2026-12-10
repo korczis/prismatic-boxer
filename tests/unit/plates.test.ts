@@ -123,7 +123,9 @@ describe('the plates in the Markdown (scripts/readme/plates.mjs)', () => {
     for (const p of PLATES) expect(out).toContain(`(${plateUrl(p.id)})`);
     expect(out).toContain(`${SITE}app/#/k/metric/punchForce`);
     expect(out).toContain('*(model)*');
-    expect(out).toContain('| the landing page |');
+    // A plate that explains no row and no document is linked from the landing alone.
+    const alone = { ...family, PLATES: [{ ...family.PLATES[0], about: [], docs: [] }] };
+    expect(md.readmeRegion(alone, world, SITE)).toContain('| the landing page |');
   });
 
   it('writes one region per document named, each plate with its sections there', async () => {

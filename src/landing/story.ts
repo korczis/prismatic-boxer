@@ -654,8 +654,8 @@ export const STORY = {
     title: 'Jak to počítá',
     lead: 'Grafy a přehrání na téhle stránce počítá stejný kód, který běží v aplikaci; odhady '
       + 'jsou označené ≈.',
-    /** Each number, what it counts and where (an app route; `uploads` is counted by the build in
-     *  the sources, src/landing/showcase.ts `uploadCalls`). */
+    /** Each number, what it counts and where (an app route; `uploads` is counted by the build:
+     *  the local-only gate's findings, src/landing/showcase.ts `uploadCalls`). */
     stats: [
       { id: 'landmarks', value: LANDMARK_COUNT, label: 'bodů těla v každém snímku',
         href: '#/k/term/landmark' },

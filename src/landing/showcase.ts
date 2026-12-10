@@ -5,6 +5,7 @@
 // at the next build. Node only (node:fs), like src/landing/project.ts.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { check as localOnly } from '../../scripts/gates/local-only.mjs';
 import { records, type AiRecord } from './ai-records';
 import { STRINGS, tr, type Pair } from './showcase-i18n';
 
@@ -186,17 +187,11 @@ const read = (root: string, p: string): string =>
 const count = (text: string, re: RegExp): number => text.match(re)?.length ?? 0;
 
 /**
- * A call that could send something off the device: a beacon, a socket, a request object, a peer
- * connection or a POST. Written so this line does not match itself.
+ * The network requests the app's own code makes with no reason written beside them: the findings
+ * of the local-only gate (scripts/gates/local-only.mjs, rule project.user-data-stays-local). The
+ * landing's "frames sent off the device" is this count; CI refuses any build where it is not 0.
  */
-export const UPLOAD_CALL = new RegExp(['navigator\\.sendBeacon', 'new\\sWebSocket',
-  'new\\sXMLHttpRequest', 'RTC[P]eerConnection', 'method:\\s*[\'"]POST[\'"]'].join('|'), 'g');
-
-/** How many such calls the app's sources hold (src/): the landing's "0 frames sent" is this. */
-export function uploadCalls(root = process.cwd()): number {
-  return filesUnder(root, 'src').filter((p) => /\.(ts|js|mjs)$/.test(p))
-    .reduce((n, p) => n + count(read(root, p), UPLOAD_CALL), 0);
-}
+export const uploadCalls = (root = process.cwd()): number => localOnly(root).length;
 
 /** A test declared in source: `test('…'`, `it('…'`, `test.skip(…` and the like. */
 export const TEST_DECLARATION = /^\s*(?:test|it)(?:\.(?:only|skip|fixme|fail))?\(\s*['"`]/gm;
