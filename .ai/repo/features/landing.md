@@ -23,8 +23,10 @@ step naming the mechanism behind it. Live cards show every exercise and boxing t
 motion. The page also charts measured motion and starts the app in camera, demo or routine mode.
 A laboratory runs the athlete at a chosen speed and camera noise through the app's live
 biomechanics charts; further sections show the Prismatic family, the algoglyph physics and what
-is new in the app, each news item as a live card of the carousel (`#ukazky`) that plays the
-demo athlete through the shared 3D skeleton and links to the item's page in the app. The footer links the app, the docs and the family, and lists the owner's
+is new in the app: the news (`#novinky`, `src/landing/news.ts`) is every feature record that a
+feat change of the changelog names by its id or a tag, release by release, and each entry whose
+record has a `Plays` line is a live card of the carousel (`#ukazky`) that plays the demo athlete
+through the shared 3D skeleton and links to the feature's place in the app and to its entry. The footer links the app, the docs and the family, and lists the owner's
 projects BoxER is built on, from `src/landing/ecosystem.ts`.
 
 ### Honest claims (plan issues I014 and I025)

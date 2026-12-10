@@ -50,3 +50,4 @@ a measured impact.
 ## On the landing
 
 - Opens: `app/#/laborator`
+- Plays: `technique=hook camera=three-quarter`

@@ -1,27 +1,33 @@
-// The live cards of the landing's carousel, derived at build time from the news list
-// (src/landing/family.ts NEWS): one card per item, playing what the item declares, leading to
-// where the item is in the app, named in the catalogue's words. An item added there is a card
-// here with no edit; nothing in this module names an item.
+// The live cards of the landing's carousel, derived at build time from the news
+// (src/landing/news.ts): one card per entry whose feature record says what it plays (its
+// `Plays` line), in news order, playing that, leading to the feature's place in the app (its
+// `Opens` line) and to its entry of the news, named in the catalogue's words. A record that
+// gains a Plays line and a feat change is a card here with no edit; nothing in this module names
+// a feature.
 import { TECHNIQUES } from '../analysis/techniques';
 import type { Motion } from '../demo/synth';
-import { techniqueKindOf } from '../entities/kinds/refs';
-import { entityHref } from '../entities/route';
 import { GUIDES } from '../guides/catalogue';
+import { MESSAGES } from '../i18n/t';
 import { FIGURE_AT, FIGURE_PITCH, FIGURE_YAW } from '../ui/figure';
-import { JOINT_GROUPS } from '../vision/framing';
+import { JOINT_GROUPS, type JointGroup } from '../vision/framing';
 import { PRESET_VIEWS } from '../viz3d/spec';
 import { planById } from '../workout/plans';
 import { LOOPS } from './card-state';
-import { NEWS, type LivePreview, type News } from './family';
 import type { Clip } from './live-clip';
-import { APP_ROUTES } from './story';
+import { news, newsAnchor, playing, type LivePreview, type NewsEntry } from './news';
 import { stillSvg } from './tiles';
+
+/** What a card is made from: a news entry and what it plays. */
+export type CardEntry = Pick<NewsEntry, 'id' | 'opens' | 'version'> & { plays: LivePreview };
 
 export interface LiveCard {
   id: string;
-  /** Where the card leads: the item's first page of the app, else the page of what it plays. */
+  /** Where the card leads: the feature's place, under `base`. */
   href: string;
-  /** Catalogue keys: the item's title, and the name of each thing its card plays. */
+  /** The feature's entry in the landing's news (`#novinka-<id>`), and its release. */
+  news: string;
+  version: string;
+  /** Catalogue keys: the feature's title, and the name of each thing its card plays. */
   title: string;
   plays: string[];
   clip: Clip;
@@ -39,8 +45,6 @@ interface Subject extends Pick<Clip, 'exercises' | 'technique'> {
   /** The pose of the still. */
   at: { motion: Motion; t: number };
   plays: string[];
-  /** Its page in the app, for an item that names none. */
-  page: { kind: string; id: string };
 }
 
 /** What a preview plays, checked against the registries it names. */
@@ -48,43 +52,61 @@ function subject(p: LivePreview, id: string): Subject {
   if (p.technique) {
     const t = TECHNIQUES.find((x) => x.id === p.technique);
     if (!t) throw new Error(`news ${id}: no technique ${p.technique}`);
+    if (!MESSAGES.has(`terms.${t.id}`)) throw new Error(`news ${id}: ${t.id} has no terms name`);
     const { motion, from, to } = t.figure;
     return { technique: t.id, view: [FIGURE_YAW, FIGURE_PITCH],
-      at: { motion, t: from + (to - from) * FIGURE_AT }, plays: [`terms.${t.id}`],
-      page: { kind: techniqueKindOf(t), id: t.id } };
+      at: { motion, t: from + (to - from) * FIGURE_AT }, plays: [`terms.${t.id}`] };
   }
   const plan = p.plan ? planById(p.plan) : undefined;
   if (p.plan && !plan) throw new Error(`news ${id}: no plan ${p.plan}`);
   const list = plan ? [...new Set(plan.days[0].steps.map((s) => s.exercise))]
     : p.exercise ? [p.exercise] : [];
   if (!list.length) throw new Error(`news ${id}: its live card plays nothing`);
+  const unknown = list.find((x) => !GUIDES[x]);
+  if (unknown) throw new Error(`news ${id}: no exercise ${unknown}`);
   const exercises = list.map((exercise) => ({ exercise, motion: GUIDES[exercise].motion }));
   const [first] = exercises;
   return { exercises, view: GUIDES[first.exercise].view,
     at: { motion: first.motion, t: LOOPS[first.exercise].ms * LOOPS[first.exercise].still },
-    plays: list.map((x) => `labels.exercise.${x}`),
-    page: plan ? { kind: 'plan', id: plan.id } : { kind: 'exercise', id: first.exercise } };
+    plays: list.map((x) => `labels.exercise.${x}`) };
 }
 
-/** The card of one news item, links under `base`. */
-export function liveCard(base: string, x: News): LiveCard {
-  const s = subject(x.live, x.id);
-  const preset = x.live.camera ? PRESET_VIEWS[x.live.camera as keyof typeof PRESET_VIEWS] : null;
+/** The camera preset a preview names, checked. */
+function presetOf(p: LivePreview, id: string) {
+  if (!p.camera) return null;
+  const preset = PRESET_VIEWS[p.camera as keyof typeof PRESET_VIEWS];
+  if (!preset) throw new Error(`news ${id}: no camera ${p.camera}`);
+  return preset;
+}
+
+/** The joints a preview hides, every group checked. */
+function hiddenOf(p: LivePreview, id: string): number[] {
+  return (p.hidden ?? []).flatMap((g: JointGroup) => {
+    if (!JOINT_GROUPS[g]) throw new Error(`news ${id}: no joint group ${g}`);
+    return JOINT_GROUPS[g];
+  });
+}
+
+/** The card of one news entry, links under `base`. */
+export function liveCard(base: string, x: CardEntry): LiveCard {
+  const s = subject(x.plays, x.id);
+  const preset = presetOf(x.plays, x.id);
   const view = preset ? [preset.yaw, preset.pitch] as const : s.view;
-  const hidden = (x.live.hidden ?? []).flatMap((g) => JOINT_GROUPS[g]);
-  const route = x.routes?.[0];
+  const hidden = hiddenOf(x.plays, x.id);
   return {
     id: x.id,
-    href: route ? `${base}app/${APP_ROUTES[route]}` : `${base}app/${entityHref(s.page)}`,
-    title: `news.${x.id}.title`,
+    href: `${base}${x.opens}`,
+    news: `#${newsAnchor(x.id)}`,
+    version: x.version,
+    title: `showcase.feature.${x.id}.title`,
     plays: s.plays,
     clip: { ...(s.exercises ? { exercises: s.exercises } : { technique: s.technique }),
       camera: { yaw: view[0], pitch: view[1], dist: preset?.dist ?? DIST }, hidden,
-      ...(x.live.colorBy ? { colorBy: x.live.colorBy } : {}) },
+      ...(x.plays.colorBy ? { colorBy: x.plays.colorBy } : {}) },
     still: stillSvg(s.at.motion, s.at.t, view, hidden),
   };
 }
 
-/** Every card, in the order of the news list. */
-export const liveCards = (base: string, news: readonly News[] = NEWS): LiveCard[] =>
-  news.map((x) => liveCard(base, x));
+/** Every card: one per news entry that plays something, in news order. */
+export const liveCards = (base: string, entries: readonly NewsEntry[] = news()): LiveCard[] =>
+  playing(entries).map((x) => liveCard(base, x));

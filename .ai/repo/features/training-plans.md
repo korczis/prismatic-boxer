@@ -30,3 +30,4 @@ It does not adapt targets to the person, and it keeps no state outside the journ
 ## On the landing
 
 - Opens: `app/#/plany`
+- Plays: `plan=zacatecnik`

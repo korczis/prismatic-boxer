@@ -40,3 +40,4 @@ as a high plank.
 ## On the landing
 
 - Opens: `app/#/navody?ex=squats`
+- Plays: `exercise=squats`

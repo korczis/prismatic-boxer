@@ -346,6 +346,8 @@ describe('the bilingual pages', () => {
     expect(fillMessages('<p title="{{t:shell.brand}}">', 'cs'))
       .toBe('<p title="Prismatic BoxER">');
     expect(() => fillMessages('{{t:shell.nope}}', 'cs')).toThrow('no message shell.nope');
+    // A feature's id holds hyphens (src/landing/news.ts names its card words by it).
+    expect(fillMessages('{{t:showcase.feature.legs-and-core.title}}', 'en')).toBe('Legs and core');
     // A part already extracted says its own language inside a body still marked Czech.
     expect(fillMessages('<section lang="{{lang}}">{{t:news.carousel.plays}}</section>', 'en'))
       .toBe('<section lang="en">Live</section>');

@@ -5,6 +5,7 @@ import { ECOSYSTEM } from '../../src/landing/ecosystem';
 import { runReplay } from '../../src/landing/evidence';
 import { LAB_CHARTS } from '../../src/landing/lab';
 import { liveCards } from '../../src/landing/live-cards';
+import { news } from '../../src/landing/news';
 import { tiles } from '../../src/landing/tiles';
 import { cspMeta } from '../../src/privacy/local';
 import { ROUTES, routeName } from '../../src/ui/routes';
@@ -66,11 +67,16 @@ test('the landing links the owner\'s projects BoxER is built on', async ({ page 
   }
 });
 
-test('the carousel\'s live cards play on production and lead into the app, in both languages',
+test('the news and the live cards are derived on production and lead on, in both languages',
   async ({ page, baseURL }) => {
     const base = new URL(baseURL!).pathname;
     for (const [prefix, lang] of [['', 'cs'], ['en/', 'en']] as const) {
       await page.goto(`./${prefix}`);
+      // The news is the changelog's feat changes over the feature records (src/landing/news.ts).
+      const entries = page.locator('#novinky [data-news]');
+      await expect(entries).toHaveCount(news().length);
+      expect(await entries.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.news)))
+        .toEqual(news().map((e) => e.id));
       const carousel = page.getByTestId('carousel');
       await carousel.scrollIntoViewIfNeeded();
       await expect(page.locator('#ukazky')).toHaveAttribute('lang', lang);

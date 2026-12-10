@@ -50,7 +50,7 @@ export function checkCatalogue(root) {
 export function checkPageKeys(root) {
   const keys = new Set(keysOf(loadCatalogue(root).namespaces));
   return pageSources(root).flatMap((path) => read(root, path).split('\n').flatMap((l, i) =>
-    [...l.matchAll(/\{\{t:([\w.]+)\}\}/g)].filter((m) => !keys.has(m[1]))
+    [...l.matchAll(/\{\{t:([\w.-]+)\}\}/g)].filter((m) => !keys.has(m[1]))
       .map((m) => ({ path, line: i + 1,
         message: `{{t:${m[1]}}} is no message of content/i18n` }))));
 }

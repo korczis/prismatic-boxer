@@ -13,7 +13,7 @@ rules: [project.new-code-tested, project.e2e-covers-ui, project.mobile-first, pr
 docs: [docs/routine.md]
 adrs: [adr-0002]
 related: [guided-routine, camera-recognition, journal-history]
-tags: [routine, coaching, progression, journal]
+tags: [routine, coaching, progression, journal, workout]
 ---
 
 ## What it does

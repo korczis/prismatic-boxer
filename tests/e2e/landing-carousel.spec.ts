@@ -1,12 +1,13 @@
 import type { Page } from '@playwright/test';
 import { translate } from '../../src/i18n/t';
-import { NEWS } from '../../src/landing/family';
 import { liveCards } from '../../src/landing/live-cards';
 import { expect, test } from './fixtures';
 
-// The landing's carousel (#ukazky) as live cards, in a real browser: one card per item of the
-// news list, the shown one playing the demo athlete through the shared 3D skeleton, each one
-// link to where its item is in the app, in Czech and in English, a still under reduced motion.
+// The landing's carousel (#ukazky) as live cards, in a real browser: one card per entry of the
+// news whose feature record says what it plays (src/landing/news.ts), the shown one playing the
+// demo athlete through the shared 3D skeleton, each one link to where its feature is in the app
+// with a link to its entry of the news under it, in Czech and in English, a still under reduced
+// motion.
 
 const cards = liveCards('/');
 const slide = (page: Page, i: number) => page.getByTestId(`slide-${i}`);
@@ -23,13 +24,13 @@ async function open(page: Page, path = './'): Promise<void> {
   await expect(page.getByTestId('carousel')).toHaveAttribute('data-ready', 'true');
 }
 
-test('the cards are the news list, and the one shown plays live, one at a time', async ({
+test('the cards are the news that plays, and the one shown plays live, one at a time', async ({
   page,
 }) => {
   await open(page);
   const n = await page.locator('#ukazky [aria-roledescription="slide"]').count();
-  expect(n).toBe(NEWS.length);
-  for (const [i, x] of NEWS.entries()) {
+  expect(n).toBe(cards.length);
+  for (const [i, x] of cards.entries()) {
     await expect(slide(page, i)).toHaveAttribute('data-news', x.id);
   }
   for (const i of cards.keys()) {
@@ -88,6 +89,26 @@ for (const lang of ['cs', 'en'] as const) {
       await expect(page).toHaveURL((u) => `${u.pathname}${u.hash}` === href);
       await expect(page.locator('html')).toHaveAttribute('data-route', /^\/\w/);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    }
+  });
+}
+
+for (const lang of ['cs', 'en'] as const) {
+  test(`every card leads to its entry of the news, in ${lang}`, async ({ page }) => {
+    await open(page, lang === 'cs' ? './' : './en/');
+    for (const [i, c] of cards.entries()) {
+      const link = page.getByTestId(`slide-news-${i}`);
+      await page.getByTestId(`slide-dot-${i}`).click();
+      await expect(link).toHaveAttribute('href', c.news);
+      await expect(link).toHaveText(`${translate('news.carousel.entry', undefined, lang)} `
+        + `v${c.version}`);
+      await link.click();
+      await expect(page).toHaveURL((u) => u.hash === c.news);
+      const entry = page.locator(c.news);
+      await expect(entry).toHaveAttribute('data-news', c.id);
+      // The browser's own word that the link went there (a late image may shift the scroll).
+      await expect(page.locator(`${c.news}:target`)).toHaveCount(1);
+      await expect(entry.locator('h4')).toHaveText(translate(c.title, undefined, lang));
     }
   });
 }
