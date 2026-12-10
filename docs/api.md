@@ -18,7 +18,7 @@ flowchart LR
   schema --> oas[openapi.json]
   files --> pages[GitHub Pages]
   files --> mcp[MCP server<br/>scripts/mcp.mjs]
-  pages --> app[The app's section<br/>#/zmeny?api]
+  pages --> app[The app's page<br/>#/api]
 ```
 
 ## Where it lives
@@ -34,24 +34,30 @@ flowchart LR
 - **One row:** `api/v1/<lang>/<resource>/<id>.json` for the resources whose rows have more than
   the list shows: an exercise with its interface, Rhai script, thresholds, faults and guide; a
   kind with every row of it.
-- **In the app:** the changes page ends with the API section (`app/#/zmeny?api`): every resource,
-  its files, a button that fetches it from the site and shows it, the tried resource and language
-  kept in the address (`#/zmeny?try=exercises&lang=en`).
+- **In the app:** the API has its own page (`app/#/api`): every resource, its files, the features
+  it serves (each a link to its card on the project page), a button that fetches it from the site
+  and shows it, the tried resource and language kept in the address
+  (`#/api?try=exercises&lang=en`), and the MCP server with its tools. The address it had inside
+  the changes page (`#/zmeny?api`, `#/zmeny?try=…`) leads there.
+- **Which feature a resource serves:** each resource of `ENDPOINTS` in `src/api/schema.ts` names
+  the features it serves (`features`); the OpenAPI document marks its paths with them
+  (`x-features`), each MCP tool carries them in `_meta["boxer/features"]`, and the existence
+  matrix ([existence](existence.md)) reads them to judge each feature's `api` and `mcp` columns.
 
 ## The resources
 
 <!-- boxer:derived:begin endpoints -->
-| Resource | What it holds | Files | One row | Row schema | Read from |
-| --- | --- | --- | --- | --- | --- |
-| **Exercises** | Every exercise: what it counts, its interface and Rhai script, thresholds, faults with their fixes, and the guide. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/exercises.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/exercises.json) | `exercises/{id}.json` | `ExerciseSummary, ExerciseDetail` | [`src/vision/types.ts`](../src/vision/types.ts) [`content/exercises`](../content/exercises) [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) |
-| **Thresholds** | Every number recognition decides by: its value, unit, comment and who reads it. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/thresholds.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/thresholds.json) | — | `Threshold` | [`content/thresholds`](../content/thresholds) |
-| **Techniques** | Punches, defences, combinations, stances and footwork: signal, reliability and limits. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/techniques.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/techniques.json) | — | `Technique` | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) |
-| **Glossary** | Every term the app uses, with how it is measured and what it cannot tell apart. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/glossary.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/glossary.json) | — | `GlossaryEntry` | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) |
-| **Plans** | Training plans day by day, with their steps and the totals of work, rest and reps. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/plans.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/plans.json) | — | `Plan` | [`src/workout/plans.json`](../src/workout/plans.json) |
-| **Academy** | The academy's courses and their lessons, in the order they build on each other. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/academy.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/academy.json) | — | `Course` | [`src/academy/curriculum.ts`](../src/academy/curriculum.ts) [`src/entities/kinds`](../src/entities/kinds) |
-| **Changes** | Every release with its changes from the conventional commits. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/changelog.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/changelog.json) | — | `Release` | [`CHANGELOG.md`](../CHANGELOG.md) |
-| **Kinds of pages** | Every table of the app as a kind, and every row of it with its page in the app. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/kinds.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/kinds.json) | `kinds/{id}.json` | `Kind, KindRows` | [`src/entities/registry.ts`](../src/entities/registry.ts) [`src/entities/kinds`](../src/entities/kinds) |
-| **Places of the app** | Every address of the app with its name and a sentence on what it is for. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/routes.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/routes.json) | — | `Route` | [`src/ui/routes.ts`](../src/ui/routes.ts) |
+| Resource | What it holds | Files | One row | Row schema | Read from | Serves |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Exercises** | Every exercise: what it counts, its interface and Rhai script, thresholds, faults with their fixes, and the guide. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/exercises.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/exercises.json) | `exercises/{id}.json` | `ExerciseSummary, ExerciseDetail` | [`src/vision/types.ts`](../src/vision/types.ts) [`content/exercises`](../content/exercises) [`src/guides/catalogue.ts`](../src/guides/catalogue.ts) | [camera-recognition](../.ai/repo/features/camera-recognition.md), [legs-and-core](../.ai/repo/features/legs-and-core.md), [exercise-guides](../.ai/repo/features/exercise-guides.md), [content-per-file](../.ai/repo/features/content-per-file.md) |
+| **Thresholds** | Every number recognition decides by: its value, unit, comment and who reads it. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/thresholds.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/thresholds.json) | — | `Threshold` | [`content/thresholds`](../content/thresholds) | [content-per-file](../.ai/repo/features/content-per-file.md), [analyser-lab](../.ai/repo/features/analyser-lab.md) |
+| **Techniques** | Punches, defences, combinations, stances and footwork: signal, reliability and limits. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/techniques.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/techniques.json) | — | `Technique` | [`src/analysis/techniques.ts`](../src/analysis/techniques.ts) | [boxing-techniques](../.ai/repo/features/boxing-techniques.md) |
+| **Glossary** | Every term the app uses, with how it is measured and what it cannot tell apart. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/glossary.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/glossary.json) | — | `GlossaryEntry` | [`src/analysis/glossary.ts`](../src/analysis/glossary.ts) | [glossary](../.ai/repo/features/glossary.md) |
+| **Plans** | Training plans day by day, with their steps and the totals of work, rest and reps. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/plans.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/plans.json) | — | `Plan` | [`src/workout/plans.json`](../src/workout/plans.json) | [training-plans](../.ai/repo/features/training-plans.md) |
+| **Academy** | The academy's courses and their lessons, in the order they build on each other. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/academy.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/academy.json) | — | `Course` | [`src/academy/curriculum.ts`](../src/academy/curriculum.ts) [`src/entities/kinds`](../src/entities/kinds) | [academy](../.ai/repo/features/academy.md) |
+| **Changes** | Every release with its changes from the conventional commits. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/changelog.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/changelog.json) | — | `Release` | [`CHANGELOG.md`](../CHANGELOG.md) | [release-train](../.ai/repo/features/release-train.md) |
+| **Kinds of pages** | Every table of the app as a kind, and every row of it with its page in the app. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/kinds.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/kinds.json) | `kinds/{id}.json` | `Kind, KindRows` | [`src/entities/registry.ts`](../src/entities/registry.ts) [`src/entities/kinds`](../src/entities/kinds) | [entity-pages](../.ai/repo/features/entity-pages.md), [library](../.ai/repo/features/library.md) |
+| **Places of the app** | Every address of the app with its name and a sentence on what it is for. | [`cs`](https://korczis.github.io/prismatic-boxer/api/v1/cs/routes.json) · [`en`](https://korczis.github.io/prismatic-boxer/api/v1/en/routes.json) | — | `Route` | [`src/ui/routes.ts`](../src/ui/routes.ts) | [api-and-mcp](../.ai/repo/features/api-and-mcp.md) |
 <!-- boxer:derived:end endpoints -->
 
 Every row carries `links`: `app` (its page in the app, in the document's language), `self` (its

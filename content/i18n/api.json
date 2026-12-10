@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/i18n.schema.json",
   "namespace": "api",
-  "description": "The API section of the changes page #/zmeny?api (src/ui/api.ts) and the resources of the static API under api/v1/ (src/api/schema.ts, ADR 0015): what each resource holds, the files, the OpenAPI document and the MCP server.",
+  "description": "The API page #/api (src/ui/api.ts) and the resources of the static API under api/v1/ (src/api/schema.ts, ADR 0015): what each resource holds, the files, the OpenAPI document and the MCP server.",
   "messages": {
     "title": {
       "cs": "API a MCP",
@@ -26,6 +26,30 @@
     "docs": {
       "cs": "Dokumentace API",
       "en": "API documentation"
+    },
+    "serves": {
+      "cs": "Slouží funkcím:",
+      "en": "Serves the features:"
+    },
+    "how.title": {
+      "cs": "Jak API a MCP používat",
+      "en": "How to use the API and MCP"
+    },
+    "how.start": {
+      "cs": "Začni katalogem (index.json): {resources, plural, one {# zdroj} few {# zdroje} other {# zdrojů}}, u každého počet řádků a adresy v obou jazycích.",
+      "en": "Start with the catalogue (index.json): {resources, plural, one {# resource} other {# resources}}, each with its count of rows and its addresses in both languages."
+    },
+    "how.try": {
+      "cs": "Tlačítkem Vyzkoušet stáhneš seznam zdroje z tohoto webu a uvidíš ho tady; adresa si zapamatuje zdroj i jazyk, takže ho můžeš poslat dál.",
+      "en": "Try it fetches a resource's list from this site and shows it here; the address keeps the resource and the language, so you can pass it on."
+    },
+    "how.openapi": {
+      "cs": "Dokument OpenAPI popisuje každý soubor schématem: klient si z něj vygeneruje typy nebo zkontroluje, co dostal.",
+      "en": "The OpenAPI document gives every file its schema: a client generates its types from it or checks what it received."
+    },
+    "how.mcp": {
+      "cs": "Asistent (Claude Code a jiní) se připojí k serveru MCP příkazem níže a čte tytéž dokumenty {tools, plural, one {# nástrojem} few {# nástroji} other {# nástroji}}.",
+      "en": "An assistant (Claude Code and others) connects to the MCP server with the command below and reads the same documents through {tools, plural, one {# tool} other {# tools}}."
     },
     "resources": {
       "cs": "Zdroje",

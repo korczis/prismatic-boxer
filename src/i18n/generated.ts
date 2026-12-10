@@ -61,6 +61,12 @@ export type MessageKey =
   | 'api.index'
   | 'api.openapi'
   | 'api.docs'
+  | 'api.serves'
+  | 'api.how.title'
+  | 'api.how.start'
+  | 'api.how.try'
+  | 'api.how.openapi'
+  | 'api.how.mcp'
   | 'api.resources'
   | 'api.langLabel'
   | 'api.lang.cs'
@@ -456,6 +462,8 @@ export type MessageKey =
   | 'routes.index.blurb'
   | 'routes.changes.label'
   | 'routes.changes.blurb'
+  | 'routes.api.label'
+  | 'routes.api.blurb'
   | 'routes.settings.label'
   | 'routes.settings.blurb'
   | 'search.open'
@@ -772,6 +780,8 @@ export interface MessageParams {
   'academy.lessonNo': { n: string | number; };
   'academy.done.journal': { n: string | number; };
   'analyses.punchError': { biasForce: string | number; biasSpeed: string | number; forceHigh: string | number; forceLow: string | number; speedHigh: string | number; speedLow: string | number; };
+  'api.how.start': { resources: string | number; };
+  'api.how.mcp': { tools: string | number; };
   'api.one': { path: string | number; };
   'api.loading': { path: string | number; };
   'api.status': { count: string | number; kb: string | number; path: string | number; revision: string | number; };

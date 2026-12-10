@@ -32,4 +32,4 @@ service. A registry not yet translated answers in Czech in both languages, and t
 
 ## On the landing
 
-- Opens: `app/#/zmeny?api`
+- Opens: `app/#/api`

@@ -394,7 +394,7 @@ test('the static API answers on production from the commit it serves, held to it
         expect(doc.revision).toBe(revision);
       }
     }
-    // The app's section fetches it from the same site and shows it.
-    await page.goto('app/#/zmeny?try=exercises&lang=en');
+    // The app's page fetches it from the same site and shows it.
+    await page.goto('app/#/api?try=exercises&lang=en');
     await expect(page.getByTestId('api-result')).toContainText(`"revision": "${revision}"`);
   });

@@ -1,7 +1,8 @@
 // The changes page (#/zmeny): every release of CHANGELOG.md as a Flowbite timeline, filtered by
-// kind, scope, version and words, the filter kept in the address so a view can be shared; below
-// it, the build's data as a static API and an MCP server (src/ui/api.ts). A
-// release links to its notes, a plan issue (I042) to its record and a pull request to GitHub.
+// kind, scope, version and words, the filter kept in the address so a view can be shared. The
+// build's data as a static API and an MCP server has its own page (#/api, src/ui/api.ts); the
+// address it had here (#/zmeny?api) leads there. A release links to its notes, a plan issue
+// (I042) to its record and a pull request to GitHub.
 
 import {
   filterReleases, KIND_ORDER, RELEASED, RELEASES, scopes, type Change, type Kind,
@@ -10,10 +11,9 @@ import {
 import { intlTag } from '../i18n/locale';
 import { t } from '../i18n/t';
 import { REPO_URL } from '../landing/story';
-import { mountApi } from './api';
 import { esc, icon, INPUT, pageHeader } from './dom';
 import { matches } from './format';
-import { setParams, type Route } from './router';
+import { href, setParams, type Route } from './router';
 import { build, releaseUrl } from './version';
 
 const LINK = 'font-medium text-primary-800 underline hover:no-underline dark:text-primary-400';
@@ -92,7 +92,23 @@ function releaseHtml(r: Release, running: string): string {
       r.changes.map(changeHtml).join('')}</ul></li>`;
 }
 
+/**
+ * Where an address of this page that asked for the API leads now that it has its own page:
+ * `#/zmeny?api`, or a resource tried here (`?try=`), to #/api with what it tried and in which
+ * language; null for every other address.
+ */
+export function apiAddress(route: Route): string | null {
+  const p = route.params;
+  if (!p.has('api') && !p.has('try')) return null;
+  return href('/api', { try: p.get('try') ?? undefined, lang: p.get('lang') ?? undefined });
+}
+
 export function renderChangelog(root: HTMLElement, route: Route): () => void {
+  const moved = apiAddress(route);
+  if (moved) {
+    location.replace(moved);
+    return () => {};
+  }
   const p = route.params;
   const kindParam = p.get('kind');
   const kind = isKind(kindParam) ? kindParam : null;
@@ -153,9 +169,7 @@ export function renderChangelog(root: HTMLElement, route: Route): () => void {
     <p class="mb-3 text-sm text-gray-500 dark:text-gray-400" data-testid="changelog-count"
       aria-live="polite"></p>
     <ol class="relative ms-3 border-s border-gray-200 dark:border-gray-700"
-      data-testid="changelog-list"></ol>
-    <section id="api" aria-labelledby="api-title" data-testid="api-section"
-      class="mt-10 scroll-mt-20 border-t border-gray-200 pt-6 dark:border-gray-700"></section>`;
+      data-testid="changelog-list"></ol>`;
 
   const list = root.querySelector<HTMLElement>('[data-testid="changelog-list"]')!;
   const count = root.querySelector<HTMLElement>('[data-testid="changelog-count"]')!;
@@ -188,6 +202,5 @@ export function renderChangelog(root: HTMLElement, route: Route): () => void {
   root.querySelector<HTMLSelectElement>('[data-testid="changelog-version"]')!
     .addEventListener('change', (e) => go('v', (e.target as HTMLSelectElement).value));
   root.querySelector('form')!.addEventListener('submit', (ev) => ev.preventDefault());
-  // The build's data as an API, beside the build's changes (src/ui/api.ts).
-  return mountApi(root.querySelector<HTMLElement>('#api')!, route);
+  return () => {};
 }

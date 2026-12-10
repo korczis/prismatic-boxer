@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   filterReleases, KIND_ORDER, parseChangelog, RELEASED, RELEASES, scopes,
 } from '../../src/changelog/changelog';
-import { linkRefs, refUrl } from '../../src/ui/changelog';
+import { apiAddress, linkRefs, refUrl } from '../../src/ui/changelog';
+import { parse } from '../../src/ui/router';
 import { pending, tagged } from '../../scripts/release/changelog.mjs';
 import { build } from '../../src/ui/version';
 
@@ -77,6 +78,14 @@ describe('the changelog as data', () => {
     expect(refUrl('#92')).toMatch(/\/issues\/92$/);
     expect(linkRefs('squats <b> (I042, #92)')).toContain('&lt;b&gt;');
     expect(linkRefs('squats (I042, #92)').match(/data-testid="change-ref"/g)).toHaveLength(2);
+  });
+
+  it('leads the address the API had on this page to its own page, and no other', () => {
+    expect(apiAddress(parse('#/zmeny?api'))).toBe('#/api');
+    expect(apiAddress(parse('#/zmeny?try=routes&lang=en'))).toBe('#/api?try=routes&lang=en');
+    expect(apiAddress(parse('#/zmeny?api&lang=cs'))).toBe('#/api?lang=cs');
+    expect(apiAddress(parse('#/zmeny?kind=feat'))).toBeNull();
+    expect(apiAddress(parse('#/zmeny'))).toBeNull();
   });
 
   it('escapes the words exactly once, so \' " & < > read as themselves', () => {

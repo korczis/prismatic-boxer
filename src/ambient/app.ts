@@ -22,6 +22,7 @@ export const ROUTE_KIND: Record<RoutePath, AmbientKind> = {
   '/historie': 'session',
   '/analyza': 'session',
   '/zmeny': 'settings',
+  '/api': 'settings',
   '/nastaveni': 'settings',
   '/slovnik': 'term',
   '/galerie': 'technique',

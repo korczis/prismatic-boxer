@@ -1,19 +1,21 @@
-// The API section of the changes page (#/zmeny?api, ADR 0015): what the static API under api/v1/
-// holds, each resource with its files in both languages and a button that fetches it from this
-// same site and shows it, the OpenAPI document, and the MCP server that answers from the same
-// documents. It sits beside the build it describes (the version and its changes), and every row
-// is the API's table (src/api/schema.ts) and every tool name the server's (src/api/tools.ts); the
-// tried resource and its language are kept in the address (#/zmeny?try=exercises&lang=en).
+// The API page (#/api, ADR 0015): what the static API under api/v1/ holds, each resource with its
+// files in both languages, the features it serves and a button that fetches it from this same
+// site and shows it, the OpenAPI document, and the MCP server that answers from the same
+// documents. Every row is the API's table (src/api/schema.ts) and every tool name the server's
+// (src/api/tools.ts); the tried resource and its language are kept in the address
+// (#/api?try=exercises&lang=en). The address it had inside the changes page (#/zmeny?api, and
+// #/zmeny?try=…) leads here (apiAddress in src/ui/changelog.ts).
 
 import {
   API_ROOT, ENDPOINTS, endpointText, endpointTitle, itemPath, listPath,
 } from '../api/schema';
 import { TOOL_NAMES } from '../api/tools';
+import type { MessageKey } from '../i18n/generated';
 import { pageLocale } from '../i18n/locale';
-import { isLocale, LOCALES, type Locale } from '../i18n/scheme.mjs';
+import { isLocale, LOCALES, prefixOf, type Locale } from '../i18n/scheme.mjs';
 import { html, t, translate } from '../i18n/t';
 import { REPO_URL } from '../landing/story';
-import { BTN, esc, icon, INPUT, PANEL } from './dom';
+import { BTN, esc, icon, INPUT, PANEL, pageHeader } from './dom';
 import { parse, setParams, type Route } from './router';
 
 const LINK = 'font-medium text-primary-800 underline hover:no-underline dark:text-primary-400';
@@ -30,7 +32,18 @@ const external = (href: string, label: string, testid: string) => `<a href="${es
   target="_blank" rel="noopener" data-testid="${testid}" class="${LINK} inline-flex min-h-11
   items-center">${esc(label)}</a>`;
 
-function endpointHtml(id: string, item: boolean, lang: Locale): string {
+/** The features a resource serves, each leading to its card on the project page. */
+function servesHtml(features: readonly string[]): string {
+  const at = `${import.meta.env.BASE_URL}${prefixOf(pageLocale())}projekt/#f-`;
+  return `<p class="text-xs text-gray-500 dark:text-gray-400" data-testid="api-serves">${
+    esc(t('api.serves'))} ${features.map((f) => `<a href="${esc(`${at}${f}`)}"
+    data-testid="api-feature" data-feature="${esc(f)}" class="${LINK} inline-flex min-h-11
+    items-center">${esc(translate(`showcase.feature.${f}.title` as MessageKey))}</a>`)
+    .join(', ')}</p>`;
+}
+
+function endpointHtml(id: string, item: boolean, features: readonly string[], lang: Locale,
+): string {
   const files = LOCALES.map((l) => `<a href="${esc(site(listPath(id, l)))}" target="_blank"
     rel="noopener" data-testid="api-file" data-lang="${l}" class="${LINK} inline-flex min-h-11
     items-center"><code class="${CODE}">${esc(listPath(id, l))}</code></a>`).join(' ');
@@ -41,12 +54,19 @@ function endpointHtml(id: string, item: boolean, lang: Locale): string {
     <h4 class="text-base font-semibold text-gray-900 dark:text-white">${
       esc(translate(endpointTitle(id)))}</h4>
     <p class="text-sm text-gray-600 dark:text-gray-300">${esc(translate(endpointText(id)))}</p>
-    <div class="flex flex-wrap gap-x-3">${files}</div>${one}
+    <div class="flex flex-wrap gap-x-3">${files}</div>${one}${servesHtml(features)}
     <button type="button" data-testid="api-try" data-id="${id}" class="${BTN.secondary}
       mt-auto self-start">${icon('play', 'me-2 h-4 w-4')}${esc(t('api.try'))}</button></li>`;
 }
 
-/** Draws the API section into `root` (a `<section>` of the changes page); returns its cleanup. */
+/** The API page (#/api): its title, what it is for, and the section; returns its cleanup. */
+export function renderApi(root: HTMLElement, route: Route): () => void {
+  root.innerHTML = `${pageHeader(t('api.title'), [[t('api.title'), '#/api']])}
+    <section id="api" data-testid="api-section"></section>`;
+  return mountApi(root.querySelector<HTMLElement>('#api')!, route);
+}
+
+/** Draws the API into `root`; returns its cleanup. */
 export function mountApi(root: HTMLElement, route: Route): () => void {
   const asked = route.params.get('lang');
   let lang: Locale = isLocale(asked) ? asked : pageLocale();
@@ -55,10 +75,11 @@ export function mountApi(root: HTMLElement, route: Route): () => void {
   const tools = TOOL_NAMES.map((n) => `<li><code class="${CODE}" data-testid="api-tool">${
     esc(n)}</code></li>`).join('');
 
-  root.innerHTML = `<h2 id="api-title" class="mb-2 flex items-center gap-2 text-xl font-semibold
-      text-gray-900 dark:text-white">${icon('code', 'h-5 w-5 text-primary-700')}${
-      esc(t('api.title'))}</h2>
-    <p class="mb-2 max-w-3xl text-sm text-gray-600 dark:text-gray-300">${esc(t('api.intro'))}</p>
+  const steps = [t('api.how.start', { resources: ENDPOINTS.length }), t('api.how.try'),
+    t('api.how.openapi'), t('api.how.mcp', { tools: TOOL_NAMES.length })]
+    .map((x) => `<li>${esc(x)}</li>`).join('');
+  root.innerHTML = `<p class="mb-2 max-w-3xl text-sm text-gray-600 dark:text-gray-300">${
+      esc(t('api.intro'))}</p>
     <p class="mb-4 max-w-3xl text-sm text-gray-600 dark:text-gray-300"
       data-testid="api-local">${icon('check', 'me-1 inline h-4 w-4 text-primary-700')}${
       esc(t('api.local'))}</p>
@@ -70,6 +91,12 @@ export function mountApi(root: HTMLElement, route: Route): () => void {
         data-testid="api-openapi" class="${LINK} inline-flex min-h-11 items-center">${
         esc(t('api.openapi'))}</a>
       ${external(`${REPO_URL}/blob/main/docs/api.md`, t('api.docs'), 'api-docs')}
+    </div>
+    <div class="${PANEL} mb-6" data-testid="api-how">
+      <h2 class="mb-2 flex items-center gap-2 text-lg font-semibold text-gray-900
+        dark:text-white">${icon('code', 'h-5 w-5 text-primary-700')}${esc(t('api.how.title'))}</h2>
+      <ol class="list-decimal space-y-1 ps-5 text-sm text-gray-700 dark:text-gray-300">${
+        steps}</ol>
     </div>
     <div class="mb-8">
       <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
@@ -110,7 +137,8 @@ claude mcp add boxer -- ${esc(COMMAND)}</pre>
   const result = root.querySelector<HTMLElement>('[data-testid="api-result"]')!;
   let gone = false;
   const paint = () => {
-    list.innerHTML = ENDPOINTS.map((e) => endpointHtml(e.id, !!e.item, lang)).join('');
+    list.innerHTML = ENDPOINTS.map((e) => endpointHtml(e.id, !!e.item, e.features, lang))
+      .join('');
   };
 
   const tryOut = async (id: string) => {
@@ -155,8 +183,6 @@ claude mcp add boxer -- ${esc(COMMAND)}</pre>
     });
   const first = route.params.get('try');
   if (first && ENDPOINTS.some((e) => e.id === first)) void tryOut(first);
-  // An address that asks for the API (#/zmeny?api, or a resource tried) opens at it.
-  if (route.params.has('api') || first) root.scrollIntoView({ block: 'start' });
   return () => {
     gone = true;
   };

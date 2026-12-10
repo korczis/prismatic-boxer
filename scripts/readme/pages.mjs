@@ -34,8 +34,10 @@ export const VIEW_TEXT = {
   '/nastaveni': 'Settings: each exercise\'s sets and lengths, the routine\'s order, the weekly '
     + 'goal, the body mass, sound and appearance',
   '/zmeny': 'The changes: every release of CHANGELOG.md as a timeline, filtered by kind, '
-    + 'area, version and words in the address, each issue and pull request linked; below it the '
-    + 'build\'s data as a static API, tried from the page, and the MCP server over it '
+    + 'area, version and words in the address, each issue and pull request linked',
+  '/api': 'The API and MCP: every resource of the static API with its files in both languages, '
+    + 'the features it serves and a button that fetches it from the site, the OpenAPI document, '
+    + 'and the MCP server over the same documents with its tools; `#/zmeny?api` leads here '
     + '([API](api.md), [MCP](mcp.md))',
   '/slovnik': 'The glossary: every entry by group, with its figure, its signal and its limits',
   '/galerie': 'The 3D gallery: every technique as a transparent skeleton that plays by itself, '

@@ -59,9 +59,10 @@ leaves the device (ADR 0001, rule `project.user-data-stays-local`), so an API ca
   unknown tools as JSON-RPC errors. It adds `boxer_replay_score`, which replays a pose trace through
   the app's coach. It is a minimal implementation (`src/api/mcp.ts`), not the official SDK: no
   dependency, every line under the unit tests, the same shape as algoglyph's server.
-- **In the app beside the build.** The API section sits at the end of the changes page
+- **In the app beside the build.** The API section sat at the end of the changes page
   (`#/zmeny?api`), next to the version and commit it describes: every resource with a button that
-  fetches it from the same site. The fetch is a same-origin static file (`// network:` marker).
+  fetches it from the same site. Since integration train 13 it is a page of its own (`#/api`),
+  and the old address leads there. The fetch is a same-origin static file (`// network:` marker).
 
 ## Alternatives rejected
 
