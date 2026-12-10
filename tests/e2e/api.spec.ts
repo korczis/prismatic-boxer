@@ -22,7 +22,9 @@ for (const locale of LOCALES) {
     await expect(section.getByRole('heading', { level: 2 }))
       .toHaveText(translate('api.title', undefined, locale));
     await expect(section).toBeInViewport();
-    await expect(page.getByTestId('api-endpoint')).toHaveCount(ENDPOINTS.length);
+    await expect(page.getByTestId('api-endpoints').getByTestId('api-endpoint'))
+      .toHaveCount(ENDPOINTS.length);
+    await expect(page.getByTestId('api-mcp')).toBeVisible();
     await expect(page.getByTestId('api-tool')).toHaveText([...TOOL_NAMES]);
     await expect(page.getByTestId('api-local'))
       .toHaveText(translate('api.local', undefined, locale));

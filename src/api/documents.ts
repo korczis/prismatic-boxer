@@ -67,11 +67,6 @@ export function localeFiles(meta: BuildMeta, locale: Locale = pageLocale()): Api
   const app = (hash: string) => `${site}app/${hash}`;
   const self = (path: string) => `${SITE_URL}${path}`;
   const entity = (r: Ref) => (world.get(r) ? app(entityHref(r)) : undefined);
-  /** The row of any kind with this id among `kinds`, for a table that names no kind itself. */
-  const find = (id: string, kinds: readonly string[]) => {
-    for (const k of kinds) if (world.get({ kind: k, id })) return { kind: k, id };
-    return null;
-  };
   const techniqueKinds = world.kinds.map((k) => k.id).filter((k) =>
     world.rows(k).some((e) => TECHNIQUES.some((x) => x.id === e.id)));
   const envelope = (resource: string) => ({ api: API_ID, lang: locale, revision: meta.sha,
@@ -129,7 +124,8 @@ export function localeFiles(meta: BuildMeta, locale: Locale = pageLocale()): Api
   }
 
   list('techniques', TECHNIQUES.map((x) => {
-    const r = find(x.id, techniqueKinds);
+    // The technique's row among the kinds that hold techniques: the table names no kind itself.
+    const r = techniqueKinds.map((kind) => ({ kind, id: x.id })).find((ref) => world.get(ref));
     return { id: x.id, group: x.group, name: x.name, en: x.en, text: x.text, signal: x.signal,
       reliability: x.reliability, limits: x.limits, constants: [...x.constants],
       seq: [...(x.seq ?? [])], links: { app: r ? entity(r) : app(href('/slovnik', { term: x.id })),
