@@ -225,7 +225,10 @@ jobs:
       # Every shard runs to its end, so that one red run names every failing test.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        # Shards 1-5 split the desktop and mobile projects; the last runs the pose project alone,
+        # because the real pose model measures the runner's speed, and beside other tests its rate
+        # fell to 1.2 poses/s and it lost the arm circles (train 12, run 48446130441).
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       # The version line's specs derive the version from the tags and the history.
       - uses: actions/checkout@v7
@@ -242,8 +245,15 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+      # apt's mirrors answer an install with exit 100 now and then (train 12, run 48446130441):
+      # three tries, then a red step.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          for try in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "install failed (try $try of 3)"; sleep 20
+          done
+          exit 1
       - name: Download the kernel
         uses: actions/download-artifact@v8
         with:
@@ -259,9 +269,15 @@ jobs:
       - name: End-to-end tests with coverage
         env:
           COVERAGE: '1'
-        run: >-
-          yarn test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-          --reporter=list,blob
+          SHARD: ${{ matrix.shard }}
+          TOTAL: ${{ strategy.job-total }}
+        run: |
+          if [ "$SHARD" = "$TOTAL" ]; then
+            yarn test:e2e --project=pose --reporter=list,blob
+          else
+            yarn test:e2e --project=desktop --project=mobile \
+              --shard="$SHARD/$((TOTAL - 1))" --reporter=list,blob
+          fi
       - name: The shard names itself beside its coverage
         run: echo "${{ matrix.shard }}/${{ strategy.job-total }}" > coverage/e2e/shard.txt
       - name: Upload the shard's coverage

@@ -407,7 +407,10 @@ Playwright's `--shard` cuts the ordered tests into runs of equal count, not equa
 job the suite took 47 to 49 minutes on two workers (1096 tests at #132). Five shards hold the
 heaviest at about 16 minutes of tests. That shard is bound by `mobile-first.spec.ts`'s nine
 desktop tests, one to three minutes each and adjacent in the order: at eight shards it is still
-14 minutes. pages.yml's Deploy `needs` the whole of this workflow, so nothing is deployed before
+14 minutes. The sixth job runs the `pose` project alone: the real pose model measures the
+runner's speed, and beside the other tests of a shard its rate fell to 1.2 poses a second and it
+lost the arm circles (train 12, run 48446130441), so shards 1-5 run only the desktop and mobile
+projects. pages.yml's Deploy `needs` the whole of this workflow, so nothing is deployed before
 every shard and the coverage gate have passed.
 
 <!-- boxer:derived:begin ci -->
@@ -417,7 +420,7 @@ every shard and the coverage gate have passed.
 | --- | --- | --- |
 | Build | — | Install → Model pin → Cache the pose model → Cache Chromium → Install Chromium → Model and runtime assets → Content is valid and its derived files current (ADR 0012) → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → The kernel's sources → Upload the kernel → The kernel's size and cost per frame → Build for the end-to-end suite → Upload the end-to-end build |
 | Checks | `build` | Install → Model pin → Cache the pose model → Cache Chromium → Install Chromium → Model and runtime assets → Download the kernel → The kernel is the one its sources build → README and docs are derived → Types → Unit tests with coverage → Upload the unit coverage → Download the end-to-end build → Pose rate with and without the background → The coverage gate refuses an untested line → The semver gate refuses every fault by name → The bilingual gate refuses every fault by name → The section registry gate refuses a region no spec names → Offline gates → The head gate refuses a broken share page → Linked algoglyph plates are live → Links to other sites are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
-| End-to-end *shard*/5 | `build` | Install → Cache Chromium → Install Chromium → Download the kernel → Download the end-to-end build → End-to-end tests with coverage → The shard names itself beside its coverage → Upload the shard's coverage → Upload the shard's blob report → Upload test evidence |
+| End-to-end *shard*/6 | `build` | Install → Cache Chromium → Install Chromium → Download the kernel → Download the end-to-end build → End-to-end tests with coverage → The shard names itself beside its coverage → Upload the shard's coverage → Upload the shard's blob report → Upload test evidence |
 | Verify | `build`, `checks`, `e2e` | Every job before this one passed → Install → Download the shards' blob reports → One report of every shard → Download the unit coverage → Download every shard's coverage → New code is tested → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
