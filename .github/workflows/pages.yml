@@ -144,6 +144,14 @@ jobs:
         run: yarn install --frozen-lockfile
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      # The checks that compute in Node what the page should show (the method replay counts) read
+      # the kernel from public/wasm/, which this job does not build: they take the one production
+      # serves, so they judge the deployed kernel (run 48423744232 failed without it).
+      - name: The kernel production serves
+        run: |
+          mkdir -p public/wasm
+          curl -fsS "${BASE_URL}wasm/boxer_kernel.wasm?nocache=${GITHUB_SHA}" \
+            -o public/wasm/boxer_kernel.wasm
       - name: Browser checks against production
         run: npx playwright test --project=production
       - name: Upload test evidence
