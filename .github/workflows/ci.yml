@@ -52,6 +52,14 @@ jobs:
         with:
           path: public/models
           key: pose-model-${{ steps.pin.outputs.sha }}
+      # The build draws its share pages' pictures in Chromium (scripts/share.mjs).
+      - name: Cache Chromium
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
       - name: Model and runtime assets
         run: node scripts/assets.mjs
       - name: Content is valid and its derived files current (ADR 0012)
