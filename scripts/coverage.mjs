@@ -6,6 +6,11 @@
 //   coverage/e2e/coverage-final.json    Playwright V8 coverage through source maps
 //                                       (COVERAGE=1 yarn test:e2e, tests/e2e/fixtures.ts)
 //
+// CI runs the end-to-end suite in shards (.github/workflows/ci.yml), each with its own report:
+// `--e2e <dir>` reads the coverage-final.json of every subdirectory of <dir>, one per shard, and
+// a line any shard ran counts. A shard names itself in a `shard.txt` beside its report (`2/5`);
+// when one does, every shard of 1..N must be there exactly once, or the gate fails (exit 2).
+//
 // The change is `git diff -U0 <base>` over src/: base = COVERAGE_BASE when it names a commit
 // (CI: the push's `before`, or the pull request's base), else the merge base with origin/main,
 // else HEAD^ (working-tree changes included); on a root commit every line of every src file.
@@ -23,12 +28,14 @@
 // and a block between `// untested-begin: <reason>` and `// untested-end`. Every exemption is
 // listed in every run; a marker without a reason fails the gate.
 //
-//   node scripts/coverage.mjs [--unit <file>] [--e2e <file>] [--no-e2e]
+//   node scripts/coverage.mjs [--unit <file>] [--e2e <file|dir>]... [--no-e2e]
 //   node scripts/coverage.mjs --self-test     proves the gate refuses an uncovered line
 //
 // Exit: 0 clean, 1 an uncovered changed line or a bad marker, 2 bad input (missing report).
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -262,14 +269,48 @@ function fail(code, message) {
   process.exit(code);
 }
 
+/**
+ * The reports an `--e2e` path names: the file itself, or for a directory the coverage-final.json
+ * of each subdirectory (one per shard), which must all be there when the shards name themselves.
+ */
+function e2eReports(path) {
+  if (!existsSync(path) || !statSync(path).isDirectory()) return [path];
+  const dirs = readdirSync(path, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => join(path, d.name))
+    .sort();
+  const reports = dirs.map((d) => join(d, 'coverage-final.json')).filter((f) => existsSync(f));
+  if (!reports.length) fail(2, `no shard's coverage-final.json under ${path}`);
+  if (reports.length !== dirs.length) {
+    fail(2, `a shard under ${path} has no coverage-final.json`);
+  }
+  const named = dirs.map((d) => join(d, 'shard.txt')).filter((f) => existsSync(f));
+  if (named.length) {
+    const shards = named.map((f) => /^(\d+)\/(\d+)$/.exec(readFileSync(f, 'utf8').trim()));
+    if (named.length !== dirs.length || shards.some((m) => !m)) {
+      fail(2, `every shard under ${path} must name itself i/N in its shard.txt`);
+    }
+    const total = Number(shards[0][2]);
+    const have = new Set(shards.map((m) => Number(m[1])));
+    const complete = shards.every((m) => Number(m[2]) === total) && have.size === shards.length
+      && shards.length === total && [...have].every((i) => i >= 1 && i <= total);
+    if (!complete) {
+      fail(2, `the shards under ${path} are not 1..${total} once each: `
+        + shards.map((m) => m[0]).join(', '));
+    }
+  }
+  return reports;
+}
+
 function run(argv) {
   const arg = (name, fallback) => {
     const i = argv.lastIndexOf(name);
     return i >= 0 ? argv[i + 1] : fallback;
   };
   const unit = arg('--unit', join(ROOT, 'coverage/unit/coverage-final.json'));
-  const e2e = arg('--e2e', join(ROOT, 'coverage/e2e/coverage-final.json'));
-  const reports = [unit, ...(argv.includes('--no-e2e') ? [] : [e2e])];
+  const e2eArgs = argv.flatMap((a, i) => (a === '--e2e' ? [argv[i + 1]] : []));
+  const e2e = e2eArgs.length ? e2eArgs : [join(ROOT, 'coverage/e2e/coverage-final.json')];
+  const reports = [unit, ...(argv.includes('--no-e2e') ? [] : e2e.flatMap(e2eReports))];
   for (const r of reports) if (!existsSync(r)) fail(2, `missing coverage report ${r}`);
 
   const cov = loadCoverage(reports);
@@ -405,6 +446,34 @@ function selfTest() {
       both(loaded, lcov('e5', 'DA:1,4\nDA:3,4\n', around(4))), 0);
     expect('refuses that line when the narrowest range around it did not run',
       both(loaded, lcov('e6', 'DA:1,4\nDA:3,4\n', around(0))), 1);
+
+    // The sharded suite (CI): each shard's report in a subdirectory, named in its shard.txt.
+    const shards = (name, bodies, named = bodies.map((_, i) => `${i + 1}/${bodies.length}`)) => {
+      bodies.forEach((body, i) => {
+        const s = lcov(`${name}/s${i + 1}`, body);
+        if (named[i]) writeFileSync(join(dirname(s), 'shard.txt'), `${named[i]}\n`);
+      });
+      return join(dir, name);
+    };
+    expect('credits a line one shard ran and the others did not',
+      both(unused, shards('sh1', ['DA:1,4\nDA:2,0\nDA:3,4\n', 'DA:1,1\nDA:2,3\nDA:3,0\n'])), 0);
+    expect('refuses a line no shard ran',
+      both(unused, shards('sh2', ['DA:1,4\nDA:2,0\nDA:3,4\n', 'DA:1,1\nDA:2,0\nDA:3,0\n'])), 1);
+    expect('fails when a shard of 1..N is missing',
+      both(unused, shards('sh3', ['DA:1,4\nDA:2,4\nDA:3,4\n', 'DA:1,1\n'], ['1/3', '2/3'])), 2);
+    expect('fails when a shard is there twice',
+      both(unused, shards('sh4', ['DA:1,4\nDA:2,4\nDA:3,4\n', 'DA:1,1\n'], ['1/2', '1/2'])), 2);
+    expect('fails when one shard does not name itself',
+      both(unused, shards('sh5', ['DA:1,4\nDA:2,4\nDA:3,4\n', 'DA:1,1\n'], ['1/2', ''])), 2);
+    mkdirSync(join(dir, 'sh6/s2'), { recursive: true });
+    expect('fails when a shard has no report', both(unused, shards('sh6', ['DA:1,4\n'])), 2);
+    mkdirSync(join(dir, 'sh7'));
+    expect('fails on a directory without any shard', both(unused, join(dir, 'sh7')), 2);
+    const twice = spawnSync(process.execPath, [SELF, '--unit', unused,
+      '--e2e', lcov('f1', 'DA:1,4\nDA:2,0\nDA:3,4\n'), '--e2e', lcov('f2', 'DA:2,1\n')], {
+      env: { ...process.env, COVERAGE_ROOT: dir, COVERAGE_BASE: '' }, encoding: 'utf8',
+    }).status;
+    expect('reads every --e2e it is given', twice, 0);
     for (const c of checks) {
       console.log(`self-test: ${c.ok ? 'ok  ' : 'FAIL'} ${c.name} (exit ${c.got}, want ${c.want})`);
     }
