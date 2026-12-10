@@ -1,6 +1,6 @@
 import { FAMILY, NEWS, PLATES, plateUrl } from '../../src/landing/family';
 import { LAB_CHARTS } from '../../src/landing/lab';
-import { appHref, slides } from '../../src/landing/render';
+import { appHref } from '../../src/landing/render';
 import { SITE_URL } from '../../src/landing/story';
 import { expect, test } from './fixtures';
 
@@ -117,7 +117,7 @@ test('the glossary and the guides lead to each other', async ({ page }) => {
 
 test('the carousel moves by buttons, dots and keys, and pauses', async ({ page }) => {
   await page.goto('./');
-  const n = slides().length;
+  const n = NEWS.length;
   const carousel = page.getByTestId('carousel');
   await carousel.scrollIntoViewIfNeeded();
   await expect(page.getByTestId('slide-0')).toBeVisible();
@@ -136,7 +136,9 @@ test('the carousel moves by buttons, dots and keys, and pauses', async ({ page }
   await expect(page.getByTestId('slide-3')).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByTestId('slide-2')).toBeVisible();
-  expect(await imagesLoaded(page, '[data-testid="slide-2"]')).toBe(true);
+  // The card shown is mounted, paused like the carousel.
+  await expect(page.getByTestId('slide-2')).toHaveAttribute('data-state', 'live', {
+    timeout: 20_000 });
   await page.getByTestId('slide-play').click();
   await expect(page.getByTestId('slide-play')).toHaveAttribute('aria-pressed', 'false');
 });

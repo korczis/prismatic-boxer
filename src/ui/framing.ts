@@ -1,4 +1,6 @@
 import type { Badge } from '../biomech/exercise/draw';
+import { intlTag } from '../i18n/locale';
+import { t } from '../i18n/t';
 import { assessFraming, GROUPS, JOINT_GROUPS, REACH_SLACK, type Framing } from '../vision/framing';
 import { FULL, type Fit } from '../vision/fit';
 import { EXERCISES, type PoseFrame } from '../vision/types';
@@ -29,16 +31,30 @@ const reachSvg = (f: Framing): string => f.reach.map((r) => `<ellipse
 function detailsHtml(f: Framing, over: boolean): string {
   const chips = GROUPS.map((g) => {
     const n = f.seen[g];
+    const confidence = f.confidence[g];
     const all = JOINT_GROUPS[g].length;
     const tone = n === all ? TONE.ok : n > 0 ? TONE.warn : TONE.off;
+    const value = confidence === null ? t('diagnostics.noData')
+      : `${Math.round(confidence * 100)} %`;
     return `<span class="rounded-md px-2 py-0.5 text-xs font-medium ${tone}" data-joint="${g}"
-      data-seen="${n}">${esc(JOINT_TEXT[g])}${all > 1 ? ` ${n}/${all}` : ''}</span>`;
+      data-seen="${n}" data-confidence="${confidence === null ? '' : confidence.toFixed(2)}"
+      title="${esc(t('diagnostics.modelConfidence', { value }))}">
+      ${esc(JOINT_TEXT[g])}${all > 1 ? ` ${n}/${all}` : ''}${confidence === null ? ''
+        : ` · ${Math.round(confidence * 100)} %`}</span>`;
   }).join('');
   // A phone's picture is small: one line over it names what is missing, cut with an ellipsis.
   // One of a pair is enough from the side, so only a pair with neither seen is missing.
   const unseen = over ? GROUPS.filter((g) => f.seen[g] === 0)
     .map((g) => JOINT_TEXT[g].toLowerCase()).join(', ') : '';
   const fits = EXERCISES.filter((ex) => f.missing[ex].length === 0);
+  const handMissing = [...new Set([
+    ...f.missing.armCircles,
+    ...f.missing.shadowbox,
+  ])];
+  const handReadiness = handMissing.length
+    ? t('diagnostics.handsMissing', { joints: new Intl.ListFormat(intlTag(), {
+      type: 'conjunction' }).format(handMissing.map((g) => JOINT_TEXT[g].toLowerCase())) })
+    : t('diagnostics.handsReady');
   const names = fits.length === EXERCISES.length ? 'všechny cviky'
     : fits.map((ex) => EXERCISE_NAME[ex]).join(', ');
   return `<p class="w-fit max-w-full rounded-md bg-gray-900/70 px-2 py-0.5 text-xs text-white${
@@ -46,6 +62,9 @@ function detailsHtml(f: Framing, over: boolean): string {
       data-testid="framing-fits" data-fits="${fits.join(' ')}">${fits.length
       ? `Stačí pro: ${esc(names)}`
       : 'Zatím nestačí pro žádný cvik'}</p>
+    <p class="w-fit max-w-full rounded-md bg-gray-900/80 px-2 py-0.5 text-xs text-white"
+      data-testid="framing-hand-readiness" data-ready="${handMissing.length === 0}">
+      ${esc(handReadiness)}</p>
     ${unseen ? `<p class="w-fit max-w-full truncate rounded-md px-2 py-0.5 text-xs font-medium
       sm:hidden ${TONE.warn}" data-testid="framing-unseen">Nevidím: ${esc(unseen)}</p>` : ''}
     <div class="${over ? 'hidden sm:flex' : 'flex'} flex-wrap gap-1"

@@ -22,6 +22,11 @@ import { applyChoice, currentTheme } from '../theme/dom';
 import { nextChoice } from '../theme/themes';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The browser asks to save data (as the living background reads it, src/ambient). */
+const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  ?.saveData === true;
+/** The carousel's cards stay stills, and its slides wait, until the person presses play. */
+const carouselStill = reducedMotion || saveData;
 /** How long a slide stays before the carousel moves on by itself. */
 const SLIDE_MS = 7000;
 // Not reactive on purpose: p5 must never be wrapped in Alpine's proxies.
@@ -30,6 +35,7 @@ let refreshCharts: (() => void) | null = null;
 let bio: LiveBio | null = null;
 let viewfinder: import('./viewfinder').Viewfinder | null = null;
 let viewUrl = 0;
+let liveCarousel: import('./carousel').LiveCarousel | null = null;
 /** How long a slider rests before its value goes to the address: Safari refuses a burst. */
 const URL_MS = 250;
 
@@ -62,10 +68,11 @@ Alpine.data('landing', () => ({
   lab: readLab(location.search) as LabParams,
   labMax: new URLSearchParams(location.search).get('max') === 'lab',
   SPEEDS,
-  // The carousel: autoplay only without reduced motion, held while hovered or focused.
+  // The carousel: autoplay only without reduced motion or data saving, held while hovered or
+  // focused.
   slide: 0,
   slideCount: 0,
-  playing: !reducedMotion,
+  playing: !carouselStill,
   held: false,
   // The virtual camera of the framing check, and the replay's camera noise: both in the address.
   view: readView(location.search) as ViewParams,
@@ -116,6 +123,11 @@ Alpine.data('landing', () => ({
     if (wantsCards(location.search)) mountCards();
     else whenNear(cviky, mountCards);
     this.slideCount = document.querySelectorAll('[aria-roledescription="slide"]').length;
+    // The carousel's live cards: the module, and three.js with it, once the carousel comes near.
+    const ukazky = document.querySelector<HTMLElement>('[data-testid="carousel"]')!;
+    whenNear(ukazky, () => void import('./carousel').then(({ mountCarousel }) => {
+      liveCarousel = mountCarousel(ukazky, carouselStill, this.playing, this.slide);
+    }));
     setInterval(() => {
       if (this.playing && !this.held && !document.hidden) this.next();
     }, SLIDE_MS);
@@ -230,6 +242,7 @@ Alpine.data('landing', () => ({
 
   go(i: number) {
     this.slide = (i + this.slideCount) % this.slideCount;
+    liveCarousel?.show(this.slide);
   },
 
   next() {
@@ -242,6 +255,7 @@ Alpine.data('landing', () => ({
 
   togglePlay() {
     this.playing = !this.playing;
+    liveCarousel?.play(this.playing);
   },
 
   hold(on: boolean) {

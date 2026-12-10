@@ -18,9 +18,10 @@ import {
 } from '../ui/version';
 import { MOTIONS } from './motions';
 import {
-  ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_URL, FAMILY, NEWS, PLATES, plateTitle, plateUrl,
-  SHARED,
+  ALGOGLYPH_LIVE, ALGOGLYPH_SOURCE, ALGOGLYPH_URL, FAMILY, NEWS, newsText, PLATES, plateTitle,
+  plateUrl, SHARED,
 } from './family';
+import { liveCards, type LiveCard } from './live-cards';
 import {
   PRESETS, REPLAY_NOISE_MAX, REPLAY_NOISE_STEP, SHIFT, VIEW_DEFAULTS, VIEW_MOTIONS, ZOOM,
 } from './controls';
@@ -533,7 +534,7 @@ export function figureImg(base: string, name: string, alt: string, cls = ''): st
   const f = figure(name);
   return `<a href="${esc(base + f.src)}" class="block rounded-xl focus:ring-4 `
     + `focus:ring-primary-300 ${cls}" data-figure="${esc(name)}" `
-    + `aria-label="${esc(`${alt}: ${STORY.carousel.open}`)}">`
+    + `aria-label="${esc(`${alt}: ${STORY.figureOpen}`)}">`
     + `<img src="${esc(base + f.src)}" alt="${esc(alt)}" width="${f.width}" `
     + `height="${f.height}" loading="lazy" decoding="async" class="h-auto w-full rounded-xl `
     + 'border border-gray-200 dark:border-gray-800"></a>';
@@ -810,60 +811,79 @@ export function laboratory(base = '/'): string {
     + `</div>${sectionCta(appHref(base, 'lab3d'), tr('next.lab'), 'lab')}</div></section>`;
 }
 
-/** The slides of the carousel: every derived figure the page has, each with its caption. */
-export const slides = (): Array<{ name: string; caption: string }> => [
-  { name: STORY.journey.figure, caption: STORY.journey.alt },
-  ...NEWS.flatMap((x) => (x.figure ? [{ name: x.figure.name, caption: x.figure.alt.cs }] : [])),
-  { name: STORY.algoglyph.figure, caption: STORY.algoglyph.alt },
-  { name: STORY.family.figure, caption: STORY.family.alt },
-];
+/** A catalogue message, filled in the page's language when the page is built (src/i18n/html.ts). */
+const msg = (key: string): string => `{{t:${key}}}`;
+
+/**
+ * One live card: one link to where its news item is in the app, the 3D component mounted over
+ * its still by src/landing/carousel.ts while the slide is shown, the title and what plays.
+ */
+export function liveSlide(x: LiveCard, i: number, n: number): string {
+  return `<div x-show="slide === ${i}" `
+    + 'x-transition:enter="transition-opacity duration-500 motion-reduce:transition-none" '
+    + 'x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" '
+    + `${i === 0 ? '' : 'x-cloak style="display: none" '}`
+    + `data-testid="slide-${i}" data-slide="${i}" data-news="${esc(x.id)}" data-state="still" `
+    + `role="group" aria-roledescription="slide" `
+    + `aria-label="${msg('news.carousel.slide')} ${i + 1} / ${n}">`
+    + `<a href="${esc(x.href)}" data-card data-testid="slide-link-${i}" class="${CARD_LINK}">`
+    + `<span data-stage data-clip="${esc(JSON.stringify(x.clip))}" aria-hidden="true" `
+    + 'class="relative block aspect-[4/3] w-full overflow-hidden bg-gray-950 sm:aspect-[16/9]">'
+    + `${x.still}</span><span class="block p-4">`
+    + '<span class="flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-400">'
+    + '<span class="rounded-sm bg-primary-100 px-2 py-0.5 text-xs font-medium text-primary-800 '
+    + `dark:bg-primary-950 dark:text-primary-300">${msg('news.carousel.plays')}</span>`
+    + `<span data-plays>${x.plays.map(msg).join(' · ')}</span></span>`
+    + `<span class="${CARD_TITLE} mt-1">${msg(x.title)}${icon('right', 'h-5 w-5 shrink-0')}</span>`
+    + '</span></a></div>';
+}
 
 /**
  * A Flowbite Pro carousel driven by Alpine (src/landing/main.ts): previous and next, one button
  * per slide, a pause control, arrow keys, no autoplay under reduced motion, a cross-fade only.
+ * Its cards are the news list's (src/landing/live-cards.ts); its words the catalogue's, so the
+ * section speaks the page's language (`{{lang}}`).
  */
-export function carousel(base: string): string {
-  const c = STORY.carousel;
-  const all = slides();
-  const items = all.map((x, i) => `<div x-show="slide === ${i}" `
-    + 'x-transition:enter="transition-opacity duration-500 motion-reduce:transition-none" '
-    + 'x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" '
-    + `${i === 0 ? '' : 'x-cloak style="display: none" '}`
-    + `data-testid="slide-${i}" role="group" aria-roledescription="slide" `
-    + `aria-label="${esc(`${c.slide} ${i + 1} / ${all.length}`)}" class="flex flex-col gap-3">`
-    + figureImg(base, x.name, x.caption)
-    + '<p class="text-center text-sm text-gray-600 dark:text-gray-400">'
-    + `${esc(x.caption)}</p></div>`);
-  const dots = all.map((_, i) => `<button type="button" @click="go(${i})" `
+export function carousel(base: string, cards: readonly LiveCard[] = liveCards(base)): string {
+  const n = cards.length;
+  const items = cards.map((x, i) => liveSlide(x, i, n));
+  const dots = cards.map((_, i) => `<button type="button" @click="go(${i})" `
     + `data-testid="slide-dot-${i}" :aria-current="(slide === ${i}).toString()" `
-    + `aria-label="${esc(`${c.slide} ${i + 1}`)}" class="flex h-12 w-12 items-center `
+    + `aria-label="${msg('news.carousel.slide')} ${i + 1}" class="flex h-12 w-12 items-center `
     + 'justify-center rounded-full focus:ring-4 focus:ring-primary-300">'
     + `<span class="h-3 w-3 rounded-full" :class="slide === ${i} ? 'bg-primary-500' `
     + ': \'bg-gray-300 dark:bg-gray-600\'"></span></button>');
   const nav = (dir: 'prev' | 'next') => `<button type="button" @click="${dir}()" `
-    + `data-testid="slide-${dir}" aria-label="${esc(dir === 'prev' ? c.previous : c.next)}" `
+    + `data-testid="slide-${dir}" `
+    + `aria-label="${msg(dir === 'prev' ? 'news.carousel.previous' : 'news.carousel.next')}" `
     + `class="${ICON_BTN} border border-gray-200 dark:border-gray-700">`
     + `${icon(dir === 'prev' ? 'left' : 'right', 'h-6 w-6')}</button>`;
-  return '<section id="ukazky" class="border-t border-gray-200 bg-gray-50 dark:border-gray-800 '
-    + 'dark:bg-gray-900/40"><div class="mx-auto max-w-screen-xl px-4 py-12 lg:py-20">'
-    + `<div class="mb-8 max-w-3xl"><h2 class="${H2}">${esc(c.title)}</h2>`
-    + `<p class="${LEAD}">${esc(c.lead)}</p></div>`
+  return '<section id="ukazky" lang="{{lang}}" class="border-t border-gray-200 bg-gray-50 '
+    + 'dark:border-gray-800 dark:bg-gray-900/40"><div class="mx-auto max-w-screen-xl px-4 py-12 '
+    + `lg:py-20"><div class="mb-8 max-w-3xl"><h2 class="${H2}">${msg('news.carousel.title')}</h2>`
+    + `<p class="${LEAD}">${msg('news.carousel.lead')}</p>`
+    + `<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">${msg('news.carousel.reduced')}`
+    + '</p></div>'
     + `<div data-testid="carousel" class="relative" role="region" aria-roledescription="carousel" `
-    + `aria-label="${esc(c.label)}" tabindex="0" @keydown.arrow-left.prevent="prev()" `
-    + '@keydown.arrow-right.prevent="next()" @mouseenter="hold(true)" '
-    + '@mouseleave="hold(false)" @focusin="hold(true)" @focusout="hold(false)">'
-    + `<div aria-live="polite">${items.join('')}</div>`
+    + `aria-label="${msg('news.carousel.label')}" tabindex="0" `
+    + '@keydown.arrow-left.prevent="prev()" @keydown.arrow-right.prevent="next()" '
+    + '@mouseenter="hold(true)" @mouseleave="hold(false)" @focusin="hold(true)" '
+    + '@focusout="hold(false)">'
+    + `<div aria-live="polite" class="mx-auto max-w-3xl">${items.join('')}</div>`
+    + '<p hidden role="status" data-testid="carousel-failed" class="mt-2 text-center text-sm '
+    + `text-gray-700 dark:text-gray-300">${msg('news.carousel.failed')}</p>`
     + '<div class="mt-4 flex flex-wrap items-center justify-center gap-2">'
     + nav('prev')
     + `<div class="flex flex-wrap justify-center">${dots.join('')}</div>`
     + nav('next')
     + `<button type="button" @click="togglePlay()" data-testid="slide-play" class="${ICON_BTN} `
     + 'border border-gray-200 dark:border-gray-700" '
-    + `:aria-label="playing ? '${esc(c.pause)}' : '${esc(c.play)}'" `
+    + `data-pause="${msg('news.carousel.pause')}" data-play="${msg('news.carousel.play')}" `
+    + ':aria-label="playing ? $el.dataset.pause : $el.dataset.play" '
     + ':aria-pressed="(!playing).toString()">'
     + `<span x-show="playing">${icon('pause')}</span>`
     + `<span x-show="!playing" x-cloak>${icon('play')}</span></button>`
-    + `</div></div>${sectionCta(`${base}projekt/#obrazky`, tr('next.gallery'), 'gallery')}`
+    + `</div></div>${sectionCta('#novinky', msg('news.carousel.all'), 'carousel')}`
     + '</div></section>';
 }
 
@@ -878,9 +898,9 @@ export function news(base: string): string {
     + NEWS.map((x) => `<article data-testid="news-${esc(x.id)}" class="flex flex-col `
       + 'rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 '
       + `sm:p-6"><h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">`
-      + `${esc(x.title.cs)}</h3><p class="mb-4 text-gray-600 dark:text-gray-300">`
-      + `${esc(x.body.cs)}</p>`
-      + (x.figure ? figureImg(base, x.figure.name, x.figure.alt.cs, 'mt-auto') : '')
+      + `${esc(newsText(x, 'title', LANG))}</h3><p class="mb-4 text-gray-600 dark:text-gray-300">`
+      + `${esc(newsText(x, 'body', LANG))}</p>`
+      + (x.figure ? figureImg(base, x.figure.name, newsText(x, 'alt', LANG), 'mt-auto') : '')
       + '<div class="mt-auto flex flex-wrap items-center gap-2 pt-4">'
       + (x.routes ?? []).map((r) => `<a href="${esc(appHref(base, r))}" class="${BTN_SECONDARY}" `
         + `data-testid="news-open-${r}">${esc(c.open[r])}</a>`).join('')

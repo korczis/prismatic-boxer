@@ -71,10 +71,15 @@ interface RigOptions {
 function rig(opts: RigOptions) {
   const stopped: string[] = [];
   const callbacks: Array<() => void> = [];
-  const track = Object.assign(new EventTarget(), { stop: () => stopped.push('track') });
-  const stream = { getTracks: () => [track] } as unknown as MediaStream;
+  const track = Object.assign(new EventTarget(), {
+    stop: () => stopped.push('track'),
+    getSettings: () => ({ width: 640, height: 480, frameRate: 30 }),
+  });
+  const stream = { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream;
   const video = {
     readyState: opts.readyState ?? 4,
+    videoWidth: 640,
+    videoHeight: 480,
     srcObject: null as unknown,
     muted: false,
     playsInline: false,
@@ -161,10 +166,12 @@ describe('camera source', () => {
     await cam.start((f, v) => got.push([f, v]));
     expect(r.media.getUserMedia).toHaveBeenCalledWith({
       audio: false,
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 },
+        frameRate: { ideal: 30, max: 30 } },
     });
     expect(r.video.srcObject).not.toBeNull();
     expect(r.video.muted && r.video.playsInline).toBe(true);
+    expect([cam.videoWidth, cam.videoHeight, cam.videoFrameRate]).toEqual([640, 480, 30]);
     expect(cam.delegate).toBe('CPU');
     await cam.start(() => {});
     expect(r.media.getUserMedia).toHaveBeenCalledTimes(1);

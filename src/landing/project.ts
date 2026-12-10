@@ -4,7 +4,8 @@
 // feature, ADR, rule or lesson appears on the next build. Every record links its source on
 // GitHub. Read in Node only (the Vite plugin in src/landing/html.ts and the unit tests).
 import { records } from './ai-records';
-import { esc, externalChip, figureImg, slides, sourceChip } from './render';
+import { figures } from './figures';
+import { esc, externalChip, figureImg, sourceChip } from './render';
 import { sourceUrl, STORY } from './story';
 
 export { firstParagraph, frontMatter, records, type AiRecord } from './ai-records';
@@ -41,7 +42,7 @@ export function renderSidebar(root = process.cwd()): string {
   const d = projectData(root);
   const count: Record<string, number> = {
     funkce: d.features.length, rozhodnuti: d.adrs.length, pravidla: d.rules.length,
-    znalosti: d.knowledge.length, obrazky: slides().length,
+    znalosti: d.knowledge.length, obrazky: figures(root).length,
   };
   return '<ul class="space-y-2 font-medium">' + PROJECT_SECTIONS.map(([id, key]) => '<li>'
     + `<a href="#${id}" data-testid="sidebar-${id}" class="flex min-h-12 items-center `
@@ -120,7 +121,7 @@ export function renderProject(base: string, root = process.cwd()): string {
     + `${esc(str(k.meta.title))}</h3><p class="mb-3 text-sm text-gray-600 dark:text-gray-400">`
     + `${esc(k.first)}</p><div class="mt-auto">`
     + `${sourceChip({ label: k.path.split('/').pop()!, path: k.path })}</div></li>`).join('');
-  const figures = slides().map((f) => `<li>${figureImg(base, f.name, f.caption)}`
+  const gallery = figures().map((f) => `<li>${figureImg(base, f.name, f.caption)}`
     + `<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">${esc(f.caption)}</p></li>`)
     .join('');
   return '<main id="obsah">'
@@ -147,6 +148,6 @@ export function renderProject(base: string, root = process.cwd()): string {
     + section('znalosti', p.knowledge, p.knowledgeLead,
       `<ul class="grid grid-cols-1 gap-6 md:grid-cols-2">${knowledge}</ul>`)
     + section('obrazky', p.figures, p.figuresLead,
-      `<ul class="grid grid-cols-1 gap-8 lg:grid-cols-2">${figures}</ul>`, true)
+      `<ul class="grid grid-cols-1 gap-8 lg:grid-cols-2">${gallery}</ul>`, true)
     + '</main>';
 }

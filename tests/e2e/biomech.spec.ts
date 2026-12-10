@@ -57,6 +57,30 @@ test('the HUD draws from the kernel and switches off and on, across a reload', a
   await expect(canvas).toHaveAttribute('data-overlay', 'hud');
 });
 
+test('the raw-pose diagnostics need the HUD: off with it, and they bring it back', async ({
+  page,
+}) => {
+  await open(page, '&demo=shadowbox&debug=1');
+  const hud = page.getByTestId('hud-toggle');
+  const raw = page.getByTestId('raw-pose-toggle');
+  await expect(hud).toBeChecked();
+  await expect(raw).toBeChecked();
+  // The HUD off takes the diagnostics with it, and the address forgets them.
+  await page.locator('label:has([data-testid="hud-toggle"])').click();
+  await expect(hud).not.toBeChecked();
+  await expect(raw).not.toBeChecked();
+  await expect(page).toHaveURL(/hud=0/);
+  expect(page.url()).not.toContain('debug=1');
+  // The diagnostics on, with the HUD off, bring the HUD back.
+  await page.locator('label:has([data-testid="raw-pose-toggle"])').click();
+  await expect(raw).toBeChecked();
+  await expect(hud).toBeChecked();
+  await expect(page).toHaveURL(/hud=1/);
+  await expect(page).toHaveURL(/debug=1/);
+  await page.clock.runFor(1000);
+  await expect(page.getByTestId('overlay')).toHaveAttribute('data-overlay', 'hud');
+});
+
 test('a push-up shows its work at the centre of mass', async ({ page }) => {
   await open(page, '&demo=pushups');
   await page.clock.runFor(7000);

@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expectUsable, onItsDevice, WIDTHS } from './a11y';
+import { translate } from '../../src/i18n/t';
 import { expect, test } from './fixtures';
+import { unmarkedCzech } from './language';
 
 const APP = 'app/';
 const KEY = 'boxer.academy.v1';
@@ -120,6 +122,8 @@ test('one course at a time lives in the address, and an unknown one shows them a
 
 test('with every lesson done there is no next one', async ({ page }) => {
   await page.goto(`${APP}#/akademie`);
+  // The view waits for the exercise scripts: read the lessons once they are drawn.
+  await expect(page.getByTestId('lesson').first()).toBeVisible();
   const keys = await page.getByTestId('lesson').evaluateAll((els) => els
     .map((e) => `${e.getAttribute('data-kind')}/${e.getAttribute('data-id')}`));
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(keys)]);
@@ -130,8 +134,29 @@ test('with every lesson done there is no next one', async ({ page }) => {
     `${keys.length}`);
 });
 
-test('the academy speaks English on the English page', async ({ page }) => {
-  await page.goto(`en/${APP}#/akademie`);
-  await expect(page.locator('h1')).toHaveText('Academy');
-  await expect(page.getByTestId('lesson-understand').first()).toHaveText('Understand');
-});
+test('the academy speaks English on the English page, and marks Czech what is Czech',
+  async ({ page }) => {
+    await page.goto(`en/${APP}#/akademie`);
+    await expect(page.locator('h1')).toHaveText('Academy');
+    await expect(page.getByTestId('lesson-understand').first()).toHaveText('Understand');
+    await expect(page.getByTestId('academy-next')).toContainText('Next lesson');
+    // The view is extracted: it inherits the page's English, not Czech.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#app')).not.toHaveAttribute('lang', /./);
+    // The courses and most lessons are the registry's rows, still Czech, and each says so; an
+    // exercise's title comes from the catalogue (CATALOGUE_TITLES) and is English.
+    const exercise = page.locator('[data-testid="lesson"][data-kind="exercise"]').first();
+    await expect(exercise.locator('h3')).not.toHaveAttribute('lang', /./);
+    const id = (await exercise.getAttribute('data-id'))!;
+    await expect(exercise.locator('h3')).toHaveText(translate(`labels.exercise.${id}`, {}, 'en'));
+    await expect(exercise.locator('h3 + p')).toHaveAttribute('lang', 'cs');
+    const other = page.locator('[data-testid="lesson"]:not([data-kind="exercise"])').first();
+    await expect(other.locator('h3')).toHaveAttribute('lang', 'cs');
+    await expect(page.locator('[data-testid="course"] h2').first()).toHaveAttribute('lang', 'cs');
+    expect(await unmarkedCzech(page)).toEqual([]);
+    await expectUsable(page);
+    // The Czech page marks nothing: everything in it is Czech already.
+    await page.goto(`${APP}#/akademie`);
+    await expect(page.locator('h1')).toHaveText('Akademie');
+    await expect(page.locator('#app [lang]')).toHaveCount(0);
+  });

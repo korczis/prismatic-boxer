@@ -3,10 +3,11 @@ title: "The public face is honest and installable"
 slug: "the-public-face-is-honest-and-installable"
 order: 6
 priority: "p2"
-problem: "The landing page must not claim accuracy before data exists, the app is not installable offline, and the One Euro filter exists twice (BoxER and algoglyph) with nothing to keep them equal."
+problem: "The landing page must not claim accuracy before data exists, the app is not installable offline, and the One Euro filter exists twice (BoxER and algoglyph) with nothing to keep them equal. The owner ordered on 2026-12-09: \"co neni live a pokryto playwright tesy neexistuje, neni vse tested\"; the liveness audit of that day found landing copy that is hand-typed or false, marks that lead nowhere, and sections no Playwright test asserts (I068 to I076)."
 outcome: "A landing page that states method and sample size, an installable offline app, derived links to the algoglyph One Euro plate, and one shared One Euro kernel."
 acceptance_criteria:
   - "I014, I015 and I016 are done"
+  - "I068 to I076 are each done or cancelled with a reason"
 validation:
   - "majordomus plan status --milestone M006"
 evidence_required:

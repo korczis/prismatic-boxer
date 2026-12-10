@@ -1,7 +1,8 @@
 // Where BoxER belongs: the Prismatic family it is part of, algoglyph (its sister gallery of live
 // simulations), and the capabilities that landed lately. One module in two languages: the landing
 // page reads the Czech half (src/landing/render.ts), the README the English one
-// (scripts/readme.mjs), so the two never tell different stories. Every claim links either to a
+// (scripts/readme.mjs), so the two never tell different stories; the news's words are the
+// catalogue's (content/i18n/news.json). Every claim links either to a
 // public page of the project it names or to the file of this repository that makes it true; no
 // private repository or path is named (rule project.nda-never-named).
 
@@ -51,21 +52,42 @@ export interface Plate {
   model?: boolean;
 }
 
-/** A capability that landed lately: what it does, where to use it and where it is explained. */
+/**
+ * What a news item's live card plays (src/landing/previews.ts): one exercise of EXERCISES, one
+ * technique of TECHNIQUES, or the exercises of a plan's first day (content of
+ * src/workout/plans.json), seen from a camera preset, with the joint groups a camera would not
+ * see hidden and the joints coloured by speed if asked.
+ */
+export interface LivePreview {
+  exercise?: Exercise;
+  technique?: string;
+  plan?: string;
+  camera?: CameraPreset;
+  hidden?: JointGroup[];
+  colorBy?: 'speed';
+}
+
+/** A capability that landed lately: where to use it, where it is explained, what plays live. */
 export interface News {
   id: string;
-  title: Bilingual;
-  body: Bilingual;
   /** Its documentation in this repository. */
   doc: string;
-  /** The pages of the app that hold it. */
+  /** The pages of the app that hold it; the first is where its live card leads. */
   routes?: Array<'camera' | 'glossary' | 'guides' | 'plans' | 'technique'>;
-  /** A derived figure of public/fig/ (landing and README), or one of docs/img/ (README only). */
-  figure?: { name: string; alt: Bilingual };
+  /** A derived figure of public/fig/ (landing and README); its words are `news.<id>.alt`. */
+  figure?: { name: string };
+  /** One of docs/img/ (README only). */
   image?: { path: string; alt: string };
+  live: LivePreview;
 }
 
 import type { Ref } from '../entities/types';
+import { pageLocale } from '../i18n/locale';
+import type { Locale } from '../i18n/scheme.mjs';
+import { translate } from '../i18n/t';
+import type { JointGroup } from '../vision/framing';
+import type { Exercise } from '../vision/types';
+import type { CameraPreset } from '../viz3d/spec';
 import { ALGOGLYPH_CATALOGUE } from './algoglyph-catalogue';
 
 export const ALGOGLYPH_URL = 'https://korczis.github.io/algoglyph/';
@@ -416,109 +438,58 @@ export const platesAbout = (r: Ref): Plate[] =>
 export const platesInDoc = (file: string): Plate[] =>
   PLATES.filter((p) => p.docs.some((d) => d.split('#')[0] === file));
 
+/**
+ * What landed lately. The words are the catalogue's (content/i18n/news.json, `news.<id>.title`,
+ * `.body`, `.alt`); each item says what plays on its live card of the landing's carousel, which
+ * is built from this list: an item added here is a card there.
+ */
 export const NEWS: News[] = [
   {
     id: 'desk',
     doc: 'docs/recognition.md#presence-bodyts',
-    title: { cs: 'Kamera u stolu', en: 'A camera at a desk' },
-    body: {
-      cs: 'Notebook vidí jen horní polovinu těla. K přítomnosti teď stačí jedno viditelné '
-        + 'rameno; kliky se z takového obrazu nikdy nepoznají, točení a box ano.',
-      en: 'A laptop sees only the upper body. Presence now needs one visible shoulder; push-ups '
-        + 'are never recognised from such a picture, arm circles and shadowboxing are.',
-    },
-    figure: {
-      name: 'desk-view',
-      alt: {
-        cs: 'Ukázkový sportovec celý a tentýž za stolem, boky, kolena a kotníky mimo záběr',
-        en: 'The demo athlete in full view and the same pose at a desk, hips, knees and ankles out '
-          + 'of frame',
-      },
-    },
+    routes: ['camera'],
+    figure: { name: 'desk-view' },
+    live: { exercise: 'shadowbox', camera: 'front', hidden: ['hips', 'knees', 'ankles'] },
   },
   {
     id: 'planes',
     doc: 'docs/recognition.md#arm-circles-armcirclests',
-    title: { cs: 'Točení v obou rovinách', en: 'Arm circles in both planes' },
-    body: {
-      cs: 'Kruh, který z boku vidíš celý, je zepředu jen čára, a mlýnek naopak. Každá paže se '
-        + 'teď čte v obou rovinách zvlášť a průměrují se otáčky, ne polohy.',
-      en: 'A circle you see whole from the side is a line from the front, and a windmill the '
-        + 'other way round. Each arm is now read in both planes on its own, and the arms\' '
-        + 'turns are averaged, never their positions.',
-    },
-    figure: {
-      name: 'arm-planes',
-      alt: {
-        cs: 'Dráha zápěstí při točení z boku a zepředu, pro kruhy dopředu a pro mlýnek',
-        en: 'The wrist\'s path in arm circles seen from the side and from the front, for forward '
-          + 'circles and for a windmill',
-      },
-    },
+    figure: { name: 'arm-planes' },
+    live: { exercise: 'armCircles', camera: 'side' },
   },
   {
     id: 'biomechanics',
     doc: 'docs/biomechanics.md',
-    routes: ['camera', 'technique'],
-    title: { cs: 'Biomechanika živě', en: 'Biomechanics, live' },
-    body: {
-      cs: 'Rychlost zápěstí, úhly kloubů a energie pohybu přes obraz z kamery a v živých '
-        + 'grafech, počítané jádrem v Rustu. Co v sobě má hmotnost nebo sílu, je odhad a je '
-        + 'tak označené; kamera žádnou sílu nevidí.',
-      en: 'Wrist speed, joint angles and the energy of the movement over the camera picture and '
-        + 'in live charts, computed by the Rust kernel. Anything with a mass or a force in it is '
-        + 'an estimate and marked as one; the camera sees no force.',
-    },
+    routes: ['technique', 'camera'],
     image: {
       path: 'docs/img/biomech-punches.svg',
       alt: 'Wrist speed over four punches of the demo athlete, each with its estimated force',
     },
+    live: { exercise: 'shadowbox', colorBy: 'speed' },
   },
   {
     id: 'plans',
     doc: 'docs/routine.md#training-plans',
     routes: ['plans'],
-    title: { cs: 'Tréninkové plány', en: 'Training plans' },
-    body: {
-      cs: 'Série tréninků s cíli pro každý cvik. Den plánu běží jako sestava z fází, jakou '
-        + 'ukazuje osa, a splněný je, až když to dokládá záznam v deníku.',
-      en: 'A series of trainings with targets for each exercise. A plan\'s day runs as a routine '
-        + 'of phases like the one drawn here, and is met only when the journal\'s record says so.',
-    },
-    figure: {
-      name: 'routine-timeline',
-      alt: {
-        cs: 'Časová osa výchozí sestavy: fáze práce, pauzy a čekání po cvicích',
-        en: 'The default routine\'s timeline: work, rest and ready phases by exercise',
-      },
-    },
+    figure: { name: 'routine-timeline' },
+    live: { plan: 'zacatecnik' },
   },
   {
     id: 'guides',
     doc: 'docs/recognition.md#guides-srcguidescataloguets',
     routes: ['guides'],
-    title: { cs: 'Návody ke cvikům', en: 'Exercise guides' },
-    body: {
-      cs: 'Kam dát kameru, jak má cvik vypadat, jaké chyby BoxER hlídá a jak je opravit. Prahy '
-        + 'v textu jsou ty, se kterými počítá kód.',
-      en: 'Where the camera goes, what the exercise should look like, which faults BoxER watches '
-        + 'for and how to fix them. The thresholds in the text are the ones the code uses.',
-    },
     image: { path: 'public/guides/shadowbox.svg', alt: 'The shadowboxing guide\'s figure' },
+    live: { exercise: 'shadowbox' },
   },
   {
     id: 'glossary',
     doc: 'docs/glossary.md',
     routes: ['glossary'],
-    title: { cs: 'Slovník boxu', en: 'Boxing glossary' },
-    body: {
-      cs: 'Každá technika, chyba, měření, známka a hodnost, kterou aplikace zná, i s tím, co od '
-        + 'sebe odlišit neumí. Rozpoznávání je ověřené na syntetickém sportovci; přesnost na '
-        + 'lidech změřená není.',
-      en: 'Every technique, fault, metric, grade and rank the app knows, with what it cannot tell '
-        + 'apart. Recognition is tested on the synthetic athlete; accuracy on people is not '
-        + 'measured.',
-    },
     image: { path: 'docs/img/technique-jab.svg', alt: 'The glossary\'s drawing of a jab' },
+    live: { technique: 'jab' },
   },
 ];
+
+/** A news item's title, body or figure description in `lang` (the catalogue's, ADR 0014). */
+export const newsText = (x: Pick<News, 'id'>, field: 'title' | 'body' | 'alt',
+  lang: Locale = pageLocale()): string => translate(`news.${x.id}.${field}`, undefined, lang);

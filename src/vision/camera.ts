@@ -40,6 +40,11 @@ export interface CameraOptions {
 /** Frames in a row that may fail before the camera gives up (a third of a second at 30 fps). */
 export const MAX_FRAME_FAILURES = 10;
 
+/** A moderate camera input size keeps inference responsive while preserving hand landmarks. */
+export const CAMERA_WIDTH = 640;
+export const CAMERA_HEIGHT = 480;
+export const CAMERA_FPS = 30;
+
 /** A frame later than this against the stream's clock (ms) means the stream's clock moved. */
 export const MAX_LATE_MS = 250;
 /** How far the two clocks may drift apart per frame (ms). */
@@ -113,6 +118,20 @@ export class CameraSource implements FrameSource {
   private stamps: number[] = [];
   private onFrame!: FrameCallback;
 
+  /** Actual negotiated capture dimensions; zero until the browser has a camera frame. */
+  get videoWidth(): number {
+    return this.video.videoWidth;
+  }
+
+  get videoHeight(): number {
+    return this.video.videoHeight;
+  }
+
+  /** Negotiated camera frame rate, when the browser exposes it (never the inferred pose rate). */
+  get videoFrameRate(): number | undefined {
+    return this.stream?.getVideoTracks()[0]?.getSettings().frameRate;
+  }
+
   constructor(private readonly opts: CameraOptions) {
     this.video = opts.video as VideoWithFrames;
   }
@@ -138,8 +157,9 @@ export class CameraSource implements FrameSource {
         audio: false,
         video: {
           facingMode: this.opts.facingMode ?? 'user',
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: CAMERA_WIDTH },
+          height: { ideal: CAMERA_HEIGHT },
+          frameRate: { ideal: CAMERA_FPS, max: CAMERA_FPS },
         },
       });
     } catch (e) {

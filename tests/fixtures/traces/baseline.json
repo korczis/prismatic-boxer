@@ -1,10 +1,10 @@
 {
   "body": {
     "recall": {
-      "armCircles": 1,
-      "pushups": 1,
-      "shadowbox": 1,
-      "squats": 1,
+      "armCircles": null,
+      "pushups": null,
+      "shadowbox": null,
+      "squats": null,
       "lunges": 1,
       "jumpingJacks": 1,
       "plank": 0.9
@@ -16,22 +16,22 @@
       "armCircles": 1,
       "pushups": 1,
       "shadowbox": 1,
-      "squats": 1,
-      "lunges": 1,
-      "jumpingJacks": 1,
-      "plank": 1
+      "squats": null,
+      "lunges": null,
+      "jumpingJacks": null,
+      "plank": null
     },
     "falseStarts": 0
   },
   "squats": {
     "recall": {
-      "armCircles": 1,
+      "armCircles": null,
       "pushups": 1,
-      "shadowbox": 1,
+      "shadowbox": null,
       "squats": 1,
-      "lunges": 1,
-      "jumpingJacks": 1,
-      "plank": 1
+      "lunges": null,
+      "jumpingJacks": null,
+      "plank": null
     },
     "falseStarts": 0
   }

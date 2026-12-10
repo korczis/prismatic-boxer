@@ -1,0 +1,22 @@
+id: "I074"
+milestone: "M006"
+title: "The landing's carousel shows live simulations that open their app places"
+slug: "landing-live-carousel"
+priority: "p1"
+profile: "implementation"
+objective: "Turn the #ukazky carousel (src/landing/render.ts carousel) from static figure images into slides each derived from a registry, each running a live simulation of the synthetic athlete with computed state, and each linking into the app place it shows."
+why: "Owner order of 2026-12-09: what is not live and not covered by Playwright tests does not exist. The carousel's slides are static images with captions and no link into the app; being implemented on branch feature/live-carousel."
+scope:
+  - "src/landing"
+  - "tests/e2e"
+  - "tests/unit"
+depends_on: []
+acceptance_criteria:
+  - "a Playwright test steps through every slide of #ukazky and reads a computed data-* state that changes while the slide plays"
+  - "a Playwright test clicks each slide's link and sees the h1 of the app route it shows"
+  - "the slides are computed from a registry, not typed (a unit test compares the slide count with it)"
+validation:
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-09"

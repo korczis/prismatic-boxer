@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import { translate } from '../../src/i18n/t';
+import { HISTORY_WEEKS } from '../../src/ui/stats';
 import { expect, test } from './fixtures';
 
 const APP = 'app/';
@@ -46,7 +48,7 @@ test('a day on the calendar opens its trainings, a training opens its detail', a
   await expect(page.locator('#app')).toHaveAttribute('data-charts', '2');
   // A cell of the last week column opens a day of this week (the drill is the app's own).
   const box = (await cal.boundingBox())!;
-  const cellW = (box.width - 40) / 6;
+  const cellW = (box.width - 40) / HISTORY_WEEKS;
   await page.mouse.click(box.x + 30 + 5.5 * cellW, box.y + 30 + 3.5 * 28);
   const monday = new Date();
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
@@ -72,11 +74,29 @@ test('a week bar opens that week', async ({ page }) => {
   // Centred in the viewport, clear of the phone's bottom navigation.
   await bars.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const b = (await bars.boundingBox())!;
-  await page.mouse.click(b.x + 30 + (5.5 / 6) * (b.width - 40), b.y + b.height * 0.6);
+  const last = (HISTORY_WEEKS - 0.5) / HISTORY_WEEKS;
+  await page.mouse.click(b.x + 30 + last * (b.width - 40), b.y + b.height * 0.6);
   await expect(page.getByTestId('day-card')).toBeVisible();
   const monday = new Date();
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
   await expect(page.getByTestId('day-card')).toHaveAttribute('data-day', dayOf(monday));
+});
+
+test('the charts name the weeks they cover from the number they draw', async ({ page }) => {
+  await seed(page, [session('h-3', today)]);
+  const words = { weeks: HISTORY_WEEKS };
+  // The view is Czech until it is extracted (plan issue I061), on the English page too, where
+  // it says so; its titles are written from HISTORY_WEEKS, never typed.
+  for (const prefix of ['', 'en/']) {
+    await page.goto(`${prefix}${APP}#/historie`);
+    await expect(page.locator('[data-frame="calendar"] h2'))
+      .toHaveText(translate('history.calendar.title', words, 'cs'));
+    await expect(page.getByTestId('chart-calendar'))
+      .toHaveAttribute('aria-label', translate('history.calendar.label', words, 'cs'));
+    await expect(page.getByTestId('chart-weekly'))
+      .toHaveAttribute('aria-label', translate('history.weekly.label', words, 'cs'));
+  }
+  await expect(page.locator('#app')).toHaveAttribute('lang', 'cs');
 });
 
 test('deleting needs a second tap and can be undone', async ({ page }) => {

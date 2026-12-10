@@ -31,7 +31,8 @@ for (const { url, run, frames } of PAGES) {
       for (const id of frames) {
         const frame = page.locator(`[data-frame="${id}"]`);
         const button = page.getByTestId(`max-${id}`);
-        await expect(frame.locator('canvas').first()).toBeVisible();
+        // The demo analyses draw once workers computed the journal (#117): CI-sized limit.
+        await expect(frame.locator('canvas').first()).toBeVisible({ timeout: 30_000 });
         const before = await height(page, id);
         await button.click();
         await expect(button).toHaveAttribute('aria-pressed', 'true');
