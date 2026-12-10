@@ -172,4 +172,7 @@ export const newsAnchor = (id: string): string => `novinka-${id}`;
 
 /** The changes page filtered to the feat changes that made an entry news (src/ui/changelog.ts). */
 export const changesHref = (e: Pick<NewsEntry, 'version' | 'scopes'>): string =>
-  `#/zmeny?v=${e.version}&kind=feat&scope=${encodeURIComponent(e.scopes[0])}`;
+  // #/zmeny filters by one scope: an entry made news by changes of several scopes opens the
+  // release's feat changes unfiltered by scope, so every change that made it news is shown.
+  `#/zmeny?v=${e.version}&kind=feat${e.scopes.length === 1
+    ? `&scope=${encodeURIComponent(e.scopes[0])}` : ''}`;

@@ -73,7 +73,10 @@ describe('the news of a changelog', () => {
   it('gives the carousel the entries that play, and links each one', () => {
     expect(playing(entries).map((e) => e.id)).toEqual(['academy']);
     expect(newsAnchor('academy')).toBe('novinka-academy');
-    expect(changesHref(entries[0])).toBe('#/zmeny?v=1.2.0&kind=feat&scope=plans');
+    // Made news by changes of two scopes (plans, workout): #/zmeny filters by one scope, so the
+    // link drops it and shows every change that made the entry news.
+    expect(changesHref(entries[0])).toBe('#/zmeny?v=1.2.0&kind=feat');
+    expect(changesHref(entries[1])).toBe('#/zmeny?v=1.1.0&kind=feat&scope=academy');
   });
 
   it('reads a Plays line, and refuses a key it does not know or a key without a value', () => {
