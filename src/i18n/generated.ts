@@ -4,6 +4,7 @@ import academy from '../../content/i18n/academy.json' with { type: 'json' };
 import analyses from '../../content/i18n/analyses.json' with { type: 'json' };
 import changelog from '../../content/i18n/changelog.json' with { type: 'json' };
 import diagnostics from '../../content/i18n/diagnostics.json' with { type: 'json' };
+import existence from '../../content/i18n/existence.json' with { type: 'json' };
 import history from '../../content/i18n/history.json' with { type: 'json' };
 import labels from '../../content/i18n/labels.json' with { type: 'json' };
 import news from '../../content/i18n/news.json' with { type: 'json' };
@@ -26,7 +27,7 @@ export interface LocalizedText {
 }
 
 /** Every namespace of the catalogue, by name. */
-export const NAMESPACES = { academy, analyses, changelog, diagnostics, history, labels, news, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
+export const NAMESPACES = { academy, analyses, changelog, diagnostics, existence, history, labels, news, notfound, plates, postpartum, routes, search, share, shell, showcase, terms, theme, xr };
 
 /** Every message key: a key the catalogue does not hold fails the type check. */
 export type MessageKey =
@@ -95,6 +96,47 @@ export type MessageKey =
   | 'diagnostics.noData'
   | 'diagnostics.handsMissing'
   | 'diagnostics.handsReady'
+  | 'existence.title'
+  | 'existence.lead'
+  | 'existence.feature'
+  | 'existence.gaps'
+  | 'existence.col.unit'
+  | 'existence.col.e2e'
+  | 'existence.col.docs'
+  | 'existence.col.deployed'
+  | 'existence.col.explained'
+  | 'existence.col.landing'
+  | 'existence.col.api'
+  | 'existence.col.mcp'
+  | 'existence.col.prod'
+  | 'existence.rule.unit'
+  | 'existence.rule.e2e'
+  | 'existence.rule.docs'
+  | 'existence.rule.deployed'
+  | 'existence.rule.explained'
+  | 'existence.rule.landing'
+  | 'existence.rule.api'
+  | 'existence.rule.mcp'
+  | 'existence.rule.prod'
+  | 'existence.state.ok'
+  | 'existence.state.gap'
+  | 'existence.state.na'
+  | 'existence.legend'
+  | 'existence.legend.ok'
+  | 'existence.legend.gap'
+  | 'existence.legend.na'
+  | 'existence.search'
+  | 'existence.domain'
+  | 'existence.column'
+  | 'existence.any'
+  | 'existence.gapsOnly'
+  | 'existence.reset'
+  | 'existence.shown'
+  | 'existence.empty'
+  | 'existence.max'
+  | 'existence.how'
+  | 'existence.how.body'
+  | 'existence.sidebar'
   | 'history.calendar.title'
   | 'history.calendar.label'
   | 'history.weekly.label'
@@ -501,6 +543,9 @@ export type MessageKey =
   | 'showcase.feature.readme-figures.title'
   | 'showcase.feature.readme-figures.line'
   | 'showcase.feature.readme-figures.action'
+  | 'showcase.feature.existence-matrix.title'
+  | 'showcase.feature.existence-matrix.line'
+  | 'showcase.feature.existence-matrix.action'
   | 'showcase.feature.release-train.title'
   | 'showcase.feature.release-train.line'
   | 'showcase.feature.release-train.action'
