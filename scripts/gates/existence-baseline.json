@@ -1,0 +1,32 @@
+{
+  "description": "The gaps of the existence matrix (scripts/existence.mjs) the gate scripts/gates/existence.mjs tolerates: each pair feature:column is a capability that is not yet tested, documented, deployed, explained, on the landing, served by the API or MCP, or verified on production. The list only shrinks; write it with --shrink, never by hand.",
+  "gaps": {
+    "academy": ["explained", "api", "mcp"],
+    "ambient-background": ["api", "mcp"],
+    "analyser-lab": ["api", "mcp"],
+    "analyses": ["api", "mcp"],
+    "ar-targets": ["api", "mcp"],
+    "biomech-3d": ["api", "mcp"],
+    "biomechanics-hud": ["api", "mcp"],
+    "boxing-techniques": ["api", "mcp"],
+    "camera-recognition": ["api", "mcp"],
+    "content-per-file": ["api", "mcp"],
+    "entity-pages": ["explained", "api", "mcp"],
+    "exercise-guides": ["api", "mcp"],
+    "existence-matrix": ["api", "mcp"],
+    "glossary": ["api", "mcp"],
+    "guided-routine": ["api", "mcp"],
+    "i18n": ["api", "mcp"],
+    "installable-app": ["api", "mcp"],
+    "journal-history": ["explained", "api", "mcp"],
+    "landing": ["api", "mcp"],
+    "legs-and-core": ["api", "mcp"],
+    "library": ["explained", "api", "mcp"],
+    "readme-figures": ["api", "mcp"],
+    "release-train": ["api", "mcp"],
+    "set-summary": ["api", "mcp"],
+    "share-previews": ["api", "mcp"],
+    "training-plans": ["api", "mcp"],
+    "wasm-kernel": ["api", "mcp"]
+  }
+}
