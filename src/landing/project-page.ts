@@ -1,9 +1,10 @@
 // The "under the hood" page (projekt/index.html): the landing's styles, Flowbite for the navbar's
-// collapse, and the one piece of state the page has, the theme.
+// collapse, the theme, and the existence matrix's filters (src/landing/existence-view.ts).
 import './landing.css';
 import Alpine from 'alpinejs';
 import 'flowbite';
 import { mountAmbient } from '../ambient';
+import { mountExistence } from './existence-view';
 import { mountSwitcher } from '../i18n/switcher';
 import { keepSidebarHonest } from '../ui/shell';
 import { applyChoice, currentTheme } from '../theme/dom';
@@ -24,6 +25,7 @@ window.Alpine = Alpine;
 Alpine.start();
 mountAmbient(document.body);
 mountSwitcher(document, window, import.meta.env.BASE_URL);
+mountExistence(document, window);
 // The sidebar is pinned from lg up, a drawer below; there a chosen section closes it.
 const sidebar = document.getElementById('sidebar')!;
 keepSidebarHonest(sidebar, 1024);

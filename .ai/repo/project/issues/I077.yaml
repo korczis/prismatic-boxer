@@ -1,0 +1,23 @@
+id: "I077"
+milestone: "M006"
+title: "Every feature is served by the static API: no api gap left in the existence matrix"
+slug: "existence-api"
+priority: "p2"
+profile: "implementation"
+objective: "Serve every feature record through the static JSON API (public/api/*.json described by public/api/openapi.json, branch feature/api-mcp): one path per feature named after its id or carrying x-feature, so scripts/existence.mjs finds it, then shrink scripts/gates/existence-baseline.json with node scripts/gates/existence.mjs --shrink."
+why: "The existence matrix (rule project.existence-matrix, 2026-12-10) found no OpenAPI document, so the api column is a gap for every feature; the owner asks of every capability whether it has an API."
+scope:
+  - "scripts"
+  - "public/api"
+  - "src/api"
+  - "scripts/gates/existence-baseline.json"
+depends_on: []
+acceptance_criteria:
+  - "node scripts/existence.mjs reports no api gap, or each remaining one is declared not applicable with its reason under ## Existence"
+  - "scripts/gates/existence-baseline.json lists no api pair"
+validation:
+  - "node scripts/gates/existence.mjs"
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-10"

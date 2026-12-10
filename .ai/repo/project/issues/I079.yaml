@@ -1,0 +1,24 @@
+id: "I079"
+milestone: "M008"
+title: "The academy, the library, the history and the entity pages explain themselves"
+slug: "existence-explained"
+priority: "p2"
+profile: "implementation"
+objective: "Give the views of #/akademie, #/knihovna, #/historie and #/k a page explanation (src/ui/explain.ts PageExplanation through an <id>-explain.ts module, as the plans, glossary, overview, settings and analyser views have), with its Playwright spec, then shrink scripts/gates/existence-baseline.json with --shrink."
+why: "The existence matrix (rule project.existence-matrix, 2026-12-10) finds no explanation box, guide or help in these views, so the features academy, library, journal-history and entity-pages are not explained where they are used (the owner's quality bar of 2026-12-07: every page says what it is for, how to use it and its limits)."
+scope:
+  - "src/ui"
+  - "content/i18n"
+  - "tests/e2e"
+  - "tests/unit"
+  - "scripts/gates/existence-baseline.json"
+depends_on: []
+acceptance_criteria:
+  - "node scripts/existence.mjs reports no explained gap"
+  - "tests/e2e/explain.spec.ts (or a spec of each view) opens each new explanation and runs its example"
+validation:
+  - "node scripts/gates/existence.mjs"
+  - "yarn verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-10"

@@ -5,6 +5,7 @@ import { ECOSYSTEM } from '../../src/landing/ecosystem';
 import { runReplay } from '../../src/landing/evidence';
 import { LAB_CHARTS } from '../../src/landing/lab';
 import { liveCards } from '../../src/landing/live-cards';
+import { projectData } from '../../src/landing/project';
 import { tiles } from '../../src/landing/tiles';
 import { cspMeta } from '../../src/privacy/local';
 import { ROUTES, routeName } from '../../src/ui/routes';
@@ -292,6 +293,20 @@ for (const locale of LOCALES) {
       await expect(page.locator('h1').first()).toBeVisible();
       await expect(page.locator(`link[rel="alternate"][hreflang="${locale}"]`)).toHaveCount(1);
     }
+  });
+}
+
+// Each feature record opens a place; those on the project page are verified here, and the
+// existence matrix (#existence) shows one row per record, in both languages.
+for (const locale of LOCALES) {
+  test(`every feature card and the existence matrix are on production in ${locale}`, async ({
+    page,
+  }) => {
+    const features = projectData().features.map((f) => String(f.meta.id));
+    await page.goto(`./${prefixOf(locale)}projekt/#existence`);
+    for (const id of features) await expect(page.getByTestId(`feature-${id}`)).toHaveCount(1);
+    await expect(page.getByTestId('existence-row')).toHaveCount(features.length);
+    await expect(page.getByTestId('project-existence')).toHaveAttribute('lang', locale);
   });
 }
 

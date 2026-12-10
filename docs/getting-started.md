@@ -109,6 +109,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Embedding the 3D skeleton](embedding.md) | The 3D skeleton is a transparent body with its bones and joints that plays a boxing technique, a recording or frames you give it, with the hits marked where they land. |
 | [Entity pages](entities.md) | Everything that can have a page has one. |
 | [Evidence for BoxER's measurements](evidence/README.md) | Every biomechanical number BoxER shows is held to an error budget taken from the literature, and this folder holds that literature and the simulations behind it. |
+| [Does it really exist?](existence.md) | Every feature of BoxER, judged on whether it really exists: tested, documented, deployed, explained where it is used, shown on the landing, served by the API and MCP, and verified on production. |
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Live camera diagnostics](live-input-diagnostics.md) | Punches and shoulder-height arm circles need shoulders, at least one elbow and one wrist to be inside the frame with usable model visibility. |

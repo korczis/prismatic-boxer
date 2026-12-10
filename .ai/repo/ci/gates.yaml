@@ -31,7 +31,7 @@ gates:
   - id: gates
     job: checks
     runs: node scripts/gates/run.mjs
-    summary: offline gates - Flowbite signals (the full Pro verifier where installed), user data stays local, head and social card, mobile-first styles, the bilingual web in cs and en with its shrinking allowlist (rule project.bilingual-web), no NDA name, a version derived from the tags and never typed (rule project.semver-enforced), every section and data-testid of the build named by a Playwright spec (rule project.e2e-covers-ui)
+    summary: offline gates - Flowbite signals (the full Pro verifier where installed), user data stays local, head and social card, mobile-first styles, the bilingual web in cs and en with its shrinking allowlist (rule project.bilingual-web), no NDA name, a version derived from the tags and never typed (rule project.semver-enforced), every section and data-testid of the build named by a Playwright spec (rule project.e2e-covers-ui), every feature tested, documented, deployed, explained, on the landing, served by the API and MCP and verified on production, ratcheted by a baseline that only shrinks (rule project.existence-matrix)
   - id: i18n-self-test
     job: checks
     runs: node scripts/gates/i18n.mjs --self-test
@@ -40,6 +40,10 @@ gates:
     job: checks
     runs: node scripts/gates/sections.mjs --self-test
     summary: the section registry gate refuses each way a region of the build goes unnamed by a Playwright spec (a section, a testid, a name only in a comment or a regular expression, a prefix selector, a template with no head), and holds for specs that name every region (rule project.e2e-covers-ui)
+  - id: existence-self-test
+    job: verify
+    runs: node scripts/gates/existence.mjs --self-test
+    summary: the existence gate refuses each fault by name on fixture repositories (a new gap in every column, a declared document missing, a gap that closed but stays listed, a baseline entry naming nothing, a baseline that grew against the base, a not-applicable without a reason, for no column or with evidence, a record that names no place), and holds for a clean one, without a build too (rule project.existence-matrix)
   - id: semver-self-test
     job: checks
     runs: node scripts/gates/semver.mjs --self-test

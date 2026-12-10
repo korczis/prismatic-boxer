@@ -20,7 +20,8 @@ tags: [wasm, rust, performance]
 
 It moves the hot arithmetic of every camera frame into WebAssembly next to the pose model:
 the One Euro filter, the joint angles, the biomechanics (`crates/kernel/src/biomech.rs`) and the
-exercise scripts of `content/` (`crates/kernel/src/scripts.rs`).
+exercise scripts of `content/` (`crates/kernel/src/scripts.rs`). The Vitest equivalence test
+(`tests/unit/kernel-wasm.test.ts`) runs the built kernel against its TypeScript oracle.
 
 ## What it does not do
 

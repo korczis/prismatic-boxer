@@ -32,6 +32,7 @@ import {
   loadModules, NAMES, networkLayers, programPhases, pushupSeries, shadowSeries, trail,
 } from './readme/data.mjs';
 import { entitiesRegion } from './readme/entities.mjs';
+import { existenceRegion, existenceSummary } from './readme/existence.mjs';
 import { glossaryRegion, techniqueFigures } from './readme/glossary.mjs';
 import { docRegions, entryPlates, readmeRegion } from './readme/plates.mjs';
 import { daysRegion, movesRegion, themesRegion } from './readme/postpartum.mjs';
@@ -389,6 +390,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
       stack: stackTable(pkg),
       ...registers(''),
       docs: docsTable(docsIndex, 'docs/'),
+      existence: existenceSummary(root),
       ai: [
         `Default profile \`${policy.profile}\` · UI kit declared ${kit} · visibility `
           + `\`${policy.visibility}\` · ${ruleList.length} rules in force (`
@@ -486,6 +488,7 @@ function regionsOf(d, base = (path) => (path === 'README.md' ? '' : '../')) {
         (id) => entryPlates(family, refs.glossaryRef(id))),
     },
     'docs/entities.md': { kinds: entitiesRegion(world) },
+    'docs/existence.md': { matrix: existenceRegion(root) },
     'docs/postpartum.md': { days: daysRegion(postpartumData), moves: movesRegion(postpartumData) },
     'docs/themes.md': { themes: themesRegion(themeData) },
     'docs/routine.md': {
