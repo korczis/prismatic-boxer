@@ -464,3 +464,12 @@ describe('the measurements behind the figures', () => {
     expect(data.times(100)).toHaveLength(3);
   }, 60000);
 });
+
+describe('the social card counts exercises in Czech', () => {
+  it('declines the noun by the plural Intl.PluralRules picks', async () => {
+    // @ts-expect-error -- plain ESM helper of the README generator, no type declarations
+    const { exercisesCs } = await import('../../scripts/readme/illustrations.mjs');
+    expect([1, 3, 4, 5, 7].map(exercisesCs)).toEqual(['1 cvik', '3 cviky', '4 cviky', '5 cviků',
+      '7 cviků']);
+  });
+});

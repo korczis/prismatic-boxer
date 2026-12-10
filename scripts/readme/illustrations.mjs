@@ -183,12 +183,18 @@ export function illustrations(x) {
   return { files: out, measured: d };
 }
 
+/** "7 cviků", "3 cviky", "1 cvik": the Czech plural Intl.PluralRules picks for n. */
+export function exercisesCs(n) {
+  const form = { one: 'cvik', few: 'cviky' }[new Intl.PluralRules('cs').select(n)] ?? 'cviků';
+  return `${n} ${form}`;
+}
+
 /** The README banner and the social card, from the same athlete and copy. */
 export function cards(x) {
   const { m, kern, story, trailOf, names, live } = x;
   const bones = m.types.BONES;
   const facts = (lang) => (lang === 'cs'
-    ? [`${m.types.LANDMARK_COUNT} bodů těla · ${m.types.EXERCISES.length} cviky · jádro Rust → `
+    ? [`${m.types.LANDMARK_COUNT} bodů těla · ${exercisesCs(m.types.EXERCISES.length)} · jádro Rust → `
       + 'WebAssembly', 'snímky neopustí zařízení · jeden trénink, jeden záznam']
     : [`${m.types.LANDMARK_COUNT} landmarks per frame · MediaPipe Pose in your browser`,
       `Rust → WebAssembly kernel, ${kern.factor}× less jitter · no frame leaves the device`]);
