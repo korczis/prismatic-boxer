@@ -100,6 +100,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | --- | --- |
 | [AI supervision](ai.md) | Agents write much of this code, so the repository tells them how. |
 | [Analyses](analyses.md) | The analyses page turns the journal on this device into analysis you drive: trends per exercise, the punch mix, technique grades, form faults, weekly load against the goal, personal bests with the latest progression, biomechanics over trainings, and insights inferred from them. |
+| [The static API](api.md) | Everything the app knows about its exercises, thresholds, techniques, glossary, plans, academy, changes, entity kinds and places is also served as static JSON files beside the site, under `api/v1/`, derived at build time from the same registries the app draws from (ADR 0015). |
 | [The app, view by view](app.md) | The app is one page with a view for each place, chosen by the address after `#`. |
 | [AR pads](ar.md) | A coach with focus mitts holds them where a punch should land and calls a number. |
 | [Architecture](architecture.md) | BoxER is a static site with no server of its own: the camera, the pose model, the analysers, the routine engine and the journal all run in your browser. |
@@ -111,6 +112,7 @@ production: [`running-the-suites-locally`](../.ai/repo/knowledge/curated/running
 | [Getting started](getting-started.md) | Two ways in: train with BoxER in a browser, or run it from source and change it. |
 | [Glossary](glossary.md) | Every technique, fault, score, grade and rank the app recognises, and the words it trains and measures with, each with what it cannot tell apart. |
 | [Live camera diagnostics](live-input-diagnostics.md) | Punches and shoulder-height arm circles need shoulders, at least one elbow and one wrist to be inside the frame with usable model visibility. |
+| [The MCP server](mcp.md) | An assistant (Claude Code or any other Model Context Protocol client) can read BoxER's registries and score a pose trace through an MCP server that runs from a clone of this repository: `node scripts/mcp.mjs`. |
 | [Learned recognition (plan)](ml.md) | The rules count what a synthetic athlete does; a small learned model should count what people do. |
 | [Po porodu: the programme after birth](postpartum.md) | A calm programme for getting back to movement after birth: breathing, the pelvic floor, gentle mobility, callanetics, yoga and pilates in short days. |
 | [Privacy](privacy.md) | Your camera sees you sweat; nobody else does. |
