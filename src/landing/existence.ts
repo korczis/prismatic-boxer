@@ -48,8 +48,9 @@ export function renderCell(col: Column, cell: Cell, recordPath: string, base: st
   const detail = cell.state === 'ok' ? cell.evidence.map((e) => e.label).join(' · ')
     : cell.state === 'na' ? cell.reason ?? '' : cell.looked ?? '';
   // Below xl a row is a grid of labelled cells; from xl a table row under its column heads.
-  return '<td class="flex flex-col items-center gap-1 px-2 py-1 text-center xl:table-cell">'
-    + `<span class="text-sm text-gray-600 dark:text-gray-300 xl:hidden">${T(`col.${col}`)}</span>`
+  return '<td class="flex min-w-0 flex-col items-center gap-1 px-1 py-1 text-center '
+    + 'xl:table-cell xl:px-2"><span class="text-sm [overflow-wrap:anywhere] text-gray-600 '
+    + `dark:text-gray-300 xl:hidden">${T(`col.${col}`)}</span>`
     + `<a href="${esc(cellHref(cell, recordPath, base))}" `
     + `data-testid="existence-cell" data-col="${col}" data-state="${state}" `
     + `title="${esc(detail)}" `
@@ -69,7 +70,7 @@ function filters(domains: string[], total: number): string {
   const options = (all: string, values: Array<[string, string]>) => `<option value="">${all}`
     + `</option>${values.map(([v, l]) => `<option value="${esc(v)}">${l}</option>`).join('')}`;
   return '<form data-testid="existence-filters" class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 '
-    + 'lg:grid-cols-5 lg:items-end" role="search">'
+    + 'xl:grid-cols-5 xl:items-end" role="search">'
     + `<div><label for="ex-q" class="${LABEL}">${T('search')}</label><input id="ex-q" `
     + `type="search" data-testid="existence-search" class="${CONTROL}" autocomplete="off"></div>`
     + `<div><label for="ex-domain" class="${LABEL}">${T('domain')}</label><select id="ex-domain" `
