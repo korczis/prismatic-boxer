@@ -1,65 +1,68 @@
 # The CI model of this repository, read by majordomus (doctor, evidence, finish): which gates
 # exist, which job runs each, and which changed paths select them. Every push runs every gate:
-# .github/workflows/ci.yml has one job, `verify`, and .github/workflows/pages.yml calls it
-# before it deploys, then runs "Verify production" against the live site.
+# .github/workflows/ci.yml builds once (`build`), runs `checks` beside the end-to-end suite cut
+# into shards (`e2e`, a matrix of `--shard i/N`), and ends in `verify`, the required check, which
+# needs every one of them, fails unless each succeeded, merges the shards' reports and runs the
+# coverage gate over all of them. .github/workflows/pages.yml calls it before it deploys, then
+# runs "Verify production" against the live site.
 # Each `runs` is executable as written from the repository root.
 version: 1
 gates:
   - id: types
-    job: verify
+    job: checks
     runs: yarn typecheck
     summary: the TypeScript of src/, tests/ and the configs type-checks
   - id: unit
-    job: verify
+    job: checks
     runs: yarn test --coverage
     summary: Vitest - analysers, engine, journal, device, gates - with V8 coverage
   - id: e2e
-    job: verify
+    job: e2e
     runs: COVERAGE=1 BASE=/ yarn build && COVERAGE=1 yarn test:e2e
-    summary: Playwright in Chromium with the fake camera, desktop and phone, with V8 coverage; includes the mobile-first gate (rule project.mobile-first)
+    summary: Playwright in Chromium with the fake camera, desktop and phone, with V8 coverage; includes the mobile-first gate (rule project.mobile-first); CI runs it as `--shard i/N` over one shared build, and `verify` merges the shards' blob reports and coverage
   - id: new-code-tested
     job: verify
     runs: node scripts/coverage.mjs
-    summary: every changed line under src/ ran under the unit or the e2e suite (rule project.new-code-tested)
+    summary: every changed line under src/ ran under the unit or the e2e suite (rule project.new-code-tested); in CI over every shard's report (`--e2e coverage/e2e-shards`), refused unless shards 1..N are there once each
   - id: coverage-self-test
-    job: verify
+    job: checks
     runs: node scripts/coverage.mjs --self-test
     summary: the coverage gate refuses an untested line and a marker without a reason
   - id: gates
-    job: verify
+    job: checks
     runs: node scripts/gates/run.mjs
     summary: offline gates - Flowbite signals (the full Pro verifier where installed), user data stays local, head and social card, mobile-first styles, the bilingual web in cs and en with its shrinking allowlist (rule project.bilingual-web), no NDA name, a version derived from the tags and never typed (rule project.semver-enforced), every section and data-testid of the build named by a Playwright spec (rule project.e2e-covers-ui)
   - id: i18n-self-test
-    job: verify
+    job: checks
     runs: node scripts/gates/i18n.mjs --self-test
     summary: the bilingual gate refuses each fault by name on fixture trees (a message missing a language, placeholders that differ, a plural without a category, Czech equal to English, an unknown page key, a built page without its sibling, lang, hreflang or og:locale, a new or grown Czech literal, a new {cs, en} pair outside the catalogue, a list that did not shrink), and holds for a clean one (rule project.bilingual-web)
   - id: sections-self-test
-    job: verify
+    job: checks
     runs: node scripts/gates/sections.mjs --self-test
     summary: the section registry gate refuses each way a region of the build goes unnamed by a Playwright spec (a section, a testid, a name only in a comment or a regular expression, a prefix selector, a template with no head), and holds for specs that name every region (rule project.e2e-covers-ui)
   - id: semver-self-test
-    job: verify
+    job: checks
     runs: node scripts/gates/semver.mjs --self-test
     summary: the semver gate refuses each fault by name on fixture repositories (a hand-typed version, a release commit, a CHANGELOG not derived, a tag not vX.Y.Z, tags out of order, a skipped version, a bump smaller or larger than the commits demand), and holds for clean ones, a trailing CHANGELOG among them (rule project.semver-enforced)
   - id: kernel
-    job: verify
+    job: build
     runs: cargo test --locked --manifest-path crates/kernel/Cargo.toml && node scripts/wasm.mjs
     summary: the Rust pose kernel's tests, and its WebAssembly build (rule project.wasm-kernel-tested)
   - id: content
-    job: verify
+    job: build
     runs: node scripts/content.mjs --check
     summary: one file per definition under content/, and the kernel's and the app's tables derived from it (rule project.content-per-file)
   - id: readme
-    job: verify
+    job: checks
     runs: yarn readme:check
     summary: README and docs figures and derived regions are what the repository gives (rule project.readme-derived)
   - id: algoglyph-links
-    job: verify
+    job: checks
     network: true
     runs: yarn algoglyph:check
     summary: every algoglyph plate the site links is live on algoglyph's own catalogue (12 = it could not be read)
   - id: external-links
-    job: verify
+    job: checks
     network: true
     runs: yarn links:check
     summary: every link of the build to another site answers (HEAD, then GET, three tries); links into this repository are judged offline against the checkout (12 = no site answered)

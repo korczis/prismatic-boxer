@@ -208,6 +208,12 @@ browser's V8 coverage (mapped back through source maps by Monocart,
 every exemption is printed in every run. `--self-test` proves on a
 throwaway repository that the gate refuses what it must.
 
+CI runs the end-to-end suite in shards, each with its own report. `--e2e <dir>` reads the
+`coverage-final.json` (and `lcov.info`) of every subdirectory of `<dir>`, one a shard, and a line
+any shard ran counts. Each shard writes `i/N` into a `shard.txt` beside its report, and the gate
+fails (exit 2) unless shards 1 to N are there once each, so a lost shard is an error rather than
+a thinner report. Locally one unsharded run writes `coverage/e2e/`, which stays the default.
+
 Two faults once made it refuse lines the tests had run, and both are now proved fixed:
 
 - **A restart lost branches.** The fixture used to stop and start Playwright's coverage before
@@ -368,12 +374,41 @@ README and these pages; `--check` refuses a stale one, and
 
 ## CI and production
 
+[`ci.yml`](../.github/workflows/ci.yml) is four jobs, and pages.yml calls it as one gate:
+
+1. **Build** checks the content, tests and builds the WebAssembly kernel, and makes the
+   end-to-end build (`COVERAGE=1 BASE=/ yarn build`) once. Every job after it takes that build
+   and the kernel as artefacts, so the shards test the same bytes and their coverage maps back
+   through the same source maps.
+2. **Checks** runs beside the shards: the README check, types, unit tests with coverage, the gate
+   self-tests, the offline gates over the end-to-end build, the link checks, the pose-rate
+   comparison of a pull request that changes `src/ambient/`, and the Pages artefact.
+3. **End-to-end *shard*/N** runs `yarn test:e2e --shard=i/N` with coverage. The retries, the
+   projects and the pose project's single worker are those of `playwright.config.ts`. Each shard
+   uploads its coverage, named `i/N`, and a blob report.
+4. **Verify**, the required check, needs all of them and runs whatever they ended with
+   (`if: always()`). Its first step fails unless every job it needs succeeded, so a red,
+   cancelled or skipped shard is a red Verify, never a skipped one. A skipped required check
+   would count as passed. Verify then merges the blob reports into one HTML report
+   (`playwright merge-reports`) and runs the coverage gate over the unit report and every
+   shard's report (`node scripts/coverage.mjs --e2e coverage/e2e-shards`).
+
+Playwright's `--shard` cuts the ordered tests into runs of equal count, not equal time. In one
+job the suite took 47 to 49 minutes on two workers (1096 tests at #132). Five shards hold the
+heaviest at about 16 minutes of tests. That shard is bound by `mobile-first.spec.ts`'s nine
+desktop tests, one to three minutes each and adjacent in the order: at eight shards it is still
+14 minutes. pages.yml's Deploy `needs` the whole of this workflow, so nothing is deployed before
+every shard and the coverage gate have passed.
+
 <!-- boxer:derived:begin ci -->
 **[CI](../.github/workflows/ci.yml)**
 
 | Job | Needs | Steps |
 | --- | --- | --- |
-| Verify | — | Install → Model pin → Cache the pose model → Install Chromium → Model and runtime assets → Content is valid and its derived files current (ADR 0012) → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → The kernel's sources → Upload the kernel → The kernel's size and cost per frame → README and docs are derived → Types → Unit tests with coverage → Build for the end-to-end suite → End-to-end tests with coverage → Pose rate with and without the background → New code is tested → The coverage gate refuses an untested line → The semver gate refuses every fault by name → The bilingual gate refuses every fault by name → The section registry gate refuses a region no spec names → Offline gates → The head gate refuses a broken share page → Linked algoglyph plates are live → Links to other sites are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| Build | — | Install → Model pin → Cache the pose model → Model and runtime assets → Content is valid and its derived files current (ADR 0012) → Rust with the WebAssembly target → Kernel tests → Build the WebAssembly kernel → The kernel's sources → Upload the kernel → The kernel's size and cost per frame → Build for the end-to-end suite → Upload the end-to-end build |
+| Checks | `build` | Install → Model pin → Cache the pose model → Cache Chromium → Install Chromium → Model and runtime assets → Download the kernel → The kernel is the one its sources build → README and docs are derived → Types → Unit tests with coverage → Upload the unit coverage → Download the end-to-end build → Pose rate with and without the background → The coverage gate refuses an untested line → The semver gate refuses every fault by name → The bilingual gate refuses every fault by name → The section registry gate refuses a region no spec names → Offline gates → The head gate refuses a broken share page → Linked algoglyph plates are live → Links to other sites are live → Build the Pages artefact → The artefact names its commit → Upload the site → Upload test evidence |
+| End-to-end *shard*/5 | `build` | Install → Cache Chromium → Install Chromium → Download the kernel → Download the end-to-end build → End-to-end tests with coverage → The shard names itself beside its coverage → Upload the shard's coverage → Upload the shard's blob report → Upload test evidence |
+| Verify | `build`, `checks`, `e2e` | Every job before this one passed → Install → Download the shards' blob reports → One report of every shard → Download the unit coverage → Download every shard's coverage → New code is tested → Upload test evidence |
 
 **[Pages](../.github/workflows/pages.yml)**
 
