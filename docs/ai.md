@@ -171,6 +171,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 | [`fleet.a-missing-or-cancelled-check-is-not-a-verdict`](../.ai/repo/rules/vendor/fleet/rules/a-missing-or-cancelled-check-is-not-a-verdict.v1.md) | A missing or cancelled check is not a verdict | advisory | vendor/fleet |
 | [`fleet.capability-exists-on-every-surface`](../.ai/repo/rules/vendor/fleet/rules/capability-exists-on-every-surface.v1.md) | A capability exists only when it is tested, documented, deployed, explained, wired into the UI, served by an API and an MCP tool, and shown on the landing | blocking | vendor/fleet |
 | [`fleet.done-means-deployed-and-verified`](../.ai/repo/rules/vendor/fleet/rules/done-means-deployed-and-verified.v1.md) | Work exists only once it is on the trunk, deployed and verified in production | blocking | vendor/fleet |
+| [`fleet.every-entity-has-a-page`](../.ai/repo/rules/vendor/fleet/rules/every-entity-has-a-page.v1.md) | Every entity of a product's data has its own derived, linked, indexed, explained and interactive page | blocking | vendor/fleet |
 | [`fleet.ui-uses-flowbite-pro`](../.ai/repo/rules/vendor/fleet/rules/ui-uses-flowbite-pro.v1.md) | Every user interface is built on Flowbite Pro | blocking | vendor/fleet |
 | [`majordomus.adr-integrity`](../.ai/repo/rules/vendor/majordomus/rules/adr-integrity.v1.md) | Architecture decision integrity | blocking | vendor/majordomus |
 | [`majordomus.ai-layout-integrity`](../.ai/repo/rules/vendor/majordomus/rules/ai-layout-integrity.v1.md) | AI layer integrity | blocking | vendor/majordomus |
