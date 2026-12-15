@@ -860,7 +860,7 @@ build of this page.
 <!-- boxer:derived:begin stack -->
 | Role | Package | Version | Used for |
 | --- | --- | --- | --- |
-| Recognition | [`@mediapipe/tasks-vision`](https://www.npmjs.com/package/@mediapipe/tasks-vision) | `1.3.0` | Pose Landmarker: 33 landmarks per frame, WASM + GPU |
+| Recognition | [`@mediapipe/tasks-vision`](https://www.npmjs.com/package/@mediapipe/tasks-vision) | `1.4.0` | Pose Landmarker: 33 landmarks per frame, WASM + GPU |
 | UI | [`@tailwindcss/vite`](https://www.npmjs.com/package/@tailwindcss/vite) | `4.3.5` | Tailwind CSS 4 compiled by Vite |
 | UI | [`@types/alpinejs`](https://www.npmjs.com/package/@types/alpinejs) | `3.17.0` | Types for Alpine.js |
 | UI | [`alpinejs`](https://www.npmjs.com/package/alpinejs) | `3.17.6` | Small reactive state in the pages (theme, toasts, pickers) |
@@ -874,17 +874,17 @@ build of this page.
 | Visuals | [`p5`](https://www.npmjs.com/package/p5) | `2.4.0` | The landing hero athlete and the motion figures of this README |
 | Visuals | [`three`](https://www.npmjs.com/package/three) | `0.187.0` | The 3D skeleton: <boxer-skeleton>, the 3D gallery and laboratory, lazy-loaded (ADR 0011) |
 | Build | [`typescript`](https://www.npmjs.com/package/typescript) | `5.9.3` | Types across app, tests and scripts |
-| Build | [`vite`](https://www.npmjs.com/package/vite) | `8.4.1` | Dev server, production build, and the TS loader of this generator |
+| Build | [`vite`](https://www.npmjs.com/package/vite) | `8.4.2` | Dev server, production build, and the TS loader of this generator |
 | Quality | [`@axe-core/playwright`](https://www.npmjs.com/package/@axe-core/playwright) | `4.14.1` | Accessibility (axe) checks inside the end-to-end suite |
-| Quality | [`@playwright/test`](https://www.npmjs.com/package/@playwright/test) | `1.65.2` | End-to-end tests in Chromium, fake camera; README rasters |
-| Quality | [`@types/node`](https://www.npmjs.com/package/@types/node) | `22.20.7` | Types for the Node-side tests, gates and configs |
+| Quality | [`@playwright/test`](https://www.npmjs.com/package/@playwright/test) | `1.66.0` | End-to-end tests in Chromium, fake camera; README rasters |
+| Quality | [`@types/node`](https://www.npmjs.com/package/@types/node) | `22.20.8` | Types for the Node-side tests, gates and configs |
 | Quality | [`@vitest/coverage-v8`](https://www.npmjs.com/package/@vitest/coverage-v8) | `5.1.2` | V8 coverage of the unit suite, read by the new-code gate |
 | Quality | [`iwer`](https://www.npmjs.com/package/iwer) | `2.9.2` | An emulated Quest headset (WebXR) for the VR and AR tests, never shipped |
 | Quality | [`monocart-coverage-reports`](https://www.npmjs.com/package/monocart-coverage-reports) | `3.3.1` | Maps browser V8 coverage back to src/** by source map |
 | Quality | [`vitest`](https://www.npmjs.com/package/vitest) | `5.1.2` | Unit tests of analysers, coach, runner and journal |
 | Docs | [`@types/cytoscape`](https://www.npmjs.com/package/@types/cytoscape) | `3.31.0` | Types for Cytoscape |
 | Docs | [`@types/d3`](https://www.npmjs.com/package/@types/d3) | `7.4.3` | Types for D3 |
-| Docs | [`cytoscape`](https://www.npmjs.com/package/cytoscape) | `3.35.0` | Lays out the module graph of this README, headless |
+| Docs | [`cytoscape`](https://www.npmjs.com/package/cytoscape) | `3.35.1` | Lays out the module graph of this README, headless |
 <!-- boxer:derived:end stack -->
 
 ## Licence
