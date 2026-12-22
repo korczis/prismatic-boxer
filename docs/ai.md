@@ -133,6 +133,7 @@ matches what it is about to do. `majordomus knowledge check` validates them.
 <!-- boxer:derived:begin knowledge -->
 | Note | Class | Read it | Date |
 | --- | --- | --- | --- |
+| [Joint angle agreement depends on view and on which observations survive](../.ai/repo/knowledge/curated/angle-agreement-by-view.md) | `lesson` | How to evaluate the angle reader before changing an exercise threshold. | 2026-12-22 |
 | [Why CI fails where local runs pass: worker-computed views, swallowed lost-chunk events, a missing kernel in the production job, one test per item](../.ai/repo/knowledge/curated/ci-timing-and-production-checks.md) | `fact` | Before writing or fixing an end-to-end test that waits on the demo analyses, a lost chunk, the landing's live parts or a long sweep, or a production check that computes an expected value in Node. | 2026-12-10 |
 | [A speed over one frame needs the camera's frame spacing, not the page's callback time](../.ai/repo/knowledge/curated/frame-times-from-the-stream.md) | `lesson` | Before computing any per-frame speed, velocity, power or tempo from camera frames, or when a measured speed varies more than the movement did. | 2026-12-07 |
 | [Running the end-to-end suite in a worktree: its own port, a root-based build, the pose specs alone](../.ai/repo/knowledge/curated/running-the-suites-locally.md) | `fact` | Before running Playwright locally, in a linked worktree, beside another checkout's preview server, or when a pose spec times out only locally. | 2026-12-07 |
