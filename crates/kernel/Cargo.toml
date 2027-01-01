@@ -14,7 +14,7 @@ crate-type = ["cdylib", "rlib"]
 # library packages are loaded (Engine::new_raw), no modules, no time, and nothing the module
 # could import from its host: the wasm imports nothing.
 [dependencies]
-rhai = { version = "=1.27.0", default-features = false, features = [
+rhai = { version = "=1.28.0", default-features = false, features = [
   "std",
   "no_time",
   "no_module",
